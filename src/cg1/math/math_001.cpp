@@ -51,7 +51,29 @@ struct CCollMesh
 };
 typedef char CheckSize_CCollMesh[sizeof(CCollMesh) == 0x30 ? 1 : -1];
 
-// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING w51i 302 -> 261: the leaf index is read ONCE into an `unsigned short leaf` before the m_quant branch (the game: `mov ax, word [eax+4]` before the `je`, `movzx eax, ax` in each arm); with it the by-value ClipAxisX wrapper reaches the game's frame 0x358 and the back half's slots (+0xd9..) but scores 282 (`to` still straight from seg), so the direct SlabClip calls stay; `float f = from[ax]` 265 (the game's `shl ecx,2` pre-shifted index for dir/from/invDir is still missing: `unsigned ax` the same); older notes: the kd walk (pop, node descent, split push, leaf dispatch, result |=) is in the game's shape, but (before esc134 matched SlabClip 0x1B0330: 319 -> 304, re-check) the SlabClip callee had tMax/tMin in EAX/ECX (game ECX/EDX), so the three clip call sites, the frame (0x348 vs 0x358) and every slot differ; the game also keeps `result` in ESI for the early returns and passes lo/hi through int moves; tried: nothing beyond the first build (callee convention blocks it; fix SlabClip first); esc436 (304, SlabClip conv SAME now): the game stores seg->to.c, box.a.c and box.b.c to three stack slots with int moves before each SlabClip call and loads XMM0 (p1) from the copy (from.c straight into XMM3), slots shuffled between axis 1 and axes 2/3; block-scoped float locals to/lo/hi per axis give the game's frame 0x358 but score 310 (lo/hi copied, `to` still loaded straight from seg); an inline ClipAxis(float *, float *, float to, const float &from / float from, float lo, float hi) wrapper 311/313; `float f = from[ax]` in the walk 312 (the game loads from[ax] once into XMM3 and indexes with a pre-shifted `shl ecx,2`); w49k (302, unchanged): a `__forceinline` by-value wrapper `ClipAxisX(tMin, tMax, to, from, lo, hi)` (any parameter order; `const float &` params; a LdF(const float &) float-returning helper on to/lo/hi) reproduces the game's lo/hi copies (`mov [slot],reg` + push from the register), the frame 0x358 and 218 insns (game 222), but `to` still loads straight from seg (`movss xmm0,[ebx+0x10]`): the game loads it as an int, stores it to a slot and reloads XMM0 from the slot like lo/hi, while `from` goes straight to XMM3; the three slots (P+0x10/0x18/0x1c) are shared between the axes; every variant scored 322-324 (worse), reverted; CShotTree::Cast 0x1AFC90 has the same three-call shape))
+// One coordinate passed by value: the game copies `to` through a stack slot in front of each SlabClip call.
+struct SAxisValue { float f; };
+static __forceinline const SAxisValue &AxisValue(const float &v)
+{
+    return *(const SAxisValue *)&v;
+}
+static __forceinline bool ClipAxis(float *tMin, float *tMax, SAxisValue to, float from, float hi, float lo)
+{
+    return SlabClip(tMin, tMax, to.f, from, hi, lo);
+}
+
+// The component of `v` at byte offset `offset` (axis * 4).
+static __forceinline float AxisAt(const CVec4 &v, int offset)
+{
+    return *(const float *)((const char *)&v + offset);
+}
+
+// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING h8a 261 -> 90, frame 0x358 = the game's: `to` by value
+// as a one-float struct and from / hi / lo as float params of an inlined ClipAxis (the game's three int copies per axis);
+// one condition with one `return result` for the three axes; the axis scaled once to a byte offset (`shl ecx,2`); `from` copied before
+// the subtraction; the pushed entry's times assigned memory to memory (`e->tA = e[-1].tA`) after its child. Left: the order
+// of the three copies and the stack slots of the front locals (they follow the reference counts), from[ax] kept in XMM3
+// (a named float loses the EBX home of the nodes: 146). Older: w51i 302 -> 261: the leaf index is read ONCE into an `unsigned short leaf` before the m_quant branch (the game: `mov ax, word [eax+4]` before the `je`, `movzx eax, ax` in each arm); with it the by-value ClipAxisX wrapper reaches the game's frame 0x358 and the back half's slots (+0xd9..) but scores 282 (`to` still straight from seg), so the direct SlabClip calls stay; `float f = from[ax]` 265 (the game's `shl ecx,2` pre-shifted index for dir/from/invDir is still missing: `unsigned ax` the same); older notes: the kd walk (pop, node descent, split push, leaf dispatch, result |=) is in the game's shape, but (before esc134 matched SlabClip 0x1B0330: 319 -> 304, re-check) the SlabClip callee had tMax/tMin in EAX/ECX (game ECX/EDX), so the three clip call sites, the frame (0x348 vs 0x358) and every slot differ; the game also keeps `result` in ESI for the early returns and passes lo/hi through int moves; tried: nothing beyond the first build (callee convention blocks it; fix SlabClip first); esc436 (304, SlabClip conv SAME now): the game stores seg->to.c, box.a.c and box.b.c to three stack slots with int moves before each SlabClip call and loads XMM0 (p1) from the copy (from.c straight into XMM3), slots shuffled between axis 1 and axes 2/3; block-scoped float locals to/lo/hi per axis give the game's frame 0x358 but score 310 (lo/hi copied, `to` still loaded straight from seg); an inline ClipAxis(float *, float *, float to, const float &from / float from, float lo, float hi) wrapper 311/313; `float f = from[ax]` in the walk 312 (the game loads from[ax] once into XMM3 and indexes with a pre-shifted `shl ecx,2`); w49k (302, unchanged): a `__forceinline` by-value wrapper `ClipAxisX(tMin, tMax, to, from, lo, hi)` (any parameter order; `const float &` params; a LdF(const float &) float-returning helper on to/lo/hi) reproduces the game's lo/hi copies (`mov [slot],reg` + push from the register), the frame 0x358 and 218 insns (game 222), but `to` still loads straight from seg (`movss xmm0,[ebx+0x10]`): the game loads it as an int, stores it to a slot and reloads XMM0 from the slot like lo/hi, while `from` goes straight to XMM3; the three slots (P+0x10/0x18/0x1c) are shared between the axes; every variant scored 322-324 (worse), reverted; CShotTree::Cast 0x1AFC90 has the same three-call shape))
 // Casts the segment against the kd-tree, visiting the cells it crosses in order, and keeps the nearest hit
 // in out (out->t starts at 1). Returns whether any leaf mesh was hit.
 int CCollMesh::Query(const void *a, void *b)
@@ -59,14 +81,12 @@ int CCollMesh::Query(const void *a, void *b)
     const CMoveSegment *seg = (const CMoveSegment *)a;
     SMeshHit *out = (SMeshHit *)b;
     out->t = 1.0f;
-    float tMax = 1.0f;
     float tMin = 0.0f;
+    float tMax = 1.0f;
     int result = 0;
-    if (!SlabClip(&tMin, &tMax,seg->to.x, seg->from.x, m_box.b.x, m_box.a.x))
-        return result;
-    if (!SlabClip(&tMin, &tMax,seg->to.y, seg->from.y, m_box.b.y, m_box.a.y))
-        return result;
-    if (!SlabClip(&tMin, &tMax,seg->to.z, seg->from.z, m_box.b.z, m_box.a.z))
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, m_box.b.x, m_box.a.x)
+        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, m_box.b.y, m_box.a.y)
+        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, m_box.b.z, m_box.a.z))
         return result;
     SKdChild root;
     root.index = 0;
@@ -74,11 +94,9 @@ int CCollMesh::Query(const void *a, void *b)
         root.kind = m_rootKind;
     else
         root.kind = 0xFF;
-    CVec4 dir;
-    dir = Vec4Sub(seg->to, seg->from);
-    CVec4 from;
+    CVec4 dir, from, invDir;
     from = seg->from;
-    CVec4 invDir;
+    dir = Vec4Sub(seg->to, from);
     invDir = seg->RecipExtent();
     const float eps = 1e-05f;
     SKdEntry stack[64];
@@ -89,30 +107,28 @@ int CCollMesh::Query(const void *a, void *b)
     do {
         e--;
         if (e->child->kind == 0xFF) {
-            const unsigned char *nodes = m_nodes;
+            const SKdNode *nodes = (const SKdNode *)m_nodes;
             do {
-                const SKdNode *node = (const SKdNode *)(nodes + (e->child->index << 4));
-                int ax = node->child[0].axis;
-                float d = (&dir.x)[ax];
+                const SKdNode *node = nodes + e->child->index;
+                int ax = node->child[0].axis * 4;       // byte offset into the vectors
+                float d = AxisAt(dir, ax);
                 float tA = e->tA;
                 float tB = e->tB;
-                float pB = tB * d + (&from.x)[ax];
-                float pA = tA * d + (&from.x)[ax];
+                float pB = tB * d + AxisAt(from, ax);
+                float pA = tA * d + AxisAt(from, ax);
                 if (d > 0.0f) {
                     if (node->child[1].split > pB) {
                         e->child = &node->child[0];
                     } else if (pA > node->child[0].split) {
                         e->child = &node->child[1];
                     } else {
-                        float inv = (&invDir.x)[ax];
-                        float prevA = e->tA;
-                        float prevB = e->tB;
+                        float inv = AxisAt(invDir, ax);
                         e++;
                         e->child = &node->child[0];
-                        e->tA = prevA;
-                        e->tB = prevB;
+                        e->tA = e[-1].tA;
+                        e->tB = e[-1].tB;
                         if (pB > node->child[0].split)
-                            e->tB = (node->child[0].split - pB) * inv + prevB + eps;
+                            e->tB = (node->child[0].split - pB) * inv + e->tB + eps;
                         e[-1].child = &node->child[1];
                         if (node->child[1].split > pA)
                             e[-1].tA = (node->child[1].split - pA) * inv - eps + e[-1].tA;
@@ -123,15 +139,13 @@ int CCollMesh::Query(const void *a, void *b)
                     } else if (node->child[1].split > pA) {
                         e->child = &node->child[0];
                     } else {
-                        float inv = (&invDir.x)[ax];
-                        float prevA = e->tA;
-                        float prevB = e->tB;
+                        float inv = AxisAt(invDir, ax);
                         e++;
                         e->child = &node->child[1];
-                        e->tA = prevA;
-                        e->tB = prevB;
+                        e->tA = e[-1].tA;
+                        e->tB = e[-1].tB;
                         if (node->child[1].split > pB)
-                            e->tB = (node->child[1].split - pB) * inv + prevB + eps;
+                            e->tB = (node->child[1].split - pB) * inv + e->tB + eps;
                         e[-1].child = &node->child[0];
                         if (pA > node->child[0].split)
                             e[-1].tA = (node->child[0].split - pA) * inv - eps + e[-1].tA;
@@ -150,7 +164,9 @@ int CCollMesh::Query(const void *a, void *b)
     return result;
 }
 
-// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING w51i 274 -> 220: `unsigned short leaf = e->child->index` read once before the m_quant branch, as in Query)
+// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING h8a 220 -> 68: the changes of Query 0x1AF980
+// above, frame 0x358. Left: `from` and `dir` in each other's slot and from[ax] kept in XMM3: a named float for it gives both
+// but then the nodes lose EBX (72-101 over ~1000 generated forms). Older: w51i 274 -> 220: `unsigned short leaf = e->child->index` read once before the m_quant branch, as in Query)
 // Walk logic copied from CCollMesh::Query (same kd-tree shape). First build only: frame 0x348 vs 0x358, the
 // three SlabClip calls pass their args differently (game: stack copies + SlabClip's EAX/ECX/EDX convention,
 // which the NONMATCHING SlabClip 0x1B0330 callee blocks), XMM constants hoisted differently (game xmm4 = eps
@@ -167,13 +183,11 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     const CCollMesh *tree = (const CCollMesh *)this;
     const CMoveSegment *seg = (const CMoveSegment *)segArg;
     PFN_MeshHit cb = (PFN_MeshHit)cbArg;
-    float tMax = 1.0f;
     float tMin = 0.0f;
-    if (!SlabClip(&tMin, &tMax,seg->to.x, seg->from.x, tree->m_box.b.x, tree->m_box.a.x))
-        return;
-    if (!SlabClip(&tMin, &tMax,seg->to.y, seg->from.y, tree->m_box.b.y, tree->m_box.a.y))
-        return;
-    if (!SlabClip(&tMin, &tMax,seg->to.z, seg->from.z, tree->m_box.b.z, tree->m_box.a.z))
+    float tMax = 1.0f;
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, tree->m_box.b.x, tree->m_box.a.x)
+        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, tree->m_box.b.y, tree->m_box.a.y)
+        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, tree->m_box.b.z, tree->m_box.a.z))
         return;
     SKdChild root;
     root.index = 0;
@@ -181,11 +195,9 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
         root.kind = tree->m_rootKind;
     else
         root.kind = 0xFF;
-    CVec4 dir;
-    dir = Vec4Sub(seg->to, seg->from);
-    CVec4 from;
+    CVec4 dir, from, invDir;
     from = seg->from;
-    CVec4 invDir;
+    dir = Vec4Sub(seg->to, from);
     invDir = seg->RecipExtent();
     const float eps = 1e-05f;
     SKdEntry stack[64];
@@ -196,30 +208,28 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     do {
         e--;
         if (e->child->kind == 0xFF) {
-            const unsigned char *nodes = tree->m_nodes;
+            const SKdNode *nodes = (const SKdNode *)tree->m_nodes;
             do {
-                const SKdNode *node = (const SKdNode *)(nodes + (e->child->index << 4));
-                int ax = node->child[0].axis;
-                float d = (&dir.x)[ax];
+                const SKdNode *node = nodes + e->child->index;
+                int ax = node->child[0].axis * 4;       // byte offset into the vectors
+                float d = AxisAt(dir, ax);
                 float tA = e->tA;
                 float tB = e->tB;
-                float pB = tB * d + (&from.x)[ax];
-                float pA = tA * d + (&from.x)[ax];
+                float pB = tB * d + AxisAt(from, ax);
+                float pA = tA * d + AxisAt(from, ax);
                 if (d > 0.0f) {
                     if (node->child[1].split > pB) {
                         e->child = &node->child[0];
                     } else if (pA > node->child[0].split) {
                         e->child = &node->child[1];
                     } else {
-                        float inv = (&invDir.x)[ax];
-                        float prevA = e->tA;
-                        float prevB = e->tB;
+                        float inv = AxisAt(invDir, ax);
                         e++;
                         e->child = &node->child[0];
-                        e->tA = prevA;
-                        e->tB = prevB;
+                        e->tA = e[-1].tA;
+                        e->tB = e[-1].tB;
                         if (pB > node->child[0].split)
-                            e->tB = (node->child[0].split - pB) * inv + prevB + eps;
+                            e->tB = (node->child[0].split - pB) * inv + e->tB + eps;
                         e[-1].child = &node->child[1];
                         if (node->child[1].split > pA)
                             e[-1].tA = (node->child[1].split - pA) * inv - eps + e[-1].tA;
@@ -230,15 +240,13 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
                     } else if (node->child[1].split > pA) {
                         e->child = &node->child[0];
                     } else {
-                        float inv = (&invDir.x)[ax];
-                        float prevA = e->tA;
-                        float prevB = e->tB;
+                        float inv = AxisAt(invDir, ax);
                         e++;
                         e->child = &node->child[1];
-                        e->tA = prevA;
-                        e->tB = prevB;
+                        e->tA = e[-1].tA;
+                        e->tB = e[-1].tB;
                         if (node->child[1].split > pB)
-                            e->tB = (node->child[1].split - pB) * inv + prevB + eps;
+                            e->tB = (node->child[1].split - pB) * inv + e->tB + eps;
                         e[-1].child = &node->child[0];
                         if (pA > node->child[0].split)
                             e[-1].tA = (node->child[0].split - pA) * inv - eps + e[-1].tA;

@@ -817,7 +817,8 @@ void C_vt_003AD188::Update()
 
 // TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
 #define SFX_F(off) ((float *)((char *)this + (off)))
-// FUNCTION: 0x0013fe10 (NONMATCHING 84; h2h 261 -> 84 (about 1000 generated forms, build/agent_h2h/ini.py, ini2.py, ini3.py): the eight
+// FUNCTION: 0x0013fe10 (NONMATCHING 84; h8a unchanged: 25 forms without the pointer array (reference setters, plain fields) 312-379;
+//h2h 261 -> 84 (about 1000 generated forms, build/agent_h2h/ini.py, ini2.py, ini3.py): the eight
 // message gains' addresses live in a stack array (the game's 0x20 frame, [esp]..[esp+0x1c]), each filled in the same statement as the store
 // through it, `*(vol[i] = p) = v`; CONV_EXPOSE keeps the array in memory (without it VC promotes it to registers, 346-378). The other
 // four addresses are named pointers. Left: the game stores +0x20, +0x44, +0x58, +0x5C, +0x24 last, between the pushes of the first

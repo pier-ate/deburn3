@@ -2,13 +2,14 @@
 // Keep it out of widely included headers (it has a vtable; RULES p534b).
 #pragma once
 #include "cg1/statemachine.h"
+#include "core/random.h"
 
 class C_vt_003A9398 : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
 
-    CgsID m_next;                           // +0x18 (set by Init, not read here)
+    CRandom m_random;                       // +0x18 seeded by the INIT message, not read here
     float m_time;                           // +0x20 time since the start view began (state 2)
     int   m_phase;                          // +0x24 2 = start view running
     int   m_step;                           // +0x28 0, 1 (flag set), 2 (chase camera entered)

@@ -22,17 +22,7 @@ bool CPlayerFlow::TestFlag(int bit) const
 {
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }
-// 0x167C90: this=ESI, index=EDI (callee-saved, arriving directly), caller-pop (as camera/C_vt_003AA0C4.drv.cpp).
-void CPlayerFlow::LeaveSubState(int index)
-{
-    g_u98Sink[1] = *(volatile int *)this;
-    g_u98Sink[2] = index;
-    g_u98Clob();
-    g_u98Sink[0] = *(volatile int *)this;
-    g_u98Sink[1] = index;
-    g_u98Clob();
-    g_u98Sink[2] = *(volatile int *)this + index;
-}
+// 0x167C90 LeaveSubState: the real body (C_vt_003A9398.race.cpp).
 // 0x146E0: this and id on the stack, arg=EDI (callee-saved), ret 0xC.
 void CStateMachine::SetState(CgsID id, int arg)
 {

@@ -4,21 +4,10 @@
 // the audio calls, CPlayerFlow helpers other than Func_167CE0) stay unresolved.
 #include "race/playerflow.h"
 #include "ai/C_vt_003A9398.h"
-#include "common/conv.h"
 
 void Flow_PickSubState(CPlayerFlow *flow);
 
-static void (*volatile g_fp)();
-volatile int g_sink;
-
-// 0x167CE0: this in ESI (arrives directly), what on the stack, ret 4.
-void CPlayerFlow::Func_167CE0(int what)
-{
-    CONV_STACK(what);
-    g_fp();
-    g_sink = m_b70;
-    g_sink = m_b80 + what;
-}
+// 0x167CE0 CPlayerFlow::Func_167CE0: the real body (C_vt_003A9398.race.cpp).
 
 C_vt_003A9398 g_flowState;
 

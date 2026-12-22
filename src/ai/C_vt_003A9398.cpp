@@ -42,22 +42,41 @@ static inline char *MvpFlowAt(CPlayerFlow *f, int ofs) { return (char *)f + ofs;
 static inline C_vt_003AA118 *MvpBlend(CPlayerFlow *f) { return (C_vt_003AA118 *)MvpFlowAt(f, 0x500); }
 static inline CChaseState *MvpChase(CPlayerFlow *f) { return (CChaseState *)MvpFlowAt(f, 0x2F0); }
 
-// The flow-timer view (sub-state 10) the notifies 9/10/11 start: blend parameters, sub-state bit
-// `clearBit` cleared, sub-state 10 entered when sub-states are live, bit 10 set.
-static __forceinline void MvpStartTimerView(CPlayerFlow *flow, int a94, int a90, int clearBit)
+// CFlowTimer::Start (0x15D090, camera/C_vt_003AA0C4.cpp) as the game expands it here: starts the flow's timer view
+// (sub-state 10) in place of sub-state i170.
+static __forceinline void StartTimer(CFlowTimer *t, int i174, int i180, int i170, float f168, int mode)
 {
-    CPlayerFlow *owner = *(CPlayerFlow **)MvpFlowAt(flow, 0xA80);
-    *(int *)MvpFlowAt(flow, 0xA94) = a94;
-    *(int *)MvpFlowAt(flow, 0xAA0) = 1;
-    *(int *)MvpFlowAt(flow, 0xAA4) = 1;
-    *(float *)MvpFlowAt(flow, 0xA88) = 0.5f;
-    *(int *)MvpFlowAt(flow, 0xA90) = a90;
-    *(int *)MvpFlowAt(flow, 0xA84) = *(int *)MvpFlowAt(owner, 0xC2C);
-    owner->m_flags &= ~((unsigned __int64)1 << clearBit);
-    owner = *(CPlayerFlow **)MvpFlowAt(flow, 0xA80);
-    if (owner->m_c44)
-        owner->m_states[10]->Enter(owner->m_context);
-    owner->m_flags |= 0x400;
+    t->i170 = i170;
+    t->i174 = i174;
+    t->i180 = i180;
+    t->mode = mode;
+    t->f168 = f168;
+    switch (mode) {
+    case 0:
+        t->f164 = *(float *)(t->owner + 0xC28);
+        break;
+    case 1:
+        t->f164 = *(float *)(t->owner + 0xC2C);
+        break;
+    case 2:
+        t->f164 = 0.0f;
+        t->f16C = 0.0f;
+        break;
+    }
+    CPlayerFlow *flow = (CPlayerFlow *)t->owner;
+    flow->m_flags &= ~(1ui64 << i170);
+    flow = (CPlayerFlow *)t->owner;
+    if (flow->m_c44)
+        flow->m_states[10]->Enter(flow->m_context);
+    flow->m_flags |= PLAYERFLOW_FLAG_400;
+}
+
+// The start view's blend, effect timer and sound.
+static __forceinline void BeginStartView(CPlayerFlow *flow)
+{
+    MvpBlend(flow)->Start(1, 1);
+    ArmTimer((SFxTimer *)&g_effectsManager);
+    PlayMenuLoop();
 }
 
 static __forceinline int MvpViewMode(CPlayerFlow *flow)
@@ -76,16 +95,20 @@ static __forceinline void MvpTakeView(C_vt_003A9398 *self, CPlayerFlow *flow, in
     self->m_slot = *(int *)b;
     int mode = MvpViewMode(flow);
     MvpChase(flow)->Setup(self->m_slot, setupMode);
-    MvpStartTimerView(flow, 1, mode, mode);
+    StartTimer(&flow->m_timer, 1, 1, mode, 0.5f, 1);
 }
 
-// FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z (NONMATCHING w59c 434 -> 385: notify 9 (0x168585..0x1686CB) returns after StartTimerView WITHOUT the m_phase = 2 / m_step = 0 / m_time = 0 stores, only notify 0xB (0x168788..) has them (the draft stored them in both copies: a behaviour bug, 18 insns more); tried, all 391-406: ENTER stores adjacent after the call, `m_phase = m_lookBack = 0`, `m_phase = m_step = 0`, the id compare in a bool local first; the zero CSE into EBX (xor ebx,ebx at 0x1683B3 before the m_lookBack byte store, `mov [ebp+0x24],ebx` after the call) is still not reproduced and is what puts `this` in EBP (EBX is then free for Setup's this: no spill slot; flow in ESI so TestFlag needs no `mov esi,..`); w49g 434: harness only, the real CChaseState::Setup body (harness/ai/C_vt_003A9398.setup.cpp includes camera/cameratuning.cpp) replaces the stand-in, so Setup's mode is EDX as in the game and the conv line is SAME; the cause below is unchanged: `this` in EBP + the zero CSE'd into EBX (ENTER arm) in the game, `this` in EBX with a spill around Setup's `lea ebx` in ours; w22b 436, no change: Setup's mode in EDX via a stand-in shift by another value (harness/ai/C_vt_003A9398.unres.cpp) sends mode to the stack (440); the root cause stays `this` EBX (ours, pinned by Setup's this=EBX at the call, so a spill slot) vs EBP (game), then the CSE'd zero in EBX that follows from it; draft from the disassembly; esc526 900 -> 436: arms in the game's jump-table layout order (notify switch nested in case NOTIFY, LEAVE last falling into the epilogue), notifies 9/0xB as two expanded copies, blend/chase taken at each use (top-level locals hoisted `lea edi,[flow+0x2F0]` to the entry), SetState arg=EDI / StartTakeLoop this=EDI stand-ins; left: the game keeps `this` in EBP (ours EBX + a spill slot, EBX is Setup's this), CSEs the ENTER zero into EBX, stores m_next high dword first, and Setup's mode is EDX (stand-in ECX))
+// FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z
+// h8a (385 -> MATCH): the real race_003.cpp bodies in the harness (385 -> 102), CFlowTimer::Start expanded, the start
+// view begun in each arm instead of through a flag, and +0x18 is a CRandom (seed), not a state id. Only notify 0xB
+// restarts the start-view timer; notify 9 does not.
 void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
     switch (msg) {
     case STATEMSG_INIT:
-        m_next = 0x02B9D6F8FD462907ui64;    // esc526: halves were swapped (game 0x16839D: +0x1C = 0x02B9D6F8)
+        m_random.b = 0x02B9D6F8;
+        m_random.a = (int)0xFD462907;
         return;
     case STATEMSG_ENTER:
         m_lookBack = false;
@@ -97,21 +120,15 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
         if (m_phase == 2) {
             float t = (float)g_audio4D53AC * g_timeStep + m_time;
             m_time = t;
-            bool start = false;
             if (!flow->TestFlag(10) && m_step == 0) {
                 m_step = 1;
                 g_camFlag1 = true;
-                start = true;
+                BeginStartView(flow);
             } else if (t > 1.5f && m_step == 1) {
                 m_step = 2;
                 MvpChase(flow)->Setup(m_slot, 0);
                 flow->Func_167CE0(1);
-                start = true;
-            }
-            if (start) {
-                MvpBlend(flow)->Start(1, 1);
-                ArmTimer((SFxTimer *)&g_effectsManager);
-                PlayMenuLoop();
+                BeginStartView(flow);
             }
         }
         if (flow->TestFlag(4) && !m_lookBack)
@@ -131,11 +148,11 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
             return;
         if (flow->TestFlag(2)) {
             *(int *)MvpFlowAt(flow, 0xC3C) = 5;
-            (&g_options.flag3D)[flow->m_index] = false;
+            *(&g_options.flag3D + flow->m_index) = false;   // `(&flag3D)[i]` moves the store above the +0xC3C one
             Flow_PickSubState(flow);
         } else if (flow->TestFlag(5)) {
             *(int *)MvpFlowAt(flow, 0xC3C) = 2;
-            (&g_options.flag3D)[flow->m_index] = true;
+            *(&g_options.flag3D + flow->m_index) = true;
             Flow_PickSubState(flow);
         }
         return;
@@ -148,7 +165,7 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
             MvpTakeView(this, flow, b, 2);
             return;
         case 0xA:
-            MvpStartTimerView(flow, *(int *)MvpFlowAt(flow, 0xC3C), 1, 1);
+            StartTimer(&flow->m_timer, *(int *)MvpFlowAt(flow, 0xC3C), 1, 1, 0.5f, 1);
             if (m_phase == 2) {
                 m_phase = 0;
                 g_camFlag2 = true;
