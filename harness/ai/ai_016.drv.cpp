@@ -203,7 +203,7 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CAIPathState *p, int v)
 // 0x15f0fb: lane view in ESI, node in AX, out in EDI.
 extern "C" __declspec(dllexport) void HarnessEntry17(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    bool b = AILaneRight2(i, v, out);
+    bool b = AILaneRight2(v, i, out);
     g_fp();
     g_sink = b + v->m_00;
     g_fsink = out->x;

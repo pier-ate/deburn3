@@ -2587,7 +2587,7 @@ address,name,kind,convention,confidence,source,notes
 0x00164830,FlowFastestEntry,func,"rec=EDX caller-pop",nonmatching,src/race/race_001.cpp,"fastest eligible entry; placeholder name"
 0x001649E0,FlowResetWeights,func,"rec=EDX caller-pop",matched,src/race/race_001.cpp,"zero ten weights and re-sum roots; placeholder name"
 0x001653A0,FlowScanEntries,func,"rec=EDI t0=XMM0 dt=XMM1 returns count",nonmatching,src/race/race_001.cpp,"advance record timer, flag nearest entry, BreakerAddHit; placeholder name"
-0x001654F0,CFlowEntryShot::StartShot,func,"this=EDI part+out stack ret 8",nonmatching,src/race/race_001.cpp,"Select, normalise look, 0x159E80 shot setup; placeholder name"
+0x001654F0,FlowStartShot,func,"entry=EDI part+out stack ret 8",nonmatching,src/race/race_001.cpp,"Select, normalise look, 0x159E80 shot setup; placeholder name"
 0x00164920,CFlowRecord::Func_164920,func,"this=ECX caller-pop",matched,src/race/race_001.cpp,"node with most children of ten at +0x60 stride 0x40"
 0x00166C90,CFlowPartState::Func_166C90,func,"this=EAX ctx=ESI",nonmatching,src/race/race_001.cpp,"true while car is not >3 above key point; placeholder name"
 0x001673E0,CPlayerFlow::Setup,func,"this=ECX index=EAX",matched,src/race/race_003.cpp,"state machine init + part init + default state; placeholder name"

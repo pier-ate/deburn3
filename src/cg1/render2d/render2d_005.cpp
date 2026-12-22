@@ -176,7 +176,6 @@ void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
-    CONV_STACK(colour);
     CONV_STACK(texture);
     CONV_STACK(flags);
     int *raw = (int *)this;
@@ -364,6 +363,8 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 }
 
 // FUNCTION: 0x001c23e0 (NONMATCHING h1g 190 -> 68)
+// h3g (68 unchanged): operand orders of all three products, declared-then-assigned products and the statement order of
+// black / outline / colour / a2 / shadow (up to 58 forms): 68 at best.
 // h1g: with the parameter pins off Draw2DTexturedStrip (render2d_005.r2d6.cpp) every offset is written out in its
 // draw, x and y, with no y1 / y2 / nx / ny locals (190 -> 88: every draw is now the game's), `shadow + outline`
 // operand order for the sums, spr->size * ctx->scale (-> 86), black before the outline product (-> 74), black.w before
@@ -705,9 +706,6 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=
 // FUNCTION: 0x001c32c0
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
-    CONV_STACK(data);
-    CONV_STACK(anchor);
-    CONV_STACK(colour);
     *(const void **)&m_30 = data;
     *(int *)((char *)this + 0x34) = *(int *)&m_38[0];
     invSize = *anchor;
@@ -747,32 +745,35 @@ struct SFeGrid
     SFeGridView   *view;                // +0x14
 };
 
-// FUNCTION: 0x001c35b0 FeDrawAnchoredRect (NONMATCHING esc386: also loads p->x before the callee-saved pushes in the game (ours after); tried (esc386, all 105-108): g declared before p, size declared first, cols read before rows (108), base declared late. esc234: pos.x is updated in place (no `x` copy: the game stores pos.x after the call and reloads it) and the row's cell base advances by cols after the inner loop (`add [ebp+0xc], cols*12` runs even when the inner loop is skipped: `cells[base + c]`, `base += cols`); now the game's block shape, score 105 (the old running `base++` form scores 83 but advances base inside the inner loop only); left: register roles only: the game keeps ctx in EDI and c*12 / cols*12 in ESI (ours ctx ESI, c*12 EDI), rows in EBX, and reuses ctx's stack slot for the row base and spr's for the column down-counter (ours the reverse); tried (esc234): base declared after rows/cols, no view/p locals, a cell pointer local, rows re-read per row and cols per row (165), `r * cols + c` (105); earlier: float origin, pos+start copies, chained assign, local order, CVec2 ops, running cell index; best score 83 with `base++`; f12c, all 105: a running `cell` index started from base per row (local, in the for header either side, declared outside), base in the row loop's header (`r++, base += cols`), pos.y before `base += cols`, `r = base = 0`, base declared after cols. The game guards the row loop with `xor edx,edx; cmp ebx,edx` (rows against the zero that also initialises r*12 and base) where ours has `test rows,rows` and two zeros, and it keeps g->layout in EAX from the row head into the first cell iteration (ours reloads it at the inner loop head: the 3 extra instructions))
+// FUNCTION: 0x001c35b0 FeDrawAnchoredRect
+// h3g MATCH (105 -> 0): `size` declared inside the cell loop (105 -> 68), the cell index written `r * cols + c` (-> 61),
+// the layout read once per cell into a local for the reads before the callback and through the grid after it (-> 2),
+// and a named column index for the two reads before the callback (the [esi+ecx] operand order, -> 0).
+// History (105 and up): esc386: also loads p->x before the callee-saved pushes in the game (ours after); tried (esc386, all 105-108): g declared before p, size declared first, cols read before rows (108), base declared late. esc234: pos.x is updated in place (no `x` copy: the game stores pos.x after the call and reloads it) and the row's cell base advances by cols after the inner loop (`add [ebp+0xc], cols*12` runs even when the inner loop is skipped: `cells[base + c]`, `base += cols`); now the game's block shape, score 105 (the old running `base++` form scores 83 but advances base inside the inner loop only); left: register roles only: the game keeps ctx in EDI and c*12 / cols*12 in ESI (ours ctx ESI, c*12 EDI), rows in EBX, and reuses ctx's stack slot for the row base and spr's for the column down-counter (ours the reverse); tried (esc234): base declared after rows/cols, no view/p locals, a cell pointer local, rows re-read per row and cols per row (165), `r * cols + c` (105); earlier: float origin, pos+start copies, chained assign, local order, CVec2 ops, running cell index; best score 83 with `base++`; f12c, all 105: a running `cell` index started from base per row (local, in the for header either side, declared outside), base in the row loop's header (`r++, base += cols`), pos.y before `base += cols`, `r = base = 0`, base declared after cols. The game guards the row loop with `xor edx,edx; cmp ebx,edx` (rows against the zero that also initialises r*12 and base) where ours has `test rows,rows` and two zeros, and it keeps g->layout in EAX from the row head into the first cell iteration (ours reloads it at the inner loop head: the 3 extra instructions))
 // Draw callback of SetupAnchoredRect: walks the grid and calls each cell's draw function with its position
 // and size. `spr` is really the CVec2 position, `ctx` the grid.
 void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
 {
     const CVec2 *p = (const CVec2 *)spr;
     SFeGrid *g = (SFeGrid *)ctx;
-    SFeGridView *view = g->view;
     CVec2 pos, start;
-    pos = start = (*p - view->origin) / view->scale;
-    int base = 0;
+    pos = start = (*p - g->view->origin) / g->view->scale;
     int rows = g->layout->rows;
     int cols = g->layout->cols;
-    CVec2 size;
     for (int r = 0; r < rows; r++) {
         pos.x = start.x;
         pos.y = g->layout->rowv[r].offset + pos.y;
         for (int c = 0; c < cols; c++) {
-            pos.x = g->layout->colv[c].offset + pos.x;
-            size.x = g->layout->colv[c].extent;
-            size.y = g->layout->rowv[r].extent;
-            if (g->layout->cells[base + c].draw)
-                g->layout->cells[base + c].draw(&pos, &size, g->layout->arg, g->view, g->layout->cells[base + c].cellArg);
+            const SFeGridLayout *lay = g->layout;
+            int col = c;
+            pos.x = lay->colv[col].offset + pos.x;
+            CVec2 size;
+            size.x = lay->colv[col].extent;
+            size.y = lay->rowv[r].extent;
+            if (lay->cells[r * cols + c].draw)
+                g->layout->cells[r * cols + c].draw(&pos, &size, g->layout->arg, g->view, g->layout->cells[r * cols + c].cellArg);
             pos.x = g->layout->colv[c].extent + pos.x;
         }
-        base += cols;
         pos.y = g->layout->rowv[r].extent + pos.y;
     }
 }
@@ -1040,7 +1041,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
     *out = spr.size;
 }
 
-// FUNCTION: 0x001c3db0 (NONMATCHING f43k 102 -> 88: CONV_EXPOSE(scaled), the game builds `scaled` / `out.pos` in stack slots and copies them through EAX/ECX/EDX (0x1C3F0E..0x1C3F9D: mulss -> [esp+0x20], copy to [esp+0x18], addss from it); the frame is now 0xb8 (game 0xb4 + the EBX push) and the registers of the copy chain match; f43a (102 unchanged): the whole diff is still the game's `push ebx` at entry (pivot in EBX, EDI only for &cell->scale and the Vec4Min copy); a `const CVec2 *sc = &cell->scale` local (in the arm, at the top, before pivot) to make the two live ranges overlap 107, a `text` local 107, `*offset * *pivot` with it 108; esc412 (126 unchanged): the 0x10 shift is NOT a missing object: the game pushes EBX (pivot) as a third callee-saved register and, under `and esp,-16`, the 4-byte push costs 12 bytes of pad (sub 0xb4 + 3 pushes = 0xc0, ours 0xa8 + 2 = 0xb0); the full diff is a pure +0x10 slot shift plus the pivot register, so the one lever is getting pivot into EBX: the game copies the off product temp into off with EAX and ECX interleaved with the at sums (ours copies with EAX alone first, leaving ECX free for pivot); tried esc412: `CVec2 off; off = ..` (131), `CVec2 at; at = ..` (131), both (137), `*offset * *pivot` (132). esc395: every game local sits 0x10 higher than ours and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
+// FUNCTION: 0x001c3db0 (NONMATCHING h3g (88 unchanged): 0x1C4320's forms without CONV_EXPOSE(scaled): off at the top, `at` in a block, the product written twice, scaled in a block, pivot before or after: 102 at best. f43k 102 -> 88: CONV_EXPOSE(scaled), the game builds `scaled` / `out.pos` in stack slots and copies them through EAX/ECX/EDX (0x1C3F0E..0x1C3F9D: mulss -> [esp+0x20], copy to [esp+0x18], addss from it); the frame is now 0xb8 (game 0xb4 + the EBX push) and the registers of the copy chain match; f43a (102 unchanged): the whole diff is still the game's `push ebx` at entry (pivot in EBX, EDI only for &cell->scale and the Vec4Min copy); a `const CVec2 *sc = &cell->scale` local (in the arm, at the top, before pivot) to make the two live ranges overlap 107, a `text` local 107, `*offset * *pivot` with it 108; esc412 (126 unchanged): the 0x10 shift is NOT a missing object: the game pushes EBX (pivot) as a third callee-saved register and, under `and esp,-16`, the 4-byte push costs 12 bytes of pad (sub 0xb4 + 3 pushes = 0xc0, ours 0xa8 + 2 = 0xb0); the full diff is a pure +0x10 slot shift plus the pivot register, so the one lever is getting pivot into EBX: the game copies the off product temp into off with EAX and ECX interleaved with the at sums (ours copies with EAX alone first, leaving ECX free for pivot); tried esc412: `CVec2 off; off = ..` (131), `CVec2 at; at = ..` (131), both (137), `*offset * *pivot` (132). esc395: every game local sits 0x10 higher than ours and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
 // the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.
@@ -1361,12 +1362,12 @@ struct CFeTextBoxCtx                    // = &sprite->invSize as SetupTextBox fi
 extern const float g_2dTextAlign[];     // 0x003A7B08 {0, 0, 1, 0.5}: per-alignment line offset factor
 // 0x001C28E0 (not decompiled; scale=EAX, font=ECX, size=XMM0, scale=XMM3, then spr, cursor, align
 // factor and flags on the stack, caller-pop): builds the rectangles of one line, returns their count.
-int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
+int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags);
 
-// FUNCTION: 0x001c28e0 (NONMATCHING w51q (195 unchanged): a file-local `float * CVec2` operator (`size * *scale2`, with r.x = s * v.x, and with the x read into a local first) gives the same bytes as `*scale2 * size` (VC canonicalises the commutative product: the first product keeps `movaps xmm1,xmm0; mulss xmm1,[eax]` however it is written; the 2nd product `sc = ts * base` is the reverse of the game's too); `base = *scale2; base.x *= size; ..` 271; w49ae (195 unchanged; conv lines SAME for it and FeWrapLine): the x product `*scale2 * size` is `movaps xmm1,xmm0; mulss xmm1,[eax]` (size in the register operand slot), the game loads scale2.x first; `CVec2(scale2->x * size, scale2->y * size)` 253 again; the y product already agrees, so only the first operand order of the first product differs; w26a (195 unchanged): the game's `movss xmm1,[eax]; mulss xmm1,xmm0` for scale2.x * size: `CVec2 base(scale2->x * size, scale2->y * size)` 253, `(size * scale2->x, ..)` 253, a copy `CVec2 sc2 = *scale2; sc2 * size` 242 (all lose the int-copy chain shape); esc216: 367 -> 210: `*corner++`/`*uv++` stores (the game steps both pointers by 8), base as `*scale2 * size`, texSize copied to a CVec2 local before the product, spr->pos.x read before the FeWrapLine call and x computed before the empty-line return; earlier note:size/scale arrive in XMM2/XMM3 instead of XMM0/XMM3, base.x is spilled across FeWrapLine (original keeps it in XMM4, spr->pos.x in XMM5 loaded before the call), glyph store ordering differs; flags slot reused as the line cursor via a cast of &flags (original does the same: the cursor lives at [ebp+0x14]); tried: operator* vs explicit ctor for scale2*size, bool local for the wrap flag, sc computed before/after the call, p as a local vs the flags slot; esc422: `int n = 0; CVec2 sc;` declared first (sc assigned later reuses base's slot, n alone at [ebp-4] as in the game) 210 -> 197, `sc = ts * base` (game loads base first) 195; left: scale2.x * size is `movaps xmm1,xmm0; mulss xmm1,[eax]` (game loads scale2.x first), the FeWrapLine argument set-up order (esi/ebx/flag push), the empty-line test's loads scheduled around the x computation, and the glyph loop below; best score 195)
+// FUNCTION: 0x001c28e0 (NONMATCHING h3g 195 -> 182: font is the first parameter (its caller 0x1C2D90 sets EAX = &scale2 before ECX = font). w51q (195 unchanged): a file-local `float * CVec2` operator (`size * *scale2`, with r.x = s * v.x, and with the x read into a local first) gives the same bytes as `*scale2 * size` (VC canonicalises the commutative product: the first product keeps `movaps xmm1,xmm0; mulss xmm1,[eax]` however it is written; the 2nd product `sc = ts * base` is the reverse of the game's too); `base = *scale2; base.x *= size; ..` 271; w49ae (195 unchanged; conv lines SAME for it and FeWrapLine): the x product `*scale2 * size` is `movaps xmm1,xmm0; mulss xmm1,[eax]` (size in the register operand slot), the game loads scale2.x first; `CVec2(scale2->x * size, scale2->y * size)` 253 again; the y product already agrees, so only the first operand order of the first product differs; w26a (195 unchanged): the game's `movss xmm1,[eax]; mulss xmm1,xmm0` for scale2.x * size: `CVec2 base(scale2->x * size, scale2->y * size)` 253, `(size * scale2->x, ..)` 253, a copy `CVec2 sc2 = *scale2; sc2 * size` 242 (all lose the int-copy chain shape); esc216: 367 -> 210: `*corner++`/`*uv++` stores (the game steps both pointers by 8), base as `*scale2 * size`, texSize copied to a CVec2 local before the product, spr->pos.x read before the FeWrapLine call and x computed before the empty-line return; earlier note:size/scale arrive in XMM2/XMM3 instead of XMM0/XMM3, base.x is spilled across FeWrapLine (original keeps it in XMM4, spr->pos.x in XMM5 loaded before the call), glyph store ordering differs; flags slot reused as the line cursor via a cast of &flags (original does the same: the cursor lives at [ebp+0x14]); tried: operator* vs explicit ctor for scale2*size, bool local for the wrap flag, sc computed before/after the call, p as a local vs the flags slot; esc422: `int n = 0; CVec2 sc;` declared first (sc assigned later reuses base's slot, n alone at [ebp-4] as in the game) 210 -> 197, `sc = ts * base` (game loads base first) 195; left: scale2.x * size is `movaps xmm1,xmm0; mulss xmm1,[eax]` (game loads scale2.x first), the FeWrapLine argument set-up order (esi/ebx/flag push), the empty-line test's loads scheduled around the x computation, and the glyph loop below; best score 195)
 // Builds the rectangles of one wrapped line of a text box (cursor advances to the next line); returns the rect count, -1 if none were visible.
-int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
+int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags)
 {
     // esc422: n and sc declared first (sc assigned below): n gets the top slot pair alone and sc reuses
@@ -1452,7 +1453,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
         last = ctx->params->lastLine + first;
     Set2DTexture(tex);
     while (*text != 0) {
-        n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
+        n = FeTextBoxRectsA(font, &scale2, size, ctx->scale, spr, &text, align, ctx->flags);
         if (n == 0)
             break;
         if (last == -1 || (line >= first && line <= last)) {
@@ -1469,7 +1470,12 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c2d90 (NONMATCHING h1g 92 -> 69: font read through ctx->params instead of p gives the game's reload of ctx->params before the lastLine test (`mov eax,[esi+0xc]`), and the off / shadow block follows; left: `cmp word [eax+0x16],-1` and the second read of lastLine in the else arm (ours keeps it in AX; ternary, reversed arms, p in one arm 84, a second pointer local 75, firstLine re-read 97); f43k 122 -> 92: CONV_EXPOSE(last), the game's [esp+0x28] (stored 0x1C2E92 / 0x1C2EA5, compared 0x1C2F57); f38i 166 -> 122: font declared right after p (before size) and tex after the scale2 product, the order that made 0x1C2BC0 MATCH; 28 positions of the pair built (build/agent_f38i/p14.py): font anywhere before scale2 with tex right after scale2 122, tex after the lineH product 125, the rest 137+. w49ae 188 -> 166: `const CFeTextBoxLayout *p = ctx->params` for size, the scale+size sum, offset and font (one load, as the game's eax), the sum written BEFORE the scale2 product into the variable that later holds lineH (`lineH = p->scale + p->size; scale2 = ..; lineH = lineH * scale2.y`: the game's xmm6 sum at +24, the prologue register homes ebx = spr / edi = font / esi = ctx and the xorps position now match); a separate `lineGap` variable 172, sum after the align load 175, per-component off 172, operand swaps of off / spr first: no change; left: the game's lastLine is `cmp word [eax+0x16],-1` on a RELOADED eax and re-read in the else arm (ours keeps AX: the reload is a rematerialisation because the game's scale2 copy clobbers eax where ours uses edx; not reproducible from source so far), the scale2 x/y copy order (game: y copy, align, x copy next to the off.x product that loads scale2.x first) and the draw-block argument set-up; older: w26a read only (188): the game reads lastLine as `cmp word [params+0x16],-1` and re-reads ctx->params and lastLine in the else arm (`mov eax,[esi+0xc]; movsx eax,word [eax+0x16]`), ours loads it once into AX; stores to the address-taken `shadow` do not kill the CSE; esc414 250 -> 199: scale2 and off declared then assigned (esc412; the game's temps at [esp+0x38] copied to 0x40/0x48), lineH right after scale2 (game sums scale+size into XMM6 at the top; 253 -> 228), the shadow origin a block-scoped declared-then-assigned `shadowAt` and the plain origin a separate direct-constructed local (game slots 0x50/0x58, 228 -> 199); worse: font/tex first as in 0x1c2bc0 (240); left: the game keeps spr in EBX (loaded in the prologue) and font in EDI, ours the reverse with spr pushed late, and the game re-reads ctx->params for the lastLine test (ours keeps lastLine in AX); earlier note: prologue schedule and register homes differ: the game keeps the zero in XMM7 and (scale+size)*scale2.y in XMM6 across the line loop and re-reads ctx->params; ours spills them; frame 0x64 and the call/Set2DTexture/draw shapes match; tried: scalar scale2/off, operator* forms, A-order locals (as 0x1c2bc0), ctx->params re-read instead of a local)
+// FUNCTION: 0x001c2d90 (NONMATCHING h3g 69 -> 9: the lastLine test as a bool read right after firstLine (the shadow
+// stores then stand between it and the second read, so the game's reload appears: -> 40), `CVec2 off = scale2 * p->offset`
+// (-> 34), shadowAt = off + origin (-> 23), firstLine copied into first after line = 0 (-> 15), FeTextBoxRectsA's font
+// before scale2 (-> 9); CONV_EXPOSE(last) is no longer needed. Left: off.x's product loads p->offset.x first, the game
+// scale2.x; about 30 spellings of the product (temporaries, references, operand order, component stores) are 9 or worse.
+// History: h1g 92 -> 69: font read through ctx->params instead of p gives the game's reload of ctx->params before the lastLine test (`mov eax,[esi+0xc]`), and the off / shadow block follows; left: `cmp word [eax+0x16],-1` and the second read of lastLine in the else arm (ours keeps it in AX; ternary, reversed arms, p in one arm 84, a second pointer local 75, firstLine re-read 97); f43k 122 -> 92: CONV_EXPOSE(last), the game's [esp+0x28] (stored 0x1C2E92 / 0x1C2EA5, compared 0x1C2F57); f38i 166 -> 122: font declared right after p (before size) and tex after the scale2 product, the order that made 0x1C2BC0 MATCH; 28 positions of the pair built (build/agent_f38i/p14.py): font anywhere before scale2 with tex right after scale2 122, tex after the lineH product 125, the rest 137+. w49ae 188 -> 166: `const CFeTextBoxLayout *p = ctx->params` for size, the scale+size sum, offset and font (one load, as the game's eax), the sum written BEFORE the scale2 product into the variable that later holds lineH (`lineH = p->scale + p->size; scale2 = ..; lineH = lineH * scale2.y`: the game's xmm6 sum at +24, the prologue register homes ebx = spr / edi = font / esi = ctx and the xorps position now match); a separate `lineGap` variable 172, sum after the align load 175, per-component off 172, operand swaps of off / spr first: no change; left: the game's lastLine is `cmp word [eax+0x16],-1` on a RELOADED eax and re-read in the else arm (ours keeps AX: the reload is a rematerialisation because the game's scale2 copy clobbers eax where ours uses edx; not reproducible from source so far), the scale2 x/y copy order (game: y copy, align, x copy next to the off.x product that loads scale2.x first) and the draw-block argument set-up; older: w26a read only (188): the game reads lastLine as `cmp word [params+0x16],-1` and re-reads ctx->params and lastLine in the else arm (`mov eax,[esi+0xc]; movsx eax,word [eax+0x16]`), ours loads it once into AX; stores to the address-taken `shadow` do not kill the CSE; esc414 250 -> 199: scale2 and off declared then assigned (esc412; the game's temps at [esp+0x38] copied to 0x40/0x48), lineH right after scale2 (game sums scale+size into XMM6 at the top; 253 -> 228), the shadow origin a block-scoped declared-then-assigned `shadowAt` and the plain origin a separate direct-constructed local (game slots 0x50/0x58, 228 -> 199); worse: font/tex first as in 0x1c2bc0 (240); left: the game keeps spr in EBX (loaded in the prologue) and font in EDI, ours the reverse with spr pushed late, and the game re-reads ctx->params for the lastLine test (ours keeps lastLine in AX); earlier note: prologue schedule and register homes differ: the game keeps the zero in XMM7 and (scale+size)*scale2.y in XMM6 across the line loop and re-reads ctx->params; ours spills them; frame 0x64 and the call/Set2DTexture/draw shapes match; tried: scalar scale2/off, operator* forms, A-order locals (as 0x1c2bc0), ctx->params re-read instead of a local)
 // Draw callback of SetupTextBox (set A) with a drop shadow: each wrapped line is drawn twice, first in
 // black (own alpha) at the box offset, then in the sprite colour; lines outside firstLine..lastLine are skipped.
 void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
@@ -1485,7 +1491,8 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     float align = g_2dTextAlign[ctx->flags & 3];
     CVec2 off;
     off = scale2 * p->offset;
-    int first = ctx->params->firstLine;
+    int firstLine = ctx->params->firstLine;
+    bool toEnd = ctx->params->lastLine == -1;       // no line limit
     CVec4 shadow;
     shadow.x = 0.0f;
     shadow.y = 0.0f;
@@ -1493,22 +1500,17 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     shadow.w = spr->colour.w;
     float y = 0.0f;
     int line = 0;
-    int last;
-    CONV_EXPOSE(last);                  // f43k: the game keeps last in [esp+0x28] (stored 0x1C2E92 / 0x1C2EA5, compared 0x1C2F57)
-    if (ctx->params->lastLine == -1)
-        last = -1;
-    else
-        last = ctx->params->lastLine + first;
+    int first = firstLine;
+    int last = toEnd ? -1 : ctx->params->lastLine + first;
     Set2DTexture(tex);
     while (*text != 0) {
-        int n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
+        int n = FeTextBoxRectsA(font, &scale2, size, ctx->scale, spr, &text, align, ctx->flags);
         if (n == 0)
             break;
         if (first == -1 || (line >= first && line <= last)) {
             if (n != -1) {
-                CVec2 shadowAt;
-                shadowAt = CVec2(off.x, off.y + y);
                 CVec2 origin(0.0f, y);
+                CVec2 shadowAt = off + origin;
                 Draw2DRects((const C2DColour *)&shadow, &shadowAt, g_2dCorners, n, g_2dUVs);
                 Draw2DRects((const C2DColour *)&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
             }
@@ -1518,7 +1520,11 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c3020 (NONMATCHING f38i 179 -> 169: font before size, tex after scale2 and align (build/agent_f38i/p15.py, 12 orders: tex after align or after off 169, tex right after scale2 185, tex after lineH 194, the lineH sum split before scale2 as in 0x1C2D90 206-216). w49ae 182 -> 179: `align` read before the lineH sum (the game loads the flags before the scale2.y copy); the 0x1C2D90 form (p for size/offset/font, sum hoisted into lineH, reused) is 206 here: the game reloads ctx->params for lineH and off in this function (rematerialisation, eax clobbered by the y copy), ours keeps a copy in ecx; the zero stays in xmm6 / lineH xmm7 (game reversed); esc458: the game keeps y in XMM7 (its 0.0 also stores shadow.xyz, xorps at the top) and
+// FUNCTION: 0x001c3020 (NONMATCHING h3g 169 -> 57: the two offsets as CVec2 sums, `off + base` and `base - off`, declared in the
+// loop instead of components with y sums hoisted by hand (-> 140; y / lineH now sit in the game's XMM7 / XMM6), lineH
+// before tex (-> 73), tex read right after font (-> 57). Left: the scale2 copy goes through EAX in the game, which makes it
+// reload ctx->params; ours copies through ECX and keeps the pointer (about 60 prologue orders tried, CONV_EXPOSE(scale2)
+// gives 67 on the 73 form and was not used). History: f38i 179 -> 169: font before size, tex after scale2 and align (build/agent_f38i/p15.py, 12 orders: tex after align or after off 169, tex right after scale2 185, tex after lineH 194, the lineH sum split before scale2 as in 0x1C2D90 206-216). w49ae 182 -> 179: `align` read before the lineH sum (the game loads the flags before the scale2.y copy); the 0x1C2D90 form (p for size/offset/font, sum hoisted into lineH, reused) is 206 here: the game reloads ctx->params for lineH and off in this function (rematerialisation, eax clobbered by the y copy), ours keeps a copy in ecx; the zero stays in xmm6 / lineH xmm7 (game reversed); esc458: the game keeps y in XMM7 (its 0.0 also stores shadow.xyz, xorps at the top) and
 // lineH in XMM6, ours the reverse; `float y = 0.0f` at the top, right before lineH, or shadow.xyz = y: all 191 (worse);
 // esc414 206 -> 182: `p` kept for size/font/tex, lineH and off read ctx->params again (the game reloads [edi+0xc] after the scale2 copy), scale2/off declared then assigned; worse: no `p` at all (245: ours then hoists the lineH sum above scale2 and swaps XMM6/XMM7); left: ours still CSEs the reload (mov ecx,eax) and computes the lineH sum before the align load, so y/zero lands in XMM6 and lineH in XMM7 (the game: XMM7/XMM6), plus the slot shift that follows; earlier note: frame 0x74 matches and the callee/loop/draw shapes match; the game keeps the zero in XMM7 and lineH in XMM6 (ours the reverse) and its scale2/off temporaries sit 8 bytes higher (temp 0x38, copy 0x40); tried: block-scope vs function-scope origin locals, scalar scale2/off, operator* forms, lineH/align/off declaration orders)
 // The same with a four-way outline: black copies at (+x,+y), (-x,-y), (-x,+y), (+x,-y) of the scaled box
@@ -1527,18 +1533,15 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
     const unsigned short *text = ctx->text;
     const CFeTextBoxLayout *p = ctx->params;
-    CFont *font = p->font;                  // f38i 179 -> 169: font before size, tex after scale2 and align
+    CFont *font = p->font;
+    C2DTexture *tex = font->texture;
     float size = p->size;
     CVec2 scale2;
     scale2 = spr->size * ctx->invSize;
     float align = g_2dTextAlign[ctx->flags & 3];
-    C2DTexture *tex = font->texture;
     float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
     CVec2 off;
     off = scale2 * ctx->params->offset;
-    CVec2 base;
-    CVec2 o1;
-    CVec2 o2;
     CVec4 shadow;
     shadow.x = 0.0f;
     shadow.y = 0.0f;
@@ -1547,17 +1550,15 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     float y = 0.0f;
     Set2DTexture(tex);
     while (*text != 0) {
-        int n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
+        int n = FeTextBoxRectsA(font, &scale2, size, ctx->scale, spr, &text, align, ctx->flags);
         if (n == 0)
             break;
         if (n != -1) {
-            base = CVec2(0.0f, y);
-            float yp = off.y + y;
-            float ym = y - off.y;
+            CVec2 base(0.0f, y);
             for (int k = 2; k != 0; k--) {
-                o1 = CVec2(off.x, yp);
+                CVec2 o1 = off + base;
                 Draw2DRects((const C2DColour *)&shadow, &o1, g_2dCorners, n, g_2dUVs);
-                o2 = CVec2(-off.x, ym);
+                CVec2 o2 = base - off;
                 Draw2DRects((const C2DColour *)&shadow, &o2, g_2dCorners, n, g_2dUVs);
                 off.x = -off.x;
             }

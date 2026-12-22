@@ -918,7 +918,11 @@ struct CShotSubjectEye
 // esc481: built everywhere now (was B3_MVP || B3_FINAL_DRAFTS only; mvploop20 found it as a per-frame trap of the
 // race camera C_vt_003A9C28::V04 when stubbed). The convention is SAME (p=EAX, pos=ECX, lens/stream on the stack) and
 // Place 0x162A30 stays MATCH. The cause was the source order of pos's and stream's first uses (see the call below).
-// FUNCTION: 0x00162a90 (NONMATCHING esc481 227 -> 188, conv SAME: the game keeps the matrix rows 2/3 in XMM4/XMM6
+// FUNCTION: 0x00162a90
+// h3g MATCH (79 -> 0): ext.x is built in place, one factor per statement, instead of a scalar hx (-72), and the ray runs
+// from the far corner back to the lens plane: seg[0] is the far end (-7). The old order was a behaviour bug (the hit
+// fraction was measured from the wrong end); f13b's missed difference rows were the swapped slots 0x50 / 0x60.
+// History: esc481 227 -> 188, conv SAME: the game keeps the matrix rows 2/3 in XMM4/XMM6
 // across WorldSectionAt and the dot reads them (ours reloads m.row[2]/[3] from the stack), 1.0 in XMM5, and pos/lens
 // in EDI/ESI (ours ESI/EDI); tried earlier (p534/esc471): range declared first/after ToMatrix, WorldSectionAt before
 // ToMatrix, pos dereferenced first, pos copied to a local; esc578 188 -> 187: `fov * 0.5f * pi/180` in one expression
@@ -929,9 +933,7 @@ struct CShotSubjectEye
 // writer; without the clobbers SnapToGround 0x1630D0 / 0x1631E0 lose their MATCH); (2) ext.y / ext.z use the
 // l74 / l84 locals (they re-read lens); (3) `if (range != 1.0f) { .. return true; } return false;` is the
 // game's block order; (4) l70 is read before the dot and l74 / l84 after it (the game reuses row 2's XMM4
-// for l74). Left: 1.0 in XMM5 and row 2 in XMM4 (ours XMM4/XMM5), the game multiplies tan by l70 then l84
-// (ours l84 first in either source order) and keeps ext.x / ext.y in XMM0/XMM3 into the loop, reloading them
-// on the back edge (ours reads the slots))
+// for l74).
 // Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
 // through the world block under `pos`; the shortest accepted hit fraction moves the pose's position.
@@ -951,10 +953,11 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     float l74 = lens->m_74, l84 = lens->m_84;
     float depth = along - l84;
     float halfFov = lens->m_6c * 0.5f;   // a separate statement: in one expression VC folds 0.5f * pi/180 (esc435)
-    float hx = Tan(halfFov * 0.017453292f) * l70 * l84;
     CVec4 ext;
-    ext.x = hx;
-    ext.y = hx / l74;
+    ext.x = Tan(halfFov * 0.017453292f);
+    ext.x *= l70;
+    ext.x *= l84;
+    ext.y = ext.x / l74;
     ext.z = l84;
     CVec4 seg[2];
     for (int i = 0; i < 4; i++) {
@@ -967,8 +970,9 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
             ext.y = 0.0f - ext.y;
             break;
         }
-        seg[0] = TransformPoint(m, ext);
-        seg[1] = Vec4Add(seg[0], m.row[2] * depth);
+        // cast from the far end back towards the lens plane, so the hit fraction is measured from the far end
+        seg[1] = TransformPoint(m, ext);
+        seg[0] = Vec4Add(seg[1], m.row[2] * depth);
         SStreamBlock *block = ws->ReadyB(slot);
         if (block)
             ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))ShotAllowed2, &range);
@@ -1279,13 +1283,13 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     }
 }
 
-// FUNCTION: 0x0015f0a0 (NONMATCHING h1g 63 -> 16)
+// FUNCTION: 0x0015f0a0
+// h3g: 16 -> MATCH with AILaneRight2 0x1744F0 taking (view, node, out) instead of (node, view, out).
 // h1g: the eye is row 3 of the pose matrix itself (`pose.row[3] = TransformPoint(..)`, the game's slot 0x80 inside the
 // matrix at 0x50), not a CVec4 q: with no block scopes that gives the game's frame (63 -> 30). car and live are read
 // before out->m_10 is written. The look-at point is its own vector (`at`; 24 -> 17), `rise` is named (row.y + h operand
 // order), and the pose's position comes from the LookBasis copy r, not from the matrix GetQuat reads (17 -> 16).
-// Left: the spill of car: the game loads m_drv into ECX and spills EAX after it; ours spills first and reuses EAX.
-// Tried for it, no change: a CShotSubject local, a view / node local, live declared before its load, the 60.0f named
+// The last 16 were the spill of car: the game loads m_drv into ECX and spills EAX after it. Tried for it, no change: a CShotSubject local, a view / node local, live declared before its load, the 60.0f named
 // (31), car re-read from g_slotCars (57).
 // Enter (slot 2): the orbit camera's first pose. Same maths as Update but the basis is built facing along the
 // lane (AILaneRight2 + Emit), there is no ground snap and no Place; mvploop86: with this a trap the takedown
@@ -1297,7 +1301,7 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     out->m_10 = 60.0f;
     m_50 = m_54;
     CVec4 right;
-    AILaneRight2(car->m_drv->m_node, car->m_drv->m_view, &right);
+    AILaneRight2(car->m_drv->m_view, car->m_drv->m_node, &right);
     Emit((CCamCtl *)m_matRaw, (CShotSubject *)car, &right);
     float lim = 5.5f - m_60;
     float rise = live->m_pos.y - Mat().row[3].y;
@@ -1327,6 +1331,10 @@ bool C_vt_003A94FC::V02(CCamOut *out)
 }
 
 // FUNCTION: 0x0015f270 (NONMATCHING h1g 137 -> 35)
+// h3g (35 unchanged, about 50 forms): the snap result named or bound to a const reference 68-70, one variable shared by
+// at / d / off 35-37, y summed in a local before the store 34 (not used). The driver's WorldSectionAt stand-in without its
+// pin on pos: 25, but 0x162A90 / 0x1630D0 / 0x1631E0 lose their matches, also when CallSnap passes caller locals. Left: SnapToGroundShort's result has its own
+// slot in the game (frame 0x114, ours 0x104) and the eye.y + h operand order.
 // h1g: V02's levers (see there): `pose.row[3]` is the eye, `at` its own vector, the position from r; the sin / cos pair
 // is a new vector `off`, and the distance is p.Length(). Left: SnapToGroundShort's return slot (the game gives it its
 // own 0x10 at 0xd0, ours shares 0x20 with the other vectors: frame 0x114 vs 0x104), the this / car / rise spill order
@@ -1647,7 +1655,7 @@ struct CRoadTrackView
     bool            m_loops;            // +0x0E
 };
 #define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
-// FUNCTION: 0x001634a0 (NONMATCHING: h1g (60 unchanged, 30 forms + 600 s permuter, 59 only with junk copies): forceinline step / length helpers, seg = &g_roadSegs[..] before i, a named next node (111), a length helper on the track pointer (136); XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop (CSEs the track, sends lane to the stack, 60->88), i declared before seg (same code); suspect: forward seg/i ECX<->EDX swap is a regalloc tie, backward m_dist hoist needs a shape that does not CSE m_track; best score 60; tried esc530 (backward loop only, differing lines 39 base): i read first, ternary len, `m_dist->m_cum`, `if (i != 0)` (41), a pointer local per arm (40), `&m_dist[i]` pointer with p[-2] / d[-1] (37, not kept: the m_dist hoist still missing), the pointer form in both loops (57); f9b (44 variants, none below 59): seg / i / len at function scope, either load order in either loop, an `int k = i` index, `d = m_dist` in the else arm only (71), reversed arms (70); the game's backward m_dist "hoist" is the two arms starting with the same two instructions (base in EDX in both, index in EBP), merged after register allocation: ours has the base in EBP and the index in EDX in the else arm, so nothing merges; a source-level hoist CSEs m_track, which the game reloads. NB the harness --show rows for this VA print the next function's window, use --dump RoadWalk to compare)
+// FUNCTION: 0x001634a0 (NONMATCHING: h3g: 8 parameter orders of RoadWalk, 60 (current, and lane last) or 93-106. h1g (60 unchanged, 30 forms + 600 s permuter, 59 only with junk copies): forceinline step / length helpers, seg = &g_roadSegs[..] before i, a named next node (111), a length helper on the track pointer (136); XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop (CSEs the track, sends lane to the stack, 60->88), i declared before seg (same code); suspect: forward seg/i ECX<->EDX swap is a regalloc tie, backward m_dist hoist needs a shape that does not CSE m_track; best score 60; tried esc530 (backward loop only, differing lines 39 base): i read first, ternary len, `m_dist->m_cum`, `if (i != 0)` (41), a pointer local per arm (40), `&m_dist[i]` pointer with p[-2] / d[-1] (37, not kept: the m_dist hoist still missing), the pointer form in both loops (57); f9b (44 variants, none below 59): seg / i / len at function scope, either load order in either loop, an `int k = i` index, `d = m_dist` in the else arm only (71), reversed arms (70); the game's backward m_dist "hoist" is the two arms starting with the same two instructions (base in EDX in both, index in EBP), merged after register allocation: ours has the base in EBP and the index in EDX in the else arm, so nothing merges; a source-level hoist CSEs m_track, which the game reloads. NB the harness --show rows for this VA print the next function's window, use --dump RoadWalk to compare)
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
 // looped track or crossing onto the neighbouring road through the node's link for `lane`; backwards

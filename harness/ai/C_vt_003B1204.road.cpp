@@ -87,7 +87,7 @@ CRoadSeg *CRoadSeg::FollowLink(unsigned short *node, int link)
 }
 
 // esc525: the real bodies of 0x1744F0 / 0x174580 / 0x173E40 (copied from src/ai/ai_016.cpp, all MATCH there).
-bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
+bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
@@ -149,7 +149,7 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
     unsigned short b0 = l[0].m_b;
     unsigned short a1 = l[1].m_a;
     CVec4 right;
-    if (AILaneRight2((unsigned short)(node + 1), this, &right)) {
+    if (AILaneRight2(this, (unsigned short)(node + 1), &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)

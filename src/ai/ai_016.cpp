@@ -589,7 +589,7 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
     unsigned short b0 = l[0].m_b;
     unsigned short a1 = l[1].m_a;
     CVec4 right;
-    if (AILaneRight2((unsigned short)(node + 1), this, &right)) {
+    if (AILaneRight2(this, (unsigned short)(node + 1), &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
@@ -696,7 +696,7 @@ bool CAIPathReset(CAIPathState *p, int v)
 // mvploop86: the game's v=ESI, out=EDI (callee-saved, frameless leaf) appear only when every use re-reads
 // v->m_links->m_links[...] and g_pickupState[4] (no shared `l`/`pts` locals) and each branch ends in its own
 // cross-product store; with shared locals v went to ECX and out to the stack.
-bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
+bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
@@ -2564,7 +2564,7 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
     CVec4 diff;
     diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_pickupState[4])[((const SRoadPtPair *)m_track->m_points)[node].m_a].v);
     CVec4 right;
-    if (!AILaneRight2(node, (CAILaneView *)this, &right))
+    if (!AILaneRight2((CAILaneView *)this, node, &right))
         Point(node, &right);
     DistNormalise(right);               // the game calls CVec4::Normalise (0x11640) out of line here
     __m128 sq = _mm_mul_ps(diff.v, right.v);

@@ -337,7 +337,9 @@ static __forceinline void FlowTimerRestart(CFlowTimer *t, int mode, float f168, 
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
-// FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z (NONMATCHING 18)
+// FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z
+// h3g MATCH (18 -> 0): 0x1654F0 takes the entry as its last parameter (18 -> 8); the m_2C == 3 and == 2 blocks written
+// out twice plus m_1C read into a local (8 -> 0; either half alone 8, also with a shared inline helper).
 // h1k 157 -> 18: the pose copy is FlowSnapCopy(dst, src) (149); two of the early exits repeat `m_18 = dt + m_18; return;`
 // instead of `goto done` (118: with only two uses of dt it stays a memory operand, with more it lives in XMM5 as in the
 // game; exits 1+2, 2+3 or 3+4 score alike, one alone 149-181, all 489); the world block is CWorldStream::ReadyB on
@@ -379,7 +381,16 @@ void CFlowPartState::Func_1659A0(float dt)
         flag = false;
         goto noted;
     }
-    if (m_2C == 3 || m_2C == 2) {
+    // The two sub-states repeat the same block (h3g: written once with ||, the tail's addss loads m_18 first).
+    if (m_2C == 3) {
+        if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
+            float p = m_flow->m_timer.Progress();
+            if (p > g_k3A69B4 && g_k3A5600 > p)
+                g_game.b2E21D = true;
+            else
+                g_game.b2E21E = true;
+        }
+    } else if (m_2C == 2) {
         if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
             float p = m_flow->m_timer.Progress();
             if (p > g_k3A69B4 && g_k3A5600 > p)
@@ -395,10 +406,11 @@ noted:
     char *car = (char *)rec->m_entries[rec->m_cur].m_car;
     float f = 0.0f;
     bool built = false;
-    m_1C = m_1C - dt;
+    float left = m_1C;
+    m_1C = left - dt;
     CFlowSnapshot snap;
     if (m_18 == 0.0f) {
-        ((CFlowEntryShot *)&rec->m_entries[rec->m_cur])->StartShot(this, (CMatrix *)&snap);
+        FlowStartShot(this, (CMatrix *)&snap, &rec->m_entries[rec->m_cur]);
         m_1C = g_k3A2D50;
         m_2C = 1;
         f = 0.5f;
@@ -870,23 +882,25 @@ void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out
 
 // FUNCTION: 0x001654f0
 // Frames the entry's car for the flow camera: selects the shot, normalises its look matrix and
-// hands both to the shot setup (this=EDI, part and out on the stack, ret 8).
+// hands both to the shot setup (entry=EDI, part and out on the stack, ret 8).
+// h3g: a free __stdcall function whose LAST parameter is the entry: 0x1659A0 computes the entry address first
+// (before the push of out), i.e. as the rightmost argument; as a member the pushes came in another order there.
 // The control block goes through a pointer local: the game passes it as `mov eax,esi` (Select's ESI
 // reused); `&ctl` in the argument list re-leas it (esc128).
-void CFlowEntryShot::StartShot(CFlowPartState *part, CMatrix *out)
+void __stdcall FlowStartShot(CFlowPartState *part, CMatrix *out, CFlowEntry *entry)
 {
     CONV_STACK(part);
     CONV_STACK(out);
     CVec4 pos;
     CFlowShotCtl ctl;
     CFlowShotCtl *pc = &ctl;
-    ((CCamCtl *)pc)->Select((CShotSubject *)m_car);
+    ((CCamCtl *)pc)->Select((CShotSubject *)entry->m_car);
     CMatrix look;
     look = ctl.m_look;
     NormaliseLook(&look);
     // part->m_context -> +0x40 -> +0x74 (placeholder: the flow owner's current car record)
     int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
-    FlowShotSetup(1, &CVec4(node.m_sphere.v), 180.0f, out, 6, this, 3.5f, 7.0f, 60.0f, 3.0f, pc, &look, x74, part->m_28, 1, 1);
+    FlowShotSetup(1, &CVec4(entry->node.m_sphere.v), 180.0f, out, 6, entry, 3.5f, 7.0f, 60.0f, 3.0f, pc, &look, x74, part->m_28, 1, 1);
 }
 
 // Views for 0x166C90: the key table behind a KeyLookup handle also carries the point indices (+0x00)
@@ -920,19 +934,31 @@ struct CKeyCtxY
 // esc688: `static __forceinline`. As a plain `static inline` the whole-program link kept the blend out of line, which
 // moved Func_166C90's ctx from ESI to EDI and cost its callers 0x1655A0 / 0x165750 / 0x165840 / 0x165F30 their
 // full-link match.
-static __forceinline bool FlowAboveKey(int idx, CFlowKeyTable2 *table, CKeyCtx *ctx)
+// h3g: the two points go through a CVec4 v[2], as in the matched BlendKeys (28 -> 18).
+static __forceinline CVec4 FlowBlendKeys(unsigned short idx, CFlowKeyTable2 *table, int base, float t)
 {
-    struct SPair { unsigned short k[2]; };
+    unsigned ia = ((const CKeyPair *)table->m_idx)[idx].k[base], ib = ((const CKeyPair *)table->m_idx)[idx + 1].k[base];
     const CVec4 *pts = (const CVec4 *)g_pickupState[4];
-    const SPair *pair = (const SPair *)table->m_idx + idx;
-    CVec4 p = Vec4Add(pts[pair[0].k[1]], Vec4Sub(pts[pair[1].k[1]], pts[pair[0].k[1]]) * 0.0f);
+    CVec4 v[2];
+    v[0].v = pts[ia].v;
+    v[1].v = pts[ib].v;
+    return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
+}
+
+static __forceinline bool FlowAboveKey(unsigned short idx, CFlowKeyTable2 *table, CKeyCtx *ctx)
+{
+    CVec4 p = FlowBlendKeys(idx, table, 1, 0.0f);
     bool ok = true;
     if (g_k3879E4 > ((CKeyCtxY *)ctx)->m_y - p.y)
         ok = false;
     return ok;
 }
 
-// FUNCTION: 0x00166c90 (NONMATCHING 28; h1k 63 -> 28: the layout (`mov al,1; jbe; xor al,al` with both early exits on the
+// FUNCTION: 0x00166c90 (NONMATCHING 18; h3g 28 -> 18: FlowBlendKeys' v[2] array puts the two points in the game's XMM
+// registers. Left: only the EAX/ECX/EDX step after KeyLookup (game table EDX, idx ECX, row EAX; ours ECX, EAX, EDX).
+// About 80 forms of it all 18: info / table / row / rows locals or none, idx copied first or last, the unused test as an
+// inline helper, the driver chain written twice, the KeyLookup call in a helper; an int copy of idx 43.
+// h1k 63 -> 28: the layout (`mov al,1; jbe; xor al,al` with both early exits on the
 // xor) is a bool result inside an inline helper after an early `return false`, and the point table is read before the
 // index pair. Left: EAX/ECX/EDX one step off from KeyLookup's result on, and the two points in each other's XMM
 // register; about 65 forms of the lerp, the index type, the locals and the compare.
@@ -1607,53 +1633,45 @@ extern unsigned char g_flowSlotCount;       // 0x0073554C
 extern float         g_flowReachSqA;        // 0x005A9278
 extern float         g_flowReachSqB;        // 0x005A9288
 
-// FUNCTION: 0x00164db0 (NONMATCHING score 351: instructions, conventions and the ESI/[ebp+8] roles agree (this = origin
-// on the stack, dir = ESI); left: XMM colouring, game d1=XMM2/dot temps XMM1, dir=XMM4/yzwx+f XMM3, ours swapped in both
-// pairs (plus the game's `movaps xmm1,xmm2` before the third square); unmoved by: a dir copy, d1 -= / d3 = (d1 -= ..),
-// Vec4Sub twice (CSE), dir->Dot(d1), continue-form loop, GetPos() by-value copies; all-locals-at-top flips p1 to an XMM
-// copy and gives the game's first-dot colours, so the p1/p2 stack copies are the lead; earlier form with this=dir scored 52)
+// FUNCTION: 0x00164db0
+// h3g MATCH (51 -> 0): the difference vectors are elements of a CVec4 v[2] (51 -> 6; as named locals VC drops the game's
+// `movaps xmm1,xmm2` copy and swaps two XMM pairs), and a plain indexed loop over g_flowSlots (6 -> 0).
 // Sums the weights of the attractors that lie ahead of the ray (this = origin) and close to it: for every enabled
 // slot with positive projection t on `dir` from the origin, the squared distance from `pos` and the squared
 // distance of the entity from the ray each give a falloff factor; the kind picks the weight (dir=ESI, ret 8).
-// f9a (51 holds; 3 min per build): same code from d1 and/or d3 as declared-then-assigned CVec4s (the lever that
-// matched 0x1A9170), from `d1 = Vec4Sub(d1, dir * t)` with the square taken on d1, and from a named `dir * t`.
 float CFlowRay::Reach(const void *dir, const void *pos)
 {
     float total = 0.0f;
-    int count = g_flowSlotCount;
-    if (count > 0) {
-        int n = count;
-        const SFlowSlot *s = g_flowSlots;
-        do {
-            if (!s->m_disabled) {
-                const SFlowAttractor *e = s->m_entity;
-                CVec4 p1 = e->m_pos;
-                CVec4 d1 = Vec4Sub(p1, m_origin);
-                float t = d1.Dot(*(const CVec4 *)dir);
-                if (t > 0.0f) {
-                    CVec4 p2 = e->m_pos;
-                    CVec4 d2 = Vec4Sub(p2, *(const CVec4 *)pos);
-                    float f = 1.0f - d2.Dot(d2) * g_flowReachSqA;
-                    if (f > 0.0f) {
-                        CVec4 d3 = Vec4Sub(d1, *(const CVec4 *)dir * t);
-                        float g = 1.0f - d3.Dot(d3) * g_flowReachSqB;
-                        if (g > 0.0f) {
-                            float w = 0.0f;
-                            switch (e->m_kind) {
-                            case 6: w = 50000.0f; break;
-                            case 5: w = 25000.0f; break;
-                            case 7: w = g_k3A340C; break;
-                            case 3: w = g_k3A3408; break;
-                            case 2: w = 2000.0f; break;
-                            case 1: w = 1000.0f; break;
-                            }
-                            total = w * g * f + total;
+    for (int i = 0; i < g_flowSlotCount; i++) {
+        const SFlowSlot *s = &g_flowSlots[i];
+        if (!s->m_disabled) {
+            const SFlowAttractor *e = s->m_entity;
+            CVec4 v[2];                         // from the origin; from the nearest point on the ray
+            CVec4 p1 = e->m_pos;
+            v[0] = Vec4Sub(p1, m_origin);
+            float t = v[0].Dot(*(const CVec4 *)dir);
+            if (t > 0.0f) {
+                CVec4 p2 = e->m_pos;
+                CVec4 d2 = Vec4Sub(p2, *(const CVec4 *)pos);
+                float f = 1.0f - d2.Dot(d2) * g_flowReachSqA;
+                if (f > 0.0f) {
+                    v[1] = Vec4Sub(v[0], *(const CVec4 *)dir * t);
+                    float g = 1.0f - v[1].Dot(v[1]) * g_flowReachSqB;
+                    if (g > 0.0f) {
+                        float w = 0.0f;
+                        switch (e->m_kind) {
+                        case 6: w = 50000.0f; break;
+                        case 5: w = 25000.0f; break;
+                        case 7: w = g_k3A340C; break;
+                        case 3: w = g_k3A3408; break;
+                        case 2: w = 2000.0f; break;
+                        case 1: w = 1000.0f; break;
                         }
+                        total = w * g * f + total;
                     }
                 }
             }
-            s++;
-        } while (--n);
+        }
     }
     return total;
 }
@@ -1924,10 +1942,8 @@ void CFlowRecord::Func_164FB0(float dt)
 // Distance of the point c - d from the segment direction b - a: *outDist is the squared distance to
 // the line, *outT the position along it in segment lengths (-1 when the segment is degenerate)
 // (a=EAX, b=ECX, c and d on the stack, outT=EDI, outDist=ESI, ret 8).
-void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, float *outT, float *outDist)
+void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d)
 {
-    CONV_STACK(c);
-    CONV_STACK(d);
     CVec4 dir = Vec4Sub(*b, *a);
     CVec4 e;
     e = Vec4Sub(*c, *d);
@@ -1955,7 +1971,20 @@ struct __declspec(align(16)) SFlowProximity
     CFlowEntry *entry;              // +0x30
 };
 
-// FUNCTION: 0x001645a0 (NONMATCHING esc505 104 -> 90: the pair loop's bound is `j < m_numEntries` itself (FlowSegDist is a real body that writes only its out params, so LICM hoists the load after the n>0 test like the game; a `total` local read it before); esc505 also tried: if/else swapped, a switch on the kind (97), n++ in the fill (161), write-back without the `e` local (181, the entry is reloaded per store); old note: the game falls through into the table fill after the kind tests (ours places the clear branch first, so the entry walk is based at +0x50 not at m_car), loads the entry count after the n>0 test, and orders two loads in the write-back; tried (mvploop77): negated test, inline helper, continue, walked table pointer, pointer- vs index-based pair loop (pointers: 154 -> 44), count hoisted inside an n>0 guard, write-back through a pointer / no local; esc367: score now 104, the same at b2727769 (mvploop77) under the current harness: the 154/44 figures above are diff-line counts, not scores)
+// Kinds 1..4 of a car take part in the near-miss test.
+static __forceinline bool FlowIsRacingKind(const char *car)
+{
+    char kind = car[0x215];
+    return kind == 1 || kind == 2 || kind == 3 || kind == 4;
+}
+
+// FUNCTION: 0x001645a0
+// h3g / h3s MATCH (79 -> 14 -> 0): the last 14 went with the CONV_STACK pins on c and d in FlowSegDist 0x164480 (a pinned
+// pointer parameter makes this caller's locals escape). History: (h3g 79 -> 14: the kind test is an inline bool helper (the fill then falls through,
+// -38; every open-coded form is clear-first), FlowSegDist's parameter order (outT, outDist, vel a, pos a, vel b, pos b)
+// (-13), the car read through the entry at each use (-14). Left: the vel store one row late in the fill, and the entry
+// loaded before the closeness in the last unrolled write-back pass; about 40 forms and AssignRef on each store: 14.
+// esc505 104 -> 90: the pair loop's bound is `j < m_numEntries` itself (FlowSegDist is a real body that writes only its out params, so LICM hoists the load after the n>0 test like the game; a `total` local read it before); esc505 also tried: if/else swapped, a switch on the kind (97), n++ in the fill (161), write-back without the `e` local (181, the entry is reloaded per store); old note: the game falls through into the table fill after the kind tests (ours places the clear branch first, so the entry walk is based at +0x50 not at m_car), loads the entry count after the n>0 test, and orders two loads in the write-back; tried (mvploop77): negated test, inline helper, continue, walked table pointer, pointer- vs index-based pair loop (pointers: 154 -> 44), count hoisted inside an n>0 guard, write-back through a pointer / no local; esc367: score now 104, the same at b2727769 (mvploop77) under the current harness: the 154/44 figures above are diff-line counts, not scores)
 // Near misses between the record's cars (this=EAX): for every pair of racing cars (kind 1..4) the
 // closest approach along their relative velocity; when it comes within the sum of the two squared
 // sphere radii, each car keeps the closest partner. Results go to the entries (+0x50 closeness,
@@ -1972,21 +2001,19 @@ void CFlowRecord::Func_1645A0()
     int n = 0;
     for (int i = 0; i < m_numEntries; i++) {
         CFlowEntry *e = &m_entries[i];
-        char *car = (char *)e->m_car;
-        char kind = car[0x215];
-        if (kind != 1 && kind != 2 && kind != 3 && kind != 4) {
-            FLOWENT_F(e, 0x50) = 0.0f;
-            FLOWENT_F(e, 0x54) = 0.0f;
-            *(CFlowEntry **)((char *)e + 0x44) = 0;
-        } else {
-            prox[n].vel = *(const CVec4 *)(car + 0xB0);
-            prox[n].pos = *(const CVec4 *)(*(char **)(car + 0x204) + 0x30);
+        if (FlowIsRacingKind((char *)e->m_car)) {
+            prox[n].vel = *(const CVec4 *)((char *)e->m_car + 0xB0);
+            prox[n].pos = *(const CVec4 *)(*(char **)((char *)e->m_car + 0x204) + 0x30);
             prox[n].reachSq = e->node.m_sphere.w * e->node.m_sphere.w;
             prox[n].closeness = 0.0f;
             prox[n].time = 0.0f;
             prox[n].other = 0;
             prox[n].entry = e;
             n++;
+        } else {
+            FLOWENT_F(e, 0x50) = 0.0f;
+            FLOWENT_F(e, 0x54) = 0.0f;
+            *(CFlowEntry **)((char *)e + 0x44) = 0;
         }
     }
     for (int i = 0; i < n; i++) {
@@ -1995,7 +2022,7 @@ void CFlowRecord::Func_1645A0()
             SFlowProximity *b = &prox[j];
             float t;
             float dist;
-            FlowSegDist(&a->vel, &b->vel, &a->pos, &b->pos, &t, &dist);
+            FlowSegDist(&t, &dist, &a->vel, &a->pos, &b->vel, &b->pos);
             if (t > 0.0f) {
                 float reach = a->reachSq + b->reachSq;
                 if (reach > dist) {

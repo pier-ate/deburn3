@@ -146,7 +146,7 @@ struct CFlowPartState
 // (g3: the old KeyLookupP alias of 0x175570 is gone; race_001.cpp calls KeyLookup, camera/cameratuning.h, with the
 // real body linked into its harness by race_001.keylookup.cpp. ECX is not read by KeyLookup.)
 bool Func_162440(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
-void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, float *outT, float *outDist);   // 0x164480 (race_001.cpp)
+void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (race_001.cpp; velocity a at c, velocity b at d)
 
 extern CFlowRecord g_flowRecords[]; // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
 extern CFlowCar   *g_flowCars[];    // 0x00731E90
@@ -156,7 +156,8 @@ extern int         g_hudCarCount;   // 0x00731F9C
 struct CMatrix;
 struct CFlowEntryShot : CFlowEntry
 {
-    void StartShot(CFlowPartState *part, CMatrix *out);   // 0x1654F0 (this=EDI, part and out on the stack, ret 8)
+    void StartShot(CFlowPartState *part, CMatrix *out);   // unused since h3g: 0x1654F0 is FlowStartShot below
 };
+void __stdcall FlowStartShot(CFlowPartState *part, CMatrix *out, CFlowEntry *entry);   // 0x1654F0 (entry=EDI, part and out on the stack, ret 8)
 
 #endif

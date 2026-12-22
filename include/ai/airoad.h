@@ -140,7 +140,7 @@ struct CAILaneView
 // the lane view and the fraction t; the point t of the way along the link, stored in *out.
 void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t);
 // 0x1744F0 / 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop; true when the link has distinct ends.
-bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out);
+bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);     // h3g: this order (evaluated right to left) gives 0x15F0A0
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 
 // 0x1785C0 (ai_016): slot=AL, three stack args (ret 0xC).

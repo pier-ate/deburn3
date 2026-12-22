@@ -193,7 +193,7 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 
 // 0x1744F0 AILaneRight2 (i=AX, view=ESI, out=EDI: the game's body is a frameless leaf reading all three).
 CVec4 g_vecUp;                          // 0x0040A8C0
-bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
+bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     // the matched body of src/ai/ai_016.cpp (mvploop86: the callee-saved v/out homes need this shape)
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
