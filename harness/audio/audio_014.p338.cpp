@@ -11,8 +11,9 @@ static volatile int g_p338Sink;
 extern const unsigned char g_ambHornTable[0x40] = {1, 2, 3};
 void *volatile harness_escape_p338[] = {(void *)g_ambHornTable};
 
-// 0x15510 (matched in src/game/gameobj.cpp): this=EAX.
-int CRandomGen::Next()
+// 0x15510 (matched in src/game/gameobj.cpp): this=EAX. h1h: a COMDAT here (extern inline), so its callers treat it as
+// clobbering every XMM register, as in the game: UpdateSlot 0x146FA0 reloads its zero (xorps xmm2) after the call.
+extern inline __declspec(noinline) int CRandomGen::Next()
 {
     m_a = (m_a << 16) + (m_a >> 16);
     m_a += m_b;

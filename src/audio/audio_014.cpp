@@ -716,7 +716,7 @@ void CAudioGame1A90::Init()
         g_trafficInit290 = 0;
 }
 
-// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING score 40; f10c 65 -> 40: FindAmbientSlot takes `r->slots` (CAmbientSlot *) and casts per element, so the walk pointer is one `lea ebp,[this+0x21c]` (53); `found` exposed by a byte read, CONV_EXPOSE_BYTE, sits at [esp+0x13] (46; `volatile` puts it there too); `found` declared before `r->m_e0 = 0` gets the immediate 0 store (40). Left: the free-slot search's index/pointer in EAX/EDX where the game has EDX/EAX (one index variable for both searches: same code; a FindFree helper with a pointer walk: 254), two scheduling swaps (lea ebp / mov edi at the racer loop head, the j reload after AssignAmbientSlot). esc675: 142 -> 65 by the harness alone: the FindBankSound 0x1C99D0 stand-in carried an ALIGN_NEED the game's function does not have, which made AssignAmbientSlot NEED (its 0x1c frame) and this function pad to 0x20 and push EBX/EBP at entry; the frame, the late pushes and the early-out now agree. Left: `found` at [esp+0x13] set with an immediate 0 (ours [esp+0x10] from AL), the id search's slot pointer as `lea ebp,[this+0x21c]` (ours add edx,0xf0 first), index/pointer in EDX/EAX in the free-slot search (ours EAX/EDX). Tried esc675: `(const SAmbientSlotRaw *)r->slots` at the FindAmbientSlot calls 251, no CONV_EXPOSE 160, raw after found 251. Older notes, partly against the old harness: structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8; esc437 318 -> 291: CONV_EXPOSE(found) (the dead `found |= active` byte at [esp+0x13] is back, 309), active read as a bool (no setne, 304), `break` after `found = true` in the retire scan (291); tried esc437: CONV_EXPOSE(this) 371; left: the game's `this` is EDX reloaded from the arg slot after each call with EBX/EBP pushed only after the m_d0 early-out, ours homes this in EDI and pushes all four at entry; esc558 291 -> 142: the retire scan reads carId/racer and calls Retire through ONE `slot = &r->slots[s]` pointer (with `raw[s]` + `r->slots[s]` VC strength-reduced two pointers and spilled one; this is EDX now, every register agrees), `raw` defined after the m_d0 early-out (144 -> 142); left: frame 0x20 vs 0x1c (a dead dword at [esp+0x10], found at 0x14 where the game packs it at byte 0x13), all four pushes at entry where the game pushes EBX/EBP after the early-out and pops them after the retire scan, `found = false` stored from AL; tried esc558: numLocal read into a local at the top of the s loop (no change), FindAmbientSlot on `(const SAmbientSlotRaw *)r->slots` (272), m_c8 count through r->slots (269), CONV_STACK(found) instead of CONV_EXPOSE (142, same), CONV_STACK_THIS removed (142, conv still SAME))
+// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING score 34; h1h 40 -> 34: the racer's fade level through one `level` pointer (the lea ebp / mov edi order at the loop head). Neutral h1h: driver / slot locals before AssignAmbientSlot, continue instead of nested ifs, `r->slots + freeIdx`; the id list in a named pointer 147; f10c 65 -> 40: FindAmbientSlot takes `r->slots` (CAmbientSlot *) and casts per element, so the walk pointer is one `lea ebp,[this+0x21c]` (53); `found` exposed by a byte read, CONV_EXPOSE_BYTE, sits at [esp+0x13] (46; `volatile` puts it there too); `found` declared before `r->m_e0 = 0` gets the immediate 0 store (40). Left: the free-slot search's index/pointer in EAX/EDX where the game has EDX/EAX (one index variable for both searches: same code; a FindFree helper with a pointer walk: 254), two scheduling swaps (lea ebp / mov edi at the racer loop head, the j reload after AssignAmbientSlot). esc675: 142 -> 65 by the harness alone: the FindBankSound 0x1C99D0 stand-in carried an ALIGN_NEED the game's function does not have, which made AssignAmbientSlot NEED (its 0x1c frame) and this function pad to 0x20 and push EBX/EBP at entry; the frame, the late pushes and the early-out now agree. Left: `found` at [esp+0x13] set with an immediate 0 (ours [esp+0x10] from AL), the id search's slot pointer as `lea ebp,[this+0x21c]` (ours add edx,0xf0 first), index/pointer in EDX/EAX in the free-slot search (ours EAX/EDX). Tried esc675: `(const SAmbientSlotRaw *)r->slots` at the FindAmbientSlot calls 251, no CONV_EXPOSE 160, raw after found 251. Older notes, partly against the old harness: structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8; esc437 318 -> 291: CONV_EXPOSE(found) (the dead `found |= active` byte at [esp+0x13] is back, 309), active read as a bool (no setne, 304), `break` after `found = true` in the retire scan (291); tried esc437: CONV_EXPOSE(this) 371; left: the game's `this` is EDX reloaded from the arg slot after each call with EBX/EBP pushed only after the m_d0 early-out, ours homes this in EDI and pushes all four at entry; esc558 291 -> 142: the retire scan reads carId/racer and calls Retire through ONE `slot = &r->slots[s]` pointer (with `raw[s]` + `r->slots[s]` VC strength-reduced two pointers and spilled one; this is EDX now, every register agrees), `raw` defined after the m_d0 early-out (144 -> 142); left: frame 0x20 vs 0x1c (a dead dword at [esp+0x10], found at 0x14 where the game packs it at byte 0x13), all four pushes at entry where the game pushes EBX/EBP after the early-out and pops them after the retire scan, `found = false` stored from AL; tried esc558: numLocal read into a local at the top of the s loop (no change), FindAmbientSlot on `(const SAmbientSlotRaw *)r->slots` (272), m_c8 count through r->slots (269), CONV_STACK(found) instead of CONV_EXPOSE (142, same), CONV_STACK_THIS removed (142, conv still SAME))
 // Per-frame update of the ambient traffic sounds (this on the stack, ret 4): fades the per-racer levels
 // (+0xD8) towards 1 while the racer is active and towards 0 otherwise, gives every near traffic car of
 // each racer a slot (+0xF0, sixteen), retires the slots whose car is no longer near, counts the slots in
@@ -750,22 +750,23 @@ void CAudioGame1A90::Func_145F60()
     r->m_e0 = 0;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         const char *racer = (const char *)&g_raceState.racerPool[0] + i * 0x27E0;
+        float *level = &r->m_d8[i];
         int ri = (signed char)racer[0x19BC];
         int count = g_aiNearCarCount[ri];
         r->m_e0 += count;
         bool active = *(const bool *)(racer + 0x11EE);
         found |= active;
         if (active) {
-            if (r->m_d8[i] < 1.0f) {
-                r->m_d8[i] += 0.01f;
-                if (r->m_d8[i] > 1.0f)
-                    r->m_d8[i] = 1.0f;
+            if (*level < 1.0f) {
+                *level += 0.01f;
+                if (*level > 1.0f)
+                    *level = 1.0f;
             }
         } else {
-            if (r->m_d8[i] > 0.0f) {
-                r->m_d8[i] -= 0.1f;
-                if (r->m_d8[i] < 0.0f)
-                    r->m_d8[i] = 0.0f;
+            if (*level > 0.0f) {
+                *level -= 0.1f;
+                if (*level < 0.0f)
+                    *level = 0.0f;
             }
         }
         for (int j = 0; j < count; j++) {
@@ -1537,7 +1538,7 @@ void CVehicleSoundBank::Update()
     r->m_38 = 0;
 }
 
-// FUNCTION: 0x00149b30(NONMATCHING esc214 161 -> 60 once FindSound 0x1C9E50 got its EBX id back (UpdateVoice/0x146530/0x146FA0 fixes), -> 54 with m_looped assigned before m_priority; left: the streams/filters walker spill slots swapped ([esp+0x10]/[esp+0x14]; case order 0,1,2 no change; plain or CONV_STACK counter 110), the entry pointer and the counter (below); frame size, switch, calls and spills match; the game has a dead per-entry counter kept in memory with a plain `inc dword [mem]` (no volatile) and computes the entry pointer once (lea eax,[edx+edi]); ours needs volatile for the counter (load/inc/store) and folds the entry address; tried: plain int counter (deleted), volatile counter, entry pointer local; esc340: counter at frame +8 just below params (+0xC); an inline helper taking the counter by reference (deleted, 104), the counter and params in one local struct (175); score 52)
+// FUNCTION: 0x00149b30(NONMATCHING 52; h1h (no gain, 5 forms): the stream counter exposed with CONV_EXPOSE gives the game's plain `inc [mem]` but moves the zero register to EBX (166-172); esc214 161 -> 60 once FindSound 0x1C9E50 got its EBX id back (UpdateVoice/0x146530/0x146FA0 fixes), -> 54 with m_looped assigned before m_priority; left: the streams/filters walker spill slots swapped ([esp+0x10]/[esp+0x14]; case order 0,1,2 no change; plain or CONV_STACK counter 110), the entry pointer and the counter (below); frame size, switch, calls and spills match; the game has a dead per-entry counter kept in memory with a plain `inc dword [mem]` (no volatile) and computes the entry pointer once (lea eax,[edx+edi]); ours needs volatile for the counter (load/inc/store) and folds the entry address; tried: plain int counter (deleted), volatile counter, entry pointer local; esc340: counter at frame +8 just below params (+0xC); an inline helper taking the counter by reference (deleted, 104), the counter and params in one local struct (175); score 52)
 // Starts every entry of the set: kind 0 plays its sound on the entry's stream channel, kind 1 sets the
 // DSP filter of the entry's player, kind 2 plays the (fallback) sound on the shared voice.
 void CVehicleSoundBank::Stop()
@@ -1682,24 +1683,20 @@ static __forceinline float AmbDot(const CVec4 &a, const CVec4 &b)
 {
     return a.Dot(b);
 }
-static __forceinline float AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CVec4 *matCol30, void *pos,
-                                          void *owner90, int &arg, float &t)
+static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CVec4 *matCol30, void *pos,
+                                         void *owner90, int &arg, float &t, float &ratio)
 {
-    float dp;
-    {
-        CVec4 a, b;
-        a.v = velocity->v;
-        b.v = ((CVec4 *)owner90)->v;
-        a.NormaliseFast();
-        b.NormaliseFast();
-        dp = AmbDot(a, b);
-    }
-    dp = Abs(dp);
+    CVec4 a, d;                                 // d: the owner's direction, then the offset to the listener (one slot)
+    a.v = velocity->v;
+    d.v = ((CVec4 *)owner90)->v;
+    a.NormaliseFast();
+    d.NormaliseFast();
+    float dp = Abs(AmbDot(a, d));
     t = dp * dp;
     float k = AMB_F(0x164) * t;
     velocity->NormaliseFast();
     v->pos = Vec4Add(*matCol30, *velocity * v->pitchRate);
-    CVec4 d = Vec4Sub(*(CVec4 *)pos, v->pos);  // v->pos reloaded after the store, as in the game
+    d = Vec4Sub(*(CVec4 *)pos, v->pos);         // v->pos reloaded after the store, as in the game
     CVec4 d2;
     d2.v = d.v;                                 // (`d2 = d` is a memberwise integer copy)
     d.NormaliseFast();
@@ -1707,7 +1704,7 @@ static __forceinline float AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const C
     float lat = Abs(AmbDot(d2, *car->mat));
     if (lat > k)
         lat = k;
-    float ratio = (k - lat) / k;
+    ratio = (k - lat) / k;
     float lerpA = (AMB_F(0x168) - AMB_F(0x16C)) * ratio + AMB_F(0x16C);
     float c = ClampF(((AMB_F(0x144) - AMB_F(0x140)) - (AMB_DIST - AMB_F(0x140))) / (AMB_F(0x144) - AMB_F(0x140)), 0.0f, 1.0f);
     v->pitch = (AMB_F(0x14C) - AMB_F(0x148)) * c + AMB_F(0x148);
@@ -1716,10 +1713,14 @@ static __forceinline float AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const C
     v->prevClosing = v->closing;
     v->pitchRate = -(AMB_F(0x150) / newPitch * AMB_DIST) - AMB_F(0x154) * 0.5f;
     v->closing = AmbDot(d, *velocity);
-    return ratio;
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// h1h 163 -> 107 (about 25 forms): the base volume multiplied in each arm (155 -> 115), the owner's direction and the
+// listener offset in one vector `d` (163 -> 155), ratio as an out parameter (115 -> 107). Left: d2 packs into a's slot (the
+// game packs t there first, so d2 gets a new one), and the dead lerp(+0x15C, +0x160, c) store at [esp+0x14] (7
+// instructions): a plain or CONV_EXPOSE'd helper / block local is deleted, an exposed function-scope one is emitted
+// but gets its own slot (135), MATCH_VOLATILE 113 (not used). t returned instead of ratio 133, dp squared in place 128-133.
 // w50a (no change, 163): slot analysis with slotrefs (the stack-slot rows are 40 of 100). Game frame: {a, t} at [esp+0x20], {b, d} at [esp+0x30]
 // (d = the normalised offset reuses b's slot), d2 at [esp+0x50], k at [esp+0x18]; ours {a} 0x30, {b, d2} 0x40, d alone at 0xA0: the game ranks d above
 // d2 (d is first-fit into b's slot, d2 gets a new one), ours d2 above d. Not yet tried: a source form giving d more references than d2
@@ -1781,7 +1782,7 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         v->count++;
     }
     if (v->state == 0)
-        ratio = AmbSlotMeasure(v, velocity, matCol30, pos, owner90, arg, t);
+        AmbSlotMeasure(v, velocity, matCol30, pos, owner90, arg, t, ratio);
     if (!(v->prevClosing >= 0.0f))
         return;
     if (!(0.0f > v->closing))
@@ -1789,15 +1790,14 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
     if (v->state != 0)
         return;
     char name[12];
-    float scale;
+    float base;
     if (v->kind != 2 && v->kind != 1) {
         sprintf(name, "bstpsl0%i", rand() % 4 + 1);
-        scale = AMB_F(0x170);
+        base = AMB_F(0x170) * t;
     } else {
         sprintf(name, "bstpss0%i", rand() % 4 + 1);
-        scale = AMB_F(0x174);
+        base = AMB_F(0x174) * t;
     }
-    float base = scale * t;
     CgsSoundParams params;
     CgsID id = CgsIDFromString(name);
     params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
@@ -1900,8 +1900,9 @@ static __forceinline float AmbSlotGeometry(const SAmbSlotCar *car, const CVec4 *
         ownerDir.NormaliseFast();
     DOT4(along, ownerDir, vel);
     DOT4(toward, rel, ownerDir);
-    p.v = _mm_sub_ps(c30.v, p.v);
-    return p.Length();
+    CVec4 off;
+    off.v = _mm_sub_ps(c30.v, p.v);
+    return off.Length();
 }
 
 // |car velocity| (Length out of line, depth 2).
@@ -1912,7 +1913,12 @@ static __forceinline float AmbSlotCarSpeed(int slot)
     return p.Length();
 }
 
-// FUNCTION: 0x00146fa0 (NONMATCHING f43k 91 -> 71: CONV_EXPOSE(k), the game stores k to [esp+0x2c] and reloads it into xmm1 (0x14726B/71; w stays in a register); w19c 121 -> 91 (53 with the volatile dead byte of (2), not kept: volatile only where it is the one matching form): (1) the speed helper takes the SLOT and reads `g_slotCars[slot].car->velocity` itself: the game's
+// FUNCTION: 0x00146fa0
+// h1h 71 -> MATCH: the car-to-slot vector for the distance in its own local `off` (65: p and c30 get the game's slots); the horn
+// level in its own variable `horn` instead of reusing `along`, k not exposed (44); the dead byte as `MATCH_VOLATILE bool ahead`
+// declared at the top of the function (29; in the block it packs behind the floats); the last row (the zero reloaded after
+// CRandomGen::Next) was the harness: Next is a COMDAT (harness/audio/audio_014.p338.cpp).
+// History, superseded: f43k 91 -> 71: CONV_EXPOSE(k), the game stores k to [esp+0x2c] and reloads it into xmm1 (0x14726B/71; w stays in a register); w19c 121 -> 91 (53 with the volatile dead byte of (2), not kept: volatile only where it is the one matching form): (1) the speed helper takes the SLOT and reads `g_slotCars[slot].car->velocity` itself: the game's
 // reload of [car+0xB0] for the speed test (121 -> 91; passing `car` or a non-const car was CSE'd to a second store of vel's load at
 // entry, 121); (2) tried: the game's dead byte at [esp+0x17] as `MATCH_VOLATILE bool ahead = false; if (toward > 0) ahead = true;` before
 // UpdateParamsC (-> 67 as `= toward > 0`, 53 as the if form with the game's `mov byte,0 / jbe / mov byte,1`). Left: the speed test's
@@ -1972,6 +1978,9 @@ void CAmbientSlot::UpdateSlot(float level)
             UpdateParamsB(r->m_e4);
     }
     Car *car = (Car *)g_slotCars[r->slot].car;
+    // Stored below but never read, as in the game (byte [esp+0x17], 0x14747F). MATCH_VOLATILE: only form found (a plain or
+    // CONV_EXPOSE'd bool is deleted or packs behind the floats).
+    MATCH_VOLATILE bool ahead;
     float along, toward;
     float dist = AmbSlotGeometry(car, &r->pos, &r->owner->m_90, along, toward);
     if (!(along > 0.0f)) {
@@ -1989,17 +1998,17 @@ void CAmbientSlot::UpdateSlot(float level)
                 }
             }
         } else {
+            float horn;                 // the horn voice's volume level
             if (AmbSlotCarSpeed(r->slot) > 15.0f) {
                 float k = ClampF((100.0f - dist) * 0.01f, 0.0f, 1.0f);
-                CONV_EXPOSE(k);         // f43k: the game stores k to [esp+0x2c] and reloads it (0x14726B)
                 float w = k * k;
                 if (level > 0.5f)
                     w = w * w;
-                along = k * SndF(0x1BC);
-                if (w > along)
-                    along = w;
+                horn = k * SndF(0x1BC);
+                if (w > horn)
+                    horn = w;
             } else
-                along = 0.0f;           // a slow car: no horn level (game 0x1472AE)
+                horn = 0.0f;            // a slow car: no horn level (game 0x1472AE)
             unsigned flags = r->m_114;
             if (!(flags & 0x10) && dist > 5.0f) {
                 if (r->m_12b != 0) {
@@ -2009,7 +2018,7 @@ void CAmbientSlot::UpdateSlot(float level)
                         if (0.0f > r->m_d8)
                             r->m_d8 = 0.0f;
                     }
-                    along = r->m_d8;
+                    horn = r->m_d8;
                     if (r->m_12b <= 0) {
                         if (flags & 0x20) {
                             r->m_12a = g_ambHornTable[r->m_128 * 16 + r->m_127];
@@ -2020,7 +2029,7 @@ void CAmbientSlot::UpdateSlot(float level)
                 } else {
                     r->m_12a--;
                     if (r->m_126) {
-                        float lim = along * 1.25f;
+                        float lim = horn * 1.25f;
                         if (lim >= r->m_d8) {
                             r->m_d8 += 0.25f;
                             if (r->m_d8 > lim) {
@@ -2028,12 +2037,12 @@ void CAmbientSlot::UpdateSlot(float level)
                                 r->m_d8 = lim;
                             }
                         }
-                    } else if (r->m_d8 >= along) {
+                    } else if (r->m_d8 >= horn) {
                         r->m_d8 -= g_k3A69BC;
-                        if (along > r->m_d8)
-                            r->m_d8 = along;
+                        if (horn > r->m_d8)
+                            r->m_d8 = horn;
                     }
-                    along = r->m_d8;
+                    horn = r->m_d8;
                     if (r->m_12a <= 0) {
                         if (flags & 0x20) {
                             r->m_12b = g_ambHornTable[r->m_128 * 16 + r->m_127];
@@ -2043,7 +2052,10 @@ void CAmbientSlot::UpdateSlot(float level)
                     }
                 }
             }
-            UpdateParamsC((level * 0.75f + 0.25) * along);
+            ahead = false;
+            if (toward > 0.0f)
+                ahead = true;
+            UpdateParamsC((level * 0.75f + 0.25) * horn);
         }
     }
     if (r->kind == 7) {
@@ -2288,7 +2300,10 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
         r->idB = v->m_id;
 }
 
-// FUNCTION: 0x00148080 (NONMATCHING esc531 57 -> 48: params.m_sound re-read through a second access path (`*(CSound **)((char *)slot + 0xD4)`, esc505) gives the game's store-then-reload of [ebp+0xD4] after the ctor; left: the game pushes ESI before the jump table and EDI after FindSound, ours pushes both at the switch merge; esc214 88 -> 59:NextHornSoundId now gets high in BL and FindSound its EBX id (R11 fixes in 0x146FA0/0x146530/UpdateVoice); left: EDI pushed before the NextHornSoundId call (game after FindSound) and the FindSound result kept in EDX across the CgsSoundParams ctor where the game stores it and reloads [ebp+0xD4]; tried esc214: m_sound assigned first (59); esc343: params.m_sound = r->sound re-read after the store: neutral (57; our build knows the CgsSoundParams ctor 0x1CD180 writes only *this, the game reloads anyway). Older notes: esc39: the ctor is CgsSoundParams now (call 0x1CD180, no inline_depth); the game passes `high` to NextHornSoundId 0x146360 in BL with ESI=0x40FBB0 (our stand-in pushes it), which moves the frame; pushes of ESI/EDI sit after the flag switch in ours (game: push ebx; push esi before the jump table, edi after FindSound) and the CSoundParams field stores are scheduled differently (game loads the max-distance float early); calls and convention match; tried: hoisted state-pointer local, maxDistance assigned first)
+// FUNCTION: 0x00148080
+// h1h 48 -> MATCH: NextHornSoundId and FindSound are called in each switch arm (VC merges the tails, but ESI is then
+// pushed before the jump table, EDI after the merged calls, and r->sound is reloaded); the params are set in the order
+// max distance, sound, volume, x, y, z.
 // Starts the horn of an ambient slot (kinds 1-3 the high horn, 4-5 the low one).
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
 {
@@ -2301,28 +2316,28 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
         return;
     if (*(int *)&g_soundMgr.m_pad47A0[0x1D4] >= 2)
         return;
-    bool high;
+    CgsID id;
     switch (r->kind) {
     case 4:
     case 5:
-        high = false;
+        id = NextHornSoundId(false, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
+        r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
         break;
     case 1:
     case 2:
     case 3:
-        high = true;
+        id = NextHornSoundId(true, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
+        r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
         break;
     default:
         return;
     }
-    CgsID id = NextHornSoundId(high, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
-    r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
     CgsSoundParams params;
-    params.m_x = r->pos.x;
     params.m_maxDistance = *(float *)&g_soundMgr.m_pad47A0[0x1AC];
-    params.m_y = r->pos.y;
-    params.m_sound = *(CSound **)((char *)slot + 0xD4);
+    params.m_sound = r->sound;
     params.m_volume = 0.0f;
+    params.m_x = r->pos.x;
+    params.m_y = r->pos.y;
     params.m_z = r->pos.z;
     params.m_looped = true;
     params.m_priority = 9;
@@ -2491,7 +2506,10 @@ void CAmbientSlot::UpdateParamsB(float level)
 
 extern float g_trafficRacerDist[][254];     // 0x00647C34 (traffic/trafficcar.h)
 
-// FUNCTION: 0x001489b0 (NONMATCHING esc402 145 -> 109: a `Driver *drv = r->m_driver` local right after the +0xDC store gives the game's single `mov edx,[eax]` there, EBX for the pos copy and 3 callee-saved pushes. Left: the game keeps the table value in XMM0 (stored to the load1 slot early) and RE-READS +0xDC into XMM6 after the dot products, ours keeps the value in XMM6 and forwards it into `d`; the speed slot store is still late; tried esc402: `const float *pd = &dist` for the load1 (neutral). Older: the game schedules the loads differently: it loads the driver pointer (edx) and the speed copy (-> [esp+0x18]) right after the +0xDC store, uses EBX for the pos copy (3 callee-saved pushes, ours 2), and reloads +0xDC into XMM6 after the dot products (ours forwards the table value); tried: separate dot statements vs one expression, float spd local before/after the pos copy, 2x ClampF as in the game)
+// FUNCTION: 0x001489b0
+// h1h 109 -> MATCH: the racer index read before the slot car; the speed's own address given to the splat (no
+// operator*(float) copy); `dist` read back from m_dc after the speed; the closing speed in a local; the curve
+// through a pointer.
 // Doppler/distance response of an ambient slot's traffic car: derives the closing speed (+0xFC)
 // between the listener car and the traffic car along their line, then feeds the slot's curve (+0x50):
 // *pitchOut = EvalPitch(closing speed, distance), *gainOut = Eval(|distance|, |speed in mph|).
@@ -2518,25 +2536,29 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
         signed char m_slot;             // +0x12C
     };
     Raw *r = (Raw *)this;
-    CSlotCar *car = g_slotCars[r->m_slot].car;
     unsigned index = r->m_driver->m_index;
+    CSlotCar *car = g_slotCars[r->m_slot].car;
     ClampF(r->m_driver->m_speed * 0.025f, 0.0f, 1.0f);
     float k = ClampF(r->m_driver->m_speed * 0.025f, 0.0f, 1.0f);
     r->m_f4 = r->m_104 * k;
     r->m_f8 = r->m_10c * k;
-    float dist = g_trafficRacerDist[r->m_slot][index];
-    r->m_dc = dist;
+    r->m_dc = g_trafficRacerDist[r->m_slot][index];
     Driver *drv = r->m_driver;
     float spd = drv->m_speed;
+    float dist = r->m_dc;
     CVec4 pos = *(CVec4 *)(((Car *)car)->m_204 + 0x30);
     CVec4 dir;
     dir.v = _mm_div_ps(_mm_sub_ps(pos.v, drv->m_pos.v), _mm_load1_ps(&dist));
-    r->m_fc = car->velocity.Dot(dir) - (drv->m_at * spd).Dot(dir);
+    CVec4 velocity;
+    velocity.v = _mm_mul_ps(drv->m_at.v, _mm_load1_ps(&spd));
+    float closing = car->velocity.Dot(dir) - velocity.Dot(dir);
+    r->m_fc = closing;
     float d = r->m_dc;
     float mph = *(float *)((char *)g_slotCars[r->m_slot].car + 0xBC) * 2.2369363f;
-    r->m_curve.m_08 = curveGain;
-    *pitchOut = r->m_curve.EvalPitch(r->m_fc, d);
-    *gainOut = r->m_curve.Eval(Abs(d), Abs(mph));
+    CSoundCurve *curve = &r->m_curve;
+    curve->m_08 = curveGain;
+    *pitchOut = curve->EvalPitch(closing, d);
+    *gainOut = curve->Eval(Abs(d), Abs(mph));
 }
 
 // FUNCTION: 0x00147ce0

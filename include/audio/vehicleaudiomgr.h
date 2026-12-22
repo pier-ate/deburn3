@@ -121,10 +121,10 @@ extern CEngineLayerCfg g_engineLayerCfg[3];     // 0x003EC108
 extern float g_layerScaleA;                     // 0x003EC208 (1.0)
 extern float g_layerScaleB;                     // 0x003EC20C (3.0)
 struct CVec4;
-// 0x0013DE10 (wheels=EAX, grounded=ECX, eight stack arguments, ret 0x20; not decompiled): updates the
+// 0x0013DE10 (wheels=EAX, grounded=ECX, eight stack arguments, ret 0x20): updates the
 // voices of one wheel pair (layers=a1 ... a3 = first voice of the group, a6 = its two state words).
-void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngineLayers *layers, float carField,
-                                CSfxVoice **voices, const CVec4 *pos, unsigned char side, float *state, bool human, bool noKind);
+void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers, float carField, CSfxVoice **voices,
+                                const CVec4 *pos, unsigned char side, float *state, bool human, bool noKind, bool grounded);
 // Tuning floats of UpdateLayerGroup (.data 0x003EC1E0-0x003EC220).
 extern float g_slipRateLo;                      // 0x003EC1E0 (-0.4) lowest slip change per frame
 extern float g_slipRateHi;                      // 0x003EC1E4 (1.0)

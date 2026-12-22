@@ -179,11 +179,10 @@ struct CCarLayers
     bool m_1540;                        // +0x1540 (replay: starts the track alarm loop)
 };
 
-// FUNCTION: 0x0013dca0 (NONMATCHING f43g 204 -> 199: the two swapped wheel pointers from one `car + swap * 0xC0` base (the game's `lea ecx,[eax+0x760]; add eax,0x6a0`; ours built the second as the first + 0xC0: fieldcheck IMM row); `m_wheels[swap]` / `m_wheels[swap + 1]` indexed directly 222-223; the positions through forceinline helpers with by-value side / ahead floats (one per position, or one for both) 199 (same code), `sa` / `sb` product locals 213, a and b built in two steps each 225; w49af 204 re-read, no change: decoded the game's temps: g_layerScaleB (3.0, XMM0) is stored to TWO slots [esp+0x18]/[esp+0x1c] at the top (before the forward vector load), g_layerScaleA (1.0, XMM4) is stored just before each use to [esp+0x14] and again to [esp+0x18] (the slot B#1 left free); the products are right*B (a, 0x18), fwd*A (a, 0x14), fwd*A (b, 0x18), right*B (b, 0x1c): a = (pos + right*B) + fwd*A, b = (pos - right*B) + fwd*A; the game also reads noKind as a dword ([esp+0x10]) for the last push and uses EAX for the this-test (ours ESI); esc521: the scale globals used directly in the products (204, same as the
-// sA/sB + *pA/*pB locals form, kept for readability); a real CVoice::IsPlaying body as `extern inline` in the
-// driver left every vehicleaudio score unchanged (esc519 lead; reverted); game frame 0x4c holds 12 unused bytes
-// below noKind (frame 0xc), the four operator* temps at 0x10/0x14/0x14/0x18, wheels 0x1c-0x28, a 0x2c, b 0x3c.
-// esc421: the game's four splat temps are three distinct slots (0x14 A, 0x18 B then A, 0x1c B) stored before use, ours shares one slot; an inline scale taking the float PARAMETER's address (no `t` copy) was 204 unchanged; the call sequence and callee-pop shape match, but the game keeps the 3.0/1.0 layer scales in XMM0/XMM4 stored into the four operator*(float) temps early and builds both CVec4 results from XMM1/XMM2 loaded at the top (frame 0x4c); ours holds the scales in XMM6/XMM7 and shares two temps (frame 0x3c); tried: raw wheel indexing, wheel base pointer, hoisted forward product, scale locals, in-place b via _mm_add_ps; hk2_08: float scale locals by pointer (*pA/*pB), product temps fa/rb first (233), operator+/- chain (build fail: no const CVec4 operator-), a-from-locals/b-from-a (217), b-before-a (204), `*=` copies (247), vectors copied to locals first (206), vectors first + fwd*A before right*B (235); frame 0x3c vs game 0x4c; suspect: the game's four operator*(float) temps (scales stored at [esp+0x14..0x1c]) and the XMM homes; best score 204)
+// FUNCTION: 0x0013dca0
+// h1h 199 -> MATCH: assigned `pos[2]` elements instead of two initialised CVec4 locals; both side products taken into
+// their own CVec4 first (their scale temps are stored early and keep distinct stack slots); an initialised
+// `wheels[2][2]` indexed by the swap byte; `grounded` is UpdateLayerGroup's last parameter (evaluated first).
 // Positions the two wheel-pair groups of the car at +-3 across and updates the layer voices of each
 // (this=EBX, racer=EDI).
 void CEngineLayers::Update(const CRacer *racer)
@@ -191,18 +190,15 @@ void CEngineLayers::Update(const CRacer *racer)
     const CRacerLayers *r = (const CRacerLayers *)racer;
     bool noKind = r->m_kind == 0;
     CCarLayers *car = (CCarLayers *)g_slotCars[r->m_slot].car;
-    // f43g: both pointers from one `car + swap * 0xC0` base (game: `add eax,esi; lea ecx,[eax+0x760];
-    // add eax,0x6a0`), not the second as the first + 0xC0
-    CCarLayers *base = (CCarLayers *)((char *)car + car->m_swap * 0xC0);
-    const void *wheels[4];
-    wheels[3] = base->m_wheels[0];
-    wheels[1] = base->m_wheels[1];
-    wheels[0] = car->m_wheels[3];
-    wheels[2] = car->m_wheels[2];
-    CVec4 a = Vec4Add(Vec4Add(r->m_pos, r->m_right * g_layerScaleB), r->m_forward * g_layerScaleA);
-    CVec4 b = Vec4Add(Vec4Sub(r->m_pos, r->m_right * g_layerScaleB), r->m_forward * g_layerScaleA);
-    UpdateLayerGroup(&wheels[0], car->m_14C8 == -1, this, car->m_bc, &m_voices[0], &a, 1, m_slip, r->m_18FA, noKind);
-    UpdateLayerGroup(&wheels[2], car->m_14C8 == -1, this, car->m_bc, &m_voices[3], &b, 0, &m_slip[2], r->m_18FA, noKind);
+    const void *wheels[2][2] = { { car->m_wheels[3], car->m_wheels[car->m_swap + 1] },
+                                 { car->m_wheels[2], car->m_wheels[car->m_swap] } };
+    CVec4 pos[2];
+    CVec4 right = r->m_right * g_layerScaleB;
+    CVec4 left = r->m_right * g_layerScaleB;
+    pos[0] = Vec4Add(Vec4Add(r->m_pos, right), r->m_forward * g_layerScaleA);
+    pos[1] = Vec4Add(Vec4Sub(r->m_pos, left), r->m_forward * g_layerScaleA);
+    UpdateLayerGroup(wheels[0], this, car->m_bc, &m_voices[0], &pos[0], 1, m_slip, r->m_18FA, noKind, car->m_14C8 == -1);
+    UpdateLayerGroup(wheels[1], this, car->m_bc, &m_voices[3], &pos[1], 0, &m_slip[2], r->m_18FA, noKind, car->m_14C8 == -1);
 }
 
 
@@ -255,9 +251,9 @@ static __forceinline float CurveAt(const SLayerCurve *c, int k, float level)
 // tried esc464: volatile pos (590, frees EDI but layers still not homed), u inline in each arm (647), `(int)!noKind*2+5` (same).
 // Updates the voices of one wheel pair: the wheels' smoothed slip makes a level, three layers turn it
 // into volume and pitch curves and start, retune or stop their voice (wheels=EAX, grounded=ECX).
-void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngineLayers *layers, float speed,
-                                CSfxVoice **voices, const CVec4 *pos, unsigned char side, float *state, bool human,
-                                MATCH_VOLATILE bool noKind)   // MATCH_VOLATILE: plain scores 848 -> 901
+void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers, float speed, CSfxVoice **voices,
+                                const CVec4 *pos, unsigned char side, float *state, bool human,
+                                MATCH_VOLATILE bool noKind, bool grounded)   // MATCH_VOLATILE: plain scores 848 -> 901
 {
     float sign = grounded ? 0.0f - speed : speed;
     float level = 0.0f;
@@ -1432,7 +1428,11 @@ float g_vehicleSoundSpeedLow = 0.6f;            // 0x003EC0D0 low speed bound as
 float g_vehicleSoundSpeedHigh = g_k39CC00;          // 0x003EC0D4
 float g_vehicleSoundLayerMin = 0.5f;            // 0x003EC0D8 layer scale at full speed
 
-// FUNCTION: 0x0013b270 (NONMATCHING esc671 45 -> 36: the range test is `!(Abs(hi - lo) <= K)` (`comiss xmm6=K,[abs]; jae` in the game; `K < Abs()` compiles to `comiss abs,K; jbe` and differs for a NaN range); left: the game's p.layer copy of 1.0 lives in XMM0 (zero's register, free after the p.load store) and t in XMM1, ours the other way round; the true store order load/layer/volume (`p.load = 0.0f; p.layer = 1.0f; p.volume = ..`) scores 38 with only that swap and the early `xorps` left; lost forms on top of it (all 38-56): a `float layer` local (either order), p.load before the racer/voice loads, a `float zero` local, the volume in a local first, the cfg volume in a local (56), load/volume/layer order (40), blocks around the inits. esc395 126 -> 45:`g_k384208 < Abs(hi - lo)` (the game reads the 2^-16 pool const: 121), the boost factor split at `* 0.5f` (ours reassociated `x * 0.5 + 0.5` into (x + 1) * 0.5: 113), Set's racer argument re-read from g_raceState.racers[i] (the game reloads it at the push; frees EBX, so the constant-1 hoist is gone: 45); left: the game loads the 2^-16 const into XMM6 and compares it with the Abs slot (`comiss xmm6,[abs]; jae`), ours the other way round (`jbe`); the t/zero XMM0/XMM1 swap; p.load stored first in the game (load/layer/volume source order: 47). Older note: first loop, stack slots, calls and compare shapes match; ours hoists the constant 1 into EBX (push ebx; mov ebx,1 for the numLocal>1 and slot==1 compares, 3 uses with the loop increment) where the game compares against literal 1, and lo/hi land in XMM3/XMM2 where the game has XMM2/XMM3; tried: clamp forms, local order, struct of the three Set arguments (fixes the slot order), unsigned char flags, numLocal>=2 (drops EBX but flips the branch))
+// FUNCTION: 0x0013b270
+// h1h 36 -> MATCH: the clamp writes its own variable (three arms, `t = speed` last) instead of clamping t in place, which
+// had crossed XMM0/XMM1 through the whole function; store order load / layer / volume.
+// esc671 / esc395: the range test is `!(Abs(hi - lo) <= K)` (`comiss K,[abs]; jae`; `K < Abs()` differs for a NaN
+// range); the boost factor is split at `* 0.5f`; Set's racer argument is re-read from g_raceState.racers[i].
 // Updates every racer's engine voice, then drives its sound slot with a volume, the engine load and a layer scale
 // derived from the car's speed between 60% and 85% of its top speed. set = &g_vehicleAudioMgr.m_set.
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
@@ -1458,19 +1458,22 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
             Racer *racer = (Racer *)g_raceState.racers[i];
             Voice *voice = (Voice *)racer->m_voice;
             struct { float layer, volume, load; } p;
+            p.load = 0.0f;
             p.layer = 1.0f;
             p.volume = voice->m_cfg->m_volume * g_vehicleSoundCfgVolume;
-            p.load = 0.0f;
             if (voice->m_c6) {
                 p.load = voice->m_f18;
                 Car *car = (Car *)g_slotCars[racer->m_slot].car;
                 float lo = car->m_topSpeed * g_vehicleSoundSpeedLow;
                 float hi = car->m_topSpeed * g_vehicleSoundSpeedHigh;
-                float t = car->m_speed * 2.2369363f;
-                if (t < lo)
+                float speed = car->m_speed * 2.2369363f;    // m/s to mph
+                float t;
+                if (lo > speed)
                     t = lo;
-                else if (t > hi)
+                else if (speed > hi)
                     t = hi;
+                else
+                    t = speed;
                 if (!(Abs(hi - lo) <= g_k384208)) {       // esc671: the game's `comiss K,[abs]; jae` (a NaN range enters)
                     t = (t - lo) / (hi - lo);
                     ((float *)((char *)set + 0x1E0))[car->m_model->m_layer] = t;
