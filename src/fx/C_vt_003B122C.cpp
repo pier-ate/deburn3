@@ -292,7 +292,7 @@ struct SModelFxVert                     // 0x20 bytes
 // The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
 struct SModelFxData { const CVec4 *m_pos; int m_04; bool m_disabled; char m_09[3]; void *m_texture; };
 
-// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (NONMATCHING 29; f43j 35 -> 29: the matrix is ASSIGNED
+// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (NONMATCHING 29; h9c: about 135 more forms, none better (`centre +=` 33); f43j 35 -> 29: the matrix is ASSIGNED
 // (`CMatrix m; m = qp->ToMatrix();`), not initialised, and row 0 is read through a reference: the call's return
 // slot is m itself, operator= copies through the returned pointer and only row 0's copy survives (rows 1-3 are
 // dead stores) = the game's `movaps xmm0,[eax]; movaps [esp+0x110],xmm0`; a CVec4 copy of the row (`right.v =

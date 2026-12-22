@@ -391,7 +391,11 @@ struct SBootPadBits
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
-// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING w51j 328 unchanged, no source change: the game pre-spills both homes right after computing them (`lea ebx,[edi+0x10]; add edi,0x90; mov [esp+0x1c],ebx; mov [esp+0x18],edi`; matrix slot 0x1c, body slot 0x18) and EBX holds matrix only until the first loop (the loops reuse EBX for `lea ebx,[edi-0x30]` / the fadeOut walker and reload matrix from [esp+0x1c]); ours pre-spills the other way (matrix EDX -> [esp+0x18], body EBX -> [esp+0x1c]) and keeps body in EBX throughout: a web-priority swap (matrix must outrank body for EBX), not a statement-order effect; UpdateFade/Func_12F820/SpawnDebrisPiece conventions are SAME (conv lines); w48i 328 unchanged: the register-home difference located: the game keeps matrix in EBX and body+0x300 in EDI (body itself lives in [esp+0x18] and is reloaded: `mov edi,[esp+0x18]` after the m_23c block, `mov edi,[esp+0x44]` for the damage argument of SpawnDebrisPiece) with `sub` (&m_sub) taking EDI only inside the m_23c block; ours keeps body in EBX throughout (racer web, `add ebx,0x90` in place), matrix in EDX / [esp+0x18] reloaded into EDI per use; tried: body = racer + 0x90 with matrix = body - 0x80: 334, matrix first with body = matrix + 0x80: 362 (both reverted; the allocator ranks body above matrix however they are derived); w45a 469 -> 328, 588 insns vs 594, frame 0x154 = the game's; w45a: (1) rotX/rotY/both in their own block (frame 0x194 -> 0x154: the matrix temps share slots after the block ends, g17), `CMatrix both; both = rotX * rotY;` (declare then assign: the game copies the product out); (2) the view-camera store goes through the member `CBootSub::m_camera` (+0x40, include/app/boottask.h) of a local `CBootSub *sub = &m_sub` (the game's `mov [edi+0x40], &g_viewCamera` reuses EDI = &m_sub; `[esi+0x210]` when written through m_sub directly), the virtual call stays `m_sub.Slot2()`; (3) both bone loops index CMatrix arrays (`wheel[i]`, `part[j].row[3]`) and `d->m_320[j]` / `out[i]` by the counter: the pointer-pair `*ang++ = *fadeOut++` merged into one induction (ang - fadeOut), the indexed forms give the game's two induction registers + the stack-held third; (4) the model is re-read through `matrix + 0x40` at the m_238 part-list test (the game keeps `model` only for the m_23c block and the loop-2 index); (5) racer is not a local: matrix/body/list each add to g_raceState.racers[0] (328 vs 342 with `racer`); left: the game keeps matrix in EBX and body in EDI (`lea ebx,[edi+0x10]; add edi,0x90` in place), ours body in EBX and matrix in EDX/stack (75 regalloc rows, 33 slot rows: regwebs: game matrix web w=8, body w=5+3+3, ours body w=7 only); the tail clear `add eax,0x101c; [eax]=0; [eax+4]=0` (flags pointer local does not move it; likely an inlined helper taking the flags pointer); out[i] (384) vs `*out++` (406 but 593 insns: the game computes `lea ecx,[edi+0x4e8]` after the loop guard); earlier: first draft, QuatRight/QuatUp .v reads (810 -> 756), no named sub local, Func_12F820 stand-in shape, inline_depth(0) rejected, body-before-matrix order neutral (also 339 here))
+// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING h9c 328 -> 196: matrix in EBX and body in EDI as in the
+// game: body declared before matrix, and fadeOut derived from matrix (one body use fewer: 321 -> 198); the 6 flag bytes
+// cleared by memset (the game's `add eax,0x101c`). Left: which of the two is computed in place (game `lea ebx,[edi+0x10];
+// add edi,0x90`), the game walks `out` and `ang` in the slot [esp+0x10] (`*out++`, `*ang++` flip the homes back: 240).
+// Older notes: w51j 328 unchanged, no source change: the game pre-spills both homes right after computing them (`lea ebx,[edi+0x10]; add edi,0x90; mov [esp+0x1c],ebx; mov [esp+0x18],edi`; matrix slot 0x1c, body slot 0x18) and EBX holds matrix only until the first loop (the loops reuse EBX for `lea ebx,[edi-0x30]` / the fadeOut walker and reload matrix from [esp+0x1c]); ours pre-spills the other way (matrix EDX -> [esp+0x18], body EBX -> [esp+0x1c]) and keeps body in EBX throughout: a web-priority swap (matrix must outrank body for EBX), not a statement-order effect; UpdateFade/Func_12F820/SpawnDebrisPiece conventions are SAME (conv lines); w48i 328 unchanged: the register-home difference located: the game keeps matrix in EBX and body+0x300 in EDI (body itself lives in [esp+0x18] and is reloaded: `mov edi,[esp+0x18]` after the m_23c block, `mov edi,[esp+0x44]` for the damage argument of SpawnDebrisPiece) with `sub` (&m_sub) taking EDI only inside the m_23c block; ours keeps body in EBX throughout (racer web, `add ebx,0x90` in place), matrix in EDX / [esp+0x18] reloaded into EDI per use; tried: body = racer + 0x90 with matrix = body - 0x80: 334, matrix first with body = matrix + 0x80: 362 (both reverted; the allocator ranks body above matrix however they are derived); w45a 469 -> 328, 588 insns vs 594, frame 0x154 = the game's; w45a: (1) rotX/rotY/both in their own block (frame 0x194 -> 0x154: the matrix temps share slots after the block ends, g17), `CMatrix both; both = rotX * rotY;` (declare then assign: the game copies the product out); (2) the view-camera store goes through the member `CBootSub::m_camera` (+0x40, include/app/boottask.h) of a local `CBootSub *sub = &m_sub` (the game's `mov [edi+0x40], &g_viewCamera` reuses EDI = &m_sub; `[esi+0x210]` when written through m_sub directly), the virtual call stays `m_sub.Slot2()`; (3) both bone loops index CMatrix arrays (`wheel[i]`, `part[j].row[3]`) and `d->m_320[j]` / `out[i]` by the counter: the pointer-pair `*ang++ = *fadeOut++` merged into one induction (ang - fadeOut), the indexed forms give the game's two induction registers + the stack-held third; (4) the model is re-read through `matrix + 0x40` at the m_238 part-list test (the game keeps `model` only for the m_23c block and the loop-2 index); (5) racer is not a local: matrix/body/list each add to g_raceState.racers[0] (328 vs 342 with `racer`); left: the game keeps matrix in EBX and body in EDI (`lea ebx,[edi+0x10]; add edi,0x90` in place), ours body in EBX and matrix in EDX/stack (75 regalloc rows, 33 slot rows: regwebs: game matrix web w=8, body w=5+3+3, ours body w=7 only); the tail clear `add eax,0x101c; [eax]=0; [eax+4]=0` (flags pointer local does not move it; likely an inlined helper taking the flags pointer); out[i] (384) vs `*out++` (406 but 593 insns: the game computes `lea ecx,[edi+0x4e8]` after the loop guard); earlier: first draft, QuatRight/QuatUp .v reads (810 -> 756), no named sub local, Func_12F820 stand-in shape, inline_depth(0) rejected, body-before-matrix order neutral (also 339 here))
 // Per-frame step: steps the two link objects, drives the first racer's camera/part model from the online
 // pad (sticks 23/24/25/27 orbit and zoom, buttons 1/14/15 spawn debris pieces and toggle the draw flag, 26
 // selects the part list entry, 12 cycles a model byte), and copies the six pad axes into the racer's flags.
@@ -407,8 +411,8 @@ void CBootTask::Update()
     if (owner)
         ((SBootOwnerView *)owner)->Stop();
     char *list = *(char **)(*(char **)((char *)g_raceState.racers[0] + 0x50) + 0x16c0);
-    char *matrix = (char *)g_raceState.racers[0] + 0x10;
     char *body = (char *)g_raceState.racers[0] + 0x90;
+    char *matrix = (char *)g_raceState.racers[0] + 0x10;
     if (list)
         *(char **)(body + 0x1024) = list + d->m_238 * 12;
     char *model = *(char **)(matrix + 0x40);
@@ -526,7 +530,7 @@ void CBootTask::Update()
     }
     m_sub.Slot4(g_frameTime);
     {
-        float *fadeOut = (float *)(body + 0xf60);
+        float *fadeOut = (float *)(matrix + 0xfe0);    // h9c: = body + 0xf60; the use count decides which of the two gets EBX
         float *ang = &d->m_320[0];
         CMatrix *part = (CMatrix *)(body + 0x180);
         for (int j = 0; j < *(signed char *)(*(char **)(matrix + 0x40) + 0xc); j++) {
@@ -554,9 +558,7 @@ void CBootTask::Update()
         if (d->m_248 != 2) {
             char *r = (char *)g_raceState.racers[0] + 0x90;
             r[0x101b] = 0;
-            char *flags = r + 0x101c;
-            *(int *)flags = 0;
-            *(short *)(flags + 4) = 0;
+            memset(r + 0x101c, 0, 6);
         }
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;

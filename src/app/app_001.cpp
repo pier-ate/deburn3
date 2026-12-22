@@ -63,7 +63,7 @@ HEADER_INLINE(float CVec4::Dot(const CVec4 &o) const)
 // FUNCTION: 0x00013ca0 ?TransformPoint@@
 HEADER_INLINE(CVec4 TransformPoint(const CMatrix &m, const CVec4 &p))
 
-// FUNCTION: 0x00013d10 ?ToMatrix@CQuat@@  (NONMATCHING: frame, products and stores match; register allocation differs: the game re-reads s.z/s.y from memory for the w products. Product order tried in 15 variants)
+// FUNCTION: 0x00013d10 ?ToMatrix@CQuat@@  (NONMATCHING; h9c: 1,100 climbed orders of the inline in core/matrix.h reach 86 from 100, not kept (shared header): frame, products and stores match; register allocation differs: the game re-reads s.z/s.y from memory for the w products. Product order tried in 15 variants)
 HEADER_INLINE(CMatrix CQuat::ToMatrix() const)
 
 // FUNCTION: 0x00013e50 ?ToMatrix@CQuatPos@@

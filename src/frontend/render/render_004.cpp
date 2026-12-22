@@ -245,7 +245,8 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
 }
 
 
-// FUNCTION: 0x000f7c20 FeTextDrawA (NONMATCHING h9p 337 -> 4: q set before the direction test and colours by statements
+// FUNCTION: 0x000f7c20 FeTextDrawA (MATCH since h9c, 4 -> 0: the invariant `0.990099f / h` written at both uses instead of
+// a local before the loop. h9p 337 -> 4: q set before the direction test and colours by statements
 // (155), c0 / c1 at function level (144 -> 13), one off for both shadow passes (11 -> 4). Left: the stack slots of y0 and inv
 // in the vertical arm are crossed (0x18 / 0x38); declaration order and names do not move them.
 // Older notes, for the form before h9p: w48l 586 -> 382 (insns 468 -> 457 = the game's): the gradient loops are do-while with the decrement first (`q = g_2dCorners + count + 2; do { q -= 6; ..; } while (q > g_2dCorners);`: the game's `sub ebx,0x30` at the top and `cmp ebx, corners; ja`, the old `for (;; q -= 6) { ..; if (q <= corners) break; }` gave `jbe exit` + `jmp back`) 586 -> 523 -> 490; the uv pointer `q + kFeStripPoints` (508 points: the game folds the 0xFE0 distance into one lea, `q + (g_2dUVs - g_2dCorners)` computed it at run time) 490 -> 404; `float h = spr->size.y` read once for y0 and inv (the game keeps it in a register) -> 382; the vertical arm's cols by statements (cols[0] = Lerp; cols[3] = Lerp; cols[1] = cols[0]; cols[2] = cols[3]) 586 -> 524; left: homes (game spr=EDI tail=ESI, ours spr=ESI tail=EDI; count=EBX now agrees), frame 0x104 vs 0x114, slots) | w45b 631 -> 586: the glow step in FeTextDrawB's w45b form (`glow.v = spr->colour.v`, `glowK = (float)zero * K; glow.w = glowK * colour.w`, `scale = scale * spr->size`, `off = scale * g_feGlowOffsets[i]`: the game's movaps colour copy, constant-first product and size-first operand loads); earlier esc455 1001 -> 688: the gradient in operator form (k = colour * (1/255), byte colours into CVec4s then `c0 = c0 * k`, each corner colour the inline Lerp asm copied into a cols[] initialiser: 1001 -> 721) and the glow step as `scale = size * scale; scale = scale * 0.06f; scale.x *= invWidth`, off = g_feGlowOffsets[i] * scale (721 -> 688); left: slots/scheduling, 17 more insns; untested: the flat arm laid out first; earlier: p567 harness build (was an MVP draft, mvploop8); esc181: 1075 -> 1030, the head in the render2d_005 form: g_font read into a local before BuildFeTextStrip (the game loads it first and keeps it in a slot), scale through Vec2 (product copied out of a temp), shadow zeroed with one movaps, the shadow/outline offsets as DrawStripRef reference temporaries (`scale * 2.5f`, `off = scale * 1.2f`, Vec2(nx, ny) with ny hoisted and nx stored back after the call); the head blocks now differ only in slots. Left: the flat-colour (flags & 8) draw is laid out after the gradient in ours, and the gradient/glow tail)
@@ -322,12 +323,11 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
         } else {
             float h = spr->size.y;
             float y0 = spr->pos.y - h * 0.005f;
-            float inv = 0.990099f / h;
             do {
                 q -= 6;
                 CVec4 cols[4];
-                cols[0] = Lerp(c0, c1, (q[0].y - y0) * inv);
-                cols[2] = Lerp(c0, c1, (q[2].y - y0) * inv);
+                cols[0] = Lerp(c0, c1, (q[0].y - y0) * (0.990099f / h));    // h9c: written at each use, not as a local (4 -> 0)
+                cols[2] = Lerp(c0, c1, (q[2].y - y0) * (0.990099f / h));
                 cols[1].v = cols[0].v;
                 cols[3].v = cols[2].v;
                 Draw2DColouredVerts(&zero, q, 4, q + kFeStripPoints, cols);

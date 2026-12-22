@@ -680,7 +680,9 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 // no-aligned-object wrapper so the callee keeps its convention.
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
-// FUNCTION: 0x001a2b20 (NONMATCHING w59c 454, unchanged: the game's `this` is ESI (ReleaseCar's this, no copy at its 7 sites) and route EDI (Place's this needs `mov esi,edi`, then `this` is reloaded from [ebp+8] after the call), push edi shrink-wrapped after the entry checks; ours the swap; tried: SpawnRelease as a macro (`w->ReleaseCar` direct: 545, this still EDI), d declared before route (454, same); w22a 516 -> 454: `a2` is passed to Setup as the game does, a raw dword push, which VC emits only when the callee's parameter is also unsigned char (probe build/agent_w22a/t1.cpp: `g(int, unsigned char)` pushes the dword, `g(int, int)` movzx's), so Setup 0x1A7210 is now `Setup(int type, unsigned char flags)` (include/traffic/trafficcar.h, traffic_003.cpp, still MATCH; decorated name ...QAE_NHE@Z); w22a leads: the game re-reads the key-loop bound `movsx edx,[esi+0x34450]` at the loop bottom (ours keeps it in a register; a volatile read gives 445 but is not plausible), `this` in ESI (ReleaseCar's this=ESI) and route in EDI where ours has them swapped (a `CTrafficRoute *placed` alias for Place folded: same 454); the game's three failure tails (`Release(d, flag); FreeRoute(route); return 0`) are tail-merged only where the registers agree, which follows from the this/route swap; older: structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
+// FUNCTION: 0x001a2b20 (NONMATCHING h9c 454 -> 375: the model table through one pointer local (fewer `this` uses: `this` is
+// ESI as in the game, 422) and the side offset in a named float before the m_00 store (375). Left: d EBX / route EDI are
+// swapped in ours, and the game does the side offset on the x87 with float constants. Older notes: w59c 454, unchanged: the game's `this` is ESI (ReleaseCar's this, no copy at its 7 sites) and route EDI (Place's this needs `mov esi,edi`, then `this` is reloaded from [ebp+8] after the call), push edi shrink-wrapped after the entry checks; ours the swap; tried: SpawnRelease as a macro (`w->ReleaseCar` direct: 545, this still EDI), d declared before route (454, same); w22a 516 -> 454: `a2` is passed to Setup as the game does, a raw dword push, which VC emits only when the callee's parameter is also unsigned char (probe build/agent_w22a/t1.cpp: `g(int, unsigned char)` pushes the dword, `g(int, int)` movzx's), so Setup 0x1A7210 is now `Setup(int type, unsigned char flags)` (include/traffic/trafficcar.h, traffic_003.cpp, still MATCH; decorated name ...QAE_NHE@Z); w22a leads: the game re-reads the key-loop bound `movsx edx,[esi+0x34450]` at the loop bottom (ours keeps it in a register; a volatile read gives 445 but is not plausible), `this` in ESI (ReleaseCar's this=ESI) and route in EDI where ours has them swapped (a `CTrafficRoute *placed` alias for Place folded: same 454); the game's three failure tails (`Release(d, flag); FreeRoute(route); return 0`) are tail-merged only where the registers agree, which follows from the this/route swap; older: structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
 CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
                                            float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
 {
@@ -703,8 +705,9 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             return 0;
         }
         if (d != 0) {
-            for (int i = 0; i < *((signed char *)this + 0x34450); i++) {
-                const int *keys = (const int *)((char *)this + 0x34390) + i * 2;
+            const char *models = (const char *)this + 0x34390;      // keys, bodies +0x60, count +0xC0
+            for (int i = 0; i < *(const signed char *)(models + 0xC0); i++) {
+                const int *keys = (const int *)models + i * 2;
                 if (key0 == keys[0] && key1 == keys[1]) {
                     d->m_body = *(CTrafficBody **)((char *)this + 0x343F0 + i * 4);
                     d->m_176 = (unsigned char)i;
@@ -717,8 +720,9 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
                 return 0;
             }
             unsigned r = ((CRandomGen *)&m_seedA)->Next();
+            float side = (int)(r % 1000 - 500) * 0.0001f + 0.5f;
             route->m_00 = nodeValue;
-            if (!((CTrafficRoute *)route)->Place(path, pathParam, (float)((double)(int)(r % 1000 - 500) * 0.0001f + 0.5f), 1)) {
+            if (!((CTrafficRoute *)route)->Place(path, pathParam, side, 1)) {
                 SpawnRelease(this, d, false);
                 FreeRoute(route);
                 return 0;

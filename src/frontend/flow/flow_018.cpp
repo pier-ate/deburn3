@@ -101,23 +101,25 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
 // The end of a sequence: the running task's slot 6 if there is one, else back to the state at +0x18.
 static __forceinline void FlowEndSequence()
 {
-    if (g_session && *(CTask **)((char *)g_session + 0x1BC)) {
-        (*(CTask **)((char *)g_session + 0x1BC))->Slot6();
-        return;
+    if (g_session) {
+        CTask *task = *(CTask **)((char *)g_session + 0x1BC);
+        if (task) {
+            task->Slot6();
+            return;
+        }
     }
     g_menuFlow.SetState(kState_018, 0);
     g_game.state = 7;
     g_raceOver = false;
 }
 
-// FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z (NONMATCHING best 290 (esc327, was 310): the game has the case-7 end-of-sequence code and the case-3/4 FlowStepB tail once each (non-1c case 8 `m_1c = 1; jmp` into the former, non-1c case 3 jumps into the latter after its `movzx ecx,[pos]` with ecx = pos): two gotos with a shared pos local give exactly that code, but ours places both labelled blocks after the non-1c case 8 (its goto becomes the fallthrough) instead of in the m_1c switch; case 2 is ONE FlowStepB call on a char local set in both arms (the compiler tail-duplicates the call; the char phi lives in [esp+0xc], hence `mov byte [esp+0xc],cl; mov edx,[esp+0xc]; push edx`), now all rows equal. Tried: the 1-byte struct param (stack copy right, but temporaries built in the arg slot: 341), `b = 7; break` into one shared switch (no jump threading: 399), non-1c switch first with the labels in the else (404), inline helper twice, goto endSequence alone. Left also: the ENTER block's `cmp [ebp+0x10],K` / `mov cl,1` scheduling)
+// FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z (NONMATCHING best 36 (h9c, 290 -> 36): the end-of-sequence code and the FlowStepB tail are written in both switches and merged by VC; `break` (not `return`) after the last statement of each case decides that the first copy is kept (276 -> 51); `list->pos--` on the member; one `fromMessage = true` after the inner if chain (51 -> 36). Left: ENTER's `cmp [ebp+0x10],K` is split into a load and a compare in ours; 21 spellings of that compare tried. Before that, 290 (esc327, was 310): the game has the case-7 end-of-sequence code and the case-3/4 FlowStepB tail once each (non-1c case 8 `m_1c = 1; jmp` into the former, non-1c case 3 jumps into the latter after its `movzx ecx,[pos]` with ecx = pos): two gotos with a shared pos local give exactly that code, but ours places both labelled blocks after the non-1c case 8 (its goto becomes the fallthrough) instead of in the m_1c switch; case 2 is ONE FlowStepB call on a char local set in both arms (the compiler tail-duplicates the call; the char phi lives in [esp+0xc], hence `mov byte [esp+0xc],cl; mov edx,[esp+0xc]; push edx`), now all rows equal. Tried: the 1-byte struct param (stack copy right, but temporaries built in the arg slot: 341), `b = 7; break` into one shared switch (no jump threading: 399), non-1c switch first with the labels in the else (404), inline helper twice, goto endSequence alone. Left also: the ENTER block's `cmp [ebp+0x10],K` / `mov cl,1` scheduling)
 // State at g_menuFlow+0x240 (the message/choice screens): runs a sequence of screen codes, stepping
 // through it with the screen results.
 void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
 {
     CFlowSel1C4 *self = (CFlowSel1C4 *)this;
     CFeListPos *list = (CFeListPos *)g_fe_467730;
-    unsigned short pos;
     switch (msg) {
     case FLOW_MSG_RESULT:
         if (m_1c) {
@@ -126,22 +128,20 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kState_018, 0);
                 g_raceMusicId = 0x94413E09C8514CA1ui64;
                 g_game.Set2f0(&g_frontEnd);
-                return;
+                break;
             case 8:
                 if (g_fe_463D49) {
                     ((CSeriesNextView *)&g_game.series)->Restart(true);
                     return;
                 }
+                // fall through
             case 7:
-            endSequence:
                 FlowEndSequence();
-                return;
+                break;
             case 3:
             case 4:
-                pos = list->pos;
-            step:
-                FlowStepB(self, false, m_18[pos]);
-                return;
+                FlowStepB(self, false, m_18[list->pos]);
+                break;
             }
         } else {
             switch (b) {
@@ -153,31 +153,29 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
                 else
                     code = 3;
                 FlowStepB(self, false, code);
-                return;
+                break;
             }
             case 7:
             case 11:
                 FlowStepA(self, b);
-                return;
+                break;
             case 8:
                 if (g_game.IsShowingReplay() && !g_fe_5A3759) {
                     m_1c = true;
-                    goto endSequence;
+                    FlowEndSequence();
+                    return;
                 }
                 FlowStepA(self, b);
-                return;
+                break;
             case 3:
-                pos = list->pos;
-                if (pos == 0) {
-                    if (g_fe_463D4C) {
-                        g_menuFlow.SetState(kState_228, 0);
-                        return;
-                    }
-                } else {
-                    pos--;
-                    list->pos = pos;
+                if (list->pos != 0) {
+                    list->pos--;
+                } else if (g_fe_463D4C) {
+                    g_menuFlow.SetState(kState_228, 0);
+                    return;
                 }
-                goto step;
+                FlowStepB(self, false, m_18[list->pos]);
+                break;
             }
         }
         return;
@@ -186,16 +184,13 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
         m_18 = 0;
         m_1c = false;
         if (g_fe_463D4F) {
-            if (!g_fe_463D4A) {
+            if (!g_fe_463D4A)
                 m_18 = kSeq4F0;
-                fromMessage = true;
-            } else if (g_fe_463D52) {
+            else if (g_fe_463D52)
                 m_18 = kSeq4F4;
-                fromMessage = true;
-            } else {
+            else
                 m_18 = kSeq4EC;
-                fromMessage = true;
-            }
+            fromMessage = true;
         } else if (g_fe_463D51) {
             m_18 = kSeq4F8;
         } else if (g_fe_463D4D) {
@@ -542,7 +537,8 @@ struct SHintFlags
     bool seenA;     // +0x1A the "983" hint was shown
 };
 
-// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING h1l 113 -> 93: the three flags as fields of one struct
+// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING h9c 93 unchanged, about 165 forms: AssignRef on the g_flowMessage
+// stores gives the game's jump target but turns EAX / EDX around in the sum (113). h1l 113 -> 93: the three flags as fields of one struct
 // instead of three `bool &` locals (the counter sum gets the game's EAX / EDX). Still 93: the sum as statements, per row,
 // forward, through inline getters / adders, as unsigned, as a named total or bool before or after the message stores; the
 // flag stores through a reference. `last == -rest` 90 (not kept: other branches); inline style functions 133; MVP draft, mvploop11; esc478 651 -> 113: outer arms in the

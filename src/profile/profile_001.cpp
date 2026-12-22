@@ -1708,6 +1708,8 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 }
 
 // FUNCTION: 0x0001c340 (NONMATCHING draft from the disassembly, mvploop12)
+// h9c (301, no change): g_44D15C cleared before the second memset 283, with e->flags re-read in the vehicle loop 281; not kept,
+// the game clears both counters after the two memsets.
 // h8p (301, no change): 516 climbed forms (g / c / i shared or per loop, UnlockByKeys with a bool / unsigned / re-read
 // `any`, a level-of-id helper, the played test as `?:` or gotos) reach 274 at best without the game's frame; not kept.
 // w51i (308 -> 301, harness only): g_44D15C / g_44D160 are escaped in harness/profile/profile_001.drv.cpp (harness_escape_w51i):

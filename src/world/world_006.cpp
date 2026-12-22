@@ -16,7 +16,10 @@ static __forceinline char FrameHold(const CTexAnim *anim, int index)
     return (char)atoi(number);
 }
 
-// FUNCTION: 0x0019b1e0  (NONMATCHING 14; h5p 54 -> 14: FrameHold in three statements puts the atoi argument in EAX; the
+// FUNCTION: 0x0019b1e0  (NONMATCHING 2; h9c 14 -> 2: the delay read into a local before the first compare settles ECX / EDX
+// in both pingpong arms, and with it the plain hold-last order keeps all three tails. Left: the two operands of
+// `anim->delay + anim->lastTime` in the TIMED arm load in the other order; writing that arm's sum delay-first there
+// turns the registers back (about 1,300 forms of the two sums, the compare and the holds stop at 2). h5p 54 -> 14: FrameHold in three statements puts the atoi argument in EAX; the
 // hold stored before the delay in the `direction == -1` arm stops the tail merge, so all three tails stay apart. Left:
 // ECX / EDX exchanged for the two movsx in both pingpong arms (the looping arm is right), and that arm's hold store one
 // place early (the game stores it last in all three). About 6000 generated forms: hold as int / char / signed char, casts,
@@ -54,7 +57,8 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
             CTexAnim *anim = &owner->set->anims[owner->set->active[i]];
             char numFrames = anim->numFrames;
             if (numFrames > 1) {
-                if (now > anim->delay + anim->lastTime) {
+                float due = anim->delay;
+                if (now > due + anim->lastTime) {
                     anim->lastTime = now;
                     if (anim->flags & TEXANIM_PINGPONG) {
                         anim->current += anim->direction;
@@ -70,9 +74,8 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
                                 anim->delay = anim->period;
                             } else {
                                 char hold = FrameHold(anim, anim->current);
-                                int steps = anim->hold - hold;
+                                anim->delay = (float)(anim->hold - hold) * anim->period;
                                 anim->hold = hold;
-                                anim->delay = (float)steps * anim->period;
                             }
                         } else {
                             char hold = FrameHold(anim, next);

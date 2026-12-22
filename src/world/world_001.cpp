@@ -56,7 +56,7 @@ static __forceinline void SetPair(CVec4 &a, CVec4 &b, __m128 av, const CVec4 &bv
     b.v = bv.v;
 }
 
-// FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z (NONMATCHING h5p 176 -> 39: the alpha range is a base and scale pair set through const float refs (its scale is the 4-byte local under dirScale: the 0x10 frame difference), off and q2 stored together by an inline whose arguments are the product and the call, `while (n)`, the first random in a named local, loD and vel at function scope. Left: scheduling only (hiD.y and the accumulator pointer stores, the raw random and seg->time reads, seg->v before the alpha store); CStreak::AddSegment's body inlined (corona.cpp StreakAddSegment) and every store order: also 39. History: w49ai (slotrefs.py, game vs ours): the 0x10 frame difference is a 4-byte local: the game keeps alphaScale at [esp+0xAC], directly under dirScale ([esp+0xB0]), i.e. in the named-local region, ours in the low spill region ([esp+0x24]); declaring alphaScale at function scope changed nothing (176); frame order ascending in the game: hiA 0x70, loB 0x80, hiB 0x90, alphaScale 0xAC, dirScale 0xB0, loA 0xC0, vel 0xD0, q2 0xE0, off 0xF0, rangeA 0x100/0x110, rangeD 0x120/0x130, rangeB 0x140/0x150; ours hiA 0x70, hiB 0x80, loA 0x90, dirScale 0xA0, loB 0xB0, vel 0xC0, off 0xD0, q2 0xE0 (the game has off above q2, loB below hiB, loA above dirScale: reference counts differ, ltcg-matching.md "w6a: stack slot order"); esc555 269 -> 176: the list fields through the CStreak pointer (game EDI = streak, [edi+0x1c..0x34] = lists[1]) 261, p written back into q1 (the game stores q1 + pos into q1's slot [0x30]; 288 when esc439 tried it, 214 now) 214, seg->alpha first 179, dirScale declared and stored before hiD 176; left: frame 0x174 vs 0x184, off = q1 * dirScale computed before the q2 copy in the game (off moved above the q2 call 184, vel next to off 239); esc439 370 -> 281 with a BEHAVIOUR FIX: x = (rand*0.4 + 0.8) * (intensity*dt) and hiD.y = 1.0 (the draft had folded the 0.8 into hiD.y: 349), dirScale.x/z stored first in the kind loop (311), q2 assigned like q1 (the game copies it out of [eax] now: 281); left: the game keeps epoch, x and dirScale in stack slots (ours xmm4/xmm7/xmm6), computes off before the inline RNG and stores it, frame 0x184 vs 0x144; tried: p written into q1 (288), off = q1 * dirScale via operator* (288). esc179: Rand*InRange called directly, q1/w assigned (game reads EAX), 375->370)
+// FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z (MATCH since h9c, 39 -> 0: `scaled` and `fade` as named products, seg read before vel is written, the colour stores through a pointer (they keep seg->time in front of them); h5p 176 -> 39: the alpha range is a base and scale pair set through const float refs (its scale is the 4-byte local under dirScale: the 0x10 frame difference), off and q2 stored together by an inline whose arguments are the product and the call, `while (n)`, the first random in a named local, loD and vel at function scope. Left: scheduling only (hiD.y and the accumulator pointer stores, the raw random and seg->time reads, seg->v before the alpha store); CStreak::AddSegment's body inlined (corona.cpp StreakAddSegment) and every store order: also 39. History: w49ai (slotrefs.py, game vs ours): the 0x10 frame difference is a 4-byte local: the game keeps alphaScale at [esp+0xAC], directly under dirScale ([esp+0xB0]), i.e. in the named-local region, ours in the low spill region ([esp+0x24]); declaring alphaScale at function scope changed nothing (176); frame order ascending in the game: hiA 0x70, loB 0x80, hiB 0x90, alphaScale 0xAC, dirScale 0xB0, loA 0xC0, vel 0xD0, q2 0xE0, off 0xF0, rangeA 0x100/0x110, rangeD 0x120/0x130, rangeB 0x140/0x150; ours hiA 0x70, hiB 0x80, loA 0x90, dirScale 0xA0, loB 0xB0, vel 0xC0, off 0xD0, q2 0xE0 (the game has off above q2, loB below hiB, loA above dirScale: reference counts differ, ltcg-matching.md "w6a: stack slot order"); esc555 269 -> 176: the list fields through the CStreak pointer (game EDI = streak, [edi+0x1c..0x34] = lists[1]) 261, p written back into q1 (the game stores q1 + pos into q1's slot [0x30]; 288 when esc439 tried it, 214 now) 214, seg->alpha first 179, dirScale declared and stored before hiD 176; left: frame 0x174 vs 0x184, off = q1 * dirScale computed before the q2 copy in the game (off moved above the q2 call 184, vel next to off 239); esc439 370 -> 281 with a BEHAVIOUR FIX: x = (rand*0.4 + 0.8) * (intensity*dt) and hiD.y = 1.0 (the draft had folded the 0.8 into hiD.y: 349), dirScale.x/z stored first in the kind loop (311), q2 assigned like q1 (the game copies it out of [eax] now: 281); left: the game keeps epoch, x and dirScale in stack slots (ours xmm4/xmm7/xmm6), computes off before the inline RNG and stores it, frame 0x184 vs 0x144; tried: p written into q1 (288), off = q1 * dirScale via operator* (288). esc179: Rand*InRange called directly, q1/w assigned (game reads EAX), 375->370)
 // this=EAX (g_fxFireSys; the generator is at +0xF0), pos/intensity/dt on the stack, ret 0xC; caller
 // CB3EffectsManager::DoVehicleFire 0x181780. Per kind: the segment count is the fractional accumulator plus
 // rate * random * intensity * dt; each segment starts at pos plus a random box point and flies with that
@@ -69,7 +69,8 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
     float amount = FxRand(rng);
     // esc439 BEHAVIOUR FIX: the game adds 0.8 to the scaled random (fadd [0x3A5600] before the
     // intensity*dt multiply) and hiD.y is 1.0 (two stores of [0x3B168C]); the draft had folded the 0.8 into hiD.y
-    float x = (amount * 0.4f + 0.8f) * (intensity * dt);
+    float scaled = amount * 0.4f;
+    float x = (scaled + 0.8f) * (intensity * dt);
     dirScale.y = 0.0f;
     CVec4 loD;
     CVec4 hiD;
@@ -116,16 +117,18 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             float r = FxRand(rng);
             CVec4 w;
             w = RandVec4InRange(rng, &rangeD);
-            vel.v = _mm_add_ps(q2.v, off.v);
             CStreakSegment *seg = &streak->lists[1].segs[streak->lists[1].next];
+            vel.v = _mm_add_ps(q2.v, off.v);
             seg->pos[0] = q1.x;
             seg->pos[1] = q1.y;
             seg->pos[2] = q1.z;
             seg->time = epoch;
-            seg->colour[0] = vel.x;
-            seg->colour[1] = vel.y;
-            seg->colour[2] = vel.z;
-            seg->alpha = r * alpha.scale + alpha.base;
+            float *colour = seg->colour;
+            colour[0] = vel.x;
+            colour[1] = vel.y;
+            colour[2] = vel.z;
+            float fade = r * alpha.scale;
+            seg->alpha = fade + alpha.base;
             seg->inner = w.w * 0.5f;
             seg->outer = seg->inner + w.z;
             seg->u = w.x;
@@ -203,8 +206,13 @@ static __forceinline void SphereDirInto(CVec4 &d, float yaw, float pitch, const 
     SphereDirOfInto(d, t, ySquash);
 }
 
+// The fire system's random generator, derived at each use (h9c: a local kept across the function costs a register).
+static __forceinline CRandom *FireRng(SFxFireSys *sys)
+{
+    return (CRandom *)((char *)sys + 0xF0);
+}
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING w53b 653 unchanged: tried (reverted) the box weights and the skew as expression temporaries through a `Vec3Weights(x, y, z)` forceinline helper 671 (temporaries get slots 0x34 / 0x84 / 0x34, the game one slot 0x24 for all three), and ONE named weight vector with all three lanes rewritten at each of its three uses (weights for pa, for centre, the skew) 664 (insns 501 vs 496; the opening 40 instructions then agree with the game's apart from slot addresses: wgt/half/centre at 0x04/0x24/0x74 here, 0x24/0x84/0xB4 in the game, frame 0x1F4 vs 0x214, so two 16-byte locals the game has are still missing); w48i 747 -> 653 (insns 496 = the game's, frame 0x1F4 vs 0x214): the direction is ONE vector written through a reference (SphereDirInto(p, ..), the by-value SphereDir returned a second slot and a copy), scaled in place (`p *= rad`, `out = p * velScale`) and turned into the world position in the same vector (`p = TransformPoint(box, p)`: the game's dword copy lands in the slot the three scalar stores wrote, [esp+0x10]); the sparks loop likewise (`sv`); 747 -> 705 -> 653; `seg->inner = 0` stored before `seg->outer = q2.x` as the game does (747 -> 742); tried: the skew vector reusing wgt's slot as the game seems to (0x24 in both uses) 685 (reverted); `seg->time` moved before the pos stores: no change, VC sinks the time store (xmm2) to just before `v`, the game stores it right after pos[2]; left: frame 0x1F4 vs 0x214 (two 16-byte locals fewer than the game), the wgt/half/centre slots (game wgt 0x24, half 0x84, centre 0xB4), the t-copy slot (game 0x50, ours 0x20), prologue scheduling (the game loads b after the first product; 1.0 is loaded early into xmm4), `l <= 0.0f` in the spark slot scan is `comiss xmm1,[0.0]` in the game and a hoisted xorps register in ours; earlier w45b 762 -> 747 (insns 492, game 496, frame 0x204 vs 0x214): SphereDir / SphereDirOf take ySquash as `const float &` (the game loads rec->ySquash at the product, after the sin / cos; by value it sat in xmm1 across them) and the products are `t.x * t.w`, `t.y * t.w` (762 -> 753 -> 747; the `t.w * t.x` form puts t.x in a register); the guarded statics already match (0x754B74 bits, 0x754B70/6C loads agree); left: the `world` sum (pos + cx + cy + cz) is scheduled after the ax scale in ours, the game stores it (0x134) before; the game's dir `d` shares the low slot 0x10 with the trig arg copy (ours its own 0x180); frame 16 bytes short; hi1/lo1/range constants built in other slots; tried: swapped d.y operands (same score); earlier esc461: CONV_STACK(vecs), conv now SAME (ours took vecs in EAX), 875 -> 858; tried esc461: two scoped wgt temporaries (865), `static float s = PI / 10.0f` (folded, no guard emitted: the game's guarded statics need a non-constant initializer, untried: a const float variable); esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h9c 653 -> 596: the generator derived at each use instead of one local (653 -> 624) and `count` read before the streak index (-> 596); orders of the scalar stores give 590 at best; w53b 653 unchanged: tried (reverted) the box weights and the skew as expression temporaries through a `Vec3Weights(x, y, z)` forceinline helper 671 (temporaries get slots 0x34 / 0x84 / 0x34, the game one slot 0x24 for all three), and ONE named weight vector with all three lanes rewritten at each of its three uses (weights for pa, for centre, the skew) 664 (insns 501 vs 496; the opening 40 instructions then agree with the game's apart from slot addresses: wgt/half/centre at 0x04/0x24/0x74 here, 0x24/0x84/0xB4 in the game, frame 0x1F4 vs 0x214, so two 16-byte locals the game has are still missing); w48i 747 -> 653 (insns 496 = the game's, frame 0x1F4 vs 0x214): the direction is ONE vector written through a reference (SphereDirInto(p, ..), the by-value SphereDir returned a second slot and a copy), scaled in place (`p *= rad`, `out = p * velScale`) and turned into the world position in the same vector (`p = TransformPoint(box, p)`: the game's dword copy lands in the slot the three scalar stores wrote, [esp+0x10]); the sparks loop likewise (`sv`); 747 -> 705 -> 653; `seg->inner = 0` stored before `seg->outer = q2.x` as the game does (747 -> 742); tried: the skew vector reusing wgt's slot as the game seems to (0x24 in both uses) 685 (reverted); `seg->time` moved before the pos stores: no change, VC sinks the time store (xmm2) to just before `v`, the game stores it right after pos[2]; left: frame 0x1F4 vs 0x214 (two 16-byte locals fewer than the game), the wgt/half/centre slots (game wgt 0x24, half 0x84, centre 0xB4), the t-copy slot (game 0x50, ours 0x20), prologue scheduling (the game loads b after the first product; 1.0 is loaded early into xmm4), `l <= 0.0f` in the spark slot scan is `comiss xmm1,[0.0]` in the game and a hoisted xorps register in ours; earlier w45b 762 -> 747 (insns 492, game 496, frame 0x204 vs 0x214): SphereDir / SphereDirOf take ySquash as `const float &` (the game loads rec->ySquash at the product, after the sin / cos; by value it sat in xmm1 across them) and the products are `t.x * t.w`, `t.y * t.w` (762 -> 753 -> 747; the `t.w * t.x` form puts t.x in a register); the guarded statics already match (0x754B74 bits, 0x754B70/6C loads agree); left: the `world` sum (pos + cx + cy + cz) is scheduled after the ax scale in ours, the game stores it (0x134) before; the game's dir `d` shares the low slot 0x10 with the trig arg copy (ours its own 0x180); frame 16 bytes short; hi1/lo1/range constants built in other slots; tried: swapped d.y operands (same score); earlier esc461: CONV_STACK(vecs), conv now SAME (ours took vecs in EAX), 875 -> 858; tried esc461: two scoped wgt temporaries (865), `static float s = PI / 10.0f` (folded, no guard emitted: the game's guarded statics need a non-constant initializer, untried: a const float variable); esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
 // NONMATCHING: logic follows the disassembly (frame 0x1c4 vs the game's 0x214, ~490 diff lines, convention and call
 // targets agree). The game builds each CVec4 scalar-splat/axis through different stack slots and keeps ~5 more
 // 16-byte locals (the ranges' hi/lo and base/scale kept as separate objects, X/Z axes copied out of the matrix);
@@ -219,7 +227,6 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
 {
     CONV_STACK(vecs);           // esc461: the game reads vecs from [ebp+0xc] (ours took it in EAX): 875 -> 858
     const SFxCarBasis *m = (const SFxCarBasis *)vecs;
-    CRandom *rng = (CRandom *)((char *)sys + 0xF0);
 
     // box centre and half extents in car space
     CVec4 wgt;
@@ -268,8 +275,8 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     hi2.y = 1.0f;
     for (int r = 0; r < 5; r++) {
         const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
-        CStreak *streak = (CStreak *)((char *)&g_effectsManager + 0x90 + (rec->streak << 8));
         int count = rec->count;
+        CStreak *streak = (CStreak *)((char *)&g_effectsManager + 0x90 + (rec->streak << 8));
         float inv = 1.0f / (float)(count - 1);
         hi1.z = rec->maxZ;
         range1.scale.v = _mm_sub_ps(hi1.v, lo1.v);
@@ -281,8 +288,8 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
         range2.scale.v = _mm_sub_ps(hi2.v, lo2.v);
         for (int i = 0; i < count; i++) {
             CVec4 q1, q2;
-            q1 = RandPointInRange(rng, &range1);
-            q2 = RandPointInRange(rng, &range2);
+            q1 = RandPointInRange(FireRng(sys), &range1);
+            q2 = RandPointInRange(FireRng(sys), &range2);
             float t = (float)i * inv;
             float w = t * 2.0f - t * t;
             float dh = rec->radHi - rec->radLo;
@@ -327,7 +334,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     // 1-4 free-flying sparks from the box centre
     static float s_pitchLo = g_k39BF24 / 10.0f;         // 0x754B70 (pi/10, from 0x3B1DAC; esc208: was 0.314159f)
     static float s_pitchHi = g_k39BF24 * 2.0f / 5.0f;   // 0x754B6C (2pi/5, from 0x3B1DA8; esc208: was 1.25664f)
-    int n = (rng->Int() & 3) + 1;
+    int n = (FireRng(sys)->Int() & 3) + 1;
     CVec4 hi3;
     hi3.x = 6.28318548f; hi3.y = s_pitchHi; hi3.z = 30.0f;
     CVec4 lo3;
@@ -338,7 +345,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     if (n != 0) {
         do {
             CVec4 rv;
-            rv = RandPointInRange(rng, &range3);
+            rv = RandPointInRange(FireRng(sys), &range3);
             CVec4 sv;
             SphereDirInto(sv, rv.x, rv.y, 1.0f);
             sv *= rv.z;
