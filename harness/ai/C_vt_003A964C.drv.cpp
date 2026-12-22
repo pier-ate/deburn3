@@ -6,6 +6,8 @@
 #include "gamemodes/gamemode.h"
 #include "common/conv.h"
 
+extern const float g_k384208 = 1.5258789e-05f;   // 0x00384208 (core/rdataconst.h)
+
 class C_vt_003A964C : public CState
 {
 public:

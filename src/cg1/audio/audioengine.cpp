@@ -107,7 +107,7 @@ void CListenerRef::Update(const CVec3f *pos, float time)
     CVec3f prev = ((SListenerKin *)m_data)->m_pos;
     float dt = time - *lastTime;
     float adt = Abs(dt);
-    if (!(adt <= 1.5258789e-05f)) {
+    if (!(adt <= g_k384208)) {
         float inv = 1.0f / dt;
         CVec3f v = {(p.x - prev.x) * inv, (p.y - prev.y) * inv, (p.z - prev.z) * inv};
         CVec3f old = ((SListenerKin *)m_data)->m_vel;

@@ -2010,7 +2010,8 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING 31; h3e no change, 10 forms: a separate `total` local 55 (kind exposed 54), ternary
+// FUNCTION: 0x001987a0 (NONMATCHING 26; h6a 31 -> 26: rb and combo before points, the bonus as a ternary assignment (~120 forms;
+// rb exposed 67, kind exposed 33-38, the ternary as the argument 36). h3e no change at 31, 10 forms: a separate `total` local 55 (kind exposed 54), ternary
 // total 41, step helper variants 48-92, const-ref parameters 59-61; h1e 37 -> 31: the closing flash tests are `A && B .. else if (C && D)`, not
 // nested ifs (the game's failed inner test falls into the second pair, 0x19894C). h1e, no better: kind picked by
 // a ternary 49, a value local for the bonus 41-55, a (combo, head, rb, points) helper with one of them exposed
@@ -2043,15 +2044,14 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
     CRaceProgress *pa = &RawAt<CRacer *>(a, 0x13F4)->progress;
     CRaceProgress *pb = &RawAt<CRacer *>(b, 0x13F4)->progress;
     bool head = Func_197F90((CCarEntity *)a, (CCarEntity *)b, m) == 1;
-    int points = g_tradePoints;
-    CONV_EXPOSE(points);
     CRacer *rb = RawAt<CRacer *>(b, 0x13F4);
     char *combo = (char *)pa + 0x124;
+    int points = g_tradePoints;
+    CONV_EXPOSE(points);
     int kind = 4;
     if (!head)
         kind = 3;
-    if (RawAt<bool>(RawAt<CRacer *>(combo, 0x148), 0x11EE))
-        points += g_tradePointsBonus;
+    points = RawAt<bool>(RawAt<CRacer *>(combo, 0x148), 0x11EE) ? points + g_tradePointsBonus : points;
     ScoreComboStep((CScoreCombo *)combo, kind, rb, points, 0);
     float boost = g_tradeBoost;
     if (!g_game.IsShowingReplay()) {
@@ -2111,7 +2111,8 @@ static __forceinline void ScoreTrackerClose(char *t)
 
 #define TG_(T, off) (*(T *)((char *)p + (off)))
 
-// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING esc622 53 -> 47: the flash time +0x1BC0 stored before
+// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING 25; h6a unchanged: ~100 climbed forms of the kind switch and the tracker
+// close helper. esc622 53 -> 47: the flash time +0x1BC0 stored before
 // the pattern +0x1BC4 (as SlamImpl 0x1989A0 writes them); a slot on +0x1BC4 no effect. History: the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)), dist declared in the loop (no change), `dist = 0.0f` re-set inside the switch branch (LTCG deletes it as dead, no change); suspect: the game's dist slot escapes or is read later, which LTCG keeps; best score 53)
 // f42c 47 -> 25: that dead store is an INT zero (`mov dword`, not `xorps; movss`) = an address-exposed int local
 // of the switch block (`int unusedZero = 0; CONV_EXPOSE(unusedZero);`, it shares the dist spill slot); the same
@@ -3181,7 +3182,14 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 226; h4e 341 -> 226: the countdown test as one `(..) || (..)` with the
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 101; h6a 226 -> 101: g_worldTime and g_scoreRacerCount73A188 escaped in the
+// driver (the game reloads them after pointer stores; g_worldTime alone 210 = the whole-program score), the split cursors
+// through an int pointer (165 without), the flow index re-read from progress+0xC8 (237 with the `racer` local), +0xC cleared
+// before +0x44 (134 the other way round), +0x3C8..+0x3CA cleared in a loop (129 as three stores: every EAX/ECX/EDX choice after
+// it rotates). Left: -1 is kept in EBX from +0x3B5 (game: `or eax,-1` at the two stores, immediates for +0x5B4); as an 8-byte
+// 0xFF loop or memset the stores agree but the zero then moves to EBX (109-131); the three byte clears (ours a word and a
+// byte); the load order of g_frameTime and +0x3AC (both source orders the same).
+// Earlier: h4e 341 -> 226: the countdown test as one `(..) || (..)` with the
 // not-started arm as its else (282), the gate test as `2DC >= 2E0`, the quarter count computed at both uses (239), the
 // air award through PostAir and +0x2D6 stored from the tested byte (226). Left: -1 lives in EBX (game: `or eax,-1`
 // after the takedown call and immediates for +0x5B4; an __int64 -1 or memset of +0x3E8 does not help), `old` and the
@@ -3230,7 +3238,7 @@ void ScoreUpdate(CRaceProgress *progress)
                         if (*(int *)(*(char **)(racer + 0x2440) + 0x1524) == 4)
                             *(int *)(*(char **)(racer + 0x2440) + 0x1524) = 0;
                     }
-                    ((CMvpScoreFlow *)(g_scorePlayerFlows4CFB20 + *(int *)(racer + 0x27D0) * 0xC50))->Notify(0x11, 0);
+                    ((CMvpScoreFlow *)(g_scorePlayerFlows4CFB20 + *(int *)(P_(char *, 0xC8) + 0x27D0) * 0xC50))->Notify(0x11, 0);
                     now = g_worldTime;
                 }
                 t = now - P_(float, 0x280);
@@ -3246,8 +3254,8 @@ void ScoreUpdate(CRaceProgress *progress)
                 ProgressStartLap(progress);
         } else {
             P_(char *, 0xC8)[0x18F8] = 0;
-            P_(int, 0x44) = *(short *)p;
             P_(float, 0xC) = 0.0f;
+            P_(int, 0x44) = *(short *)p;
         }
         break;
     }
@@ -3290,9 +3298,8 @@ void ScoreUpdate(CRaceProgress *progress)
             P_(int, 0x3EC) = -1;
             P_(int, 0x3D0) = 0;
             P_(int, 0x590) = 0;
-            p[0x3C8] = 0;
-            p[0x3C9] = 0;
-            p[0x3CA] = 0;
+            for (int i = 0; i < 3; i++)
+                p[0x3C8 + i] = 0;
             p[0x5B8] = 0;
             if (P_(int, 0x5B4) != -1) {
                 (*(char **)(g_racerSlots73A1A8 + P_(int, 0x5B4) * 4))[0x1688] = 0;
@@ -3340,14 +3347,14 @@ void ScoreUpdate(CRaceProgress *progress)
                 p[0x2C0] = 1;
             int pos = *(int *)(racer + 0x18D0);
             if (pos >= 0 && g_scoreRacerCount73A188 > 0) {
-                int old = P_(int, 0x344);
-                P_(int, 0x34C) = pos;
-                P_(int, 0x348) = *(int *)(racer + 0x18CC);
-                int hi = g_scoreRacerCount73A188 * 3 / 4 + 1;
-                if (old > hi) {
+                int *split = &P_(int, 0x344);               // the split cursors, as in Prepare
+                int old = split[0];
+                split[2] = pos;
+                split[1] = *(int *)(racer + 0x18CC);
+                if (old > g_scoreRacerCount73A188 * 3 / 4 + 1) {
                     if (P_(int, 0x34C) < g_scoreRacerCount73A188 / 4 + 1)
                         P_(int, 0x350)++;
-                } else if (old < g_scoreRacerCount73A188 / 4 + 1 && P_(int, 0x34C) > hi) {
+                } else if (old < g_scoreRacerCount73A188 / 4 + 1 && P_(int, 0x34C) > g_scoreRacerCount73A188 * 3 / 4 + 1) {
                     P_(int, 0x350)--;
                 }
                 P_(int, 0x344) = P_(int, 0x34C);

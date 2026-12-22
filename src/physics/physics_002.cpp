@@ -1027,7 +1027,7 @@ float CPartFx::Func_129FF0(float scale, unsigned char squash, float *zOut, float
         posePt.z *= 0.9f;
     *zOut = modelPt.z - posePt.z;
     float modelLen = modelPt.Length();
-    if (Abs(modelLen) <= 1.5258789e-05f)
+    if (Abs(modelLen) <= g_k384208)
         return 0.0f;
     return posePt.Length() * (scale / modelLen);
 }
@@ -1357,7 +1357,7 @@ void CPartFxEnd::Func_12CEF0(bool wide)
         d.y += gap;
         d.x = 0.0f;
         float len = d.Length();
-        if (Abs(len) <= 1.5258789e-05f)
+        if (Abs(len) <= g_k384208)
             return;
         CVec4 e;
         e.v = _mm_sub_ps(m_model->ent[n].b.v, PartAnchor(wide, 1).v);

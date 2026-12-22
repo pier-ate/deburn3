@@ -1,5 +1,6 @@
 // Harness driver for src/cg1/audio/audioengine.cpp (tu 559).
-extern const float g_k3A69B4 = 0.2f;        // 0x003A69B4 (rdataconst.h)
+extern const float g_k384208 = 1.5258789e-05f; // 0x00384208 (rdataconst.h)
+extern const float g_k3A69B4 = 0.2f;       // 0x003A69B4 (rdataconst.h)
 extern const float g_k395D58 = 2500.0f;     // 0x00395D58 (rdataconst.h)
 #include "common/conv.h"
 #include "common/pin.h"

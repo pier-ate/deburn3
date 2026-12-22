@@ -1,5 +1,6 @@
 // Harness driver for src/physics/physics_002.cpp: call sites shaped like the originals.
-extern const float g_k3A7950 = 20.0f;       // 0x003A7950 (rdataconst.h)
+extern const float g_k384208 = 1.5258789e-05f; // 0x00384208 (rdataconst.h)
+extern const float g_k3A7950 = 20.0f;      // 0x003A7950 (rdataconst.h)
 extern const float g_k3A69BC = 0.05f;       // 0x003A69BC (rdataconst.h)
 extern const float g_k3925A4 = 1.4f;        // 0x003925A4 (rdataconst.h)
 #include "physics/partfx.h"

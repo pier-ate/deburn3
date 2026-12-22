@@ -76,15 +76,23 @@ static inline int RiskAt(CB3AIAvoidanceMap *map, CAISegHolder *lane, unsigned sh
 {
     return map->CalcRiskOfPosition(lane, seg, pos, a, b, c);
 }
-// w50a: the path direction is a by-value temporary passed straight to the query (the game pushes &c, &b, &a and then
-// calls GetDirection, whose result slot becomes the pos argument).
-static inline int RiskAt(CB3AIAvoidanceMap *map, CAISegHolder *lane, unsigned short seg, const CVec4Raw &pos,
-                         float *a, float *b, float *c)
+// h6a: the risk along the racer's path. The game pushes &c, &b, &a, then calls GetDirection (whose result slot becomes
+// the pos argument) and loads seg / lane after it, so the whole query is written in the inline function.
+static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlannerSteerView *view, char *racer,
+                                   float *a, float *b, float *c)
 {
-    return map->CalcRiskOfPosition(lane, seg, (const CVec4 *)&pos, a, b, c);
+    return map->CalcRiskOfPosition(view->m_1d4, view->m_1d8,
+                                   (const CVec4 *)&(const CVec4Raw &)((CAIPathState *)(racer + 0x1A10))->GetDirection(),
+                                   a, b, c);
 }
 
-// FUNCTION: 0x0016aac0 (NONMATCHING w50a 274 -> 221: the real GetChannelRisk body in the driver (harness/ai/ai_005.drv.cpp; the opaque
+// FUNCTION: 0x0016aac0 (NONMATCHING h6a 221 -> 22, 219 of 219 instructions: RiskAlong; one x test per side as a ternary on
+// `corner`, the total subtracted per arm (`y = corner ? y - m : y - m`; a plain `y -= m` 205) and one total test after the
+// sides with the non-corner arm first (corner first 168-175); separate variables for the channel's risk (the slot order
+// of a/b/c; one set for all four queries 31); the matrix pointer in a local (102 without). Left: x and y in swapped registers (game x XMM5,
+// y XMM6) and the two loads after RiskAlong; ~3000 climbed forms (declaration order, x - m in a local, a separate total,
+// compare direction, halving order) keep it.
+// Before: w50a 274 -> 221: the real GetChannelRisk body in the driver (harness/ai/ai_005.drv.cpp; the opaque
 // stand-in made CalcRiskOfPosition take seg in EAX: conv line now SAME, regs[ebx esi edi]); no `racer` local (the game re-reads
 // this->m_racer after the first query: frame 0x24 as the game, the racer spill slot gone); the path direction a by-value temporary
 // bound to a `const CVec4Raw &` of the RiskAt wrapper (game: GetDirection's result slot is the pos argument); left: the game calls
@@ -129,7 +137,8 @@ void CAIPlanner::UpdateSteering(bool keep)
     float x, y;
     {
         CAIAvoidRacer *racer = (CAIAvoidRacer *)m_racer;
-        CVec4 here = racer->m_car->m_matrix->row[3];
+        const CMatrix *m = racer->m_car->m_matrix;
+        CVec4 here = m->row[3];
         RiskAt(map, racer->m_lane, racer->m_seg, &here, &a, &b, &c);
     }
     if (corner ? c > g_aiTuning.m_currentCornerRiskThreshold : c > g_aiTuning.m_currentRiskThreshold) {
@@ -140,83 +149,46 @@ void CAIPlanner::UpdateSteering(bool keep)
         return;
     }
     if (*((char *)m_racer + 0x1B61)) {
-        RiskAt(map, view->m_1d4, view->m_1d8, ((CAIPathState *)((char *)m_racer + 0x1A10))->GetDirection(), &a, &b, &c);
-        x = a * 0.5f;
+        RiskAlong(map, view, (char *)m_racer, &a, &b, &c);
         y = b * 0.5f;
+        x = a * 0.5f;
     } else {
         RiskAt(map, view->m_1d4, m_node210, &m_200, &a, &b, &c);
         y = b;
         x = a;
     }
+    // Each side subtracts what the planner already accounts for. The total is subtracted per arm of `corner`: that
+    // lets VC resolve the shared corner test below at each side, as in the game (h6a).
     if (m_side == 1) {
-        x -= m_740;
-        if (corner) {
-            if (x > g_aiTuning.m_cornerRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
-            y -= m_748;
-            if (y > g_aiTuning.m_totalCornerRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
-        } else {
-            if (x > g_aiTuning.m_riskThreshold) {
-                CruiseSteering();
-                return;
-            }
-            y -= m_748;
-            if (y > g_aiTuning.m_totalRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
+        if (corner ? x - m_740 > g_aiTuning.m_cornerRiskThreshold : x - m_740 > g_aiTuning.m_riskThreshold) {
+            CruiseSteering();
+            return;
         }
+        y = corner ? y - m_748 : y - m_748;
     } else if (m_side == 2) {
-        x -= m_744;
-        if (corner) {
-            if (x > g_aiTuning.m_cornerRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
-            y -= m_74c;
-            if (y > g_aiTuning.m_totalCornerRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
-        } else {
-            if (x > g_aiTuning.m_riskThreshold) {
-                CruiseSteering();
-                return;
-            }
-            y -= m_74c;
-            if (y > g_aiTuning.m_totalRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
+        if (corner ? x - m_744 > g_aiTuning.m_cornerRiskThreshold : x - m_744 > g_aiTuning.m_riskThreshold) {
+            CruiseSteering();
+            return;
+        }
+        y = corner ? y - m_74c : y - m_74c;
+    } else {
+        float sideA, sideB, sideC;
+        map->GetChannelRisk(view->m_75e, &sideA, &sideB, &sideC);
+        if (corner ? x - sideA > g_aiTuning.m_cornerRiskThreshold : x - sideA > g_aiTuning.m_riskThreshold) {
+            CruiseSteering();
+            return;
+        }
+        y = corner ? y - sideB : y - sideB;
+    }
+    if (!corner) {
+        if (y > g_aiTuning.m_totalRiskThreshold) {
+            CruiseSteering();
+            return;
         }
     } else {
-        map->GetChannelRisk(view->m_75e, &a, &b, &c);
-        x -= a;
-        if (corner) {
-            if (x > g_aiTuning.m_cornerRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
-            y -= b;
-            if (y > g_aiTuning.m_totalCornerRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
-        } else {
-            if (x > g_aiTuning.m_riskThreshold) {
-                CruiseSteering();
-                return;
-            }
-            y -= b;
-            if (y > g_aiTuning.m_totalRiskThreshold) {
-                CruiseSteering();
-                return;
-            }
+        if (y > g_aiTuning.m_totalCornerRiskThreshold) {
+            CruiseSteering();
+            return;
         }
     }
     TargetSteering();

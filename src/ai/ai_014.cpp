@@ -1117,7 +1117,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     if (m_444 == 0.0f)
         return 0;
     float here = AILaneLength(seg, lane, seg);
-    if (Abs(here) <= 1.5258789e-05f)
+    if (Abs(here) <= g_k384208)
         return 0;
     float len = (seg != m_racer->m_seg || lane != m_racer->m_lane)
                     ? AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg)

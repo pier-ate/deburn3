@@ -62,7 +62,10 @@ int   g_scoreNumPlayers731F90;
 char  g_scorePlayerCars667E90[2 * 0x4AD0];
 float g_takedownContactMin = 0.5f;
 // the game reloads these after stores through the progress/racer pointers (address-taken there)
-void *volatile harness_escape_takedown[] = { &g_takedownContactMin, &g_scoreRacerCount73A19C };
+// (h6a: also g_worldTime and the racer count at 0x73A188, ScoreUpdate 0x1935F0)
+extern float g_worldTime;
+extern int g_scoreRacerCount73A188;
+void *volatile harness_escape_takedown[] = { &g_takedownContactMin, &g_scoreRacerCount73A19C, &g_worldTime, &g_scoreRacerCount73A188 };
 // 0x17ABB0: result = EDI, effect = ESI (never written, used twice after the call).
 void FxBeginResult(const CRaceResult *result, void *effect)
 {

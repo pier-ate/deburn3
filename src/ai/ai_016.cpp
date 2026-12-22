@@ -54,7 +54,8 @@ void CRoadSeg::Func1746F0(unsigned short node, CVec4 *out)
 // An entry of a track's point list: two indices into the road point table.
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING h1a 62 unchanged: the game gives EBX to `this` and rematerialises the track, ours keeps the track in EBX; tried: the entries exposed 177, out / self exposed 62 / 68, table and int node locals 62, sum locals 65, arms duplicated 66; (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147; esc210: the point table T re-read per use (macro) 150 -> 138; p and pair re-read everywhere 170-173; esc543 (esc541's lead): e0..e3 written through a forceinline out-pointer pair helper `RoadPair(m_track, i, &e2, &e3)`: ushort e's 217, unsigned 150, the stores do not kill the track CSE; f38v 138 -> 62: the sum part now equals the game's (three XMM registers; ours used XMM0-XMM4, which cost CalcRiskOfPosition 0x16FB50 its XMM4 zero in the whole-program link: relink f38v_a1 +0x16FB50, 0 lost): two three-term Vec4Add nests in named CVec4 locals, the fourth term of each added inside the Vec4Sub call (one _mm_add_ps chain or one add per statement loads all four p terms first: 138-150; two four-term nests: 101; the fourth terms as statements: 138), and `e2 = e0 = ..` in the shared-end arm (the game loads e0/e1 and copies to e2/e3; this alone gives the game's index homes ECX/EDX/ESI/EDI, 138 -> 109). Left, the head only: the game keeps `this` in EBX and the entry's m_track in EDX for the two count tests and both m_loops tests, re-reads m_track for each arm's body (arm 1: `mov ecx,edx` copy; arm 2: `mov ecx,[ebx+4]` above the je) and before `p`, and leaves a dead `lea ecx,[ecx+edx*4]` after arm 1's PTS[count] reads; ours keeps m_track in EBX from the entry to `p` and `this` in ECX. Tried f38v: a `t` local for the tests (same code), `&PTS[node]` (same), no CONV_STACK_THIS (this=ECX, same CSE, 6 MATCHes lost), a by-value `SRoadPtPair RoadPair(track, i)` helper with pair locals (dword copies + shr, 217, 7 MATCHes lost))
+// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING 50; h6a 62 -> 50: the first arm reads its entry through a pointer
+// (~480 climbed forms of the arms, entry pointers and sums; the same pointer in the last arm does not help). h1a 62 unchanged: the game gives EBX to `this` and rematerialises the track, ours keeps the track in EBX; tried: the entries exposed 177, out / self exposed 62 / 68, table and int node locals 62, sum locals 65, arms duplicated 66; (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147; esc210: the point table T re-read per use (macro) 150 -> 138; p and pair re-read everywhere 170-173; esc543 (esc541's lead): e0..e3 written through a forceinline out-pointer pair helper `RoadPair(m_track, i, &e2, &e3)`: ushort e's 217, unsigned 150, the stores do not kill the track CSE; f38v 138 -> 62: the sum part now equals the game's (three XMM registers; ours used XMM0-XMM4, which cost CalcRiskOfPosition 0x16FB50 its XMM4 zero in the whole-program link: relink f38v_a1 +0x16FB50, 0 lost): two three-term Vec4Add nests in named CVec4 locals, the fourth term of each added inside the Vec4Sub call (one _mm_add_ps chain or one add per statement loads all four p terms first: 138-150; two four-term nests: 101; the fourth terms as statements: 138), and `e2 = e0 = ..` in the shared-end arm (the game loads e0/e1 and copies to e2/e3; this alone gives the game's index homes ECX/EDX/ESI/EDI, 138 -> 109). Left, the head only: the game keeps `this` in EBX and the entry's m_track in EDX for the two count tests and both m_loops tests, re-reads m_track for each arm's body (arm 1: `mov ecx,edx` copy; arm 2: `mov ecx,[ebx+4]` above the je) and before `p`, and leaves a dead `lea ecx,[ecx+edx*4]` after arm 1's PTS[count] reads; ours keeps m_track in EBX from the entry to `p` and `this` in ECX. Tried f38v: a `t` local for the tests (same code), `&PTS[node]` (same), no CONV_STACK_THIS (this=ECX, same CSE, 6 MATCHes lost), a by-value `SRoadPtPair RoadPair(track, i)` helper with pair locals (dword copies + shr, 217, 7 MATCHes lost))
 // out =(sum of the four points of the next two entries) - (sum of the four points of this entry
 // and the next); the entries are index pairs into the road point table (g_pickupState[4]).
 void CRoadSeg::Point(unsigned short node, CVec4 *out)
@@ -70,8 +71,9 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
             e2 = PTS[m_track->m_count].m_a;
             e3 = PTS[m_track->m_count].m_b;
         }
-        e0 = PTS[node + 2].m_a;
-        e1 = PTS[node + 2].m_b;
+        const SRoadPtPair *next = &PTS[node + 2];
+        e0 = next->m_a;
+        e1 = next->m_b;
     } else if (node == m_track->m_count - 1) {
         if (m_track->m_loops) {
             e0 = PTS[1].m_a;
@@ -3507,7 +3509,7 @@ static __forceinline void NormaliseInline(CVec4 *p)
     p->v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
 }
 
-// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING 44, h2a unchanged: the block's vectors as typed members instead of the pointer locals 90-95 (4 forms), permuter 1535 variants nothing; f16b lead: `CVec4 *e0` declared ABOVE the GetSplineIndices call gives the game's c0=ESI/e0=EDI everywhere (e0's web then overlaps the idx argument in ESI) but emits `lea edi,[ebx+0xe0]` before that call and moves one shufps: 48, 26 rows instead of 32, not kept; the game's lea sits at the push, so the real cause is another overlap with ESI. f16b also tried without change (44): a CVec4 copy for the first cross too (49), e0 / c0 as member expressions in the cross, the normalise or the call, `*p110 = *c0`, p140 declared before p130, a `view` local for the seg argument; worse: p140 or p130+p140 as expressions at the calls (70), `m_second = true` after the call (140), c0 declared above the call (57), all pointer locals at the top (48). esc532 65 -> 44:mode-2 arm `int n2 = car->m_n2;` before the span call (unsigned short local: 60; int: movzx + cvtsi2ss as the game), c0 read into a CVec4 copy for the second cross (55); left: c0=EDI/e0=ESI swap (p110 copy through a member expression, e0 declared first: no change) and the m_racer load before AISplineEval placed before the p140 push in both arms; esc390 119 -> 65: a `track` local read before the GetSplineIndices call (the game loads seg->track before node; arguments evaluate right to left, so an inline `this` expression is read last); left: c0=EDI/e0=ESI where the game has c0=ESI/e0=EDI (c0/e0 declaration order and member expressions instead of pointer locals are identical), the 1.0 address register (ECX vs EDX), the second cross's load order and the mode-2 arm's m_n2 load placement; earlier notes: all ops, branches, calls and the two arm bodies match; register homes differ: the game keeps c0=ESI/e0=EDI (ours swapped), racer in ECX at entry (ours EAX), and the 1.0 constant address in ECX/EDX; tried: out-of-line Normalise (game expands 4 inline, so NormaliseInline), operator= vs .v vs _mm_store_ps for the cross stores (only the store form reproduces the reload), decl order of e0/c0, car local vs m_racer, local n for node/float; permuter candidate)
+// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING 44, h6a unchanged: ~480 climbed forms (vector locals, statement order). h2a unchanged: the block's vectors as typed members instead of the pointer locals 90-95 (4 forms), permuter 1535 variants nothing; f16b lead: `CVec4 *e0` declared ABOVE the GetSplineIndices call gives the game's c0=ESI/e0=EDI everywhere (e0's web then overlaps the idx argument in ESI) but emits `lea edi,[ebx+0xe0]` before that call and moves one shufps: 48, 26 rows instead of 32, not kept; the game's lea sits at the push, so the real cause is another overlap with ESI. f16b also tried without change (44): a CVec4 copy for the first cross too (49), e0 / c0 as member expressions in the cross, the normalise or the call, `*p110 = *c0`, p140 declared before p130, a `view` local for the seg argument; worse: p140 or p130+p140 as expressions at the calls (70), `m_second = true` after the call (140), c0 declared above the call (57), all pointer locals at the top (48). esc532 65 -> 44:mode-2 arm `int n2 = car->m_n2;` before the span call (unsigned short local: 60; int: movzx + cvtsi2ss as the game), c0 read into a CVec4 copy for the second cross (55); left: c0=EDI/e0=ESI swap (p110 copy through a member expression, e0 declared first: no change) and the m_racer load before AISplineEval placed before the p140 push in both arms; esc390 119 -> 65: a `track` local read before the GetSplineIndices call (the game loads seg->track before node; arguments evaluate right to left, so an inline `this` expression is read last); left: c0=EDI/e0=ESI where the game has c0=ESI/e0=EDI (c0/e0 declaration order and member expressions instead of pointer locals are identical), the 1.0 address register (ECX vs EDX), the second cross's load order and the mode-2 arm's m_n2 load placement; earlier notes: all ops, branches, calls and the two arm bodies match; register homes differ: the game keeps c0=ESI/e0=EDI (ours swapped), racer in ECX at entry (ours EAX), and the 1.0 constant address in ECX/EDX; tried: out-of-line Normalise (game expands 4 inline, so NormaliseInline), operator= vs .v vs _mm_store_ps for the cross stores (only the store form reproduces the reload), decl order of e0/c0, car local vs m_racer, local n for node/float; permuter candidate)
 // Builds the six control points through the car's current segment/node (the six nodes from GetSplineIndices)
 // and derives the edge directions m_e0/m_c0 (tangents at the ends of the middle span, normalised), their right
 // vectors m_f0/m_d0 (up x dir) and the extra position m_100. While a diversion is active (car mode 1 or 2) it
@@ -3828,6 +3830,12 @@ static __forceinline float AISteerDot(const CVec4 &a, const CVec4 &b)
 {
     return a.Dot(b);
 }
+// The car is in a powerslide it can still steer in: slow enough, or in drive state 1 / 2.
+static __forceinline bool AISteerSliding(const CAISteerRacer *r)
+{
+    return r->m_car && r->m_car->m_1550 &&
+           (r->m_car->m_speed * 2.2369363f <= r->m_car->m_13AC || r->m_car->m_1524 == 2 || r->m_car->m_1524 == 1);
+}
 static __forceinline float AISteerLenSq(const CVec4 &a)
 {
     return LengthSq(a);
@@ -3848,7 +3856,12 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 static const float kAISteerRateUp = 2.4f;       // 0x3895AC
 static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING h2a 134 unchanged: about 95 forms (by-value getters for velocity / spin, switch or `- 1` for the mode test, inline predicates, no racer / car locals): 134 at best. h1a 218 -> 134: m_9cc re-read at each use in the rate limit (185), the rate products as one statement per factor (VC reassociates one long product: 147), at * t before vel * (1 - t) (137), a speed local in every arm (134); left: racer EAX / car ECX at the top (ours swapped), racer EDI / car EBX in the body (ours swapped), the zero in XMM4 (ours XMM5), the m_1f8 test as `dec eax` (a switch gives it no better: 161); w58c 293 -> 218: `fwd` declared and loaded BEFORE `h` (the game loads the matrix row ahead of the velocity dword copy: 293 -> 251), `d->m_9d4 = 0.0f` before the `racer` load (the game loads racer after the xorps: 246), and a named `float sp = d->m_racer->m_car->m_speed` in the yaw>0/angle>yaw arm and in the yaw<=0/angle>yaw arm (238, 218): the two GainA arms were textually identical, so VC tail-merged them; with `sp` in one of them all four arms stay separate with the game's scratch registers edx/eax/ecx/edx (`sp` in arm 2 too, or in arm 4: 250 / 244). Tried, no gain: no named racer/car (racer or d->m_racer->m_car everywhere: 246 / 299), `switch (m_1f8) { case 1: break; default: .. }` after the reorder (250), `float u = 1.0f - t` / at*t first (246: the game keeps t and 1-t in two live argument slots 0x1c/0x18, ours shares 0x1c). Left (218): racer/car homes swapped (game racer EAX car ECX at entry, then EDI/EBX after Normalise; ours the reverse), VC reassociates every arm to a*sp*sp*G*k (k last, one shared tail `mulss xmm0,xmm2`) where the game keeps `sp sp k G` per arm (and `k G sp sp` in arm 4), the +0x6f..+0xb5 vel copy order (`lea edx,[eax+0xc0]; mov ecx,[edx]` / `mov eax,[esi+0x1f8]; dec eax`), the two operator*(float) argument slots. Earlier: score 293 (w51e, was 333): the yaw rate read as `d->m_racer->m_car->m_angVel` instead of the named `car` (car no longer lives across the Normalise call: 329) and the non-slide heading as `CVec4 vel = racer->m_car->m_vel` (the game's dword copy into [esp+0x20]) then `Vec4Add(vel * (1.0f - t), racer->m_at * t)` with CVec4::operator*(float) (the game stores t to [esp+0x1c], 1-t to [esp+0x18] and reads them through lea + movss + shufps; 329 -> 293). Tried, no gain: `float u = 1.0f - t` first (folds), `switch (m_1f8) { case 1: break; default: h += fwd }` gives the game's `mov eax,[esi+0x1f8]; dec eax; je` but the rest of the block moves (296). Left: the game re-reads racer->m_car at +0x69 (`mov eax,[eax+0x2440]`) where ours CSEs it, the four gain arms (game keeps arms 2 and 3 separate: scratch regs edx/eax/ecx/edx; ours merges the two GainA arms), the car/racer homes (game ECX/EAX, then EDI/EBX reloaded after the Normalise call). Earlier: score 333; esc454 528 -> 333: writable gain globals, the rate-limit statics initialised from const floats (guard word), h copied as a struct and fwd as .v, `lenSq < K ? fwd : Normalise`, the sign test as ai_003's bit-masked +-1.0 through one MATCH_VOLATILE slot, the four gain arms as if/else re-reading d->m_racer->m_car->m_speed. Left: our compiler tail-merges the two identical GainA arms (the game keeps all four), the shrink-wrapped EBX/EDI pushes below)
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 96, 388 of 388 instructions; h6a 134 -> 96: the slide test in an
+// inline predicate and one `own` car pointer for the velocity and the matrix (106 with the chain re-read), the mode test a
+// switch (107 with `!= 1`), 1 - t in its own slot and velocity * u first, the last rate arm one factor per statement, the
+// clamp on the member. Left: a copy of the car pointer for the speed test, the order of the velocity copy and the matrix
+// load, racer EDI / car EBX in the body (ours swapped), the zero in XMM4 (ours XMM5). ~1500 climbed forms.
+// Before: h2a 134 unchanged: about 95 forms (by-value getters for velocity / spin, switch or `- 1` for the mode test, inline predicates, no racer / car locals): 134 at best. h1a 218 -> 134: m_9cc re-read at each use in the rate limit (185), the rate products as one statement per factor (VC reassociates one long product: 147), at * t before vel * (1 - t) (137), a speed local in every arm (134); left: racer EAX / car ECX at the top (ours swapped), racer EDI / car EBX in the body (ours swapped), the zero in XMM4 (ours XMM5), the m_1f8 test as `dec eax` (a switch gives it no better: 161); w58c 293 -> 218: `fwd` declared and loaded BEFORE `h` (the game loads the matrix row ahead of the velocity dword copy: 293 -> 251), `d->m_9d4 = 0.0f` before the `racer` load (the game loads racer after the xorps: 246), and a named `float sp = d->m_racer->m_car->m_speed` in the yaw>0/angle>yaw arm and in the yaw<=0/angle>yaw arm (238, 218): the two GainA arms were textually identical, so VC tail-merged them; with `sp` in one of them all four arms stay separate with the game's scratch registers edx/eax/ecx/edx (`sp` in arm 2 too, or in arm 4: 250 / 244). Tried, no gain: no named racer/car (racer or d->m_racer->m_car everywhere: 246 / 299), `switch (m_1f8) { case 1: break; default: .. }` after the reorder (250), `float u = 1.0f - t` / at*t first (246: the game keeps t and 1-t in two live argument slots 0x1c/0x18, ours shares 0x1c). Left (218): racer/car homes swapped (game racer EAX car ECX at entry, then EDI/EBX after Normalise; ours the reverse), VC reassociates every arm to a*sp*sp*G*k (k last, one shared tail `mulss xmm0,xmm2`) where the game keeps `sp sp k G` per arm (and `k G sp sp` in arm 4), the +0x6f..+0xb5 vel copy order (`lea edx,[eax+0xc0]; mov ecx,[edx]` / `mov eax,[esi+0x1f8]; dec eax`), the two operator*(float) argument slots. Earlier: score 293 (w51e, was 333): the yaw rate read as `d->m_racer->m_car->m_angVel` instead of the named `car` (car no longer lives across the Normalise call: 329) and the non-slide heading as `CVec4 vel = racer->m_car->m_vel` (the game's dword copy into [esp+0x20]) then `Vec4Add(vel * (1.0f - t), racer->m_at * t)` with CVec4::operator*(float) (the game stores t to [esp+0x1c], 1-t to [esp+0x18] and reads them through lea + movss + shufps; 329 -> 293). Tried, no gain: `float u = 1.0f - t` first (folds), `switch (m_1f8) { case 1: break; default: h += fwd }` gives the game's `mov eax,[esi+0x1f8]; dec eax; je` but the rest of the block moves (296). Left: the game re-reads racer->m_car at +0x69 (`mov eax,[eax+0x2440]`) where ours CSEs it, the four gain arms (game keeps arms 2 and 3 separate: scratch regs edx/eax/ecx/edx; ours merges the two GainA arms), the car/racer homes (game ECX/EAX, then EDI/EBX reloaded after the Normalise call). Earlier: score 333; esc454 528 -> 333: writable gain globals, the rate-limit statics initialised from const floats (guard word), h copied as a struct and fwd as .v, `lenSq < K ? fwd : Normalise`, the sign test as ai_003's bit-masked +-1.0 through one MATCH_VOLATILE slot, the four gain arms as if/else re-reading d->m_racer->m_car->m_speed. Left: our compiler tail-merges the two identical GainA arms (the game keeps all four), the shrink-wrapped EBX/EDI pushes below)
 // Promoted from the MVP draft (behaviour unchanged; the ai_016 driver's stand-in is deleted, Update 0x171A10 and the
 // TU's 43 matches are unchanged). The op stream now agrees (Dot/LengthSq/ClampF/Sqrt/ATan2 are the maths.h inlines:
 // maxss/minss, sqrtss, fpatan, Normalise out of line). Differs: the game tests racer->m_car in ECX and pushes
@@ -3860,15 +3873,19 @@ void CB3AIDriver::CalculateSteerAngle()
 {
     CAISteerDriver *d = (CAISteerDriver *)this;
     d->m_9d4 = 0.0f;
-    CAISteerRacer *racer = d->m_racer;
-    CAISteerCar *car = racer->m_car;
-    if (car && car->m_1550 &&
-        (car->m_speed * 2.2369363f <= car->m_13AC || car->m_1524 == 2 || car->m_1524 == 1)) {
+    if (AISteerSliding(d->m_racer)) {
+        CAISteerCar *own = d->m_racer->m_car;
+        const CVec4 &moving = own->m_vel;
         CVec4 fwd;
-        fwd.v = racer->m_car->m_matrix->row[2].v;
-        CVec4 h = racer->m_car->m_vel;
-        if (d->m_1f8 != 1)
-            h.v = _mm_add_ps(h.v, fwd.v);
+        fwd.v = own->m_matrix->row[2].v;
+        CVec4 h = moving;
+        switch (d->m_1f8) {                     // `dec eax; je`: a switch, not `!= 1` (h6a)
+        case 1:
+            break;
+        default:
+            h = Vec4Add(h, fwd);
+            break;
+        }
         if (AISteerLenSq(h) < 2.3283064e-10f)
             h = fwd;
         else
@@ -3925,11 +3942,15 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= kAISteerGainA;
             } else {
                 float sp = d->m_racer->m_car->m_speed;
-                r = (angle - yaw) * k * kAISteerGainB * sp * sp;
+                r = angle - yaw;
+                r *= k;
+                r *= kAISteerGainB;
+                r *= sp;
+                r *= sp;
             }
         }
         d->m_9c0 = r;
-        if (r > 90.0f)
+        if (d->m_9c0 > 90.0f)
             d->m_9c0 = 90.0f;
         if (-90.0f > d->m_9c0)
             d->m_9c0 = -90.0f;
@@ -3937,8 +3958,9 @@ void CB3AIDriver::CalculateSteerAngle()
         return;
     }
     float t = g_aiTuning.m_carAtAffectsSteering;
-    CVec4 vel = d->m_racer->m_car->m_vel;       // dword copy, then operator*(float) on it and on the at row
-    CVec4 h = Vec4Add(d->m_racer->m_at * t, vel * (1.0f - t));
+    float u = 1.0f - t;
+    CVec4 vel = d->m_racer->m_car->m_vel;       // dword copy; t and u are splatted from their own stack slots
+    CVec4 h = Vec4Add(CVec4(_mm_mul_ps(vel.v, _mm_load1_ps(&u))), CVec4(_mm_mul_ps(d->m_racer->m_at.v, _mm_load1_ps(&t))));
     h.Normalise();
     float dot = AISteerDot(d->m_7b0, h);
     d->m_9c0 = dot;

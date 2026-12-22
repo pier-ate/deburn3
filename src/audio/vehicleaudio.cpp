@@ -338,7 +338,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         params.m_volume = vol;
         float av = Abs(vol);
         bool playing = ((CVoice *)voices[i])->IsPlaying();
-        if (1.5258789e-05f >= av) {
+        if (g_k384208 >= av) {
             if (playing) {
                 CSfxVoice *sv = voices[i];
                 RwSoundStop(sv->sound, 0);
@@ -779,7 +779,24 @@ static __forceinline bool EngineSurfaceNoSlip(int kind)
     return false;
 }
 
-// FUNCTION: 0x00136610 (NONMATCHING f19a 192 -> 99, see the f19a note below; esc435: the pitch factor is 0x3B1BE4 = -0.14999998 = (0.85f - 1.0f), not -0.15f, and a named product keeps mulss [k] + addss 1.0: 281 -> 259 (the -0.15 note below is resolved); esc389 BEHAVIOUR FIX: the +0.24 pitch goes to voices m_name[0] and m_name[3] (the game compares 0x479DB0 / 0x479E70), not [2]; score 281 unchanged. structure, frame (0xc4) and prologue match; game keeps kind in ESI and the name pointer in memory, ours swaps them, the two step globals load into XMM5/XMM4 where ours uses XMM4/XMM5, and the -0.15 factor is a memory operand in the game but a hoisted XMM4 here; tried: pointer vs index loop, unrolled curve arms, signed pointer compares, per-component position copy, id access through the voice pointer; esc429: the game reads the surface kind as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, the 0xB3 flag into DL then `test dl,dl`, and the switch as `movzx; and eax,0xff`; `((const char *)w)[0xB0] & 0xFF` and unsigned char kind/on locals both compile identically to ours, 281)
+// The surface under a wheel, 0 while the wheel is off the ground (+0xB3 clear).
+static __forceinline int EngineWheelKind(const unsigned char *wheel)
+{
+    int kind = ((const CEngineWheelSurface *)wheel)->kind;
+    if (wheel[0xB3] == 0)
+        kind = 0;
+    return kind;
+}
+// Volume and pitch of a surface's response curve at a speed.
+static __forceinline void EvalEngineCurves(const CEngineSurfaceCurves *c, int row, float speed, float &vol, float &pitch)
+{
+    float t = ClampF((speed - c->m_lo[row]) / (c->m_hi[row] - c->m_lo[row]), 0.0f, 1.0f);
+    vol = (c->m_volHi[row] - c->m_volLo[row]) * t + c->m_volLo[row];
+    pitch = (c->m_pitchHi[row] - c->m_pitchLo[row]) * t + c->m_pitchLo[row];
+}
+
+// FUNCTION: 0x00136610 (NONMATCHING 68; h6a 99 -> 68: the wheel's kind and the curve evaluation as inline helpers (94 with one of them;
+// ~70 climbed forms). Before: f19a 192 -> 99, see the f19a note below; esc435: the pitch factor is 0x3B1BE4 = -0.14999998 = (0.85f - 1.0f), not -0.15f, and a named product keeps mulss [k] + addss 1.0: 281 -> 259 (the -0.15 note below is resolved); esc389 BEHAVIOUR FIX: the +0.24 pitch goes to voices m_name[0] and m_name[3] (the game compares 0x479DB0 / 0x479E70), not [2]; score 281 unchanged. structure, frame (0xc4) and prologue match; game keeps kind in ESI and the name pointer in memory, ours swaps them, the two step globals load into XMM5/XMM4 where ours uses XMM4/XMM5, and the -0.15 factor is a memory operand in the game but a hoisted XMM4 here; tried: pointer vs index loop, unrolled curve arms, signed pointer compares, per-component position copy, id access through the voice pointer; esc429: the game reads the surface kind as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, the 0xB3 flag into DL then `test dl,dl`, and the switch as `movzx; and eax,0xff`; `((const char *)w)[0xB0] & 0xFF` and unsigned char kind/on locals both compile identically to ours, 281)
 // esc557: 259 -> 192 (222 with the bitfield, 213 with the clamp into its own local `c` (the game's three paths
 // leave the value in XMM0 for one add), 192 with the no-slip switch as an inlined bool predicate in an if/else);
 // left: the loop index/name slots (game i at [esp+0x1c], name 0x18) and the two step globals in XMM5/XMM4
@@ -832,10 +849,7 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
     // i == 3` and `i < 4` into (signed) compares of that pointer with m_name[1] / [0] / [3] / [4], as the game has.
     for (int i = 0; i < 4; i++) {
         int w = i & 1;
-        int kind = ((const CEngineWheelSurface *)wheels[w])->kind;
-        int sel = kind;
-        if (wheels[w][0xB3] == 0)
-            sel = 0;
+        int sel = EngineWheelKind(wheels[w]);
         if (!EngineSurfaceNoSlip(((const CEngineWheelSurface *)wheels[w])->kind)) {
             float cur = m_smooth[w];
             float d = m_layers.m_slip[w] - cur;
@@ -856,17 +870,10 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
         }
         int row = g_vehicleAudioMgr.m_set.m_row[sel];
         float vol, pitch;
-        if (i <= 1) {
-            const CEngineSurfaceCurves *c = &g_vehicleAudioMgr.m_set.m_curves[0];
-            float t = ClampF((speed - c->m_lo[row]) / (c->m_hi[row] - c->m_lo[row]), 0.0f, 1.0f);
-            vol = (c->m_volHi[row] - c->m_volLo[row]) * t + c->m_volLo[row];
-            pitch = (c->m_pitchHi[row] - c->m_pitchLo[row]) * t + c->m_pitchLo[row];
-        } else {
-            const CEngineSurfaceCurves *c = &g_vehicleAudioMgr.m_set.m_curves[1];
-            float t = ClampF((speed - c->m_lo[row]) / (c->m_hi[row] - c->m_lo[row]), 0.0f, 1.0f);
-            vol = (c->m_volHi[row] - c->m_volLo[row]) * t + c->m_volLo[row];
-            pitch = (c->m_pitchHi[row] - c->m_pitchLo[row]) * t + c->m_pitchLo[row];
-        }
+        if (i <= 1)
+            EvalEngineCurves(&g_vehicleAudioMgr.m_set.m_curves[0], row, speed, vol, pitch);
+        else
+            EvalEngineCurves(&g_vehicleAudioMgr.m_set.m_curves[1], row, speed, vol, pitch);
         if (i == 0 || i == 3)           // esc389: the game compares the name pointer with 0x479DB0 / 0x479E70
             pitch += 0.24f;
         if (row != *(int *)&m_voices[i + 4] || sel == 0) {

@@ -642,7 +642,10 @@ void UnregisterCamTuning(char *p)
     UnregisterValue(p + 0x24);
 }
 
-// FUNCTION: 0x00161de0 (NONMATCHING w49ah: still 171; CONV_EXPOSE(buf) instead of CONV_STACK(buf) 193 (buf still in EDI/EBP at entry, ebp pushed at entry); the game's single `push ebp` sits right before the second switch's jump table (early-return paths pop only edi/esi/ebx) = ebp is allocated only for `rec` in case 2 and buf is re-read from [esp+0x68] at all four uses; esc552: path is char[64] (game frame 0x50: name at +0, path at +0x10), which gave ld=EBX, mode=ESI, 0=EDI as in the game, 198 -> 171; left: ours keeps buf in EBP for the whole function and spills rec into buf's param slot, the game keeps rec (buf+8) in EBP in case 2 only and reloads buf from [esp+0x68] at each use, so ebp is pushed after the Poll switch; tried: no buf pin, CONV_STACK_ASM(buf), no pins (188), CKfsDir struct (201), break + rec ref after the loop (170), hdr local + CFile local (172))
+// FUNCTION: 0x00161de0 (NONMATCHING 148; h6a 171 -> 148: the file in a local for the poll (155-160 without), the search loop breaks and the
+// hit is handled after it (159 with the hit inside), the states that go on `break` to the common `return 1`. `i == count` as the miss test
+// gives 143 but takes the hit path for a negative count, which the game does not. Left: buf in EBP for the whole function
+// (below). ~700 climbed forms. Before: w49ah: still 171; CONV_EXPOSE(buf) instead of CONV_STACK(buf) 193 (buf still in EDI/EBP at entry, ebp pushed at entry); the game's single `push ebp` sits right before the second switch's jump table (early-return paths pop only edi/esi/ebx) = ebp is allocated only for `rec` in case 2 and buf is re-read from [esp+0x68] at all four uses; esc552: path is char[64] (game frame 0x50: name at +0, path at +0x10), which gave ld=EBX, mode=ESI, 0=EDI as in the game, 198 -> 171; left: ours keeps buf in EBP for the whole function and spills rec into buf's param slot, the game keeps rec (buf+8) in EBP in case 2 only and reloads buf from [esp+0x68] at each use, so ebp is pushed after the Poll switch; tried: no buf pin, CONV_STACK_ASM(buf), no pins (188), CKfsDir struct (201), break + rec ref after the loop (170), hdr local + CFile local (172))
 // One step of the clip loader: opens Data\{Intro,After,Replay}.kfs, reads its 0x800-byte directory into
 // buf, finds the record for the current event id, seeks to it and reads the clip.
 int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
@@ -651,14 +654,15 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
     CONV_STACK(buf);
     char path[64];
     char name[16];
-    if (ld->m_file) {
-        switch (ld->m_file->Poll()) {
-        case 0:
-        case 2:
-            return 1;
+    CFile *file = ld->m_file;
+    if (file) {
+        switch (file->Poll()) {
         case 3:
             ld->m_state = 0;
             return 0;
+        case 0:
+        case 2:
+            return 1;
         }
     }
     switch (ld->m_state) {
@@ -671,7 +675,7 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
             memcpy(path, "Data\\Replay.kfs", 16);
         ld->m_file = g_fileDevice->OpenFile(path, FILEOPEN_READ | FILEOPEN_ASYNC);
         ld->m_state = 1;
-        return 1;
+        break;
     }
     case 1:
         if (!ld->m_file) {
@@ -680,7 +684,7 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
         }
         ld->m_file->Read(buf, 0x800);
         ld->m_state = 2;
-        return 1;
+        break;
     case 2: {
         struct CKfsRec { CgsID id; int size; int offset; };
         int count = *(int *)buf;
@@ -694,24 +698,27 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
         } else {
             id = *(CgsID *)&g_raceState.f0c;
         }
-        for (int i = 0; i < count; i++) {
-            if (id == rec[i].id) {
-                ld->m_file->Seek(rec[i].offset, 1);
-                ld->m_size = rec[i].size;
-                ld->m_state = 3;
-                return 1;
-            }
+        int i;
+        for (i = 0; i < count; i++) {
+            if (id == rec[i].id)
+                break;
         }
-        memset(buf, 0, 0x800);
-        ld->m_file->Close();
-        ld->m_file = 0;
-        ld->m_state = 0;
-        return 0;
+        if (i >= count) {
+            memset(buf, 0, 0x800);
+            ld->m_file->Close();
+            ld->m_file = 0;
+            ld->m_state = 0;
+            return 0;
+        }
+        ld->m_file->Seek(rec[i].offset, 1);
+        ld->m_size = rec[i].size;
+        ld->m_state = 3;
+        return 1;
     }
     case 3:
         ld->m_file->Read(buf, ld->m_size);
         ld->m_state = 4;
-        return 1;
+        break;
     case 4:
         ld->m_file->Close();
         ld->m_file = 0;

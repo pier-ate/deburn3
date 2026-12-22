@@ -2,6 +2,7 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "camera/C_vt_003A93D0.h"
 #include "core/conv.h"
+extern const float g_k384208 = 1.5258789e-05f;  // 0x00384208 (rdataconst.h)
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "common/xmmparam.h"
 #include "common/align.h"
