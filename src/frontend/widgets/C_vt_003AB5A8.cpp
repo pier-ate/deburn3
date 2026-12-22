@@ -197,7 +197,7 @@ float g_feGlyphSize[8] = { 13, 15, 13, 15, 28, 28, 28, 28 };
 float g_feAtlasSize[8] = { 128, 32, 128, 32, 128, 64, 128, 64 };
 SFeGlyphUv g_feGlyphUv[4];
 
-// FUNCTION: 0x000cd7f0 ?Func_CD7F0@CB3OnScreenKeyboardComponent@@QAE_NXZ (NONMATCHING prologue/switch/heap carve match; glyph UV blocks now unrolled per entry, y declared before x (x gets XMM4 as in the game); remaining diff: game keeps mn.x in a stack temp at [ebp-0x10] and interleaves the g_feGlyphUv stores with the computations, ours puts mn.x at -8; tried: loop with x/y locals, x*iw vs iw*x, y-first (kept, 208->184), ih-first, fully direct stores into g_feGlyphUv, CVec2 temporaries assigned directly, scalar mnx/mny/mxx/mxy locals, max-before-min, mx-before-mn, SFeGlyphUv local + struct copy; best score 184. Now a 4-pass loop (score 69): the first three unrolled passes agree; only the last differs, where the game reads x (o[6]) into XMM1, adds the glyph size to x (`addss xmm1,[g]`, the earlier passes do g + x), computes both reciprocals first and copies each uv field to g_feGlyphUv[3] right after it is computed (min.x, max.x, min.y, max.y); esc345 tried (x + g) in the loop (69, canonicalised) and a 3-pass loop plus an explicit 4th block in the game's order (72))
+// FUNCTION: 0x000cd7f0 ?Func_CD7F0@CB3OnScreenKeyboardComponent@@QAE_NXZ (NONMATCHING h11w 69 unchanged: the language cases are in the order of the game's jump-table arms now, 58 further forms neutral; older: prologue/switch/heap carve match; glyph UV blocks now unrolled per entry, y declared before x (x gets XMM4 as in the game); remaining diff: game keeps mn.x in a stack temp at [ebp-0x10] and interleaves the g_feGlyphUv stores with the computations, ours puts mn.x at -8; tried: loop with x/y locals, x*iw vs iw*x, y-first (kept, 208->184), ih-first, fully direct stores into g_feGlyphUv, CVec2 temporaries assigned directly, scalar mnx/mny/mxx/mxy locals, max-before-min, mx-before-mn, SFeGlyphUv local + struct copy; best score 184. Now a 4-pass loop (score 69): the first three unrolled passes agree; only the last differs, where the game reads x (o[6]) into XMM1, adds the glyph size to x (`addss xmm1,[g]`, the earlier passes do g + x), computes both reciprocals first and copies each uv field to g_feGlyphUv[3] right after it is computed (min.x, max.x, min.y, max.y); esc345 tried (x + g) in the loop (69, canonicalised) and a 3-pass loop plus an explicit 4th block in the game's order (72))
 // f11b (69, no change): the statement order of the loop body is right for passes 1-3 (min.x and max.x adjacent, in
 // either reciprocal order: 209 / 218). No change (69): the size read into locals, `x += g; max.x = x * iw`, named
 // x1/y1 sums, min/max copied as two CVec2s; worse: pointer walk over o/size/atlas/uv (92), CVec2 mn/mx locals (94).
@@ -208,17 +208,17 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0()
 {
     const float *o;
     switch (g_language) {
-    case 4 :
-        o = g_feGlyphOrigins[3];
-        break;
     case 5 :
         o = g_feGlyphOrigins[2];
         break;
-    case 6 :
-        o = g_feGlyphOrigins[4];
-        break;
     case 11 :
         o = g_feGlyphOrigins[1];
+        break;
+    case 4 :
+        o = g_feGlyphOrigins[3];
+        break;
+    case 6 :
+        o = g_feGlyphOrigins[4];
         break;
     default :
         o = g_feGlyphOrigins[0];

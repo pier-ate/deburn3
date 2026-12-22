@@ -958,7 +958,9 @@ static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int st
     ((CHudSprite *)t->m_0c)->SetPromptText(g_font, &pos, &pivot, colour, style, 0, 0, 52.0f, text, 0, FLT_MAX);
 }
 
-// FUNCTION: 0x000b7a30 ?FeTallySetMode@@ (NONMATCHING w51c 394 unchanged (analysis): arm 0 (head + inline ShowPrompt) matches the game instruction for instruction through its `lea eax/ecx`; the whole difference is WHERE the shared prompt tail lives. Game: the tail (`push 0x4064f0; push eax; push ecx; mov eax,font; mov edi,[esi+0xc]; mov ecx,ebx; movss [ebp-8]; movss [ebp-0x10]; call; epilogue`) sits in arm 0 and arms 3 and 4 jump into it (`jmp +0x74` after their own `lea eax,[ebp-0x14] / lea ecx,[ebp-0xc]`, arm 4 `jmp +0x7b` after `push eax`); arms 1 and 2 keep a full inline tail each. Ours: arm 0 jumps forward into arm 3's tail, arm 2 and arm 4 keep their own. A second inline copy `ShowPromptTop` with pos declared before pivot (arm 0 only): 410 (arm 0 then stores xorps first: the original ShowPrompt arm 0 is right); w28c 453 -> 394: the prompt arms (0-4) end in `return` (each arm has its own epilogue in the game); left: the game's case 0 builds pivot/pos in swapped stack slots ([ebp-0xc] pivot, [ebp-0x14] pos) against cases 1-3 and cases 3/4 jump into case 0's push tail (0xB7AA4), ours merges cases 0 and 2 (identical in source) and the style-4 arm differently: 360 vs 347 insns; esc255: now declared (t, text, ...) as ddc (R9: the game's call sites set text up before t); before that: the game has text=EAX (copied to EBX) and t=ECX, ours puts text on the stack and t in EAX, so every offset and the prologue differ; the case bodies and jump table follow the original (14 cases, tail-merged prompt calls not checked); tried: member function, free __stdcall (text, t, ...))
+// FUNCTION: 0x000b7a30 ?FeTallySetMode@@
+// h11w MATCH (394 -> 0): the cases stand in the order of the game's jump-table arms (9, 12, 13, 10, 11) and every one
+// ends in `return` (cases 2-4, 11 and 12 decide it: they pick which arm keeps the merged prompt tail).
 // Sets the tally's prompt state: `mode` selects the prompt style / the row-slide set-up (0-13).
 void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2)
 {
@@ -990,28 +992,37 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
         return;
     case 5:
         TallyShowCentre(t, parent, text);
-        break;
+        return;
     case 6:
         TallyShowPair(t, parent, text, text2);
-        break;
+        return;
     case 7:
         t->FreeSprites();
         t->Rebuild(parent, inv);
-        break;
+        return;
     case 8:
         t->FreeSprites();
         t->RebuildPair(inv, parent, inv2);
-        break;
+        return;
     case 9: {
         int i = 0;
         do {
             RestartSprite((CFeSprite *)t->m_extra[i], 1);
         } while (++i < 2);
-        break;
+        return;
     }
+    case 12:
+        t->FreeSprites();
+        t->FreeAll();
+        t->Rebuild(parent, inv);
+        ShowPrompt(t, text, 5, &g_hudManager.white);
+        return;
+    case 13:
+        t->m_b58 = 1;
+        return;
     case 10:
         t->m_b57 = 1;
-        break;
+        return;
     case 11: {
         int i = 0;
         if (inv) {
@@ -1028,17 +1039,8 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
                 }
             } while (++i < 2);
         }
-        break;
+        return;
     }
-    case 12:
-        t->FreeSprites();
-        t->FreeAll();
-        t->Rebuild(parent, inv);
-        ShowPrompt(t, text, 5, &g_hudManager.white);
-        break;
-    case 13:
-        t->m_b58 = 1;
-        break;
     }
 }
 
@@ -1050,7 +1052,17 @@ float g_fe_56FC40 = 0.496000022f;     // 0x0056FC40 show delay, second cue
 float g_fe_56FB90 = 0.0f;       // 0x0056FB90 squash strength of DrawTallySprite (0.0 in the image: set by an initialiser, value NOT read yet)
 float g_fe_56FC3C = 0.0f;       // 0x0056FC3C shadow offset scale of DrawTallySprite (same)
 
-// FUNCTION: 0x000b7e60 ?Update@CFeTally@@QAEXM@Z (NONMATCHING h8w 225 -> 210: the driver links the real SetPromptText; w57d 225 (no change; `g_k3B16A4 * grow.x + v0.x` operand order 225): elapsed is XMM3 in the game, XMM2 in ours (the game's v1.y load outranks it), the -0.5 constant XMM2 vs ours XMM3 + a movaps copy; w53d 225 (the m_extra[] loop as a counted cursor with a named element pointer, `STallySpriteState *e = *cursor++`, is 228: the game's walker/element EAX/ECX swap is a register choice, not the form); w49ad 225 -> 225 (no change; second slide: VC hoists the identical `s->size * CVec2(0.5f, 0.0f)` first load above the q.x compare in both arms (the game's compare comes first and the else arm starts with the divss chain): `float nx = q.x + 120/(0.8/dt)` named first = identical code, so it is not IL order; tried and worse: growth size sum written asymmetrically `CVec2(grow.x + v.x, v.y + grow.y)` (the game's x adds the memory operand, y the preloaded register) 236, a `CFeSpriteDef *s = t->m_sprite[i]` local in the growth block 273 (the game reloads m_sprite[i] twice); w25c 225 -> 225 (no change;frame 0x28, convention and branch structure agree): `CVec2 grow = v1 * (f * 0.5f)` folded: 236; the game's growth block loads v1.x/v1.y, multiplies by f right after the `f *= 0.5f` memory-operand mulss, and re-reads v1.y for the grow.y product while keeping a loaded v1.y (xmm2) for the final size.y sum, with `elapsed` in XMM3 (ours XMM2: the game's v1.y temp outranks it); ours loads v1.x and v1.y first and mulss's 0.5 after them; the tail (m_b57 slide) differs in the order of the first slide's compare and loads (game re-reads size.x twice, compares before the second multiply) (esc567: the driver no longer escapes &g_fe_56FBE8, 245 -> 225, tools/escprune.py), was 371:esc255 from ddc (nested ifs, `float f; if/else`, the -0.5 pool load g_k3B16A4, a `short i` while loop over m_extra); before: structure agrees, registers differ: game keeps elapsed in XMM3 and reuses temp slots (frame 0x28 vs ours 0x38), extra[0] addressed via a cached &m_extra[0] in EDI; tried: cached parent local, static vs extern timing globals, operand order of grow/pos sums, named vs temporary CVec2, pointer-walk over m_extra)
+// Frees a sprite and forgets it.
+static __forceinline void FreeTallySprite(CFeTexDict *dict, int layer, CFeSpriteDef *&s)
+{
+    dict->Free(layer, s);
+    s = 0;
+}
+
+// FUNCTION: 0x000b7e60 ?Update@CFeTally@@QAEXM@Z
+// h11w MATCH (210 -> 0): each new centre is a named CVec2 the half size is taken from, the free of the other sprite goes
+// through a helper with the slot by reference (the game reads the slot again after the test), the growth is scaled by -0.5
+// in place, and the first slide's half vector is a function-level local (with a temporary at all six places: 9).
 // Per-frame update of the tally's prompt rows: pops the row sprites in over time, then slides the
 // two extra sprites (m_extra) off screen.
 void CFeTally::Update(float dt)
@@ -1099,18 +1111,20 @@ void CFeTally::Update(float dt)
             f = g_fe_56FBC4 - (elapsed - g_fe_56FBC4);
         else
             f = elapsed;
-        f *= 0.5f;
-        CVec2 grow = t->m_v[1][i] * f;
-        t->m_sprite[i]->size = grow + t->m_v[1][i];
-        t->m_sprite[i]->pos = CVec2(grow.x * g_k3B16A4 + t->m_v[0][i].x, grow.y * g_k3B16A4 + t->m_v[0][i].y);
+        float half = f * 0.5f;
+        const CVec2 &pos = t->m_v[0][i];
+        CVec2 grow = t->m_v[1][i] * half;
+        CVec2 size = CVec2(grow.x + t->m_v[1][i].x, grow.y + t->m_v[1][i].y);
+        t->m_sprite[i]->size = size;
+        // the growth itself becomes the offset (a product inside the sum folds the sign of -0.5 away)
+        grow.x *= -0.5f;
+        grow.y *= -0.5f;
+        t->m_sprite[i]->pos = grow + pos;
     }
-    {
-        short i = 0;
-        while (i < 2) {
-            if (t->m_extra[i])
-                ((STallySpriteState *)t->m_extra[i])->anim.time += dt;
-            i++;
-        }
+    for (short i = 0; i < 2; i++) {
+        STallySpriteState *e = (STallySpriteState *)t->m_extra[i];
+        if (e)
+            e->anim.time += dt;
     }
     if (t->m_b58) {
         CFeSpriteDef *s = t->m_extra[0];
@@ -1127,34 +1141,36 @@ void CFeTally::Update(float dt)
             s->pos = p;
         }
     }
+    CVec2 half(0.5f, 0.0f);
     if (t->m_b57) {
         CFeSpriteDef *s = t->m_extra[0];
         if (s) {
-            CVec2 q = s->pos + s->size * CVec2(0.5f, 0.0f);
+            CVec2 q;
+            q = s->pos + s->size * half;
             if (q.x >= 0.0f) {
-                s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
+                CVec2 c(0.0f, q.y);
+                s->pos = c - s->size * CVec2(0.5f, 0.0f);
                 t->m_b57 = 0;
-                if (t->m_extra[1]) {
-                    t->m_dict->Free(t->m_layerB, t->m_extra[1]);
-                    t->m_extra[1] = 0;
-                }
+                if (t->m_extra[1])
+                    FreeTallySprite(t->m_dict, t->m_layerB, t->m_extra[1]);
             } else {
-                s->pos = CVec2(q.x + 120.0f / (0.8f / dt), q.y) - s->size * CVec2(0.5f, 0.0f);
+                CVec2 c(q.x + 120.0f / (0.8f / dt), q.y);
+                s->pos = c - s->size * CVec2(0.5f, 0.0f);
             }
         }
         s = t->m_extra[1];
         if (s) {
             if (t->m_b57) {
-                CVec2 q = s->size * CVec2(0.5f, 0.0f) + s->pos;
+                CVec2 q;
+                q = s->pos + s->size * CVec2(0.5f, 0.0f);
                 if (q.x <= 0.0f) {
                     s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
                     t->m_b57 = 0;
-                    if (t->m_extra[0]) {
-                        t->m_dict->Free(t->m_layerB, t->m_extra[0]);
-                        t->m_extra[0] = 0;
-                    }
+                    if (t->m_extra[0])
+                        FreeTallySprite(t->m_dict, t->m_layerB, t->m_extra[0]);
                 } else {
-                    s->pos = CVec2(q.x - 120.0f / (0.8f / dt), q.y) - s->size * CVec2(0.5f, 0.0f);
+                    CVec2 c(q.x - 120.0f / (0.8f / dt), q.y);
+                    s->pos = c - s->size * CVec2(0.5f, 0.0f);
                 }
             }
         }

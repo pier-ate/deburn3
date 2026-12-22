@@ -3037,7 +3037,7 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
     w->SetItemsOfType(type, value, flag);
 }
 
-// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
+// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; f33a 53 unchanged, 27 more forms of loop 3's fade arm, none moves it: the else
 // value read back (`A[0] = A[1]` / through fade: 56), `(float)-1` / double literal, the loop-2 idiom (`if (in) { lit = A;
 // A[0] = f2; } if (!lit) A[0] = -1;` with a second pointer 53, with fade itself and no early assignment 63, [1] stored in
@@ -3160,8 +3160,8 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                     if (fb == 0.0f) {
                         if (m_134 == 6) {
                             switch (prevType) {
-                            case 7: case 9: case 10: case 11: PostEventCashCue(); break;
                             case 8: PostEventCue1423C0(); break;
+                            case 7: case 9: case 10: case 11: PostEventCashCue(); break;
                             default: PostEventCue1421D0(); break;
                             }
                         } else if (Raw<int>(0x200) == 1) {

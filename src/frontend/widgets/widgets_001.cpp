@@ -53,7 +53,7 @@ static __forceinline void SolidQuad(const CVec4 &colour, const CVec2 &origin, co
     DrawFeSolidQuad(&colour, &origin, corners, 4);
 }
 
-// FUNCTION: 0x000b53f0 (NONMATCHING w50b 368 -> 341: each quad call's origin is a fresh by-reference CVec2(0, 0) temporary (ColouredQuad / SolidQuad: the game zeroes and stores one per call); now our frame is 0xAC vs 0xBC and the game computes fadeW / margin / h after both colour products and builds each quad as tl, tl + (margin, h) through CVec2 temporaries ([0x50] = (margin, h), copied to [0x28]; (fadeW, h) at [0x50] for quad 2; q[1] = (q0.x, br.y), q[2] = (br.x, q0.y)); tried w50b: `RectCorners(q, tl, size)` with `br = tl + size` (388, worse than the per-corner CVec2 stores), two named colour-product temporaries (362 before the origin fix, worse than the nested form); older: the game builds each corner pair through CVec2 temporaries in different order (about 130 lines differ); tried: one natural form)
+// FUNCTION: 0x000b53f0 (NONMATCHING h11w 341 -> 81: two size vectors (`side`, `mid`), each quad is its top left corner, the bottom right one = corner + size, and the other two copied component by component from those; left: the game computes ci before co (inner in the frame's first slot; that order costs the product registers here: 107), `side.y + pos.y` in the first quad, and the third quad's sum loads mid.x, side.x, then adds pos.x; tried ~3000 combinations of statement order, helpers, sums; older: w50b 368 -> 341:each quad call's origin is a fresh by-reference CVec2(0, 0) temporary (ColouredQuad / SolidQuad: the game zeroes and stores one per call); now our frame is 0xAC vs 0xBC and the game computes fadeW / margin / h after both colour products and builds each quad as tl, tl + (margin, h) through CVec2 temporaries ([0x50] = (margin, h), copied to [0x28]; (fadeW, h) at [0x50] for quad 2; q[1] = (q0.x, br.y), q[2] = (br.x, q0.y)); tried w50b: `RectCorners(q, tl, size)` with `br = tl + size` (388, worse than the per-corner CVec2 stores), two named colour-product temporaries (362 before the origin fix, worse than the nested form); older: the game builds each corner pair through CVec2 temporaries in different order (about 130 lines differ); tried: one natural form)
 // Draws the bar as three quads: the outer colour fades into the centre colour over the outer
 // quarters, with a solid middle.
 void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
@@ -68,37 +68,48 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     outer.y = (float)data->outer[1];
     outer.z = (float)data->outer[2];
     outer.w = (float)data->outer[3];
-    CVec4 ci = inner * (bar->colour * (1.0f / 255.0f));
-    CVec4 co = outer * (bar->colour * (1.0f / 255.0f));
-    float fadeW = data->fadeFrac * bar->size.x;
-    float margin = (bar->size.x - fadeW) * 0.5f;
-    float h = bar->size.y;
     CVec4 cols[4];
-    CVec2 q[4];
+    CVec4 co;
+    co = outer * (bar->colour * (1.0f / 255.0f));
+    CVec4 ci;
+    ci = inner * (bar->colour * (1.0f / 255.0f));
+    float fadeW = bar->size.x * data->fadeFrac;
+    float margin = (bar->size.x - fadeW) * 0.5f;
+    CVec2 side;                         // size of each fading end
+    side = CVec2(margin, bar->size.y);
+    CVec2 mid;                          // size of the solid middle
+    mid = CVec2(fadeW, bar->size.y);
+    CVec2 q[4];                         // top left, bottom left, top right, bottom right
 
     cols[0] = co;
     cols[1] = co;
     cols[2] = ci;
     cols[3] = ci;
-    q[0] = CVec2(bar->pos.x, bar->pos.y);
-    q[1] = CVec2(bar->pos.x, bar->pos.y + h);
-    q[2] = CVec2(bar->pos.x + margin, bar->pos.y);
-    q[3] = CVec2(bar->pos.x + margin, bar->pos.y + h);
+    q[0] = bar->pos;
+    q[3] = side + bar->pos;
+    q[1].x = q[0].x;
+    q[1].y = q[3].y;
+    q[2].x = q[3].x;
+    q[2].y = q[0].y;
     ColouredQuad(CVec2(0.0f, 0.0f), q, cols);
 
-    q[0] = CVec2(bar->pos.x + margin, bar->pos.y);
-    q[1] = CVec2(bar->pos.x + margin, bar->pos.y + h);
-    q[2] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y);
-    q[3] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y + h);
+    q[0] = CVec2(bar->pos.x + side.x, bar->pos.y);
+    q[3] = mid + q[0];
+    q[1].x = q[0].x;
+    q[1].y = q[3].y;
+    q[2].x = q[3].x;
+    q[2].y = q[0].y;
     SolidQuad(ci, CVec2(0.0f, 0.0f), q);
 
     cols[0] = ci;
     cols[1] = ci;
     cols[2] = co;
     cols[3] = co;
-    q[0] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y);
-    q[1] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y + h);
-    q[2] = CVec2(bar->pos.x + margin + fadeW + margin, bar->pos.y);
-    q[3] = CVec2(bar->pos.x + margin + fadeW + margin, bar->pos.y + h);
+    q[0] = CVec2(mid.x + (bar->pos.x + side.x), bar->pos.y);
+    q[3] = q[0] + side;
+    q[1].x = q[0].x;
+    q[1].y = q[3].y;
+    q[2].x = q[3].x;
+    q[2].y = q[0].y;
     ColouredQuad(CVec2(0.0f, 0.0f), q, cols);
 }

@@ -212,7 +212,10 @@ extern CVec4     g_fePanelColourB;      // 0x005579B0
 extern CVec4     g_fe_407250;           // 0x00407250 (banner tint, times the sprite colour)
 extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the arc texture, in pixels)
 
-// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING w51c 424 unchanged (tried: `spr->colour * g_fe_407250` 447 (the game loads the 0x407250 tint into xmm0 FIRST and multiplies INTO the colour register xmm1: `mulps xmm1,xmm0`, then xmm0 = list colour, `mulps xmm0,xmm1`, stored at once to [esp+0x3c]), a local copy of the tint 627, declaration order of s/half/off (no change: IL reference order), copy-init declarations (no change), `off` as an expression temporary in `spr->pos + s * CVec2(0,25)` 441); the game's s sits at [esp+0x28] (bounced from the product temps at 0x1c/0x24) and its `off` copy temp at [esp+0x10], ours s at 0x10 and off at 0x28; harness-visible draft from the disassembly; spr/ctx cdecl, EBP frame
+// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING h11w 404 -> 135: the tint in two steps, off / ext assigned, the line
+// centre's y before its x, uvs through g_2dCorners[18..] in component order; left: 76 of 135 are slots: the game's order
+// is {off, temporaries, half, s} from the bottom, ours {s, half, temporaries, off}, and its arc temporaries share off's slot;
+// scopes, a band helper and 11 forms of the corner products do not change it; older: w51c 424 unchanged (tried: `spr->colour * g_fe_407250` 447 (the game loads the 0x407250 tint into xmm0 FIRST and multiplies INTO the colour register xmm1: `mulps xmm1,xmm0`, then xmm0 = list colour, `mulps xmm0,xmm1`, stored at once to [esp+0x3c]), a local copy of the tint 627, declaration order of s/half/off (no change: IL reference order), copy-init declarations (no change), `off` as an expression temporary in `spr->pos + s * CVec2(0,25)` 441); the game's s sits at [esp+0x28] (bounced from the product temps at 0x1c/0x24) and its `off` copy temp at [esp+0x10], ours s at 0x10 and off at 0x28; harness-visible draft from the disassembly; spr/ctx cdecl, EBP frame
 // with `and esp, -16`; w28a 447 -> 424: `g_feListColour * (g_fe_407250 * spr->colour)` (banner tint loaded first into
 // xmm0 as the game); left: the game stores the tint to [esp+0x3c] right after the product (ours spills it later at 0x40),
 // its s/off/half CVec2 temporaries sit at [esp+0x28..] (ours 0x10..), otherwise scheduling of the CVec2 GPR copies)
@@ -222,18 +225,21 @@ extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the a
 // (colours at +0, line corners at [12], uvs at [18], banner at [22]).
 void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
 {
-    CVec4 tint = g_feListColour * (g_fe_407250 * spr->colour);
+    CVec4 tint = spr->colour * g_fe_407250;
+    tint = g_feListColour * tint;
     CVec2 s = spr->size * *(const CVec2 *)ctx;
-    CVec2 half = s * CVec2(0.0f, 1.0f);
-    CVec2 off = s * CVec2(0.0f, 25.0f);
-    CVec2 ext = s * CVec2(g_fe_570750, 46.0f);
+    CVec2 half = CVec2(0.0f, 1.0f) * s;
+    CVec2 off;
+    off = s * CVec2(0.0f, 25.0f);
+    CVec2 ext;
+    ext = CVec2(g_fe_570750, 46.0f) * s;
     CVec2 origin(0.0f, 0.0f);
     CVec2 *band = &g_2dCorners[22];
-    band[0] = spr->pos + off;
-    band[1].y = band[0].y;
-    band[3] = band[0] + ext;
-    band[2].y = band[3].y;
+    band[0] = off + spr->pos;
+    band[3] = ext + band[0];
     band[1].x = band[3].x;
+    band[1].y = band[0].y;
+    band[2].y = band[3].y;
     float x0 = band[0].x;
     band[0].x = s.x * 161.0f + x0;
     band[2].x = s.x * 76.0f + x0;
@@ -246,10 +252,10 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     q[4] = band[1] - half;
     q[5] = band[1] + half;
     float mx = spr->size.x * 0.5f;
-    q[2].x = mx;
-    q[3].x = mx;
     q[2].y = q[0].y;
+    q[2].x = mx;
     q[3].y = q[1].y;
+    q[3].x = mx;
     CVec4 ends = g_fePanelColourB * spr->colour;
     cols[0] = ends;
     cols[1] = ends;
@@ -264,36 +270,36 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     q[4] = band[3] - half;
     q[5] = band[3] + half;
     mx = spr->size.x * 0.5f;
-    q[2].x = mx;
-    q[3].x = mx;
     q[2].y = q[0].y;
+    q[2].x = mx;
     q[3].y = q[1].y;
+    q[3].x = mx;
     DrawFeColouredQuad(&origin, q, 6, cols);
 
-    CVec2 *uv = &g_2dCorners[18];
-    uv[0].x = 1.0f;
-    uv[2].x = 1.0f;
-    uv[3].y = 1.0f;
-    uv[2].y = 0.5f;
-    uv[0].y = 0.0f;
-    uv[1].x = 0.0f;
-    uv[1].y = 0.0f;
-    uv[3].x = 0.0f;
+    // the arc's uvs, in g_2dCorners[18..21]
+    g_2dCorners[18].x = 1.0f;
+    g_2dCorners[18].y = 0.0f;
+    g_2dCorners[19].x = 0.0f;
+    g_2dCorners[19].y = 0.0f;
+    g_2dCorners[20].x = 1.0f;
+    g_2dCorners[20].y = 0.5f;
+    g_2dCorners[21].x = 0.0f;
+    g_2dCorners[21].y = 1.0f;
     q[0] = g_fe_407240 * CVec2(1.0f, 0.0f) * s;
     q[1] = g_fe_407240 * CVec2(0.0f, 0.0f) * s;
     q[2] = g_fe_407240 * CVec2(1.0f, 0.5f) * s;
     q[3] = g_fe_407240 * CVec2(0.0f, 1.0f) * s;
     Set2DTexture(g_feTitleArcTexture);
-    Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 4, uv);
-    uv[0].x = 1.0f;
-    uv[0].y = 1.0f;
-    uv[1].y = 1.0f;
-    uv[2].x = 1.0f;
-    uv[1].x = 0.0f;
-    uv[2].y = 0.5f;
+    Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 4, &g_2dCorners[18]);
+    g_2dCorners[18].x = 1.0f;
+    g_2dCorners[18].y = 1.0f;
+    g_2dCorners[19].x = 0.0f;
+    g_2dCorners[19].y = 1.0f;
+    g_2dCorners[20].x = 1.0f;
+    g_2dCorners[20].y = 0.5f;
     q[1].x = s.x * g_fe_407240.x + q[0].x;
     q[1].y = q[0].y;
-    Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 3, uv);
+    Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 3, &g_2dCorners[18]);
 }
 
 extern char g_feScr_559680[];

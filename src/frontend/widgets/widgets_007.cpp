@@ -398,7 +398,38 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     return n;
 }
 
-// FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAE_NHHHHHH@Z (NONMATCHING f43i 217 -> 205 (CONV_EXPOSE(useHeap): the parameter is read from its slot as the game; f43i exposure sweep); w52g 302 -> 263: returns bool true as the game (`mov al,1` at 0xEA1FB; the `Setup` decorated name carries the return type, `_N`); w52b 516 -> 302 (insns 287 vs 300): the switch cases in the game's layout order `case 4 (falls into) case 3, case 0, case 1, case 2` with modes 1 and 2 as TWO copies (the game has separate row loops, label tail cross-jumped): 516 -> 261; harness: g_2dTextDraw moved to widgets_007.rdata.nogl.cpp with stub entries (the game reads [0x3A7AE0] per label; a /GL zero table folded to `push 0`): 261 -> 302 (truer, more rows to align). Left: the game returns true (`mov al,1` before the epilogue: the declaration in the shared header is void; the callers ignore it: merge item), mode in EDI + constant 4 in ESI (`cmp edi,esi`, `mov [ebx+0x60],esi`) where ours homes mode in ESI and 1 in ECX (`mov ecx,1; mov [ebx+0xa],cl`, shared with the 0x10C store: a char-typed 0x10C store did not change it), frame 0x64 vs 0x54, the root's `list = &parent->kids` in EDX with pos stores first (ours: heap in EDI, [eax+0x44]); tried: label polarity `i == sel ? selected : unselected` (302 -> 300 with the table, but the colour loads reorder), `spr` declared next to the call (same). w50i tried: the label loop's SetupFontText anchor / pivot as expression temporaries (const CVec2 & wrapper): 516 -> 527, reverted; t7 547 -> 516: the root's pos/size written as four scalar floats (CVec2 assignments bounced them through the stack: -28) and `colour.w = 0.0f` before the copy into the root (the game stores xmm1 over the copy's w at 0xE9E69; behaviour fix: the root's alpha starts at 0); the FeAddChildInline helper (moved above Setup) gives the same code as the open-coded pop (516 both). NOT the w38 double-store pattern: the game has ONE 8-float group here. Left: the game keeps `list = &parent->kids` in EDX (`lea edx,[eax+0x40]`, then [edx+4] for list->used) and parent in ESI, ours folds [eax+0x44] and keeps this in EDI/frame 0x64 vs 0x54; earlier text: first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
+// The same with the child list passed beside the parent (Setup: the game holds both, `lea edx,[eax+0x40]; mov esi,eax`).
+static __forceinline CGt2dFrame *FeAddRootInline(CFeBlockList *list, CGt2dFrame *parent)
+{
+    CFeBlock *block = list->heap->freeList;
+    if (block) {
+        list->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = list->used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        list->used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    CVec2 *size = &n->size;
+    size->x = 1.0f;
+    size->y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAE_NHHHHHH@Z (NONMATCHING h11w 205 -> 6: the root through FeAddRootInline, `second` and the case-4 child read back from the widget, labels[6], the row's y and colour named before the anchor, stores in the order a, mode, b, f, mode; left: in the mode 3/4 loop the game stores the label sprite before it loads g_textBank (about 25 forms of the two statements, AssignRef included: no change); older: f43i 217 -> 205 (CONV_EXPOSE(useHeap): the parameter is read from its slot as the game; f43i exposure sweep); w52g 302 -> 263: returns bool true as the game (`mov al,1` at 0xEA1FB; the `Setup` decorated name carries the return type, `_N`); w52b 516 -> 302 (insns 287 vs 300): the switch cases in the game's layout order `case 4 (falls into) case 3, case 0, case 1, case 2` with modes 1 and 2 as TWO copies (the game has separate row loops, label tail cross-jumped): 516 -> 261; harness: g_2dTextDraw moved to widgets_007.rdata.nogl.cpp with stub entries (the game reads [0x3A7AE0] per label; a /GL zero table folded to `push 0`): 261 -> 302 (truer, more rows to align). Left: the game returns true (`mov al,1` before the epilogue: the declaration in the shared header is void; the callers ignore it: merge item), mode in EDI + constant 4 in ESI (`cmp edi,esi`, `mov [ebx+0x60],esi`) where ours homes mode in ESI and 1 in ECX (`mov ecx,1; mov [ebx+0xa],cl`, shared with the 0x10C store: a char-typed 0x10C store did not change it), frame 0x64 vs 0x54, the root's `list = &parent->kids` in EDX with pos stores first (ours: heap in EDI, [eax+0x44]); tried: label polarity `i == sel ? selected : unselected` (302 -> 300 with the table, but the colour loads reorder), `spr` declared next to the call (same). w50i tried: the label loop's SetupFontText anchor / pivot as expression temporaries (const CVec2 & wrapper): 516 -> 527, reverted; t7 547 -> 516: the root's pos/size written as four scalar floats (CVec2 assignments bounced them through the stack: -28) and `colour.w = 0.0f` before the copy into the root (the game stores xmm1 over the copy's w at 0xE9E69; behaviour fix: the root's alpha starts at 0); the FeAddChildInline helper (moved above Setup) gives the same code as the open-coded pop (516 both). NOT the w38 double-store pattern: the game has ONE 8-float group here. Left: the game keeps `list = &parent->kids` in EDX (`lea edx,[eax+0x40]`, then [edx+4] for list->used) and parent in ESI, ours folds [eax+0x44] and keeps this in EDI/frame 0x64 vs 0x54; earlier text: first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
 // Builds the selectable list for `mode`: the root node, the bar and label sprites per row (0 and 3/4:
 // four rows, 1/2: one row; mode 4 also a second root with the goal slot) and the row labels.
 bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int f)
@@ -411,19 +442,20 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     CVec4 colour = *(const CVec4 *)g_feCameraTarget;
     Raw<float>(0x100) = -1.0f;
     CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
-    CGt2dFrame *root = FeAddChildInline(parent);
+    CGt2dFrame *root = FeAddRootInline(&((CGt2dFrame *)g_feTexDict.m_textureId)->kids, parent);
     Raw<CGt2dFrame *>(0xD0) = root;
     colour.w = 0.0f;            // t7: the game stores a 0 over the copy's w (0xE9E69) before copying it into the root
     root->colour = colour;
-    CGt2dFrame *second = root;
+    CGt2dFrame *second = Raw<CGt2dFrame *>(0xD0);
     if (useHeap) {
-        Raw<unsigned short *>(0xCC) = g_feTextHeap;
+        unsigned short *text = g_feTextHeap;
         g_feTextHeap += 0x60;
+        Raw<unsigned short *>(0xCC) = text;
     }
     Raw<int>(0x10) = a;
-    Raw<int>(0x108) = f;
     Raw<int>(0xC8) = mode;
     Raw<int>(0x14) = b;
+    Raw<int>(0x108) = f;
     Raw<int>(0x104) = mode;
     Raw<int>(0x58) = 0;
     Raw<bool>(0x10C) = true;
@@ -431,12 +463,12 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         Raw<int>(0x64) = 0;
     else
         Raw<int>(0x64) = selected;
-    const unsigned short *labels[9];
     float pitch = g_fe_571AEC;
+    const unsigned short *labels[6];
     switch (mode) {
     case 4:
-        second = root->AddChild();
-        Raw<CGt2dFrame *>(0xD4) = second;
+        Raw<CGt2dFrame *>(0xD4) = Raw<CGt2dFrame *>(0xD0)->AddChild();
+        second = Raw<CGt2dFrame *>(0xD4);
         Raw<float>(0x100) = 0.0f;
         Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<int>(0x64) * 5 - 1, g_fe_4A1D44, Raw<int>(0x64));
         // fall through
@@ -481,12 +513,12 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc((int)second, m_layer);
     for (int i = 0; i < Raw<int>(0x60); i++) {
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 anchor(g_fe_571AFC, (float)i * pitch + 136.0f);
+        float y = (float)i * pitch + 136.0f;
+        const CVec4 *colour = i == Raw<int>(0x64) ? &g_feColourSelected : &g_fe_5578B0;
+        CVec2 anchor(g_fe_571AFC, y);
         CFeSpriteDef *spr = (&Raw<CFeSpriteDef *>(0x68))[i];
-        spr->SetupFontText(g_font, &anchor, &pivot, i != Raw<int>(0x64) ? &g_fe_5578B0 : &g_feColourSelected,
-                           labels[i], g_2dTextDraw[1], 25.0f);
-        CVec2 inv(2.0f / spr->size.x, 2.0f / spr->size.y);
-        *(CVec2 *)&spr->textScale = inv;
+        spr->SetupFontText(g_font, &anchor, &pivot, colour, labels[i], g_2dTextDraw[1], 25.0f);
+        *(CVec2 *)&spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     }
     Select(Raw<int>(0x64));
     return true;                        // w52g: `mov al, 1` at 0xEA1FB
