@@ -355,7 +355,10 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
 extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@ (NONMATCHING esc344 66 -> 39: the kind 8/9 arm reads the height
+// A CVec2 temporary built in a call's argument list.
+static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
+
+// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@ (NONMATCHING h5w: MATCH once SetPromptText takes (font, pos, pivot, colour, a, b, c, height, text, d, maxWidth) and both vectors are argument temporaries, as below (with the text second: 57, or 32 with the pivot as a local); earlier: 39 -> 32: the prompt's position as an argument temporary (both as temporaries 57, only the pivot 42); tried: 9 SetPromptText parameter orders x 3 forms (39-90), an inlined prompt helper with 10 parameter lists (66), string slot pointer (51-59); left: strings[id] is read before the pivot stores in the game and h / strings take EAX / EDX (ours EDX / EAX); esc344 66 -> 39: the kind 8/9 arm reads the height
 // and the g_textBank->strings base into locals first (the game loads both before the pivot/pos floats); left: the
 // game loads strings[id] right after pushing &pivot, before the pivot/pos stores (a text local before/after
 // pivot/pos: 54-56), and h/strings registers swapped (EAX/EDX); see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
@@ -390,11 +393,10 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
         if (kind == 8 || kind == 9) {
             float h = g_c518Heights[kind];
             void **strings = (void **)g_textBank->strings;
-            CVec2 pivot(0.5f, 0.0f);
-            CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
-            ((CHudSprite *)d.current)->SetPromptText(g_font, (const wchar_t *)strings[id], &pos,
-                                                     &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0,
-                                                     h, 0, FLT_MAX);
+            ((CHudSprite *)d.current)->SetPromptText(g_font, (const wchar_t *)strings[id],
+                                                     TempVec2(CVec2(g_fe_570418 * 0.5f, g_fe_570414)),
+                                                     TempVec2(CVec2(0.5f, 0.0f)), (const CVec4 *)g_feCameraTarget,
+                                                     1, 1, 0, h, 0, FLT_MAX);
         } else {
             CFeSpriteDef *spr = d.current;
             CVec2 pivot(0.5f, 0.0f);

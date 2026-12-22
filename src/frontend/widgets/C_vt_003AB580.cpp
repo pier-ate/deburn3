@@ -33,7 +33,25 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 // esc535: a CVec2 temporary built in a call's argument list (the original's `&CVec2(..)`).
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 
-// FUNCTION: 0x000cd350 ?Setup@C_vt_003AB580@@QAE_NPBUCVec2f@@0@Z (NONMATCHING esc567 74 -> 68: the setup stand-in file no longer escapes &g_textBank (tools/escprune.py);esc387 111 -> 80: the game reads left/top (top + 1.0, sharing texScale's 1.0) and zeroes u/v BEFORE it divides for texScale, so `barTop` and the two zero stores come before `texScale`, all after the heap bumps (barTop then texScale before the stores 99; texScale before barTop 119). Left: XMM numbers only (game 0.5 = XMM5, midY = XMM4, grid width = XMM6; ours XMM6/XMM5/XMM4), the h*0 load order and the push order of SetPromptText's args. Frame 0x18 like the game (esc47: pos/pivot in a block). Tried before: CVec2f struct copies for the rect, texScale before the heap, u/v scale temporaries, early barX/barY, pivot hoisted; esc535 80 -> 74: title text read into a local first + pos/pivot as TempVec2 argument temporaries (temporaries alone 80, title local before named pos 77); left: the game pushes FLT_MAX before the draw store and loads the title before `push 0`, ours after the pushes)
+// Lays a split-bar sprite out (the same helper as in C_vt_003AB480.cpp / C_vt_003AB500.cpp).
+static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
+                                      const CVec4 &colour)
+{
+    spr->u = 0.0f;
+    spr->v = 0.0f;
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float kx = k * 38.0f;
+    float ky = k * 19.0f;
+    spr->u = kx / size.x * size.y;
+    spr->v = ky / size.x * size.y;
+    spr->pos = anchor - pivot * size;
+    CVec2 *sprSize = (CVec2 *)&spr->size;   // through a pointer: the game copies x, then y, without a pair load
+    *sprSize = size;
+    spr->colour = colour;
+    spr->draw = DrawSplitBar;
+}
+
+// FUNCTION: 0x000cd350 ?Setup@C_vt_003AB580@@QAE_NPBUCVec2f@@0@Z (NONMATCHING h5w 68 -> 33: the bar through the inlined SetSplitBar with its size stored through a CVec2 pointer; 8 once SetPromptText takes (font, pos, pivot, colour, a, b, c, height, text, d, maxWidth): the two u / v zero stores then sit two instructions early, tried 10 forms of them (24-80); before: esc567 74 -> 68: the setup stand-in file no longer escapes &g_textBank (tools/escprune.py);esc387 111 -> 80: the game reads left/top (top + 1.0, sharing texScale's 1.0) and zeroes u/v BEFORE it divides for texScale, so `barTop` and the two zero stores come before `texScale`, all after the heap bumps (barTop then texScale before the stores 99; texScale before barTop 119). Left: XMM numbers only (game 0.5 = XMM5, midY = XMM4, grid width = XMM6; ours XMM6/XMM5/XMM4), the h*0 load order and the push order of SetPromptText's args. Frame 0x18 like the game (esc47: pos/pivot in a block). Tried before: CVec2f struct copies for the rect, texScale before the heap, u/v scale temporaries, early barX/barY, pivot hoisted; esc535 80 -> 74: title text read into a local first + pos/pivot as TempVec2 argument temporaries (temporaries alone 80, title local before named pos 77); left: the game pushes FLT_MAX before the draw store and loads the title before `push 0`, ours after the pushes)
 // Lays the tally widget out in the rectangle (a = top-left, b = size): six sprites (title text,
 // two names, two numbers, a backing bar) and the two number buffers; LayoutTexts fills them.
 bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
@@ -58,18 +76,8 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     v->numbers[1] = text;
 
     CHudSprite *bar = (CHudSprite *)m_sprites[5];
-    CVec2 barTop(v->left, v->top + 1.0f);
-    bar->u = 0.0f;
-    bar->v = 0.0f;
-    float texScale = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float scaleV = texScale * 19.0f;
-    float scaleU = texScale * 38.0f;
-    bar->u = scaleU / v->width * v->height;
-    bar->v = scaleV / v->width * v->height;
-    bar->pos = barTop -CVec2(v->width, v->height) * CVec2(0.0f, 0.0f);
-    bar->size = *(const CVec2 *)&v->extent;
-    bar->colour = *(const CVec4 *)g_feCameraTarget;
-    bar->draw = DrawSplitBar;
+    SetSplitBar(bar, CVec2(v->left, v->top + 1.0f), CVec2(0.0f, 0.0f), *(const CVec2 *)&v->extent,
+                *(const CVec4 *)g_feCameraTarget);
 
     {   // esc535: the title read first, pos/pivot as argument-list temporaries (80 -> 74)
     const wchar_t *title = (const wchar_t *)g_textBank->strings[0x9CD];

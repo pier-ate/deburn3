@@ -66,7 +66,28 @@ static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
 static const int kRowString[6] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c, 0xc1d, 0xc1e };   // 0x396674 (the last three: Show's row values, 0x396680)
 
-// FUNCTION: 0x000c4690 ?BuildRow@CB3EventSummaryComponent@@QAEXHPBG0_N@Z (NONMATCHING f12d 101 -> 99: promptPivot declared before promptPos; a named `iconOffset = iconPivot * iconSize`: no change; stmtsweep (11 variants over the bar / icon statements): none better; left: the 1.0 / 30.0 constants sit in XMM6 / XMM5 in the game (ours XMM5 / XMM6, same load order), the icon block stores pos.x, size.x, pos.y, size.y (ours pos.x late and size.x after pos.y), and the prompt call's argument set-up (the game stores Draw2DImage and loads the 0.5 before the pushes and writes promptPos / promptPivot after them); esc610 157 -> 101: the bar's
+// Places a split-bar sprite: its texture scale for the current HUD grid, then position, size and colour
+// (the same block as C_vt_003AB500.cpp's SetSplitBar, with the width's reciprocal taken first).
+static __forceinline void SetSplitBar(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
+                                      const CVec4 &colour)
+{
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float inv = 1.0f / size.x;
+    float kx = k * 38.0f;
+    float ky = k * 19.0f;
+    CVec2 *invSize = &spr->invSize;
+    invSize->x = (kx * inv) * size.y;   // the parentheses give the game's multiply order
+    invSize->y = (ky * inv) * size.y;
+    spr->pos = anchor - pivot * size;
+    spr->size = size;
+    spr->colour = colour;
+    spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
+}
+
+// A CVec2 temporary built in a call's argument list.
+static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
+
+// FUNCTION: 0x000c4690 ?BuildRow@CB3EventSummaryComponent@@QAEXHPBG0_N@Z (NONMATCHING h5w 99 -> 47, and 8 once SetPromptText takes (font, pos, pivot, colour, a, b, c, height, text, d, maxWidth), with both prompt vectors as argument temporaries (with the text second, 32 for the pivot as a local); left then: the icon's size.x store. How: the bar through the inlined SetSplitBar with item->m_10 written in the call (constants' XMM homes), the first text sprite read after its pivot / anchor, the icon's size through a named CVec2 pointer, the prompt's string slot read before the pivot, its position as a temporary; left: only the prompt call's set-up (the game reads the strings base and the text id before the pushes, strings[id] after them, and stores pivot / pos last: the same residue as 0xC3E90 and 0xCD350) and one late icon size.x store; tried: 14 SetPromptText parameter orders (60-83), all orders of pivot / pos / sprite / kind / label (46-72), id and strings locals (47-68), a prompt helper with 8 parameter lists (69); f12d 101 -> 99: promptPivot declared before promptPos; a named `iconOffset = iconPivot * iconSize`: no change; stmtsweep (11 variants over the bar / icon statements): none better; left: the 1.0 / 30.0 constants sit in XMM6 / XMM5 in the game (ours XMM5 / XMM6, same load order), the icon block stores pos.x, size.x, pos.y, size.y (ours pos.x late and size.x after pos.y), and the prompt call's argument set-up (the game stores Draw2DImage and loads the 0.5 before the pushes and writes promptPos / promptPivot after them); esc610 157 -> 101: the bar's
 // invSize through a named `CVec2 *invSize` (0xE3F20's slot form; a pos slot as well: no change); esc474 453 -> 157: CVec2 operator forms (`textScale = g_fe_407010 / size` from the .data (1.2, 1.2) CVec2, `pos = anchor - pivot * size` for the bar and the icon), each sprite's CVec2 locals in their own block (frame 0x24 like the game), pivot declared before anchor, the bar's 38/19 scales as separate statements (one expression folded them to *1140/*570), the icon uvs as two CVec2 copies (the struct copy took `lea ecx,[eax+0x20]`), CONV_STACK(index) (the game homes index in EBX but passes it on the stack: esc456, aligned caller Show); behaviour fix: the prompt pivot is (1.0, 0.5), the draft had 0.5; left: the bar block's schedule (the game multiplies by 38/19 before anchor - pivot*size and stores invSize before pos; a `pos` local first: 169), xmm5/xmm6 for the 1.0/30 constants; tried also: one-expression `* barSize.y` (182); the TU statics kRowBase.. are guessed names)
 void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption, const unsigned short *value, bool wide)
 {
@@ -84,9 +105,9 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     item->sprite = g_feTexDict.Alloc((int)m_60, layer2);
 
     {
-        CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(kTextX, y);
+        CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
         s->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, caption, g_2dTextDraw[2], 40.0f);
         *(CVec2 *)&s->textScale = g_fe_407010 / s->size;
     }
@@ -104,30 +125,10 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     }
 
     // the value bar
-    float grid = (g_hudGridRight - g_hudGridLeft) * 32.0f;
     CFeSpriteDef *r = (CFeSpriteDef *)item->pair.b;
     float w = r->size.x + r->pos.x - kRowX2 + 60.0f;
-    float invGrid = 1.0f / grid;
-    float invW = 1.0f / w;
-    CFeSpriteDef *bar = (CFeSpriteDef *)item->m_10;
-    {
-        CVec2 barSize(w, 30.0f);
-        CVec2 barPivot(0.0f, 0.5f);
-        CVec2 barAnchor(kRowX2, y);
-        // the 38/19 texture scales are separate statements: in one expression VC folds them with the 30
-        // (invGrid * invW * 1140, the game multiplies by 38, invW and 30 in turn)
-        float sx = invGrid * 38.0f;
-        float sy = invGrid * 19.0f;
-        sx *= invW;
-        sy *= invW;
-        CVec2 *invSize = &bar->invSize;     // esc610 slot form (SetRowType 0xE3F20): 157 -> 101
-        invSize->x = sx * barSize.y;
-        invSize->y = sy * barSize.y;
-        bar->pos = barAnchor - barPivot * barSize;
-        bar->size = barSize;
-    }
-    bar->colour = *(CVec4 *)g_feCameraTarget;
-    bar->draw = (PFN_FeSpriteDraw)DrawSplitBar;
+    SetSplitBar((CFeSpriteDef *)item->m_10, CVec2(kRowX2, y), CVec2(0.0f, 0.5f), CVec2(w, 30.0f),
+                *(CVec4 *)g_feCameraTarget);
 
     // the arrow icon
     CFeSpriteDef *icon = (CFeSpriteDef *)item->m_0C;
@@ -139,19 +140,19 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
         CVec2 iconSize(50.0f, 50.0f);
         CVec2 iconPivot(0.5f, 0.5f);
         CVec2 iconAnchor(kRowX1, y);
+        CVec2 *size = (CVec2 *)&icon->size;
         icon->pos = iconAnchor - iconPivot * iconSize;
-        icon->size = iconSize;
+        *size = iconSize;
     }
     icon->colour = *(CVec4 *)g_feCameraTarget;
     icon->draw = (PFN_FeSpriteDraw)Draw2DImage;
 
     // the prompt text (right-aligned: pivot x 1.0, esc474 behaviour fix; the draft had 0.5)
     {
-        CVec2 promptPivot(1.0f, 0.5f);
-        CVec2 promptPos(kRowX0, y);
-        CHudSprite *prompt = (CHudSprite *)item->sprite;
-        prompt->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[kRowString[index]], &promptPos, &promptPivot,
-                              (const CVec4 *)g_feCameraTarget, kRowPrompt[index], 2, 0, 32.0f, 0, 3.4028235e38f);
+        const wchar_t **label = (const wchar_t **)&g_textBank->strings[kRowString[index]];
+        ((CHudSprite *)item->sprite)->SetPromptText(g_font, *label, TempVec2(CVec2(kRowX0, y)),
+                                                    TempVec2(CVec2(1.0f, 0.5f)), (const CVec4 *)g_feCameraTarget,
+                                                    kRowPrompt[index], 2, 0, 32.0f, 0, 3.4028235e38f);
     }
 }
 

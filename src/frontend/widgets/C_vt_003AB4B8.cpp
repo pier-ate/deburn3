@@ -98,7 +98,10 @@ static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF
     FormatInt(value, dst, fmt);
 }
 
-// FUNCTION: 0x000c2fc0 (NONMATCHING 45; f43j 88 -> 45: CONV_EXPOSE(height) (local-exposure sweep; f11b's frame
+// FUNCTION: 0x000c2fc0 (NONMATCHING 6; h5w 45 -> 6: the padding is the global CVec2 itself, not a copy (28), offset
+// stored through a params pointer (12), the text width is the x of a CVec2 local without CONV_EXPOSE (6: all stack
+// slots right); left: one load order, the game adds pad2.x + label->size.x, ours label->size.x + pad2.x (y agrees);
+// 20 spellings of the sum: 6 or 41-130. Before: 45; f43j 88 -> 45: CONV_EXPOSE(height) (local-exposure sweep; f11b's frame
 // table already had the game's {height, black} slot 0x40: the game stores height there in the entry block,
 // `movss [esp+0x40],xmm0` at 0xC2FE6, and ours kept it in a register until the call): the frame is the game's
 // 0x48. white exposed 82, anchor 85, the other locals the same or worse. esc678: 88 with the real SetupTextBox in the harness (C_vt_003AB4B8.r2d5.cpp; = the whole-program score; the 76 below was against the clobber-set stand-in); frame 0x38 against the game's 0x48: ours shares white's slot with black, the game keeps black apart (0x40, shared with height) and shares white's with number/texture; tried esc678 against the real callee: {white, pivot, call} block, {black .. Place} block, black declared first, `pad2 + label->size`, in all 12 combinations: 88 each (scopes do not move the packing); `text` declared before `number`: 143. esc415 187 -> 76:the params are a member array indexed from `this` (SBadgeView: this + slot*24 + 0x20.., font via the slot*3+6 index for free), Place gets a fresh CVec2(0,0) pivot (the game multiplies by its XMM7 zero, not the escaped `pivot`), pad*2 is computed before `label` is loaded, and the SetupTextBox stand-in clobbers XMM0-5 only (xmmclobber MORE!) so XMM7 lives across it. Left: the frame packing (game white at 0x10 over the texture/number slot, pivot 0x30, pos 0x38, height 0x40 shared with black; ours number 8, height 0x18, pivot 0x20, pos 0x28, white 0x30), offset.y stored before the &params lea, pad.x/pad.y/2.0 in XMM1/XMM0/XMM2 rotated. Tried esc534: {number+format} and {white, pivot, SetupTextBox} as two blocks, or as two forceinline helpers
@@ -117,15 +120,16 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
 {
     int layer = m_layer + 1;
     int texture = g_feTexDict.m_textureId;
-    float height = g_fe_570394 - 40.0f;
-    CONV_EXPOSE(height);                // the game keeps height in [esp+0x40] from the entry block (0xC2FE6)
+    CVec2 extent;                       // h5w: only x is used; as a CVec2 it keeps the game's stack slot, shared with black
+    extent.x = g_fe_570394 - 40.0f;
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
     m_label[slot] = (CFeSprite *)g_feTexDict.Alloc(texture, layer);
     m_frame[slot] = (CFeSprite *)g_feTexDict.Alloc(texture, layer);
     struct SBadgeView { char pad[0x20]; CFeTextBoxParams params[2]; };
 #define all (((SBadgeView *)this)->params)
-    all[slot].offset.x = 1.1f;
-    all[slot].offset.y = 1.1f;
+    CFeTextBoxParams *params = &all[slot];
+    params->offset.x = 1.1f;
+    params->offset.y = 1.1f;
     all[slot].size = 28.8f;
     all[slot].scale = 0.0f;
     all[slot].font = g_font;
@@ -140,13 +144,13 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     white.z = 1.0f;
     white.w = 1.0f;
     CVec2 pivot(0.0f, 0.0f);
-    ((CFeSpriteDef *)m_label[slot])->SetupTextBox(height, &pos, &pivot, (const CFeFade *)&white, text, &all[slot], 0x67, 2);
+    ((CFeSpriteDef *)m_label[slot])->SetupTextBox(extent.x, &pos, &pivot, (const CFeFade *)&white, text, &all[slot], 0x67, 2);
     CVec4 black;
     black.x = 0.0f;
     black.y = 0.0f;
     black.z = 0.0f;
     black.w = 1.0f;
-    CVec2 pad(g_fe_406E10, g_fe_406E14);
+    const CVec2 &pad = *(const CVec2 *)&g_fe_406E10;
     CVec2 pad2 = pad * 2.0f;
     CFeSprite *label = m_label[slot];
     CVec2 size = label->size + pad2;

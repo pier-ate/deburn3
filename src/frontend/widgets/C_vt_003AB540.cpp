@@ -183,7 +183,34 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n)
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000c1bd0 (NONMATCHING)
+// The table header at +0x10 with its row / column records and cell callbacks (the layout the online screens'
+// tables use too, e.g. SOnlineTable3AC0F0 in C_vt_003AC0F0.cpp).
+struct SLogAxis                         // 12 bytes
+{
+    float      gap;                     // +0x00 (columns: +0xA8 is set by 0xC1630)
+    float      size;                    // +0x04
+    bool       flag;                    // +0x08
+};
+struct SLogTable
+{
+    CVec2       extent;                 // +0x10
+    int         rows, cols;             // +0x18, +0x1C
+    SLogAxis   *rowAxis;                // +0x20
+    SLogAxis   *colAxis;                // +0x24
+    SLogCellCb *cells;                  // +0x28
+    void       *text;                   // +0x2C
+    SLogAxis    rowData[10];            // +0x30
+    SLogAxis    colData[2];             // +0xA8
+    SLogCellCb  cellData[20];           // +0xC0 two per row
+};
+typedef char CheckSize_SLogTable[sizeof(SLogTable) == 0x1A0 ? 1 : -1];
+#define CELL_CB(n) (Raw<SLogTable>(0x10).cellData[n])
+
+// FUNCTION: 0x000c1bd0 (NONMATCHING 22)
+// h5w 38 -> 22: the cell callbacks indexed as cellData[i * 2 + k] (26: the row loop matches), the table header as one
+// typed struct (22 in this store order; a 420 s hill-climb over 14 store positions: 21, not kept). Left: the header
+// block only: the game computes &colData, &cellData, &rowData in ECX / EDX / EAX first and loads extent between the
+// pointer stores. An inlined Set() with 3 or 7 parameters: 37-39 before the callback change.
 // esc473 284 -> 38: (1) the inlined AddChild's block pop is an early-return helper (TakeBlockInline: the
 // game's `cmp eax,ebx; jne; xor eax,eax; jmp`), the node set-up with `block++` first and the parent store
 // first, and the caller's second rectangle reset goes through m_root read once (ResetRectInline(m_root):
@@ -220,29 +247,29 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
     ResetRectInline(m_root);
     g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
     Func_C1630(mode);
-    Raw<int *>(0x24) = &Raw<int>(0xA8);
-    Raw<int *>(0x28) = &Raw<int>(0xC0);
-    Raw<int *>(0x20) = &Raw<int>(0x30);
-    Raw<float>(0xAC) = 10.0f;
-    Raw<float>(0xB4) = 10.0f;
-    Raw<float>(0xB8) = 10.0f;
-    Raw<float>(0x30) = 1.0f;
-    Raw<int>(0x18) = 10;
-    Raw<int>(0x1C) = 2;
-    Raw<int>(0x2C) = 0;
-    Raw<CVec2>(0x10) = Raw<CVec2>(0x858);   // after the 0x2C store: 40 -> 38 (the game stores +0x14 there)
-    Raw<bool>(0xB0) = true;
-    Raw<bool>(0xBC) = true;
-    Raw<float>(0x34) = 23.0f;
-    Raw<bool>(0x38) = false;
+    SLogTable *table = &Raw<SLogTable>(0x10);
+    table->rowAxis = table->rowData;
+    table->colAxis = table->colData;
+    table->extent = Raw<CVec2>(0x858);
+    table->rows = 10;
+    table->cols = 2;
+    table->text = 0;
+    table->cells = table->cellData;
+    table->colData[0].size = 10.0f;
+    table->colData[0].flag = true;
+    table->colData[1].gap = 10.0f;
+    table->colData[1].size = 10.0f;
+    table->colData[1].flag = true;
+    table->rowData[0].gap = 1.0f;
+    table->rowData[0].size = 23.0f;
+    table->rowData[0].flag = false;
     for (int i = 1; i < 10; i++) {
-        Raw<float>(0x30 + i * 12) = 1.0f;
-        Raw<float>(0x34 + i * 12) = 23.0f;
-        Raw<bool>(0x38 + i * 12) = false;
+        table->rowData[i].gap = 1.0f;
+        table->rowData[i].size = 23.0f;
+        table->rowData[i].flag = false;
     }
 #define bufs(c, i) Raw<unsigned short *>(0x7F0 + (c) * 0x28 + (i) * 4)
 #define cells (*(SLogCell (*)[2][10])((char *)this + 0x1B0))     // [column][row]
-#define cbs (*(SLogCellCb (*)[10][2])((char *)this + 0xC0))      // [row][column]
     for (int i = 0; i < 10; i++) {
         cells[0][i].colour = g_feFade.colour;
         cells[0][i].height = 23.0f;
@@ -256,13 +283,14 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
         cells[1][i].m_4C = 0;
         for (int k = 0; k < 2; k++) {
             if (k == 0) {
-                cbs[i][0].draw = (void *)DrawFeCellFitB;
-                cbs[i][0].text = (void *)FeDrawCellText;
-                cbs[i][0].cell = &cells[0][i];
+                // i * 2 + k, not [i][k]: the walked pointer then starts at the second column (h5w: 38 -> 26)
+                CELL_CB(i * 2 + k).draw = (void *)DrawFeCellFitB;
+                CELL_CB(i * 2 + k).text = (void *)FeDrawCellText;
+                CELL_CB(i * 2 + k).cell = &cells[0][i];
             } else if (k == 1) {
-                cbs[i][1].draw = (void *)DrawFeCellFitB;
-                cbs[i][1].text = (void *)FeDrawCellText;
-                cbs[i][1].cell = &cells[1][i];
+                CELL_CB(i * 2 + k).draw = (void *)DrawFeCellFitB;
+                CELL_CB(i * 2 + k).text = (void *)FeDrawCellText;
+                CELL_CB(i * 2 + k).cell = &cells[1][i];
             }
         }
         *bufs(0, i) = 0x20;
