@@ -144,10 +144,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
 }
 
 
-// 0x15B170 Apply: snapshot in ECX, dst in EAX.
+// 0x15B170 FlowSnapCopy: dst in EAX, snapshot in ECX.
 extern "C" __declspec(dllexport) void HarnessEntryApply(CFlowSnapshot *s, void *dst)
 {
-    s->Apply(dst);
+    FlowSnapCopy(dst, s);
 }
 
 // 0x159E80 FlowShotSetup: ECX = mode, EDX = pos, XMM0 = fov, 13 dwords on the stack (ret 0x34).

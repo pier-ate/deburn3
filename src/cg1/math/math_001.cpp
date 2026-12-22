@@ -1067,7 +1067,12 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
     return hit;
 }
 
-// FUNCTION: 0x001b1f90 (NONMATCHING registers (sphere=EAX, box=ECX; declared (box, sphere)) and instruction mix match; esc426 236 -> 108: the differences as __m128 values (the squares use register copies, the CVec4 locals only feed the asm helpers) and `below` updated in place (one slot for |lo|, *big and the min); left: slot layout (game one 0x30, zero 0x40, d2 0x50, d1 0x60, lo 0x70; ours one 0x50, d2 0x60, d1 0x70, zero 0x80) and XMM numbering; tried: Vec4Sub vs _mm_sub_ps, local declaration orders, sphere/box declaration order, esc426: `below` declared first, a named zero __m128, the squares before the helpers, assignment vs copy-init of below/belowStep (all equal); f12c, still 108: the game keeps FIVE values in XMM1-5 across the helpers (zero XMM1, d1 XMM2 + a copy XMM4, two copies of d2 in XMM3/XMM5 made right after the three stores) and squares `xmm2 * xmm4` / `xmm3 * xmm5`, i.e. each square multiplies two values the compiler holds apart, where ours squares one register (`movaps xmm4,xmm1; mulps xmm4,xmm1` at the use); the sum starts from the zero register (XMM1). Tried, none better: squares from d1.v/d2.v read at the sum (139-163: reloaded from the stack, the asm helpers take the addresses), `d1 * d1` CVec4 operator locals (154), `__m128 s1 = d1.v` / `CVec4 c1(d1.v)` copies before the helpers multiplied with v1 (108, copy-propagated away), CVec4 copy locals (228-321), zero.v or a zero copy as the sum's start (118-146), d1/d2 assigned straight from _mm_sub_ps (144-148))
+// FUNCTION: 0x001b1f90
+// h1g MATCH (108 -> 0): the two factors of each square are read into small CVec4 arrays before the asm helpers.
+// VC does not copy-propagate through array elements, so the game's four register copies (XMM2-5) stay; named copies
+// are propagated away (108) and squares of the locals reload them from the stack (139-163). Then `sum += q1 * q0 *
+// step` (second element first: 15 -> 6) and the last test as `distSq < w * w` instead of `r * r > distSq` with a
+// named r (6 -> 0).
 // Sphere (xyz centre, w radius) against a box: 0 when they don't touch, 2 when the sphere lies fully inside,
 // 1 otherwise. (sphere=EAX, box=ECX; the only caller is CEnvSlot::Update 0x17C170.) The box distance is
 // the squared per-axis overshoot, built with the 0/1 step trick (|x| * FLT_MAX clamped to 1) of the inline asm helpers.
@@ -1078,33 +1083,31 @@ int SphereBoxClass(const CAabb *box, const CVec4 *sphere)
     one.y = 1.0f;
     one.z = 1.0f;
     CVec4 zero;
-    CVec4 d2;
-    CVec4 d1;
-    __m128 v1 = _mm_sub_ps(sphere->v, box->a.v);
-    __m128 v2 = _mm_sub_ps(sphere->v, box->b.v);
     zero.v = _mm_setzero_ps();
-    d1.v = v1;
-    d2.v = v2;
-    CVec4 lo = Vec4Min(d2, zero);
-    CVec4 below = AbsVec4(lo);
-    CVec4 above = Vec4Max(d1, zero);
+    CVec4 fromMin = Vec4Sub(*sphere, box->a);
+    CVec4 fromMax = Vec4Sub(*sphere, box->b);
+    CVec4 lo[2], hi[2];
+    lo[0].v = fromMin.v;
+    lo[1].v = fromMin.v;
+    hi[0].v = fromMax.v;
+    hi[1].v = fromMax.v;
     const float big = 3.4028235e38f;
-    below = below * big;
+    CVec4 hiStep = AbsVec4(Vec4Min(fromMax, zero));     // 1 on the axes where the centre is below box->b
+    CVec4 above = Vec4Max(fromMin, zero);
+    hiStep = hiStep * big;
     CVec4 aboveBig = above * big;
-    below = Vec4Min(below, one);
-    CVec4 aboveStep = Vec4Min(aboveBig, one);
-    CONV_EXPOSE(aboveStep);
-    CVec4 &belowStep = below;
+    hiStep = Vec4Min(hiStep, one);
+    CVec4 loStep = Vec4Min(aboveBig, one);              // 1 on the axes where it is above box->a
     CVec4 sum;
-    sum.v = _mm_add_ps(_mm_add_ps(_mm_setzero_ps(), _mm_mul_ps(_mm_mul_ps(v2, v2), belowStep.v)),
-                       _mm_mul_ps(_mm_mul_ps(v1, v1), aboveStep.v));
-    float distSq = sum.z + sum.y + sum.x;
-    float r = sphere->w;
-    if (r * r > distSq) {
-        CVec4 e = d1 + r;
+    sum.v = _mm_setzero_ps();
+    sum += hi[1] * hi[0] * hiStep;
+    sum += lo[1] * lo[0] * loStep;
+    float distSq = sum.x + sum.y + sum.z;
+    if (distSq < sphere->w * sphere->w) {
+        CVec4 e = fromMin + sphere->w;
         CVec4 f;
-        float t = r;
-        f.v = _mm_sub_ps(d2.v, _mm_load1_ps(&t));
+        float r = sphere->w;
+        f.v = _mm_sub_ps(fromMax.v, _mm_load1_ps(&r));
         if (e.x < 0.0f && e.y < 0.0f && e.z < 0.0f && f.x > 0.0f && f.y > 0.0f && f.z > 0.0f)
             return 2;
         return 1;
@@ -1290,7 +1293,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
     return true;
 }
 
-// FUNCTION: 0x001b24a0 (NONMATCHING f11c 94 -> 82: the game stores bestV last in the update block (after bestIndices / bestSecond) and out->verts before out->triIndex with out->v last in the tail; written in that order the bestV slot is the game's 0x3c and both store runs agree. Left: verts' slot (game 0x30 below bestU 0x34, ours 0x34 above bestU 0x30: by w6a the game's verts has one more reference or an earlier last use), the prologue (the game loads m_verts first and out->t after the zero stores; verts / end / count+stride declaration orders: 84) and the EAX/ECX/EDX rotation of the IntersectSegmentTriangle pushes that follows from it; `out->verts = mesh->m_verts` up front: 144; verts first in the tail: 83-87. esc537: `end` declared after bestT (the game computes end after the zero stores and the out->t load) builds the same (94); esc386: ours loads out->t (seg+0x50 slot) above the pushes, the game after the zero stores; tried (esc386): verts declared first / after bestV (96), t/u/v declared before bestU/bestV (94), bestT initialised just before the loop (94), verts first + bestT late (96). esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
+// FUNCTION: 0x001b24a0 (NONMATCHING h1g (82 unchanged, about 155 forms): verts / count / end order, 0x1B1370's order, vectors declared first, a for loop, block-scoped tri[], CONV_EXPOSE on second / bestIndices / bestSecond / verts / bestT / bestU / bestV and pairs (82-98), AssignRef on every subset of up to 3 initial stores, extra reads of verts; left: verts in slot 0x34 (game 0x30), m_verts loaded first and out->t after the zero stores, and the EAX/ECX/EDX rotation behind it; f11c 94 -> 82: the game stores bestV last in the update block (after bestIndices / bestSecond) and out->verts before out->triIndex with out->v last in the tail; written in that order the bestV slot is the game's 0x3c and both store runs agree. Left: verts' slot (game 0x30 below bestU 0x34, ours 0x34 above bestU 0x30: by w6a the game's verts has one more reference or an earlier last use), the prologue (the game loads m_verts first and out->t after the zero stores; verts / end / count+stride declaration orders: 84) and the EAX/ECX/EDX rotation of the IntersectSegmentTriangle pushes that follows from it; `out->verts = mesh->m_verts` up front: 144; verts first in the tail: 83-87. esc537: `end` declared after bestT (the game computes end after the zero stores and the out->t load) builds the same (94); esc386: ours loads out->t (seg+0x50 slot) above the pushes, the game after the zero stores; tried (esc386): verts declared first / after bestV (96), t/u/v declared before bestU/bestV (94), bestT initialised just before the loop (94), verts first + bestT late (96). esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
 // Casts the segment against every triangle of a quantised mesh and keeps the nearest hit closer than
 // out->t (the caller's initial limit): out receives the point, the normal, t/u/v, the triangle's index
 // record, whether it is the quad's second triangle and the vertex array. mesh=EAX, seg and out on the stack.

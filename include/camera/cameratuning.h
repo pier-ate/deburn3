@@ -69,7 +69,13 @@ struct CKey
 // Table of keyframe indices (word pairs) into the point array at g_pickupState[4].
 struct CKeyIndex
 {
-    unsigned short *m_idx;      // +0x00
+    unsigned short *m_idx;      // +0x00 (CKeyPair records)
+};
+
+// One record of CKeyIndex: the point indices of the key line's two ends at that key.
+struct CKeyPair
+{
+    unsigned short k[2];
 };
 
 struct CCamId

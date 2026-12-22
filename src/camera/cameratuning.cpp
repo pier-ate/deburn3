@@ -852,33 +852,47 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     return out;
 }
 
-// FUNCTION: 0x00163440  (NONMATCHING w17d (all 18, or 22 with refs): regwebs shows the game's two webs (tbl->m_idx and the g_pickupState[4] base, w=2 each) share ESI while ours puts the base in EDI, i.e. the allocator sees them as overlapping: the pts load sits before the index loads in our IL; tried: the base read inline in each of the three uses, `ia + (CVec4 *)g_pickupState[4]` (index first), d/s named products, a `static __forceinline KeyPoint(ix)` helper taking the index as its argument (22: it brings back the dead `add ecx,edi` of the const refs); same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants; sv4_01: named d = b-a local (no change), CVec4 value copies via .v (31, worse); suspect: ours keeps &a live (extra `add ecx,edi`) and so needs EDI for the base; best score 22; esc583 22 -> 18: the two indices read into `unsigned ia, ib` locals and the points indexed through a `pts` local (the dead `add ecx,edi` goes); left: the base still takes EDI (push edi) and a/b swap XMM0/XMM1; tried 23 variants (pts declared first 38, ushort indices 33, int 18, d/r locals 18, add operands swapped 19, a forceinline lerp helper 22, raw _mm 44, value copies 113) + permuter 600 s (16 with a junk do-while copy, not kept); f38j: 33 more forms, none below 18: a copied first (CVec4 a(pts[ia].v), a.v =, operator=, __m128 locals) 31 with a still in XMM1 and the base loaded first, so the XMM pair does not follow definition order here; result forms (r = .., d then r += d, r from the product) 18, `d *= t` / `d = d * t` 32; KeyPt(ix) pointer helper 18-22, a LerpV(a, b, t) helper 22; no idx local, base read at each use, `i * 2 + base`, pts declared before the indices, ib before ia: 18 with the same code; `&tbl->m_idx[k]` 25)
+// FUNCTION: 0x00163440 ?BlendKeys@@YA?AUCVec4@@GPAUCKeyIndex@@HM@Z
+// h1g MATCH (18 -> 0, after about 90 forms in earlier batches): the two points are copied into a CVec4 v[2] array
+// (v[0] first) once both indices are in locals and the point base has been read. Two named CVec4 locals (31) or
+// references (22) put the base in EDI and swap XMM0 / XMM1; v[1] first 4; index expressions inside the copies 27.
+// The point `t` of the way from key i to key i + 1 along end `base` (0 / 1) of the key line.
 CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
-    int k = base + i * 2;
-    unsigned short *idx = tbl->m_idx;
-    unsigned ia = idx[k], ib = idx[k + 2];
-    CVec4 *pts = (CVec4 *)g_pickupState[4];
-    return Vec4Add(pts[ia], Vec4Sub(pts[ib], pts[ia]) * t);
+    unsigned ia = ((const CKeyPair *)tbl->m_idx)[i].k[base], ib = ((const CKeyPair *)tbl->m_idx)[i + 1].k[base];
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    CVec4 v[2];
+    v[0].v = pts[ia].v;
+    v[1].v = pts[ib].v;
+    return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
 
 // BlendKeys as the game expands it inside KeyApply and SubjectEye.
 static __forceinline CVec4 BlendKeysInl(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
-    int k = base + i * 2;
-    unsigned short *idx = tbl->m_idx;
-    unsigned ia = idx[k], ib = idx[k + 2];
-    CVec4 *pts = (CVec4 *)g_pickupState[4];
-    return Vec4Add(pts[ia], Vec4Sub(pts[ib], pts[ia]) * t);
+    unsigned ia = ((const CKeyPair *)tbl->m_idx)[i].k[base], ib = ((const CKeyPair *)tbl->m_idx)[i + 1].k[base];
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    CVec4 v[2];
+    v[0].v = pts[ia].v;
+    v[1].v = pts[ib].v;
+    return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
+
+// The part of CKeyHandle ProjectOnKeyLine reads.
+struct CKeyHandleTable
+{
+    char       pad00[4];
+    CKeyIndex *m_tbl;           // +0x04
+};
 
 // The point on the key line nearest ctx: the key pair of h at idx is lerped by f between g_pickupState[4]
 // points into a line (a, b) (two BlendKeys, inlined), and ctx is projected onto it.
+// h1g: the table is read from the handle in both calls. VC merges the two m_tbl loads but then no longer merges the
+// m_idx loads behind them, and the game has exactly that; a `tbl` local merges both (0x162D70 38, 0x1632E0 68 vs 0 / 0).
 static __forceinline CVec4 ProjectOnKeyLine(CKeyHandle *h, unsigned short idx, float f, const CVec4 *ctx)
 {
-    CKeyIndex *tbl = *(CKeyIndex **)((char *)h + 4);
-    CVec4 a = BlendKeysInl(idx, tbl, 0, f);
-    CVec4 b = BlendKeysInl(idx, tbl, 1, f);
+    CVec4 a = BlendKeysInl(idx, ((CKeyHandleTable *)h)->m_tbl, 0, f);
+    CVec4 b = BlendKeysInl(idx, ((CKeyHandleTable *)h)->m_tbl, 1, f);
     CVec4 dir = Vec4Sub(b, a);
     dir.Normalise();
     float d = dir.Dot(Vec4Sub(*ctx, a));
@@ -968,7 +982,8 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     return false;
 }
 
-// FUNCTION: 0x00162d70 SubjectEye (NONMATCHING: prologue, mode tests, Score call and tail match; the inlined key-pair lerps differ by register/addressing (game: idx*4 byte offset kept in a register, m_idx reloaded per pair, shl eax,2 explicit; ours folds it into lea scale); tried: value vs ref vectors, byte-offset index (wins), m_idx reload per pair (wins), int/unsigned offset local (no change), pair order b-first (wins), all four index loads first (worse), ctx ref/temp (no change); suspect: the game's pair scheduling after the Score call and its shl/lea choice; best score 64)
+// FUNCTION: 0x00162d70 SubjectEye
+// h1g MATCH (64 -> 0): the whole difference was in the two inlined helpers (see BlendKeysInl / ProjectOnKeyLine).
 // Where a shot's eye sits: the live position, or (modes 1-3, not in a replay) that position projected
 // onto the key line of the subject's key object. Mode 1 reads the stored fraction, 2 and 3 score it.
 void SubjectEye(CShotSubject *s, CVec4 *out)
@@ -984,19 +999,7 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
             f = *(float *)((char *)o + 0x18CC);
         else
             f = h->Score(idx, (CKeyCtx *)&live->m_pos);
-        CKeyIndex *tbl = *(CKeyIndex **)((char *)h + 4);
-        int off = idx * 4;
-        const unsigned short *ix = (const unsigned short *)((char *)tbl->m_idx + off);
-        const CVec4 &a0 = ((const CVec4 *)g_pickupState[4])[ix[0]];
-        const CVec4 &b0 = ((const CVec4 *)g_pickupState[4])[ix[2]];
-        const CVec4 &a1 = ((const CVec4 *)g_pickupState[4])[ix[1]];
-        const CVec4 &b1 = ((const CVec4 *)g_pickupState[4])[ix[3]];
-        CVec4 b = Vec4Add(a1, Vec4Sub(b1, a1) * f);
-        CVec4 a = Vec4Add(a0, Vec4Sub(b0, a0) * f);
-        CVec4 dir = Vec4Sub(b, a);
-        dir.Normalise();
-        float d = dir.Dot(Vec4Sub(live->m_pos, a));
-        *out = Vec4Add(a, dir * d);
+        *out = ProjectOnKeyLine(h, idx, f, &live->m_pos);
         return;
     }
     *out = live->m_pos;
@@ -1028,11 +1031,12 @@ bool ShotAllowed(CShotPick *p, float *range)
     return true;
 }
 
-// FUNCTION: 0x001632e0  (NONMATCHING score 107; w17d 111 -> 107: BlendKeysInl reads its two indices into unsigned locals and indexes a `pts` local like BlendKeys (const CVec4 & a/b made the base web 6 uses against the game's 4: the dead `add ecx,edi` of &a); SubjectEye 64 unchanged; left: the game keeps idx*4 in a register (`shl eax,2; lea edx,[ecx+eax]`) and reloads tbl->m_idx for the second pair, the base is in ESI (ours EDI, as BlendKeys); score 111 notes: esc386: the game keeps tbl in EDI and out in EBX (3 pushes, frame 0x24) and indexes with idx*4 bytes (`shl eax,2; lea edx,[ecx+eax]`); tried (esc386, BlendKeysInl/ProjectOnKeyLine only): `p = tbl->m_idx + i*2; p[base]` / byte-offset forms (113), CVec4 a/b declared then assigned (111), the g_pickupState[4] base read first and passed in (108; not kept, small); 0x162D70 64 and 0x163440 22 unchanged by all. Older: convention, frame, the out-of-line CVec4::Normalise call and the projection tail match with /d2:-inlT50; the front lerps differ the way BlendKeys 0x163440 does: the game loads the g_pickupState[4] base into ESI first, reloads the key table pointer per pair and keeps idx*4 in a register, ours keeps tbl->m_idx in ECX and uses idx*2 addressing; tried: ref vs value vectors, volatile table pointer (gives the reload), BlendKeys call (not inlined), forceinline BlendKeys copy, load order of base/tbl)
+// FUNCTION: 0x001632e0
+// h1g MATCH (107 -> 0): BlendKeysInl / ProjectOnKeyLine as below BlendKeys, and no CONV_STACK on arg / ctx / idx (with
+// them the `lea edx,[ecx+eax]` of the key pair has its operands exchanged: 1).
 // h in EAX, f in XMM3; arg is the hidden return slot (a CVec4 *), returned in EAX.
 unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f)
 {
-    CONV_STACK(arg); CONV_STACK(ctx); CONV_STACK(idx);
     *(CVec4 *)arg = ProjectOnKeyLine(h, idx, f, (const CVec4 *)ctx);
     return arg;
 }
@@ -1275,63 +1279,59 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     }
 }
 
-// FUNCTION: 0x0015f0a0 (NONMATCHING esc534: 73 -> 68 with block scopes round right/AILaneRight2/Emit and round
-// p/TransformPoint (q outside); tried, worse: car read after live (83 with the scopes, -2 lines alone), live via
-// car->m_live at each use, lim inline in MinF, `h + row.y` (no change); left: MinF's spilled a/b slots and car/live
-// slots in swapped order, frame 0xd4 vs 0x104. esc401: 143 -> 98 -> 73: the game reads TransformPoint's result
-// through [eax] (`CVec4 q; q = TransformPoint(..)`, retslot rule) and copies live->m_pos with movaps (`d.v =`,
-// a CVec4 copy-construct is four dword moves); the matrix tail is THREE matrices: the LookBasis slot is m
-// itself (in-place init), `CMatrix r = m` is the rep movsd copy (copy-construct), and an ASSIGNED third
-// `r2 = r` is the movaps row copy FromMatrix reads (pos from r.row[3]). Left: slot packing (game frame
-// 0x104: right shares d's slot 0x20, q at 0x80 under r2's row 3, m at 0xd0; ours 0xd4: right with q at 0x50,
-// r2 over m) and `row[3].y += h` operand order (game row.y + h); tried, no change: a {} scope round
-// right/AILaneRight2/Emit, `row[3].y = row[3].y + h`. esc232: LookBasisCall (slot in EBX) 154 -> 143. Older: convention, call set-up and call order now match (this=EBX, AILaneRight2 i=AX view=ESI out=EDI after the 0x1744F0 fix); left: frame 0xd4 vs 0x104 (the game keeps more vector slots: one more 0x30 of scratch) and the early scheduling (the game loads out=[ebp+8] into EDX first and keeps the live record in [esp+0x10], we keep it in EDX); body ops, the Emit/TransformPoint/Normalise/LookBasis/GetQuat calls and the final stores are the game's)
+// FUNCTION: 0x0015f0a0 (NONMATCHING h1g 63 -> 16)
+// h1g: the eye is row 3 of the pose matrix itself (`pose.row[3] = TransformPoint(..)`, the game's slot 0x80 inside the
+// matrix at 0x50), not a CVec4 q: with no block scopes that gives the game's frame (63 -> 30). car and live are read
+// before out->m_10 is written. The look-at point is its own vector (`at`; 24 -> 17), `rise` is named (row.y + h operand
+// order), and the pose's position comes from the LookBasis copy r, not from the matrix GetQuat reads (17 -> 16).
+// Left: the spill of car: the game loads m_drv into ECX and spills EAX after it; ours spills first and reuses EAX.
+// Tried for it, no change: a CShotSubject local, a view / node local, live declared before its load, the 60.0f named
+// (31), car re-read from g_slotCars (57).
 // Enter (slot 2): the orbit camera's first pose. Same maths as Update but the basis is built facing along the
 // lane (AILaneRight2 + Emit), there is no ground snap and no Place; mvploop86: with this a trap the takedown
 // camera (CFlowTimer::Apply -> state Enter) kept a zero pose and the screen went white.
 bool C_vt_003A94FC::V02(CCamOut *out)
 {
-    out->m_10 = 60.0f;
     CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
     CFollowLive *live = car->m_live;
+    out->m_10 = 60.0f;
     m_50 = m_54;
-    {
-        CVec4 right;
-        AILaneRight2(car->m_drv->m_node, car->m_drv->m_view, &right);
-        Emit((CCamCtl *)m_matRaw, (CShotSubject *)car, &right);
-    }
+    CVec4 right;
+    AILaneRight2(car->m_drv->m_node, car->m_drv->m_view, &right);
+    Emit((CCamCtl *)m_matRaw, (CShotSubject *)car, &right);
     float lim = 5.5f - m_60;
-    float h = MinF(live->m_pos.y - Mat().row[3].y, lim);
+    float rise = live->m_pos.y - Mat().row[3].y;
+    float h = MinF(rise, lim);
     Mat().row[3].v = live->m_pos.v;
     Mat().row[3].y += h;
-    CVec4 q;
-    {
-        CVec4 p;
-        p.x = 0.0f;
-        p.y = m_60;
-        p.z = m_64;
-        q = TransformPoint(Mat(), p);
-    }
+    CVec4 p;
+    p.x = 0.0f;
+    p.y = m_60;
+    p.z = m_64;
+    CMatrix pose;
+    pose.row[3] = TransformPoint(Mat(), p);
+    CVec4 at;
+    at.v = live->m_pos.v;
+    at.y = m_68 + at.y;
     CVec4 d;
-    d.v = live->m_pos.v;
-    d.y = m_68 + d.y;
-    d = Vec4Sub(d, q);
+    d = Vec4Sub(at, pose.row[3]);
     d.Normalise();
     CMatrix m = LookBasisCall(d, g_camUp);
-    m.row[3] = q;
+    m.row[3] = pose.row[3];
     CMatrix r = m;
-    CMatrix r2;
-    r2 = r;
-    out->Pose().FromMatrix(r2);
+    pose = r;
+    CQuatPos &shot = out->Pose();
+    GetQuatOf(shot.rot, pose);
+    shot.pos.v = r.row[3].v;
     return true;
 }
 
-// FUNCTION: 0x0015f270 (NONMATCHING esc458: 147 -> 145 with `m_58 * (m_5c * dt)` (game: m_5c * dt first, then * m_58;
-// `m_5c * dt * m_58`, `m_5c * m_58 * dt` and `dt * m_5c * m_58` all gave 147); flipping `h + eye.y` and
-// `g_k3A1248 * m_50` was neutral (the game's `addss xmm1,[h]` and m_50-first multiply still differ); left: frame 0x114 vs
-// 0xf4, eye at [esp+0x20] in the game vs ours 0x60 (48 stack-slot rows); esc401: 217 -> 147 with V02's tail (see there: `d.v = live->m_pos.v`,
-// in-place `CMatrix m = LookBasisCall`, `CMatrix r = m; CMatrix r2; r2 = r; FromMatrix(r2)`) and `CVec4 q; q = TransformPoint(..)`;
-// left: stack slots (48 rows). esc232: LookBasisCall (slot in EBX) 255 -> 217. Older: semantics reconstructed and the out-of-line calls (SubjectEye, TransformPoint, SnapToGroundShort, Normalise, LookBasis, GetQuat, Place) and inline sin/cos/min/splat-mul shapes agree; this=ECX direct in the game vs EBX copy, frame 0x114 vs 0xf4 (the game reuses one vector slot for eye/(sin,cos)/scaled and keeps the matrix copies as two stacked CMatrix; ours allocates separate slots); tried: inline_depth(0) with forceinline wrappers (wrappers are not expanded under depth 0), raw m_matRaw to avoid vptr padding, plain inline depth)
+// FUNCTION: 0x0015f270 (NONMATCHING h1g 137 -> 35)
+// h1g: V02's levers (see there): `pose.row[3]` is the eye, `at` its own vector, the position from r; the sin / cos pair
+// is a new vector `off`, and the distance is p.Length(). Left: SnapToGroundShort's return slot (the game gives it its
+// own 0x10 at 0xd0, ours shares 0x20 with the other vectors: frame 0x114 vs 0x104), the this / car / rise spill order
+// (44 / 4c / 48, ours 48 / 44 / 48), `eye.y + h` (ours h + eye.y). Tried, no change: y / h / lim / rise named or not,
+// a pos reference, `at` declared first, m_stream result through a CVec4 (70), v[2] for the vectors (93).
 // Orbits the followed car: the camera sits on a circle (angle m_50, radius m_64, height m_60) around the
 // car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
 void C_vt_003A94FC::Update(CCamOut *out, float dt)
@@ -1341,36 +1341,38 @@ void C_vt_003A94FC::Update(CCamOut *out, float dt)
     CFollowLive *live = car->m_live;
     CVec4 eye;
     SubjectEye((CShotSubject *)car, &eye);
-    float lim = 5.5f - m_60;
-    float h = MinF(live->m_pos.y - eye.y, lim);
+    float h = MinF(live->m_pos.y - eye.y, 5.5f - m_60);
     Mat().row[3].v = live->m_pos.v;
-    Mat().row[3].y = h + eye.y;
-    float rad = g_k3A1248 * m_50;
-    eye.x = Sin(rad);
-    eye.y = Cos(rad);
-    eye = eye * m_64;
+    Mat().row[3].y = eye.y + h;
+    float rad = m_50 * g_k3A1248;
+    CVec4 off;
+    off.x = Sin(rad);
+    off.y = Cos(rad);
+    off = off * m_64;
     CVec4 p;
-    p.x = eye.x;
+    p.x = off.x;
     p.y = m_60;
-    p.z = eye.y;
-    CVec4 q;
-    q = TransformPoint(Mat(), p);
-    q.y -= 1.0f;
-    q = SnapToGroundShort(&q, m_stream);
-    q.y += 1.0f;
+    p.z = off.y;
+    CMatrix pose;
+    pose.row[3] = TransformPoint(Mat(), p);
+    pose.row[3].y -= 1.0f;
+    pose.row[3] = SnapToGroundShort(&pose.row[3], m_stream);
+    pose.row[3].y += 1.0f;
+    CVec4 at;
+    at.v = live->m_pos.v;
+    at.y = m_68 + at.y;
     CVec4 d;
-    d.v = live->m_pos.v;
-    d.y = m_68 + d.y;
-    d = Vec4Sub(d, q);
+    d = Vec4Sub(at, pose.row[3]);
     d.Normalise();
     CMatrix m = LookBasisCall(d, g_camUp);
-    m.row[3] = q;
+    m.row[3] = pose.row[3];
     CMatrix r = m;
-    CMatrix r2;
-    r2 = r;
-    out->Pose().FromMatrix(r2);
+    pose = r;
+    CQuatPos &shot = out->Pose();
+    GetQuatOf(shot.rot, pose);
+    shot.pos.v = r.row[3].v;
     out->m_10 = 60.0f;
-    Place((CCamPath *)out, (int)out->m_40, Sqrt(LengthSq(p)) - car->m_radius, m_stream);
+    Place((CCamPath *)out, (int)out->m_40, p.Length() - car->m_radius, m_stream);
 }
 
 // FUNCTION: 0x0015f550
@@ -1645,7 +1647,7 @@ struct CRoadTrackView
     bool            m_loops;            // +0x0E
 };
 #define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
-// FUNCTION: 0x001634a0 (NONMATCHING: XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop (CSEs the track, sends lane to the stack, 60->88), i declared before seg (same code); suspect: forward seg/i ECX<->EDX swap is a regalloc tie, backward m_dist hoist needs a shape that does not CSE m_track; best score 60; tried esc530 (backward loop only, differing lines 39 base): i read first, ternary len, `m_dist->m_cum`, `if (i != 0)` (41), a pointer local per arm (40), `&m_dist[i]` pointer with p[-2] / d[-1] (37, not kept: the m_dist hoist still missing), the pointer form in both loops (57); f9b (44 variants, none below 59): seg / i / len at function scope, either load order in either loop, an `int k = i` index, `d = m_dist` in the else arm only (71), reversed arms (70); the game's backward m_dist "hoist" is the two arms starting with the same two instructions (base in EDX in both, index in EBP), merged after register allocation: ours has the base in EBP and the index in EDX in the else arm, so nothing merges; a source-level hoist CSEs m_track, which the game reloads. NB the harness --show rows for this VA print the next function's window, use --dump RoadWalk to compare)
+// FUNCTION: 0x001634a0 (NONMATCHING: h1g (60 unchanged, 30 forms + 600 s permuter, 59 only with junk copies): forceinline step / length helpers, seg = &g_roadSegs[..] before i, a named next node (111), a length helper on the track pointer (136); XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop (CSEs the track, sends lane to the stack, 60->88), i declared before seg (same code); suspect: forward seg/i ECX<->EDX swap is a regalloc tie, backward m_dist hoist needs a shape that does not CSE m_track; best score 60; tried esc530 (backward loop only, differing lines 39 base): i read first, ternary len, `m_dist->m_cum`, `if (i != 0)` (41), a pointer local per arm (40), `&m_dist[i]` pointer with p[-2] / d[-1] (37, not kept: the m_dist hoist still missing), the pointer form in both loops (57); f9b (44 variants, none below 59): seg / i / len at function scope, either load order in either loop, an `int k = i` index, `d = m_dist` in the else arm only (71), reversed arms (70); the game's backward m_dist "hoist" is the two arms starting with the same two instructions (base in EDX in both, index in EBP), merged after register allocation: ours has the base in EBP and the index in EDX in the else arm, so nothing merges; a source-level hoist CSEs m_track, which the game reloads. NB the harness --show rows for this VA print the next function's window, use --dump RoadWalk to compare)
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
 // looped track or crossing onto the neighbouring road through the node's link for `lane`; backwards

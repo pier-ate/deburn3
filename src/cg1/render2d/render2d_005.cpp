@@ -363,18 +363,14 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c23e0 (NONMATCHING w51q (190, not re-tried beyond FeTextBoxRectsA's operator experiment: a file-local `float * CVec2` operator gives the same bytes as the member form, VC canonicalises commutative products); w49ae (190 unchanged): `spr->size * ctx->scale` flips BOTH x and y to ctx first (191; `ctx->scale * spr->size` gives spr first for x but ctx first for y, the game has spr first for both), `outline = style->outline; outline = outline * size` (the in-place form) 192 with 236 insns (the game loads style->outline into xmm2/xmm3 at +35/+3a before the size temp is stored; the in-place form loads colour/shadow words early instead); score 211; esc178: 360 -> 288; the draws go through cg1/twodtext.h's DrawStripRef with the offsets as reference temporaries (operator+/- or Vec2 results, built then copied as in the game: 331), `col.w = col.w * a2` (302), one CVec2 holding the scaled size and then the outline (`outline = spr->size * ctx->scale; shadow = style->shadow * outline; outline = style->outline * outline`, the game's outline shares the size slot [esp+0x20]: 293), and the y sums named (y1/y2) because the game reuses them in draws 3/4 from spill slots while it re-reads the x terms (288); left: per offset the game computes x, stores r.x, then computes y, where ours computes both first (the same pattern as the 0x1c5330 nx/ny), the x sum's operands come out commuted, and the prologue products/colour copy are scheduled differently; tried: refs with style->colour.w (331), a zero local (336), the B-variant `shadow` reuse (302), outline reuse with black first (307), shadow = copy of size (320), y1/y2 both before draw 1 (307); a read-only Draw2DTexturedStrip stand-in changed no score; best score 288; esc432: the game multiplies style->outline (+0x18) by the size BEFORE style->shadow (+0x10): its first products load edi+0x18/0x1c; `CVec2 size = outline; outline = style->outline * size; CVec2 shadow = style->shadow * size;` gets that order and spr->size first in the first product, but the products come out as size * style (movaps; mulss [style]) where the game loads the style into a register and multiplies by the size (291, reverted); esc434: with inline operator*(a, b) = a.x * b.x, MSVC loads b first when both are)
-// memory operands, so `ctx->scale * spr->size` gives the game's `movss [spr+8]; mulss [ctx+0x10]`, and
-// `size * style->outline` hoists style->outline into XMM2/XMM3 as the game does (+0x35/+0x3a match); but with
-// `CVec2 size = ctx->scale * spr->size; outline = size * style->outline; shadow = size * style->shadow` the shadow
-// products are computed at once where the game defers them past the black zeros and the colour copy (289), and
-// moving the shadow line after `a2` gave 305; reverted to the 288 form. Next: keep the swapped operands and find
-// what defers the shadow products (shadow declared after col?).
-// esc557: 288 -> 211: `size` named, outline = size * style->outline first, shadow = size * style->shadow declared
-// AFTER a2 (the game's shadow products follow the colour copy and the a2 square; before a2: 327, size copied into
-// shadow then multiplied after a2: 224). Left: the game loads style->outline into XMM2/XMM3 before the size
-// products are stored and multiplies register by register; ours computes outline right after the size copy and
-// hoists shadow.x's product above the colour copy.
+// FUNCTION: 0x001c23e0 (NONMATCHING h1g 190 -> 68)
+// h1g: with the parameter pins off Draw2DTexturedStrip (render2d_005.r2d6.cpp) every offset is written out in its
+// draw, x and y, with no y1 / y2 / nx / ny locals (190 -> 88: every draw is now the game's), `shadow + outline`
+// operand order for the sums, spr->size * ctx->scale (-> 86), black before the outline product (-> 74), black.w before
+// the shadow product (-> 68). Left: the prologue products only: the game loads style->outline.x / .y into XMM2 / XMM3
+// before it stores the size product and multiplies them by size; ours loads style->shadow.x there. Tried, no better:
+// size reused for the outline (105-112), named outline / shadow references, floats for the pair (165), col assigned
+// (284), a font local, black declared first, a2 forms.
 // Caption text with an outline: the rectangles drawn eight times around the text in the style colour,
 // then four times black at the centre ring, then once in the sprite colour.
 void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
@@ -383,32 +379,28 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
     const CFeCaptionStyle *style = ctx->style;
     int n = FeTextRectsA(spr, (CFeTextCtx *)ctx);
     if (n > 0) {
-        CVec2 size = ctx->scale * spr->size;
-        CVec2 outline = size * style->outline;
+        CVec2 size = spr->size * ctx->scale;
         CVec4 black;
         black.x = 0.0f;
         black.y = 0.0f;
         black.z = 0.0f;
+        CVec2 outline = style->outline * size;
         CVec4 col = style->colour;
         float a2 = spr->colour.w * spr->colour.w;
-        CVec2 shadow = size * style->shadow;
         black.w = a2;
+        CVec2 shadow = size * style->shadow;
         col.w = col.w * a2;
         Set2DTexture(ctx->font->texture);
-        float y1 = outline.y + shadow.y;
-        DrawStripRef(&col, Vec2(outline.x + shadow.x, y1), n);
-        float y2 = shadow.y - outline.y;
-        DrawStripRef(&col, Vec2(shadow.x - outline.x, y2), n);
+        DrawStripRef(&col, Vec2(shadow.x + outline.x, shadow.y + outline.y), n);
+        DrawStripRef(&col, Vec2(shadow.x - outline.x, shadow.y - outline.y), n);
         outline.x = 0.0f - outline.x;
-        DrawStripRef(&col, Vec2(outline.x + shadow.x, y1), n);
-        DrawStripRef(&col, Vec2(shadow.x - outline.x, y2), n);
+        DrawStripRef(&col, Vec2(shadow.x + outline.x, shadow.y + outline.y), n);
+        DrawStripRef(&col, Vec2(shadow.x - outline.x, shadow.y - outline.y), n);
         DrawStripRef(&black, outline, n);
-        float nx = 0.0f - outline.x;
-        float ny = 0.0f - outline.y;
-        DrawStripRef(&black, Vec2(nx, ny), n);
-        outline.x = nx;
+        DrawStripRef(&black, Vec2(0.0f - outline.x, 0.0f - outline.y), n);
+        outline.x = 0.0f - outline.x;
         DrawStripRef(&black, outline, n);
-        DrawStripRef(&black, Vec2(0.0f - outline.x, ny), n);
+        DrawStripRef(&black, Vec2(0.0f - outline.x, 0.0f - outline.y), n);
         DrawStripRef(&spr->colour, CVec2(0.0f, 0.0f), n);
     }
 }
@@ -1330,8 +1322,11 @@ void HudDrawFontText(CHudSprite *hudSpr, void *hudCtx)
     }
 }
 
-// FUNCTION: 0x001c2210 (NONMATCHING f43a (53 unchanged, 7 forms): the game's listing is 0x1c5330's row for row (lookalike 0.992: nx slot [esp+0xc], ny kept in the dead product slot [esp+0x10], ny computed after the second call's first push), yet 0x1c5330's MATCHing source (no nx / ny locals) is 85 here: both negations are computed before the push and the product loads scale first; no font local 55 / 85, nx named + ny written in the arguments 72, shadow after origin 108, `spr->size * *scale` 53 (same code); w21c: same two row groups as 0x1c5330 (53 here only because the strip stand-in differs): the Set2DTexture compare (game `mov ebx,[edx+4]; cmp ebx,[g_2dTexture]` before the origin copy stores, ours loads g_2dTexture into EAX first) and the nx/ny schedule; esc178: 56 -> 53 with the font local (as 0x1c2110, which it made MATCH) and a CVec2 *scale; the compare schedule did not move here (see 0x1c5330 for the esc178 forms tried); esc176: 129 -> 56, same form and leftovers as 0x1c5330; tried: named t assigned from CVec2(nx, ny) (101, t shares the product temp's slot), ref temporaries built by the CVec2 ctor (124, no copy), t declared first or origin assigned (67), negations recomputed in the args (84), ny assigned inside the call (56))
-// The 0x1C5330 outline text for the A-variant rectangle builder (caller 0xE3B70 DrawFeRowText).
+// FUNCTION: 0x001c2210 ?Draw2DTextOutlineA@@YAXPAUCFeSpriteDef@@PAUCFeTextCtx@@@Z
+// h1g MATCH (53 -> 0): 0x1C5330's form (the negations written out, no nx / ny). It never transferred because the
+// harness's Draw2DTexturedStrip took the addresses of its origin / count / uvs parameters (CONV_STACK), which makes
+// the callers' CVec2 temporaries escape; Draw2DRects, 0x1C5330's callee, has no such pins. See render2d_005.r2d6.cpp
+// (53 -> 25 with the old body, 2 with this one). `origin` declared, then assigned: 2 -> 0 (x product loads spr first).
 void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     int n = FeTextRectsA(spr, ctx);
@@ -1343,14 +1338,13 @@ void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         shadow.y = 0.0f;
         shadow.z = 0.0f;
         shadow.w = spr->colour.w;
-        CVec2 origin = *scale * spr->size;
+        CVec2 origin;
+        origin = *scale * spr->size;
         DrawTexStrip(&shadow, origin, n, font->texture);
-        float nx = 0.0f - origin.x;                         // (f38z: 0x1c5330's form without nx / ny costs here: 53 -> 85)
-        float ny = 0.0f - origin.y;
-        DrawStripRef(&shadow, Vec2(nx, ny), n);
-        origin.x = nx;
+        DrawStripRef(&shadow, Vec2(0.0f - origin.x, 0.0f - origin.y), n);
+        origin.x = 0.0f - origin.x;
         DrawStripRef(&shadow, origin, n);
-        DrawStripRef(&shadow, Vec2(0.0f - origin.x, ny), n);
+        DrawStripRef(&shadow, Vec2(0.0f - origin.x, 0.0f - origin.y), n);
         DrawStripRef(&spr->colour, CVec2(0.0f, 0.0f), n);
     }
 }
@@ -1475,14 +1469,14 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c2d90 (NONMATCHING f43k 122 -> 92: CONV_EXPOSE(last), the game's [esp+0x28] (stored 0x1C2E92 / 0x1C2EA5, compared 0x1C2F57); f38i 166 -> 122: font declared right after p (before size) and tex after the scale2 product, the order that made 0x1C2BC0 MATCH; 28 positions of the pair built (build/agent_f38i/p14.py): font anywhere before scale2 with tex right after scale2 122, tex after the lineH product 125, the rest 137+. w49ae 188 -> 166: `const CFeTextBoxLayout *p = ctx->params` for size, the scale+size sum, offset and font (one load, as the game's eax), the sum written BEFORE the scale2 product into the variable that later holds lineH (`lineH = p->scale + p->size; scale2 = ..; lineH = lineH * scale2.y`: the game's xmm6 sum at +24, the prologue register homes ebx = spr / edi = font / esi = ctx and the xorps position now match); a separate `lineGap` variable 172, sum after the align load 175, per-component off 172, operand swaps of off / spr first: no change; left: the game's lastLine is `cmp word [eax+0x16],-1` on a RELOADED eax and re-read in the else arm (ours keeps AX: the reload is a rematerialisation because the game's scale2 copy clobbers eax where ours uses edx; not reproducible from source so far), the scale2 x/y copy order (game: y copy, align, x copy next to the off.x product that loads scale2.x first) and the draw-block argument set-up; older: w26a read only (188): the game reads lastLine as `cmp word [params+0x16],-1` and re-reads ctx->params and lastLine in the else arm (`mov eax,[esi+0xc]; movsx eax,word [eax+0x16]`), ours loads it once into AX; stores to the address-taken `shadow` do not kill the CSE; esc414 250 -> 199: scale2 and off declared then assigned (esc412; the game's temps at [esp+0x38] copied to 0x40/0x48), lineH right after scale2 (game sums scale+size into XMM6 at the top; 253 -> 228), the shadow origin a block-scoped declared-then-assigned `shadowAt` and the plain origin a separate direct-constructed local (game slots 0x50/0x58, 228 -> 199); worse: font/tex first as in 0x1c2bc0 (240); left: the game keeps spr in EBX (loaded in the prologue) and font in EDI, ours the reverse with spr pushed late, and the game re-reads ctx->params for the lastLine test (ours keeps lastLine in AX); earlier note: prologue schedule and register homes differ: the game keeps the zero in XMM7 and (scale+size)*scale2.y in XMM6 across the line loop and re-reads ctx->params; ours spills them; frame 0x64 and the call/Set2DTexture/draw shapes match; tried: scalar scale2/off, operator* forms, A-order locals (as 0x1c2bc0), ctx->params re-read instead of a local)
+// FUNCTION: 0x001c2d90 (NONMATCHING h1g 92 -> 69: font read through ctx->params instead of p gives the game's reload of ctx->params before the lastLine test (`mov eax,[esi+0xc]`), and the off / shadow block follows; left: `cmp word [eax+0x16],-1` and the second read of lastLine in the else arm (ours keeps it in AX; ternary, reversed arms, p in one arm 84, a second pointer local 75, firstLine re-read 97); f43k 122 -> 92: CONV_EXPOSE(last), the game's [esp+0x28] (stored 0x1C2E92 / 0x1C2EA5, compared 0x1C2F57); f38i 166 -> 122: font declared right after p (before size) and tex after the scale2 product, the order that made 0x1C2BC0 MATCH; 28 positions of the pair built (build/agent_f38i/p14.py): font anywhere before scale2 with tex right after scale2 122, tex after the lineH product 125, the rest 137+. w49ae 188 -> 166: `const CFeTextBoxLayout *p = ctx->params` for size, the scale+size sum, offset and font (one load, as the game's eax), the sum written BEFORE the scale2 product into the variable that later holds lineH (`lineH = p->scale + p->size; scale2 = ..; lineH = lineH * scale2.y`: the game's xmm6 sum at +24, the prologue register homes ebx = spr / edi = font / esi = ctx and the xorps position now match); a separate `lineGap` variable 172, sum after the align load 175, per-component off 172, operand swaps of off / spr first: no change; left: the game's lastLine is `cmp word [eax+0x16],-1` on a RELOADED eax and re-read in the else arm (ours keeps AX: the reload is a rematerialisation because the game's scale2 copy clobbers eax where ours uses edx; not reproducible from source so far), the scale2 x/y copy order (game: y copy, align, x copy next to the off.x product that loads scale2.x first) and the draw-block argument set-up; older: w26a read only (188): the game reads lastLine as `cmp word [params+0x16],-1` and re-reads ctx->params and lastLine in the else arm (`mov eax,[esi+0xc]; movsx eax,word [eax+0x16]`), ours loads it once into AX; stores to the address-taken `shadow` do not kill the CSE; esc414 250 -> 199: scale2 and off declared then assigned (esc412; the game's temps at [esp+0x38] copied to 0x40/0x48), lineH right after scale2 (game sums scale+size into XMM6 at the top; 253 -> 228), the shadow origin a block-scoped declared-then-assigned `shadowAt` and the plain origin a separate direct-constructed local (game slots 0x50/0x58, 228 -> 199); worse: font/tex first as in 0x1c2bc0 (240); left: the game keeps spr in EBX (loaded in the prologue) and font in EDI, ours the reverse with spr pushed late, and the game re-reads ctx->params for the lastLine test (ours keeps lastLine in AX); earlier note: prologue schedule and register homes differ: the game keeps the zero in XMM7 and (scale+size)*scale2.y in XMM6 across the line loop and re-reads ctx->params; ours spills them; frame 0x64 and the call/Set2DTexture/draw shapes match; tried: scalar scale2/off, operator* forms, A-order locals (as 0x1c2bc0), ctx->params re-read instead of a local)
 // Draw callback of SetupTextBox (set A) with a drop shadow: each wrapped line is drawn twice, first in
 // black (own alpha) at the box offset, then in the sprite colour; lines outside firstLine..lastLine are skipped.
 void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
     const unsigned short *text = ctx->text;
     const CFeTextBoxLayout *p = ctx->params;
-    CFont *font = p->font;                  // f38i 166 -> 122: font before size, tex after scale2 (as 0x1C2BC0)
+    CFont *font = ctx->params->font;                  // f38i 166 -> 122: font before size, tex after scale2 (as 0x1C2BC0)
     float size = p->size;
     float lineH = p->scale + p->size;       // w49ae: the game sums the two before the scale2 product (xmm6)
     CVec2 scale2 = spr->size * ctx->invSize;

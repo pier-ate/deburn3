@@ -227,7 +227,14 @@ static __forceinline float UnitSign(float x)
     return s.f;
 }
 
-// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z (NONMATCHING f2b 86 -> 80: Solve's parameter order (out, dir, basis), which fixes the `mov eax,edi` / `lea ecx,&dir` rows named below; w19a 134 -> 86 (`d.GetZ()` for the yaw, as 0x160080: same score as the `dz` copy; the same `mov eax,edi` / `lea ecx,&dir` order rows as Prepare remain; SlopeAngle(speed, d2.Length()) instead of the inline ClampF(AtanDeg) calls it out of line: 301): each `m_mat = m_mat * rot` is `{ CMatrix prod = m_mat * rot; m_mat = prod; }`: the game reads the product through its stack slot (not [eax]) and the three products share ONE slot, which also puts the first matrix temp at +0x80 (a plain assignment gave one temp per statement and +0xa0). Left (86): the slope block's second d2.Length() (see esc420 below: the game does not CSE d2*d2 across the two inline Lengths; ours does, so xmm numbering shifts from there). esc420 195 -> 134:`float dz = d.z;` passed to ATan2 (the game copies d.z to its own slot before `fld`, d.x is read from d; the copy also repacked the frame). Left: the slope block's two d2.Length() calls: the game recomputes d2*d2 for the second (no CSE, d2 kept in xmm1), ours CSEs the multiply and interleaves the shuffles (XMM numbering shifts from there); the kind 5/6 temporaries sit 0x40 lower than the game's. Before esc420: structure, calls, constants and the first half (kinds 0/4/5/6 up to CamLookAt) match; the frame layout differs: the game puts the operator*/Rotation return temporaries at +0x80/+0xe0/+0x120 with the Rotation copy at +0x40 and the length temp at +0x30, d at +0x20, ours packs them differently, which also shifts XMM numbering (d in xmm4 vs xmm3, RAD_TO_DEG in xmm6 vs xmm5); tried: eye scoped inside the first block, d/eye order, CMatrix rot local (as the game: copy of Rotation then operator*), inline SlopeAngle as ClampF(AtanDeg), reloading the kind from [edi+0xC8])
+// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z
+// h1g MATCH (80 -> 0). (1) The slope block's distance is `Vec4Sub(pos, row 3).Length()` written out each time: with a
+// named d2 VC merges d2 * d2 of the two Lengths and every XMM number after it moves (80 -> 6). (2) At least three named
+// locals fewer: the last two rows (at the join after the slope block the game reloads the pitch before it zeroes XMM3)
+// only depend on how many named locals the function has. Any three of {no `unused`, no `dist`, no `pitchNeg`, `len`
+// reused, `r` reused for the roll, no `step`} give 0, any two leave 6 (found by the permuter, then isolated).
+// Kept from before: each `m_mat = m_mat * rot` is a block-scoped `CMatrix prod` (one shared slot), d.GetZ() for the yaw
+// (d.z gets its own slot), Solve's parameter order (out, dir, basis).
 // Re-aims the rig matrix. Kinds 0 and 4 look at the subject's position, 5 at the mirrored look point,
 // 6 at the point Solve gives for the stored direction; kinds 1-3 chase the subject: the yaw is turned
 // toward it by a capped step, the pitch toward its slope, then the roll is levelled.
@@ -270,15 +277,11 @@ void CCamRig::Resume(float dt)
         pitch = UnitSign(s) * 90.0f;
     else
         pitch = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
-    float pitchNeg = 0.0f - pitch;
+    pitch = 0.0f - pitch;
     if (v->m_c8 == 1 || v->m_c8 == 2) {
         float speed = (v->m_c8 == 1) ? g_camScanSpeedA : g_camScanSpeedB;
-        CVec4 d2;
-        d2.v = _mm_sub_ps(v->m_owner->m_40->m_live->m_pos.v, m_mat.row[3].v);
-        float unused = d2.Length();
-        (void)unused;
-        float dist = d2.Length();
-        v->m_b8 = (ClampF(AtanDeg(speed / dist), g_camSlopeMin, g_camSlopeMax) - v->m_b8) * g_camSlopeBlend + v->m_b8;
+        Vec4Sub(v->m_owner->m_40->m_live->m_pos, m_mat.row[3]).Length();     // (the game drops this one)
+        v->m_b8 = (ClampF(AtanDeg(speed / Vec4Sub(v->m_owner->m_40->m_live->m_pos, m_mat.row[3]).Length()), g_camSlopeMin, g_camSlopeMax) - v->m_b8) * g_camSlopeBlend + v->m_b8;
     }
     float lim, step;
     if (v->m_c8 == 2) {
@@ -288,10 +291,10 @@ void CCamRig::Resume(float dt)
         lim = v->m_b8 * g_camLimitA;
         step = v->m_b8 / dt * g_camStepA;
     }
-    if (Abs(pitchNeg) > step)
-        pitchNeg = pitchNeg - UnitSign(pitchNeg) * step;
+    if (Abs(pitch) > step)
+        pitch = pitch - UnitSign(pitch) * step;
     else
-        pitchNeg = 0.0f;
+        pitch = 0.0f;
     if (v->m_c8 == 1 || v->m_c8 == 2) {
         if (m_look.row[0].Dot(d) > 0.0f)
             yaw = yaw - lim;
@@ -307,7 +310,7 @@ void CCamRig::Resume(float dt)
         CMatrix prod = m_mat * rot;
         m_mat = prod;
     }
-    rot = CMatrix::Rotation(m_mat.row[0], pitchNeg);
+    rot = CMatrix::Rotation(m_mat.row[0], pitch);
     {
         CMatrix prod = m_mat * rot;
         m_mat = prod;
@@ -558,16 +561,19 @@ bool C_vt_003A93D0::Fill(CCamOut *out)
     }
     return true;
 }
-#define SPLAT_MUL(a, s) (sc = (s), _mm_mul_ps((a), _mm_load1_ps(&sc)))
 
 #pragma inline_depth()
-// FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVC_vt_003A93D0@@M@Z (NONMATCHING f10b 87 -> 82: the new velocity as a `newVel` local stored after np (the m_1d0 load now sits after `cur - goal` as in the game; its store is 6 rows late). Left: the game takes `lea r,[esp+0xc]` afresh for each of the five splats (five inline-call temporaries in one slot), ours reuses one address (`mov ecx,edx`). esc538 98 -> 87: the splat stores to sc follow the game's order t, dt, t, e, e: `dv = diff*t` as its own statement (inside the dt splat the comma stored dt first) and the m_1d0 update before np. Left: ours hoists the m_1d0 load above the poly and stores m_1d0 before np, the game loads it after `cur - goal` and interleaves; tried esc538: a forceinline SplatMul with its own float per call (106: slots split to [esp+8]), m_1d0 read at both uses (87, unchanged), vel declared after dv (87). esc435: the angle wrap is fixed by a named product `wrap = s * -360; d = wrap + d` (mulss [-360] + addss as the game): 108 -> 98; older note:structure, constants, poly and the splat slots all [esp+0xc] match the shape, but the angle wrap compiles to subss (d - sign*360) where the game has addss of sign*-360, the Abs/union temporaries use [esp+8] where the game uses [esp+0xc], and the damping multiplies schedule differently (game forms tmp*t right after tmp, ours defers it); tried: CVec4 operator form (dt moved to xmm3), intrinsic ScaleBy helper, shared splat float, separate-statement poly (now matches), s*-360+d vs d+=s*-360; esc385 checked: the game reads -360 at 0x3B1A00 and adds (xmm1 = s*-360; xmm1 += d), ours folds to d - s*360; no lookalike exists)
-// Critically damped step of the pose (m_ac, m_c0, m_c4, m_c8) towards the goal (m_18c, m_1a0, m_1a4,
-// m_1a8) with velocity m_1d0. When following (m_1e1) the angle goal is wrapped to within 180 degrees
-// of the current angle. dt arrives in XMM5.
+// FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVC_vt_003A93D0@@M@Z
+// h1g MATCH (82 -> 0): the damped step written with the CVec4 operators (Vec4Add / Vec4Sub / operator*(float))
+// instead of __m128 locals (82 -> 29: every splat is its own inlined `float t = s`, so each takes its own lea of the
+// one shared slot), and one variable reassigned for the weighted change and the step (`tmp = change * t; tmp = (vel +
+// tmp) * dt`: 29 -> 0; as one expression dt moved to XMM7). `tmp *= dt` 85, `tmp += vel` 102, vel in a local 146.
+// The wrap product is its own statement: in one expression VC folds it to d - sign * 360 (esc435).
+// Critically damped step (Game Programming Gems 4's SmoothCD) of the pose (m_ac, m_c0, m_c4, m_c8) towards the
+// goal (m_18c, m_1a0, m_1a4, m_1a8) with velocity m_1d0. When following (m_1e1) the angle goal is wrapped to within
+// 180 degrees of the current angle. dt arrives in XMM5.
 void CamReseed(C_vt_003A93D0 *cam, float dt)
 {
-    float sc;
     CVec4 cur;
     cur.x = cam->m_ac;
     cur.y = cam->m_c0;
@@ -577,10 +583,7 @@ void CamReseed(C_vt_003A93D0 *cam, float dt)
     if (cam->m_1e1) {
         float d = cam->m_1a0 - cam->m_c0;
         if (Abs(d) >= 180.0f) {
-            union { float f; unsigned int u; } s;
-            s.f = d;
-            s.u = (s.u & 0xbf800000) | 0x3f800000;
-            float wrap = s.f * -360.0f;
+            float wrap = UnitSign(d) * -360.0f;
             d = wrap + d;
         }
         goal.x = cam->m_18c;
@@ -590,8 +593,8 @@ void CamReseed(C_vt_003A93D0 *cam, float dt)
     } else {
         goal.v = cur.v;
     }
-    float t = 2.0f / g_camDampTime;
-    float w = t * dt;
+    float omega = 2.0f / g_camDampTime;
+    float w = omega * dt;
     float w2 = w * w;
     float quad = w2 * 0.48f;
     float cube = w2 * w;
@@ -599,21 +602,16 @@ void CamReseed(C_vt_003A93D0 *cam, float dt)
     float poly = cube + quad;
     poly = poly + w;
     poly = poly + 1.0f;
-    float e = 1.0f / poly;
-    __m128 diff = _mm_sub_ps(cur.v, goal.v);
-    __m128 dv = SPLAT_MUL(diff, t);
-    __m128 vel = cam->m_1d0.v;
-    __m128 tmp = SPLAT_MUL(_mm_add_ps(vel, dv), dt);
-    __m128 tt = SPLAT_MUL(tmp, t);
-    diff = _mm_add_ps(diff, tmp);
-    __m128 newVel = SPLAT_MUL(_mm_sub_ps(vel, tt), e);
-    CVec4 np;
-    np.v = _mm_add_ps(goal.v, SPLAT_MUL(diff, e));
-    cam->m_1d0.v = newVel;
-    cam->m_ac = np.x;
-    cam->m_c0 = np.y;
-    cam->m_c4 = np.z;
-    cam->m_c8 = np.w;
+    float decay = 1.0f / poly;
+    CVec4 change = Vec4Sub(cur, goal);
+    CVec4 step = change * omega;
+    step = Vec4Add(cam->m_1d0, step) * dt;
+    cam->m_1d0 = Vec4Sub(cam->m_1d0, step * omega) * decay;
+    CVec4 pose = Vec4Add(goal, Vec4Add(change, step) * decay);
+    cam->m_ac = pose.x;
+    cam->m_c0 = pose.y;
+    cam->m_c4 = pose.z;
+    cam->m_c8 = pose.w;
 }
 
 #pragma inline_depth(0)
@@ -670,8 +668,9 @@ void C_vt_003A93D0::V00()
     ((char *)this)[4] = 0;     // (the vtable-0x3A93D0 view pads the vptr to 16; the byte is at +4)
 }
 
-// FUNCTION: 0x0015b170 ?Apply@CFlowSnapshot@@QAEXPAX@Z
-// Copies a 0xD1-byte flow snapshot (this = source in ECX, dst in EAX). Field view of the data.
+// FUNCTION: 0x0015b170 ?FlowSnapCopy@@YAPAXPAXPBUCFlowSnapshot@@@Z
+// Copies a 0xD1-byte flow snapshot (dst in EAX, src in ECX) and returns dst. Field view of the data.
+// h1k: a free function with the source last (was CFlowSnapshot::Apply): race_001's callers set up ECX first.
 // f40a: `extern inline` (esc514 COMDAT form, as the race_001 stand-in already was): the game's
 // caller Func_166790 0x166790 reloads its two float locals from the stack after this call though
 // the body writes only XMM0; with a plain definition the whole-program link kept them in XMM1/XMM2
@@ -687,9 +686,9 @@ struct SSnapView
     char  last;                 // +0xD0
 };
 
-extern inline __declspec(noinline) void CFlowSnapshot::Apply(void *dst)
+extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CFlowSnapshot *src)
 {
-    const SSnapView *s = (const SSnapView *)this;
+    const SSnapView *s = (const SSnapView *)src;
     SSnapView *d = (SSnapView *)dst;
     for (int i = 0; i < 8; i++)
         d->v[i] = s->v[i];
@@ -700,4 +699,5 @@ extern inline __declspec(noinline) void CFlowSnapshot::Apply(void *dst)
     for (int i = 0; i < 8; i++)
         d->t[i] = s->t[i];
     d->last = s->last;
+    return dst;
 }

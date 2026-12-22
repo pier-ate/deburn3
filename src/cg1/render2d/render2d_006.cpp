@@ -1374,9 +1374,7 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
 // with the last two vertices carried over. eax=pts, ecx=colour (to Pack2DColour), the rest on the stack.
 void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
 {
-    CONV_STACK(origin);
-    CONV_STACK(count);
-    CONV_STACK(uvs);
+    // h1g: no CONV_STACK pins here: they made every caller's CVec2 temporaries escape (0x1C2210 53 -> MATCH without).
     if (g_2dModeB == 2)
         return;
     unsigned argb = Pack2DColour(colour);
