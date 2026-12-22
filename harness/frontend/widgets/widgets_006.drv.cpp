@@ -22,7 +22,7 @@ PIN_FUNC(GetEventTrack);
 CFeFade    g_feFade;
 CVec4      g_feColourHighlight;
 CFeUVRect  g_feIconUVs[20];
-CTexture  *g_feArrowTexture;
+CTexture  *g_feArrowTexture[32];
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 
 #include "frontend/widgets/fe_setimage.h"

@@ -353,7 +353,6 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
 }
 
 extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
-extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 
 // A CVec2 temporary built in a call's argument list.
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }

@@ -15,7 +15,7 @@
 // Front-end icon UV rectangles (0x5576B0, 16 bytes each; 15/16 = the scroll arrows).
 struct CFeUVRect { CVec2 uv0, uv1; };
 extern CFeUVRect       g_feIconUVs[];           // 0x005576B0
-extern struct CTexture *g_feArrowTexture;       // 0x00464654
+#include "frontend/fetextures.h"           // g_feArrowTexture[] 0x00464654
 
 
 class C_vt_003AB5D8 : public CFeWidget

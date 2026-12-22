@@ -131,7 +131,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     if (Raw<CFeListPos *>(0xC)->pos == 0)
         colour = g_feColourHighlight;
     SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x30), CVec2(Raw<float>(0x48), y), CVec2(0.5f, 0.5f),
-                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture,
+                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0],
                   &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
@@ -143,7 +143,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     // (game 0xE2F9C: cvtsi2ss; mulss pitch; addss [+0x40]; addss [0x57190C]); the draft multiplied by +0x4C
     // (0.0 here) as for the up arrow, which put the down arrow over the top row.
     SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x34),
-                  CVec2(Raw<float>(0x48), y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture,
+                  CVec2(Raw<float>(0x48), y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0],
                   &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
     SlideBar(this, 0.0f);               // esc298: the game inlines MoveBar(0) here (547 -> 428)
@@ -231,33 +231,48 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
     CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
     float rowTop = row->size.x;
     float top = g_fe_571950 + rowTop;
-    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
     float base = g_fe_5718C8;
     t = (top - base) * t + base;
     float diff = t - top;
-    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
     CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
     float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
-    bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, (const CVec4 *)g_feCameraTarget);
+    ((CFeSpriteSetup *)w->Raw<void *>(0x38))->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, (const CVec4 *)g_feCameraTarget);
 }
 
-// The two arrows fade with the slide time t (the first and last row show them highlighted).
+// The two arrows fade with the slide time (the first and last row show them highlighted). The game re-reads
+// g_fe_557A60 for each arrow (0xE34BD, 0xE3528), not the slot's local t; h9w: one product per arm.
 static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w)
 {
     CFeSpriteDef *up = w->Raw<CFeSpriteDef *>(0x30);
     CVec4 c;
     c = up->colour;
-    // esc478: the game tests `!=` (fade value loaded first, 0xE34D8); w50c: the game re-reads the slide time
-    // g_fe_557A60 for the arrows (movss [0x557A60] at 0xE3528 / 0xE3491), not the slot's local t
-    c.w = g_fe_557A60 * (w->Raw<CFeListPos *>(0xC)->pos != 0 ? g_feFade.colour.w : g_feColourHighlight.w);
+    if (w->Raw<CFeListPos *>(0xC)->pos != 0)
+        c.w = g_fe_557A60 * g_feFade.colour.w;
+    else
+        c.w = g_fe_557A60 * g_feColourHighlight.w;
     up->colour = c;
     CFeSpriteDef *down = w->Raw<CFeSpriteDef *>(0x34);
     CVec4 c2;
     c2 = down->colour;
-    c2.w = g_fe_557A60 * (w->Raw<CFeListPos *>(0xC)->pos != w->Raw<CFeListPos *>(0xC)->count - 1
-                              ? g_feFade.colour.w
-                              : g_feColourHighlight.w);
+    if (w->Raw<CFeListPos *>(0xC)->pos != w->Raw<CFeListPos *>(0xC)->count - 1)
+        c2.w = g_fe_557A60 * g_feFade.colour.w;
+    else
+        c2.w = g_fe_557A60 * g_feColourHighlight.w;
     down->colour = c2;
+}
+
+static __forceinline void SetColourAlpha(CVec4 &colour, float alpha)
+{
+    CVec4 c = colour;
+    c.w = alpha;
+    colour = c;
+}
+
+// The flash value of the selected label: the scaled time while the flash runs, then -1 (off).
+static __forceinline float FlashValue(float timer)
+{
+    return timer < g_fe_5718C0 ? timer * g_fe_571888 : -1.0f;
 }
 
 // esc683: the move cue through an inline candidate. Slot0 is an aligned frame; its direct call took FindSound
@@ -277,6 +292,11 @@ static __forceinline void ScrollMoveCue()
 // VC merges everything after the pivot stores (23 instructions fewer); the up arrow's t is loaded first (0xE3 +0x10D,
 // `movss xmm0,[g]` before the colour read) where ours folds it as `mulss xmm0,[g]`; tried: local t at the top of
 // FadeArrows (364), t2 local for the down arrow (352), pivot before anchor (354 vs 349)
+// h9w 322 -> 87 (climbs, ~1900 builds): SlideBar with the pivot first and no bar local (MoveBar's body), one product per
+// arm in FadeArrows, `1.0f - t` hoisted and * 320 in the loop, the flash written through the draw-data pointer. Left: the
+// game loads g_fe_557A60 into a register for the arrows' products (`movss xmm1,[g]; mulss xmm1,xmm0`), ours folds it
+// (`mulss xmm0,[g]`), which also shifts phase 3/4's XMM1/XMM2; reading it through a volatile pointer gives the game's
+// form (75), not kept because it does not match either.
 // FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING esc478 784 -> 364: the phase-5 body moved into
 // the switch between case 2 and case 3/4 (arm order 2, 5, 3/4 from jump table 0xE3968) and the arrow ternaries test `!=`
 // with the fade value first; reading g_fe_557A60 in FadeArrows instead of t: 393/375 (worse). Left: case 2 builds the
@@ -325,11 +345,8 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
         }
         if (Raw<float>(0x54) < 0.0f)
             return;
-        float timer = Raw<float>(0x54) + dt;
-        Raw<float>(0x54) = timer;
-        float f = timer * g_fe_571888;
-        if (!(g_fe_5718C0 > timer))
-            f = -1.0f;
+        Raw<float>(0x54) += dt;
+        float f = FlashValue(Raw<float>(0x54));
         Raw<CFeSpriteDef *>(0x14 + Raw<signed char>(0x59) * 4)->m_2C = f;
         return;
     }
@@ -352,22 +369,23 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
             b = 1.0f;
             a = -1.0f;
         }
-        float x0 = (1.0f - t) * 320.0f;
+        float left = 1.0f - t;
         for (int i = 0; i < Raw<char>(0x58); i++) {
             if (i != keep) {
                 CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x14 + i * 4);
                 CVec2 p = spr->pos;
-                p.x = Raw<float>(0x44) - x0 - spr->size.x * Raw<float>(0x4C);
+                p.x = Raw<float>(0x44) - left * 320.0f - spr->size.x * Raw<float>(0x4C);
                 spr->pos = p;
             }
         }
         FadeArrows(this);
         if (keep >= 0) {
-            CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x14 + keep * 4);
-            CVec4 c3 = s->colour;
-            c3.w = b;
-            s->colour = c3;
-            s->m_2C = a < 0.0f ? -1.0f : a + 2.0f;
+            SetColourAlpha(Raw<CFeSpriteDef *>(0x14 + keep * 4)->colour, b);
+            float *ctx = (float *)&Raw<CFeSpriteDef *>(0x14 + keep * 4)->invSize;      // the label's draw data
+            if (a < 0.0f)
+                ctx[3] = -1.0f;
+            else
+                ctx[3] = a + 2.0f;
         }
         SlideBar(this, t);
         return;

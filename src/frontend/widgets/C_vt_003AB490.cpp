@@ -211,7 +211,6 @@ extern CVec4     g_fePanelColourA;      // 0x005579A0
 extern CVec4     g_fePanelColourB;      // 0x005579B0
 extern CVec4     g_fe_407250;           // 0x00407250 (banner tint, times the sprite colour)
 extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the arc texture, in pixels)
-extern CTexture *g_feTitleArcTexture;   // 0x00464668 (g_carSlots+0x650; the blue arc)
 
 // FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING w51c 424 unchanged (tried: `spr->colour * g_fe_407250` 447 (the game loads the 0x407250 tint into xmm0 FIRST and multiplies INTO the colour register xmm1: `mulps xmm1,xmm0`, then xmm0 = list colour, `mulps xmm0,xmm1`, stored at once to [esp+0x3c]), a local copy of the tint 627, declaration order of s/half/off (no change: IL reference order), copy-init declarations (no change), `off` as an expression temporary in `spr->pos + s * CVec2(0,25)` 441); the game's s sits at [esp+0x28] (bounced from the product temps at 0x1c/0x24) and its `off` copy temp at [esp+0x10], ours s at 0x10 and off at 0x28; harness-visible draft from the disassembly; spr/ctx cdecl, EBP frame
 // with `and esp, -16`; w28a 447 -> 424: `g_feListColour * (g_fe_407250 * spr->colour)` (banner tint loaded first into
@@ -852,7 +851,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 pv(0.0f, 0.0f);
         w->m_14 = spr;
         CVec2 at(g_fe_570748, g_fe_570798 + extra);
-        ((CFeSprite *)spr)->SetImage(&at, &pv, &size, (const CVec4 *)g_feCameraTarget, (&g_feArrowTexture)[2],
+        ((CFeSprite *)spr)->SetImage(&at, &pv, &size, (const CVec4 *)g_feCameraTarget, g_feArrowTexture[2],
                                      &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
         break;
     }
@@ -893,7 +892,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 size(100.0f, 100.0f);
         CVec2 pv(0.0f, 0.0f);
         // f38s: the texture table through a pointer local, read after the m_14 store (17 -> 2)
-        CTexture **icons = &g_feArrowTexture;
+        CTexture **icons = g_feArrowTexture;
         CTexture *img = icons[icon];
         CVec2 at(g_fe_5707BC, g_fe_5707FC);
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, (const CVec4 *)g_feCameraTarget,

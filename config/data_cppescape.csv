@@ -28,7 +28,7 @@ address,name,evidence
 0x0045BB8C,g_blurTabD,esc641: escaping it gains 0x30150 (relink cg1; table at 0x45BB20)
 0x00464634,g_fe_464634,esc641: escaping it gains 0xe47b0 (relink cg1)
 0x00464650,g_feTexture464650,esc641: escaping it gains 0xe4840 (relink cg1)
-0x0046467C,g_feTexture46467C,esc641: escaping it gains 0xd5dd0 (relink cg1)
+0x00464654,g_feArrowTexture,"h9w: one array now; its elements [10] (0x46467C, 0xd5dd0, esc641) and [3] (0x464660, 0xba100, g1) needed the escape"
 0x004A1C7C,g_slotDefaultName,esc641: escaping it gains 0x21c20 (relink cg1)
 0x004D426B,g_raceSetupPlayer,esc641: escaping it gains 0x5e8c0 (relink cg1)
 0x004D6B2C,g_netClock32,esc641: escaping it gains 0xfd400 (relink cg1)
@@ -39,7 +39,6 @@ address,name,evidence
 0x00735540,g_735540,esc641: escaping it gains 0x5e8c0 (relink cg1)
 0x0073554B,g_73554B,esc641: escaping it gains 0x5e8c0 (relink cg1)
 0x00752D32,g_752D32,esc641: escaping it gains 0x5e8c0 (relink cg1)
-0x00464660,g_fe464660,g1: escaping it gains 0xba100 (relink g1b; CTexture * inside g_carSlots 0x464018)
 0x00464600,g_feSettingsTexture,g1: escaping it gains 0xd2c40 (relink g1b; CTexture * inside g_carSlots 0x464018)
 0x0060EA18,g_clockState,g2: escaping it gains 0x150e80 (relink r3 +5 -0; +0x18 of g_world 0x60EA00 whose address the game takes: the game reads it after the two float member stores)
 0x004D4234,g_c518Clock,g2: escaping it gains 0xc36f0 (relink r3; inside g_frontEnd 0x4D4008: the game reads it after the m_AC / m_A0 stores)

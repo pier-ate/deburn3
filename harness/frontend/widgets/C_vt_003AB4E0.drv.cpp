@@ -46,8 +46,7 @@ int FindCarIndex(CgsID id)
     }
     return -1;
 }
-extern const int g_carTextIds[2];
-const int g_carTextIds[2] = { 0x611, 0x612 };
+extern const int g_carTextIds[NUM_CARS] = { 0x611, 0x612 };   // sized as camera/cartables.h declares it
 float g_fe_570014, g_fe_57005C, g_fe_56FFD8, g_fe_56FFCC;
 float g_fe_56FFC4, g_fe_57004C;
 CVec2 g_fe_406938(12.0f, 24.0f), g_fe_406940(0.3125f, 0.0f), g_fe_406948(0.5f, 0.0f);

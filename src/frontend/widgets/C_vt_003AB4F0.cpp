@@ -22,7 +22,6 @@ extern float g_fe_56FD78;               // 0x0056FD78
 extern float g_fe_56FDD8;               // 0x0056FDD8
 extern float g_fe_56FDEC;               // 0x0056FDEC
 extern float g_fe_56FDFC;               // 0x0056FDFC
-extern CTexture *g_fe464660;     // 0x00464660
 extern CVec4 g_fe557970;               // 0x00557970
 
 // FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ
@@ -47,7 +46,6 @@ extern CVec4 g_fe_406680;               // 0x00406680 (.data constant, 1 1 1 1)
 extern float g_fe_56FD48;               // 0x0056FD48
 extern float g_fe_56FDE4;               // 0x0056FDE4
 extern float g_fe_56FDE8;               // 0x0056FDE8
-extern CTexture *g_feTexture464658;     // 0x00464658
 
 // FUNCTION: 0x000b9c30
 // Builds the fader's arrow sprite (+0x24), tinted by the camera target (this=ESI).

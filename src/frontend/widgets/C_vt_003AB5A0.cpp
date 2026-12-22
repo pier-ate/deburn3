@@ -298,7 +298,25 @@ static __forceinline void RowMoveCue()
     g_sfx.Func_141400();
 }
 
+// The chosen label's pulse: `timer` counts up to 0.4 s; -1 switches it off.
+static __forceinline float HoldFlash(float timer)
+{
+    return timer < 0.4f ? timer * kHoldInv : -1.0f;
+}
+
+// What is left (1..0) of a row's slide at clamped time c, for a window that starts at lo.
+static __forceinline float RowSlideLeft(float c, float lo)
+{
+    float u = (c - lo) * kRowWindowInv;
+    return 1.0f - u;
+}
+
 // FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z NONMATCHING
+// h9w 515 -> 146 (~550 builds over hand-written alternatives): the row count is computed with n = 0 as its third
+// value and tested once (VC threads the known arms: the game's `n = 3` block behind the dispatch, and `this` moves to
+// EDI); one function-scope CVec2 for the row writes; the colours through a pointer and the held flash through the
+// draw data; `held` named before the mode test in the first 3/4 loop. Left: the slots of n and of t / hold are
+// exchanged (+0x14 / +0x18), `dt` is the second operand of the pulse's addss.
 // w52b (515 unchanged, note only): the diff is mostly a global ESI/EDI swap: the game homes `this` in EDI (push ebx; push
 // esi; push edi; mov edi,ecx at entry) and the CVec4/row-pointer webs in ESI, ours the reverse with `push edi` late
 // (regwebs.py: every web swapped, weights equal: this w=63, 16+5L). Conventions of all callees agree (conv verdict), no
@@ -334,44 +352,39 @@ static __forceinline void RowMoveCue()
 void C_vt_003AB5A0::Slot0(int arg)
 {
     float dt = *(float *)&arg;
-    int n;
-    if (g_promptButtons[PROMPT_MODE].first != 0xF) {
+    CVec2 tmp;          // the one position temporary the row writes share
+    int n = 0;
+    if (g_promptButtons[PROMPT_MODE].first != 0xF)
         n = Raw<unsigned short>(0x0E);
-        if (n == 0)
-            return;
-    } else {
-        if (PROMPT_MODE != 8)
-            return;
+    else if (PROMPT_MODE == 8)
         n = 3;
-    }
+    if (n == 0)
+        return;
     switch (g_feScreenPhase) {
     case 2: {
         float step = 0.9f / (float)n;
         float t = g_fe_557A60;
         for (int i = 0; i < n; i++) {
             float lo = (float)i * step;
-            float hi = kRowWindow + lo;
-            float c = ClampF(t, lo, hi);
-            float u = (c - lo) * kRowWindowInv;
-            float w = 1.0f - u;
+            float c = ClampF(t, lo, kRowWindow + lo);
+            float w = RowSlideLeft(c, lo);
             CFeSpriteDef *s = ROW_SPRITE(i);
-            CVec2 p = s->pos;
-            p.x = 320.0f - w * 320.0f - s->size.x * 0.5f;
-            s->pos = p;
+            tmp = s->pos;
+            tmp.x = 320.0f - w * 320.0f - s->size.x * 0.5f;
+            s->pos = tmp;
         }
         MoveBar(t);
         return;
     }
     case 5: {
-        int sel = Raw<unsigned short>(0x0C);
-        if (sel != Raw<int>(0x48)) {
+        if ((int)Raw<unsigned short>(0x0C) != Raw<int>(0x48)) {
             int cur = Raw<int>(0x48);
             if (cur < 0) {
                 for (int i = 0; i < n; i++) {
                     CFeSpriteDef *s = ROW_SPRITE(i);
-                    CVec2 p = s->pos;
-                    p.x = 320.0f - s->size.x * 0.5f;
-                    s->pos = p;
+                    tmp = s->pos;
+                    tmp.x = 320.0f - s->size.x * 0.5f;
+                    s->pos = tmp;
                 }
             } else if (PROMPT_MODE == 8) {
                 PlaceIcon(cur, 320.0f);
@@ -390,10 +403,11 @@ void C_vt_003AB5A0::Slot0(int arg)
             return;
         if (PROMPT_MODE == 8)
             return;
-        float t = dt + Raw<float>(0x5C);
-        Raw<float>(0x5C) = t;
-        float v = 0.4f > t ? t * kHoldInv : -1.0f;
-        Raw<CFeSpriteDef *>(0x20 + Raw<int>(0x48) * 4)->m_2C = v;
+        float f = dt;
+        f += Raw<float>(0x5C);
+        Raw<float>(0x5C) = f;
+        f = HoldFlash(Raw<float>(0x5C));
+        Raw<CFeSpriteDef *>(0x20 + Raw<int>(0x48) * 4)->m_2C = f;
         return;
     }
     case 3:
@@ -404,9 +418,10 @@ void C_vt_003AB5A0::Slot0(int arg)
             Raw<int>(0x48) = -1;
             RowSelectCue();
             for (int i = 0; i < n; i++) {
+                bool held = i == hold;
                 if (PROMPT_MODE == 8) {
                     PlaceIcon(i, 320.0f);
-                } else if (i == hold) {
+                } else if (held) {
                     PlaceLabel(i, 320.0f, true);
                     Raw<CFeSpriteDef *>(0x20 + i * 4)->m_2C = -1.0f;
                 } else {
@@ -415,32 +430,33 @@ void C_vt_003AB5A0::Slot0(int arg)
             }
         }
         float alpha, holdv;
-        if (0.5f > t0) {
+        if (t0 < 0.5f) {
             alpha = t0 * 2.0f;
             holdv = 1.0f - alpha;
         } else {
-            alpha = 1.0f;
             holdv = -1.0f;
+            alpha = 1.0f;
         }
         for (int i = 0; i < n; i++) {
             if (i == hold) {
                 if (PROMPT_MODE != 8) {
-                    CFeSpriteDef *l = Raw<CFeSpriteDef *>(0x20 + i * 4);
-                    if (0.0f > holdv)
-                        l->m_2C = -1.0f;
+                    // The flash value +0x2C, through the label's draw data (+0x20), as the game (0xCC928).
+                    float *drawData = (float *)&Raw<CFeSpriteDef *>(0x20 + i * 4)->invSize;
+                    if (holdv < 0.0f)
+                        drawData[3] = -1.0f;
                     else
-                        l->m_2C = holdv + 2.0f;
+                        drawData[3] = holdv + 2.0f;
                 }
             } else if (PROMPT_MODE == 8) {
-                CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x28 + i * 4);
-                CVec4 col = s->colour;
+                CVec4 *colour = &Raw<CFeSpriteDef *>(0x28 + i * 4)->colour;
+                CVec4 col = *colour;
                 col.w = alpha;
-                s->colour = col;
+                *colour = col;
             } else {
-                CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x20 + i * 4);
-                CVec4 col = s->colour;
+                CVec4 *colour = &Raw<CFeSpriteDef *>(0x20 + i * 4)->colour;
+                CVec4 col = *colour;
                 col.w = alpha;
-                s->colour = col;
+                *colour = col;
             }
         }
         MoveBar(t0);

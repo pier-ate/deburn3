@@ -27,11 +27,11 @@ CVec2 g_fe_407010(1.2f, 1.2f);
 CVec4 g_feColourSelected;
 char g_feCameraTarget[16];
 float g_hudGridRight, g_hudGridLeft;
-struct CTexture *g_feArrowTexture;
+struct CTexture *g_feArrowTexture[32];
 CFeUVRect g_feIconUVs[16];
 struct CTextBank *g_textBank;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
-void *volatile g_escape480c[] = { &g_feCaptionColour, &g_feColourSelected, g_feCameraTarget, &g_feArrowTexture, g_feIconUVs, &g_textBank };
+void *volatile g_escape480c[] = { &g_feCaptionColour, &g_feColourSelected, g_feCameraTarget, g_feArrowTexture, g_feIconUVs, &g_textBank };
 
 unsigned short *g_feTextHeap;
 unsigned short g_txt480[64];

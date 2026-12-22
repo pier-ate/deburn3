@@ -67,7 +67,7 @@ void C_vt_003AB5D8::SetupArrow(int which)
     CVec2 size(10.0f, 10.0f);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(m_left, y);
-    (&m_up)[which]->SetImage(&pos, &pivot, &size, &colour, g_feArrowTexture,
+    (&m_up)[which]->SetImage(&pos, &pivot, &size, &colour, g_feArrowTexture[0],
                              &g_feIconUVs[icon].uv0, &g_feIconUVs[icon].uv1, 0);
 }
 

@@ -274,8 +274,7 @@ CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(
 
 // p127_fe: externals of CB3CarouselComponent::Func_BD0D0 / Func_BD9C0 (compiled in above); never called by this TU.
 #include "frontend/C_vt_003AB5D8.h"
-extern const int g_carTextIds[2];
-const int g_carTextIds[2] = { 0x611, 0x612 };
+extern const int g_carTextIds[NUM_CARS] = { 0x611, 0x612 };   // sized as camera/cartables.h declares it
 float g_fe_570014, g_fe_57005C;
 CVec4 g_feTextColour, g_feTextColour2;
 CFeTexDict g_feTexDict;

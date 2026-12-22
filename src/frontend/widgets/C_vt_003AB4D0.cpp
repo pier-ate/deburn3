@@ -1128,8 +1128,6 @@ static CVec2 kArrowUpUv0(0.0f, 0.0f);           // 0x4A3450
 static CVec4 kPickShade(_mm_set_ps(0.4f, 0.0f, 0.0f, 0.0f));   // 0x408160
 extern CVec4 g_fePanelColourA;                  // 0x005579A0
 extern CVec4 g_fe557970;                        // 0x00557970 (g_feFade+0xF0)
-extern struct CTexture *g_feTexture464658;             // 0x00464658
-extern struct CTexture *g_fe464660;             // 0x00464660
 extern int g_fe55A078;                          // 0x0055A078 (the region the picker was opened for)
 extern const int g_pickTitleText[];             // 0x0039F9B0 (declared again below)
 

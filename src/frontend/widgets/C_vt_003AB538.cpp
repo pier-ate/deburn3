@@ -206,7 +206,25 @@ extern float g_fe_571124;              // 0x00571124 (0.4: item slide-in duratio
 extern float g_fe_5710F0;               // 0x005710F0 (2.5 = 1 / 0.4)
 extern float g_fe_57109C;               // 0x0057109C (2.5: selection pulse rate)
 
-// FUNCTION: 0x000d0d80 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z (NONMATCHING w51c 440 -> 346: case 2 now matches the game's body instruction for instruction (only slots and the n register differ): `step = 0.6f / (float)n` declared BEFORE the loop and before the `t` load (the game divides ahead of the zero-trip guard: 440 -> 365), `slide` / `rate` inside the loop body (behind the guard, as the game), one function-scope `CVec2 p` for both case-2 and case-5 position loops (the game's one temp slot [esp+0x30]: 365 -> 346, stack-slot rows 28 -> 10); left: the game keeps n in EDX (caller-saved, reloaded from [esp+0x18] after every call: `cmp edx,4` / `add edx,-4` in the case-5 unrolled loop) where ours gives it ESI, which shifts the slot numbers of the rest; the game bumps the sprite pointer `add ecx,0x20` and writes the pulse value as [ecx+0xc] (ours [ecx+0x2c]; a file-local overlay struct at +0x20 folded back to +0x2C, no change), and holds the colour pointer as `add ecx,0x10` in a register where ours spills it to [esp+0x24]; tried and worse: n as unsigned short (437); w32f 1387 -> 440: int loop variables and n (unsigned forced an x87 conversion), ClampF + a CVec2 copy for the position, case source order 2, 5, 3/4 (1223 -> 777), a CVec4 copy for the colour, the game's compare and arm orders; left: register homes, slots, moved rows (docs/research/batches/w32f.md). MVP draft from the disassembly (mvploop8))
+// The selected label's pulse: `timer` counts up to 0.4 s; -1 switches it off.
+static __forceinline float MsgBoxPulse(float timer)
+{
+    return timer < 0.4f ? timer * g_fe_57109C : -1.0f;
+}
+
+// Centres an item label on x = 320 (p: the caller's position temporary).
+static __forceinline void MsgBoxCentreX(CFeSpriteDef *s, CVec2 &p)
+{
+    p = s->pos;
+    p.x = 320.0f - s->size.x * 0.5f;
+    s->pos = p;
+}
+
+// h9w 346 -> MATCH (~410 builds over hand-written alternatives; older history in docs/research/batches/w32f.md and
+// w51c.md): signed ints for the cursor compares and loops (`Raw(0x50) >= 0`), the pulse through MsgBoxPulse and, in the
+// 3/4 loop, through the sprite's draw data; `t` declared per case; one function-scope `i` for the loops of cases 5 and
+// 3/4 (it puts the unrolled loop's counter in the slot case 2's clamp uses).
+// FUNCTION: 0x000d0d80 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z
 // Per frame (dt on the stack). Phase 2: the items slide in from the left one after another, the bar
 // follows. Phases 3/4: (once) every label is laid out again with the selected one highlighted; the
 // items fade with the transition and the selected one pulses. Phase 5: a cursor move re-lays the old and
@@ -216,20 +234,20 @@ void CB3MessageBoxComponent::Slot0(int arg)
     float dt = *(float *)&arg;
     if (!Raw<char>(0x90))
         return;
-    int n = Raw<unsigned short>(0x0E);
-    if (!n)
+    const int n = Raw<unsigned short>(0x0E);
+    if (n == 0)
         return;
-    float t;
+    int i;
     CVec2 p;
     switch (g_feScreenPhase) {
     case 2: {
         float step = 0.6f / (float)n;
-        t = g_fe_557A60;
+        float t = g_fe_557A60;
         for (int i = 0; i < n; i++) {
             float slide = g_fe_571124;
             float rate = g_fe_5710F0;
             float start = (float)i * step;
-            float v = ClampF(t, start, slide + start);
+            float v = ClampF(t, start, start + slide);
             CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
             p = spr->pos;
             p.x = (320.0f - (1.0f - (v - start) * rate) * 400.0f) - spr->size.x * 0.5f;
@@ -239,15 +257,11 @@ void CB3MessageBoxComponent::Slot0(int arg)
         return;
     }
     case 5: {
-        unsigned cur = Raw<unsigned short>(0x0C);
-        if (cur != (unsigned)Raw<int>(0x50)) {
+        int cur = Raw<unsigned short>(0x0C);
+        if (cur != Raw<int>(0x50)) {
             if (Raw<int>(0x50) < 0) {
-                for (int i = 0; i < n; i++) {
-                    CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
-                    p = spr->pos;
-                    p.x = 320.0f - spr->size.x * 0.5f;
-                    spr->pos = p;
-                }
+                for (i = 0; i < n; i++)
+                    MsgBoxCentreX(Raw<CFeSpriteDef *>(0x38 + i * 4), p);
             } else {
                 Func_D1830(false, Raw<int>(0x50), 320.0f);
             }
@@ -256,21 +270,20 @@ void CB3MessageBoxComponent::Slot0(int arg)
             Func_D1830(true, Raw<int>(0x50), 320.0f);
             Func_D1930(1.0f);
         }
-        float &pt = Raw<float>(0x64);
-        if (0.0f > pt)
+        if (Raw<float>(0x64) < 0.0f)
             return;
-        pt += dt;
-        float v = 0.4f > pt ? pt * g_fe_57109C : -1.0f;
+        Raw<float>(0x64) += dt;
+        float v = MsgBoxPulse(Raw<float>(0x64));
         Raw<CFeSpriteDef *>(0x38 + Raw<int>(0x50) * 4)->m_2C = v;
         return;
     }
     case 3:
     case 4: {
-        t = g_fe_557A60;
-        unsigned sel = g_feScreenPhase == 3 ? Raw<unsigned short>(0x0C) : 0xFFFFFFFFu;
-        if (Raw<int>(0x50) > -1) {
+        float t = g_fe_557A60;
+        int sel = g_feScreenPhase == 3 ? (int)Raw<unsigned short>(0x0C) : -1;
+        if (Raw<int>(0x50) >= 0) {
             Raw<int>(0x50) = -1;
-            for (unsigned i = 0; (int)i < (int)n; i++) {
+            for (i = 0; i < n; i++) {
                 if (i == sel) {
                     Func_D1830(true, i, 320.0f);
                     Raw<CFeSpriteDef *>(0x38 + i * 4)->m_2C = -1.0f;
@@ -279,35 +292,36 @@ void CB3MessageBoxComponent::Slot0(int arg)
                 }
             }
         }
-        float a, pulse;
-        if (0.5f > t) {
+        float pulse, a;
+        if (t < 0.5f) {
             a = t * 2.0f;
             pulse = 1.0f - a;
         } else {
             a = 1.0f;
             pulse = -1.0f;
         }
-        for (unsigned i = 0; (int)i < n; i++) {
-            CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
+        for (i = 0; i < n; i++) {
             if (i == sel) {
-                if (0.0f > pulse)
-                    spr->m_2C = -1.0f;
+                // The flash value +0x2C, through the label's draw data (+0x20), as the game (0xD1179).
+                float *drawData = (float *)&Raw<CFeSpriteDef *>(0x38 + i * 4)->invSize;
+                if (pulse < 0.0f)
+                    drawData[3] = -1.0f;
                 else
-                    spr->m_2C = pulse + 2.0f;
+                    drawData[3] = pulse + 2.0f;
             } else {
-                CVec4 c = spr->colour;
+                CVec4 c = Raw<CFeSpriteDef *>(0x38 + i * 4)->colour;
                 if (Raw<bool>(0x6C) && Raw<bool>(0x14 + i * 8))
                     c = g_feColourHighlight;
                 c.w = a;
-                spr->colour = c;
+                Raw<CFeSpriteDef *>(0x38 + i * 4)->colour = c;
             }
         }
-        break;
+        Func_D1930(t);
+        return;
     }
     default:
         return;
     }
-    Func_D1930(t);
 }
 
 // esc447: the bodies of Func_D1830 / Func_D1930 as __forceinline helpers: the game expands both in Func_D0890
@@ -386,16 +400,26 @@ void CB3MessageBoxComponent::Func_D1930(float t)
     ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget);
 }
 
+// One of two strings by a flag: the string table is read before the test, as the game (0xD1BB7).
+static __forceinline const UTF16 *MsgBoxPickText(bool first, const UTF16 *const *strings, int a, int b)
+{
+    return first ? strings[a] : strings[b];
+}
+
 // FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEHI@Z (NONMATCHING w60b 374 -> 360: the function-scope `int i = 0;` is initialised at the top and the first slot loop continues from it (`for (; i < kNumSaveSlots; i++)`, the second keeps `i = 0`): VC then forms the zero register at entry (`xor edi,edi`: cur = 0 is `mov [esp+0xc],edi`, as the game's `mov [esp+0x10],ebx`), which the old `int i;` form never did; left: the register choice (zero in EDI, this in EBX, 1 in ESI where the game has zero EBX, this ESI, 1 EDI), `saves == 0` is still `test eax,eax` (the game `cmp eax,ebx`), loop 1's `i` is a stack slot [esp+0x14] shared with `count` (VC folds i == count == 3 after the loop; the game keeps both), and both loops keep `ok` in a stack byte (the game: BL in loop 2); tried: `for (; i ..)` in BOTH loops 355 but 257 insns vs 264 (the game re-zeroes loop 2), declaring i before count/cur (360, same); w51c 375 -> 374 (one function-scope `int i` for both slot loops, f35a): the cause is the web order, not statements: in the game EBX holds the constant 0 from the prologue (`xor ebx,ebx`; cur = 0 is `mov [esp+0x10],ebx`, `saves == 0` is `cmp eax,ebx`) and that register IS the first slot loop's `i` (`mov eax,ebx` = Validate(i), `lea ecx,[ebx+1]`, `inc ebx`), EDI holds the constant 1, ESI = this is the walked item pointer in both loops and `this` is reloaded from [esp+0x34] after them; ours keeps this in EBX through the loops, has no zero register and spills i to [esp+0x18]; the second loop's `ok` is BL in the game (i in [esp+0x1c]) and a stack byte in the first loop (ours: [esp+0x30] in both); esc588: returns int (the game's caller pushes EAX with no movzx); esc567 382 -> 380: the driver no longer escapes &g_saveSpaceNeeded (tools/escprune.py);structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
+// h9w 360 -> 329 (~580 builds): declarations cur, i, count; the menu item through a reference in both slot loops; mode
+// 5's third text through MsgBoxPickText. The zero is now in EBX as in the game; left: `this` / the constant 1 in ESI / EDI (ours EDI / ESI), and `ok` in the dead
+// parameter slot of `sel` where the game gives it a frame byte. No gain: CONV_STACK(sel), a counter per loop, the loops
+// as inlined members, the item set-up through a helper.
 // Fills the item table (+0x10, 8 bytes per item) for the box's mode (+0x90): the button labels,
 // or, for the save-slot lists (mode 6), one entry per slot. Returns the item count (0 when the
 // widget has no mode); the initial selection `sel` is clamped to the item count and stored at +0x0C.
 int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
 {
     CONV_STACK_THIS();
+    int cur = 0;
     int i = 0;
     int count = 1;
-    int cur = 0;
     switch (Raw<char>(0x90)) {
     case 1:
         count = 2;
@@ -458,8 +482,8 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
         Raw<SMenuItem>(0x18).text = g_textBank->strings[0x64c / 4];
         Raw<SMenuItem>(0x18).highlighted = false;
         Raw<SMenuItem>(0x18).m_05 = false;
-        Raw<SMenuItem>(0x20).text = ((const bool *)&g_options)[0x3F] ? g_textBank->strings[0x654 / 4]
-                                                     : g_textBank->strings[0x658 / 4];
+        Raw<SMenuItem>(0x20).text = MsgBoxPickText(((const bool *)&g_options)[0x3F], g_textBank->strings, 0x654 / 4,
+                                                   0x658 / 4);
         Raw<SMenuItem>(0x20).highlighted = false;
         Raw<SMenuItem>(0x20).m_05 = false;
         Raw<SMenuItem>(0x28).text = g_textBank->strings[0x65c / 4];
@@ -468,12 +492,12 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
         break;
     case 6: {
         count = 3;
-        cur = NewestSaveSlot();
-        Raw<int>(0x68) = cur;
+        cur = Raw<int>(0x68) = NewestSaveSlot();
         const SProfileRecord *profiles[kNumSaveSlots];
         if (g_feCurrentScreen == &g_screenMgr.m_s17D8) {
             for (; i < kNumSaveSlots; i++) {
                 SSaveSlot &slot = g_saveGame.m_slots[i];
+                SMenuItem &item = Raw<SMenuItem>(0x10 + i * 8);
                 UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
                 bool ok;
                 profiles[i] = &slot.profile;
@@ -490,16 +514,17 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
                     int n = i + 1;
                     FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
                 }
-                Raw<SMenuItem>(0x10 + i * 8).text = label;
-                Raw<SMenuItem>(0x10 + i * 8).highlighted = ok;
-                Raw<SMenuItem>(0x10 + i * 8).m_05 = false;
+                item.text = label;
+                item.highlighted = ok;
+                item.m_05 = false;
             }
         } else if (g_feCurrentScreen == &g_screenMgr.m_s17E4 || g_feCurrentScreen == &g_screenMgr.m_s1810) {
             for (i = 0; i < kNumSaveSlots; i++) {
                 SSaveSlot &slot = g_saveGame.m_slots[i];
+                SMenuItem &item = Raw<SMenuItem>(0x10 + i * 8);
                 UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
-                bool ok = false;
                 profiles[i] = &slot.profile;
+                bool ok = false;
                 if (!slot.profile.empty) {
                     if (g_saveGame.Validate(i) == 2) {
                         WStrCopy(label, g_textBank->strings[0x22bc / 4]);
@@ -516,9 +541,9 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
                     int n = i + 1;
                     FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
                 }
-                Raw<SMenuItem>(0x10 + i * 8).text = label;
-                Raw<SMenuItem>(0x10 + i * 8).highlighted = ok;
-                Raw<SMenuItem>(0x10 + i * 8).m_05 = false;
+                item.text = label;
+                item.highlighted = ok;
+                item.m_05 = false;
             }
         }
         break;

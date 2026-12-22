@@ -21,7 +21,6 @@ extern float g_fe_571474;               // 0x00571474 (bar width)
 extern float g_fe_571450;               // 0x00571450 (bottom bar's rest position)
 extern float g_fe_571408;               // 0x00571408 (title anchor)
 extern float g_fe_571464;               // 0x00571464
-extern CTexture *g_feTexture46467C;     // 0x0046467C (g_carSlots+0x664)
 
 // FUNCTION: 0x000d5dd0 ?Func_D5DD0@C_vt_003AB598@@QAE_NXZ
 // Builds the letterbox bars (not in the 2-player crash set-up), the icon and its caption.

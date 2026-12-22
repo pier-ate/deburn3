@@ -63,7 +63,7 @@ float g_fe_56A8CC, g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C, g_fe_5719
 char      g_feCameraTarget[16];         // 0x00557990
 float     g_barHeight;                  // 0x00409884
 CVec4     g_feColourHighlight;          // 0x005578A0
-CTexture *g_feArrowTexture;             // 0x00464654
+CTexture *g_feArrowTexture[32];         // 0x00464654
 CFeUVRect g_feIconUVs[16];              // 0x00557700
 // 0xFB900 DrawFeBar / 0x1C1A60 Draw2DImage: only their addresses are stored.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }

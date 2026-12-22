@@ -21,7 +21,7 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-CTexture      *g_feTexture464658;       // 0x00464658 (esc389: was g_hudBarTexture, hudbar.h's 0x46093C)
+CTexture      *g_feArrowTexture[32];    // 0x00464654 (g_feTexture464658 = its element 1)
 // esc441: escaped: the game re-reads it after the (leaf, this-writing) SetImage call in Rebuild 0x50A70.
 void *volatile g_escFeTexture464658 = &g_feTexture464658;
 CVec2          g_uvTopLeft;             // 0x0056FD98

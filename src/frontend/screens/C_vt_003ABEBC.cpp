@@ -138,14 +138,14 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     CVec2 size(17.0f, 9.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 at(w->Raw<float>(0x48), y);
-    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), &at, pivot.x, pivot.y, size.x, size.y, &colour, g_feArrowTexture,
+    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), &at, pivot.x, pivot.y, size.x, size.y, &colour, g_feArrowTexture[0],
                   &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feColourHighlight;
     CVec2 at2(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch + w->Raw<float>(0x40) + g_fe_57190C);
-    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), &at2, pivot.x, pivot.y, size.x, size.y, &colour2, g_feArrowTexture,
+    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), &at2, pivot.x, pivot.y, size.x, size.y, &colour2, g_feArrowTexture[0],
                   &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     w->Raw<CFeSpriteDef *>(0x38) = StartAlloc(tex, layer);
     // MoveBar(0)

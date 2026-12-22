@@ -127,6 +127,9 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 // between (259), a named inv (254), `!j` (254), r.cell[j] (254), a cell pointer (309), r hoisted out of the
 // j loop (254), nb local (323, slots right but EBX function-wide), list pair anchor first (254) or at
 // function scope (294).
+// h9w (122, no change; 256 builds): the cells through a setter by reference / by pointer (a null argument included), the
+// state text's buffer in a local or a helper storing text, 0 and the terminator, the row pointer outside the j loop, the
+// column widths in another order.
 // The cell table rows (draw 0x1C3750/0x1C4750, icons 0x1C4A00) follow the disassembly.
 // Activate: lays the nine name buffers out in `arg`, builds the root, the panel and the table of
 // icon/name/state cells, then fills the first page from the buddy library.

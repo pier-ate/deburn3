@@ -436,6 +436,16 @@ static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back)
 #undef TGD
 #undef TGPOS
 
+static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
+{
+    p.x = x;
+    p.y = y;
+    p.z = z;
+}
+
+// h9w 839 -> 748: state 2's `* -0.25f` and `* -0.75f` as statements of their own (else VC folds the sign into a
+// subtraction), the opaque whites' four stores one by one. Tried on top: the same split of `c * 0.5f + 0.5f`, the angle
+// steps in place, whites declared before the tints or per state. Left: the white / tint slots and the scratch registers.
 // FUNCTION: 0x000c6720 (NONMATCHING w48j 895 -> 851 (865 from the first lever; then state 0's `m_60 * (2/3) * 180 + 180` reads 2/3 from .rdata 0x386EF4 as `g_k386EF4[0]` (harness rdata.nogl.cpp defines it; a literal 0.6666667f * 180.0f folds to 120.0f and the compiler then factors the sum as (x*K + 1) * 180) and splits `deg = m_60 * g_k386EF4[0] * 180.0f; rad = (deg + 180.0f) * g_k3A1248`: 872 for the line alone, 851 with the split; the same split at case 2's `(x * 180 + 180)` site measured 855, worse, not kept): `int parent = g_feTexDict.m_textureId;` is read at the top, before `if (!m_sprite)` (the game loads [0x557A34] into ECX ahead of `push edi; xor edi,edi; cmp eax,edi`); the late read had the position copy in the first states rotate its scratch registers (EDX/EAX/ECX instead of EAX/ECX/EDX): those rows now agree, what is left is the 8-byte-higher slot numbering ([esp+0x18]/[esp+0x14] where the game has [esp+0x10]/[esp+0xc]) and case 8's -100.0 (loaded first, stored after the dt multiply; only an AssignRef-style store lever moves it: not used); older w46b 1230 -> 895, insns 1227 -> 1230 (game 1240), skeleton 215 -> 106: (1) the SetupStyledTextB stand-in (harness slot0.cpp) takes `this` on the stack (CONV_STACK_THIS: conv SAME, 974 -> 877); (2) case 5/6's three alpha values are `float a = 1.0f; if (m_60 > 0.25f) a = 0; else if (m_60 > 0) a = ..` with m_60 re-read per compare (the game's loads are per block; a `float t = m_60` local with nested ternaries: 1058 -> 987), `deg = a * 180.0f` as its own statement (987 -> 974); (3) TurnDoneStrip: icon-1 uv1/uv0 have no default initialisers (the game stores none: 1230 -> 1186), `pivot` is declared in each arm after the white fill (1178 -> 1124), each SetImage arm has its own `white` and the final SetStripColours4 a fresh one (an address-escaped local is reloaded before every sprite colour store: 1124 -> 1068); (4) TurnBlend's `by = b * yaw[m_58]` shared by both yaw arms (1068 -> 1058); (5) AL 0xff idiom SOLVED: SGlobeData::b37 is a signed `char` while b34/b35/b36 are unsigned char: the game keeps 255 in AL for the three unsigned stores and the signed -1 for b37 stays an immediate (the compiler shares equal constants, and 255 != -1); score 877 -> 895 only because the scratch-register rotation now starts one register off, the instruction stream is 7 closer. Left: case 2's out-of-line else arm (game: after the case's colour code, jumping back into the v store), states 0 and 5/6's per-arm white / tint words 0 and 3 with the tail copying words 1, 2 (StripFade9 expanded in both arms with return: 1343, no cross-jump), registers. Older: w40b 1341 -> 1230(insns 1267 -> 1227, game 1240; skeleton 241 -> 215): states 0 and 5/6 end in ONE shared nine-colour store (`stripAlpha = ..; break;` out of the switch, then white/tint/SetStripColours9 once: the game's `jmp 0xc79c6` from state 0 into the tail state 5/6 falls into; 1341 -> 1251), and state 0's alpha is written straight into stripAlpha instead of a local `s` copied (the cos arithmetic then stays x87 as the game's: 1251 -> 1230). Tried, worse: white/tint as switch-level CVec4 locals filled per state (1300); case 2's `if (m_60 <= 0.6f) {B} else {A}` to put the game's far arm (+0x4b2, after the colour code) last (1266). Left: case 2's else arm is out of line in the game; the AL 0xff idiom; slots/registers. Older: w36b 2194 -> 1341, insns 987 -> 1267 (game 1240), skeleton diff 515 -> 241: states 3 and 4 are two separate blocks of the game's jump table (the draft's `case 3: case 4:` was one block with an `m_54 == 3` test): TurnDoneSnap / TurnDoneStrip / TurnDoneEnd / TurnBlend(back) TU-local forceinline helpers, with m_60 cleared right after the snap in state 3 and after the strip in state 4 (the game's two done blocks differ in that store, which is why the compiler does not cross-jump the whole block: with identical text it merged them, 1886); CVec4::operator= (0x116A0) out of line in both turn blocks through SetCamPos under #pragma inline_depth(0) (esc254, moviegains.cpp CopyVec4: 1968 -> 1886); left: the game keeps 0xff in AL for the b34/b35 stores of cases 8/0/1/3/4 (`a = b = 0xff` chains and separate stores both give immediates), cases 0 and 5/6 share the nine-colour store tail (jmp 0xc79c6) with the tint words 0 and 3 loaded before the jump and 1, 2 in the tail, ours expands it twice, scratch registers and slots; older: convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
 // Remaining differences seen: (1) the game keeps 0xff in AL for the 0x34/0x35 byte stores but stores 0x37 as an immediate; (2) the
 // position copy uses ECX/EDX/ECX in the game (ours EDX/EAX/ECX); (3) case 8 loads -100.0 first and stores it after the dt multiply;
@@ -470,9 +480,7 @@ void CB3GlobeComponent::Slot0(int arg)
     switch (m_54) {
     case 8:
         m_60 = 0.0f;
-        POS.y = 0.0f;
-        POS.z = 1000.0f;
-        POS.x = -100.0f;
+        SetGlobePos(POS, -100.0f, 0.0f, 1000.0f);
         m_64 = dt * 20.0f + m_64;
         if (m_64 > 360.0f)
             m_64 = m_64 - 360.0f;
@@ -512,7 +520,10 @@ void CB3GlobeComponent::Slot0(int arg)
     case 1: {
         CVec4 tint = g_feFade.colour;
         CVec4 white;
-        white.x = white.y = white.z = white.w = 1.0f;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = 1.0f;
         SetStripColours9(m_blk, white, tint);
         FLD(float, 0x6c) = 1.25f;
         m_54 = 2;
@@ -524,14 +535,16 @@ void CB3GlobeComponent::Slot0(int arg)
             float x = (m_60 - 0.6f) * 1.6666666f;
             float frac = x - (float)(int)FloorF(x);
             float c = Cos(frac * 360.0f * g_k3A1248);
-            v = (c * 0.5f + 0.5f) * -0.25f + 0.5f;
+            v = c * 0.5f + 0.5f;
+            v *= -0.25f;                    // h9w: its own statement, else VC folds the sign away (0xC6B29)
+            v += 0.5f;
         } else {
             float x = m_60 * 1.6666666f;
             if (x > 0.0f) {
                 float c = Cos((x * 180.0f + 180.0f) * g_k3A1248);
-                float h = (c + 1.0f) * 0.5f;
-                float drop = h * -0.75f;
-                v = drop + 1.0f;
+                v = (c + 1.0f) * 0.5f;
+                v *= -0.75f;
+                v += 1.0f;
             } else {
                 v = 0.0f;
             }
@@ -546,7 +559,10 @@ void CB3GlobeComponent::Slot0(int arg)
         } else {
             CVec4 tint = g_feFade.colour;
             CVec4 white;
-            white.x = white.y = white.z = white.w = 1.0f;
+            white.x = 1.0f;
+            white.y = 1.0f;
+            white.z = 1.0f;
+            white.w = 1.0f;
             SetStripColours4(m_blk, white, tint);
         }
         FLD(float, 0x6c) = FLD(float, 0x6c) + dt;

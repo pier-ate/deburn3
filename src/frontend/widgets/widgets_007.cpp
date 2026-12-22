@@ -749,7 +749,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         WAt<CFeSpriteDef *>(w, 0x80 + i * 12) = a;
         float y = (float)i * g_fe_571BA4 + x0;
         SetGoalImage(a, CVec2(left, y + 3.0f), pivot, g_fe_4084C8, *(const CVec4 *)g_feCameraTarget,
-                     (&g_feArrowTexture)[arrow], uv0, uv1);
+                     g_feArrowTexture[arrow], uv0, uv1);
         CFeSpriteDef *b = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;
         anchor.y = y;

@@ -132,7 +132,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
 
     // the arrow icon
     CFeSpriteDef *icon = (CFeSpriteDef *)item->m_0C;
-    ((struct CTexture **)icon)[0x30 / 4] = (&g_feArrowTexture)[kRowIcon[index]];
+    ((struct CTexture **)icon)[0x30 / 4] = g_feArrowTexture[kRowIcon[index]];
     ((int *)icon)[0x34 / 4] = 0;
     icon->invSize = g_feIconUVs[0].uv0;
     *(CVec2 *)&icon->m_28 = g_feIconUVs[0].uv1;

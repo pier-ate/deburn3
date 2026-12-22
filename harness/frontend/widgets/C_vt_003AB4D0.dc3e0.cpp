@@ -19,8 +19,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_dcSink[7] = (
 CTexDict *g_feTextures;                 // 0x004D41D0
 CVec4 g_fePanelColourA;                 // 0x005579A0
 CVec4 g_fe557970;                       // 0x00557970
-struct CTexture *g_feTexture464658;            // 0x00464658
-struct CTexture *g_fe464660;            // 0x00464660
+struct CTexture *g_feArrowTexture[32];  // 0x00464654
 int g_fe55A078;                         // 0x0055A078
 void *volatile g_dcEscape[] = { &g_feTextures, &g_fePanelColourA, &g_fe557970, &g_feTexture464658, &g_fe464660, &g_fe55A078 };
 

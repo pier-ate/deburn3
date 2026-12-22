@@ -16,7 +16,7 @@ extern float g_fe_570754;               // 0x00570754
 extern float g_fe_570758;               // 0x00570758
 extern float g_fe_570760;               // 0x00570760
 extern float g_fe_5707C0;               // 0x005707C0
-extern struct CTexture *g_feTexture46468C[];   // 0x0046468C: one texture per arrow direction
+#include "frontend/fetextures.h"        // g_feTexture46468C: one texture per arrow direction
 
 // The two sprite draw callbacks of this TU (not decompiled).
 void FeArrowDraw(CFeSpriteDef *spr, void *ctx);         // 0xC7CF0

@@ -149,7 +149,8 @@ void CLetterboxWidget::Rebuild(int mode)
     }
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING h5h 132 -> 82: the prompt's position is one vector updated in place (pos += move; pos -= size) and
+// FUNCTION: 0x00050f60  (NONMATCHING h8d 82 -> 79: the top bar's shift in two floats, colour set one component at a time;
+// about 570 forms climbed, none lower. h5h 132 -> 82: the prompt's position is one vector updated in place (pos += move; pos -= size) and
 // bottomMove.y is loaded, then scaled. Left: one shared `at` for the three positions gives every slot of the game
 // (+0x18 for it, +0x20 for the temporaries) but 90-93; the top bar's two subtractions finish before either store, with the shift in a
 // copy of slide. No gain (~450 forms): CVec2 * t products (212+), helpers with float parameters, all orders of at / slide / drop.
@@ -167,8 +168,10 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
         t = 1.0f - t;
 
     float slide = t * 0.0f;
+    float drop = s_topSize.y * t;
     CVec2 topAt = s_topPos;
-    topAt -= CVec2(slide, s_topSize.y * t);
+    topAt.x -= slide;
+    topAt.y -= drop;
     m_topBar->pos = topAt;
     m_topLine->pos = CVec2(s_topPos.x, topAt.y + s_topSize.y);
 
@@ -187,7 +190,9 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
         pos += CVec2(slide, (kScreenHeight - s_promptPos.y) * t);
         pos -= m_prompt->size;
         CVec4 colour;
-        colour.x = colour.y = colour.z = 1.0f;
+        colour.x = 1.0f;
+        colour.y = 1.0f;
+        colour.z = 1.0f;
         colour.w = 1.0f - t;
         m_prompt->pos = pos;
         m_prompt->colour = colour;

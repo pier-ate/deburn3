@@ -28,7 +28,7 @@ int g_c518Colours[16];                  // 0x003963B4
 CFeFade g_feFade;                       // 0x00557880
 CTextBank *g_textBank;
 CFeUVRect g_feIconUVs[9];               // 0x005576B0
-CTexture *g_fe_46465C;                  // 0x0046465C
+CTexture *g_feArrowTexture[32];         // 0x00464654
 char g_feCameraTarget[16];
 // esc284: unescaping g_c518Colours + g_fe_406EC0/406EC4 (never written in the game) loses 0xC3370's MATCH (22).
 void *volatile g_esc518b[] = { g_c518Colours, &g_feFade, &g_textBank, g_feIconUVs, &g_fe_46465C, g_feCameraTarget };

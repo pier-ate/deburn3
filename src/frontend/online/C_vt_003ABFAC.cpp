@@ -215,14 +215,14 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     CVec2 size(17.0f, 9.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 at(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) - g_fe_57190C);
-    SetImageHere(w->Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
+    SetImageHere(w->Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture[0],
                  &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feColourHighlight;
     CVec2 at2(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) + g_fe_57190C);
-    SetImageHere(w->Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture,
+    SetImageHere(w->Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture[0],
                  &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1);
     w->Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
     SlideBarHere(w, 0.0f);

@@ -84,7 +84,6 @@ CFont *g_font;
 char g_feCameraTarget[16];
 CVec4 g_feTextColour, g_feTextColour2;
 CSfxPlayer g_sfx;
-CTexture *g_feTexture46468C[4];
 void *volatile g_esc490[] = { g_feCameraTarget, &g_feTextColour, &g_feTextColour2, &g_sfx, g_feTexture46468C,
                               &g_font };
 C2DTexture *g_2dTexture;
@@ -94,7 +93,6 @@ CVec2 g_2dCorners[508], g_2dUVs[508];
 // FeTitleBackDraw's colours, arc size and arc texture (written by the game's front-end set-up elsewhere).
 CVec4 g_feListColour, g_fePanelColourA, g_fePanelColourB, g_fe_407250;
 CVec2 g_fe_407240;
-CTexture *g_feTitleArcTexture;
 void *volatile g_escBackDraw[] = { &g_feListColour, &g_fePanelColourA, &g_fePanelColourB,
                                    /* esc284: g_fe_407250/407240 unescaped (game W0 A0) */ &g_feTitleArcTexture, g_2dCorners };
 // esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).

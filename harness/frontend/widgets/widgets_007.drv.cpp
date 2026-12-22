@@ -57,7 +57,7 @@ float g_fe_571B78, g_fe_571B7C, g_fe_571B00, g_fe_571B20, g_fe_571ADC, g_fe_571B
 #include "gamemodes/racestats.h"
 #include "frontend/fetitle.h"
 bool g_savedGoalMet[kNumGoals];
-CTexture *g_feTexture46468C[4];
+CTexture *g_feArrowTexture[32];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571B78, g_fe_571B7C, g_fe_571BAC, g_fe_571ADC, g_fe_571B00, g_fe_571B60, g_fe_571B20
 // esc312: re-escaped g_fe_557A60 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_feScreenPhase, &g_fe_557A60 };
@@ -293,9 +293,6 @@ void *volatile g_ebeEscape[] = { &g_fe_571BA4 };
 float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;     // 0xEB5E0
 CVec4 g_fe_4084F0;
 CFont *g_fontSmall;
-extern "C" CTexture *g_arrowStorage[32];
-CTexture *g_arrowStorage[32];
-#pragma comment(linker, "/alternatename:?g_feArrowTexture@@3PAUCTexture@@A=_g_arrowStorage")
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_ssSink[24] = (int)spr + (int)ctx; }static const unsigned short *g_ebeTexts[5];
 // 0xEAC60 calls it as (page=ECX, w, 5, texts) with the text array in its own frame.
 static __declspec(noinline) void EbeCaller(int page)

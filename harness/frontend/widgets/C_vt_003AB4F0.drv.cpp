@@ -49,11 +49,10 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     out->draw = DrawFeCameraSprite;
 }
 float g_fe_56FD1C, g_fe_56FD78, g_fe_56FDD8, g_fe_56FDEC, g_fe_56FDFC;
-CTexture *g_fe464660;
+CTexture *g_feArrowTexture[32];
 CVec4 g_fe557970;
 CVec4 g_fe_406670, g_fe_406680;
 float g_fe_56FD48, g_fe_56FDE4, g_fe_56FDE8, g_fe_56FD58;
-CTexture *g_feTexture464658;
 char g_feCameraTarget[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDEC, g_fe_56FD78, g_fe_56FD1C, g_fe_56FDFC, g_fe_56FDD8, g_fe_56FDE8
 void *volatile g_escape4F0[] = { &g_fe464660, &g_fe557970, &g_feTexDict.m_textureId, &g_fe_406680, &g_fe_56FD48, &g_fe_56FDE4, &g_feTexture464658, &g_feCameraTarget };

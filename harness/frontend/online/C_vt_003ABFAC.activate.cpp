@@ -114,7 +114,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 
-CTexture *g_feArrowTexture;             // 0x00464654
+CTexture *g_feArrowTexture[32];         // 0x00464654
 CVec4 g_feColourHighlight;              // 0x005578A0
 float g_fe_56E3E8;
 float g_fe_571968;
