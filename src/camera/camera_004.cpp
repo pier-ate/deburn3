@@ -24,7 +24,8 @@ bool IsRegionAvailable(int region)
             return true;
     }
     for (int i = 0; i < kNumUnlockables; i++) {
-        char name[16];
+        char buf[16];
+        char *name = buf;               // h5f: a pointer local makes the call opaque to its callers (0x74C60 reloads after it)
         CgsIDToString(g_vehicleIds[i], name);
         switch (region) {
         case REGION_U:

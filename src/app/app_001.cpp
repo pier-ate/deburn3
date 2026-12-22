@@ -69,10 +69,13 @@ HEADER_INLINE(CMatrix CQuat::ToMatrix() const)
 // FUNCTION: 0x00013e50 ?ToMatrix@CQuatPos@@
 // Matches since the quaternion product is the member CQuat::ToMatrix (slot pointer set up first).
 // A plain (not inline) function of this module: no game call site inlines it (see core/matrix.h).
+// h5f: the reference local makes the call memory-opaque to its callers in the whole-program link, as in the game
+// (0x42BC0, 0x156D50, 0x156F20, 0x15BEF0); with `pos.v` read through `this` LTCG sees that only the result is written.
 CMatrix CQuatPos::ToMatrix() const
 {
     CMatrix m;
+    const CVec4 &translation = pos;
     m = rot.ToMatrix();
-    m.row[3].v = pos.v;
+    m.row[3].v = translation.v;
     return m;
 }

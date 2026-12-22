@@ -100,18 +100,26 @@ void C_vt_003ABFEC::Slot0()
 
 // Per-movie tables of the movie screen (rdata 0x38FE70-0x38FFC0, 0x39DDF0-0x39E978, 0x39FB50), indexed by the
 // movie id; the mode `a` of Play picks the table (the flow steps FlowStepA 0x64BD0 pass 1..6 and 8..11).
-extern const int kPlayMovieB[5];        // 0x0038FE70 mode 6: movie ids 0x1B..0x1F
-extern const int kPlayTextB[5];         // 0x0038FE84 mode 6: caption texts 0xCA5..0xCA9
-extern const int kPlayArg3[];           // 0x0038FE98 mode 3: the setup argument
-extern const int kPlayMovie3[];         // 0x0038FEC0 mode 3
-extern const int kPlayMovie4[];         // 0x0038FEE8 mode 4
-extern const int kPlayMovie2[];         // 0x0038FF10 mode 2
-extern const int kPlayMovie1[];         // 0x0038FF60 mode 1
-extern const int kPlayMovie5[];         // 0x0038FF70 mode 5
-extern const int kPlayMovieA[3];        // 0x0038FF98 mode 8: movie ids 0x20..0x22
-extern const int kPlayTextA[3];         // 0x0038FFA4 mode 8: title texts
-extern const int kPlayHelpA[3];         // 0x0038FFB0 mode 8: help texts
-extern const UTF16 kPlayTextSep[];      // 0x0038FFBC mode 5: a run of spaces between the two texts
+// The tables of this module are defined here with the game's values: Play's inlined WStrLen(kPlayTextSep) folds its
+// first test because the compiler sees that the string is not empty (0x7852C).
+extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };             // 0x0038FE70 mode 6
+extern const int kPlayTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };         // 0x0038FE84 mode 6: caption texts
+extern const int kPlayArg3[10] = { 1, 1, 1, 2, 2, 2, 0, 1, 0, 0 };              // 0x0038FE98 mode 3: the setup argument
+extern const int kPlayMovie3[10] =                                              // 0x0038FEC0 mode 3
+    { 0x23, 0x23, 0x23, 0x25, 0x25, 0x25, 0x24, 0x23, 0x24, 0x24 };
+extern const int kPlayMovie4[10] =                                              // 0x0038FEE8 mode 4
+    { 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F };
+extern const int kPlayMovie2[20] =                                              // 0x0038FF10 mode 2
+    { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
+      0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43 };
+extern const int kPlayMovie1[4] = { 0x44, 0x45, 0x46, 0x47 };                   // 0x0038FF60 mode 1
+extern const int kPlayMovie5[10] =                                              // 0x0038FF70 mode 5
+    { 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51 };
+extern const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };                         // 0x0038FF98 mode 8
+extern const int kPlayTextA[3] = { 0xF90, 0xF90, 0xD3E };                       // 0x0038FFA4 mode 8: title texts
+extern const int kPlayHelpA[3] = { 0xC38, 0xC39, 0xF90 };                       // 0x0038FFB0 mode 8: help texts
+// 0x0038FFBC mode 5: a run of spaces between the two texts
+extern const UTF16 kPlayTextSep[] = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0 };
 extern const int kPlayText1[];           // 0x0039FB50 mode 1: title text
 extern const int g_messageTextIds[];          // 0x0039E978 mode 2: title text
 extern const int g_modeTextIdsOn0[];    // 0x0039DDF0

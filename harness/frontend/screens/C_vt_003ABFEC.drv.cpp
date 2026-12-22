@@ -30,24 +30,10 @@ int            g_fe_4D4244;
 int            g_fe_4D4248;
 unsigned short *g_feTextHeap;
 float          g_feMovieFadeA, g_feMovieFadeB, g_feMovieFadeC, g_feMovieFadeD;
-// The per-movie tables (rdata in the game); only their loads matter here. (extern first: const has internal linkage.)
-extern const int kPlayMovieB[5], kPlayTextB[5], kPlayArg3[6], kPlayMovie3[6], kPlayMovie4[6], kPlayMovie2[6],
-    kPlayMovie1[6], kPlayMovie5[6], kPlayMovieA[3], kPlayTextA[3], kPlayHelpA[3], kPlayText1[6], g_messageTextIds[6],
-    g_modeTextIdsOn0[10], g_modeTextIdsOn1[6], kPlayText5b[10];
-extern const UTF16 kPlayTextSep[];
+// Text id tables shared with other modules (rdata in the game); only their loads matter here. The movie screen's own
+// tables are defined in src. (extern first: const has internal linkage.)
+extern const int kPlayText1[6], g_messageTextIds[6], g_modeTextIdsOn0[10], g_modeTextIdsOn1[6], kPlayText5b[10];
 extern const unsigned g_milestoneNeed[10];
-const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };
-const int kPlayTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };
-const int kPlayArg3[6] = { 1, 1, 1, 2, 2, 2 };
-const int kPlayMovie3[6] = { 0x23, 0x23, 0x23, 0x25, 0x25, 0x25 };
-const int kPlayMovie4[6] = { 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B };
-const int kPlayMovie2[6] = { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35 };
-const int kPlayMovie1[6] = { 0x44, 0x45, 0x46, 0x47, 0x48, 0x49 };
-const int kPlayMovie5[6] = { 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D };
-const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };
-const int kPlayTextA[3] = { 0xF90, 0xF90, 0xD3E };
-const int kPlayHelpA[3] = { 0xC38, 0xC39, 0xF90 };
-const UTF16 kPlayTextSep[] = { 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0 };
 const int kPlayText1[6] = { 0x6DA, 0x6DB, 0x6DC, 0x6DD, 0xB3D, 0xB3E };
 const int g_messageTextIds[6] = { 0x697, 0x699, 0x69B, 0x69D, 0x69F, 0x6A1 };
 const int g_modeTextIdsOn0[10] = { 0x6BF, 0x6C0, 0x6C1, 0x6C2, 0x6C3, 0x6C4, 0x6C5, 0x6C6, 0x6C7, 0x6C8 };
