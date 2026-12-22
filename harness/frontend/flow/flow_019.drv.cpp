@@ -80,7 +80,7 @@ void COnlineScreen3ABE7C::HideDialog()
 // 0x1BC710 / 0x1BC640: this=ECX, out on the stack (ret 4); fill the record.
 void CLobbyClient::GetGameInfo(SLobbyGameInfo *out)
 {
-    CONV_STACK(out);
+    // h11c: no CONV_STACK(out): the real body (0x1BC710) does not keep the pointer; the pin made ShowLobbyCar's `info` escape
     out->m_name = (const char *)this;
     out->m_trackLo = 1;
     g_clob();
@@ -157,8 +157,7 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     g_sink[1] = shade + isTeam + flag + one + colour + (int)owner + (int)car;
     g_clob();
 }
-// esc431: ours still takes two args in ECX/EDX (standinaudit DIFF:regs+ret, ret 0x20); pinning the address
-// (`void *volatile g = (void *)&OpenCarShow;`, all ten pushed) cost 0x6DE50 217 -> 229: not kept.
+void *volatile g_ocsPin = (void *)&OpenCarShow;     // h11c: all ten arguments on the stack, as in the game (0x6DE50 -> 0)
 
 // ---- 0x6D100 (C_vt_003AC1A8::OnMessage) callees ----
 unsigned char g_fe_564900[0x1000];

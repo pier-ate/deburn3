@@ -544,10 +544,10 @@ void LobbyFlowStartGame(int result)
 extern const int g_fe_38DF64[];         // 0x0038DF64 vehicle class -> list class
 extern bool g_fe_5A3759;                // 0x005A3759
 
-// FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@ (NONMATCHING h11c 217 -> 197, and 0 in a scratch build with two driver
-// changes: the GetGameInfo stand-in keeps its `out` pointer (CONV_STACK(out)), which the real body does not, so info.m_mode gets
-// a second home here; and OpenCarShow takes all ten arguments on the stack. Source side: one `lobby` pointer, info.m_mode read at
-// each use, the car lookup whole in each arm, the 64-bit id tested in the argument itself.)
+// FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@
+// h11c 217 -> 0. Driver: the GetGameInfo stand-in kept its `out` pointer (CONV_STACK(out)), which the real body does not, so
+// info.m_mode got a second home; OpenCarShow takes all ten arguments on the stack. Source: one `lobby` pointer, info.m_mode read
+// at each use, the car lookup whole in each arm, the 64-bit id tested in the argument itself.
 // Picks the vehicle class the lobby game uses (the host's, or ours) and opens the car-show screen on it.
 void CLobbyFlowState::ShowLobbyCar()
 {
