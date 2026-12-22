@@ -26,14 +26,9 @@ static int CoSink(int x) { return g_co += x; }
 static int (*volatile g_coclob)(int) = CoSink;
 static void (*volatile g_cofp)();
 
-// 0x109270: this on the stack, ret 4 (__stdcall free function; C_vt_003B1108.cpp).
+// 0x109270: the real body (surfaces.bind.cpp).
 struct CRumbleSlot;
-bool __stdcall Func_109270(CRumbleSlot *s)
-{
-    CONV_STACK(s);
-    g_cofp();
-    return true;
-}
+bool __stdcall Func_109270(CRumbleSlot *s);
 
 // 0xFFC80 (v=EAX, this=ESI): writes the speed and direction, calls sqrt.
 void CVehicle::SetVelocity(const CVec4 &v)

@@ -231,6 +231,8 @@ void CCarView::ReleaseTowed()
     }
 }
 
+// h5v (27 holds, 21 forms): plain `for` over the wheels 35, a volatile read of y with the for 46-50, the last arm as an
+// else 28.
 // FUNCTION: 0x00121b50 (NONMATCHING)
 // Convention here: this=ECX, x=XMM2, y on stack, ret 4. Ours: this=EDX (loop pointer takes ECX), y loaded to a register before the divss instead of used as a memory operand.
 // Game body: count read first (cmp edx,eax before push esi), count RELOADED in each loop iteration (esi), pointer walks in EDX, loop entered by jmp.

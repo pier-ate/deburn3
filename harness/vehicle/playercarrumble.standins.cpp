@@ -370,19 +370,7 @@ int ClipTriangleAabb(CVec4 *out, const CVec4 *tri, const CAabb *box)
     return g_s & 7;
 }
 
-// 0x19D360 CWorldStream::QueryB (this=ECX, slot=ESI, a and b on the stack, ret 8); writes the hit.
-static int g_qbS;
-bool CWorldStream::QueryB(int slot, const void *a, void *b)
-{
-    CONV_STACK(a);
-    CONV_STACK(b);
-    g_qbS <<= (int)this;                // esc218: shift count pins this to ECX (was EAX)
-    g_clob(1);
-    ((int *)b)[0] = slot;
-    g_clob(2);
-    ((int *)b)[1] = slot + (int)a;
-    return slot != 0;
-}
+// 0x19D360 CWorldStream::QueryB: the real body (playercarrumble.worldstream.cpp).
 
 // 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
 // changed no score (0x11F890 417): kept opaque. esc564: a CMatrix member.

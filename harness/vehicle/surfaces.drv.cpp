@@ -56,26 +56,7 @@ bool CVehicle::Func_11F890(bool a, int b)
 CB3TrafficVehicle g_trafficDrivers[4];
 bool g_fe_5A3759;
 static volatile int g_t2, g_t3, g_t4, g_t5;
-// 0x1084E0 (a=EAX, c=ECX, b=EDX, three stack args): not decompiled.
-static void __fastcall FSink84E0(int x, int y) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_s += x ^ y; }
-static void (__fastcall *volatile g_fsink84E0)(int, int) = FSink84E0;
-bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
-{
-    CONV_STACK(s1);
-    CONV_STACK(pt);
-    CONV_STACK(dir);
-    // This gives a=EAX, b=EDX, c=ESI (HandleCrashedPair 1174). Tried, worse (1251): integer reads of b, a, c
-    // before the first call (a=ECX, b=EDX, c=ESI); SSE reads in that order, with or without ALIGN_NEED
-    // (a=EAX, c=ECX, b=ESI).
-    // (SSE reads in the order c, a, b also gave a=EAX, c=ECX, b=ESI: the read order doesn't move b.)
-    // c only as a shift count before any call (CL: c=ECX), b forwarded as the fastcall sink's second
-    // argument (EDX), a used first (EAX).
-    g_s = ((int)a << c) ^ (int)b;
-    g_fsink84E0(0, (int)b);
-    g_s += (int)s1;
-    g_clob((int)pt + (int)dir);
-    return g_s != 0;
-}
+// 0x1084E0: the real body (surfaces.bind.cpp).
 // 0x197A20: progress=EDI (score.cpp). Shaped like the real body: the boost bar's Add (0x17A530, this=ESI, amount
 // on the stack, ret 4) takes ESI, so progress, kept across Add and the mode's virtual call, gets EDI.
 float g_takedownBoostH;                      // 0x003F7420 (score tuning)
@@ -146,17 +127,7 @@ void CCarView::Func_125AC0()
     }
 }
 
-// 0x10A440 (m=EAX, car=EDX): same stand-in as vehicle_001.standins.cpp.
-static CMatrix g_matCopy;
-static void __fastcall FSinkMat(int a, int b) { g_s += a ^ b; }
-static void (__fastcall *volatile g_fsinkMat)(int, int) = FSinkMat;
-void SetCarMatrix(CVtCar *car, const CMatrix *m)
-{
-    // esc124: car=EDX needs car dead after the sink (a use after g_clob gave ESI: 0x114D10)
-    g_s = (int)m;
-    g_fsinkMat(0, (int)car);
-    g_clob(0);
-}
+// 0x10A440 SetCarMatrix: the real body (surfaces.bind.cpp).
 // ---- 0x110280 callees (stand-ins) ----
 CVehicleTuning g_vehicleTuning[6];          // 0x00478A50
 int g_cullTotals[2][6];                     // 0x00479530
@@ -179,13 +150,6 @@ void ResetRumbleSlot(CRumbleSlot *s)
     g_t2 += (int)s;
     g_clob(8);
     g_t3 += (int)s;
-}
-void Func_1068A0(CRumbleSlotB *s)
-{
-    g_clob(3);
-    g_t4 += (int)s;
-    g_clob(4);
-    g_t5 += (int)s;
 }
 void CVehicleTuning::SetDefaults() { m_gearReverse = 0.0f; m_gearNeutral = 0.0f; }
 struct CVehicleBank;
@@ -327,23 +291,7 @@ bool GenerateContactsFor(CHullPairBlock *block)
     g_clob(1);
     return g_s != 0;
 }
-// 0x10A490: carB=EDI, carA=ESI (both used after opaque calls), five stack arguments, ret 0x14, aligned frame.
-float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
-    CONV_STACK(point);
-    CONV_STACK(vel);
-    CONV_STACK(normal);
-    CONV_STACK(stamp);
-    CONV_STACK(force);
-    ALIGN_NEED();
-    g_clob(1);
-    g_s += (int)carA + (int)carB;
-    g_p227Out = *vel;
-    g_clob(2);
-    g_s += (int)carA + (int)carB + (int)point + (int)normal + stamp;
-    *force = g_p227Out;
-    return (float)g_s;
-}
+// 0x10A490 and 0x1066A0 CPlayerCar::VelocityAt: the real bodies (surfaces.bind.cpp).
 // 0x106500 CCarEntity::ApplyForce: this=EAX, force=ECX, point on the stack, ret 4, aligned frame.
 void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
 {
@@ -354,18 +302,8 @@ void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
     g_clob(4);
     g_p227Out = point;
 }
-// 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4; realigns the stack.
-static CVec4 g_p227Vel;
-extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
-{
-    CONV_STACK(p);
-    CVec4 out;
-    out.v = _mm_add_ps(_mm_mul_ps(p->v, g_p227Vel.v), *(const __m128 *)((const char *)this + 0xB0));
-    // esc418 tried CLOB_XMM3 alone (game set XMM0-4): 0x113960 313 -> 294 but 0x1121F0 1632 -> 1652, as esc346's XMM3+4
-    return out;
-}
+// h5v: no PIN_FUNC (a pinned target saves EDI / ESI at the entry; the game does it late: 0x1135E0 48 -> 11).
 void __stdcall HandleCarContact(void *world, CSlotContact *pair);
-PIN_FUNC(HandleCarContact);
 extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *pair)
 {
     HandleCarContact(world, pair);
@@ -421,8 +359,6 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
     r.m_5B = p->m_5B;
     memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
 }
-// 0x109BB0: this=EAX.
-void CVehicle::Func_109BB0() { g_s = (int)this; g_clob(5); }
 // 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
 bool CVehicle::Func_122830(const void *a, const void *b)
 {

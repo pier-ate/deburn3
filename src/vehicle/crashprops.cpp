@@ -564,6 +564,9 @@ static __forceinline CVec4 Vec4Div(const CVec4 &a, float s)
     return r;
 }
 
+// h5v 67 -> 57: `rel` is the `this` of the first Dot (ECX in the game). TransformPoint's result read by value
+// (`rel.v = TransformPoint(..).v`) gives the game's frame 0x58 and one slot for direction, result and offset, but that slot
+// ranks after hi / lo and the 0.5f store rises above the call (80; 70 forms of the statement, the halves and the blocks).
 // FUNCTION: 0x0010e690 (NONMATCHING h3c 134 -> 67: `oth` set in each arm of the both-dynamic test (carA is no longer spilled: 44 points), a
 // `spd` local read inside the id test and tested before it is divided by, the 0.5f splat written out; left: dyn->m_matrix is loaded above the
 // speed division (that starts an EAX/ECX rotation), TransformPoint's result temp has its own slot (frame 0x68 for 0x58; `CVec4 rel =
@@ -635,7 +638,7 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
             float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
             CVec4 rel;              // the other car's velocity direction first, then its offset from the box centre
             rel = Vec4Div(oth->m_vel, spd);
-            float c = Abs(dyn->m_matrix->row[2].Dot(rel));
+            float c = Abs(rel.Dot(dyn->m_matrix->row[2]));
             CVec4 hi;
             hi.v = dyn->m_hi.v;
             CVec4 lo;
@@ -932,6 +935,9 @@ struct SMvpCrashRec
 static inline void CrashCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 #pragma inline_depth()
 
+// h5v (193 holds, 32 forms): each point copy in its own block, the TransformPoint result named by reference (241-266), five
+// forms of CrashCopyVec4 (void 193, returning 233 / 388), one matrix per car (221), the quadrant test as an else-if chain
+// (230-259), four spellings of the record address (193). In the game la / lb rank above the call temporaries.
 // FUNCTION: 0x0010dd20 ?Func_10DD20@CSlotCar@@ (NONMATCHING h3c 214 -> 193: la / lb at the pair arm's scope; the frame is 0x10 too big because the game puts the first TransformPoint temporary in lb's slot and the later ones apart (0x20 / 0x50 / 0xC0, operator= results 0x50 / 0xC0 / 0x50) where ours keeps one slot for all three; worse: named points (241-266), a point helper (642), q / p reusing la / lb (206-226), v at the outer scope (231). esc685 916 -> 214, harness-visible now: the game's convention (this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8), same instruction count +-2, and the caller Func_10DCA0 0x10DCA0 keeps its MATCH against the real body. What fixed the convention: the body follows the game's structure (pair arm first; one `inv` assigned twice; row-2 pointers fwd/fwdB kept; TransformPoint 0x13CA0 and operator= called out of line; the kick strength a float local stored once per arm; ClampF; the two tail arms each store the whole record) and the params are declared stack-first, EAX one last (esc224: declared (zeroA, slot, table, zeroB) slot took EAX). Left: 86 stack-slot rows (game frame 0xC8: lb/v/q share +0x20, la/p +0x40, temporaries +0x50/+0xC0, inv/st +0x60; ours la +0x50, lb +0x60, inv +0x70: a namesearch.py / scope job), `lea eax,[ecx+edx]` for the record address, lea order at the two Func_10D9E0 calls; 3 variants)
 // The crash start of a racer's car (this=EBX, crash=EAX, slot=ECX, table and pair on the stack, ret 8). Tells the
 // game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash

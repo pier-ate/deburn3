@@ -62,6 +62,8 @@ static __forceinline CVec4 ImpactAngular(const CImpactBody *b, const CVec4 &r, c
 // then the add, cb as an __m128 added second: 23 each; cb copied through a second named local 22; cb assigned after
 // its declaration or as an __m128 added first 41; cb before the wa1 / ra1 shuffles 79, before ImpactSpin 124; the
 // mass order a-then-b 22 (register rows only).
+// h5v (22 holds; a climb over the statement orders and 14 forms): the two crosses and the sum through reference-returning
+// assignment helpers 22-41. 0x10A490 ends in the same instructions and misses the same two movaps copies.
 // FUNCTION: 0x0010f8d0 Func_10F8D0 (NONMATCHING w21a: the twins 0x1220F0/0x106720 are the one-body form of ImpactSpin/ImpactAngular already used here and say nothing about the ca/cb sum; re-measured: ImpactSpin x2 + Vec4Cross(wb, rb) + Vec4Cross(wa, ra) + Vec4Add(ca, cb) 86 (ra1 shuffle late), explicit wa1/ra1 + Vec4Add(ca, cb) 57, `CVec4 sum = ImpactAngular(..); sum = Vec4Add(sum, ca)` 41, current form 22; also the mass divides: game divides a (ECX) first, ours b first (register rows only); esc585: still 22, the only rows are the two crosses' schedule
 // (the game finishes cb's subps and copies it to XMM3 before ca's products; ours interleaves them); the natural
 // forms are far worse: two ImpactAngular calls + Vec4Add(ca, cb) 111, Vec4Add of the two calls 126, ImpactSpin +
@@ -374,6 +376,9 @@ static __forceinline CLocalSlot *LocalCarAt(int i)
     return i < g_localCountA ? &g_localSlotA + i : 0;
 }
 
+// h5v (45 holds, 76 forms): the game's section count is an int (`movsx edi` / `test edi,edi`); `int n` gives those rows but
+// scores 50, because ours then keeps g_cueCounts[sec] across the i loop (guard + do-while, accessors, row pointers, index
+// types and every loop spelling: no change).
 // FUNCTION: 0x00110420 ResetEntityTable (NONMATCHING best score 45 (h3c: 73 -> 45: LocalCarAt(0) accessor, `n = 19` before the id read, start before n in the else arm, `short n` (as the game's index fields), an `index` local per section turn; ~60 forms of the cue walk (accessors, helpers, copies of sec, loop kinds) leave the i-loop unchanged) (esc319: 91 -> 73: returns bool true (the game ends `mov al,1`; behaviour fix), the cue-section loop runs on its own copy `sec` of start (start then stays in EAX to the join, spilled once), and `(start = blk->section) > 0` then start-- (dec eax, not lea); left: the i-loop of the cue walk: ours hoists g_cueCounts[sec] out of it (the game reloads [esp+8] and the row each i, so ours pads/jmps an aligned head), g_localCountA in EDI/ECX vs the game's ESI/EAX, the xor eax,eax before the -1 store); older: register allocation of the prologue: the game holds -1 in EAX and 0 in EDX across the 28 net-stamp tests and the 0..5 zero loops use ESI/EDI copies of the pointer (inlined 6-dword clear), ours holds -1 in ESI and 0 in EAX and keeps the loop pointer in ECX; convention (EBX table, and esp,-16 via a dead CVec4) and body shape are otherwise alike; tried: stack-param/ALIGN_PROVIDER, dead CVec4 local, Clear6 forceinline, do-while loops)
 // Resets the whole entity table of the world (the argument is the table, in EBX): clears the net stamps,
 // the car records and the slot pools, binds every racer's slot and adds the crash-cue slots of the
@@ -1229,7 +1234,9 @@ static __forceinline bool GenerateContactsCall(CHullPairBlock *block)
 float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
 extern int g_netClockTick;              // 0x004A1D9C
 
-// FUNCTION: 0x001135e0 HandleCarContact (NONMATCHING pushes of EDI/ESI are placed at entry here vs after the first matrix copies in the game (lazy saves), the game reads the VelocityAt result straight through EAX (movaps xmm1,[eax]) before the scale load while ours reloads it from the slot, and the game moves slotB->obj into EDI (mov edi,ecx) before the 0x10A490 call; the frame size, block layout, matrix copies, hull switch, contact call and force branch match; tried: scope-shared v/force slots, one shared force/velocity local, intrinsic vs Vec4Sub drift, assign-form VelocityAt)
+// FUNCTION: 0x001135e0 HandleCarContact (h5v 48 -> MATCH: driver without PIN_FUNC, 48 -> 11; the real Func_10A490 and
+// VelocityAt linked (surfaces.bind.cpp), and `vel` first takes the VelocityAt result, then the difference, with `force`
+// a local of its own. History, wrong harness: pushes of EDI/ESI are placed at entry here vs after the first matrix copies in the game (lazy saves), the game reads the VelocityAt result straight through EAX (movaps xmm1,[eax]) before the scale load while ours reloads it from the slot, and the game moves slotB->obj into EDI (mov edi,ecx) before the 0x10A490 call; the frame size, block layout, matrix copies, hull switch, contact call and force branch match; tried: scope-shared v/force slots, one shared force/velocity local, intrinsic vs Vec4Sub drift, assign-form VelocityAt)
 void __stdcall HandleCarContact(void *world, CSlotContact *pair)
 {
     CHitCar *carA = (CHitCar *)pair->a->obj;
@@ -1269,11 +1276,12 @@ void __stdcall HandleCarContact(void *world, CSlotContact *pair)
         dA.v = _mm_sub_ps(c.matrixA.row[3].v, carA->m_matrix->row[3].v);
         carA->m_130 = Vec4Add(carA->m_130, Vec4Sub(dA, dB));
     }
-    CVec4 force = ((CPlayerCar *)carA)->VelocityAt(&res->point);
+    CVec4 vel;
+    vel = ((CPlayerCar *)carA)->VelocityAt(&res->point);
     CHitCar *carB = (CHitCar *)slotB->obj;
     float scale = carB->m_C4;
-    CVec4 vel;
-    vel.v = _mm_sub_ps(_mm_mul_ps(slotB->model->row[2].v, _mm_load1_ps(&scale)), force.v);
+    vel.v = _mm_sub_ps(_mm_mul_ps(slotB->model->row[2].v, _mm_load1_ps(&scale)), vel.v);
+    CVec4 force;
     float strength = Func_10A490(carB, carA, &res->point, &vel, &res->normal, g_netClockTick, &force);
     if (strength > 0.0f) {
         ((CCarEntity *)carA)->ApplyForce(force, res->point);
@@ -1306,6 +1314,8 @@ static __forceinline bool CrashedPairHulls(const CEntitySlot *b, const CCarObjec
 
 // operator* is called out of line in the game.
 #pragma inline_depth(1)
+// h5v (40 holds, 27 forms): helper signatures, named or re-read slot pointers, matrix parameters by reference: 40 or more;
+// the pins of HandleCrashedPair (54) and Func_113960 (50) have to stay.
 // FUNCTION: 0x00113890 (NONMATCHING h3c 40 unchanged: CrashedPairHulls taking (a, b), (a, b, objA), the pair or the car's matrix, hulls read before / after / inside: 40-50; CrashKindIsLow for the type test 67. w49s: 40 (w49r) re-measured after the harness fix; the game loads objA, adds 0x70 and pushes it, then reads hullA through a copy of pair->a (edx) and hullB, ours reads both hulls before the objA spill; `CEntitySlot *a = pair->a` / `*b` locals, hulls inside the call, hullB before hullA: 40, 40, 47, 47 (no change or worse); left: 6 moved + 6 regalloc rows (the pair->a reload in edx vs eax, hull load order); earlier: frame and copy shape: game frame 0x84, ours 0x94; game keeps objA in a stack slot [esp+8] before the matrix call and reads it after (ours keeps it in a register); game copies tmp to prod with inline movaps rows, ours too but at other offsets; tried: hull locals before/after the matrix, hulls inline in the call, objA after the matrix, prod = tmp (operator=, 96), CMatrix prod(tmp) and copy-ctor prod = tmp (84), block-scoped tmp (84), prod from the call directly (102); suspect: a missing local/slot that holds objA across the call; best score 84. esc348: the call to 0x114730 now matches (slot=ESI, world=EAX); what is left is Func_1084E0's c, which our build pushes (game ECX) since Func_111CD0 calls this through CrashedPairCall: 60 without that wrapper but then 0x114730 is 209 (Init vec on the stack), 74 with it; a forceinline wrapper around the Func_1084E0 call inside CrashedPairHulls (needs depth 2, which would inline operator*) is untried; esc367: score now 74, scorebisect confirms the 68 -> 74 step is esc348 (2d6a0f27), the deliberate trade for 0x114730 192 -> 159)
 void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
 {
@@ -1508,9 +1518,9 @@ extern const float g_k3B1B68;           // 0x003B1B68 17.8816f (LTCG pool: the i
 static __forceinline void CarLengthParams(char *carA, char *carB, const CVec4 &p, float &tA, float &tB)
 {
     const CMatrix *ma = TrafAt<CMatrix *>(carA, 0x204);
-    const CMatrix *mb = TrafAt<CMatrix *>(carB, 0x204);
     CVec4 startA(_mm_add_ps(ma->row[3].v, (ma->row[2] * TrafAt<float>(carA, 0x1E8)).v));
     CVec4 dirA = ma->row[2] * (TrafAt<float>(carA, 0x1D8) - TrafAt<float>(carA, 0x1E8));
+    const CMatrix *mb = TrafAt<CMatrix *>(carB, 0x204);
     CVec4 startB(_mm_add_ps(mb->row[3].v, (mb->row[2] * TrafAt<float>(carB, 0x1E8)).v));
     CVec4 dirB = mb->row[2] * (TrafAt<float>(carB, 0x1D8) - TrafAt<float>(carB, 0x1E8));
     CVec4 dA(_mm_sub_ps(p.v, startA.v));
@@ -1540,8 +1550,9 @@ static __forceinline bool CarContactTell(CTrafficHitRules *rules, CSlotContact *
 }
 
 // The rear shunt of Func_1121F0 (the game expands it twice: `aOnB` = car A's nose on car B's tail, else B on A).
+// `took` is the caller's flag for the mode's answer: one variable for both expansions (h5v).
 static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair, char *carA, char *carB, bool aOnB, float mph,
-                                    float side, float spdA, float spdB)
+                                    float side, float spdA, float spdB, bool &took)
 {
     if (!(mph > g_carCarRearMphBase))       // w48a: comiss mph, base; jbe (`<=` is comiss base, mph; jae)
         return;
@@ -1557,14 +1568,13 @@ static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair,
         light = true;
         if (s > 0.0f)
             s /= g_carCarLightFraction;
-        if (!rules->CarContact(4, x, y, s))
-            return;
+        took = rules->CarContact(4, x, y, s);
     } else {
-        bool took = rules->CarContact(6, x, y, s);
+        took = rules->CarContact(6, x, y, s);
         g_sfx.Func_141700((CCarEntity *)carB, (CCarEntity *)carA);
-        if (!took)
-            return;
     }
+    if (!took)
+        return;
     pair->pad2D[0] = 2;
     int v = aOnB ? (0.0f > side) : (side > 0.0f);
     TrafAt<char>(y, 0x153C) = (char)v;
@@ -1572,7 +1582,10 @@ static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair,
         TrafAt<bool>(x, 0x153C) = (char)v != 1;
 }
 
-// FUNCTION: 0x001121f0 ?Func_1121F0@@YGXPAUCSlotContact@@@Z (NONMATCHING h3c 324 -> 158: dA reused for the total push, fA / fB read the matrices again, CarContactTell with a constant aOnB flag and a call per kind, int side values, `light` declared first in both places; left: the byte slots: the game has the swipe's `light` and the shunt's `took` in one byte ([esp+0xf]) and the shunt's `light` in its own ([esp+0x1f]), ours the two `light`s in one and `took` apart, which shifts every temporary by 4 (47 rows) and merges the wrong tail; no effect: names, char / int took, one result variable, a helper for the strength, a helper for the swipe; a `char light` in the swipe alone gives the shunt its own slot (108) but turns the swipe's flag into a register: not kept. w51g 324 unchanged: the hand-written guard (`g_carCarSwipeGuard & 1` + `g_carCarSwipeSpeedGap` externs) is now the function static `static float s_swipeSpeedGap = g_k3B1B68;` (guard bit 1 of 0x754B8C, initialised from the .rdata pool object 0x3B1B68 as the game: `test byte [guard],1 / or eax,1 / mov [guard],eax / movss [static],xmm1` rows identical to the old form); w49s 652 -> 324 (the old 747 was under the ECX stand-in; w49r: 652): CarLengthParams does both cars at once (both start/dir, both dot pairs, both divides + clamps: 354), carA read before carB and `r` computed between dA.y = 0 and dB.y = 0 (343), `rev.depth = MaxF(0.0f, j)` (the game's maxss 0.0, j: 335), the swipe tail keeps `aAhead` and `bAhead = !aAhead` (`else if (bAhead) .. else return`: the game's `test al,al; sete cl` and third return path: 324; the same as `if (tA > tB) .. else ..` over an `aAhead` bool alone, `else if (!aAhead)`, `<=`, duplicated tell arms were 335-426); tried, no change or worse: char / int bool v (422 / 437), int / char light (465 / 343), `light ? 3 : 5` stays sete+lea (the game pushes 3 / 5 in two branches); left: dA / dB slots swapped (game dB 0x50 lower, d shares dA's 0x60), the byte slot of `light` ([esp+0x1f] in the game, 0xF ours: every 4-byte temp below it is 4 higher in the game), spinB's load before the carA store (game after), `mov eax,1` / `xor eax,eax` for the side bools (game; ours `mov al`), the swipe `push 3` / `push 5` branches; earlier: w48a 825 -> 747 (skeleton 193 -> 133, insns 752 -> 748 of 769): CarLengthParam splats its floats through CVec4::operator*(float) (the game's lea + movss + shufps; `_mm_set1_ps` was the direct shufps: 825 -> 800) and computes the denominator first (`len2 = dir.Dot(dir); t = d.Dot(dir) / len2`: 796); fA / fB are `CVec4 f(row.v)` (movaps copies, the CVec4 copy is four dword moves: 779); RearShunt's tests are `!(mph > base)` / `!(spdA > spdB)` (the game's comiss a,b; jbe, `<=` gives comiss b,a; jae: 757); harness: the ApplyImpulseCapped stand-in keeps impulse across two calls (ret 4 like the game; impulse still ECX where the game has EDI, 747), the Func_141700 stand-in is conv SAME (PIN_FUNC'd direct sink, neutral); tried, worse: `int kind; if (light) kind = 3; else kind = 5;` (820, 773 insns; the game pushes 3 / 5 in two branches then one call, ours `sete; lea eax,[eax+eax+3]`, a duplicated-call source would tail-merge to it but is not plausible); left: (1) the game computes both cars' start / dir first (A, B), then both dot pairs (dir.dir then d.dir), then both divides + clamps, ours does A completely then B; (2) the swipe tail: the game's `al = tA > tB` is a bool (`test al,al; sete cl; test al,al; je`) with a third path that returns when neither al nor cl holds; (3) frame 0x2a4 vs 0x2c4: ours keeps more 16-byte temps below `work` (the game's dA/dB slots 0x50/0x60 are reused by fA/fB, ours separate); w36c 1558 -> 825 (skeleton 489 -> 193, insns 704 -> 752 of 769, calls 22 -> 25 = the game's): the tail is three arms (A on B / the swipe / B on A) with the rear shunt a forceinline RearShunt expanded twice (the merged aOnB/bOnA form had one copy: 1558 -> 1157); the crash arm comes first (`if (mph > crash) {..} else CarContact(1..)`: 1109); CarLengthParam ends in ClampF(t, 0, 1) (maxss/minss, 980), the impulse caps are MinF, rev.depth MaxF; `h = y * 2.0f; h * 0.5f + lift` keeps the game's two mulss (one expression folds them away); the side pushes and the d * (1 - r) / d * (0 - r) terms go through CVec4::operator*(float) chains (the game's spill + lea + shufps): 923 -> 825; left: 159 stack-slot rows (frame), regalloc, 17 more insns than the game; esc448 1566; MVP draft from the disassembly (mvploop66); esc448: CarLengthParam and CarContactTell __forceinline (the game expands both): 1815 -> 1566)
+// h5v 158 -> MATCH: the mode's answer to a shunt goes into the function's `hit` (a local of RearShunt gave the shunt's and
+// the swipe's `light` one byte slot and `took` its own: 158 -> 65), `big` starts false and is set by an if (16), car B's
+// matrix is read after dirA (6), `+=` for car B's impulse (0).
+// FUNCTION: 0x001121f0 ?Func_1121F0@@YGXPAUCSlotContact@@@Z (History: h3c 324 -> 158: dA reused for the total push, fA / fB read the matrices again, CarContactTell with a constant aOnB flag and a call per kind, int side values, `light` declared first in both places; left: the byte slots: the game has the swipe's `light` and the shunt's `took` in one byte ([esp+0xf]) and the shunt's `light` in its own ([esp+0x1f]), ours the two `light`s in one and `took` apart, which shifts every temporary by 4 (47 rows) and merges the wrong tail; no effect: names, char / int took, one result variable, a helper for the strength, a helper for the swipe; a `char light` in the swipe alone gives the shunt its own slot (108) but turns the swipe's flag into a register: not kept. w51g 324 unchanged: the hand-written guard (`g_carCarSwipeGuard & 1` + `g_carCarSwipeSpeedGap` externs) is now the function static `static float s_swipeSpeedGap = g_k3B1B68;` (guard bit 1 of 0x754B8C, initialised from the .rdata pool object 0x3B1B68 as the game: `test byte [guard],1 / or eax,1 / mov [guard],eax / movss [static],xmm1` rows identical to the old form); w49s 652 -> 324 (the old 747 was under the ECX stand-in; w49r: 652): CarLengthParams does both cars at once (both start/dir, both dot pairs, both divides + clamps: 354), carA read before carB and `r` computed between dA.y = 0 and dB.y = 0 (343), `rev.depth = MaxF(0.0f, j)` (the game's maxss 0.0, j: 335), the swipe tail keeps `aAhead` and `bAhead = !aAhead` (`else if (bAhead) .. else return`: the game's `test al,al; sete cl` and third return path: 324; the same as `if (tA > tB) .. else ..` over an `aAhead` bool alone, `else if (!aAhead)`, `<=`, duplicated tell arms were 335-426); tried, no change or worse: char / int bool v (422 / 437), int / char light (465 / 343), `light ? 3 : 5` stays sete+lea (the game pushes 3 / 5 in two branches); left: dA / dB slots swapped (game dB 0x50 lower, d shares dA's 0x60), the byte slot of `light` ([esp+0x1f] in the game, 0xF ours: every 4-byte temp below it is 4 higher in the game), spinB's load before the carA store (game after), `mov eax,1` / `xor eax,eax` for the side bools (game; ours `mov al`), the swipe `push 3` / `push 5` branches; earlier: w48a 825 -> 747 (skeleton 193 -> 133, insns 752 -> 748 of 769): CarLengthParam splats its floats through CVec4::operator*(float) (the game's lea + movss + shufps; `_mm_set1_ps` was the direct shufps: 825 -> 800) and computes the denominator first (`len2 = dir.Dot(dir); t = d.Dot(dir) / len2`: 796); fA / fB are `CVec4 f(row.v)` (movaps copies, the CVec4 copy is four dword moves: 779); RearShunt's tests are `!(mph > base)` / `!(spdA > spdB)` (the game's comiss a,b; jbe, `<=` gives comiss b,a; jae: 757); harness: the ApplyImpulseCapped stand-in keeps impulse across two calls (ret 4 like the game; impulse still ECX where the game has EDI, 747), the Func_141700 stand-in is conv SAME (PIN_FUNC'd direct sink, neutral); tried, worse: `int kind; if (light) kind = 3; else kind = 5;` (820, 773 insns; the game pushes 3 / 5 in two branches then one call, ours `sete; lea eax,[eax+eax+3]`, a duplicated-call source would tail-merge to it but is not plausible); left: (1) the game computes both cars' start / dir first (A, B), then both dot pairs (dir.dir then d.dir), then both divides + clamps, ours does A completely then B; (2) the swipe tail: the game's `al = tA > tB` is a bool (`test al,al; sete cl; test al,al; je`) with a third path that returns when neither al nor cl holds; (3) frame 0x2a4 vs 0x2c4: ours keeps more 16-byte temps below `work` (the game's dA/dB slots 0x50/0x60 are reused by fA/fB, ours separate); w36c 1558 -> 825 (skeleton 489 -> 193, insns 704 -> 752 of 769, calls 22 -> 25 = the game's): the tail is three arms (A on B / the swipe / B on A) with the rear shunt a forceinline RearShunt expanded twice (the merged aOnB/bOnA form had one copy: 1558 -> 1157); the crash arm comes first (`if (mph > crash) {..} else CarContact(1..)`: 1109); CarLengthParam ends in ClampF(t, 0, 1) (maxss/minss, 980), the impulse caps are MinF, rev.depth MaxF; `h = y * 2.0f; h * 0.5f + lift` keeps the game's two mulss (one expression folds them away); the side pushes and the d * (1 - r) / d * (0 - r) terms go through CVec4::operator*(float) chains (the game's spill + lea + shufps): 923 -> 825; left: 159 stack-slot rows (frame), regalloc, 17 more insns than the game; esc448 1566; MVP draft from the disassembly (mvploop66); esc448: CarLengthParam and CarContactTell __forceinline (the game expands both): 1815 -> 1566)
 // Plain car-vs-car contact (neither car crashed). Hull pair contacts (SetupPair); the cars are pushed apart in
 // the ground plane by mass; the two-body impulse (0x10F8D0) and a side push scaled by each car's spin (+0x1408)
 // are applied. Above 150 mph closing speed the collide table may start a crash of either car (0x10DCA0; the
@@ -1630,7 +1643,7 @@ void __stdcall Func_1121F0(CSlotContact *pair)
     if (j > 0.0f) {
         TrafAt<CVec4>(carA, 0x110).v = _mm_add_ps(TrafAt<CVec4>(carA, 0x110).v, imp.v);
         imp = -imp;
-        TrafAt<CVec4>(carB, 0x110).v = _mm_add_ps(TrafAt<CVec4>(carB, 0x110).v, imp.v);
+        TrafAt<CVec4>(carB, 0x110) += imp;
         float spinB = Abs(TrafAt<float>(carB, 0x1408));
         float mB = MinF(TrafAt<float>(carB, 0x1F0), g_carTrafficImpulseCap);
         CVec4 push = pair->normal * mB * (0.0f - g_carCarPushScale) * (spinB + 1.0f);
@@ -1673,11 +1686,11 @@ void __stdcall Func_1121F0(CSlotContact *pair)
     const float eps = 1.5258789e-05f;
     // w36c: the game has three arms (A nose on B's tail, the swipe, B on A) with the rear shunt expanded twice
     if (Abs(1.0f - tA) <= eps && Abs(0.0f - tB) <= eps) {
-        RearShunt(rules, pair, carA, carB, true, mph, side, spdA, spdB);
+        RearShunt(rules, pair, carA, carB, true, mph, side, spdA, spdB, hit);
         return;
     }
     if (Abs(1.0f - tB) <= eps && Abs(0.0f - tA) <= eps) {
-        RearShunt(rules, pair, carA, carB, false, mph, side, spdA, spdB);
+        RearShunt(rules, pair, carA, carB, false, mph, side, spdA, spdB, hit);
         return;
     }
     CVec4 fA(TrafAt<CMatrix *>(carA, 0x204)->row[2].v);     // w48a: movaps copies (a CVec4 copy is four dword moves)
@@ -1685,7 +1698,9 @@ void __stdcall Func_1121F0(CSlotContact *pair)
     CVec4 fB(TrafAt<CMatrix *>(carB, 0x204)->row[2].v);
     fB.y = 0.0f;
     float ang = AngleBetween(&fA, &fB);
-    bool big = mph > g_carCarSwipeMph;
+    bool big = false;
+    if (mph > g_carCarSwipeMph)
+        big = true;
     if (mph > g_carCarSwipeMphLow && Abs(ang) > g_carCarSwipeAngle)
         big = true;
     if (!(mph > (g_carCarSwipeMph - g_carCarSwipeMphLow) / g_carCarSwipeAngle * ang + g_carCarSwipeMphLow) && !big)
@@ -1771,7 +1786,12 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
     return *kind == 2 || *kind == 0 || *kind == 1;
 }
 
-// FUNCTION: 0x00113960 ?Func_113960@@ (NONMATCHING h3c 285 unchanged: boxes in their own block or helper (329), a box struct (313), `work.contactNormal = -dir` (310), dA / dB in the one-sided pushes (305); stand-ins without pinned pointers: VelocityAt 273 but 0x1121F0 158 -> 264, SetupPair / ApplyForce no change, the real GenerateContacts body worse (287, 0x112E70 375 -> 407). w58c 285 (no change: the whole box-box block (boxA, boxB, pt, dir, depth) moved into a `static __forceinline` helper so depth would be a local of an inlined body packed with the operator*(float) argument temporaries: identical code, frame still 0x2c4; the game puts depth at the shared 4-byte slot 0x10); w49l 285 (no change; conventions agree, 570 insns each; frame 0x2c4 vs the game's 0x2b4: the one 16-byte slot is NOT `depth`: `float &depth = imp.x` removes depth's own slot and the frame stays 0x2c4, 285; boxA/boxB/pt/dir declaration order has no effect, 285; the extra slot is among the CVec4 temporaries the game packs lower: its vectors at 0x14/0x24/0x44/0x64/0x74/0x84/0x94/0xa4, ours also 0xb4, and the box copies sit boxA low / boxB high in the game, boxB low in ours); w16d 311 -> 285 (both found by the permuter and kept as plain source: the normal-blend copy of `rel` reuses the dead `vA` instead of a new CVec4 `t` (302; frame 0x2d4 -> 0x2c4, game 0x2b4), and `CVec4 imp` is declared at function scope (285: the slot rows 95 -> 88); hoisting `rel` too = 285, ptA/ptB/n = 315; the permuter's other 285 form had a no-op `if (carB) {}` and a wrapped body, not kept); one 16-byte slot left; namesearch.py INSENSITIVE (16 builds: not an identifier-slot case); `float depth` at function scope = 311; game: `depth` shares the 4-byte scratch slot 0x10 of the operator*(float) argument temps (ours: own slot 0x8c), boxA 0x50/0x60, pt 0x70, boxB 0x90/0xa0, work 0xb0 (ours work 0xd0); 96.4%: code shape matches; the stack frame is 0x2d4 vs the game's 0x2b4, so most
+// h5v 285 -> 81: Func_114F30 without its pointer pins (293 -> 263 with the real callees now in the harness), one `r` for
+// the three push arms (it gets the game's slot, frame 0x2B4) and a CVec4 of its own for the blend (169), the boxes in a
+// block of their own around the box-box call with both matrices read as locals (81). Left, a handful of rows and the
+// jump targets behind them: `mov eax,edi` for `lea eax,[esp+0x70]` (&dir again after the call), the registers of the
+// box-box call's arguments (matB as an argument expression gives the game's EAX / ECX but moves its push: 86).
+// FUNCTION: 0x00113960 ?Func_113960@@ (NONMATCHING; history: h3c 285 unchanged: boxes in their own block or helper (329), a box struct (313), `work.contactNormal = -dir` (310), dA / dB in the one-sided pushes (305); stand-ins without pinned pointers: VelocityAt 273 but 0x1121F0 158 -> 264, SetupPair / ApplyForce no change, the real GenerateContacts body worse (287, 0x112E70 375 -> 407). w58c 285 (no change: the whole box-box block (boxA, boxB, pt, dir, depth) moved into a `static __forceinline` helper so depth would be a local of an inlined body packed with the operator*(float) argument temporaries: identical code, frame still 0x2c4; the game puts depth at the shared 4-byte slot 0x10); w49l 285 (no change; conventions agree, 570 insns each; frame 0x2c4 vs the game's 0x2b4: the one 16-byte slot is NOT `depth`: `float &depth = imp.x` removes depth's own slot and the frame stays 0x2c4, 285; boxA/boxB/pt/dir declaration order has no effect, 285; the extra slot is among the CVec4 temporaries the game packs lower: its vectors at 0x14/0x24/0x44/0x64/0x74/0x84/0x94/0xa4, ours also 0xb4, and the box copies sit boxA low / boxB high in the game, boxB low in ours); w16d 311 -> 285 (both found by the permuter and kept as plain source: the normal-blend copy of `rel` reuses the dead `vA` instead of a new CVec4 `t` (302; frame 0x2d4 -> 0x2c4, game 0x2b4), and `CVec4 imp` is declared at function scope (285: the slot rows 95 -> 88); hoisting `rel` too = 285, ptA/ptB/n = 315; the permuter's other 285 form had a no-op `if (carB) {}` and a wrapped body, not kept); one 16-byte slot left; namesearch.py INSENSITIVE (16 builds: not an identifier-slot case); `float depth` at function scope = 311; game: `depth` shares the 4-byte scratch slot 0x10 of the operator*(float) argument temps (ours: own slot 0x8c), boxA 0x50/0x60, pt 0x70, boxB 0x90/0xa0, work 0xb0 (ours work 0xd0); 96.4%: code shape matches; the stack frame is 0x2d4 vs the game's 0x2b4, so most
 // remaining rows are slot offsets. The tail reads pair->a directly (a `sa` local makes VC cache the type byte in a spill);
 // the stores before each tow update are _mm_store_ps (the game reloads the tow pointer after them; only those two:
 // more of them swap carA/carB between ESI/EBX).)
@@ -1796,15 +1816,18 @@ void __stdcall Func_113960(void *world, CSlotContact *pair)
     if (pair->a->type == 4 && pair->b->type == 4 && TrafAt<char *>(carA, 0x2424) == carB)
         return;
     if (g_carBoxContacts && TrafAt<char>(carA, 0x20C) == 1 && TrafAt<char>(carB, 0x20C) == 1) {
-        __m128 boxA[2], boxB[2];
         CVec4 pt, dir;
         float depth;
-        boxA[0] = TrafAt<CVec4>(carA, 0x1D0).v;
-        boxA[1] = TrafAt<CVec4>(carA, 0x1E0).v;
-        boxB[0] = TrafAt<CVec4>(carB, 0x1D0).v;
-        boxB[1] = TrafAt<CVec4>(carB, 0x1E0).v;
-        pair->hit = Func_108EF0((const CMatrix *)(carB + 0x70), &pt, &dir, boxA, TrafAt<CMatrix *>(carA, 0x204),
-                                (int)boxB, TrafAt<CMatrix *>(carB, 0x204), &depth);
+        {
+            __m128 boxA[2], boxB[2];
+            boxA[0] = TrafAt<CVec4>(carA, 0x1D0).v;
+            CMatrix *matB = TrafAt<CMatrix *>(carB, 0x204);
+            boxA[1] = TrafAt<CVec4>(carA, 0x1E0).v;
+            CMatrix *matA = TrafAt<CMatrix *>(carA, 0x204);
+            boxB[0] = TrafAt<CVec4>(carB, 0x1D0).v;
+            boxB[1] = TrafAt<CVec4>(carB, 0x1E0).v;
+            pair->hit = Func_108EF0((const CMatrix *)(carB + 0x70), &pt, &dir, boxA, matA, (int)boxB, matB, &depth);
+        }
         if (pair->hit) {
             work.f1E4 = 1;
             work.matrixA.row[3].v = _mm_add_ps(TrafAt<CMatrix *>(carA, 0x204)->row[3].v, (dir * depth * 0.5f).v);
@@ -1833,26 +1856,27 @@ void __stdcall Func_113960(void *world, CSlotContact *pair)
         } else if (kB == 2) {
             TrafAt<CVec4>(carA, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carA, 0x130).v, _mm_sub_ps(offA, offB));
         } else {
+            float r;                    // car A's share of the mass (one variable for the three arms: its own slot)
             pair->Func_114F30(&dA, &dB);
             if (pair->a->type == 4 && TrafAt<char *>(carA, 0x2424)) {
                 float mA = TrafAt<float>(TrafAt<char *>(carA, 0x2424), 0x1F0) + TrafAt<float>(carA, 0x1F0);
-                float r = mA / (TrafAt<float>(carB, 0x1F0) + mA);
+                r = mA / (TrafAt<float>(carB, 0x1F0) + mA);
                 dA -= dB;
                 _mm_store_ps((float *)(carA + 0x130), _mm_add_ps(TrafAt<CVec4>(carA, 0x130).v, (dA * (1.0f - r)).v));
                 CVec4 &towA = TrafAt<CVec4>(TrafAt<char *>(carA, 0x2424), 0x130);
                 towA.v = _mm_add_ps(towA.v, (dA * (1.0f - r)).v);
                 TrafAt<CVec4>(carB, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carB, 0x130).v, (dA * (0.0f - r)).v);
             } else if (pair->b->type == 4 && TrafAt<char *>(carB, 0x2424)) {
-                float r = TrafAt<float>(carA, 0x1F0)
-                        / (TrafAt<float>(TrafAt<char *>(carB, 0x2424), 0x1F0) + TrafAt<float>(carB, 0x1F0)
-                           + TrafAt<float>(carA, 0x1F0));
+                r = TrafAt<float>(carA, 0x1F0)
+                    / (TrafAt<float>(TrafAt<char *>(carB, 0x2424), 0x1F0) + TrafAt<float>(carB, 0x1F0)
+                       + TrafAt<float>(carA, 0x1F0));
                 dA -= dB;
                 _mm_store_ps((float *)(carA + 0x130), _mm_add_ps(TrafAt<CVec4>(carA, 0x130).v, (dA * (1.0f - r)).v));
                 _mm_store_ps((float *)(carB + 0x130), _mm_add_ps(TrafAt<CVec4>(carB, 0x130).v, (dA * (0.0f - r)).v));
                 CVec4 &towB = TrafAt<CVec4>(TrafAt<char *>(carB, 0x2424), 0x130);
                 towB.v = _mm_add_ps(towB.v, (dA * (0.0f - r)).v);
             } else {
-                float r = TrafAt<float>(carA, 0x1F0) / (TrafAt<float>(carB, 0x1F0) + TrafAt<float>(carA, 0x1F0));
+                r = TrafAt<float>(carA, 0x1F0) / (TrafAt<float>(carB, 0x1F0) + TrafAt<float>(carA, 0x1F0));
                 dA -= dB;
                 TrafAt<CVec4>(carA, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carA, 0x130).v, (dA * (1.0f - r)).v);
                 TrafAt<CVec4>(carB, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carB, 0x130).v, (dA * (0.0f - r)).v);
@@ -1869,9 +1893,10 @@ void __stdcall Func_113960(void *world, CSlotContact *pair)
         CVec4 rel;
         rel.v = _mm_sub_ps(((CPlayerCar *)carB)->VelocityAt(&ptB).v, vA.v);
         if (!IsNearZero(rel)) {
-            vA = rel;
-            vA.Normalise();
-            n.v = _mm_add_ps(n.v, (vA * g_crashPairNormalBlend).v);
+            CVec4 dir;                  // the closing direction
+            dir = rel;
+            dir.Normalise();
+            n += dir * g_crashPairNormalBlend;
             n.Normalise();
         }
         float j = Func_10F8D0((CImpactBody *)carA, (CImpactBody *)carB, &ptA, &ptB, &rel, &n, g_crashPairRestitution, &imp);
@@ -1903,8 +1928,8 @@ void __stdcall Func_113960(void *world, CSlotContact *pair)
         && pair->a->CanCollide(pair->b)) {
         struct { char kind; char one; char pad[6]; void *p8; void *pC; } info;
         void *infoPtr = 0;
-        info.kind = 0;
         info.one = 0;
+        info.kind = 0;
         info.p8 = 0;
         info.pC = 0;
         bool crash = true;
@@ -2447,8 +2472,6 @@ void BuildNearLists(CProximityTable *table)
 // points into the surface normal (dot < -0.1), keeping the vector's length.
 void CSlotContact::Func_114F30(CVec4 *vecA, CVec4 *vecB)
 {
-    CONV_STACK(vecA);
-    CONV_STACK(vecB);
     float dot, length;
     CCarView *carA = (CCarView *)a->obj;
     CCarView *carB = (CCarView *)b->obj;

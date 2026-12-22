@@ -54,6 +54,8 @@ static __forceinline void StreamSeek(CMemStream *s, int pos)
         s->m_high = s->m_cur;
 }
 
+// h5v (64 holds, 18 forms): the tail laid out with goto or a switch, the Write pointer forms: 64 or worse; the left byte
+// count as a local 142, the copy in an inline helper 127.
 // FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z (NONMATCHING esc518 200 -> 64: StreamSeek
 // through (CMemStream *)&snap->f60 with StreamTell through s (two access paths: cl does not fold base - base, the game's
 // rewind), `bool ok = extra == 0` before f7c++ (the game's load/inc/store), basic[4] (the game's dword load of the
