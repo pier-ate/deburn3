@@ -1425,7 +1425,7 @@ float g_vehicleSoundTwoPlayerSelf = 0.65f;      // 0x003EC0C0 volume scale of th
 float g_vehicleSoundTwoPlayerOther = 1.0f;      // 0x003EC0C4
 float g_vehicleSoundCfgVolume = 1.0f;           // 0x003EC0CC scales the config volume at cfg+0x24
 float g_vehicleSoundSpeedLow = 0.6f;            // 0x003EC0D0 low speed bound as a fraction of the car's top speed
-float g_vehicleSoundSpeedHigh = g_k39CC00;          // 0x003EC0D4
+float g_vehicleSoundSpeedHigh = 0.85f;          // 0x003EC0D4 (initialised .data in the game, not a run-time copy of g_k39CC00)
 float g_vehicleSoundLayerMin = 0.5f;            // 0x003EC0D8 layer scale at full speed
 
 // FUNCTION: 0x0013b270

@@ -10,6 +10,7 @@
 #include "audio/ambientaudio.h"
 #include "core/conv.h"
 #include "core/maths.h"
+#include "core/assign.h"
 #include "core/valuedb.h"
 #include "audio/soundmgr.h"
 #include "debug/entitymgr.h"            // g_worldTime
@@ -189,7 +190,8 @@ extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *param
 int g_reverbRoom = -5000;               // 0x003EC250 (.data): the room level the reverb is easing towards
 int g_reverbRoomApplied = -10001;       // 0x003EC254 (.data): the room level last sent to the DSP
 
-// FUNCTION: 0x0013ef40 (NONMATCHING 21; h1h 43 -> 21: the car flag is bit 0x200 of the unsigned short +0x1160 (playercar.h), not bit 2 of
+// FUNCTION: 0x0013ef40 (NONMATCHING 21; h2h (177 generated forms, build/agent_h2h/ef.py): `int any` 19 but with one instruction too
+// many (movzx + or), so not kept; every other form >= 21; h1h 43 -> 21: the car flag is bit 0x200 of the unsigned short +0x1160 (playercar.h), not bit 2 of
 // the byte at +0x1161: as a byte mask VC hoists the 2 into BL, as 0x200 it narrows late to `test byte,2` and -5000 is hoisted into EBX.
 // `MATCH_VOLATILE bool inSession` puts it at [esp+0x13] (18, not kept while the rest differs). Left: `any` in AL (the game ORs into the EBX
 // zero register). Tried h1h on 18: any stored in the else arm, bool types, read before players, exposed (18), at the top 53, before the
@@ -749,7 +751,11 @@ static const CgsID kFlowIdNone = 0x6D6123044330FCCFui64;
 #define FLOW_QUAT(f) (*(CQuat *)((char *)(f) + 0x270))
 #define FLOW_POS(f)  (*(CVec4 *)((char *)(f) + 0x280))
 
-// FUNCTION: 0x0013fb30 (NONMATCHING 46; h1h (no gain, 20 forms): the game skips ECX in the scratch rotation after ToMatrix. AssignRef for the m_0c store 50, m_0c before pos 52, flow as FLOW_POS(m_flow) 51, `m = &local` first 61 / last 70, the matrix by const ref 65, time first 74, an at-vector copy 114; Vec4Sub, a ref, m->row, AssignV and a quat ref are neutral. Only register choices: the game keeps `flow` in EDX and reloads m_flow into EAX after the m_0c store, pushes the operator-=/+= operands through EDX/ECX where we use ECX/EAX, g_session via ECX; needs HARNESS-LINK /d2:"-inlT56 -inlfcsw20" in the driver so the CVec4 operators stay out of line; tried: inline_depth(0) (inlines CMatrix= and *float out of line, worse), forceinline matrix copy, statement order of m_0c/pos, typed session local)
+// FUNCTION: 0x0013fb30 (NONMATCHING 16; h2h 46 -> 16: `pos += row[1] * 2.0f` written in each arm (VC merges the tails), not a shared
+// `fwd` added once after the if. Left: the first arm's matrix copy, [eax+0x30] loaded early and [esp+0x60] stored after the subps;
+// 600 generated forms no lower, build/agent_h2h/ls.py. This body scores 0 in the whole-program relink of the h1 snapshot, so the rest is
+// the harness context: a sublink with audioengine + vehicle/* gives 15, plus render/radialblur or net/C_vt_003AC6E8 only the g_game
+// register is left. `HARNESS-ORDER: drv-first` and a second user of the CVec4 operators in the harness: 16; h1h (no gain, 20 forms): the game skips ECX in the scratch rotation after ToMatrix. AssignRef for the m_0c store 50, m_0c before pos 52, flow as FLOW_POS(m_flow) 51, `m = &local` first 61 / last 70, the matrix by const ref 65, time first 74, an at-vector copy 114; Vec4Sub, a ref, m->row, AssignV and a quat ref are neutral. Only register choices: the game keeps `flow` in EDX and reloads m_flow into EAX after the m_0c store, pushes the operator-=/+= operands through EDX/ECX where we use ECX/EAX, g_session via ECX; needs HARNESS-LINK /d2:"-inlT56 -inlfcsw20" in the driver so the CVec4 operators stay out of line; tried: inline_depth(0) (inlines CMatrix= and *float out of line, worse), forceinline matrix copy, statement order of m_0c/pos, typed session local)
 // Places the 3D-audio listener: from the camera flow's pose while it plays a fixed camera, else
 // behind the player's car.
 void C_vt_003AD188::Update()
@@ -790,18 +796,16 @@ void C_vt_003AD188::Update()
     } else {
         CCarEntity *car = (CCarEntity *)g_slotCars[m_slot].car;   // TODO(header): CSlotCar vs CCarEntity
         pos = car->GetPosition();
-        CVec4 fwd;
         if (*((char *)car + 0x210)) {
             local = FLOW_QUAT(flow).ToMatrix();
             m = &local;
             pos -= local.row[2];
-            fwd = local.row[1] * 2.0f;   // 0x3B1688 = 2.0 (was 0.5: esc615 behaviour fix)
+            pos += local.row[1] * 2.0f;   // 0x3B1688 = 2.0 (was 0.5: esc615 behaviour fix)
         } else {
             m = car->m_matrix;
             pos -= m->row[2];
-            fwd = m->row[1] * 2.0f;
+            pos += m->row[1] * 2.0f;
         }
-        pos += fwd;
         m_0c = false;
         time = g_audioTime;
     }
@@ -813,44 +817,48 @@ void C_vt_003AD188::Update()
 
 // TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
 #define SFX_F(off) ((float *)((char *)this + (off)))
-// FUNCTION: 0x0013fe10 (NONMATCHING w50g (261 kept, ~10 forms re-measured): the frame/spill shape is a REAL stack array of the eight gain pointers (frame 0x20 = the game's; `float *MATCH_VOLATILE vol[8]` with plain pointer stores 261 -> 148: the vol[] stay in [esp+0..0x1c], 249 insns), but the game's stores then go THROUGH the lea'd register (`lea edx,[eax+0x2c]; mov [esp+4],edx; movss [edx],xmm0`, 0x28 direct) and ours fold into [eax+K] and hoist; with volatile + the chain `*(vol[i] = p) = v` they are reloaded (`mov edx,[esp+0x14]`, 180, 255 insns), non-volatile chain/scalar pointers/pointer increments/CONV_STACK(vol)/named shunt,slam,pos first: 346-378 (the allocator gives ESI/EDI/EBP to vol[0,1,3] where the game gives them to 0x58/0x5c/0x24). Not applied: volatile is not the only matching form here. Older: w33c (261 unchanged;the game's vol[i] slots are spills of CSE'd `lea edx,[this+K]` values that the store also goes through (`lea edx,[eax+0x2c]; mov [esp+4],edx; movss [edx],xmm0`), only [this+0x28] is stored directly; ours always folds the stores into [eax+K] and hoists them next to each other; tried: the array filled by a loop (377), `*SFX_F(0x28)=..; vol[0]=..; *(vol[i] = SFX_F(..)) = v` chained (378, insns 248 = the game's), a __forceinline `Set(float *g, float v){ *g = v; return g; }` per element (378, identical to the chain); the stores stay folded whatever form); field stores/pointer set-up: the game computes each gain address into EDX, spills it to a stack array ([esp+0..0x1c]) and stores through it, ours stores direct and keeps the addresses in ESI/EDI/EBP; calls, constants and g_valueDB reloads match; tried: plain SFX_F stores, named float* locals, float *vol[8] array, g_valueDB->m_registry per call vs reference; esc428: `vol[i] = ..; *vol[i] = v;` interleaved per element 261 -> 376, reverted)
+// FUNCTION: 0x0013fe10 (NONMATCHING 84; h2h 261 -> 84 (about 1000 generated forms, build/agent_h2h/ini.py, ini2.py, ini3.py): the eight
+// message gains' addresses live in a stack array (the game's 0x20 frame, [esp]..[esp+0x1c]), each filled in the same statement as the store
+// through it, `*(vol[i] = p) = v`; CONV_EXPOSE keeps the array in memory (without it VC promotes it to registers, 346-378). The other
+// four addresses are named pointers. Left: the game stores +0x20, +0x44, +0x58, +0x5C, +0x24 last, between the pushes of the first
+// RegisterFloat call; in that source order the element pointer moves from EDX to ECX here (118-145), so they are written earlier.
+// Tried before: volatile array 148, plain array / named pointers 261, loop fill 377)
 // Sets the message cue gains and registers them in the value database (Sound/HUD.cfg).
 void CSfxPlayer::Init()
 {
+    float *popupVolume = SFX_F(0x20);
+    float *shuntVolume = SFX_F(0x58);
+    float *slamVolume = SFX_F(0x5C);
+    float *positionVolume = SFX_F(0x24);
     float *vol[8];
+    CONV_EXPOSE(vol);
+    *SFX_F(0x28) = 0.8f;
     vol[0] = SFX_F(0x28);
-    vol[1] = SFX_F(0x2C);
-    vol[2] = SFX_F(0x30);
-    vol[3] = SFX_F(0x34);
-    vol[4] = SFX_F(0x38);
-    vol[5] = SFX_F(0x3C);
-    vol[6] = SFX_F(0x40);
-    vol[7] = SFX_F(0x44);
-    *vol[0] = 0.8f;
-    *vol[1] = 0.8f;
-    *vol[2] = 0.8f;
-    *vol[3] = 0.8f;
-    *vol[4] = 1.0f;
-    *vol[5] = 1.0f;
-    *vol[6] = 1.0f;
+    *(vol[1] = SFX_F(0x2C)) = 0.8f;
+    *(vol[2] = SFX_F(0x30)) = 0.8f;
+    *(vol[3] = SFX_F(0x34)) = 0.8f;
+    *(vol[4] = SFX_F(0x38)) = 1.0f;
+    *(vol[5] = SFX_F(0x3C)) = 1.0f;
+    *(vol[6] = SFX_F(0x40)) = 1.0f;
+    AssignRef(*popupVolume, 0.2f);      // AssignRef: scheduling only (core/assign.h)
+    AssignRef(*shuntVolume, 0.8f);
+    AssignRef(*slamVolume, 0.8f);
     m_channelA = 0;
+    AssignRef(*positionVolume, 0.8f);
     m_channelB = 0;
     *(int *)((char *)this + 0x50) = 0;
     *(int *)((char *)this + 0x54) = 0;
     *(int *)((char *)this + 0x14) = 0;
     *SFX_F(0x1C) = 1.0f;
     m_voice = 0;
-    m_testVoiceA = 0;
-    m_testVoiceB = 0;
-    ((char *)this)[1] = 0;
     m_busy = 0;
-    *SFX_F(0x20) = 0.2f;
-    *vol[7] = 0.8f;
-    *SFX_F(0x58) = 0.8f;
-    *SFX_F(0x5C) = 0.8f;
-    *SFX_F(0x24) = 0.8f;
-    g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, SFX_F(0x20), g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, SFX_F(0x24), g_hudCfg, 0.0f, 0.0f, 0, 0);
+    m_testVoiceB = 0;
+    *SFX_F(0x44) = 0.8f;
+    vol[7] = SFX_F(0x44);
+    ((char *)this)[1] = 0;
+    m_testVoiceA = 0;
+    g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, popupVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, positionVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Lap Message Volume", g_hudGroupGeneral, vol[0], g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Touch Message Volume", g_hudGroupGeneral, vol[1], g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Slam Message Volume", g_hudGroupGeneral, vol[2], g_hudCfg, 0.0f, 0.0f, 0, 0);
@@ -861,8 +869,8 @@ void CSfxPlayer::Init()
     g_valueDB->m_registry.RegisterFloat("Crash Bonus Message Volume", g_hudGroupGeneral, vol[7], g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Lost Boost Segment Gain", g_hudGroupGeneral, &g_boostLossVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Gained Boost Segment Gain", g_hudGroupGeneral, &g_boostGainVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("3d Shunt Vol", g_hudGroupAggr, SFX_F(0x58), g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("3d Slam Vol", g_hudGroupAggr, SFX_F(0x5C), g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("3d Shunt Vol", g_hudGroupAggr, shuntVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("3d Slam Vol", g_hudGroupAggr, slamVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
 }
 
 // FUNCTION: 0x00140110

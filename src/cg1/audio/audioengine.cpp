@@ -304,46 +304,46 @@ bool HexDigitValue(char c, unsigned char *out)
     return false;
 }
 
-// FUNCTION: 0x001c99d0 (NONMATCHING 133; h1h (no gain, 8 forms): key exposed with CONV_EXPOSE 152-163, the digit strip as an inline helper by value 137 / by reference 148, a typed bank struct 144; original keeps bank in EBP and reuses its stack slot for hi and the base digit out-param, key spilled to the stack; ours reads bank from its slot, keeps key hi in EBP; tried: CONV_STACK params, byte flags test; p590: count read before the id deref, key computed before count with a do-while/goto found form: both worse (118/126 differing lines). The original loads bank into EBP at entry, before the id/key work, and spills key to [esp+0x18]/[esp+0x1c]; ours reloads bank from its stack slot at each use; esc405 149 -> 133: compare as `key < ekey` / `key > ekey` (the game's `cmp keyhi, ekeyhi` operand order, 135) and `!target || !entries[0x3A9]` with count read after (one shared early-exit block, 133); neutral: a while loop with goto found, `key = target; key -= key % 1600`; left: register choice only (bank EBP + key spilled in the game, key hi in EBP + bank in its slot in ours); f12c, all 133 with identical code: `entries` declared first / after target, `key = target - target % 1600` in one expression, a typed `CgsID *ents` view (`ents[mid * 2]`), no entries local, CONV_STACK(bank); `ekey` reduced in place 144. The game copies target into the key registers BEFORE the first __aullrem (`mov ebx,eax; mov edi,esi`, pushes the copies, spills target.hi to [esp+0x14] across the call) and afterwards keeps both key halves in memory; ours pushes target and copies after the call. The hi / base-digit slot [esp+0x2c] is the dead bank parameter's home slot (VC packs spills into dead parameter slots, as in 0x1C35B0): no source lever)
+// The id with its variant number (the last two base-40 characters) removed.
+static __forceinline CgsID VariantBaseId(CgsID id)
+{
+    return id - id % 1600;
+}
+
+// FUNCTION: 0x001c99d0
 // Looks a sound up in a bank. Entries are 16 bytes (CgsID first) sorted by id with the variant
 // number (id % 1600) removed; the count is the signed byte at +0x3A9. With `flags` set the
 // trimmed name's last characters (hex digits) give a variant count and a base, and a random
 // variant is picked.
 CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
 {
-    CgsID target = *id;
-    CgsID key = target;
-    key -= key % 1600;
-    char *entries = (char *)bank;
-    if (!target || !entries[0x3A9])
+    CSoundBank *index = (CSoundBank *)bank;
+    CgsID key = VariantBaseId(*id);
+    if (!*id || !index->m_count)
         return 0;
-    signed char count = entries[0x3A9];
+    int hi = index->m_count - 1;
     int lo = 0;
-    int hi = count - 1;
-    int mid;
     while (lo <= hi) {
-        mid = (lo + hi) >> 1;
-        CgsID e = *(CgsID *)(entries + mid * 16);
-        CgsID ekey = e - e % 1600;
+        int mid = (lo + hi) >> 1;
+        CgsID ekey = VariantBaseId(index->entries[mid].id);
         if (key < ekey)
             hi = mid - 1;
         else if (key > ekey)
             lo = mid + 1;
-        else
-            goto found;
-    }
-    return 0;
-found:
-    if ((unsigned char)flags) {
-        char name[16];
-        unsigned char count2, base;
-        CgsIDToTrimmedString(*(CgsID *)(entries + mid * 16), name);
-        if (HexDigitValue(name[11], (unsigned char *)&flags) && HexDigitValue(name[10], &base)) {
-            count2 = (unsigned char)flags;
-            mid += (g_rand4A1BE0.Int() + count2) % count2 - base + 1;
+        else {
+            if ((unsigned char)flags) {
+                char name[16];
+                unsigned char base;
+                CgsIDToTrimmedString(index->entries[mid].id, name);
+                if (HexDigitValue(name[11], (unsigned char *)&flags) && HexDigitValue(name[10], &base)) {
+                    unsigned char variants = (unsigned char)flags;
+                    mid += (g_rand4A1BE0.Int() + variants) % variants - base + 1;
+                }
+            }
+            return (CSound *)&index->entries[mid];
         }
     }
-    return (CSound *)(entries + mid * 16);
+    return 0;
 }
 
 // RenderWare audio (cdecl, outside LTCG; placeholder names).
@@ -869,7 +869,7 @@ static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
     return false;
 }
 
-// FUNCTION: 0x001cc130 (NONMATCHING 22; f38z (22 holds, scratch header copies, build/agent_f38z/mk.py): the declaration order does not set the homes: (buf, a, p4, b, name), (name, buf, a, b, p4), (p4, name, buf, a, b), (buf, a, b, p4, name) all build the same code, name EBX / mode ESI. MakeSoundPath 0x1CC260 only forwards name, so the register is chosen HERE, by this body's allocation (game: name ESI, mode EBX, a EDI with the else arm's byte read from the stack home, copy loop: difference EAX / byte BL; ours: difference in ESI, byte AL). Same code from the copy as `while ((*t++ = *s++) != 0)`, a do-while with a named char, a mode local; indexed copy loops 30 / 74. esc301 tried, all 22 or worse: declaration (buf, a, b, p4, name) in header/src/caller (22), a driver caller holding an object and a zero live across MakeSoundPath like 0x14B600 (22), d initialised to a before the helper (96), plain `else d = a` (62); registers differ: game name=ESI / mode=EBX, ours name=EBX / mode=ESI; the strcpy loop temp is BL in the game, AL here; tried: name and p4 swapped in the declaration (link fails: header decl is the merge item), the volatile re-read of a in the else arm (62 -> 22, kept), a volatile re-read also at the buf[a] store (77), a pointer name copy, a named index copy, a mode local, the strcpy as a do-while byte loop, valid-digit arm first (73); suspect: the name/mode ESI/EBX homes come from the declaration order (game order is p4 first); best score 22)
+// FUNCTION: 0x001cc130 (NONMATCHING 22; h2h: 22 holds over 451 generated forms (build/agent_h2h/bl.py); f38z (22 holds, scratch header copies, build/agent_f38z/mk.py): the declaration order does not set the homes: (buf, a, p4, b, name), (name, buf, a, b, p4), (p4, name, buf, a, b), (buf, a, b, p4, name) all build the same code, name EBX / mode ESI. MakeSoundPath 0x1CC260 only forwards name, so the register is chosen HERE, by this body's allocation (game: name ESI, mode EBX, a EDI with the else arm's byte read from the stack home, copy loop: difference EAX / byte BL; ours: difference in ESI, byte AL). Same code from the copy as `while ((*t++ = *s++) != 0)`, a do-while with a named char, a mode local; indexed copy loops 30 / 74. esc301 tried, all 22 or worse: declaration (buf, a, b, p4, name) in header/src/caller (22), a driver caller holding an object and a zero live across MakeSoundPath like 0x14B600 (22), d initialised to a before the helper (96), plain `else d = a` (62); registers differ: game name=ESI / mode=EBX, ours name=EBX / mode=ESI; the strcpy loop temp is BL in the game, AL here; tried: name and p4 swapped in the declaration (link fails: header decl is the merge item), the volatile re-read of a in the else arm (62 -> 22, kept), a volatile re-read also at the buf[a] store (77), a pointer name copy, a named index copy, a mode local, the strcpy as a do-while byte loop, valid-digit arm first (73); suspect: the name/mode ESI/EBX homes come from the declaration order (game order is p4 first); best score 22)
 // p4=EAX, name=ESI, buf/a/b on the stack (cdecl).
 // Copies `name` to `buf` and replaces its character at index `a` (a base-36 digit d) by a variant
 // digit: the count is the digit at index `b` (0 counts as 1); mode 1 = (d + 1) % count, mode 2 = a
@@ -2713,7 +2713,30 @@ struct SStartVoiceRaw
     unsigned char   noScale;            // +0x3F
 };
 
-// FUNCTION: 0x001cc910 (NONMATCHING 22; f39b 34 -> 22: the output clamp writes a NEW variable in each arm (`c = 0` / `c = 1.0f; if (!(out > 1.0f)) c = out;`): the game's three stores to one slot with the 1.0 store ahead of the `ja`; an in-place clamp of `out` stores it before the first compare (34), if / else-if / else or a ternary into c 105-108, a ternary back into out 34. Left: only the XMM1 / XMM2 tie below (15 rows). f39b on the pitch floor: a `pitch` variable (three forms) 114-117, one product expression 114, `!(level > 1000)` 107, a ternary 22 (same code); f18b (34 holds; experiments build/agent_f18b/sv1.py / sv2.py): the tie is between the zero and the 1000.0 of the pitch floor, not zero and 1.0: with the `if (level <= 1000.0f)` statement removed (experiment only) the zero takes XMM1 in BOTH halves and 1.0 XMM2, as the game; removing uses of the zero (the `else v->volume = 0` arm, the `out < 0` arm) or of 1.0 changes nothing. So ours allocates the short 1000.0 web before the function-long zero web, the game the zero first. Forms of the floor tried: `1000.0f >= level` and a by-reference helper 34 (same code), `level` and `out` as one variable 34 (same code: they already share the slot), `(1000.0f < level) ? level : 1000.0f` 37, a `float floor = 1000.0f` local / a by-value helper / `!(level > 1000.0f)` 112-114 (groupVol loses XMM3). esc508 131 -> 34:`CSound *snd` local for the cue and its callback (the game does not reload params->m_sound after the v->cue store; 89), NextChannelSerial() (entry now equal; 121 alone) and the pitch product as two statements (`level = g_streamBaseVolume * level; level = level * v->frequency;`, the game's g*level*freq operand order, 34). Left: the hoisted 0.0 sits in XMM1 and 1000.0/1.0 in XMM2 in the game (ours swapped), which also changes the volume clamp's select shape, the same tie as StartChannel 0x1CAE30; escaping g_channelSerial in the driver (esc506) was +1. esc671 (34 holds): the game's out clamp is `comiss zero,out; jbe; [slot]=zero; jmp` / `comiss out,one; [slot]=one; ja; [slot]=out`, ours stores out first; a second variable for the clamped value in four forms (one-then-out, three-way if, nested ternary, `(out <= 1) ? out : 1`) scores 105-108 and `out = (out > 1.0f) ? 1.0f : out` builds the same code (34), so the select shape follows the XMM1/XMM2 tie. f16b (34 holds): a returning helper `ClampRange(out, 0.0f, 1.0f)` (`if (x < lo) return lo; if (x > hi) return hi; return x;`, also with a ternary tail) for the out clamp scores 29, but only because the post-call XMM3 reload moves before the xorps as in the game; the select shape and the XMM1/XMM2 tie stay, so it is not kept; a one-argument ClampUnit 34; the same helper on the volume clamp as well, or `const float lo/hi` locals: 112. Older note: only the entry: the game schedules the serial copy (mov ecx,eax) before the priority load and loads the sound pointer before building `looped` in ECX; zero/one constants sit in XMM1/XMM2 (ours XMM2/XMM1); everything from the frequency compare on is the same instructions; tried: serial local, serial then group, separated increment, snd local, late group loads, bool local; esc201: NextChannelSerial() as in 0x1CAE30 gives the copy but sinks the global's store (164); best score 131)
+// `v` limited to lo..hi; each arm writes the result (the shape of StartVoice's output clamp).
+static __forceinline float ClampLevel(float v, float lo, float hi)
+{
+    float r;
+    if (v < lo) {
+        r = lo;
+    } else {
+        r = hi;
+        if (!(v > hi))
+            r = v;
+    }
+    return r;
+}
+
+// Stores a 0..1 volume in the voice's RenderWare sound as a byte and sends it to the device.
+static __forceinline void SetSoundVolume(SStartVoiceRaw *v, float volume)
+{
+    v->sound->volume = (unsigned char)(unsigned)(volume * 255.0f);
+    if (v->sound->handle)
+        RwSoundSetParam(v->sound->handle, 7, 1, volume);
+}
+
+// FUNCTION: 0x001cc910 (NONMATCHING 17; h2h 22 -> 17 (360 generated forms, build/agent_h2h/sv.py): `0.0f <= params->m_volume`, `out`
+// as a ternary, the output clamp and the volume store in inline helpers; the XMM1 / XMM2 tie below is what is left; f39b 34 -> 22: the output clamp writes a NEW variable in each arm (`c = 0` / `c = 1.0f; if (!(out > 1.0f)) c = out;`): the game's three stores to one slot with the 1.0 store ahead of the `ja`; an in-place clamp of `out` stores it before the first compare (34), if / else-if / else or a ternary into c 105-108, a ternary back into out 34. Left: only the XMM1 / XMM2 tie below (15 rows). f39b on the pitch floor: a `pitch` variable (three forms) 114-117, one product expression 114, `!(level > 1000)` 107, a ternary 22 (same code); f18b (34 holds; experiments build/agent_f18b/sv1.py / sv2.py): the tie is between the zero and the 1000.0 of the pitch floor, not zero and 1.0: with the `if (level <= 1000.0f)` statement removed (experiment only) the zero takes XMM1 in BOTH halves and 1.0 XMM2, as the game; removing uses of the zero (the `else v->volume = 0` arm, the `out < 0` arm) or of 1.0 changes nothing. So ours allocates the short 1000.0 web before the function-long zero web, the game the zero first. Forms of the floor tried: `1000.0f >= level` and a by-reference helper 34 (same code), `level` and `out` as one variable 34 (same code: they already share the slot), `(1000.0f < level) ? level : 1000.0f` 37, a `float floor = 1000.0f` local / a by-value helper / `!(level > 1000.0f)` 112-114 (groupVol loses XMM3). esc508 131 -> 34:`CSound *snd` local for the cue and its callback (the game does not reload params->m_sound after the v->cue store; 89), NextChannelSerial() (entry now equal; 121 alone) and the pitch product as two statements (`level = g_streamBaseVolume * level; level = level * v->frequency;`, the game's g*level*freq operand order, 34). Left: the hoisted 0.0 sits in XMM1 and 1000.0/1.0 in XMM2 in the game (ours swapped), which also changes the volume clamp's select shape, the same tie as StartChannel 0x1CAE30; escaping g_channelSerial in the driver (esc506) was +1. esc671 (34 holds): the game's out clamp is `comiss zero,out; jbe; [slot]=zero; jmp` / `comiss out,one; [slot]=one; ja; [slot]=out`, ours stores out first; a second variable for the clamped value in four forms (one-then-out, three-way if, nested ternary, `(out <= 1) ? out : 1`) scores 105-108 and `out = (out > 1.0f) ? 1.0f : out` builds the same code (34), so the select shape follows the XMM1/XMM2 tie. f16b (34 holds): a returning helper `ClampRange(out, 0.0f, 1.0f)` (`if (x < lo) return lo; if (x > hi) return hi; return x;`, also with a ternary tail) for the out clamp scores 29, but only because the post-call XMM3 reload moves before the xorps as in the game; the select shape and the XMM1/XMM2 tie stay, so it is not kept; a one-argument ClampUnit 34; the same helper on the volume clamp as well, or `const float lo/hi` locals: 112. Older note: only the entry: the game schedules the serial copy (mov ecx,eax) before the priority load and loads the sound pointer before building `looped` in ECX; zero/one constants sit in XMM1/XMM2 (ours XMM2/XMM1); everything from the frequency compare on is the same instructions; tried: serial local, serial then group, separated increment, snd local, late group loads, bool local; esc201: NextChannelSerial() as in 0x1CAE30 gives the copy but sinks the global's store (164); best score 131)
 // Starts the voice `voice` for the cue of `params`: pitch, volume, ranges, velocity, position and
 // start offset go to the voice and its RenderWare sound object; then the channel mix is reset.
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
@@ -2750,7 +2773,7 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     v->sound->freq = level;
     if (v->sound->handle)
         RwSoundSetParam(v->sound->handle, 6, 1, level);
-    if (params->m_volume >= 0.0f) {
+    if (0.0f <= params->m_volume) {
         float vol = params->m_volume;
         v->volume = vol;
         if (vol < 0.0f)
@@ -2761,22 +2784,8 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     } else {
         v->volume = 0.0f;
     }
-    float out;
-    if (v->noScale)
-        out = groupVol * v->volume;
-    else
-        out = g_audio4A1EF0 * groupVol * v->volume;
-    float c;
-    if (out < 0.0f) {
-        c = 0.0f;
-    } else {
-        c = 1.0f;
-        if (!(out > 1.0f))
-            c = out;
-    }
-    v->sound->volume = (unsigned char)(unsigned)(c * 255.0f);
-    if (v->sound->handle)
-        RwSoundSetParam(v->sound->handle, 7, 1, c);
+    float out = v->noScale ? groupVol * v->volume : g_audio4A1EF0 * groupVol * v->volume;
+    SetSoundVolume(v, ClampLevel(out, 0.0f, 1.0f));
     if (params->m_minDistance == FLT_MIN) {
         v->sound->minDist = 10.0f;
         if (v->sound->handle)

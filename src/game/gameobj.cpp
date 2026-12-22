@@ -124,8 +124,10 @@ extern "C" void __stdcall MmFreeContiguousMemory(void *p);      // 0x001CFF7A im
 static inline CMusicStream *MusicStream() { return reinterpret_cast<CMusicStream *>(reinterpret_cast<char *>(&g_soundMgr) + 0x62D8 + 8); }
 
 
+// A COMDAT in the game (extern inline): its callers treat it as clobber-all in the whole-program link, which 0x146FA0
+// needs there (h2h; 0x15510 matches either way).
 // FUNCTION: 0x00015510
-int CRandomGen::Next()
+extern inline __declspec(noinline) int CRandomGen::Next()
 {
     m_a = (m_a << 16) + (m_a >> 16);
     m_a += m_b;

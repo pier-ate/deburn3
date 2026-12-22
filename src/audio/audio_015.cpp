@@ -2076,7 +2076,28 @@ static const CgsID kRockIdH[17] = {
     0x0000000000000000ui64,
 };   // 0x0039CDA8
 
-// FUNCTION: 0x0014ddf0 (NONMATCHING w51j 272 unchanged, no source change: allocation order of the entry XMMs: the game gives t XMM0, zero XMM1, the 0x3B16BC float XMM2, the 0x3B16C0 float XMM3 (the 3.0 compare constant is loaded into XMM1 at the top: `movss xmm1,[3.0]; comiss xmm1,xmm0`); ours gives the 0x3B16C0 float XMM0, t XMM1, zero XMM2, the 0x3B16BC float XMM3, so t is not first even when the 3.0 constant is a memory operand (esc441's `!(t >= 3.0f)`): t's web ranks below the ctor constants in ours; w49i 329 -> 272: `CONV_STACK_ASM(car)` (dead `__asm mov eax, car`) instead of `CONV_STACK(car)` (an address-taken `&car` local): the block structure, car in EBP and the ctor stores now match (21 extra/21 missing rows -> 17/16); left: t still arrives in XMM1 (conv DIFF(xmm); game XMM0, the 3.0 compare constant takes XMM1): the XMM numbers are the game's rotated by one (ours -1.0 = XMM0, t XMM1, zero XMM2, FLT_MIN/50.0 XMM3; game t XMM0, zero XMM1, FLT_MIN/50.0 XMM2, -1.0 XMM3); tried: `float t = time` copy at the top (329 unchanged), the compare first in the body (286), `!(t >= 3.0f)` (284: memory operand, t still XMM1); 0x3B1698 is a float-pool literal, not a g_k object; the 64-bit id switch tree, the eight table cases (tables 0x39CC10..0x39D050 as kRockId*), params ctor/pos copy, Jitter, cone loop and Play match in shape; differs: car arrives in EBP in the game (EDI ours), FindSound (stand-in, id=EBX in the game) is called with id on the stack in ours, the ctor stores are ordered differently (game: stores FLT_MIN/zero early with xmm1/xmm2/xmm3, bl-zero byte stores) and the comiss operand order; tried: first attempt only; esc441 (329): the car/FindSound items are fixed; the root left is conv DIFF(xmm): t arrives in XMM1 in ours (the 3.0 constant takes XMM0 first), XMM0 in the game, and every later XMM number is shifted by one; tried: `if (3.0f > t)` first in the body (343), `t < 3.0f` (same code), a second driver site 0x183e69 (no change))
+// A cue group's tuning ("Max/Min Impulse", "Max/Min Volume", registered by Func_14A710): the volume fades
+// between the two volumes as the impulse goes from min to max.
+struct SImpactWindow
+{
+    float maxImpulse, minImpulse;
+    float maxVolume, minVolume;
+};
+static __forceinline float ImpactVolume(float impulse, const SImpactWindow &w)
+{
+    float frac = (impulse - w.minImpulse) / (w.maxImpulse - w.minImpulse);
+    frac = ClampF(frac, 0.0f, 1.0f);
+    return (w.maxVolume - w.minVolume) * frac + w.minVolume;
+}
+static __forceinline bool ListenerFaces(CTrackAudio *audio, int racer, const CVec4 *pos, float cosLimit)
+{
+    return audio->Func_1518F0(racer, pos, cosLimit);
+}
+
+// FUNCTION: 0x0014ddf0
+// h2h 272 -> MATCH: each case stores params.m_volume itself (the draft's `volume = -1` local took XMM0 from t; an
+// unknown id keeps the constructor's -1), the fade is one inline over a window record, the cone test goes through an
+// inline member call (the position pointer in EAX), and the distance is m_maxDistance, not m_minDistance.
 // Starts the rock-slide / crash scrape cue of the car's body-part sound record: its 64-bit sound-class id
 // picks the id table (indexed by the state byte +0x8C1) and the fade window (+0x730..+0x7AC) that gives the
 // volume (this=EAX, car on the stack, t=XMM0, ret 4). Plays at the car, jittered pitch; in a replay only where a
@@ -2087,13 +2108,10 @@ void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
     char *rec = *(char **)(*(char **)(*(char **)(*(char **)((char *)car + 0x2B0) + 0xCC4) + 0x1024) + 8)
               + *(short *)((char *)car + 0x2B8) * 0x50;
     unsigned __int64 key = *(unsigned __int64 *)rec;
-    if (3.0f > t)
+    if (3.0f > t || At<unsigned char>(0x8CA))
         return;
-    if (At<unsigned char>(0x8CA))
-        return;
-    CSoundParams params;
     CgsID id;
-    float volume = -1.0f;
+    CSoundParams params;
     At<unsigned char>(0x8CA) = 4;
     CVec4 *pos = &car->m_matrix->row[3];
     params.m_x = pos->x;
@@ -2102,88 +2120,56 @@ void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
     switch (key) {
     case 0x55784E69E8000000ui64:
         id = kRockIdA[(signed char)At<char>(0x8C1)];
-        {
-            float frac = (t - At<float>(0x754)) / (At<float>(0x750) - At<float>(0x754));
-            frac = ClampF(frac, 0.0f, 1.0f);
-            volume = (At<float>(0x758) - At<float>(0x75C)) * frac + At<float>(0x75C);
-        }
+        params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x750));
         break;
     case 0x537E8FD3B1000000ui64:
         id = kRockIdB[(signed char)At<char>(0x8C1)];
-        {
-            float frac = (t - At<float>(0x734)) / (At<float>(0x730) - At<float>(0x734));
-            frac = ClampF(frac, 0.0f, 1.0f);
-            volume = (At<float>(0x738) - At<float>(0x73C)) * frac + At<float>(0x73C);
-        }
+        params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x730));
         break;
     case 0x5970064FC9FA8000ui64:
         id = kRockIdC[(signed char)At<char>(0x8C1)];
-        {
-            float frac = (t - At<float>(0x784)) / (At<float>(0x780) - At<float>(0x784));
-            frac = ClampF(frac, 0.0f, 1.0f);
-            volume = (At<float>(0x788) - At<float>(0x78C)) * frac + At<float>(0x78C);
-        }
+        params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x780));
         break;
     case 0x5B568999817A5C00ui64:
         id = kRockIdD[(signed char)At<char>(0x8C1)];
-        {
-            float frac = (t - At<float>(0x794)) / (At<float>(0x790) - At<float>(0x794));
-            frac = ClampF(frac, 0.0f, 1.0f);
-            volume = (At<float>(0x798) - At<float>(0x79C)) * frac + At<float>(0x79C);
-        }
+        params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x790));
         break;
     case 0x5BBA30EB90C68000ui64:
         id = kRockIdE[(signed char)At<char>(0x8C1)];
-        {
-            float frac = (t - At<float>(0x744)) / (At<float>(0x740) - At<float>(0x744));
-            frac = ClampF(frac, 0.0f, 1.0f);
-            volume = (At<float>(0x748) - At<float>(0x74C)) * frac + At<float>(0x74C);
-        }
+        params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x740));
         break;
     case 0x8FB24F74B8000000ui64:
         id = kRockIdH[(signed char)At<char>(0x8C1)];
         if (At<float>(0x7A4) >= t)
             return;
-        {
-            float frac = (t - At<float>(0x7A4)) / (At<float>(0x7A0) - At<float>(0x7A4));
-            frac = ClampF(frac, 0.0f, 1.0f);
-            volume = (At<float>(0x7A8) - At<float>(0x7AC)) * frac + At<float>(0x7AC);
-        }
+        params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x7A0));
         break;
     case 0x76716724D9535000ui64:
         id = kRockIdG[(signed char)At<char>(0x8C1)];
-        {
-            float frac = (t - At<float>(0x774)) / (At<float>(0x770) - At<float>(0x774));
-            frac = ClampF(frac, 0.0f, 1.0f);
-            volume = (At<float>(0x778) - At<float>(0x77C)) * frac + At<float>(0x77C);
-        }
+        params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x770));
         break;
     case 0x76716724D92C4000ui64:
         id = kRockIdF[(signed char)At<char>(0x8C1)];
-        {
-            float frac = (t - At<float>(0x764)) / (At<float>(0x760) - At<float>(0x764));
-            frac = ClampF(frac, 0.0f, 1.0f);
-            volume = (At<float>(0x768) - At<float>(0x76C)) * frac + At<float>(0x76C);
-        }
+        params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x760));
         break;
     }
-    params.m_volume = volume;
     params.m_20 = 1.0f;
     params.m_sound = g_soundMgr.m_banks.FindSound(&id, 1);
     if (!params.m_sound)
         return;
-    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69C4);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
+    params.m_frequency *= Jitter(g_k3A69C4);
     params.m_priority = 3;
     if (g_game.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
-            inCone = inCone || Func_1518F0(i, &car->m_matrix->row[3], g_trackAudioConeCos);
+            inCone = inCone || ListenerFaces(this, i, &car->m_matrix->row[3], g_trackAudioConeCos);
         if (!inCone)
             return;
-        params.m_minDistance = 1.5e+02f;
+        params.m_maxDistance = 1.5e+02f;
         params.m_volume = params.m_volume * g_k39CC00;
     } else {
-        params.m_minDistance = 5e+01f;
+        params.m_maxDistance = 5e+01f;
     }
     g_soundMgr.m_player.Play(&params);
 }
