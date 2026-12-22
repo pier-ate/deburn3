@@ -8,7 +8,7 @@
 
 #include "core/defs.h"                // CgsID
 
-enum { NUM_CARS = 67, NUM_TRAFFIC_IDS = 40 };
+enum { NUM_CARS = 67, NUM_TRAFFIC_IDS = 40, NUM_UNLOCK_EVENTS = 26 };
 
 extern const CgsID g_carIds[NUM_CARS];              // 0x0039FC90
 extern const int   g_carClass[NUM_CARS];            // 0x003A01D8

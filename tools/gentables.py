@@ -38,6 +38,11 @@ TABLES = [
     ("g_vehicleCategory", 0x39FEA8, 67, "i32", "src/camera/vehiclecategory.inc"),
     ("g_carNameIds", 0x3A03F8, 67, "i32", "src/camera/carnameids.inc"),
     ("g_carDescIds", 0x3A0508, 67, "i32", "src/camera/cardescids.inc"),
+    # h8p: the same for IsCarEarned 0x1CBC0 (matched in its harness, 4 rows off in the whole-program link)
+    ("g_carClass", 0x3A01D8, 67, "i32", "src/camera/carclass.inc"),
+    ("g_carRank", 0x3A02E8, 67, "i32", "src/camera/carrank.inc"),
+    ("g_carUnlockEvents", 0x3A0620, 26, "u64", "src/camera/carunlockevents.inc"),
+    ("g_trafficIds", 0x3A06F0, 40, "u64", "src/camera/trafficids.inc"),
 ]
 KINDS = {"u64": ("<Q", 8, "0x%016Xui64"), "u32": ("<I", 4, "0x%08X"), "i32": ("<i", 4, "%d")}
 

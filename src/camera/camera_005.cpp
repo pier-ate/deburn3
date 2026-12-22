@@ -22,6 +22,19 @@ extern const int g_carNameIds[NUM_CARS] = {         // 0x003A03F8
 extern const int g_carDescIds[NUM_CARS] = {         // 0x003A0508
 #include "cardescids.inc"
 };
+// How each car is unlocked (h8p, the same reason): the kind, its argument, and the events by rank.
+extern const int g_carClass[NUM_CARS] = {           // 0x003A01D8
+#include "carclass.inc"
+};
+extern const int g_carRank[NUM_CARS] = {            // 0x003A02E8
+#include "carrank.inc"
+};
+extern const CgsID g_carUnlockEvents[NUM_UNLOCK_EVENTS] = {     // 0x003A0620
+#include "carunlockevents.inc"
+};
+extern const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = {            // 0x003A06F0
+#include "trafficids.inc"
+};
 
 // FUNCTION: 0x00158a60
 int FindCarIndex(CgsID id)

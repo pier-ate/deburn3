@@ -2,10 +2,7 @@
 #include "camera/cartables.h"
 #include "camera/trackscene.h"
 
-// g_carIds: the real table, defined in camera_005.cpp (esc682).
-const int   g_carClass[NUM_CARS] = { 1, 1, 1, 2 };
-const int   g_carRank[NUM_CARS] = { 16, 16, 16, 0 };
-const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = { 1, 2 };
+// g_carIds, g_carClass, g_carRank, g_trafficIds: the real tables, defined in camera_005.cpp (esc682, h8p).
 CTrackScene *g_trackScene;              // 0x006137E0
 int   g_out[8];
 CgsID g_id;

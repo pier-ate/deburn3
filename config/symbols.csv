@@ -2410,7 +2410,11 @@ address,name,kind,convention,confidence,source,notes
 0x00062EE0,CCarSlots::Func_62EE0,function,custom this=EDI,low,p19_fe,returns bool (loadscreen.cpp; not decompiled)
 0x000BEA70,CFeLobby::SlotCar,function,custom this=ECX slot=EAX,medium,p19_fe,returns CgsID in EDX:EAX
 0x0039FEA8,g_vehicleCategory,data,int[67],medium,g7,category 0-6 per car; defined in src/camera/camera_005.cpp (tools/gentables.py)
+0x003A01D8,g_carClass,data,int[67],likely,h8p,unlock kind per car (0 = always); defined in src/camera/camera_005.cpp (tools/gentables.py)
+0x003A02E8,g_carRank,data,int[67],likely,h8p,unlock argument per car; defined in src/camera/camera_005.cpp (tools/gentables.py)
 0x003A03F8,g_carNameIds,data,int[67],medium,p19_fe,text bank id of each car name
+0x003A0620,g_carUnlockEvents,data,CgsID[26],likely,h8p,event that unlocks a car by rank; defined in src/camera/camera_005.cpp (tools/gentables.py)
+0x003A06F0,g_trafficIds,data,CgsID[40],likely,h8p,traffic vehicle ids; defined in src/camera/camera_005.cpp (tools/gentables.py)
 0x0055927C,g_feFlag_55927C,data,bool,low,p19_fe,car slots pending flag
 0x0004D130,CB3HUDBoostBar::UpdateBoostMessage,func,,ps2-high,ps2map,"ps2sig=CB3HUDBoostBar::UpdateBoostMessage(CB3HUDBoostBar::EMessageType,const CB3ScoreCategory*,float,float)"
 0x00051650,CB3HUDLapTimer::Update,func,,ps2-high,ps2map,ps2sig=CB3HUDLapTimer::Update(float)
