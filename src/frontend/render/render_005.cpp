@@ -168,7 +168,20 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     }
 }
 
-// FUNCTION: 0x000f8b90 DrawTextSpriteCb (NONMATCHING w60c 504 -> 378 (insns 299 -> 304 of 308): the third arm is `else if (pass == 2)` (the game compares eax with 2: VC does not drop the test for a `pass < 3` loop; the explicit test also turns a / b into the game's memory phi through [esp+0x10..0x1c] instead of XMM registers, 504 -> 462), the uv pointer is `q + 508` (kTextStripPoints, as FeTextDrawA: the game folds g_2dUVs - g_2dCorners into `lea ecx,[ebx+0xfe0]`, ours computed sub/sar/shl at run time, 462 -> 400; font now in ESI as the game), each arm sets c0 / c1 before a / b (the game loads the two gradient rows before the scalar stores, 400 -> 378); tried, no gain: a / b / c0 / c1 / cols hoisted to function level (504 = same code), CVec2 ab[2] array (460-482), tex read before the BuildTextSpriteStrip call (512), `CVec2 sh = CVec2(w, h) * k` for (kx, ky) (the game does copy it through a [esp+0x18] CVec2 temp and a slot, but the rest of the offs block then schedules 404-411), `a.Set(glowX, glowY)` in arm 2 (385), offs / black in a block scope (frame stays 0x144), declaration order of a/b and c0/c1 (no change); left: the frame (ours 0x144, the game 0x114: the game's offs[4] / black slots 0x50 / 0x70 are the two Lerp result temps' slots later, ours keep offs at 0xD8 and the temps at 0x100 / 0x30), a / b at [esp+0x28] / [esp+0x18] (the game [esp+0x18] / [esp+0x10], bounce temp shared with a), the early zero in XMM4 and the offs block rows; older: w50i tried: the strip origin `d * t + a` as an expression temporary through a const CVec2 & wrapper (computed at the call, after the ty / Lerp rows): 586, reverted; w49u 508 -> 504: a/b set per arm with CVec2::Set, d = b - a, the colour products after d (the game multiplies c0/c1 after the a/b scaling and d); the game keeps a and b in memory slots through the arms (scalar stores to [esp+0x18/0x1c/0x10/0x14], b written back after b.x *= w), ours keeps b in XMM and has 299 insns vs 308. MVP draft from the disassembly (mvploop10); the function runs to 0xF916A:
+// The point mirrored through the origin (inlined; the game subtracts each coordinate from 0).
+static inline CVec2 Opposite(const CVec2 &v)
+{
+    CVec2 r;
+    r.x = 0.0f - v.x;
+    r.y = 0.0f - v.y;
+    return r;
+}
+
+// FUNCTION: 0x000f8b90 DrawTextSpriteCb (NONMATCHING h8p 389 -> 296: the four shadow offsets built in place (offs[0] =
+// size * k through the operator's temporary, offs[2] / offs[3] = the opposites of offs[0] / offs[1], then the two edge
+// steps), b set before `a = b` in the glow arm, the Lerp parameters written in the calls. Left: frame 0x114 vs 0x134, the
+// span / invW / y0 block's XMM order (the game loads size.y first), c1 in XMM1. 1,500 climbed forms.
+// Older notes: w60c 504 -> 378 (insns 299 -> 304 of 308): the third arm is `else if (pass == 2)` (the game compares eax with 2: VC does not drop the test for a `pass < 3` loop; the explicit test also turns a / b into the game's memory phi through [esp+0x10..0x1c] instead of XMM registers, 504 -> 462), the uv pointer is `q + 508` (kTextStripPoints, as FeTextDrawA: the game folds g_2dUVs - g_2dCorners into `lea ecx,[ebx+0xfe0]`, ours computed sub/sar/shl at run time, 462 -> 400; font now in ESI as the game), each arm sets c0 / c1 before a / b (the game loads the two gradient rows before the scalar stores, 400 -> 378); tried, no gain: a / b / c0 / c1 / cols hoisted to function level (504 = same code), CVec2 ab[2] array (460-482), tex read before the BuildTextSpriteStrip call (512), `CVec2 sh = CVec2(w, h) * k` for (kx, ky) (the game does copy it through a [esp+0x18] CVec2 temp and a slot, but the rest of the offs block then schedules 404-411), `a.Set(glowX, glowY)` in arm 2 (385), offs / black in a block scope (frame stays 0x144), declaration order of a/b and c0/c1 (no change); left: the frame (ours 0x144, the game 0x114: the game's offs[4] / black slots 0x50 / 0x70 are the two Lerp result temps' slots later, ours keep offs at 0xD8 and the temps at 0x100 / 0x30), a / b at [esp+0x28] / [esp+0x18] (the game [esp+0x18] / [esp+0x10], bounce temp shared with a), the early zero in XMM4 and the offs block rows; older: w50i tried: the strip origin `d * t + a` as an expression temporary through a const CVec2 & wrapper (computed at the call, after the ty / Lerp rows): 586, reverted; w49u 508 -> 504: a/b set per arm with CVec2::Set, d = b - a, the colour products after d (the game multiplies c0/c1 after the a/b scaling and d); the game keeps a and b in memory slots through the arms (scalar stores to [esp+0x18/0x1c/0x10/0x14], b written back after b.x *= w), ours keeps b in XMM and has 299 insns vs 308. MVP draft from the disassembly (mvploop10); the function runs to 0xF916A:
 // tu_split's render_006 0xF8F30-0xF9170 is its tail; w28a 689 -> 508: black = _mm_setzero_ps, the per-vertex colours
 // are the header Lerp (game: inline asm copy, pa/pb spilled), c0/c1 loaded per pass arm then multiplied in place by
 // the sprite colour, strip walk `q = corners + count + 2; do { q -= 6; .. } while (q > corners)`, origin = d * t + a
@@ -190,26 +203,29 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     int count = BuildTextSpriteStrip(spr, tail, font);
     C2DTexture *tex = (C2DTexture *)font->texture;
     float k = g_textShadowScale;
-    float kx = w * k, ky = h * k;
-    float slant = k * -0.2f * w;
-    float left = slant - kx;
     CVec2 offs[4];
-    offs[0] = CVec2(kx + slant, ky);
-    offs[1] = CVec2(w * -0.005f + left, ky);
-    offs[2] = CVec2(w * -0.005f + (w * -0.005f + left), 0.0f - ky);
-    offs[3] = CVec2(0.0f - left, 0.0f - ky);
+    offs[0] = CVec2(w, h) * k;
+    float slant = k * -0.2f * w;
+    offs[1].x = slant - offs[0].x;
+    offs[1].y = offs[0].y;
+    offs[0].x += slant;
+    offs[2] = Opposite(offs[0]);
+    offs[3] = Opposite(offs[1]);
+    float edge = w * -0.005f;
+    offs[1].x = edge + offs[1].x;
+    offs[2].x = edge + offs[1].x;
     Set2DTexture(tex);
     black.w = spr->colour.w;
     for (int i = 0; i < 4; i++)
         Draw2DTexturedStrip(&black, &offs[i], g_2dCorners, count, g_2dUVs);
 
+    float span = g_2dCorners[count - 4].x - g_2dCorners[0].x;
+    float invW = 0.990099f / span;
+    float x0 = g_2dCorners[0].x - span * 0.005f;
     float y0 = spr->pos.y - spr->size.y * 0.005f;
     float invH = 0.990099f / spr->size.y;
-    float span = g_2dCorners[count - 4].x - g_2dCorners[0].x;
-    float x0 = g_2dCorners[0].x - span * 0.005f;
-    float invW = 0.990099f / span;
     for (int pass = 0; pass < 3; pass++) {
-        CVec2 a, b;
+        CVec2 b, a;
         CVec4 c0, c1;
         if (pass == 0) {
             c0.v = g_titleGradient[0].v;
@@ -225,8 +241,8 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
             c0.v = g_titleGradient[4].v;
             c1.v = g_titleGradient[5].v;
             Set2DMode(2);
-            a = CVec2(g_textGlowShiftX, g_textGlowShiftY);
-            b = a;
+            b.Set(g_textGlowShiftX, g_textGlowShiftY);
+            a = b;
         }
         a.x *= w; a.y *= h;
         b.x *= w; b.y *= h;
@@ -237,12 +253,11 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
         do {
             q -= 6;
             float t = (q[0].x - x0) * invW;
-            CVec2 origin = d * t + a;
-            float ty = (q[0].y - y0) * invH;
+            CVec2 origin;
+            origin = d * t + a;
             CVec4 cols[4];
-            cols[0] = Lerp(c0, c1, ty);
-            ty = (q[2].y - y0) * invH;
-            cols[2] = Lerp(c0, c1, ty);
+            cols[0] = Lerp(c0, c1, (q[0].y - y0) * invH);
+            cols[2] = Lerp(c0, c1, (q[2].y - y0) * invH);
             cols[1].v = cols[0].v;
             cols[3].v = cols[2].v;
             Draw2DColouredVerts(&origin, q, 4, q + kTextStripPoints, cols);

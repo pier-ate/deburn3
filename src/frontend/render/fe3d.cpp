@@ -15,6 +15,7 @@
 #include "rw/rwcore.h"                  // RwXbSetRenderState
 #include "cg1/viewcamera.h"
 #include "core/conv.h"
+#include "core/assign.h"
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 static inline CVec4 MakeVec4(float x, float y, float z, float w)
 {
@@ -495,21 +496,29 @@ static inline CFeUvRect MakeUvRect(float u0, float v0, float u1, float v1)
 
 static __forceinline void SetBackdropVertex(int i, const CVec4 &p, unsigned colour, float u, float v)
 {
-    g_globeMesh->quad[i].x = p.x;
-    g_globeMesh->quad[i].y = p.y;
-    g_globeMesh->quad[i].z = p.z;
-    g_globeMesh->quad[i].colour = colour;
-    g_globeMesh->quad[i].u = u;
-    g_globeMesh->quad[i].v = v;
+    CGlobeMesh *const mesh = g_globeMesh;
+    // AssignRef: only these forms keep the game's store order (core/assign.h; 0xF5D50 375 -> 130)
+    AssignRef(mesh->quad[i].x, p.x);
+    AssignRef(mesh->quad[i].y, p.y);
+    mesh->quad[i].z = p.z;
+    AssignRef(mesh->quad[i].colour, colour);
+    mesh->quad[i].u = u;
+    mesh->quad[i].v = v;
 }
 
-static __forceinline void DrawGlobeQuad()
+static inline void DrawGlobeQuad()
 {
+    CGlobeMesh *const mesh = g_globeMesh;
     D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
-    RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
+    RwXbDrawWithState(6, 4, (int)mesh->quad, 0x20);
 }
 
-// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING w51b (375, no change: conv lines SAME; the game does not hoist mesh+0x19230 above a quad's vertex stores (`add esi,0x19230; push esi` after the shader constant call), ours does and spills it across the TransformPoint calls; tried the argument as &quad[0] / a local SGlobeVertex *, u-colour-v store order 381, size before scale 434, size after BindShadowTexture 415, size as const CVec2 & 489, scale after Bind 446) | w19d (375, no change; the draft is the game's shape, 499 vs 502 instructions): the 78 stack-slot rows come from one swap, game scale at ebp-slot 0x50 below size at 0x58 (ours size 0x50, scale 0x58), plus the MakeUvRect temporary at 0x10 (ours 0x20); computing the last block's y before x moved the score to 398 (not kept); the game loads the mesh once per quad and stores the colour between the u load and u store, ours stores it first through eax and keeps `lea esi,[eax+0x19230]` for the push; 85.8%: instructions, corners and uvs follow the
+// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING h8p 375 -> 130: the vertex helper reads the mesh
+// once into a local and stores x, y and the colour through AssignRef (the quad address is no longer hoisted and the store
+// order is the game's); scale, size and uv are declared before they are assigned, t before p. One cause is left: the game
+// pops Rotation's pushed slot (`add esp,4`) before the first TransformPoint, ours at the end of the quad, which moves every
+// [esp+n] of the first quarter by 4; Rotation in a scope, a switch, an inline helper or `for (;;) { .. break; }`,
+// TransformPoint + where in a helper: all 130. Older notes: w51b (375, no change: conv lines SAME; the game does not hoist mesh+0x19230 above a quad's vertex stores (`add esi,0x19230; push esi` after the shader constant call), ours does and spills it across the TransformPoint calls; tried the argument as &quad[0] / a local SGlobeVertex *, u-colour-v store order 381, size before scale 434, size after BindShadowTexture 415, size as const CVec2 & 489, scale after Bind 446) | w19d (375, no change; the draft is the game's shape, 499 vs 502 instructions): the 78 stack-slot rows come from one swap, game scale at ebp-slot 0x50 below size at 0x58 (ours size 0x50, scale 0x58), plus the MakeUvRect temporary at 0x10 (ours 0x20); computing the last block's y before x moved the score to 398 (not kept); the game loads the mesh once per quad and stores the colour between the u load and u store, ours stores it first through eax and keeps `lea esi,[eax+0x19230]` for the push; 85.8%: instructions, corners and uvs follow the
 // game; scale is computed before size is copied (that order gives the game's `size.x` load, `mulss [where+8]`); the uv
 // rect is built in MakeUvRect's local and copied out, as the game does. Left: the game doesn't CSE the quad base
 // (stores [esi+0x19230..], then `add esi,0x19230; push esi`), ours keeps mesh+0x19230 from the first vertex and spills
@@ -526,12 +535,15 @@ extern void *g_fe_4645C4;
 
 void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
 {
-    float scale = g_k3A2808 / where->z;
-    CVec2 size = g_currentView->m_viewWindow;
+    float scale;
+    CVec2 size;
+    scale = g_k3A2808 / where->z;
+    size = g_currentView->m_viewWindow;
     BindShadowTexture(g_fe_4645C4);
-    CFeUvRect uv = MakeUvRect(0.001953125f, 0.001953125f, 0.9980469f, 0.9980469f);
+    CFeUvRect uv;
+    uv = MakeUvRect(0.001953125f, 0.001953125f, 0.9980469f, 0.9980469f);
     float x, y;
-    CVec4 p, t;
+    CVec4 t, p;
 
     if (angle >= 1.8e+02f) {
         float rot = angle >= 2.7e+02f ? 0.0f : angle - 1.8e+02f - 9e+01f;
@@ -644,21 +656,24 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
     DrawGlobeQuad();
 }
 
-static __forceinline void SetQuadVertex(CGlobeMesh *mesh, int i, float x, float y, float z, unsigned colour)
+static inline void SetQuadVertex(CGlobeMesh *const mesh, int i, float x, float y, float z, unsigned colour)
 {
     mesh->quad[i].x = x;
     mesh->quad[i].y = y;
     mesh->quad[i].z = z;
-    mesh->quad[i].colour = colour;
+    AssignRef(mesh->quad[i].colour, colour);    // keeps each vertex's stores together (core/assign.h)
 }
 
-// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING w58b 269 -> 234: the four vertex stores of each quad vertex go through one file-local `SetQuadVertex(mesh, i, x, y, z, colour)` and the draw through a file-local `FlushGlobeQuad(mesh)` (269 -> 264 -> 261 -> 234 as the three strips were converted; a local `mesh = g_globeMesh` per strip changes nothing; the quad address as `(int)mesh + offsetof(quad)` instead of `mesh->quad` changes nothing); left: the game keeps the mesh in ESI across the vertex-shader-constant call and does `add esi,0x19230` at the push, ours hoists `lea ebx,[eax+0x19230]` above the call and keeps that in EBX (the game's `where` is EBX loaded first, colour EDI, mesh ESI; ours edi/esi/ebx), the game stores x, y, z, colour of each vertex in source order where ours stores y first, 174 vs 176 insns; esc433: CONV_STACK(where) (the game reads it from [ebp+8]; ours took it in EDI) 290 -> 269, frame 0x24 = the game's; left: the game stores each vertex x, y, z, colour in source order with the mesh in ESI and `add esi,0x19230` only at the draw push, ours clusters stores by value (q0.y, q1.y first) and hoists `lea ebx,[mesh+0x19230]`. Earlier: instruction mix, constants and calls agree; game keeps the mesh pointer in ESI, the colour in EDI and a 0x24 frame (the CVec4 temp at +0x14 holds the third strip), ours puts the quad address in EBX and a 0x18 frame, and orders the vertex stores differently; tried: CRGBA vs unsigned vertex colour, quad pointer local vs direct member stores, escaped g_globeMesh (reloads every store), CVec4 temp reuse)
+// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING h8p 234 -> 134: each vertex's colour is stored through AssignRef, which
+// keeps the vertex's four stores together, `size` is assigned after its declaration, CONV_STACK(where) dropped (`where`
+// still arrives on the stack). The mesh is in ESI from the second strip on; left: the first strip still hoists
+// `lea esi,[eax+0x19230]`, and the XMM choices around the 0.704 / -0.717 products. Older notes: w58b 269 -> 234: the four vertex stores of each quad vertex go through one file-local `SetQuadVertex(mesh, i, x, y, z, colour)` and the draw through a file-local `FlushGlobeQuad(mesh)` (269 -> 264 -> 261 -> 234 as the three strips were converted; a local `mesh = g_globeMesh` per strip changes nothing; the quad address as `(int)mesh + offsetof(quad)` instead of `mesh->quad` changes nothing); left: the game keeps the mesh in ESI across the vertex-shader-constant call and does `add esi,0x19230` at the push, ours hoists `lea ebx,[eax+0x19230]` above the call and keeps that in EBX (the game's `where` is EBX loaded first, colour EDI, mesh ESI; ours edi/esi/ebx), the game stores x, y, z, colour of each vertex in source order where ours stores y first, 174 vs 176 insns; esc433: CONV_STACK(where) (the game reads it from [ebp+8]; ours took it in EDI) 290 -> 269, frame 0x24 = the game's; left: the game stores each vertex x, y, z, colour in source order with the mesh in ESI and `add esi,0x19230` only at the draw push, ours clusters stores by value (q0.y, q1.y first) and hoists `lea ebx,[mesh+0x19230]`. Earlier: instruction mix, constants and calls agree; game keeps the mesh pointer in ESI, the colour in EDI and a 0x24 frame (the CVec4 temp at +0x14 holds the third strip), ours puts the quad address in EBX and a 0x18 frame, and orders the vertex stores differently; tried: CRGBA vs unsigned vertex colour, quad pointer local vs direct member stores, escaped g_globeMesh (reloads every store), CVec4 temp reuse)
 // Draws the globe's backdrop as three triangle strips of black quads: the top and bottom bands of the
 // view (scaled 0.704 / -0.717 of its height) and a band around `where` (x, y, scale in z).
 void DrawGlobeQuads(const CVec4 *where)
 {
-    CONV_STACK(where);
-    CVec2 size = *(const CVec2 *)((const char *)g_currentView + 0x48);
+    CVec2 size;
+    size = g_currentView->m_viewWindow;
     CRGBA black;
     black.r = 0;
     black.b = 0;
@@ -666,36 +681,34 @@ void DrawGlobeQuads(const CVec4 *where)
     black.a = 0;
     BindShadowTexture(0);
     unsigned packed = *(unsigned *)&black;
-    float one = 1.0f;
     float nx = -size.x;
     CGlobeMesh *mesh = g_globeMesh;
-    SetQuadVertex(mesh, 0, size.x, size.y, one, packed);
-    SetQuadVertex(mesh, 1, nx, size.y, one, packed);
+    SetQuadVertex(mesh, 0, size.x, size.y, 1.0f, packed);
+    SetQuadVertex(mesh, 1, nx, size.y, 1.0f, packed);
     float top = size.y * 0.704166651f;
-    SetQuadVertex(mesh, 2, size.x, top, one, packed);
-    SetQuadVertex(mesh, 3, nx, top, one, packed);
+    SetQuadVertex(mesh, 2, size.x, top, 1.0f, packed);
+    SetQuadVertex(mesh, 3, nx, top, 1.0f, packed);
     FlushGlobeQuad(mesh);
-    one = 1.0f;
-    float bottom = size.y * -0.716666639f;
     mesh = g_globeMesh;
-    SetQuadVertex(mesh, 0, size.x, bottom, one, packed);
-    SetQuadVertex(mesh, 1, nx, bottom, one, packed);
-    SetQuadVertex(mesh, 2, size.x, -size.y, one, packed);
-    SetQuadVertex(mesh, 3, nx, -size.y, one, packed);
+    float bottom = size.y * -0.716666639f;
+    SetQuadVertex(mesh, 0, size.x, bottom, 1.0f, packed);
+    SetQuadVertex(mesh, 1, nx, bottom, 1.0f, packed);
+    SetQuadVertex(mesh, 2, size.x, -size.y, 1.0f, packed);
+    SetQuadVertex(mesh, 3, nx, -size.y, 1.0f, packed);
     FlushGlobeQuad(mesh);
     float sx = where->z * size.x;
-    float sy = size.y * where->z;
-    float x0 = sx * 0.8125f;
-    float x1 = sx * -0.8125f;
+    float sy = where->z * size.y;
     float y0 = sy * 1.08333337f;
     float y1 = sy * -1.08333337f;
+    float x0 = sx * 0.8125f;
+    float x1 = sx * -0.8125f;
     CVec4 t;
     t.x = x0;
     t.y = y0;
     t.z = 0.0f;
     t += *where;
-    mesh = g_globeMesh;
     SetQuadVertex(mesh, 0, t.x, t.y, t.z, packed);
+    mesh = g_globeMesh;
     t.x = x1;
     t.y = y0;
     t.z = 0.0f;

@@ -1756,8 +1756,9 @@ struct CSessionSnapView
 // compared and copied as 64-bit integers (esc662): `mov r1,[a.lo]; mov r2,[b.lo]; cmp r1,r2; jne;
 // mov r1,[a.hi]; cmp r1,..` is VC's `__int64 !=`, not two int compares joined with ||.
 #define SNAPID(p) (*(__int64 *)(p))
-// FUNCTION: 0x0002af10 SyncSnapshotToSession (NONMATCHING h5h: 90 holds; the constant 1 sits in BL in ours, the game stores immediates;
-// `changed` as char / through a pointer / a helper 90; loop bound `s->numLocal` 89, and 90 even without the CONV_EXPOSE. Older: f43k 107 -> 90: CONV_EXPOSE(changed), the game's byte slot [esp+0xb] (stores 0x2AF36 / 0x2AF4F / 0x2AF8A; CONV_EXPOSE_BYTE did not help); esc662 108 -> 107, and the volatile flag is gone: the ids as __int64 (SNAPID) give the game's compare/copy shapes in both places (the header id: lo of both sides loaded, hi against memory, lo store reusing the register, hi reloaded; the loop: snapshot id indexed [eax*8+abs] into two registers, session side walked, stores lo, hi, flag) and the plain bool still lives in the stack byte. ALL that is left is one web: ours makes an EBX zero register (xor ebx,ebx; push ebx; mov [..],bl; cmp [..],ebx) and keeps numLocal in EBP, the game has no zero register (push 0 / immediate stores, `mov esi,[s+0xb0]; test esi,esi`, `mov al,[752D31]; test al,al`) and numLocal in EDX with the temps in ESI/EAX. Diagnostic builds: the zero register goes away when either `s->fB0 = 0` or `g_752D30 = false` stores a non-zero (score 96 / 83), not with push 1, i from 1 or `1 != s->fB0`. Same 107: `const int n` copy of the bound, `numLocal > i`, decl order swaps, long counts, changed declared first, `|| s->fB0`, continue form, `? :` state with the plain bool 110. Worse: an `__int64 id` local in the loop (146-155), walkers for the session side (137), guarded do-while (116), header id through a local (140), unsigned i (112). Lower score but wrong loop shape (kept out): only the header id as __int64 with the old two-int loop 93; loop bound re-read from s->numLocal / the snapshot 91 / 96. Before esc662: orig keeps numLocal=EDX/numRemote=EAX, indexes the snapshot arrays by EAX*8 and walks only the session pointers, and builds state as sete/lea; tried: plain bool, volatile bool, cached numLocal/numRemote/f18, !changed ?: / 10+2*!changed / if-else state, reversed compares.
+// FUNCTION: 0x0002af10 SyncSnapshotToSession
+// h8p 90 -> 0: `changed` is a plain bool (the CONV_EXPOSE was wrong), set first in every arm; numLocal read before numRemote;
+// if / else for the state. Notes from before the match: `changed` as char / through a pointer / a helper 90; loop bound `s->numLocal` 89, and 90 even without the CONV_EXPOSE. Older: f43k 107 -> 90: CONV_EXPOSE(changed), the game's byte slot [esp+0xb] (stores 0x2AF36 / 0x2AF4F / 0x2AF8A; CONV_EXPOSE_BYTE did not help); esc662 108 -> 107, and the volatile flag is gone: the ids as __int64 (SNAPID) give the game's compare/copy shapes in both places (the header id: lo of both sides loaded, hi against memory, lo store reusing the register, hi reloaded; the loop: snapshot id indexed [eax*8+abs] into two registers, session side walked, stores lo, hi, flag) and the plain bool still lives in the stack byte. ALL that is left is one web: ours makes an EBX zero register (xor ebx,ebx; push ebx; mov [..],bl; cmp [..],ebx) and keeps numLocal in EBP, the game has no zero register (push 0 / immediate stores, `mov esi,[s+0xb0]; test esi,esi`, `mov al,[752D31]; test al,al`) and numLocal in EDX with the temps in ESI/EAX. Diagnostic builds: the zero register goes away when either `s->fB0 = 0` or `g_752D30 = false` stores a non-zero (score 96 / 83), not with push 1, i from 1 or `1 != s->fB0`. Same 107: `const int n` copy of the bound, `numLocal > i`, decl order swaps, long counts, changed declared first, `|| s->fB0`, continue form, `? :` state with the plain bool 110. Worse: an `__int64 id` local in the loop (146-155), walkers for the session side (137), guarded do-while (116), header id through a local (140), unsigned i (112). Lower score but wrong loop shape (kept out): only the header id as __int64 with the old two-int loop 93; loop bound re-read from s->numLocal / the snapshot 91 / 96. Before esc662: orig keeps numLocal=EDX/numRemote=EAX, indexes the snapshot arrays by EAX*8 and walks only the session pointers, and builds state as sete/lea; tried: plain bool, volatile bool, cached numLocal/numRemote/f18, !changed ?: / 10+2*!changed / if-else state, reversed compares.
 // esc385: BEHAVIOUR FIX f18 is a full int (the game compares and stores the dword at 0x64B2A0; the old
 // `unsigned short` local truncated it): 106 -> 108. Session walked by pointer locals `r`/`fl` with the
 // snapshot indexed by i (a/b in int locals, stores a, b, changed, flag) gives the game's [eax*8+abs]
@@ -1770,10 +1771,9 @@ void SyncSnapshotToSession()
 {
     g_netSession.Func_FCE80(0);
     CSessionSnapView *s = (CSessionSnapView *) g_session;
-    int numRemote = g_snapshot.hdr.numRemote;
     int numLocal = g_snapshot.hdr.numLocal;
+    int numRemote = g_snapshot.hdr.numRemote;
     bool changed = false;
-    CONV_EXPOSE(changed);          // f43k: the game keeps changed in the byte [esp+0xb] (stores 0x2AF36 / 0x2AF4F / 0x2AF8A)
     if (s->numLocal != numLocal || s->numRemote != numRemote || 0 != s->fB0) {
         changed = true;
         s->numLocal = numLocal;
@@ -1784,10 +1784,10 @@ void SyncSnapshotToSession()
         changed = true;
         SNAPID(&s->f08) = SNAPID(&g_snapshot.hdr.f18);
     }
-    for (long i = 0; i < numLocal; i++) {
+    for (int i = 0; i < numLocal; i++) {
         if (SNAPID(&s->racers[i]) != SNAPID(&g_snapshot.hdr.racers[i]) || s->flags[i] != g_snapshot.hdr.racerFlag[i]) {
-            SNAPID(&s->racers[i]) = SNAPID(&g_snapshot.hdr.racers[i]);
             changed = true;
+            SNAPID(&s->racers[i]) = SNAPID(&g_snapshot.hdr.racers[i]);
             s->flags[i] = g_snapshot.hdr.racerFlag[i];
         }
     }
@@ -1798,7 +1798,10 @@ void SyncSnapshotToSession()
             g_raceClock.m_running = true;
         }
     }
-    g_game.state = 10 + 2 * !changed;
+    if (changed)
+        g_game.state = 10;
+    else
+        g_game.state = 12;
 }
 
 static __forceinline int CallSlot58(CB3GameMode *mode)

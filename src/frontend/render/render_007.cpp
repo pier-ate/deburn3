@@ -89,24 +89,57 @@ static __forceinline void IconStrip(const CVec4 *colour, const CVec2 &origin, co
     Draw2DTexturedStrip(colour, &origin, pts, count, uvs);
 }
 
-// FUNCTION: 0x000f9410  (NONMATCHING w50i 119 -> 117: the strip origin as an expression temporary (IconStrip, const CVec2 &): frame 0x54 vs 0x4C (was 0x5C); `quad` in its own block: no change; w27b 119 unchanged: the game's frame is m = [ebp-0x48..-0x30], quad = [-0x30..-0x10], and the three CMatrix2D ctor CVec2 temporaries ([-0x28]..[-0x14]) and the quad[1]/[3] temporaries share the quad's slots and `half`'s ([-0x10]/[-0xc]) (frame 0x4c, ours 0x5c: m below quad, temporaries not shared); moving `quad` above `m` in source changed nothing (slot order follows reference counts, w6a). Twin 0xC7CF0 has the same temp-slot layout. esc545 161 -> 119:TransformPoints 0x48090 is an `extern inline` COMDAT
-// (render_024.cpp), so the zero is re-xored after the call as at 0xF9612 instead of living in XMM4. Earlier: with the real d3d8ltcg linked (SetPalette matches): same maths and calls, but the zero constant is hoisted into XMM4 and the CVec2 temporaries are scheduled differently; 6 attempts: scalar vs CVec2 half, sin/cos order, scalar neg, if-form angle; frame is 0x5c vs 0x4c)
+// The icon's rotation (twin of 0xC7CF0's helper). Built field by field and returned by value: constructor
+// temporaries get slots of their own.
+static __forceinline CMatrix2D IconRotation(float angle)
+{
+    float s = Sin(angle);
+    float co = Cos(angle);
+    CMatrix2D r;
+    r.y.x = s;
+    r.y.y = co;
+    r.x.x = co;
+    r.x.y = -s;
+    r.t.x = 0.0f;
+    r.t.y = 0.0f;
+    return r;
+}
+
+// Binds the texture with one of its palettes. The index is widened before the flush test, as in the game.
+static __forceinline void SetIconTexture(C2DTexture *tex, signed char pal)
+{
+    if (pal == 0) {
+        Set2DTexture(tex);
+    } else {
+        int n = pal;
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        D3DDevice_SetPalette(0, (&tex->palette)[n]);
+        g_2dBoundTexture = tex;
+        g_2dTexture = tex;
+    }
+}
+
+// FUNCTION: 0x000f9410
+// h8p 117 -> 0. TransformPoints 0x48090 is an `extern inline` COMDAT (render_024.cpp), so the zero is re-xored after the call.
 // Draw callback: a (possibly rotated) textured quad centred in the sprite rectangle.
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
 {
     CFeIconCtx *c = (CFeIconCtx *) ctx;
-    CVec2 half = spr->size * 0.5f;
-    float angle = (c->rotValid >= 0 ? (float) c->rot : 0.0f) * 0.0174532924f;
-    float s = Sin(angle);
-    float co = Cos(angle);
-    CMatrix2D m(CVec2(co, -s), CVec2(s, co), CVec2(0.0f, 0.0f));
-    m.t = spr->pos + half;
     CVec2 quad[4];
-    quad[0].x = -half.x;
+    CVec2 half;
+    half = spr->size * 0.5f;
+    float angle = (c->rotValid >= 0 ? (float) c->rot : 0.0f) * 0.0174532924f;
+    CMatrix2D m;
+    m = IconRotation(angle);
+    m.t = CVec2(spr->pos.x + half.x, spr->pos.y + half.y);
+    float nx = 0.0f - half.x;
+    float ny = 0.0f - half.y;
+    quad[0].x = 0.0f - half.x;
     quad[0].y = half.y;
-    quad[1] = CVec2(quad[0].x, -half.y);
+    quad[1] = CVec2(nx, 0.0f - half.y);
     quad[2] = half;
-    quad[3] = CVec2(-quad[0].x, quad[1].y);
+    quad[3] = CVec2(0.0f - quad[0].x, ny);
     g_2dCorners[4].x = 0.0f; g_2dCorners[4].y = 1.0f;
     g_2dCorners[5].x = 0.0f; g_2dCorners[5].y = 0.0f;
     g_2dCorners[6].x = 1.0f; g_2dCorners[6].y = 1.0f;
@@ -115,15 +148,6 @@ void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
     C2DTexture *tex = c->texture;
     if (!tex)
         return;
-    signed char pal = c->palette;
-    if (pal == 0) {
-        Set2DTexture(tex);
-    } else {
-        if (g_2dBatchCount > 0)
-            Flush2D();
-        D3DDevice_SetPalette(0, (&tex->palette)[pal]);
-        g_2dBoundTexture = tex;
-        g_2dTexture = tex;
-    }
+    SetIconTexture(tex, c->palette);
     IconStrip(&spr->colour, CVec2(0.0f, 0.0f), g_2dCorners, 4, &g_2dCorners[4]);
 }

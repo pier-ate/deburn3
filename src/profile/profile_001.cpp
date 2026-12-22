@@ -1428,14 +1428,13 @@ extern char g_fe_44D00B[20];            // 0x0044D00B
 extern char g_fe_44D0FA[10];            // 0x0044D0FA
 
 // The unlock argument of car `car`: the event index for kinds 1/2, else its g_carRank value (0 for no car).
-static inline unsigned CarUnlockArg(int car)
+static inline int CarUnlockArg(int car)
 {
     if (car == -1 || car >= NUM_CARS)
         return 0;
     int kind = g_carClass[car];
-    if (kind == 2 || kind == 1)
-        return FindEvent(g_carUnlockEvents[g_carRank[car]]);
-    return g_carRank[car];
+    int arg = (kind == 2 || kind == 1) ? FindEvent(g_carUnlockEvents[g_carRank[car]]) : g_carRank[car];
+    return arg;
 }
 
 // The unlock kind of car `car` (0 = always earned, also for no car).
@@ -1446,7 +1445,12 @@ static inline unsigned CarUnlockKind(int car)
     return g_carClass[car];
 }
 
-// FUNCTION: 0x0001cbc0 IsCarEarned (NONMATCHING, see below)
+// FUNCTION: 0x0001cbc0 IsCarEarned
+// h8p 283 -> MATCH: every kind sets `earned` and breaks to one return (the bool then lives in AL and `arg` in ECX, and
+// EBX is saved only at the switch), the counters are tested as `counter >= arg`, CarUnlockArg selects its value with one
+// `?:` into a local (the game's `mov eax,[rank]; mov ecx,eax`), and the flag loops of kinds 0xC / 0xD leave through a
+// goto (`break` unrolls the loop, `earned = false; break;` jumps to the other fail exit). `bool all` loop helpers: 74-87.
+// Notes from before the match:
 // w51i (283, unchanged): escadd.py --each over g_carClass/g_carRank/g_eventUnlocked/g_44D1BC/g_44D168/g_fe_44D*/g_numGoalsDone moved
 // nothing. The game's only caller (UpdateUnlockedCars 0x1CE70) holds record in EDI and still calls with `mov ecx,edi`: the callee's
 // ECX record is the game's own choice, not the caller's register. The game pushes EBX only in the jump-table dispatch block (the
@@ -1472,17 +1476,19 @@ static inline unsigned CarUnlockKind(int car)
 bool IsCarEarned(const SProfileRecord *record, int car)
 {
     const unsigned char *r = (const unsigned char *)record;
-    unsigned arg = CarUnlockArg(car);
+    int arg = CarUnlockArg(car);
     bool earned = false;
-    int i;
     switch (CarUnlockKind(car)) {
     case 0:
-        return true;
+        earned = true;
+        break;
     case 2:
         if (r[0x386 + arg] != 3)
-            return false;
+            break;
     case 1:
-        return g_eventUnlocked[arg] != 0;
+        if (g_eventUnlocked[arg])
+            earned = true;
+        break;
     case 3: {
         int lo, hi;
         switch (arg) {
@@ -1494,68 +1500,97 @@ bool IsCarEarned(const SProfileRecord *record, int car)
         default: lo = 0; hi = 10; break;
         }
         earned = true;
-        for (i = lo; i <= hi; i++)
+        for (int i = lo; i <= hi; i++) {
             if (r[0x386 + i] != 3) {
                 earned = false;
                 break;
             }
-        return earned;
+        }
+        break;
     }
     case 4:
-        return arg <= *(const unsigned *)(r + 0x40);
+        if (*(const unsigned *)(r + 0x40) >= (unsigned)arg)
+            earned = true;
+        break;
     case 5:
-        return arg <= (unsigned)(*(const int *)(r + 0x200) + g_44D14C);
+        if ((unsigned)(*(const int *)(r + 0x200) + g_44D14C) >= (unsigned)arg)
+            earned = true;
+        break;
     case 6:
-        return (int)arg <= g_fe_44D220 + g_fe_44D1F8 + g_fe_44D1D0;
+        if (g_fe_44D1D0 + g_fe_44D1F8 + g_fe_44D220 >= arg)     // this order loads the globals as the game does
+            earned = true;
+        break;
     case 7:
         earned = true;
-        for (i = 0; i <= 0x48; i++)
+        for (int i = 0; i < 0x49; i++) {
             if (r[0x386 + i] != 3) {
                 earned = false;
                 break;
             }
-        return earned;
+        }
+        break;
     case 8:
         earned = true;
-        for (i = 0; i <= 99; i++)
+        for (int i = 0; i < 100; i++) {
             if (r[0x3CF + i] != 3) {
                 earned = false;
                 break;
             }
-        return earned;
+        }
+        break;
     case 9:
-        return g_44D1BC > 0xAC;
+        if (g_44D1BC >= 0xAD)
+            earned = true;
+        break;
     case 10:
-        return arg <= *(const unsigned *)(r + 0x44);
+        if (*(const unsigned *)(r + 0x44) >= (unsigned)arg)
+            earned = true;
+        break;
     case 0xB:
-        for (i = 0; i < 20; i++)
-            if (r[0x433 + i] == 0)
-                return false;
-        return true;
+        earned = true;
+        for (int i = 0; i < 20; i++) {
+            if (r[0x433 + i] == 0) {
+                earned = false;
+                break;
+            }
+        }
+        break;
+    // Kinds 0xC and 0xD only ever succeed through the counter: when every flag is set the game still leaves
+    // `earned` false (0x1CDC1, 0x1CDF1).
     case 0xC:
-        if (g_numGoalsDone > 0x13)
-            return true;
-        for (i = 0; i < 20; i++)
-            if (g_fe_44D00B[i] == 0)
-                return false;
-        return false;
+        earned = false;
+        if (g_numGoalsDone >= 20) {
+            earned = true;
+            break;
+        }
+        for (int i = 0; i < 20; i++) {
+            if (!g_fe_44D00B[i])
+                goto done;
+        }
+        break;
     case 0xD:
-        if (g_44D168 > 9)
-            return true;
-        for (i = 0; i < 10; i++)
-            if (g_fe_44D0FA[i] == 0)
-                return false;
-        return false;
+        earned = false;
+        if (g_44D168 >= 10) {
+            earned = true;
+            break;
+        }
+        for (int i = 0; i < 10; i++) {
+            if (!g_fe_44D0FA[i])
+                goto done;
+        }
+        break;
     case 0xE:
         earned = true;
-        for (i = 0; i < 10; i++)
+        for (int i = 0; i < 10; i++) {
             if (r[0x447 + i] == 0) {
                 earned = false;
                 break;
             }
-        return earned;
+        }
+        break;
     }
-    return false;
+done:
+    return earned;
 }
 
 // ---- ApplyProfile's unlock passes (NONMATCHING drafts, mvploop12; harness-visible since p557) ----
@@ -1673,6 +1708,8 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 }
 
 // FUNCTION: 0x0001c340 (NONMATCHING draft from the disassembly, mvploop12)
+// h8p (301, no change): 516 climbed forms (g / c / i shared or per loop, UnlockByKeys with a bool / unsigned / re-read
+// `any`, a level-of-id helper, the played test as `?:` or gotos) reach 274 at best without the game's frame; not kept.
 // w51i (308 -> 301, harness only): g_44D15C / g_44D160 are escaped in harness/profile/profile_001.drv.cpp (harness_escape_w51i):
 // the game stores them BEFORE `cmp [ecx+8],eax` (an escaped global may alias the vehicle db, so the compare is not hoisted above
 // the stores); ours loaded numGroups first. Still left: `mov esi,[ecx+8]; xor edx,edx` (the game compares the memory operand
