@@ -345,21 +345,25 @@ void CB3AICar::Func_170B30()
     }
     seg = KeyLookupSeg(0, seg, (unsigned short *)&node, (CKeyCtx *)&m.row[3]);
     unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, v->m_2444 * -0.5f);
+    CRoadTrack *track;                  // h10a: kept over ClearAhead, which counts as writing memory
     if (flags & 1) {
-        const CRoadNode *nd = &seg->m_track->m_nodes[node];
+        track = seg->m_track;
+        const CRoadNode *nd = &track->m_nodes[node];
         if (nd->m_seg[0] == 0xFF || !g_roadSegs[nd->m_seg[0]].m_track->ClearAhead(nd->m_next[0], 1)) {
             ((CAILaneView *)seg)->Right0(node, &dir);
             AiNormalise(dir);
-            m.row[3] += dir * (0.0f - (v->m_2444 * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)seg->m_track->m_points)[node * 2]]))));
+            m.row[3] += dir * (0.0f - (v->m_2444 * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)track->m_points)[node * 2]]))));
             goto placed;
         }
     }
     if (flags & 2) {
-        const CRoadNode *nd = &seg->m_track->m_nodes[node];
+        unsigned n = node;
+        track = seg->m_track;
+        const CRoadNode *nd = &track->m_nodes[node];
         if (nd->m_seg[1] == 0xFF || !g_roadSegs[nd->m_seg[1]].m_track->ClearAhead(nd->m_next[1], 1)) {
             ((CAILaneView *)seg)->Right1(node, &dir);
             AiNormalise(dir);
-            m.row[3] += dir * (0.0f - (v->m_2444 * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)seg->m_track->m_points)[node * 2 + 1]]))));
+            m.row[3] += dir * (0.0f - (v->m_2444 * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
         }
     }
 placed:

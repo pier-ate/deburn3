@@ -299,7 +299,10 @@ CMatrix CPartFx::PartMatrix(int part)
         memcpy(&m.row[3], &m_50, sizeof(CVec4));
         float len = m_pose->mats[0x1F].row[0].Length();
         float ref = m_model->slot[3].pos.x;
-        m.row[3].x = (1.0f - len) * (ref - m.row[3].x) + (m_pose->mats[0x1F].row[3].x + m.row[3].x);
+        // h10a: x through a reference. The code is the same, but the callers then take PartMatrix as writing memory and
+        // keep the calls whose result is not used (Func_12D640: 1021 -> 862, the game's 53 calls), also in the link.
+        float &x = m.row[3].x;
+        x = (1.0f - len) * (ref - x) + (m_pose->mats[0x1F].row[3].x + x);
         return m;
     }
     case 3:
@@ -310,7 +313,8 @@ CMatrix CPartFx::PartMatrix(int part)
         memcpy(&m.row[3], &m_60, sizeof(CVec4));
         float len = m_pose->mats[0x1F].row[0].Length();
         float ref = m_model->slot[3].pos.x;
-        m.row[3].x = (1.0f - len) * (ref - m.row[3].x) + (m_pose->mats[0x1F].row[3].x + m.row[3].x);
+        float &x = m.row[3].x;
+        x = (1.0f - len) * (ref - x) + (m_pose->mats[0x1F].row[3].x + x);
         return m;
     }
     default:
@@ -3180,22 +3184,24 @@ static inline int FindPartType(SCarPartFx *fx, int type)
 
 // Rotates part `part`'s pose matrix (and the chain part `link`) about the hit anchor by rot, the translation by
 // the half rotation, and clamps it to the part's box (the game expands this twice).
-static __forceinline void HingeApply(SCarPartFx *fx, int part, int link, const CMatrix &ma, const CMatrix &mc,
-                                     const CVec4 &anchor, const CMatrix &rotFull, const CMatrix &rotHalf)
+// h10a: `r` is one matrix of the caller for all four moves, and the hinge part is read from fx at each use.
+static __forceinline void HingeApply(SCarPartFx *fx, int link, const CMatrix &ma, const CMatrix &mc,
+                                     const CVec4 &anchor, const CMatrix &rotFull, const CMatrix &rotHalf, CMatrix &r)
 {
     CPartFx *pf = (CPartFx *)fx;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
+    r = RotateAbout(&ma, &anchor, &rotFull);
     CDebugBox box;
-    CMatrix r = RotateAbout(&ma, &anchor, &rotFull);
     r.row[3] = TransformDirection(rotHalf, r.row[3]);
-    dbg->GetBox(part, &box);
+    dbg->GetBox(fx->pairA, &box);
     r.row[3] = ClampToBounds(&r.row[3], &box.min);
-    pf->SetPartMatrix(part, &r);
-    CMatrix r2 = RotateAbout(&mc, &anchor, &rotFull);
-    r2.row[3] = TransformDirection(rotHalf, r2.row[3]);
-    dbg->GetBox(link, &box);
-    r2.row[3] = ClampToBounds(&r2.row[3], &box.min);
-    pf->SetPartMatrix(link, &r2);
+    pf->SetPartMatrix(fx->pairA, &r);
+    r = RotateAbout(&mc, &anchor, &rotFull);
+    CDebugBox box2;
+    r.row[3] = TransformDirection(rotHalf, r.row[3]);
+    dbg->GetBox(link, &box2);
+    r.row[3] = ClampToBounds(&r.row[3], &box2.min);
+    pf->SetPartMatrix(link, &r);
 }
 
 // The hinge solve of one hit (called by the hit step 0x12E4D0 with the effects object in EBX). Moves the pair of
@@ -3204,7 +3210,13 @@ static __forceinline void HingeApply(SCarPartFx *fx, int part, int link, const C
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING w36c 1303 -> 1021 (skeleton 429 -> 303): c / s / t / wide / posA0 uninitialised like the game (the default arm jumps past the pose reads), fx->pairA / fx->damage / fx->model re-read at every use (FindPartType takes fx), ONE rotFull / rotHalf / rotHalfC / axis / angle / half set of variables assigned in both swings (the first rotHalfC is dead but its copy stays), `if (angle2 > angle3) {..} else {..}`, the wheel first/count as an if/else, `int types[2] = {0, 1}` for the last loop; the two unused PartMatrix(c) calls are STILL dropped: an opaque Length in PartMatrix brings them back (1214 -> 1063 at that stage, calls 51 -> 53) but loses PartMatrix's own MATCH and the whole-program link (ltcgfull_g23) drops them too, so the game's PartMatrix is not seen as side-effect-free by its callers for a reason not found; tried if (wide) Find(4) else Find(5): worse (1116); w32c 1393 -> 1303 (skeleton 449 -> 429): the game copies ma/mc (PartMatrix pairA / c) and reads posC0 right after the switch (its calls 1-4), then again after the move; a third (dead) half rotation in the first group, a dead posC2 read after posA1; the call list is still 51 of 53 (our PartMatrix stand-in is pure, so the unused `posC0/posC2 = PartMatrix(c).row[3]` calls the game keeps are dropped; the third Rotation of the first group is the other), 730 of 787 insns; left: ~300 moved rows (matrix copy order), 123 slot rows. Earlier: first draft from the disassembly and the Ghidra flow, 0xD40 bytes; fx=EBX)
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING h10a 1021 -> 513 (383 with fx in EBX as in the
+// game: here the aligned caller 0x12E4D0 puts fx on the stack; a __forceinline wrapper around that call restores EBX but
+// loses 0x12F820 (4) and 0x12FA40 (11) and takes 0x12E4D0 241 -> 327): PartMatrix 0x128860 changes its x
+// through a reference, so its unused calls stay (862); switch arms 0, 4, 1, 5, one d1 / d2 / posA1 for all measurements,
+// row copies as CVec4 assignments (705); HingeApply writes one matrix of this function and reads pairA from fx (473);
+// if (wide) FindPartType(4) else FindPartType(5) (383). Left: slot order, PartFxRand's seed update registers. Older:
+// w36c 1303 -> 1021 (skeleton 429 -> 303): c / s / t / wide / posA0 uninitialised like the game (the default arm jumps past the pose reads), fx->pairA / fx->damage / fx->model re-read at every use (FindPartType takes fx), ONE rotFull / rotHalf / rotHalfC / axis / angle / half set of variables assigned in both swings (the first rotHalfC is dead but its copy stays), `if (angle2 > angle3) {..} else {..}`, the wheel first/count as an if/else, `int types[2] = {0, 1}` for the last loop; the two unused PartMatrix(c) calls are STILL dropped: an opaque Length in PartMatrix brings them back (1214 -> 1063 at that stage, calls 51 -> 53) but loses PartMatrix's own MATCH and the whole-program link (ltcgfull_g23) drops them too, so the game's PartMatrix is not seen as side-effect-free by its callers for a reason not found; tried if (wide) Find(4) else Find(5): worse (1116); w32c 1393 -> 1303 (skeleton 449 -> 429): the game copies ma/mc (PartMatrix pairA / c) and reads posC0 right after the switch (its calls 1-4), then again after the move; a third (dead) half rotation in the first group, a dead posC2 read after posA1; the call list is still 51 of 53 (our PartMatrix stand-in is pure, so the unused `posC0/posC2 = PartMatrix(c).row[3]` calls the game keeps are dropped; the third Rotation of the first group is the other), 730 of 787 insns; left: ~300 moved rows (matrix copy order), 123 slot rows. Earlier: first draft from the disassembly and the Ghidra flow, 0xD40 bytes; fx=EBX)
 void Func_12D640(SCarPartFx *fx)
 {
     CPartFx *pf = (CPartFx *)fx;
@@ -3212,123 +3224,118 @@ void Func_12D640(SCarPartFx *fx)
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
     // w36c: c / s / t / wide / posA0 are set only by the switch arms (the game does not initialise them; the default arm
     // jumps straight past the pose reads), pairA and damage are re-read at every use
-    int c, s, t;
     bool wide;
     bool bypass = false;
+    int c, s, t;
     switch (fx->pairA) {
     case 0: wide = true; c = 1; s = 3; t = 7; break;
-    case 1: wide = true; c = 0; s = 3; t = 7; break;
     case 4: wide = false; c = 5; s = 0; t = 6; break;
+    case 1: wide = true; c = 0; s = 3; t = 7; break;
     case 5: wide = false; c = 4; s = 0; t = 6; break;
     default: bypass = true; break;
     }
-    CVec4 posA0;
-    CMatrix ma, mc;
+    CVec4 posA0, posC0;
+    CMatrix mc, ma, swung;
     if (!bypass) {
         // w32c: the game reads these first (its calls 1-4: the matrices are copied again, after the move, below)
-        CMatrix startA = pf->PartMatrix(fx->pairA);
-        posA0 = startA.row[3];
-        CMatrix startC = pf->PartMatrix(c);
-        ma =pf->PartMatrix(fx->pairA);
+        posA0 = pf->PartMatrix(fx->pairA).row[3];
+        posC0 = pf->PartMatrix(c).row[3];               // not used: the game makes the call too (0x12D6D4)
+        ma = pf->PartMatrix(fx->pairA);
         mc = pf->PartMatrix(c);
     }
-    CDebugBox box0, box1;
+    CDebugBox box0;
     dbg->GetBox(fx->pairA, &box0);
-    const CVec4 *dir = (const CVec4 *)fx->m_150;
-    pf->MovePartClamped(fx->pairA, dir, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
+    pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
     fx->m_150[1] = PartFxRand(fx) * fx->m_150[1] * 0.3f;
-    int pairB = fx->pairB;
-    dbg->GetBox(pairB, &box1);
+    CDebugBox box1;
+    dbg->GetBox(fx->pairB, &box1);
     ((CRandom *)fx)->Int();
     if (bypass)
         return;
+    int pairB = fx->pairB;
     if (pairB == c) {
         float r = (float)(unsigned)fx->rngSeed * g_breakerRandScale;
-        pf->MovePartClamped(pairB, dir, (1.0f - fx->m_178) * r * fx->m_17c * 1.2f, &box1.min);
+        pf->MovePartClamped(pairB, (const CVec4 *)fx->m_150, (1.0f - fx->m_178) * r * fx->m_17c * 1.2f, &box1.min);
     }
     // esc182: every PartMatrix/EdgeAnchor result here is read through EAX in the game (assigned, not initialised)
     CVec4 anchorA;
-    anchorA.v = pe->EdgeAnchor(fx->pairA).v;
+    anchorA = pe->EdgeAnchor(fx->pairA);
     CVec4 anchorB;
-    anchorB.v = pe->EdgeAnchor(c).v;                   // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
+    anchorB = pe->EdgeAnchor(c);                       // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
     CVec4 posA1;
-    posA1.v = pf->PartMatrix(fx->pairA).row[3].v;
-    CVec4 posC2;
-    posC2.v = pf->PartMatrix(c).row[3].v;
+    posA1 = pf->PartMatrix(fx->pairA).row[3];
+    pf->PartMatrix(c);                                  // the result is not used (0x12D8DE)
     CVec4 d1 = Vec4Sub(posA0, anchorA);
     CVec4 d2 = Vec4Sub(posA1, anchorA);
     if (fx->m_038) {
-        d1.y *= 0.75f;
-        d2.y *= 0.75f;
+        d1.y = d1.y * 0.75f;
+        d2.y = d2.y * 0.75f;
     }
     float angle;
     CVec4 axis, scratch;
     axis = *AxisAngleBetween(&scratch, &d1, &angle, &d2);
     // The pose of the pair and its link before the swing.
     CVec4 posA2;
-    posA2.v = pf->PartMatrix(fx->pairA).row[3].v;
+    posA2 = pf->PartMatrix(fx->pairA).row[3];
     CVec4 posC1;
-    posC1.v = pf->PartMatrix(c).row[3].v;
+    posC1 = pf->PartMatrix(c).row[3];
     ma = pf->PartMatrix(fx->pairA);
     mc = pf->PartMatrix(c);
-    CMatrix rotFull;
+    CMatrix rotFull, rotHalf, rotHalfC;                 // one set for both swings (the first rotHalfC is dead but kept)
     rotFull = CMatrix::Rotation(axis, angle);
     float half = angle * 0.5f;
-    CMatrix rotHalf;
     rotHalf = CMatrix::Rotation(axis, half);
-    CMatrix rotHalfC;                                   // w36c: one variable for both swings (the first value is dead but kept)
     rotHalfC = CMatrix::Rotation(axis, half);
-    HingeApply(fx, fx->pairA, c, ma, mc, anchorA, rotFull, rotHalf);
+    HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung);
     // Re-measure the swing at both hinge edges from the moved poses and keep the smaller angle.
-    CVec4 posA3;
-    posA3.v = pf->PartMatrix(fx->pairA).row[3].v;
+    posA1 = pf->PartMatrix(fx->pairA).row[3];
     CVec4 posC3;
-    posC3.v = pf->PartMatrix(c).row[3].v;
-    CVec4 e1 = Vec4Sub(posA2, anchorA);
-    CVec4 e2 = Vec4Sub(posA3, anchorA);
+    posC3 = pf->PartMatrix(c).row[3];
+    d1 = Vec4Sub(posA2, anchorA);
+    d2 = Vec4Sub(posA1, anchorA);
     if (fx->m_038) {
-        e1.y *= 0.75f;
-        e2.y *= 0.75f;
+        d1.y = d1.y * 0.75f;
+        d2.y = d2.y * 0.75f;
     }
-    float angle2, angle3;
-    CVec4 axis2, axis3;
-    axis2 = *AxisAngleBetween(&scratch, &e1, &angle2, &e2);
-    CVec4 f1 = Vec4Sub(posC1, anchorB);
-    CVec4 f2 = Vec4Sub(posC3, anchorB);
+    float angle3, angle2;
+    CVec4 axis3, axis2;
+    axis2 = *AxisAngleBetween(&scratch, &d1, &angle2, &d2);
+    d1 = Vec4Sub(posC1, anchorB);
+    d2 = Vec4Sub(posC3, anchorB);
     if (fx->m_038) {
-        f1.y *= 0.75f;
-        f2.y *= 0.75f;
+        d1.y = d1.y * 0.75f;
+        d2.y = d2.y * 0.75f;
     }
-    axis3 = *AxisAngleBetween(&scratch, &f1, &angle3, &f2);
+    axis3 = *AxisAngleBetween(&scratch, &d1, &angle3, &d2);
     if (angle2 > angle3) {
-        axis = axis3;
         angle = angle3;
+        axis = axis3;
     } else {
-        axis = axis2;
         angle = angle2;
+        axis = axis2;
     }
     rotFull = CMatrix::Rotation(axis, angle);
     half = angle * 0.5f;
     rotHalf = CMatrix::Rotation(axis, half);
     rotHalfC = CMatrix::Rotation(axis, half);
-    HingeApply(fx, fx->pairA, c, ma, mc, anchorA, rotFull, rotHalf);
+    HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung);
     // The hinge input rows follow with half the swing.
     fx->damage->partInput[s] = RotateAbout(&fx->damage->partInput[s], &fx->damage->partInput[s].row[3], &rotHalf);
     fx->damage->partInput[t] = RotateAbout(&fx->damage->partInput[t], &fx->damage->partInput[t].row[3], &rotHalf);
     // The linked part of the type (4 wide / 5 narrow) swings with it.
-    int i = FindPartType(fx, wide ? 4 : 5);
+    int i;
+    if (wide)
+        i = FindPartType(fx, 4);
+    else
+        i = FindPartType(fx, 5);
     if (i >= 0 && fx->damage->partState[i] != 3 && fx->damage->partState[i] != 4) {
         fx->damage->partBase[i] = RotateAbout(&fx->damage->partBase[i], &fx->damage->partBase[i].row[3], &rotHalf);
         fx->damage->partBase[i].row[3] = TransformDirection(rotHalf, fx->damage->partBase[i].row[3]);
     }
     // The wheels on the swinging end: the front pair for the wide hinge, the rest for the narrow one.
-    int first, count;
-    if (wide) {
-        first = 0;
-        count = 2;
-    } else {
+    int first = 0, count = 2;
+    if (!wide) {
         first = 2;
-        count = 2;
         if (fx->m_01c)
             count = *(signed char *)((char *)fx->m_01c + 0x1169) - 2;
     }

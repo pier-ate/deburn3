@@ -354,7 +354,7 @@ void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned c
                         bool fwd)
 {
     unsigned short next = node;
-    g_sink3 = node;     // w60d probe: the game's callers do not keep memory loads across it
+    unsigned short *cursor = &next;     // h10a: as in src/ai/ai_016.cpp: the callers do not keep memory loads across it
     if (seg->m_track->m_nodes[next].m_seg[link] == 0xFF) {
         *outSeg = seg->m_id;
         *outNode = node;
@@ -363,7 +363,7 @@ void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned c
     unsigned char id;
     for (;;) {
         id = seg->m_track->m_nodes[next].m_seg[link];
-        next = seg->m_track->m_nodes[next].m_next[link];
+        *cursor = seg->m_track->m_nodes[next].m_next[link];
         seg = &g_roadSegs[id];
         if (fwd) {
             unsigned char kind = seg->m_track->m_nodes[next].m_flags & 7;

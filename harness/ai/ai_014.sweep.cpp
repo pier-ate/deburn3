@@ -16,15 +16,17 @@ CVec4 *volatile g_vsinkSweep;
 
 bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 {
+    unsigned short node = from;             // h10a: stepped through a pointer as in src/ai/ai_016.cpp
+    unsigned short *next = &node;
     while (count != 0) {
         count--;
-        if ((m_nodes[from].m_flags & 7) == 5)
+        if ((m_nodes[node].m_flags & 7) == 5)
             return false;
-        from++;
-        if (from >= m_count) {
+        (*next)++;
+        if (node >= m_count) {
             if (!m_loops)
                 return true;
-            from = 0;
+            *next = 0;
         }
     }
     return true;
