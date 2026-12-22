@@ -164,7 +164,7 @@ __declspec(noinline) void RwXbSetRenderStateOOL(unsigned state, unsigned value) 
 }
 // 0x313A0 BlurSlotSet: the matched body (slot ECX, id ESI, value EDI).
 int g_blurSlotQueued[256], g_blurSlotValue[256], g_blurSlotCount[4], g_blurSlotList[256];
-void BlurSlotSet(int slot, int id, int value)
+extern inline void BlurSlotSet(int slot, int id, int value)     // h1f: clobber-all in the game: 0x33130 50 -> 33, 0x33740 389 -> 356
 {
     if (!g_blurSlotQueued[slot + id * 4]) {
         int n = g_blurSlotCount[slot];

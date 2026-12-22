@@ -1,20 +1,8 @@
-// Stand-ins for FeViewPassA 0x41480 (src/render/water.cpp): the shader-constant setter and the RwXb draw.
-#include <xtl.h>
-#include "core/conv.h"
-
+// Stand-in for FeViewPassA 0x41480 (src/render/water.cpp): the RwXb draw. (h1f: the shader-constant setter is the
+// real d3d8ltcg.lib's.)
 static void (*volatile g_blurFp)();
 static volatile int g_blurSink;
 static const void *volatile g_blurEscape;
-
-// 0x34E9A0 D3DDevice_SetPixelShaderConstant: count in EAX, register in ECX, data on the stack, ret 4.
-void WINAPI D3DDevice_SetPixelShaderConstant(DWORD reg, CONST void *data, DWORD count)
-{
-    CONV_STACK(data);
-    g_blurSink = count;
-    g_blurSink = reg;
-    g_blurSink = (int)data;
-    g_blurFp();
-}
 
 // 0x1D7D50 RwXbDrawWithState (cdecl): the vertex block escapes.
 extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride)

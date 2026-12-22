@@ -214,7 +214,8 @@
 <text x="676.5" y="415.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Cameras <tspan fill="#9aa3ad" font-weight="400" font-size="11">67%</tspan></text>
 <rect x="616" y="427" width="125" height="6" fill="url(#p-MATCH)"/>
 <rect x="616" y="434" width="83" height="6" fill="url(#p-MATCH)"/>
-<rect x="700" y="434" width="41" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="700" y="434" width="6" height="6" fill="url(#p-DRIFT)"/>
+<rect x="707" y="434" width="34" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="616" y="441" width="62" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="755.6" y="400.0" width="126.4" height="58.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="756.6" y1="422.0" x2="881.0" y2="422.0" stroke="#30363d"/>

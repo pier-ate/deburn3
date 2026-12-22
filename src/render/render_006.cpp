@@ -20,7 +20,7 @@ extern const float g_k395BE0;  // 0x00395BE0
 
 // FUNCTION: 0x00032930 (NONMATCHING w51k re-measured 236, no change: det's three products in any source order (`a.x*row0.x + y*b.x + z*c.x`, operands swapped, all identical asm: VC canonicalises the commutative order, the game's y,z,x vs ours z,x,y follows from ours hoisting c.x into XMM1 early) and swapping the one/neg declaration order (only the .rdata layout moves) change nothing; the game's inv lives in the slot [esp+0xc] that the later `operator*=(float)` temporaries reuse (stores xmm3 back to it), i.e. its range is split by pressure at the det (a.y/a.z in XMM4/5 there, b.y/c.y/b.z/c.z in XMM0-3); ours loads b.y,b.z right after the b copy (game: b.z, c.y, c.z, b.y in use order) and so frees no register for it; slot order a/b/c = 0x10/0x20/0x30 in the game, b/c/a in ours (all nine elements are read once after value numbering: a tie by last use, not a source form found); w49o 242 -> 236: the sign vectors and inv take their 1.0f / -1.0f from the opaque pool objects `g_k3B168C[0]` / `g_k3B16C0` (harness/render/render_006.consts.nogl.cpp): the game loads both into XMM0/XMM1 at entry, a literal -1.0f was loaded late into XMM4. Left: the row copies sit at 0x30/0x10/0x20 in ours, 0x10/0x20/0x30 in the game (declaration order of a/b/c does not move them; a separate `CVec4 a; a = row0;` is 367), inv in a stack slot, the divide's 1.0 reloaded from memory (`g_k3B168C[0] / det` scored the same). older: esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
 // In-place inverse of an affine matrix (rows 0-2 by adjugate / determinant, row 3 = -(t * R^-1)); `this` in EAX.
-void MatrixInverse(CMatrix *m)
+extern inline void MatrixInverse(CMatrix *m)     // h1f: a COMDAT in the game: 0x33130 reloads EAX = &m after it
 {
     CVec4 a = m->row[0];
     CVec4 b = m->row[1];
@@ -303,7 +303,7 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
     v[3].x = x1; v[3].y = y0; v[3].z = 0.9f; v[3].rhw = 1.0f;
 }
 
-// FUNCTION: 0x00033740 (NONMATCHING w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
+// FUNCTION: 0x00033740 (NONMATCHING h1f 389 -> 356: BlurSlotSet as a COMDAT gives the `xor ecx,ecx` reloads; w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
 
 // w49c: 447 -> 395: the ghost uv words are indexed `g_flareGhostUV[uvSet].w[..]` from an int `uvSet` read just before
 // the k loop. A `const SFlareUVSet &uv` reference made ours hold the set pointer in ESI (+ `add esi, base`), pushing the
@@ -438,7 +438,12 @@ void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callb
 // game XCU initialisers). FlushFlareA reads it from memory.
 float g_flareSkyVScale = 0.765625f;
 
-// FUNCTION: 0x00033130 (NONMATCHING esc521 217 -> 134: the game's second `vector constructor iterator` call
+// FUNCTION: 0x00033130 (NONMATCHING h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
+// COMDATs (-7, -17: the game reloads EAX = &m and ECX = 0 after them), the first vertex x before the colour and the
+// second texture bind after it (-14). Left (5 moved rows): the game loads and stores the second bind through ECX
+// before the green conversion takes ECX, ours the reverse. Tried: 9 colour forms (nested ARGB, by-reference / by-value
+// helpers, steps: identical code), 24 positions of the binds and vertex statements (19-118). The notes below on the
+// colour, the reloads and the u2 sums are solved. esc521 217 -> 134: the game's second `vector constructor iterator` call
 // (0x33305, CVec2-sized elements x4) is an unused CVec2[4] local: declared, frame 0xb8 -> the game's 0xd8;
 // tried: SKY_U + angle[i] operand order (same). Older: score 208, structure and calls as the game; left: the colour-pack schedule, TransformVec3Array reuses EAX=&m after MatrixInverse and the last BlurSlotSet pair reuses ECX=0 (the game reloads both: its callees act as COMDAT/clobber-all, R6b), the u2 sums load angle[i] first (game: skyU register copy + memory), and the hr==0 branch hoists the g_flareQueryIdx/g_flareNoZ stores above the unsigned-convert branch (game: after the fidiv); tried: iw/ih/skyU locals vs CSE'd expressions (the dir part now matches), operand order, fade local)
 // The sun's occlusion test: draws the sun's screen rectangle (set up by SetupFlareA 0x32DC0) at the far
@@ -459,15 +464,16 @@ void FlushFlareA()
     float bottom = cy + hh;
     if (right <= 0.0f || left >= (float)g_flareWidth || bottom <= 0.0f || top >= (float)g_flareHeight)
         return;
+    const float o = 0.53125f;
+    const float z = 16775537.0f;
     g_2dBoundTexture = g_flareTex;
-    g_rwXbStageTexture1 = (CTexture *)g_flareTex2;
+    g_flareVerts[0].x = left + o;           // matching: before the colour, the second bind after it
     int blue = (int)g_flareSunA.z & 0xFF;
     int red = (int)g_flareSunA.x | -256;
     int green = (int)g_flareSunA.y & 0xFF;
     int colour = ((red << 8) | green) << 8 | blue;
-    const float o = 0.53125f;
-    const float z = 16775537.0f;
-    g_flareVerts[0].x = left + o;   g_flareVerts[0].y = top + o;     g_flareVerts[0].z = z; g_flareVerts[0].rhw = 1.0f;
+    g_rwXbStageTexture1 = (CTexture *)g_flareTex2;
+    g_flareVerts[0].y = top + o;    g_flareVerts[0].z = z; g_flareVerts[0].rhw = 1.0f;
     g_flareVerts[1].x = left + o;   g_flareVerts[1].y = bottom + o;  g_flareVerts[1].z = z; g_flareVerts[1].rhw = 1.0f;
     g_flareVerts[2].x = right + o;  g_flareVerts[2].y = bottom + o;  g_flareVerts[2].z = z; g_flareVerts[2].rhw = 1.0f;
     g_flareVerts[3].x = right + o;  g_flareVerts[3].y = top + o;     g_flareVerts[3].z = z; g_flareVerts[3].rhw = 1.0f;
@@ -496,12 +502,12 @@ void FlushFlareA()
     EnvDirToAngle(&angle[1], &dir[1].x, &radial[1]);
     EnvDirToAngle(&angle[2], &dir[2].x, &radial[2]);
     EnvDirToAngle(&angle[3], &dir[3].x, &radial[3]);
-#define SKY_U (*(float *)((char *)&g_environment + 0x134))
-    g_flareVerts[0].u2 = (angle[0] + SKY_U) * 2.0f;  g_flareVerts[0].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[0].y;
-    g_flareVerts[1].u2 = (angle[1] + SKY_U) * 2.0f;  g_flareVerts[1].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[1].y;
-    g_flareVerts[2].u2 = (angle[2] + SKY_U) * 2.0f;  g_flareVerts[2].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[2].y;
-    g_flareVerts[3].u2 = (angle[3] + SKY_U) * 2.0f;  g_flareVerts[3].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[3].y;
-#undef SKY_U
+    // matching: a reference, so the sum starts from the sky value (`movaps xmm0,xmm1; addss xmm0,[angle]`)
+    const float &skyU = *(const float *)((char *)&g_environment + 0x134);
+    g_flareVerts[0].u2 = (angle[0] + skyU) * 2.0f;  g_flareVerts[0].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[0].y;
+    g_flareVerts[1].u2 = (angle[1] + skyU) * 2.0f;  g_flareVerts[1].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[1].y;
+    g_flareVerts[2].u2 = (angle[2] + skyU) * 2.0f;  g_flareVerts[2].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[2].y;
+    g_flareVerts[3].u2 = (angle[3] + skyU) * 2.0f;  g_flareVerts[3].v2 = 1.0f - 1.0f / g_flareSkyVScale * dir[3].y;
     RwXbSetRenderStateOOL(0x3b, 1);
     RwXbSetRenderStateOOL(0x3c, 1);
     RwXbSetRenderStateOOL(0x3a, 0x204);

@@ -864,7 +864,19 @@ void CTrail::Init(int trailType)
     colour[3] = ToVec4(def->colour[3][0], def->colour[3][1], def->colour[3][2], def->colour[3][3]) * g_k395BE0;
 }
 
-// FUNCTION: 0x000365d0  (NONMATCHING: w2a 144 -> 120: `CTrailPool *pool = pools; if (big) pool++;` makes the pool an in-place
+static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, float w)
+{
+    out->x = x;
+    out->y = y;
+    out->z = z;
+    out->w = w;
+}
+
+// FUNCTION: 0x000365d0  (NONMATCHING: h1f 120 -> 68, convention SAME (big=EAX, height=XMM5): the four vectors go
+// through one by-value setter (SetPointVec: the game's `movaps xmm2,xmm0` for y = w in the plain arm). Left: the
+// game loads `this` into the pool register EBX and adds 0x94 / 0x40 in two arms, pos in EBP from the entry; ours
+// has pool = EBP, `add ebp,0x40` / `add ebp,0x54`. Tried on top: pool as ternary, if/else, reference,
+// `(CTrailPool *)this` + offset, a CTrail local, `pool--` (69), all 70 with big = ECX. w2a 144 -> 120: `CTrailPool *pool = pools; if (big) pool++;` makes the pool an in-place
 // add of `this` and the convention agree for the GPRs (big = EAX as the game; the old `if (big) pool = &pools[1]; else
 // pool = &pools[0]` and the byte/ternary forms give big = ECX; `&pools[big ? 1 : 0]` 156, `&pools[big]` 176), then the
 // permuter's reorder of the bounce stores (pos.z after the vel.y load, pos.w split in two statements, vel.x after vel.y,
@@ -911,33 +923,14 @@ void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel
             float bounce = 0.0f - (dv + vy) * def->drag - dv;
             float py = pos.y;
             float pz = pos.z;
-            point->pos.x = pos.x;
-            point->pos.y = py;
-            float wy = vel.y;
-            point->pos.z = pz;
-            point->pos.w = (py - height) - bounce * t;
-            point->pos.w -= t * (t * (def->gravity * 0.5f));
-            float wz = vel.z;
-            point->vel.y = wy;
-            point->vel.x = vel.x;
-            point->vel.z = wz;
-            point->vel.w = bounce;
+            SetPointVec(&point->pos, pos.x, py, pz, (py - height) - bounce * t - t * (t * (def->gravity * 0.5f)));
+            SetPointVec(&point->vel, vel.x, vel.y, vel.z, bounce);
             ring->lastTime = group->time[slot] = time;
             return;
         }
     }
-    float py = pos.y;
-    float pz = pos.z;
-    point->pos.x = pos.x;
-    point->pos.y = py;
-    point->pos.z = pz;
-    point->pos.w = py;
-    float wy = vel.y;
-    float wz = vel.z;
-    point->vel.x = vel.x;
-    point->vel.y = wy;
-    point->vel.z = wz;
-    point->vel.w = wy;
+    SetPointVec(&point->pos, pos.x, pos.y, pos.z, pos.y);
+    SetPointVec(&point->vel, vel.x, vel.y, vel.z, vel.y);
     ring->lastTime = group->time[slot] = time;
 }
 

@@ -1052,7 +1052,9 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     D3DDevice_SetTexture(0, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
     D3DDevice_SetTexture(1, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
     D3DDevice_SetTexture(2, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
-    D3DDevice_SetTexture(3, NULL);
+    // matching (h1f): a named NULL: with the literal the library's SetTexture is expanded at this site
+    D3DBaseTexture *noTexture = NULL;
+    D3DDevice_SetTexture(3, noTexture);
     if (noTrail) {
         RwXbSetRenderState(0x3B, 0);
     } else {
@@ -1086,7 +1088,7 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[0], gm->m_bootDepthStencil);
 }
 
-// FUNCTION: 0x00040b90 (NONMATCHING w58b: the real-lib scratch harness works now (build/agent_w58b/probe.drv.cpp, (a HARNESS-LINK line of d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED and a /d2 -inlT40 option), no stand-ins, `&InitCubeProbe` and `&D3DDevice_CreateSurface2` in an escape array; run `python tools/harness.py <drv> <probe.cpp> --show`): at the default threshold the lib's CreateSurfaceOfTexture is inlined (140 insns), -inlT30 inlines nothing (99), -inlT40 gives the game's call structure (FindSurfaceWithinTexture inlined, CreateSurfaceOfTexture 0x34FA80 out of line, 116 insns vs 114); the do-while below (`int i = 0; do {..; i++;} while (i < 6)`) scores 181 -> 62 there (the for loop: 99 insns at T40); left in that probe: the game homes probe in EBP (loaded before the pushes of ESI/EDI), slot pointer EBX, face counter ESI, temp/face EDI; ours probe EDI reloaded from [esp+0x3c] in the loop, slot EBP, counter EBX; frame 0x28 vs 0x24; the game's `mov [esp+0x38],edi` (locked.pBits stored back before the memset) is dropped by ours (function-scope `locked` and a walking `slot++` pointer did not help); this TU's own harness cannot show any of it (270 both ways). w26a: a scratch harness with the real lib (HARNESS-LINK d3d8ltcg.lib, probe copy of this function, the stdcall caller pinned by an escape array) scores 0/1 at 114 game / 140 ours insns: the game calls D3D::CreateSurfaceOfTexture (0x34FA80, `data=eax ret 8`) out of line after the inlined FindSurfaceWithinTexture, ours inlines it (a stand-in of the same name collides with surface.obj: LNK2005; pinning its address does not stop the inlining), so the register homes cannot be compared; not checkable in this TU's harness: the real d3d8ltcg.lib is needed for the inlined CreateTexture2/GetCubeMapSurface2/LockRect, and the TU's d3d.standins.cpp set conflicts with it; in a scratch harness with the real lib (+ pin on D3DDevice_CreateSurface2) the call structure matches and only register homes differ (probe in EDI/face counter EBX/slot pointer EBP vs the game's EBP/ESI/EBX) and one extra 4-byte frame slot with the locked.pBits store dropped; tried: or-0xF0000000 on pBits)
+// FUNCTION: 0x00040b90 (NONMATCHING h1f 270 -> 65: this TU's harness links the real d3d8ltcg.lib now (water.d3d.cpp), so the function is checkable; call structure = game. Left: probe in EDI reloaded from its home slot in the loop (game EBP, home slot reused by CreateTexture2's out variable, so frame 0x24 vs 0x28), counter EBX / slot EBP (game ESI / EBX), locked.pBits stored back after the `or`. Same code (65): pBits through a DWORD pointer, `locked` at function scope, a for loop, face re-read from probe->faces[i], a walking face pointer, a cube local; CONV_EXPOSE(locked) 70. w58b: the real-lib scratch harness works now (build/agent_w58b/probe.drv.cpp, (a HARNESS-LINK line of d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED and a /d2 -inlT40 option), no stand-ins, `&InitCubeProbe` and `&D3DDevice_CreateSurface2` in an escape array; run `python tools/harness.py <drv> <probe.cpp> --show`): at the default threshold the lib's CreateSurfaceOfTexture is inlined (140 insns), -inlT30 inlines nothing (99), -inlT40 gives the game's call structure (FindSurfaceWithinTexture inlined, CreateSurfaceOfTexture 0x34FA80 out of line, 116 insns vs 114); the do-while below (`int i = 0; do {..; i++;} while (i < 6)`) scores 181 -> 62 there (the for loop: 99 insns at T40); left in that probe: the game homes probe in EBP (loaded before the pushes of ESI/EDI), slot pointer EBX, face counter ESI, temp/face EDI; ours probe EDI reloaded from [esp+0x3c] in the loop, slot EBP, counter EBX; frame 0x28 vs 0x24; the game's `mov [esp+0x38],edi` (locked.pBits stored back before the memset) is dropped by ours (function-scope `locked` and a walking `slot++` pointer did not help); this TU's own harness cannot show any of it (270 both ways). w26a: a scratch harness with the real lib (HARNESS-LINK d3d8ltcg.lib, probe copy of this function, the stdcall caller pinned by an escape array) scores 0/1 at 114 game / 140 ours insns: the game calls D3D::CreateSurfaceOfTexture (0x34FA80, `data=eax ret 8`) out of line after the inlined FindSurfaceWithinTexture, ours inlines it (a stand-in of the same name collides with surface.obj: LNK2005; pinning its address does not stop the inlining), so the register homes cannot be compared; not checkable in this TU's harness: the real d3d8ltcg.lib is needed for the inlined CreateTexture2/GetCubeMapSurface2/LockRect, and the TU's d3d.standins.cpp set conflicts with it; in a scratch harness with the real lib (+ pin on D3DDevice_CreateSurface2) the call structure matches and only register homes differ (probe in EDI/face counter EBX/slot pointer EBP vs the game's EBP/ESI/EBX) and one extra 4-byte frame slot with the locked.pBits store dropped; tried: or-0xF0000000 on pBits)
 // Creates the 128x128 cube-map probe: its projection, the cube texture, a depth surface and the
 // six face surfaces, each locked once and cleared (d3d8ltcg.lib's inlined CreateTexture2,
 // GetCubeMapSurface2 and LockRect).
@@ -1120,22 +1122,34 @@ struct CMeshRenderer;
 extern CMeshRenderer g_meshRenderer;                                    // 0x007397B0 (debug/entitymgr.cpp)
 void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
 
-// FUNCTION: 0x0003fee0 ?RenderLobbyCube@@YGXPAVCGraphicsManager@@PBUCVec4@@@Z (NONMATCHING f43k 122 -> 91: CONV_EXPOSE(face), the cube-face counter lives in the game's [esp+0x18] (mov eax,[esp+0x18]; inc; cmp 6; mov [esp+0x18],eax at 0x401F1))
-// esc401: 139 -> 122 with a second gm+0x580 local `transIn` for the inlined XGMatrixTranspose input (the
-// game stores the one lea into two slots, [esp+0x34] Multiply out and [esp+0x3c] transpose in); the frame
-// is 0x64 like the game's now. Left: slot order (game view 0x14, face 0x18, eye, probe, faceView, planes,
-// cam, proj 0x30, viewProj, viewProjT, transIn, texProj, saved 0x44; ours puts face first and proj third)
-// and the inlined GetTransform/SetTransform device loads (game `mov eax,[dev]; lea esi,[eax+0xca0]` hoisted
-// above the previous rep movsd, ours `mov esi,[dev]; add esi`). Tried (neutral, 122): proj declared with
-// the loop locals, `*(D3DMATRIX *)view = *faceView` for the memcpy, a struct-copy SetTransform stand-in.
-// NONMATCHING: ops and callee conventions agree (the inlined Get/SetScreenSpaceOffset with
-// D3D::CommonSetPassthroughProgram esi=dev and CommonSetViewport eax,esi now match their call sets),
-// but the game's frame is 0x64 vs our 0x34: it spills the gm+K addresses (gm+0x500, 0x6E0, 0x660,
-// 0x9D0, 0x540, 0x680, 0xA10, 0xA50, 0x580, 0x5C0, 0x620) to stack slots and loads gm into EBX after
-// the screen-offset block where we load it at entry. Tried: for vs do/while, one char* local per
-// address, window/offset order (EDX = zero vector, stack = one vector), CONV_STACK on the
-// BuildFrustumPlanes stand-in's out. MVP note: the draft passed window=(1,1)/offset=(0,0), which is
-// swapped against the game's call (EDX=0, stack=1); fixed here and in the 0x3FA20 draft.
+// The part of CGraphicsManager the cube renderers use (the view block, its saved copy and the cube probe).
+struct SCubeView
+{
+    char            pad000[0x500];
+    SViewConstBlock view;               // +0x500 the active view block
+    CFrustumPlanes  planes;             // +0x680
+    SViewConstBlock saved;              // +0x6E0 copy of the view block while the faces are drawn
+    char            pad860[8];
+    D3DSurface     *depth;              // +0x868 the back buffer's depth surface
+    char            pad86C[0x890 - 0x86C];
+    char            backBuffer[0x100];  // +0x890 D3DSurface header
+    int             x, y, width, height;    // +0x990 the target rectangle
+    float           scaleX, scaleY;     // +0x9A0
+    char            pad9A8[0x9C4 - 0x9A8];
+    int             dirty;              // +0x9C4 0x901 while a temporary view is set, 0x900 = restored
+    char            pad9C8[8];
+    D3DMATRIX       cubeProj;           // +0x9D0 the probe (SCubeProbe): its projection,
+    D3DMATRIX       cubeView;           // +0xA10 the view of the current face
+    CMatrix         cubeCamera;         // +0xA50 and its camera matrix
+};
+typedef char CheckOff_SCubeView[offsetof(SCubeView, saved) == 0x6E0 && offsetof(SCubeView, x) == 0x990 &&
+                                offsetof(SCubeView, cubeCamera) == 0xA50 ? 1 : -1];
+
+// FUNCTION: 0x0003fee0 ?RenderLobbyCube@@YGXPAVCGraphicsManager@@PBUCVec4@@@Z
+// matching (h1f, was 91): the addresses are member expressions of a typed view, not one char* local each: the
+// compiler's own hoisted temporaries give the game's stack slots, gm+0x580 twice included; only the restore at the
+// end goes through a matrix pointer `m` (`add edx,0x40` for the projection). `dirty` is set right after the target
+// rectangle. The harness links the real d3d8ltcg.lib (water.d3d.cpp) for the inlined Get/SetTransform.
 // The lobby scene's environment cube map (called by 0x1AE6F0, the car-select/lobby 3D pass): renders
 // the six faces of the cube probe at gm+0x9D0 from `pos` (a 16-byte aligned CVec4: the lobby car's
 // position, or zero) raised by 0.5. The screen-space offset is zeroed for the faces; the view block
@@ -1147,26 +1161,22 @@ void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 
 // screen-space offset and the back-buffer target (gm+0x890/+0x868) are restored.
 void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
 {
-    char *gm = (char *)gmObj;
+    SCubeView *gm = (SCubeView *)gmObj;
     float offX, offY;
     D3DDevice_GetScreenSpaceOffset(&offX, &offY);
     D3DDevice_SetScreenSpaceOffset(0.0f, 0.0f);
-    char *view = gm + 0x500;
-    char *saved = gm + 0x6E0;
-    CopyViewBlock(view, saved);
-    CVec4 *eye = (CVec4 *)(gm + 0x660);
-    *eye = *pos;
-    *(float *)(gm + 0x664) += 0.5f;
-    SCubeProbe *probe = (SCubeProbe *)(gm + 0x9D0);
-    D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)probe);
-    char *proj = gm + 0x540;
-    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)proj);
-    *(int *)(gm + 0x998) = 0x80;
-    *(int *)(gm + 0x99C) = 0x80;
-    *(int *)(gm + 0x990) = 0;
-    *(int *)(gm + 0x994) = 0;
-    *(float *)(gm + 0x9A0) = 1.0f;
-    *(float *)(gm + 0x9A4) = 1.0f;
+    CopyViewBlock(&gm->view, &gm->saved);
+    *(CVec4 *)gm->view.pos = *pos;
+    ((CVec4 *)gm->view.pos)->y += 0.5f;
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &gm->cubeProj);
+    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->view.proj);
+    gm->x = 0;
+    gm->y = 0;
+    gm->width = 0x80;
+    gm->height = 0x80;
+    gm->scaleX = 1.0f;
+    gm->scaleY = 1.0f;
+    gm->dirty = 0x901;
     // BuildFrustumPlanes takes the stack vector (one here) as `window` and the register one (EDX, zero
     // here) as `offset`: the 90 degree cube-face frustum is the unit square at unit distance (esc677:
     // the names follow geometry.cpp's roles now; the values each register carries are unchanged).
@@ -1175,24 +1185,14 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
     window.y = 1.0f;
     offset.x = 0.0f;
     offset.y = 0.0f;
-    *(int *)(gm + 0x9C4) = 0x901;
-    char *faceView = gm + 0xA10;
-    char *planes = gm + 0x680;
-    char *viewProj = gm + 0x580;
-    char *viewProjT = gm + 0x5C0;
-    char *transIn = gm + 0x580;
-    char *cam = gm + 0xA50;
-    char *texProj = gm + 0x620;
-    int face = 0;
-    CONV_EXPOSE(face);                  // f43k: the game counts faces in [esp+0x18] (0x401F1 inc / 0x401F9 store)
-    do {
-        SetCubeFaceView(probe, eye, face);
-        memcpy(view, faceView, 0x40);
-        D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view);
-        BuildFrustumPlanes((CFrustumPlanes *)planes, *(const CMatrix *)cam, window, offset, 0.1f, 200.0f);
-        XGMatrixMultiply((XGMATRIX *)viewProj, (XGMATRIX *)view, (XGMATRIX *)proj);
-        XGMatrixTranspose((XGMATRIX *)viewProjT, (XGMATRIX *)transIn);
-        BuildTexProjMatrix((const CMatrix *)cam, gmObj, (CMatrix *)texProj);
+    for (int face = 0; face < 6; face++) {
+        SetCubeFaceView((SCubeProbe *)&gm->cubeProj, (CVec4 *)gm->view.pos, face);
+        *(D3DMATRIX *)gm->view.view = gm->cubeView;
+        D3DDevice_SetTransform(D3DTS_VIEW, (D3DMATRIX *)gm->view.view);
+        BuildFrustumPlanes(&gm->planes, gm->cubeCamera, window, offset, 0.1f, 200.0f);
+        XGMatrixMultiply((XGMATRIX *)gm->view.viewProj, (XGMATRIX *)gm->view.view, (XGMATRIX *)gm->view.proj);
+        XGMatrixTranspose((XGMATRIX *)gm->view.viewProjT, (XGMATRIX *)gm->view.viewProj);
+        BuildTexProjMatrix(&gm->cubeCamera, gmObj, &gm->view.texMatrix);
         D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
         EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
         EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
@@ -1210,14 +1210,14 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
             EndEffectPass();
         }
         g_environment.SpawnFlareB();
-        face++;
-    } while (face < 6);
-    *(int *)(gm + 0x9C4) = 0x900;
-    CopyViewBlock(saved, view);
-    D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view);
-    D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)proj);
+    }
+    gm->dirty = 0x900;
+    D3DMATRIX *m = (D3DMATRIX *)gm->view.view;      // view, then projection (as SetViewTransforms 0x405F0)
+    CopyViewBlock(&gm->saved, m);
+    D3DDevice_SetTransform(D3DTS_VIEW, m);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
     D3DDevice_SetScreenSpaceOffset(offX, offY);
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
 }
 
 #include "game/racers.h"
@@ -1225,73 +1225,52 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
 extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream);   // 0x1ADA40 (debug/entitymgr.cpp, MVP draft; the harness stands it in)
 void __stdcall SetScreenSpaceOffsetCall(float x, float y);              // 0x34E4E0 (D3DDevice_SetScreenSpaceOffset, called out of line here)
 
-// FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z (NONMATCHING, score 103)
-// esc386: the game keeps gm+0x580 in two slots ([esp+0x30] the XGMatrixMultiply out, [esp+0x38] the inlined
-// XGMatrixTranspose in); tried: a second viewProj local for the transpose input (138), both as inline
-// `gm + 0x580` expressions (139), the second local plus `face` declared before the loop set-up (148): the
-// esc384 two-locals lead is wrong, look for the cause in the inlined xgraphicsltcg.lib transpose instead.
+// FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z
+// matching (h1f, was 103): typed members, as RenderLobbyCube.
 // The race version of RenderLobbyCube (0x3FEE0), called per view by EntityMgr_Prepare 0x1AE340 with
 // pos = racer + 0x12B810. When g_raceState+0x0C/+0x10 (0x73A190/94) are both zero only the back-buffer
 // target is restored. Otherwise it renders the six faces of the probe at gm+0x9D0 from `pos` raised by
 // 0.5 (see RenderLobbyCube for the block layout); each face draws the view's world stream with the
 // stream cube pass 0x1ADA40 (g_worldStreams[view], stride 0x1CC) instead of the three mesh lists.
 // Here the screen-space offset is zeroed by an out-of-line call to 0x34E4E0 (the lobby inlines it).
-// Shares the face loop with RenderLobbyCube, so it inherits its open frame difference (spilled gm+K
-// addresses); see the note there. NONMATCHING: frame 0x64 (game) vs 0x44, gm+K addresses kept in
-// registers/slots differently, and the game pushes ebx/esi/edi before the cube-flags test and keeps its
-// own early-out epilogue where ours jumps to the shared SetRenderTarget tail (tried once: early return
-// vs else-arm; the lobby copy's variants, see above, apply here too).
 void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view)
 {
-    char *gm = (char *)gmObj;
+    SCubeView *gm = (SCubeView *)gmObj;
     const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
     if (!(cubeFlags[0] | cubeFlags[1])) {
-        D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+        D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
         return;
     }
     float offX, offY;
     D3DDevice_GetScreenSpaceOffset(&offX, &offY);
     SetScreenSpaceOffsetCall(0.0f, 0.0f);
-    char *view0 = gm + 0x500;
-    char *saved = gm + 0x6E0;
-    CopyViewBlock(view0, saved);
-    CVec4 *eye = (CVec4 *)(gm + 0x660);
-    *eye = *pos;
-    *(float *)(gm + 0x664) += 0.5f;
-    SCubeProbe *probe = (SCubeProbe *)(gm + 0x9D0);
-    D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)probe);
-    char *proj = gm + 0x540;
-    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)proj);
-    *(int *)(gm + 0x998) = 0x80;
-    *(int *)(gm + 0x99C) = 0x80;
-    *(int *)(gm + 0x990) = 0;
-    *(int *)(gm + 0x994) = 0;
-    *(float *)(gm + 0x9A0) = 1.0f;
-    *(float *)(gm + 0x9A4) = 1.0f;
+    CopyViewBlock(&gm->view, &gm->saved);
+    *(CVec4 *)gm->view.pos = *pos;
+    ((CVec4 *)gm->view.pos)->y += 0.5f;
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &gm->cubeProj);
+    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)gm->view.proj);
+    gm->x = 0;
+    gm->y = 0;
+    gm->width = 0x80;
+    gm->height = 0x80;
+    gm->scaleX = 1.0f;
+    gm->scaleY = 1.0f;
+    gm->dirty = 0x901;
     CVec2 window, offset;        // as RenderLobbyCube: window (stack) = 1, offset (EDX) = 0
     window.x = 1.0f;
     window.y = 1.0f;
     offset.x = 0.0f;
     offset.y = 0.0f;
-    *(int *)(gm + 0x9C4) = 0x901;
-    char *faceView = gm + 0xA10;
-    char *planes = gm + 0x680;
-    char *viewProj = gm + 0x580;
-    char *viewProjT = gm + 0x5C0;
-    char *cam = gm + 0xA50;
-    char *texProj = gm + 0x620;
-    void *stream = (char *)g_worldStreams + view * 0x1CC;
-    int face = 0;
-    do {
-        SetCubeFaceView(probe, eye, face);
-        memcpy(view0, faceView, 0x40);
-        D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view0);
-        BuildFrustumPlanes((CFrustumPlanes *)planes, *(const CMatrix *)cam, window, offset, 0.1f, 200.0f);
-        XGMatrixMultiply((XGMATRIX *)viewProj, (XGMATRIX *)view0, (XGMATRIX *)proj);
-        XGMatrixTranspose((XGMATRIX *)viewProjT, (XGMATRIX *)viewProj);
-        BuildTexProjMatrix((const CMatrix *)cam, gmObj, (CMatrix *)texProj);
+    for (int face = 0; face < 6; face++) {
+        SetCubeFaceView((SCubeProbe *)&gm->cubeProj, (CVec4 *)gm->view.pos, face);
+        *(D3DMATRIX *)gm->view.view = gm->cubeView;
+        D3DDevice_SetTransform(D3DTS_VIEW, (D3DMATRIX *)gm->view.view);
+        BuildFrustumPlanes(&gm->planes, gm->cubeCamera, window, offset, 0.1f, 200.0f);
+        XGMatrixMultiply((XGMATRIX *)gm->view.viewProj, (XGMATRIX *)gm->view.view, (XGMATRIX *)gm->view.proj);
+        XGMatrixTranspose((XGMATRIX *)gm->view.viewProjT, (XGMATRIX *)gm->view.viewProj);
+        BuildTexProjMatrix(&gm->cubeCamera, gmObj, &gm->view.texMatrix);
         D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
-        Mvp_RenderStreamCube_1ADA40(stream);
+        Mvp_RenderStreamCube_1ADA40((char *)g_worldStreams + view * 0x1CC);
         if (g_environment.m_14C) {
             float c[4];
             c[0] = 0.5f;
@@ -1305,14 +1284,14 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
             EndEffectPass();
         }
         g_environment.SpawnFlareB();
-        face++;
-    } while (face < 6);
-    *(int *)(gm + 0x9C4) = 0x900;
-    CopyViewBlock(saved, view0);
-    D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view0);
-    D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)proj);
+    }
+    gm->dirty = 0x900;
+    D3DMATRIX *m = (D3DMATRIX *)gm->view.view;
+    CopyViewBlock(&gm->saved, m);
+    D3DDevice_SetTransform(D3DTS_VIEW, m);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
     D3DDevice_SetScreenSpaceOffset(offX, offY);
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
 }
 
 #if 0  // superseded by RenderEnvCube above (kept for the record of the MVP draft's notes)

@@ -12,30 +12,7 @@ static void (*volatile g_lbFp)();
 static volatile int g_lbSink, g_lbSink2, g_lbSink3;
 static volatile float g_lbF;
 
-// 0x34C2E0 D3DDevice_Clear (ret 0x18, everything pushed).
-void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)
-{
-    g_lbSink = (int)rects + count + flags + color + stencil + (int)z;
-    g_lbFp();
-}
-PIN_FUNC(D3DDevice_Clear);
-
-// 0x34F840 (register in ECX, data in EDX; LTCG): hand-written assembly that changes EAX/ECX only.
-// w26a: the faithful form of render_009.d3d.cpp (f13c: 0x38D10 174 -> MATCH): keeps the data pointer,
-// direct global stores only, writes EAX/ECX.
-static DWORD g_lbConst[192 * 4];
-static int g_lbT;
-static const void *g_lbP;
-void D3DFASTCALL D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data)
-{
-    g_lbT = reg << 4;
-    g_lbP = data;
-    g_lbConst[0] = ((const DWORD *)data)[0];
-    g_lbConst[1] = ((const DWORD *)data)[1];
-    g_lbConst[2] = ((const DWORD *)data)[2];
-    g_lbConst[3] = ((const DWORD *)data)[3];
-}
-PIN_FUNC(D3DDevice_SetVertexShaderConstant1);   // esc355: keeps __fastcall (ECX/EDX); LTCG had made it EAX/ECX
+// (h1f: D3DDevice_Clear and SetVertexShaderConstant1 come from the real d3d8ltcg.lib.)
 
 __declspec(noinline) void BeginEffectPass() { g_lbFp(); }
 __declspec(noinline) void EndEffectPass() { g_lbFp(); g_lbSink = 1; }

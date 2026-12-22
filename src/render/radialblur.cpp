@@ -268,7 +268,8 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
-// FUNCTION: 0x0002ef90 (NONMATCHING f42k 45 -> 37: `g_blurTune.f18 = 1.0f` written after f10 (tools/stmtsweep.py; 27 of
+// FUNCTION: 0x0002ef90 (NONMATCHING h1f (37 holds): font0 read at its store or through a reference 43, the font name
+// through a reference 44, i38 as members 45-52, the v1c zeros before c0 43. f42k 45 -> 37: `g_blurTune.f18 = 1.0f` written after f10 (tools/stmtsweep.py; 27 of
 // 83 moves of the tune stores give the same 37): the emitted store order is unchanged, the 0.96 / 0.816 loads
 // alternate XMM2 / XMM1 as the game's; a second pass (c0[3] stored first) 35, not kept. esc638 56 -> 45: AssignRef on the v1c.x/v1c.y zero stores (54 single/pair
 // variants over the head stores; only the pair moved it), c0 stored one by one; left: the xorps still after the c0
@@ -813,7 +814,8 @@ CMatrix *BuildBlurMatrix(CMatrix *out, const void *shCoefficients)
 
 // FUNCTION: 0x000313a0
 // Queues `id` once on the list of slot `slot` and records its value.
-void BlurSlotSet(int slot, int id, int value)
+// h1f: `extern inline`: a COMDAT in the game (its callers in render_006 reload ECX = 0).
+extern inline void BlurSlotSet(int slot, int id, int value)
 {
     if (!g_blurSlotQueued[slot + id * 4]) {
         int n = g_blurSlotCount[slot];

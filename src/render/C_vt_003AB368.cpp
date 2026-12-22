@@ -601,6 +601,8 @@ extern float       g_spriteTuneC;       // 0x0054F3D8
 // Left: the colour store / reload two rows late, k's 0.5 in XMM0 for XMM2, the size.x products in XMM1 / XMM2
 // exchanged, tuneA loaded early and 0.22 late (game: the reverse); no change (51) from 9 forms of the grow
 // expression (operand orders, two statements with `*=` / `+=`, a span local, one expression); tuneA local 58.
+// h1f (51 holds): corners in the natural order, by hand or through a by-value setter, with a lerp helper 99; c.w
+// restored after the uvs 94; CVec2 constructor assignments 139.
 // esc384 104 -> 94: `alpha * 0.5f + 0.5f` in one expression compiles to
 // (alpha + 1.0) * 0.5; two statements keep the game's mul/add on one 0.5 register. Left: ours computes corners[0]
 // before the grow chain, the game after it (reusing the tuneA register of 0.22 - tuneA); tried: tuneA local (94),

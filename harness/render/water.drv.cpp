@@ -1,6 +1,6 @@
 #include "common/align.h"
-// Real xgraphicsltcg.lib for XGMatrixReflect/XGMatrixMultiply (RULES 17).
-// HARNESS-LINK: xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// Real xgraphicsltcg.lib for XGMatrixReflect/XGMatrixMultiply (RULES 17); h1f: and d3d8ltcg.lib (water.d3d.cpp).
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // Harness driver for src/render/water.cpp (run with water.d3d.cpp).
 // Call sites: 0x3DA9F/0x42A4F (RestoreBackBuffer: `push &g_graphicsManager; call`), 0x1AD246 etc.
 // (SetViewTransforms: view pushed), 0x42C85 and 40 others (NormaliseLook: matrix pushed),
@@ -34,16 +34,6 @@ static void (*volatile g_fp)();
 static volatile int g_sink;
 const void *volatile g_sinkP;
 
-// 0x34F8F0 (register in ECX, data in EDX; LTCG)
-static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
-PIN_FUNC(ConstSink);
-void FeViewPassA(CFeViewRecord *rec);
-void FeViewPassB(CFeViewRecord *rec);
-void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data)   // 0x34F8F0 (esc230: was SetVSConstant4)
-{
-    ConstSink(reg, data);
-    g_fp();
-}
 
 // FeViewPassA 0x41480 (record in EBX) and FeViewPassB 0x41EC0 (record in ESI) are the real functions
 // (src/render/water.cpp; esc485 removed the FeViewPassA stand-in: the body is built everywhere now).
