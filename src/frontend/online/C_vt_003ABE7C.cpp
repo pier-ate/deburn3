@@ -552,7 +552,7 @@ struct SOnlineGrid
 typedef char CheckSize_SOnlineGrid[sizeof(SOnlineGrid) == 0x134C - 0x1270 ? 1 : -1];
 extern int g_fe_557740[4];              // 0x00557740 four words copied into every bar
 struct SBarWords2 { int w[2]; };
-extern int g_46469C;                    // 0x0046469C
+#include "frontend/fetextures.h"        // g_feTexture46469C
 extern CFont *g_fontSmall;              // 0x004D6188
 
 // FUNCTION: 0x0009e160
@@ -604,7 +604,7 @@ void COnlineScreen3ABE7C::Func_9E160()
                 if (i > 0) {
                     RawAt<CVec2>(&Bar(i - 1), 0x10) = CVec2(11.0f, 14.0f);
                     Bar(i - 1).colour = g_feFade.colour;
-                    RawAt<int>(&Bar(i - 1), 0x30) = g_46469C;
+                    RawAt<int>(&Bar(i - 1), 0x30) = (int)g_feTexture46469C;
                     RawAt<SBarWords2>(&Bar(i - 1), 0x20) = *(const SBarWords2 *)&g_fe_557740[0];
                     RawAt<SBarWords2>(&Bar(i - 1), 0x28) = *(const SBarWords2 *)&g_fe_557740[2];
                     RawAt<CVec2>(&Bar(i - 1), 0x18) = CVec2(0.5f, 0.5f);

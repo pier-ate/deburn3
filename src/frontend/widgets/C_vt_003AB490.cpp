@@ -674,7 +674,7 @@ extern float g_fe_570710;  // 0x00570710
 extern float g_fe_5707B0;  // 0x005707B0
 extern float g_fe_5707EC;  // 0x005707EC
 extern float g_fe_570798;  // 0x00570798
-// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z (NONMATCHING 63, h6w: 15 more forms, none better (members instead of the t / v locals 74-76, other orders of case 2 156-260, CONV_EXPOSE(slide) 110-133). f10d: the XMM numbering follows two things: (a) the game multiplies with g_fe_57070C as the MEMORY operand (movaps xmm0,xmm1; mulss xmm0,[g] and movss xmm2,[this+0x1c]; mulss xmm2,[g]) where ours loads the global first and multiplies by the other operand, for either source order, `x = t; x *= g` (63) and a symbol+offset spelling (130); (b) in case 2 the game loads g_fe_557A60 straight into k's register and stores slide from it, ours loads XMM0 and copies; `k = g; if (..) slide = k / = g` moves the whole layout (223 / 227). Older:block layout and logic match the game (cases 2-5 first, slide-out block last, shared colour store), but XMM numbering differs: game keeps k=XMM2, zero=XMM3, 0.4=XMM4, -1=XMM5 and re-reads g_fe_57070C from memory, ours hoists g_fe_57070C into XMM2 (k lands in XMM3, zero XMM4, -1 XMM6); tried: goto-structured switch with 0/1 first and last (last gives the game layout), literal 0.0f vs a zero local, k/slide declaration order, operand order of the g_fe_57070C product)
+// FUNCTION: 0x000c9460 ?Slot0@CB3HeadingComponent@@UAEXH@Z (NONMATCHING 34, h10w 63 -> 34: the UV pair through one named pointer (63 -> 38), the timer step written on the member, and `k = g * timer`. Left: the game copies the new time (`movaps xmm1,xmm0`) before adding dt, so its XMM0/XMM1 are swapped in that arm; nine forms of the step and a re-read of v, none better. Before h10w, h6w: 15 more forms, none better (members instead of the t / v locals 74-76, other orders of case 2 156-260, CONV_EXPOSE(slide) 110-133). f10d: the XMM numbering follows two things: (a) the game multiplies with g_fe_57070C as the MEMORY operand (movaps xmm0,xmm1; mulss xmm0,[g] and movss xmm2,[this+0x1c]; mulss xmm2,[g]) where ours loads the global first and multiplies by the other operand, for either source order, `x = t; x *= g` (63) and a symbol+offset spelling (130); (b) in case 2 the game loads g_fe_557A60 straight into k's register and stores slide from it, ours loads XMM0 and copies; `k = g; if (..) slide = k / = g` moves the whole layout (223 / 227). Older:block layout and logic match the game (cases 2-5 first, slide-out block last, shared colour store), but XMM numbering differs: game keeps k=XMM2, zero=XMM3, 0.4=XMM4, -1=XMM5 and re-reads g_fe_57070C from memory, ours hoists g_fe_57070C into XMM2 (k lands in XMM3, zero XMM4, -1 XMM6); tried: goto-structured switch with 0/1 first and last (last gives the game layout), literal 0.0f vs a zero local, k/slide declaration order, operand order of the g_fe_57070C product)
 void CB3HeadingComponent::Slot0(int arg)
 {
     float k = 1.0f;
@@ -701,7 +701,9 @@ void CB3HeadingComponent::Slot0(int arg)
             CVec2 size(100.0f, 100.0f);
             CVec2 pv(0.0f, 0.0f);
             CVec2 at(g_fe_5707A4, g_fe_5707C0);
-            ((CFeSprite *) m_14)->SetImage(&at, &pv, &size, (const CVec4 *) g_feCameraTarget, g_feTexture46468C[Raw < signed char > (0x26)], &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+            const CFeUVRect *uv = &g_feIconUVs[0];
+            CTexture *tex = g_feTexture46468C[Raw < signed char > (0x26)];
+            ((CFeSprite *) m_14)->SetImage(&at, &pv, &size, (const CVec4 *) g_feCameraTarget, tex, &uv->uv0, &uv->uv1, 0);
             Raw < char > (0x27) = 0;
         }
         if (!m_18) {
@@ -718,14 +720,11 @@ void CB3HeadingComponent::Slot0(int arg)
                 goto place;
             }
             if (Raw < short > (0x24) >= 0xF90 && Raw < int > (0x20) == 0) {
-                float t = v + dt;
+                Raw < float > (0x1c) = v + dt;
                 if (Raw < char > (0x28)) {
-                    Raw < float > (0x1c) = t;
-                    slide = t * g_fe_57070C;
-                } else {
-                    Raw < float > (0x1c) = t;
+                    slide = Raw < float > (0x1c) * g_fe_57070C;
                 }
-                if (t > 0.4f) {
+                if (Raw < float > (0x1c) > 0.4f) {
                     Raw < float > (0x1c) = -1.0f;
                     Raw < char > (0x28) = 0;
                     goto apply;
@@ -746,7 +745,7 @@ void CB3HeadingComponent::Slot0(int arg)
                 }
             }
         }
-        k = Raw < float > (0x1c) * g_fe_57070C;
+        k = g_fe_57070C * Raw < float > (0x1c);
         goto apply;
     case 0 :
     case 1 :

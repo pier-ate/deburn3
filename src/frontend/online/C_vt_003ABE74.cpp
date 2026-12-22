@@ -708,7 +708,7 @@ int __cdecl CompareGameEntries(const void *pa, const void *pb)
 
 extern int g_fe_557740[4];                      // 0x00557740 (the second cell colour of the table's rows, copied as four words)
 extern CFont *g_fontSmall;                      // 0x004D6188
-extern int g_46469C;                            // 0x0046469C (declared in hud/awardswidget.h)
+#include "frontend/fetextures.h"                // g_feTexture46469C
 struct SOnlineColumn { float a, b; bool flag; };   // 0xC bytes: the column geometry records at +0x1598 / +0x1610
 struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_fe_557740 (the game copies them as two integer struct copies)
 // The highlight bar of table row i (0x40 bytes each from +0x12E0; the rows' cells point at them).
@@ -768,7 +768,7 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
                 if (row > 0) {
                     *(CVec2 *)(TableBar(screen, row - 1) + 0x10) = CVec2(11.0f, 14.0f);
                     *(CVec4 *)TableBar(screen, row - 1) = *(CVec4 *)&g_feFade;
-                    *(int *)(TableBar(screen, row - 1) + 0x30) = g_46469C;
+                    *(int *)(TableBar(screen, row - 1) + 0x30) = (int)g_feTexture46469C;
                     *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x20) = *(const SOnlineWords2 *)&g_fe_557740[0];
                     *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x28) = *(const SOnlineWords2 *)&g_fe_557740[2];
                     *(CVec2 *)(TableBar(screen, row - 1) + 0x18) = CVec2(0.5f, 0.5f);

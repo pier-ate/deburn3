@@ -57,7 +57,7 @@ public:
     int   m_54;                         // 0x54 (copied from 0x46469C)
 };
 
-extern int   g_46469C;                  // 0x0046469C
+#include "frontend/fetextures.h"        // g_feTexture46469C
 extern bool  g_hudWideBar;              // 0x004D617F (bar 64 wide and label 0x7E6)
 extern int   g_awardNames[];            // 0x00389B30 text ids of the award levels
 extern char  g_awardedAt[];             // 0x003AB3E8 " AWARDED AT " (.rdata)

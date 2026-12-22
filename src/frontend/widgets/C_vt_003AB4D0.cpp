@@ -234,7 +234,8 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     float k = ctx->m_0c * scale;
     CVec2 h;
     h = CVec2(half.x * k, half.y * k);
-    g_2dCorners[0] = CVec2(0.0f - h.x, 0.0f - h.y);
+    float hy = h.y;                     // h10w: read once into a local for the first corner (284 -> 272)
+    g_2dCorners[0] = CVec2(0.0f - h.x, 0.0f - hy);
     g_2dCorners[3] = h;
     g_2dCorners[1].x = h.x;
     g_2dCorners[1].y = 0.0f - h.y;
@@ -2310,7 +2311,7 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
     }
 }
 
-// FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YGXPBUCVec2@@PAUCPickSlot@@M_N@Z (NONMATCHING h1i 219 -> 145: written as its matched mirror FeSlotSlideTo 0xD6670: the direction as a ternary, the anchor written back into `q`, the size lerped `from + (to - from) * a`. Left: XMM numbers (game b=XMM5, 1.0=XMM6, dir=XMM7; ours 6, 7, 5) and the spr[2] block, where the game loads that sprite's width first and keeps it in XMM4 (a width local gives 167); tried on top: shared or CVec2 offsets, the inner size read into q / size / no local, b before a (145-215), permuter 400 s: 117 only by reusing `a` for the offsets, not kept. Before h1i: w57d 219 (no change): the game loads 5.0 inside each x arm (`movss xmm2,[5.0]; subss/addss xmm0,xmm2`, four loads: 0xD6A4F, 0xD6A63, 0xD6B01 and the dir>=0 arm) and the join's `q.y + 5.0` reuses that register, then loads the anchor into [esp+8]/[esp+0xC] before the flag test; ours hoists 5.0 into XMM2 before the q stores (gap local 219, literal 5.0f in each place 221, per-arm `anchor = CVec2(q.x -/+ 5.0f, q.y + 5.0f)` 276); esc236 264 -> 261: __stdcall, the game's callers do not pop the flag (callee-pop ret 4; a free function built caller-pop at E0250/E0080/DF960);structure, branch layout, convention (p=ECX, slot=EDI, u=XMM0, flag stack, ret 4) and the call to SetupText match; differs in XMM numbering (game: 1.0 in XMM6, unit alpha XMM5, direction XMM7; ours 1.0 XMM5, alpha XMM6, constant 5.0 hoisted) and in how the q = ref->pos + size * p temporaries are spilled; tried: per-field scaled vector, operator form, per-arm dir/x vs unified dir then x, caching g_fe_5717A8 in a local (worse))
+// FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YGXPBUCVec2@@PAUCPickSlot@@M_N@Z (NONMATCHING 138, h10w 145 -> 138: the bar's offset as a CVec2 added to the text's position; a climb found 132 by also swapping the a / b declarations and naming the 50.0, not kept. h1i 219 -> 145: written as its matched mirror FeSlotSlideTo 0xD6670: the direction as a ternary, the anchor written back into `q`, the size lerped `from + (to - from) * a`. Left: XMM numbers (game b=XMM5, 1.0=XMM6, dir=XMM7; ours 6, 7, 5) and the spr[2] block, where the game loads that sprite's width first and keeps it in XMM4 (a width local gives 167); tried on top: shared or CVec2 offsets, the inner size read into q / size / no local, b before a (145-215), permuter 400 s: 117 only by reusing `a` for the offsets, not kept. Before h1i: w57d 219 (no change): the game loads 5.0 inside each x arm (`movss xmm2,[5.0]; subss/addss xmm0,xmm2`, four loads: 0xD6A4F, 0xD6A63, 0xD6B01 and the dir>=0 arm) and the join's `q.y + 5.0` reuses that register, then loads the anchor into [esp+8]/[esp+0xC] before the flag test; ours hoists 5.0 into XMM2 before the q stores (gap local 219, literal 5.0f in each place 221, per-arm `anchor = CVec2(q.x -/+ 5.0f, q.y + 5.0f)` 276); esc236 264 -> 261: __stdcall, the game's callers do not pop the flag (callee-pop ret 4; a free function built caller-pop at E0250/E0080/DF960);structure, branch layout, convention (p=ECX, slot=EDI, u=XMM0, flag stack, ret 4) and the call to SetupText match; differs in XMM numbering (game: 1.0 in XMM6, unit alpha XMM5, direction XMM7; ours 1.0 XMM5, alpha XMM6, constant 5.0 hoisted) and in how the q = ref->pos + size * p temporaries are spilled; tried: per-field scaled vector, operator form, per-arm dir/x vs unified dir then x, caching g_fe_5717A8 in a local (worse))
 // Slides the picker's text sprites in (u 0..1 = how far): the text is placed beside the layout
 // point p (a fraction of the reference sprite), its two labels follow it, and the bar behind it
 // is centred on it; everything fades in with the unit alpha.
@@ -2356,16 +2357,15 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
     }
     if (s->spr[0]) {
         CVec2 sz1 = s->spr[1]->size;
-        float dx = (sz1.x - s->spr[0]->size.x) * 0.5f;
-        float dy = (sz1.y - s->spr[0]->size.y) * 0.5f;
+        CVec2 d((sz1.x - s->spr[0]->size.x) * 0.5f, (sz1.y - s->spr[0]->size.y) * 0.5f);
         if (s->spr[2])
-            dy -= 7.0f;
+            d.y -= 7.0f;
         CVec4 col;
         col.x = 1.0f;
         col.y = 1.0f;
         col.z = 1.0f;
         col.w = b;
-        s->spr[0]->pos = CVec2(s->spr[1]->pos.x + dx, s->spr[1]->pos.y + dy);
+        s->spr[0]->pos = s->spr[1]->pos + d;
         s->spr[0]->colour = col;
     }
 }

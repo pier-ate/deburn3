@@ -65,15 +65,15 @@ CVec4 g_feColourSelected;                       // 0x557890
 
 void C_vt_003AB5C8::Slot0(int arg) {}
 
-// Settings tables and meter positions (zero in the image, filled at run time).
-struct CSettingCell { int a, b, c, d, e; };
-CSettingCell g_settingsCol0[3];
-CSettingCell g_settingsCol12[3][2];
+// Result tallies and meter positions (zero in the image, filled at run time).
+struct SRegionCount { int byLevel[4]; int total; };
+SRegionCount g_regionCounts[4];
+SRegionCount g_regionSplit[6];
 float g_meterPosY[3];
 float g_meterPosX[3];
 unsigned short *g_feTextHeap;
 unsigned short g_minusSign = '-';
-void *volatile harness_escape_tables[] = { g_settingsCol0, g_settingsCol12, &g_feTextHeap, &g_feTexDict.m_textureId,
+void *volatile harness_escape_tables[] = { g_regionCounts, g_regionSplit,&g_feTextHeap, &g_feTexDict.m_textureId,
                                            &g_feSettingsTexture, &g_textBank,       // inside g_carSlots (0x464018)
                                            &g_hudFontTextDraw, &g_font };           // h6w: 0xD3060 re-reads both, as in the whole-program link
 

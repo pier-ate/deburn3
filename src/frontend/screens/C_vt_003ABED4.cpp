@@ -162,7 +162,7 @@ struct SSongTable                       // +0x7F8
     int       m_1c;                     // +0x1C copy of screen +0x7F0
 };
 extern CFont *g_fontSmall;              // 0x004D6188
-extern CTexture *g_feTexture4646C8;     // 0x004646C8
+#include "frontend/fetextures.h"        // g_feSelectArrowTexture
 extern CVec4 g_feColour5577E0;          // 0x005577E0
 extern CVec4 g_feColour5577F0;          // 0x005577F0
 extern CVec4 g_feColourSelected;        // 0x00557890
@@ -232,7 +232,7 @@ static __forceinline void SongGroup(SSongView *v, C_vt_003ABED4 *s, int g, const
     v->bar[g].tint.g = tint1->g;
     v->bar[g].tint.b = tint1->b;
     v->bar[g].tint.a = tint1->a;
-    v->bar[g].icon = g_feTexture4646C8;
+    v->bar[g].icon = g_feSelectArrowTexture;
     CVec2 label2Scale(1.0f, 1.0f);
     v->label2[g].lab.scale = label2Scale;
     v->label2[g].lab.colour = colour;
@@ -249,7 +249,7 @@ static __forceinline void SongGroup(SSongView *v, C_vt_003ABED4 *s, int g, const
     v->bar2[g].tint.g = tint2->g;
     v->bar2[g].tint.b = tint2->b;
     v->bar2[g].tint.a = tint2->a;
-    v->bar2[g].icon = g_feTexture4646C8;
+    v->bar2[g].icon = g_feSelectArrowTexture;
     v->cells[g * 5].draw = (FeCellFn)DrawFeCellFitB;
     v->cells[g * 5].layout = (FeCellFn)FeDrawCellText;
     v->cells[g * 5].obj = &v->label[g];

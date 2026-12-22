@@ -20,7 +20,7 @@ float          g_padTime, g_worldTime;
 bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
-int            g_46469C;
+struct CTexture *g_feArrowTexture[32];
 bool           g_hudWideBar;
 int            g_awardNames[5] = { 0x883, 0x884, 0x885 };
 
@@ -42,5 +42,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     }
     g_widgets[i & 1]->Update(g_dt);     // Update is only reached through the vtable
 }
-int *volatile g_escape46469C = &g_46469C;
+struct CTexture **volatile g_escape46469C = g_feArrowTexture;
 bool *volatile g_escapeWideBar = &g_hudWideBar;

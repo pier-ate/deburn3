@@ -66,10 +66,9 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 &pos, const 
     int *raw = (int *)spr;
     raw[0xC] = (int)texture;
     raw[0xD] = flags;
-    raw[8] = ((const int *)uv0)[0];
-    raw[9] = ((const int *)uv0)[1];
-    raw[0xA] = ((const int *)uv1)[0];
-    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 *uv = (CVec2 *)&raw[8];       // h10w: both corners through one pointer (Setup 16 -> MATCH)
+    uv[0] = *uv0;
+    uv[1] = *uv1;
     CVec2 off = size * pivot;
     spr->pos = pos - off;
     spr->size = size;
@@ -77,7 +76,7 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 &pos, const 
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
-// FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAE_NPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING w52g 261 -> 257: returns bool true as the game (`mov al,1` at 0xE312A; decorated name now _N); esc449 368 -> 296: SetImage expanded through the TU-local SetupSetImage copy (call list now the game's: Alloc x4, Func_E3140, 0xFB810), conv SAME; earlier: first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
+// FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAE_NPAUCFeListPos@@PAUCMenuItem@@@Z (MATCH since h10w: SlideBar reads +0x44 / +0x4C through one pointer to +0x40 (39 -> 16), SetupSetImage copies both UV corners through one CVec2 pointer (16 -> 0). Older notes: w52g 261 -> 257: returns bool true as the game (`mov al,1` at 0xE312A; decorated name now _N); esc449 368 -> 296: SetImage expanded through the TU-local SetupSetImage copy (call list now the game's: Alloc x4, Func_E3140, 0xFB810), conv SAME; earlier: first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
 // esc473 296 -> 262: BEHAVIOUR FIX (down arrow y has no +0x4C factor, see at2), the up arrow's y computed
 // into a local before the colour test (the game: cvtsi2ss..subss before `jne`), and +0x4C written from a
 // `slide` local so its 0.0 stays in XMM5 across the Alloc/Func_E3140 calls (the game multiplies by the
@@ -236,7 +235,9 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
     float diff = t - top;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
-    float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
+    // h10w: the placement floats (+0x40 top, +0x44 x, +0x4C align) read through one pointer (Setup 39 -> 16)
+    const float *place = &w->Raw<float>(0x40);
+    float a = place[1] - place[3] * rowTop;
     ((CFeSpriteSetup *)w->Raw<void *>(0x38))->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, (const CVec4 *)g_feCameraTarget);
 }
 
@@ -255,10 +256,13 @@ static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w)
     CFeSpriteDef *down = w->Raw<CFeSpriteDef *>(0x34);
     CVec4 c2;
     c2 = down->colour;
+    float fade = g_fe_557A60;           // h10w: the fade and the arrow's alpha in locals (0xE33B0 87 -> 53)
+    float alpha;
     if (w->Raw<CFeListPos *>(0xC)->pos != w->Raw<CFeListPos *>(0xC)->count - 1)
-        c2.w = g_fe_557A60 * g_feFade.colour.w;
+        alpha = g_feFade.colour.w;
     else
-        c2.w = g_fe_557A60 * g_feColourHighlight.w;
+        alpha = g_feColourHighlight.w;
+    c2.w = fade * alpha;
     down->colour = c2;
 }
 
@@ -297,7 +301,11 @@ static __forceinline void ScrollMoveCue()
 // game loads g_fe_557A60 into a register for the arrows' products (`movss xmm1,[g]; mulss xmm1,xmm0`), ours folds it
 // (`mulss xmm0,[g]`), which also shifts phase 3/4's XMM1/XMM2; reading it through a volatile pointer gives the game's
 // form (75), not kept because it does not match either.
-// FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING esc478 784 -> 364: the phase-5 body moved into
+// h10w 87 -> 53: FadeArrows' down arrow reads the fade and the alpha into locals and multiplies after the arms join. Left:
+// the up arrow's product (game `mulss t,k`, ours `mulss k,t`; the same locals there 109-138), the down arrow's fade is
+// loaded before the test (game after the join), and in case 3/4's slide loop i / the row pointer are ECX / EDX (game EDX /
+// ECX) with p's two stores crossed (13 forms of that loop: none better).
+// FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING 53 since h10w; esc478 784 -> 364: the phase-5 body moved into
 // the switch between case 2 and case 3/4 (arm order 2, 5, 3/4 from jump table 0xE3968) and the arrow ternaries test `!=`
 // with the fade value first; reading g_fe_557A60 in FadeArrows instead of t: 393/375 (worse). Left: case 2 builds the
 // SlideBar arguments itself and jumps into a shared call tail (0xE35E1 jmp), ours shares the whole SlideBar; older note:

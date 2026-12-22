@@ -178,7 +178,7 @@ bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *tex
 }
 
 int g_fe_557740[4];
-int g_46469C;
+struct CTexture *g_feArrowTexture[32];
 CVec4 g_feTextColour;
 CFont *g_fontSmall;
-void *volatile g_escapeBars[] = { g_fe_557740, &g_46469C, &g_fontSmall, &g_feTextColour };
+void *volatile g_escapeBars[] = { g_fe_557740, g_feArrowTexture, &g_fontSmall, &g_feTextColour };

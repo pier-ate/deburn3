@@ -137,7 +137,6 @@ void CB3VOptionsSelectComponent::Init()
 }
 
 extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
-extern CTexture *g_feTexture4646C8;     // 0x004646C8 the front end's arrow/icon texture
 
 // FUNCTION: 0x000efc60
 // esc335: MATCH (78 -> 15 -> 0). The game re-stores size (12, 21) before the second SetImage and shares the
@@ -162,14 +161,14 @@ void CB3VOptionsSelectComponent::Func_EFC60(int item, float x)
             CVec2 size(12.0f, g_k398B94);
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(x - 5.0f, y);
-            ((CFeSprite *)m_A4)->SetImage(&pos, &pivot, &size, &g_feColourSelected, g_feTexture4646C8,
+            ((CFeSprite *)m_A4)->SetImage(&pos, &pivot, &size, &g_feColourSelected, g_feSelectArrowTexture,
                                           &g_feIconUVs[19].uv0, &g_feIconUVs[19].uv1, 0);
         }
         {
             CVec2 size(12.0f, g_k398B94);
             CVec2 pivot(0.0f, 0.5f);
             CVec2 pos(((CFeSprite *)m_lists[1][item])->size.x + x + 5.0f, y);
-            ((CFeSprite *)m_A8)->SetImage(&pos, &pivot, &size, &g_feColourSelected, g_feTexture4646C8,
+            ((CFeSprite *)m_A8)->SetImage(&pos, &pivot, &size, &g_feColourSelected, g_feSelectArrowTexture,
                                           &g_feIconUVs[20].uv0, &g_feIconUVs[20].uv1, 0);
         }
         if (g_widgetMgr.m_w0D80.m_active) {

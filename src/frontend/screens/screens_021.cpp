@@ -162,8 +162,11 @@ extern int    g_numGoalsDone;           // 0x0044D158
 extern int    g_numGoalsDoneB;          // 0x0044D148
 extern int    g_goalExtraCount;         // 0x0044D23C
 extern const int g_carTextIds[];        // 0x0039FFB8
-struct CSettingCell { int a, b, c, d, e; };
-extern CSettingCell g_settingsCol0[3];  // 0x0044D170 (C_vt_003AB5C8.cpp)
+struct SRegionCount { int byLevel[4]; int total; };
+extern SRegionCount g_regionCounts[4];  // 0x0044D16C (profile_001.cpp): US, EU, AS, all
+
+// "n of m" for one region: the entries above level 0, and all of them.
+static __forceinline int RegionDone(const SRegionCount &r) { return r.byLevel[1] + r.byLevel[2] + r.byLevel[3]; }
 CgsID ProfileCar();                     // 0x0001BD10
 CgsID SelectedTrackA();                 // 0x0001BA90
 CgsID SelectedTrackB();                 // 0x0001BB80
@@ -235,18 +238,18 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     case 12: FormatBankText(out, g_44D1C0, 0xAD); return true;
     case 13:
         FormatSigned(out, g_44D1BC);
-        FormatBankText(out, g_44D1BC, g_settingsCol0[0].d + g_settingsCol0[1].d + g_settingsCol0[2].d);
+        FormatBankText(out, g_44D1BC, g_regionCounts[0].total + g_regionCounts[1].total + g_regionCounts[2].total);
         return true;
     case 14: FormatBankText(out, g_44D168, 10); return true;
     case 15: FormatBankText(out, g_profileCompletion, 0xAD); return true;
     case 16:
-        FormatBankText(out, g_settingsCol0[0].a + g_settingsCol0[0].b + g_settingsCol0[0].c, g_settingsCol0[0].d);
+        FormatBankText(out, RegionDone(g_regionCounts[0]), g_regionCounts[0].total);
         return true;
     case 17:
-        FormatBankText(out, g_settingsCol0[1].a + g_settingsCol0[1].b + g_settingsCol0[1].c, g_settingsCol0[1].d);
+        FormatBankText(out, RegionDone(g_regionCounts[1]), g_regionCounts[1].total);
         return true;
     case 18:
-        FormatBankText(out, g_settingsCol0[2].a + g_settingsCol0[2].b + g_settingsCol0[2].c, g_settingsCol0[2].d);
+        FormatBankText(out, RegionDone(g_regionCounts[2]), g_regionCounts[2].total);
         return true;
     case 19: {
         CgsID id = ProfileCar();

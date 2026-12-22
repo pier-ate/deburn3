@@ -4958,7 +4958,7 @@ address,name,kind,convention,confidence,source,notes
 0x005715B0,g_fe_5715B0,data,,low,p366_fron,scale of the entry blink clock (g_fe_5715A8+8)
 0x000EFC60,CB3VOptionsSelectComponent::Func_EFC60,function,thiscall-ltcg,medium,p367_fron,selector arrows of an item (this=EAX; item stack; x=XMM5; ret 4)
 0x000CF820,FeDrawArrowCell,function,cdecl,medium,p367_fron,draw callback: cell then 3-point arrow via Draw2DStrip; no direct callers
-0x004646C8,g_feTexture4646C8,data,,medium,p367_fron,CTexture* used by the arrow sprites of CB3VOptionsSelectComponent
+0x004646C8,g_feSelectArrowTexture,data,CTexture*,medium,p367_fron,used by the arrow sprites of CB3VOptionsSelectComponent (= g_feArrowTexture[29])
 0x004A33A0,g_fe_4A33A0,data,,medium,p367_fron,CVec4 marker colour compared by FeDrawArrowCell (text cell)
 0x005720F0,g_fe_5720F0,data,,low,p367_fron,float scale passed to SetItem by Func_EF170
 0x00572044,g_fe_572044,data,,low,p367_fron,dword (float bits) label anchor x passed to Func_EF450 by Func_EF170
@@ -5001,8 +5001,11 @@ address,name,kind,convention,confidence,source,notes
 0x0018AB50,SFxFireSys::Func18AB50,function,this=EAX stack(p;up;vel) ret 0xC,medium,p379_phys,places the flame object at the damage point (called from 0x184BE0)
 0x000D2D50,C_vt_003AB5C8::LayoutMeters,function,thiscall-stack,medium,p377_fron,builds three meter sprites from the settings cell for the current index
 0x0008A340,DrawPromptText,function,cdecl,medium,p377_fron,text prompt draw: clip text to width, SetPromptText into local sprite then spr.draw
-0x0044D170,g_settingsCol0,data,,medium,p377_fron,3 cells x 5 ints stride 0x14 (column 0 of the 3x3 settings grid)
-0x0044D1C8,g_settingsCol12,data,,medium,p377_fron,[3][2] cells x 5 ints (columns 1 and 2; row stride 0x28)
+0x0044D16C,g_regionCounts,data,,likely,h10w,"SRegionCount[4] (int byLevel[4], total): US, EU, AS, all; the statistics grid's column 0"
+0x0044D1C4,g_regionSplit,data,,likely,h10w,"SRegionCount[6]: [2 * region] events, [2 * region + 1] vehicles"
+0x00405498,g_fe_405498,data,CVec2,likely,h10w,(0; 176) lobby hint bar position
+0x004054A0,g_fe_4054A0,data,CVec2,likely,h10w,(0.5; 0.5) lobby hint bar pivot
+0x0056EBDC,g_fe_56EBDC,data,float,likely,h10w,x of the lobby player rows (set at run time)
 0x005711FC,g_meterPosY,data,,low,p377_fron,float[3] meter anchor y (runtime-filled)
 0x00571208,g_meterPosX,data,,low,p377_fron,float[3] meter anchor x (runtime-filled)
 0x000E12D0,CB3SatNavComponent::Func_E12D0,func,this_eax_stack2_ret8,low,p378_fron,called with (t flag) from E1F10; not decompiled

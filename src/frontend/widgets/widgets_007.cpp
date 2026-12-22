@@ -606,10 +606,9 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
     int *raw = (int *)spr;
     raw[0xC] = (int)texture;
     raw[0xD] = flags;
-    raw[8] = ((const int *)uv0)[0];
-    raw[9] = ((const int *)uv0)[1];
-    raw[0xA] = ((const int *)uv1)[0];
-    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 *uv = (CVec2 *)&raw[8];       // h10w: both corners through one pointer (0xEB5E0 70 -> 61)
+    uv[0] = *uv0;
+    uv[1] = *uv1;
     CVec2 off = *size * *pivot;
     spr->pos = *pos - off;
     spr->size = *size;
@@ -618,7 +617,7 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
 }
 
 // h7w (72, no change kept): a template climb over the text / image helpers, the sums and the pitch read found 70 at best.
-// FUNCTION: 0x000eb5e0 (NONMATCHING h8w 72 -> 70: 0x4084C0 / 0x4084C8 declared as the CVec2s they are; esc592 98 -> 72: y0 written `k + g` (VC loads a sum's operands in reverse, esc578: the game
+// FUNCTION: 0x000eb5e0 (NONMATCHING 61, h10w 70 -> 61: FeListImage's UV pair through one CVec2 pointer; h8w 72 -> 70: 0x4084C0 / 0x4084C8 declared as the CVec2s they are; esc592 98 -> 72: y0 written `k + g` (VC loads a sum's operands in reverse, esc578: the game
 // loads g_fe_571B2C into XMM0 and adds the hoisted k in XMM6; 91 -> 72), FeListText's font/text/1-over-w stores
 // through named slot locals as the matched SetupFontText 0x1C1B20 (98 -> 91). Tried: the slots in FeListTextAt too (121), only
 // the 1/w slot (95), off before the slot stores (98), `float ax = x` or `CVec2 anc(x, row->y)` before the 1/w store for (a)

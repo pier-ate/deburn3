@@ -82,10 +82,10 @@ CVec2 g_fe_406780(544.0f, 272.0f), g_fe_406790(48.0f, 112.0f);
 __declspec(align(16)) char g_feCameraTarget[16];            // 0x557990
 CVec4 g_feListColour;                                       // 0x557980
 CFeUVRect g_feIconUVs[8];                                   // 0x5576B0
-int g_46469C;                                               // 0x46469C
+CTexture *g_feArrowTexture[32];                             // 0x464654
 CFont *g_fontSmall;                                         // 0x4D6188
 CCarSlots g_carSlots;                                       // 0x464018
-void *volatile g_s560Esc3[] = { g_feCameraTarget, &g_feListColour, g_feIconUVs, &g_46469C, &g_fontSmall, &g_carSlots,
+void *volatile g_s560Esc3[] = { g_feCameraTarget, &g_feListColour, g_feIconUVs, g_feArrowTexture, &g_fontSmall, &g_carSlots,
                                 /* esc284: g_fe_406780 unescaped (game W0 A0) */ &g_fe_406790 };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)

@@ -13,5 +13,7 @@ extern struct CTexture *g_feArrowTexture[32];   // 0x00464654..0x004646D4
 #define g_feTitleArcTexture (g_feArrowTexture[5])       // 0x00464668 the title's blue arc
 #define g_feTexture46467C   (g_feArrowTexture[10])      // 0x0046467C
 #define g_feTexture46468C   (g_feArrowTexture + 14)     // 0x0046468C one texture per arrow direction
+#define g_feTexture46469C   (g_feArrowTexture[18])      // 0x0046469C second icon of the buddy, table and award rows
+#define g_feSelectArrowTexture (g_feArrowTexture[29])   // 0x004646C8 the options menu's left / right arrows
 
 #endif

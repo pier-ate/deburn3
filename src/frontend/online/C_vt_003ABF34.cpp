@@ -29,7 +29,8 @@ extern const char g_lobbyRequestData[];         // 0x003830E0
 #include "vehicle/collisionhull.h"      // Vec4Min (inline-asm componentwise min)
 #include "frontend/C_vt_003AB5D8.h"     // CFeSprite, g_feIconUVs
 #include "frontend/screenmgr.h"         // g_feFade
-#include "hud/awardswidget.h"           // g_46469C
+#include "hud/awardswidget.h"
+#include "frontend/fetextures.h"        // g_feTexture46469C
 #include "cg1/fenode.h"                 // SFeIconRect
 
 struct CFeStyledCell;
@@ -37,7 +38,9 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C47
 extern CVec2 g_fe_405480;               // 0x00405480
 extern CVec2 g_fe_4A2FD0;               // 0x004A2FD0
 extern CVec2 g_fe_405488;               // 0x00405488
-extern CVec2 g_fe_405490;               // 0x00405490
+extern CVec2 g_fe_405490;               // 0x00405490 (0.5, 0)
+extern CVec2 g_fe_405498;               // 0x00405498 (0, 176) the hint bar's position
+extern CVec2 g_fe_4054A0;               // 0x004054A0 (0.5, 0.5) and its pivot
 extern CVec2 g_fe_56EB68;               // 0x0056EB68
 extern float g_fe_56EB54;               // 0x0056EB54
 
@@ -221,7 +224,7 @@ struct SOnlineCol
     void *m_ctx;
 };
 typedef void (*PFeColumnCb)(void *, void *);
-extern float g_fe_56EBB8;               // 0x0056EBB8 (declared again below); the lobby's x; its [9] is 0x56EBDC
+extern float g_fe_56EBDC;               // 0x0056EBDC the player rows' x (set at run time)
 struct CFont;
 extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C_vt_003AC094.h)
 extern int g_fe_464618;                // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
@@ -253,7 +256,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
     RawAt<SOnlineCol *>(this, 0x78) = &RawAt<SOnlineCol>(this, 0x11C);
     RawAt<int>(this, 0x7C) = RawAt<int>(this, 0x1374);
     RawAt<CVec2>(this, 0x60) = CVec2(-1.0f, -1.0f);
-    RawAt<float>(this, 0x114) = (&g_fe_56EBB8)[9] + 5.0f;       // 0x56EBDC
+    RawAt<float>(this, 0x114) = g_fe_56EBDC + 5.0f;
     RawAt<float *>(this, 0x70) = &RawAt<float>(this, 0x80);
     RawAt<float>(this, 0xD4) = 5.0f;
     RawAt<float>(this, 0xEC) = 5.0f;
@@ -324,11 +327,11 @@ void CB3OnlineLobbyPage::Func_A1AC0()
             RawAt<CVec2>(this, 0x9A0) = CVec2(21.0f, 11.0f);
             CopyUV(RawAt<CFeUVRect>(this, 0x9B0), g_feIconUVs[1]);
         } else if (i == 5) {
-            RawAt<CVec2>(this, 0x9E0) = CVec2((&g_fe_56EBB8)[9], 11.0f);
+            RawAt<CVec2>(this, 0x9E0) = CVec2(g_fe_56EBDC, 11.0f);
             CopyUV(RawAt<CFeUVRect>(this, 0x9F0), g_feIconUVs[2]);
         }
         RawAt<CVec4>(this, 0x890 + 0x40 * i) = g_feFade.colour;
-        RawAt<int>(this, 0x8C0 + 0x40 * i) = g_46469C;
+        RawAt<int>(this, 0x8C0 + 0x40 * i) = (int)g_feTexture46469C;
         RawAt<CVec2>(this, 0x8A8 + 0x40 * i) = CVec2(0.5f, 0.5f);
     }
 
@@ -341,7 +344,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
     Utf8ToUnicode("?", RawAt<UTF16 *>(this, 0x1380), 2);
     RawAt<CVec2>(this, 0xEF0) = CVec2(14.0f, 14.0f);
     RawAt<CVec4>(this, 0xEE0) = g_feFade.colour;
-    RawAt<int>(this, 0xF10) = g_46469C;
+    RawAt<int>(this, 0xF10) = (int)g_feTexture46469C;
     CopyUV(RawAt<CFeUVRect>(this, 0xF00), g_feIconUVs[8]);
     RawAt<CVec2>(this, 0xEF8) = CVec2(0.5f, 0.5f);
     RawAt<CVec4>(this, 0xEB0) = g_feFade.colour;
@@ -363,23 +366,23 @@ void CB3OnlineLobbyPage::Func_A1AC0()
         RawAt<float>(this, 0x590 + 0x50 * r) = 24.0f;
         RawAt<CFont *>(this, 0x594 + 0x50 * r) = g_fontSmall;
         RawAt<int>(this, 0x598 + 0x50 * r) = RawAt<int>(this, 0x135C + 4 * r);
-        RawAt<CVec2>(this, 0x580 + 0x50 * r) = CVec2((&g_fe_56EBB8)[9], 0.0f);
+        RawAt<CVec2>(this, 0x580 + 0x50 * r) = CVec2(g_fe_56EBDC, 0.0f);
         RawAt<CVec2>(this, 0x7E8 + 0x20 * r) = CVec2(15.0f, 21.0f);
         RawAt<CVec2>(this, 0x7E0 + 0x20 * r) = CVec2(0.5f, 0.5f);
         RawAt<CVec2>(this, 0xA20 + 0xC0 * r) = CVec2(1.0f, 13.0f);
         RawAt<int>(this, 0x59C + 0x50 * r) = 0;
         RawAt<CVec4>(this, 0xA10 + 0xC0 * r) = g_feFade.colour;
-        RawAt<int>(this, 0xA40 + 0xC0 * r) = g_46469C;
+        RawAt<int>(this, 0xA40 + 0xC0 * r) = (int)g_feTexture46469C;
         CopyUV(RawAt<CFeUVRect>(this, 0xA30 + 0xC0 * r), g_feIconUVs[5]);
         RawAt<CVec2>(this, 0xA28 + 0xC0 * r) = CVec2(0.5f, 0.5f);
         RawAt<float>(this, 0xA60 + 0xC0 * r) = 10.0f;
         RawAt<CVec4>(this, 0xA50 + 0xC0 * r) = g_feFade.colour;
-        RawAt<int>(this, 0xA80 + 0xC0 * r) = g_46469C;
+        RawAt<int>(this, 0xA80 + 0xC0 * r) = (int)g_feTexture46469C;
         CopyUV(RawAt<CFeUVRect>(this, 0xA70 + 0xC0 * r), g_feIconUVs[6]);
         RawAt<CVec2>(this, 0xA68 + 0xC0 * r) = CVec2(0.5f, 0.5f);
         RawAt<float>(this, 0xAA0 + 0xC0 * r) = 21.0f;
         RawAt<CVec4>(this, 0xA90 + 0xC0 * r) = g_feFade.colour;
-        RawAt<int>(this, 0xAC0 + 0xC0 * r) = g_46469C;
+        RawAt<int>(this, 0xAC0 + 0xC0 * r) = (int)g_feTexture46469C;
         CopyUV(RawAt<CFeUVRect>(this, 0xAB0 + 0xC0 * r), g_feIconUVs[4]);
         RawAt<CVec2>(this, 0xAA8 + 0xC0 * r) = CVec2(0.5f, 0.5f);
         RawAt<CVec2>(this, 0x1110 + 0x40 * r) = CVec2(20.0f, 22.0f);
@@ -390,7 +393,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
         RawAt<CVec2>(this, 0xF30 + 0x50 * r) = CVec2(3.0f, 12.0f);
         RawAt<CVec2>(this, 0xF38 + 0x50 * r) = CVec2(0.0f, 0.0f);
         RawAt<CVec4>(this, 0xF20 + 0x50 * r) = g_feFade.colour;
-        RawAt<int>(this, 0xF50 + 0x50 * r) = g_46469C;
+        RawAt<int>(this, 0xF50 + 0x50 * r) = (int)g_feTexture46469C;
         CopyUV(RawAt<CFeUVRect>(this, 0xF40 + 0x50 * r), g_feIconUVs[7]);
         RawAt<CVec2>(this, 0xF60 + 0x50 * r) = CVec2(0.5f, 0.5f);
         RawAt<int>(this, 0xF68 + 0x50 * r) = 0;
@@ -853,7 +856,7 @@ void CB3OnlineLobbyPage::UpdateHints()
         g_netSession.m_numPlayers > 1 && !(lobby->m_game->m_sysFlags & 0x80000) && RawAt<char>(this, 0x13A6) &&
         m_state != 0xC && m_state != 0xE && m_state != 0xD) {
         flags.a |= 0x400;
-        g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xBEE, 28.0f);
+        g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405498, &g_fe_4054A0, 0xBEE, 28.0f);
         int idx = FindEntry(0);
         if (idx != -1) {
             bool enabled = m_items[idx].enabled;
@@ -868,11 +871,11 @@ void CB3OnlineLobbyPage::UpdateHints()
         }
     } else if (g_netSession.IsGameOwner()) {
         if (g_netSession.m_numPlayers >= 2 && !RawAt<char>(this, 0x13AB))
-            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xC19, 28.0f);
+            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405498, &g_fe_4054A0, 0xC19, 28.0f);
         else if (g_netSession.m_numPlayers >= 2 && !RawAt<char>(this, 0x13AA))
-            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xC1A, 28.0f);
+            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405498, &g_fe_4054A0, 0xC1A, 28.0f);
         else
-            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xBFF, 28.0f);
+            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405498, &g_fe_4054A0, 0xBFF, 28.0f);
         int idx = FindEntry(0);
         if (idx != -1 && !m_items[idx].enabled && m_state == 0) {
             g_widgetMgr.m_w0AC4.Items()[idx].enabled = true;
@@ -2686,7 +2689,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
             ic.pivot = CVec2(0.0f, 0.5f);
             ic.uv0 = g_feIconUVs[2].uv0;
             ic.uv1 = g_feIconUVs[2].uv1;
-            ic.texture = (CTexture *)g_46469C;
+            ic.texture = g_feTexture46469C;
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
         }
         SFeIconRect out;
@@ -2713,7 +2716,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
             ic.pivot = CVec2(1.0f, 0.5f);
             ic.uv0 = g_feIconUVs[3].uv0;
             ic.uv1 = g_feIconUVs[3].uv1;
-            ic.texture = (CTexture *)g_46469C;
+            ic.texture = g_feTexture46469C;
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
         }
         SFeIconRect out;

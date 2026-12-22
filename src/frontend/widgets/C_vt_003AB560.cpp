@@ -25,7 +25,6 @@ extern CBuddyClient g_buddyClient;      // 0x0057C1CC
 extern CVec4 g_feColourSelected;        // 0x00557890
 extern CVec4 g_feListColour;            // 0x00557980
 extern CFont *g_fontSmall;              // 0x004D6188
-extern int g_46469C;                    // 0x0046469C (texture of the second icon)
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60 (sprite=ESI)
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
@@ -273,7 +272,7 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
             SetWhite(white);
             ic2.colour = white;
         }
-        ic2.texture = g_46469C;
+        ic2.texture = (int)g_feTexture46469C;
         ic2.uv0 = g_feIconUVs[4].uv0;
         ic2.uv1 = g_feIconUVs[4].uv1;
         ic2.pivot = CVec2(0.0f, 0.5f);

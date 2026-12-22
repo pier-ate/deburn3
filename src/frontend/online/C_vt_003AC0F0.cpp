@@ -667,7 +667,7 @@ void COnlineScreen3AC0F0::Func_AC9A0()
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (placeholder name; non-LTCG, caller-pop)
 extern int g_fe_464618;                 // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
-extern int g_46469C;                    // 0x0046469C (hud/awardswidget.h)
+#include "frontend/fetextures.h"        // g_feTexture46469C
 struct CFont;
 extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C_vt_003AC094.h)
 extern char g_fe_57C2F0[];              // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
@@ -827,7 +827,7 @@ void COnlineScreen3AC0F0::Func_ACB90()
     // The arrow icon.
     t->m_arrow.size = CVec2(21.0f, 14.0f);
     t->m_arrow.colour = g_feFade.colour;
-    t->m_arrow.texture = g_46469C;
+    t->m_arrow.texture = (int)g_feTexture46469C;
     t->m_arrow.uv = g_feIconUVs[4];
     t->m_arrow.pivot = CVec2(0.5f, 0.5f);
 

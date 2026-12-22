@@ -119,7 +119,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     g_sink[11] = a + b + (int)this;
     return true;
 }
-CTexture *g_feTexture4646C8;
+CTexture *g_feArrowTexture[32];
 unsigned short *g_feTextHeap;
 float g_fe_5720F0;
 int g_fe_572044;
@@ -130,7 +130,7 @@ CVec4 g_feColourSelected;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 CFeUVRect g_feIconUVs[24];
-void *volatile g_esc4C8b[] = { &g_feTexture4646C8, &g_feColourSelected, g_feIconUVs };
+void *volatile g_esc4C8b[] = { g_feArrowTexture, &g_feColourSelected, g_feIconUVs };
 
 static __declspec(noinline) void ArrowCaller(int item, float x)
 {

@@ -12,11 +12,11 @@ static volatile int g_lySink[16];
 
 CFont *g_fontSmall;                                     // 0x4D6188
 CFont *g_font;                                          // 0x4D6180
-CTexture *g_feTexture4646C8;                            // 0x4646C8
+CTexture *g_feArrowTexture[32];                         // 0x464654
 CVec4 g_feColour5577E0, g_feColour5577F0;               // 0x5577E0, 0x5577F0
 CVec4 g_feColourSelected;                               // 0x557890
 CVec4 g_feWhite;                                        // 0x557990 (the layout reads it as a CVec4: movaps)
-void *volatile g_lyEsc[] = { &g_fontSmall, &g_font, &g_feTexture4646C8, &g_feColour5577E0, &g_feColour5577F0,
+void *volatile g_lyEsc[] = { &g_fontSmall, &g_font, g_feArrowTexture, &g_feColour5577E0, &g_feColour5577F0,
                              &g_feColourSelected, &g_feWhite };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.

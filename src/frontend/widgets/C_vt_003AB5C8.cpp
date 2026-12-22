@@ -27,36 +27,28 @@ extern struct CTexture *g_feSettingsTexture;    // 0x00464600
 
 extern unsigned short *g_feTextHeap;            // 0x00559278 (screens_C_vt_003ABF04.h)
 
-// Settings tables (0x44D170-0x44D244; zero in the image, filled at run time): 3 x 3 cells of five
-// ints. Column 0 lives in g_settingsCol0[row] (stride 0x14), columns 1 and 2 are interleaved
-// per row in g_settingsCol12[row][col - 1] (row stride 0x28). Placeholder names.
-struct CSettingCell { int a, b, c, d, e; };
-extern CSettingCell g_settingsCol0[3];          // 0x0044D170
-extern CSettingCell g_settingsCol12[3][2];      // 0x0044D1C8
+// The profile's result tallies (profile_001.cpp's SProfileStats, filled at run time): for each region
+// (US, EU, Asia) the number of entries by best level (1..3 = bronze, silver, gold) and of all entries.
+// The panel's column 0 is the region's sum, columns 1 and 2 its events and its vehicles.
+struct SRegionCount { int byLevel[4]; int total; };
+extern SRegionCount g_regionCounts[4];          // 0x0044D16C
+extern SRegionCount g_regionSplit[6];           // 0x0044D1C4 [2 * region] events, [2 * region + 1] vehicles
 
-// One field of the (row, column) cell; 0 outside the grid.
-#define DEFINE_CELL_GETTER(NAME, SEL)                                         static __forceinline int NAME(int row, int col)                                 {                                                                                   switch (row) {                                                                  case 0:                                                                             switch (col) {                                                              case 1:  return SEL(g_settingsCol12[0][0]);                                case 2:  return SEL(g_settingsCol12[0][1]);                                default: return SEL(g_settingsCol0[0]);                                    }                                                                       case 1:                                                                             switch (col) {                                                              case 1:  return SEL(g_settingsCol12[1][0]);                                case 2:  return SEL(g_settingsCol12[1][1]);                                default: return SEL(g_settingsCol0[1]);                                    }                                                                       case 2:                                                                             switch (col) {                                                              case 1:  return SEL(g_settingsCol12[2][0]);                                case 2:  return SEL(g_settingsCol12[2][1]);                                default: return SEL(g_settingsCol0[2]);                                    }                                                                       }                                                                               return 0;                                                                   }
-#define SEL_A(cell) (cell).a
-#define SEL_B(cell) (cell).b
-#define SEL_C(cell) (cell).c
-#define SEL_D(cell) (cell).d
-#define SEL_REST(cell) ((cell).d - (cell).a - (cell).b - (cell).c)
-DEFINE_CELL_GETTER(CellA, SEL_A)
-DEFINE_CELL_GETTER(CellB, SEL_B)
-DEFINE_CELL_GETTER(CellC, SEL_C)
-DEFINE_CELL_GETTER(CellD, SEL_D)
-DEFINE_CELL_GETTER(CellRest, SEL_REST)
-
-// Open's form of the getters: each row's column switch yields one value, so the arms load into one
-// register and merge before the result is taken.
+// One number of the (row, column) cell; 0 outside the grid. Each row's column switch yields one value, so
+// the arms load into one register and merge before the result is taken.
+#define SEL_A(cell) (cell).byLevel[1]
+#define SEL_B(cell) (cell).byLevel[2]
+#define SEL_C(cell) (cell).byLevel[3]
+#define SEL_D(cell) (cell).total
+#define SEL_REST(cell) ((cell).total - (cell).byLevel[1] - (cell).byLevel[2] - (cell).byLevel[3])
 #define DEFINE_CELL_GETTER_ROW(NAME, SEL) \
-static __forceinline int NAME##Row(const CSettingCell *c12, const CSettingCell *c0, int col) \
+static __forceinline int NAME##Row(const SRegionCount *split, const SRegionCount *all, int col) \
 { \
     int r; \
     switch (col) { \
-    case 1:  r = SEL(c12[0]); break; \
-    case 2:  r = SEL(c12[1]); break; \
-    default: r = SEL(*c0); break; \
+    case 1:  r = SEL(split[0]); break; \
+    case 2:  r = SEL(split[1]); break; \
+    default: r = SEL(*all); break; \
     } \
     return r; \
 } \
@@ -64,9 +56,9 @@ static __forceinline int NAME(int row, int col) \
 { \
     int v; \
     switch (row) { \
-    case 0:  v = NAME##Row(g_settingsCol12[0], &g_settingsCol0[0], col); break; \
-    case 1:  v = NAME##Row(g_settingsCol12[1], &g_settingsCol0[1], col); break; \
-    case 2:  v = NAME##Row(g_settingsCol12[2], &g_settingsCol0[2], col); break; \
+    case 0:  v = NAME##Row(&g_regionSplit[0], &g_regionCounts[0], col); break; \
+    case 1:  v = NAME##Row(&g_regionSplit[2], &g_regionCounts[1], col); break; \
+    case 2:  v = NAME##Row(&g_regionSplit[4], &g_regionCounts[2], col); break; \
     default: v = 0; break; \
     } \
     return v; \
@@ -336,7 +328,10 @@ static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, con
     s->SetupMeter(anchor, pivot, a, b, c, d);
 }
 
-// FUNCTION: 0x000d2d50 ?LayoutMeters@C_vt_003AB5C8@@ (NONMATCHING f43f 70 -> 63: the counter is declared and zeroed BEFORE the pivot (`int i = 0; CVec2 pivot(..); for (; i < 3; i++)`: the game stores i at [ebp-0x14] in front of the two pivot stores). The rest getter again: all nine game arms leave b in EDX and c in ECX and share `sub eax,edx; sub eax,ecx` (0xD2FE9), ours shares only `sub eax,ecx`; tried: one switch copying the whole CSettingCell to a local and `d - a - b - c` behind it (289), a rest getter whose arms set r = d - a and two out-values b, c with `return v - b - c` and `default: return 0` (228; both change the registers of the whole function); kept CellRestm. Before: w50c 350 -> 70:the four getters are Open's per-row merged forms (CellCm / CellBm / CellAm / CellRestm: each row's column switch yields one value, the arms jump to one store), not the per-arm-return CellC..CellRest; frame 0x30, counter spill, conv (SetupMeter d in EBX) and every row up to the d - a - b - c getter now agree (the earlier note's "d on the stack" was the old getters' frame). Left: the rest getter's row-0 arms. The game's 9 arms all load d, a, b, c, subtract a in the arm (row 0 reuses the a the a-getter preloaded into EBX/EDX/ECX) and share one tail `sub eax,edx; sub eax,ecx` (b in EDX, c in ECX in every arm); ours folds b as a memory operand / swaps ECX and EDX in the row-0 arms, so the tail is only `sub eax,ecx` and those arms subtract everything themselves (+8 instructions, 5 regalloc rows); tried: plain per-arm-return CellRest for d (320), d - a / b / c as three merged out-values x - y - z (420, VC folds the nine arms to 222 instructions), SEL_REST as Restm (70, kept))
+// FUNCTION: 0x000d2d50
+// h10w 63 -> 0 (MATCH): the cells are SRegionCount {byLevel[4], total}, so the first number read sits at +4 of its
+// table and not at the table's own address. VC sorts the terms of `total - a - b - c` by symbol and offset: with a at
+// offset 0 of the symbol two of the nine arms subtracted a last and the shared tail broke up. History: (f43f 70 -> 63: the counter is declared and zeroed BEFORE the pivot (`int i = 0; CVec2 pivot(..); for (; i < 3; i++)`: the game stores i at [ebp-0x14] in front of the two pivot stores). The rest getter again: all nine game arms leave b in EDX and c in ECX and share `sub eax,edx; sub eax,ecx` (0xD2FE9), ours shares only `sub eax,ecx`; tried: one switch copying the whole CSettingCell to a local and `d - a - b - c` behind it (289), a rest getter whose arms set r = d - a and two out-values b, c with `return v - b - c` and `default: return 0` (228; both change the registers of the whole function); kept CellRestm. Before: w50c 350 -> 70:the four getters are Open's per-row merged forms (CellCm / CellBm / CellAm / CellRestm: each row's column switch yields one value, the arms jump to one store), not the per-arm-return CellC..CellRest; frame 0x30, counter spill, conv (SetupMeter d in EBX) and every row up to the d - a - b - c getter now agree (the earlier note's "d on the stack" was the old getters' frame). Left: the rest getter's row-0 arms. The game's 9 arms all load d, a, b, c, subtract a in the arm (row 0 reuses the a the a-getter preloaded into EBX/EDX/ECX) and share one tail `sub eax,edx; sub eax,ecx` (b in EDX, c in ECX in every arm); ours folds b as a memory operand / swaps ECX and EDX in the row-0 arms, so the tail is only `sub eax,ecx` and those arms subtract everything themselves (+8 instructions, 5 regalloc rows); tried: plain per-arm-return CellRest for d (320), d - a / b / c as three merged out-values x - y - z (420, VC folds the nine arms to 222 instructions), SEL_REST as Restm (70, kept))
 // // Builds the three meter sprites (one per row): each shows the cell's c, b, a and d - a - b - c.
 void C_vt_003AB5C8::LayoutMeters()
 {

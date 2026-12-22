@@ -32,7 +32,7 @@ void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feTextHeap };
 // 0xACB90 (Func_ACB90) is the real body in src/frontend/online/C_vt_003AC0F0.cpp; the globals and
 // callbacks it uses:
 int g_fe_464618;                        // 0x00464618 (g_carSlots+0x600)
-int g_46469C;                           // 0x0046469C
+struct CTexture *g_feArrowTexture[32];  // 0x00464654
 CFeUVRect g_feIconUVs[9];               // 0x005576B0
 CFont *g_fontSmall;                     // 0x004D6188
 char g_fe_57C2F0[0x100];                // 0x0057C2F0 the friends' names

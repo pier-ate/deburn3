@@ -1213,6 +1213,55 @@ static __forceinline SNetSlot *LobbyFindSlotInline(int id)
     return 0;
 }
 
+// h10w: SetRowType 0xE3F20 expanded for the default bar (b = 4): the row's node, its bar and, for the types from 6
+// up, the dimmed second bar.
+static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, int a, int b)
+{
+    int layer = w->m_layer + 1;
+    CFeRowItem *item = &w->m_items[index];
+    float scale = 1.0f;
+    CGt2dFrame *n = FeAddChildRow((CGt2dFrame *)w->m_12c);
+    item->m_08 = (int)n;
+    FeResetRectRow((CFeSpriteDef *)item->m_08);
+    w->m_1c8[index] = (signed char)a;
+    w->m_1c8[8 + index] = (signed char)b;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
+    item->m_00 = spr;
+    CVec2 sz(g_fe_5719C8, 30.0f);
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float ky = k * 19.0f;
+    float kx = k * 38.0f;
+    float inv = 1.0f / sz.x;
+    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20)
+    invSize->x = kx * inv * sz.y;
+    invSize->y = ky * inv * sz.y;
+    spr->pos = CVec2(g_fe_571A14, 0.0f) - CVec2(scale, 0.5f) * sz;
+    spr->size = sz;
+    spr->colour = *(const CVec4 *)g_feCameraTarget;
+    spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
+    if (a >= 6) {
+        CFeSpriteDef *second = g_feTexDict.Alloc(item->m_08, w->m_layer);
+        item->m_04 = second;
+        FeCopySprite(item->m_00, second);
+        item->m_04->colour = g_feRowColourDim2;
+        item->m_00->colour = g_feRowColourDim;
+    }
+}
+
+// The racer's index in the race's finishing order (0 when he isn't in it).
+static __forceinline int RacerPlace(int racer)
+{
+    int count = *((unsigned char *)&g_game + 0x2e183);
+    for (int i = 0; i < count; i++)
+        if (*((signed char *)&g_game + 0x2e170 + i) == racer)
+            return i;
+    return 0;
+}
+
+// h10w 202 -> 115: the head is SetRowType inlined (SetRowTypeSplit); the place search is an inlined function with
+// its own returns; the mode pointer is read before the player test; the score's three stores go through one local.
+// Left: the parent / row homes in the node block (game EDI / EDX), the anchor's 0.0 (the game subtracts in place, ours
+// keeps the register for the next call), scratch registers after 0xE5782.
 // FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING w57d 209 (no change, only read): the 53 regalloc rows are one choice: the game loads row into EDX first (`mov edx,[ebp+0xc]`, lea ecx,[edx+edx*8]) and homes parent in EDI, ours homes row in EDI and parent in EDX, so every later `[ebx+edx]` / reload row differs; the head float registers (denominator xmm5 / sz.x xmm3 vs ours xmm3 / xmm5) follow; w49ad 214 -> 209: isRacer declared before `online` (the game stores [esp+0x16]=1 before [esp+0x17]=al), `lobbySlot` NOT initialised (the game never writes its slot on the p == NULL path: no `mov [esp+0x18],0`; it is only read when `online` and the player exists), textIdx as `int textIdx = racer; if (g_fe_463D51) textIdx += 0x242; else textIdx += 0x2f4;` (the game branches: add eax,0x242 / jmp / add eax,0x2f4; the ternary `racer + (f ? 0x242 : 0x2f4)` is the branch-free neg/sbb/and form); tried and worse: the anchor as an inline `CVec2(g_fe_571A14, 0.0f) - pivot * sz` (223) or declared after the invSize stores (230) (the game loads anchor.x only after the pivot*sz temp stores, but those forms move the other loads), item / layer / parent declaration orders (215 / 209, no gain), `CVec2 corner = pivot * sz` temp (209, no change); left: the game's callee-saved homes (parent EDI, row reloaded into EDX; ours row in EDI, parent in EDX), the head float schedule (denominator / sz.x / 30.0 registers xmm5/xmm3/xmm4 vs ours xmm3/xmm5/xmm4 plus an early anchor.x load) and the zero-register reuse (the game re-zeroes xmm0 / xmm2 before the two calls; ours keeps one xmm2). Before: esc613 235 -> 214: the
 // invSize pointer stores after the pivot/anchor locals (the game stores invSize right before pos); esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
@@ -1224,64 +1273,13 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
     CONV_STACK(row);
     CONV_STACK(slot);
     CONV_STACK(racer);
-    int layer = w->m_layer + 1;
-    CFeRowItem *item = &w->m_items[row];
-    CGt2dFrame *parent = (CGt2dFrame *)w->m_12c;
-    CFeBlock *block = parent->kids.heap->freeList;
-    if (block) {
-        parent->kids.heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        CFeBlock *u = parent->kids.used;
-        if (!u)
-            block->next = u;
-        else {
-            block->next = u;
-            u->prev = block;
-        }
-        parent->kids.used = block;
-    }
-    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
-    n->parent = parent;
-    n->pos.x = 0.0f;
-    n->pos.y = 0.0f;
-    const float one = 1.0f;         // one load (the game's xmm0), not a reload per store
-    n->size.x = one;
-    n->size.y = one;
-    n->colour.x = one;
-    n->colour.y = one;
-    n->colour.z = one;
-    n->colour.w = one;
-    item->m_08 = (int)n;
-    FeResetRectRow((CFeSpriteDef *)item->m_08);
-    w->m_1c8[row] = 6;
-    w->m_1c8[8 + row] = 4;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
-    item->m_00 = spr;
-    CVec2 sz(g_fe_5719C8, 30.0f);
-    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    float ky = k * 19.0f;
-    float kx = k * 38.0f;
-    float inv = 1.0f / sz.x;
-    CVec2 pivot(1.0f, 0.5f);
-    CVec2 anchor(g_fe_571A14, 0.0f);
-    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20), after the anchor (esc613)
-    invSize->x = kx * inv * sz.y;
-    invSize->y = ky * inv * sz.y;
-    spr->pos = anchor - pivot * sz;
-    spr->size = sz;
-    spr->colour = *(const CVec4 *)g_feCameraTarget;
-    spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
-    CFeSpriteDef *second = g_feTexDict.Alloc(item->m_08, w->m_layer);
-    item->m_04 = second;
-    FeCopySprite(item->m_00, second);
-    second->colour = g_feRowColourDim2;
-    item->m_00->colour = g_feRowColourDim;
+    SetRowTypeSplit(w, row, 6, 4);
     bool isRacer = true;
     bool online = g_fe_5A3759;
     SNetSlot *lobbySlot;            // only read when `online` and the player exists
     if (online) {
         CNetPlayer *p = g_netSession.m_players[racer];
+        CB3GameMode *mode = g_game.current->mode;
         int score;
         if (p) {
             int id = p->id;
@@ -1296,27 +1294,20 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
             isRacer = false;
             RowByte(w, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, id);
         } else {
-            score = g_game.current->mode->V58();
+            score = mode->V58();
             RowByte(w, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, g_netSession.m_localPlayerId);
         }
-        RowInt(w, 0x180)[slot] = g_playerScore[racer];
+        int shown = g_playerScore[racer];
+        RowInt(w, 0x180)[slot] = shown;
         if (score == 0) {
-            RowInt(w, 0x1a0)[slot] = g_playerScore[racer];
-            g_playerScore[racer] = g_playerScore[racer];
+            RowInt(w, 0x1a0)[slot] = shown;
         } else {
             RowInt(w, 0x1a0)[slot] = score;
-            g_playerScore[racer] = score;
+            shown = score;
         }
+        g_playerScore[racer] = shown;
     } else {
-        int count = *((unsigned char *)&g_game + 0x2e183);
-        int i;
-        for (i = 0; i < count; i++) {
-            if (*((signed char *)&g_game + 0x2e170 + i) == racer)
-                break;
-        }
-        if (i >= count)
-            i = 0;
-        RowByte(w, 0x1c0)[slot] = (unsigned char)i;
+        RowByte(w, 0x1c0)[slot] = (unsigned char)RacerPlace(racer);
         int total = *(int *)((char *)&g_game + 0x2e148 + racer * 4);
         RowInt(w, 0x1a0)[slot] = total;
         RowInt(w, 0x180)[slot] = total - *(int *)((char *)&g_game + 0x2e128 + racer * 4);
@@ -1335,8 +1326,8 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
         } else if (lobbySlot) {
             UTF16 *buf = g_feTextHeap;
             g_feTextHeap += 0x10;
-            Utf8ToUnicode((const char *)lobbySlot + 4, buf, 0x10);
             text = buf;
+            Utf8ToUnicode((const char *)lobbySlot + 4, buf, 0x10);
         } else {
             text = g_textBank->strings[0x256];
         }
