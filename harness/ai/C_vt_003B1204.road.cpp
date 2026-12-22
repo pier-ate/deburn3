@@ -1,5 +1,5 @@
 // Road callees of Func_170B30 (0x170B30): real bodies for the small matched ones (copied from ai_016.cpp, which
-// can't be included: it redefines the driver's stand-ins), stand-ins for SideFlags / KeyLookupSeg.
+// can't be included: it redefines the driver's stand-ins), a stand-in for SideFlags.
 #include "ai/airoad.h"
 #include "common/conv.h"
 #include "common/align.h"
@@ -181,13 +181,119 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 }
 #pragma inline_depth()
 
-// 0x1756E0: seg=EDX, idx and ctx on the stack, ret 8.
-CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx)
+// 0x174050: the real body (src/ai/ai_016.cpp): this=EDX, which is what homes KeyLookupSeg's seg in EDX.
+unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
 {
-    g_sinkRoad = (int)seg + (int)ctx;
-    *idx = 3;
+    unsigned flags = 0;
+    const unsigned short *indices = (const unsigned short *)m_track->m_points + 2 * node;
+    CVec4 backEdge;
+    CVec4 rightEdgeNormal;
+    CVec4 leftEdgeNormal;
+    CVec4 offset;
+    unsigned short left0 = indices[0], left1 = indices[2], right0 = indices[1], right1 = indices[3];
+#define POS (*(const CVec4 *)ctx)
+#define PT(i) (((const CVec4 *)g_pickupState[4])[i])
+    if (left1 != right1) {
+        leftEdgeNormal = -Vec4Cross(Vec4Sub(PT(right1), PT(left1)), g_vecUp);
+        offset = Vec4Sub(POS, PT(left1));
+        if (offset.Dot(leftEdgeNormal) > 0.0f) {
+            flags = 4;
+        }
+    }
+    {
+        leftEdgeNormal = -Vec4Cross(Vec4Sub(PT(left1), PT(left0)), g_vecUp);
+        if (Vec4Sub(POS, PT(left0)).Dot(leftEdgeNormal) > 0.0f) {
+            flags = 1 | flags;
+        }
+    }
+    {
+        rightEdgeNormal = Vec4Cross(Vec4Sub(PT(right1), PT(right0)), g_vecUp);
+        offset = Vec4Sub(POS, PT(right0));
+        if (offset.Dot(rightEdgeNormal) > 0.0f) {
+            flags |= 2;
+        }
+    }
+    if (right0 != left0) {
+        backEdge = Vec4Sub(PT(right0), PT(left0));
+        if (Vec4Sub(POS, PT(left0)).Dot(Vec4Cross(backEdge, g_vecUp)) > 0.0f) {
+            flags |= 8;
+        }
+    }
+    return flags;
+}
+#undef PT
+#undef POS
+
+// 0x175020: opaque.
+CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
+{
+    g_sinkRoad = (int)this + link;
+    *node = (unsigned short)g_sinkRoad;
     g_fpRoad();
+    return (CRoadSeg *)g_sinkRoad;
+}
+
+// RoadAdvanceNode, opaque (the +1 step is expanded inline in the game).
+static __declspec(noinline) CRoadSeg *RoadStep(unsigned short *node, signed char delta, CRoadSeg *seg)
+{
+    g_sinkRoad = (int)seg + delta;
+    *node = (unsigned short)g_sinkRoad;
+    g_fpRoad();
+    return (CRoadSeg *)g_sinkRoad;
+}
+
+// 0x1756E0: the real body (h5a). Not pinned: LTCG homes seg in EDX as in the game and drops the unused first
+// parameter at the call, where the game sets no ECX (a pinned __fastcall adds `xor ecx,ecx`).
+CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *idx, CKeyCtx *ctx)
+{
+    CRoadSeg *seg = start;
+    unsigned short node = *idx;
+    int from = 16;
+    int count = 0;
+    unsigned short cur = node;
+    unsigned flags = seg->KeyNodeFlags(node, ctx);
+    while (flags) {
+        if (++count == 0x80)
+            break;
+        if (flags & 4) {
+            if (from == 8)
+                break;
+            CRoadSeg *s = RoadStep(&cur, 1, seg);
+            if (!s)
+                break;
+            node = cur;
+            seg = s;
+            from = 4;
+        } else if (flags & 8) {
+            if (from == 4)
+                break;
+            CRoadSeg *s = RoadStep(&cur, -1, seg);
+            if (!s)
+                break;
+            node = cur;
+            seg = s;
+            from = 8;
+        } else if (flags & 1) {
+            if (from == 2)
+                break;
+            CRoadSeg *s = seg->StepLink(0, &cur);
+            if (!s)
+                break;
+            node = cur;
+            seg = s;
+            from = 1;
+        } else if (flags & 2) {
+            if (from == 1)
+                break;
+            CRoadSeg *s = seg->StepLink(1, &cur);
+            if (!s)
+                break;
+            node = cur;
+            seg = s;
+            from = 2;
+        }
+        flags = seg->KeyNodeFlags(node, ctx);
+    }
+    *idx = node;
     return seg;
 }
-// esc362: pinned so it stays a real __fastcall (seg=EDX); unpinned, LTCG gave seg ESI.
-PIN_FUNC(KeyLookupSeg);

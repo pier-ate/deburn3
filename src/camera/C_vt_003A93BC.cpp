@@ -25,7 +25,10 @@ struct SReplayCamData
     CVec4 pts[1];
 };
 
-// FUNCTION: 0x00159750 (NONMATCHING f42k 55 -> 36: the replay-key loop indexed over a `keys` pointer (f42b's
+// FUNCTION: 0x00159750
+// h5a MATCH, 36 -> 0: the key loop as a guarded do-while over a float pointer at the first key's y (36 -> 8), and the
+// scan start stored through the member instead of the `lo` pointer (8 -> 0: m_path loads before the store).
+// History (before the match): f42k 55 -> 36: the replay-key loop indexed over a `keys` pointer (f42b's
 // rule; it was a `k++` walk): the loop pointer is set up behind the guard, copy registers and store order agree.
 // Left: the game biases it to &keys[i].y (`lea edi,[eax+0x998]`, guard through the base), ours adds 0x994 before
 // the guard. Same code (36): an explicit guard + do-while, a while form, a key reference, an unsigned index;
@@ -54,13 +57,18 @@ bool C_vt_003A93BC::V02(CCamOut *out)
     path->m_960 = 0.0f;
     if (m_fixed) {
         SReplayCamKey *keys = (SReplayCamKey *)(g_replayCameraBase + 0x994);
-        for (int i = 0; (keys[i].flags & 0x80000000) == 0x80000000; i++) {
-            CVec4 t;
-            t.x = keys[i].x;
-            t.y = keys[i].y;
-            t.z = keys[i].z;
-            CVec4 p = t;
-            AddPoint(m_path, &p);
+        if ((keys->flags & 0x80000000) == 0x80000000) {
+            // Walks the keys' y members, 0x20 bytes apart, as EntityMgr_LoadRaceFlow (0x167220) does.
+            const float *src = &keys->y;
+            do {
+                CVec4 t;
+                t.x = src[-1];
+                t.y = src[0];
+                t.z = src[1];
+                CVec4 p = t;
+                AddPoint(m_path, &p);
+                src += 8;
+            } while ((((const unsigned int *)src)[3] & 0x80000000) == 0x80000000);
         }
     } else {
         SReplayCamData *base = (SReplayCamData *)g_replayCameraBase;
@@ -75,10 +83,9 @@ bool C_vt_003A93BC::V02(CCamOut *out)
         limit = 1.0f;
     } else {
         FlowProjectCars(0, (CFlowPathV *)m_path, (CFlowRecordV *)m_scan, (float *)&m_pad3C[0], (float *)&m_pad3C[4]);
-        float *lo = (float *)&m_pad3C[0];
         float *hi = (float *)&m_pad3C[4];
-        float start = *lo - 40.0f;
-        *lo = start;
+        float start = *(float *)&m_pad3C[0] - 40.0f;
+        *(float *)&m_pad3C[0] = start;
         m_speed = g_camScanSpeedMid;
         m_t = start / m_path->m_960;
         m_limit = (*hi + 16.0f) / m_path->m_960;
