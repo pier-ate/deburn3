@@ -84,23 +84,50 @@ extern const float g_k3B1A20[];         // 0x003B1A20  0.707f (LTCG pool, read o
 
 #define ENV_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
 
-// FUNCTION: 0x00125490 (NONMATCHING w49o 245 -> 229: 0.707f read as `g_k3B1A20[0]` (incomplete array, defined in harness/traffic/C_vt_003B1188.consts.nogl.cpp, esc240): a literal is rematerialised at each of the four uses, the game loads it into one XMM register once. Left: the game gives each scalar copy (q->y, q->x, q->z, k) its OWN stack slot [esp+0x10..0x1c] (ours reuses one [esp+0xc]), which lets its scheduler hoist the copies above the vector work, and frame 0x8c vs 0x2c; all of these gave the same code: named u / nz temporaries, split decl + assign for A..H, floats qx/qy/qz, by-value or forced-inline Scale helper with `&s`; (nested operator*= and the named sx/nz temporaries: worse, 307) older note: prologue, stack args and cross products match; the game keeps every scalar splat in its own stack slot (frame 0x8c vs 0x2c) and loads 0.707 into XMM6 once and multiplies vector*qz*k with k splatted first, ours reloads the constant per use and orders the products differently; tried: const k vs local k, P as local copy vs direct *p, CONV_STACK on p/n; esc428 read only: the game CSEs the splat of k (stores it once to [esp+0x20] and multiplies by that slot in D and G: `mulps xmm5,[esp+0x20]`) and gives each other scalar splat its own slot, so k is probably a CVec4/`__m128` splat local (`_mm_set1_ps`-like) built once, with D/G as (s*qx)*kv and (n*qz)*kv; shared sk/nk locals for D and G scored 285 (the game does not CSE them), reverted)
+// h1d 229 -> MATCH: each corner in its own block with its scale factors copied to block-scoped floats first, then
+// `_mm_mul_ps(v, _mm_load1_ps(&f))` on them (CVec4::operator*(float) copies each factor at its product into one shared
+// slot; the game stores them all first, each to its own: 229 -> 48); the six corners are one array, whose dead element
+// stores keep the game's frame (44 -> 0). 0.707f is read as g_k3B1A20[0] at each use (a named k: 62 to 90).
+// FUNCTION: 0x00125490
 void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {
     CONV_STACK(p); CONV_STACK(n);
     SEnvPlanes *box = (SEnvPlanes *)this;
     CVec4 s = Vec4Cross(g_vecUp, *n);
-    CVec4 A = Vec4Add(*p, Vec4Cross(*n, s) * q->y);
-    CVec4 B = Vec4Sub(*p, s * q->x);
-    float k = g_k3B1A20[0];
-    CVec4 D = Vec4Add(Vec4Sub(*p, (s * q->x) * k), (*n * q->z) * k);
-    CVec4 E = Vec4Add(*p, *n * q->z);
-    CVec4 G = Vec4Add(Vec4Add(*p, (s * q->x) * k), (*n * q->z) * k);
-    CVec4 H = Vec4Add(*p, s * q->x);
-    box->pl[0].a = A; box->pl[0].b = B; box->pl[0].c = D;
-    box->pl[1].a = A; box->pl[1].b = D; box->pl[1].c = E;
-    box->pl[2].a = A; box->pl[2].b = E; box->pl[2].c = G;
-    box->pl[3].a = A; box->pl[3].b = G; box->pl[3].c = H;
+    CVec4 corner[6];
+    {
+        float y = q->y;
+        CVec4 side = Vec4Cross(*n, s);
+        corner[0].v = _mm_add_ps(p->v, _mm_mul_ps(side.v, _mm_load1_ps(&y)));
+    }
+    {
+        float x = q->x;
+        corner[1].v = _mm_sub_ps(p->v, _mm_mul_ps(s.v, _mm_load1_ps(&x)));
+    }
+    {
+        float z = q->z, x = q->x;
+        float kx = g_k3B1A20[0], kz = g_k3B1A20[0];
+        corner[2].v = _mm_add_ps(_mm_sub_ps(p->v, _mm_mul_ps(_mm_mul_ps(s.v, _mm_load1_ps(&x)), _mm_load1_ps(&kx))),
+                                 _mm_mul_ps(_mm_mul_ps(n->v, _mm_load1_ps(&z)), _mm_load1_ps(&kz)));
+    }
+    {
+        float z = q->z;
+        corner[3].v = _mm_add_ps(p->v, _mm_mul_ps(n->v, _mm_load1_ps(&z)));
+    }
+    {
+        float z = q->z, x = q->x;
+        float kz = g_k3B1A20[0], kx = g_k3B1A20[0];
+        corner[4].v = _mm_add_ps(_mm_add_ps(p->v, _mm_mul_ps(_mm_mul_ps(s.v, _mm_load1_ps(&x)), _mm_load1_ps(&kx))),
+                                 _mm_mul_ps(_mm_mul_ps(n->v, _mm_load1_ps(&z)), _mm_load1_ps(&kz)));
+    }
+    {
+        float x = q->x;
+        corner[5].v = _mm_add_ps(p->v, _mm_mul_ps(s.v, _mm_load1_ps(&x)));
+    }
+    box->pl[0].a = corner[0]; box->pl[0].b = corner[1]; box->pl[0].c = corner[2];
+    box->pl[1].a = corner[0]; box->pl[1].b = corner[2]; box->pl[1].c = corner[3];
+    box->pl[2].a = corner[0]; box->pl[2].b = corner[3]; box->pl[2].c = corner[4];
+    box->pl[3].a = corner[0]; box->pl[3].b = corner[4]; box->pl[3].c = corner[5];
     for (int i = 0; i < 4; i++) {
         SEnvPlane &pl = box->pl[i];
         pl.n = Vec4Cross(Vec4Sub(pl.c, box->pl[0].b), Vec4Sub(pl.a, box->pl[0].b));
@@ -1009,6 +1036,9 @@ static __forceinline int ClipTriangleAabbInline(CVec4 *out, const CVec4 *tri, co
     return n;
 }
 
+// h1d (65 holds, 13 forms): `return ClipPolyAxis(..)` in the clip helper, `if (n >= 3) {..}`, `i` declared outside: 65;
+// hit / count declared after the vectors 72 / 73 (both 92), swapped 67; unsigned i 69; `count == 0` test 82; the axis 0
+// through an exposed local 86. Left: the zero kept in EAX at the loop head.
 // FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING w57c 202 -> 65, insns 369 vs 373: no `tri` local, `list->m_4 + i * 0x40` re-read at each of the three uses (the game reloads list->m_4 after every call; the offset i*0x40 is then a strength-reduced IV in the slot [ebp-0x24] ranked above the list-pointer temp, and its init `mov [ebp-0x24],eax` lands after the zero-trip jle as in the game: 202 -> 91; `return hit` where the game reads the byte [ebp-1] (91 -> 88); `CVec4 dir; dir = TransformDirection(..)` (declare, then assign: the game copies the result out of the return slot [ebp-0x100], 88 -> 77); the box-space point `lp` is a reference to the function-level centroid `c` (one slot [ebp-0x20] for both, the game's), assigned after the call: 77 -> 65, and a separately declared `CVec4 lp; lp = ..` costs the frame (124). Left: the loop head keeps a zero in EAX (`jmp +0x65; xor eax,eax` before the loop top, `push eax` for ClipPolyAxis's axis 0, the tri pointer temp in ECX) where the game has `push 0` and EAX free for the pointer temp, and the clip-loop alignment pad that follows (+4 insns); explicit zero-trip guards (`if (list->m_0 > 0)`, `> i`) load m_0 first (90), declared offsets `int off` + `i++, off += 0x40` give a separate frame slot and a store before the jle (91); older, w52a 557 -> 202: ClipTriangleAabb expanded through a TU-local __forceinline helper; CVec4 mn/mx/c assigned (operator= = movaps) not copy-constructed (union copy = four int moves); `*push = sumN * t`; the true path nested inside `if (!(kVec4ZeroLenSq > LengthSq(sumN)))` with one trailing `return false` (the game's `ja` to a shared xor al,al + epilogue; a separate early return cloned the epilogue); the compares written `ay * dx < dy * ax` (the game evaluates the left operand first: register order); the inverse matrix is read through `(const CMatrix *)invp` at every use, a named `inv` local/reference made VC hoist and spill [ebx+0x10]; `hit`/`count` declared first (zero register EAX). Left (202): zero register / pointer homes in the entry (EAX/ECX/EDX rotated), the offset slot [ebp-0x24] vs ours [ebp-0x80] (game ranks the running list offset high), dir/lp return-slot reads (game reads [eax] after TransformDirection into [ebp-0x100] then copies), the *point store position; older: esc461 863 -> 571: the game's vector forms (.data CVec4 clip bounds g_boxClipMin/Max, movaps zero stores, operator+= sums, collisionhull.h Vec4Min/Vec4Max asm, operator*(float) centroid, matrix.h asm TransformDirection (dead) + TransformPoint in the loop, LengthSq, no early `m_0 < 1` return); harness C_vt_003B1188.clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb (were unresolved). Left: the game inlines ClipTriangleAabb (three ClipPolyAxis calls, XMM6/XMM7 bounds); ours calls it (conv verdict flags it); hand-expanding the three calls gave 862 -> 859 on the old body, -inlT80+ is worse TU-wide (tsweep); the bounds init is int-copied in ours (movaps in the game); p561 draft from the disassembly; ten stack arguments, caller-pop)
 // Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
 // (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
@@ -1214,27 +1244,34 @@ static const float kPartBangVolume = 100.0f;        // 0x003A2928
 
 // (PartIntegrate is harness-built, p535_sym)
 
-// FUNCTION: 0x00122270 PartIntegrate (NONMATCHING w52a 574 -> 148: the scalar per-lane head was the wrong form: the game is packed SSE throughout: `dl += tq * dt; mom += dl;`, w = Vec4Add(Vec4Add(I[0] * mom.x, I[1] * mom.y), I[2] * mom.z), `s = w * dt`, the three basis rows each `m_basis->row[k] -= Vec4Cross(row, s)` (unrolled, the pointer re-read from +0xB8 per row), the transpose built from x, y, z only (no w stores), tq/dl zeroed with `.v = _mm_setzero_ps()`. Left (148): the game stores the three scalar splat copies (mom.x/y/z) into three distinct slots [esp+0xC/0x10/0x14] BEFORE the three products and dt's copy shares the x slot, so dt (XMM2 at entry) is dead before XMM2's first reuse; ours copies each scalar at its product into one slot, so dt arrives in XMM4 (conv DIFF xmm, it also shows in Func_126520's conv line) and the frame is 0x94 vs 0xA4. Tried: float locals lx/ly/lz (no change), intrinsic _mm_add_ps sum (157), loop over the rows (247); older esc452: products into RT's own slot with b = a copy of RT (the game's rep movsd) 597 -> 577. p535_sym: now harness-built and compared, far from the game: it inlines Mat3Mul as SSE with rec in EBX and a different frame (ours calls Mat3Mul out of line with rep movsd copies); MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4; tried: nothing beyond promoting it out of B3_MVP)
+// h1d 148 -> MATCH (w52a 574 -> 148: packed SSE throughout): the momentum factors go to float locals first, then
+// _mm_mul_ps / _mm_load1_ps on them (three slots stored before the products: 148 -> 53); the matrix pointer is re-read
+// after Orthonormalise (46); the fields are read through CarField each time, not through CVec4 & locals, so the game's
+// reloads after the stores stay (29); x + y summed in a named vector before Vec4Add with z (4); one block-scoped result
+// per Mat3Mul call (0).
+// FUNCTION: 0x00122270 PartIntegrate
 // Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
 // inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
 // the world inertia is rebuilt as R * (local * R^T); torque and impulse are cleared.
 void __stdcall PartIntegrate(char *rec, float dt)
 {
-    CVec4 &tq = CarField<CVec4>(rec, 0x70);
-    CVec4 &dl = CarField<CVec4>(rec, 0x80);
-    CVec4 &mom = CarField<CVec4>(rec, 0x90);
-    dl += tq * dt;
-    mom += dl;
+    CarField<CVec4>(rec, 0x80) += CarField<CVec4>(rec, 0x70) * dt;
+    CarField<CVec4>(rec, 0x90) += CarField<CVec4>(rec, 0x80);
     const CVec4 *I = (const CVec4 *)(rec + 0x30);
-    CVec4 &w = CarField<CVec4>(rec, 0xA0);
-    w = Vec4Add(Vec4Add(I[0] * mom.x, I[1] * mom.y), I[2] * mom.z);
-    CVec4 s = w * dt;
+    float lx = CarField<CVec4>(rec, 0x90).x;
+    float ly = CarField<CVec4>(rec, 0x90).y;
+    float lz = CarField<CVec4>(rec, 0x90).z;
+    CVec4 xy, z;
+    xy.v = _mm_add_ps(_mm_mul_ps(I[0].v, _mm_load1_ps(&lx)), _mm_mul_ps(I[1].v, _mm_load1_ps(&ly)));
+    z.v = _mm_mul_ps(I[2].v, _mm_load1_ps(&lz));
+    CarField<CVec4>(rec, 0xA0) = Vec4Add(xy, z);
+    CVec4 s = CarField<CVec4>(rec, 0xA0) * dt;
     CInertiaView *bv = (CInertiaView *)rec;
     bv->m_basis->row[2] -= Vec4Cross(bv->m_basis->row[2], s);
     bv->m_basis->row[1] -= Vec4Cross(bv->m_basis->row[1], s);
     bv->m_basis->row[0] -= Vec4Cross(bv->m_basis->row[0], s);
-    CMatrix *pm = CarField<CMatrix *>(rec, 0xB8);
-    pm->Orthonormalise();
+    CarField<CMatrix *>(rec, 0xB8)->Orthonormalise();
+    const CMatrix *pm = CarField<CMatrix *>(rec, 0xB8);
     CMat3 R, RT;
     R.row[0] = pm->row[0]; R.row[1] = pm->row[1]; R.row[2] = pm->row[2];
     // the game builds the transpose from x, y, z only (the w lanes of RT stay as they are)
@@ -1242,15 +1279,21 @@ void __stdcall PartIntegrate(char *rec, float dt)
     RT.row[1].x = R.row[0].y; RT.row[1].y = R.row[1].y; RT.row[1].z = R.row[2].y;
     RT.row[2].x = R.row[0].z; RT.row[2].y = R.row[1].z; RT.row[2].z = R.row[2].z;
     CInertiaView *iv = (CInertiaView *)rec;
-    // esc452: the game multiplies INTO RT's slot, b = a copy-constructed RT (rep movsd, 0xC dwords), and the
-    // second product goes into the same slot; both results read from the slot (esc182).
+    // b = a copy-constructed RT (rep movsd, 0xC dwords); each product has its own block-scoped result (they share
+    // RT's slot, and the game sets up the slot's address again for the second call)
     CMat3 rtb = RT;
-    Mat3Mul(&RT, iv->m_local, rtb);
-    iv->m_world = RT;
-    Mat3Mul(&RT, R, iv->m_world);
-    iv->m_world = RT;
-    tq.v = _mm_setzero_ps();
-    dl.v = _mm_setzero_ps();
+    {
+        CMat3 t;
+        Mat3Mul(&t, iv->m_local, rtb);
+        iv->m_world = t;
+    }
+    {
+        CMat3 t;
+        Mat3Mul(&t, R, iv->m_world);
+        iv->m_world = t;
+    }
+    CarField<CVec4>(rec, 0x70).v = _mm_setzero_ps();
+    CarField<CVec4>(rec, 0x80).v = _mm_setzero_ps();
 }
 
 // esc687 (esc568 wrapper): Func_126520 is an aligned frame; called straight from it, CTrackAudio::Func_14FC80

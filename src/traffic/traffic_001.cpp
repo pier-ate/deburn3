@@ -11,8 +11,6 @@
 // 0x1270D0 (this=ESI, a=EAX, dir and dist on the stack, ret 8; physics_001.cpp)
 // 0x115130 (surfaces.cpp, stdcall)
 
-struct CVehicle;
-void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000 (playercarrumble.cpp; car=ECX, ret 4)
 // esc663/esc665: PoolCarUpdate (aligned) calls 0x123000 directly, as the game does. Wrapping this call (and
 // playercarrumble's) gave BindMgrObj 0x1069C0 its registers but took DetachPart 0x125A50's stack `car` away; the
 // cut that satisfies both is below 0x123000, at its and DetachPart's CarMgrFind calls (docs/research/batches/esc665.md).
@@ -46,7 +44,10 @@ void CCarView::Func_120800(int arg)
     CarMgrCall(&g_carMgr, this, 0, *(bool *)&arg);
 }
 
-// FUNCTION: 0x00120f30 ?PoolCarUpdate@@ (NONMATCHING p561 promoted draft from the disassembly (mvploop63); slot 0 of
+// h1d 89 -> 83: 0x123000 is called as the member CVehicle::CrashStep (h1c), not as a __fastcall with a dummy EDX, so the
+// `xor edx,edx` in front of the call is gone. Left: stack slots (the call's return slot is also vb at [esp+0x10] in the
+// game), AL/CL in the first block, one extra instruction.
+// FUNCTION: 0x00120f30 ?PoolCarUpdate@@ (NONMATCHING 83; older notes: p561 promoted draft from the disassembly (mvploop63); slot 0 of
 // C_vt_003B11EC (C_vt_003B11EC::V00 in symbols.csv), this=ECX, dt on the stack, ret 4: __fastcall with an unused EDX gives the same frame)
 // The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0): keeps the
 // "in a section" state +0x242C in step with the section byte +0x216 (leaving: reset 0x104840; entering: forces
@@ -186,7 +187,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
                 self->ReleaseTowed();
         }
     }
-    Mvp_CrashParts_123000((CVehicle *)car, 0, dt);
+    ((CVehicle *)car)->CrashStep(dt);
 }
 #pragma inline_depth()
 

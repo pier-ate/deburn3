@@ -238,6 +238,8 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
 // (BEHAVIOUR FIX, 188), m_10c re-read for the axle copy (184), the copy through SAxleCopy (dword quad moves, 137).
 // esc448: plain `ax[1] = *(CTrafficAxle *)..` copy with the header's named STrafficQuad union (the game's
 // `add eax,0x30` source pointer and dword quad moves): 103. The anonymous-union form copied both members (192).
+// h1d (103 holds, 14 forms): no CONV_EXPOSE 458; m_matrix.row[..] instead of m->row[..] for at / row 3 / the final
+// negation 121 to 212; `at = row; at += 2` 103; a second pointer copy exposed instead of m 154; m taken before p 136.
 // Left: CONV_EXPOSE makes ours reload m where the game reuses one load (3 extra `mov reg,[esp+0x14]`), at2/row1
 // pointer registers (ESI/EBX swapped), the byte copies in AL vs DL. Older tries: m pointer local, old/mid as
 // assignment (movaps) copies, if/else flag chain, separate at pointers for the two stretches.

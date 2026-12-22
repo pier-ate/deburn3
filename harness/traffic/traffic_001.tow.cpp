@@ -28,14 +28,14 @@ extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) 
 }
 
 // 0x123000 (playercarrumble.cpp): car=ECX, dt on the stack, ret 4 (was unresolved: an opaque cdecl call).
-struct CVehicle;
+#include "vehicle/vehiclesim.h"
 static float g_crashSink;
-void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
+void CVehicle::CrashStep(float dt)
 {
     CONV_STACK(dt);
-    g_crashSink = *(const float *)((const char *)car + 0xBC) * dt;
+    g_crashSink = *(const float *)((const char *)this + 0xBC) * dt;
 }
-PIN_FUNC(Mvp_CrashParts_123000);        // keeps the declared ECX (an unpinned copy took car in EAX)
+void (CVehicle::*volatile harness_pin_crashstep)(float) = &CVehicle::CrashStep;    // keeps this=ECX (virtual slot 0)
 
 // 0x10F8D0 (surfaces.cpp): a=ECX, b=EAX, six stack arguments, ret 0x18, j in XMM0.
 // esc465: the real body (a copy of src/vehicle/surfaces.cpp's, which gets the game's ECX/EAX there); the

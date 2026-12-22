@@ -1239,7 +1239,6 @@ struct CLinkRingView
     int            tail;                // +0x54
 };
 
-// Per-link step of an unscripted node: queues the link's due slots, then pops one queued slot and spawns it.
 // esc553: TestEdgeBit 0x1A4150's body as StepLink expands it (the game materialises the bool: setne; test al,al).
 static inline bool EdgeBitSet(int side, unsigned short index)
 {
@@ -1254,12 +1253,37 @@ static inline bool EdgeBitSet(int side, unsigned short index)
     unsigned char shift = (index % 4) * 2;
     shift += second;
     unsigned char mask = 1 << shift;
-    if (bits & mask)
-        return true;
-    return false;
+    return (bits & mask) != 0;
 }
 
-// FUNCTION: 0x001a5910 (NONMATCHING esc553 212 -> 124: key0/key1 and key2/key3 as two `struct { int a, b; }` locals (one 8-byte unit each: the game's slots, no stack-slot rows left; GetTypeInfo's __int64 stored into the first), the path ternaries re-read m_links->path[link] (`cmp [..],0xff` then a second load), TestEdgeBit's body as a bool-returning inline (setne; test al,al), the ring pop takes `slot = data + head` and reads it after the head update, and the count test goes through m_ring[link] (the game reloads count); left: the pos movzx placement / edge add order, the five `weight = 0` arm stores the game keeps per arm (ours hoists one; weight-first order: same), regalloc; tried esc553: `unsigned short pos` (150); esc537: b is `unsigned short` (its only use is the ushort lane sum; needed for the UpdateLinks 0x1A5880 MATCH once UpdateLinks's b became ushort for the game's `xor edx,edx; mov dx` caller push), 210 -> 212; esc427 217 -> 210: the ring push stores data[ring->tail] first and re-reads tail/count after the byte store (the game reloads [ring+0x54]); left: frame 4 bytes smaller, key2/key3 and the cell-pointer slots, the pos/path block's registers; near-miss: frame 4 bytes smaller (orig spills one more local: nodeValue/mask slot), ring push loads tail,data / count,tail in a different order than ours; ring view struct + inline edge-bit test + inline NextTable are right and UpdateLinks 0x1A5880 MATCHES with it; tried: CONV_STACK on args (this goes to stack), NextTable call vs open-coded, ring field order variants)
+// Appends a byte to a link's ring.
+static inline void RingPush(CLinkRing *ring, unsigned char value)
+{
+    ring->data[ring->tail] = value;
+    ring->tail++;
+    ring->count++;
+    if (ring->tail >= ring->capacity)
+        ring->tail = 0;
+}
+
+// CRoadNode::CanUse 0x1A6610 as StepLink expands it (the path index is read twice, EdgeBitSet is expanded too).
+static __forceinline bool NodeCanUse(const CRoadNode *node, int link, int side, int point)
+{
+    CTrafficPath *path = (node->m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[node->m_links->path[link]];
+    if (point >= path->curve.m_table->count)
+        return false;
+    if (point == 0 && node->m_scripted)
+        return true;
+    if (EdgeBitSet(side, (unsigned short)(path->laneBase + point)))
+        return false;
+    return true;
+}
+
+// h1d 106 -> MATCH: the position / path / edge-bit block is CanUse expanded (`int point`, called with an `unsigned
+// short pos`: the sum stays in AX and the widened argument gets its own register), `weight = 0` stands once after the
+// type chain (the compiler copies it into every arm; written in the arms it is hoisted in front of the first test),
+// and the ring push is an inline that updates tail before count. b is `unsigned short` (esc537).
+// FUNCTION: 0x001a5910
 __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b, float c)
 {
     struct { int a, b; } key;           // esc553: one 8-byte local (GetTypeInfo's unsigned __int64 lands in it)
@@ -1280,30 +1304,16 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
         if (m_times[link][g] > 0.0f) {
             float *cell = (float *)&m_9c[link][g];
             if (c > *cell) {
-                CLinkRingView *ring = (CLinkRingView *)((int *)this + link * 5);
-                if (ring->count < 2) {
-                    *(ring->data + ring->tail) = g;   // esc427: tail re-read after the byte store (the game reloads it)
-                    int tail = ring->tail;
-                    int count = ring->count;
-                    tail++;
-                    count++;
-                    ring->count = count;
-                    ring->tail = tail;
-                    if (tail >= ring->capacity)
-                        ring->tail = 0;
+                if (m_ring[link].count < 2) {
+                    RingPush(&m_ring[link], g);
                     *cell = RandomTime(link, g, c);
                 }
             }
         }
     }
-    int pos = (unsigned short)((unsigned short)m_links->point[link] + (unsigned short)b);
-    CTrafficPath *path = (m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]];
-    if (pos >= path->curve.m_table->count)
+    unsigned short pos = (unsigned short)(m_links->point[link] + b);
+    if (!NodeCanUse(this, link, a, pos))
         return;
-    if (!(pos == 0 && m_scripted)) {
-        if (EdgeBitSet(a, (unsigned short)(path->laneBase + pos)))
-            return;
-    }
     if (m_ring[link].count <= 0)    // esc553: another access path than ring-> (the game reloads count below)
         return;
     CLinkRingView *ring = (CLinkRingView *)((int *)this + link * 5);
@@ -1316,36 +1326,34 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
         unsigned char f = m_links->m_flags;
         if (f & 1) {
             type = 6;
-            weight = 0;
         } else if (f & 2) {
             type = 7;
-            weight = 0;
         } else if (f & 4) {
             type = 8;
-            weight = 0;
         } else if (f & 8) {
             type = 9;
-            weight = 0;
         } else {
             type = (f & 0x10) ? 0xA : 0;
-            weight = 0;
         }
+        weight = 0;                 // once, after the chain: the compiler copies it into each arm (h1d)
     } else {
         CSpawnEntry *e = PickSpawnEntry(type);
         key.a = e->keyA;
         key.b = e->keyB;
         weight = ((CSpawnWeights *)e)->Pick();
     }
-    int mask = 0;
+    int mask;
     if (type == 4) {
         mask = 11;
-        CSpawnEntry *e = PickSpawnEntry(11);
+        CSpawnEntry *e = PickSpawnEntry(mask);
         key2.a = e->keyA;
         key2.b = e->keyB;
         weight2 = ((CSpawnWeights *)e)->Pick();
+    } else {
+        mask = 0;
     }
     float nodeValue = *(float *)m_00[link];
-    path = (m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]];
+    CTrafficPath *path = (m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]];
     CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(type, key.a, key.b, mask, key2.a, key2.b, path, (float)pos, nodeValue,
                                                    *(float *)&m_times[link][type], weight, weight2, 0);
     if (d && !(d->m_174 & 4)) {
@@ -2114,7 +2122,12 @@ struct CLanePoint
 };
 typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
 
-// FUNCTION: 0x001a0750 (NONMATCHING f13a 230 -> 93: `w` is read in each arm after its own 0xFF test (the game has two `mov si,[esi+edi*2]`), the isLast arm comes first with `w > back`, and p is `&points[i]` inside the loop (VC's own strength reduction gives the `sub esi,0x12` walk and frees a register: frame is now the game's `push ecx`). Left: the game moves cur EAX -> EBP after _ftol2 and loads keep into AL after the call; ours keeps cur in EAX and loads keep into BL before the call (so count EBP / points EBX+spill instead of EBX / EBP), and `mov cx,bx; dec cx` is still `lea`. Tried f13a: `unsigned short last = keep ? ..` without `end` (keep in AL, count/points right, but cur coalesces with last in ECX: `inc ecx`, frame 8: 109), `int cur` (cvttss2si, 243), table->m_08 read inside the loop (149), `last = count; last--` (same lea). Older note, esc427 230: the game clamps `last` with a 16-bit `mov cx,bx; dec cx` where ours has `lea ecx,[edi-1]`; `last = (unsigned short)count; last--;` folds to the same lea (no change, reverted); instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
+// h1d 93 -> 83: `l` is read inside each arm and the point table is read as table->m_08 at each use: the loop body matches.
+// Left: the game copies cur EAX -> EBP and loads keep into AL after _ftol2, ours loads keep into BL before the call, so
+// count / table sit in EBP / EBX+spill instead of EBX / EBP; `mov cx,bx; dec cx` vs `lea`. Tried, about 160 forms: cur as
+// ushort / int / through __int64 (115, 246), end as if/else (84-102), `table->count - 1` re-read (the game's dec, 105+),
+// guarded do-while (83), CONV_EXPOSE(cur), side as nested ?:, min as ?: (all 83).
+// FUNCTION: 0x001a0750 (NONMATCHING 83; older notes: f13a 230 -> 93: `w` is read in each arm after its own 0xFF test (the game has two `mov si,[esi+edi*2]`), the isLast arm comes first with `w > back`, and p is `&points[i]` inside the loop (VC's own strength reduction gives the `sub esi,0x12` walk and frees a register: frame is now the game's `push ecx`). Left: the game moves cur EAX -> EBP after _ftol2 and loads keep into AL after the call; ours keeps cur in EAX and loads keep into BL before the call (so count EBP / points EBX+spill instead of EBX / EBP), and `mov cx,bx; dec cx` is still `lea`. Tried f13a: `unsigned short last = keep ? ..` without `end` (keep in AL, count/points right, but cur coalesces with last in ECX: `inc ecx`, frame 8: 109), `int cur` (cvttss2si, 243), table->m_08 read inside the loop (149), `last = count; last--` (same lea). Older note, esc427 230: the game clamps `last` with a 16-bit `mov cx,bx; dec cx` where ours has `lea ecx,[edi-1]`; `last = (unsigned short)count; last--;` folds to the same lea (no change, reverted); instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
 // Finds the first point (searching down from the car's position) of the lane table where this lane joins
 // another path; *link receives that path, *dist and *pos the offset into it and the point's position.
 bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep)
@@ -2134,18 +2147,17 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
     } else {
         side = keep ? 1 : 3;
     }
-    CLanePoint *points = (CLanePoint *) table->m_08;
     for (int i = last; i >= (unsigned short) cur; i--) {
-        CLanePoint *p = &points[i];
+        CLanePoint *p = &((CLanePoint *) table->m_08)[i];
         bool isLast = i >= count - 1;
         int idx = (unsigned short) i;
         if (idx >= count) {
             continue;
-        } else if (idx < 0 || 0xFF == points[idx].link[side]) {
+        } else if (idx < 0 || 0xFF == ((CLanePoint *) table->m_08)[idx].link[side]) {
             continue;
         }
-        unsigned char l = p->link[side];
         if (keep) {
+            unsigned char l = p->link[side];
             if (l == 0xFF) {
                 continue;
             }
@@ -2160,6 +2172,7 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
             }
             return true;
         }
+        unsigned char l = p->link[side];
         if (l == 0xFF) {
             continue;
         }
@@ -2318,7 +2331,11 @@ struct CRacerSlot6
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern char g_racers[];                 // 0x0073A1D0 (0x27E0 bytes each)
 
-// FUNCTION: 0x001a28b0 (NONMATCHING f13a 182 -> 126: the section search stores `list[0] = &sections[k]` inside the loop (the game's `mov [esp+0x18],ecx` after the first cmp), the three sections are walked by index (`mov ebx,[esp+ecx*4+0x18]`), numLinks is read once, `prev = cur - 1` is shared by the cur == 1 and general arms (written inside the `cur == 1` arm VC folds it to 0; a switch keeps `dec cl` but changes the dispatch: 199). Left: the game keeps j in a stack slot and r (= state pointer - base) in EDI across the inner loop, re-reads m_spansLeft[r] through `[edi+ebp+0x363a9]` for the span index and decrements through `[esi+2]` (`mov cl,[m]; dec cl; mov al,cl; test al,al; mov [m],cl`); ours forwards the stored count. `--m_spansLeft[r] > 0` and `m--; while (m > 0)` give `dec byte ptr` (145); an explicit `unsigned char *state` walk with r = state - m_section changes the convention (264). Older note: (NONMATCHING; tried: racer loop as for vs do-while with g_numLocalRacers guard, bound on secp - m_section (matches the game's cmp), char* racer pointer-walk vs index r*0x27E0 (worse, 289), m_section pointer walk vs &m_section[r] (worse), hoisted m loop counter (no change); suspect: the game keeps the racer pointer in a stack slot [esp+0x28] reloaded at the loop head and iVar7 = -base in [esp+0x14] (ours spills it to [esp+0x10]), so the racer-loop register/slot homes differ; best score 190)
+// h1d 113 -> MATCH: a plain indexed racer loop (VC makes the pointer walks); m_section[r] re-read in every arm of the
+// neighbour choice (a `cur` local lets `cur - 1` fold to 0 in the == 1 arm); j exposed (its own slot in the game); and a
+// copy of r inside the span loop, which keeps m_spansLeft[racerIndex] as [r + world + 0x363A9] with r in EDI. f13a: the
+// section search stores list[0] inside the loop and the three sections are walked by index.
+// FUNCTION: 0x001a28b0
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
 {
     if (world->m_active) {
@@ -2341,59 +2358,47 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
             }
             return;
         }
-        {
-            int r = 0;
-            if (g_numLocalRacers > 0) {
-                char *racer = g_racers;
-                do {
-                    int key = ((CRacerSlot6 *) racer)->GetSectionKey();
-                    CONV_EXPOSE(key);
-                    CTrafficSection *list[3];
-                    int count = world->m_data->numSections;
-                    for (int k = 0; k < count; k++) {
-                        list[0] = &world->m_data->sections[k];
-                        if (key > list[0]->hi) {
-                            continue;
-                        } else if (key < list[0]->lo) {
-                            continue;
-                        }
-                        world->m_section[r] = k;
-                        break;
-                    }
-                    CTrafficSection *sec = list[0];
-                    for (unsigned char n = 0; n < sec->numNodes; n++) {
-                        world->m_nodes[sec->nodes[n]].RefreshTimes(0.0f, false);
-                    }
-                    unsigned char cur = world->m_section[r];
-                    unsigned char prev, prev2;
-                    if (0 == cur) {
-                        CTrafficSections *c0 = world->m_data;
-                        prev = (unsigned char) c0->numSections - 1;
-                        prev2 = c0->numSections - 2;
-                    } else {
-                        prev = cur - 1;
-                        if (cur == 1) {
-                            prev2 = world->m_data->numSections - 1;
-                        } else {
-                            prev2 = cur - 2;
-                        }
-                    }
-                    list[1] = &world->m_data->sections[prev];
-                    list[2] = &world->m_data->sections[prev2];
-                    for (int j = 0; j < 3; j++) {
-                        CTrafficSection *s = list[j];
-                        unsigned char spans = s->numLinks;
-                        world->m_spansLeft[r] = spans;
-                        if (spans > 0) {
-                            do {
-                                StepLaneSpan(world, &((CLaneSpan *) s->m_00)[world->m_spansLeft[r] - 1], a, b, r);
-                                spans = world->m_spansLeft[r] - 1;
-                                world->m_spansLeft[r] = spans;
-                            } while (spans > 0);
-                        }
-                    }
-                    r++, racer += 0x27E0;
-                } while (r < g_numLocalRacers);
+        for (int r = 0; r < g_numLocalRacers; r++) {
+            char *racer = g_racers + r * 0x27E0;
+            int key = ((CRacerSlot6 *) racer)->GetSectionKey();
+            CTrafficSection *list[3];
+            int count = world->m_data->numSections;
+            for (int k = 0; k < count; k++) {
+                list[0] = &world->m_data->sections[k];
+                if (key > list[0]->hi) {
+                    continue;
+                } else if (key < list[0]->lo) {
+                    continue;
+                }
+                world->m_section[r] = k;
+                break;
+            }
+            CTrafficSection *sec = list[0];
+            for (unsigned char n = 0; n < sec->numNodes; n++) {
+                world->m_nodes[sec->nodes[n]].RefreshTimes(0.0f, false);
+            }
+            unsigned char prev, prev2;
+            if (world->m_section[r] == 0) {
+                prev = world->m_data->numSections - 1;
+                prev2 = world->m_data->numSections - 2;
+            } else if (world->m_section[r] == 1) {
+                prev = world->m_section[r] - 1;
+                prev2 = world->m_data->numSections - 1;
+            } else {
+                prev = world->m_section[r] - 1;
+                prev2 = world->m_section[r] - 2;
+            }
+            list[1] = &world->m_data->sections[prev];
+            list[2] = &world->m_data->sections[prev2];
+            for (int j = 0; j < 3; j++) {
+                CONV_EXPOSE(j);         // the game keeps j in [esp+0x10] (stored and reloaded every pass)
+                CTrafficSection *s = list[j];
+                world->m_spansLeft[r] = s->numLinks;
+                while (world->m_spansLeft[r] > 0) {
+                    int racerIndex = r;
+                    StepLaneSpan(world, &((CLaneSpan *) s->m_00)[world->m_spansLeft[racerIndex] - 1], a, b, racerIndex);
+                    world->m_spansLeft[r]--;
+                }
             }
         }
     }
@@ -2456,7 +2461,14 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
     d->m_174 = 0;
 }
 
-// FUNCTION: 0x001a3470 (NONMATCHING w49ai 169 (older numbers below are stale: the span convention matches now): rows differ only in registers/slots from the FindLink calls on: the game keeps lo in ESI across both FindLink calls (`end` = lo coalesced, node EDI, next EBP) and so lets nextPoint share lo's slot [esp+0x14]; path at [esp+0x18], end spill [0x1C], pos [0x20]; ours reloads lo into EBP after the calls, nextPoint [0x18], pos [0x1C], path [0x20], end [0x24]; also the game loads node->m_links->point[point] into EBX for the loop test (`cmp ebx,esi`), ours folds the load into the cmp; w49ai tried: point/nextPoint/pos declaration order (169, slot order follows reference counts), lo as the carried variable (`RunLink(.., lo, end, ..); lo = end`, no `end` local: 276); span arrives in ECX instead of EAX (game: `mov cx,[eax]`, ours `mov ax,[ecx]`), so every span load and the lo/hi arms differ; the game's pushes are ebx,ebp,esi,edi with the span in EAX; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded (expanded matches the game inline); node->m_links check moved before the FindLinkAfter call (670 -> 660); `kind` read inline from span instead of a local (660 -> 549, kept); lo/hi ternaries (552, worse); start hoisted above the calls (679, worse); suspect: the span register param's home (ECX vs EAX) under LTCG, not the return-value reads; best score 549)
+// h1d 97 -> 52: `start` is carried by its own variable (assigned before the next FindLinkAfter), `end` is a loop-body
+// local built as a min (`stop <= hi ? stop : hi` under `if (next)`; as `if (next && stop <= hi) end = stop` lo and
+// start share one home: 216) and the two finds write two position locals. All frame slots are the game's now. Left:
+// node takes EBX and the point index EDI in the loop (the game the reverse, with path kept in EBX up to the second
+// call), and the game sets end = hi in front of the first test and in the latch. Tried (about 150 combinations,
+// build/agent_h1d/ls*.py): start / end assigned before / after the call and at the top / bottom, compare against hi or
+// end, for(;;) / if + do-while, CONV_EXPOSE of lo / hi / node / next / end, links and junction locals.
+// FUNCTION: 0x001a3470 (NONMATCHING 52; older notes: w49ai 169 (older numbers below are stale: the span convention matches now): rows differ only in registers/slots from the FindLink calls on: the game keeps lo in ESI across both FindLink calls (`end` = lo coalesced, node EDI, next EBP) and so lets nextPoint share lo's slot [esp+0x14]; path at [esp+0x18], end spill [0x1C], pos [0x20]; ours reloads lo into EBP after the calls, nextPoint [0x18], pos [0x1C], path [0x20], end [0x24]; also the game loads node->m_links->point[point] into EBX for the loop test (`cmp ebx,esi`), ours folds the load into the cmp; w49ai tried: point/nextPoint/pos declaration order (169, slot order follows reference counts), lo as the carried variable (`RunLink(.., lo, end, ..); lo = end`, no `end` local: 276); span arrives in ECX instead of EAX (game: `mov cx,[eax]`, ours `mov ax,[ecx]`), so every span load and the lo/hi arms differ; the game's pushes are ebx,ebp,esi,edi with the span in EAX; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded (expanded matches the game inline); node->m_links check moved before the FindLinkAfter call (670 -> 660); `kind` read inline from span instead of a local (660 -> 549, kept); lo/hi ternaries (552, worse); start hoisted above the calls (679, worse); suspect: the span register param's home (ECX vs EAX) under LTCG, not the return-value reads; best score 549)
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
 // and releases the traffic cars standing in it. `racer` selects the bit of each pair; `a`/`b` pass through to RunLink.
@@ -2486,21 +2498,23 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
             g_edgeBits[idx] |= (unsigned char)(1 << bit);
         }
         CRoadNetwork *net = 0;
-        int point, nextPoint, pos;
+        int point, nextPoint, pos, nextPos;
         CRoadNode *node = net->FindLinkAtOrBefore((const CJunction *)path, lo, &point, &pos);
-        CRoadNode *next = net->FindLinkAfter((const CJunction *)path, lo, &nextPoint, &pos);
-        int end = lo;
+        CRoadNode *next = net->FindLinkAfter((const CJunction *)path, lo, &nextPoint, &nextPos);
+        int start = lo;
         while (node->m_links->point[point] <= hi) {
-            int start = end;
-            end = hi;
-            if (next && next->m_links->point[nextPoint] <= hi)
-                end = next->m_links->point[nextPoint];
+            int end = hi;
+            if (next) {
+                int stop = next->m_links->point[nextPoint];
+                end = (stop <= hi) ? stop : hi;
+            }
             RunLink(point, node, start, end, racer, a, b, 1);
             if (end >= hi)
                 return;
+            start = end;
             point = nextPoint;
             node = next;
-            next = net->FindLinkAfter((const CJunction *)path, node->m_links->point[point], &nextPoint, &pos);
+            next = net->FindLinkAfter((const CJunction *)path, node->m_links->point[point], &nextPoint, &nextPos);
         }
         return;
     }
@@ -2876,7 +2890,9 @@ bool CB3TrafficSystem::UpdateModelLoad()
     return true;
 }
 
-// FUNCTION: 0x001a6680 (NONMATCHING this arrives in EAX (copied to EDI) instead of EDI direct, so +0x26 bytes; the game lays the spread loop out after the `*pos = t` fall-through (jb to the loop) where ours puts `*pos = t` last, and keeps r/t/a/b in other stack slots; the x87 compares and loop body are otherwise the same; tried: rnd*r > t operand order, k != count return, OR-chain / spread flag / goto layouts; esc152: the EAX copy costs the extra `push edi` and so all 33 stack-slot rows (game saves only EBX/EBP/ESI); it is not the CRandom::Float stand-in (an opaque noinline function-pointer call in its place still copies), not the driver's second direct call (removed: same), not the tail form (ternary, ret local, `k = 0` reset, `<`/`>=` forms, n local: all copy or move this off EDI); OR-chain `numLinks == 1 || m_scripted || t >= *pos || rnd*r <= t` with *pos = t first is 201 (layout as the game's, kept); best score 201)
+// h1d 131 -> MATCH: the random test is its own `else if` with a second `*pos = t` (one OR chain puts the store after the
+// loop), `!(s <= 0.0f)` as the game's `comiss 0,s; jae`, and the `k = 0` reset at the end keeps `this` in EDI.
+// FUNCTION: 0x001a6680
 // Picks how many points away from `point` a car moves: with the chance given by the node's times it
 // stays on the current point's time, otherwise it spreads the remainder over the neighbouring
 // points (below and above) and picks one, giving back its direction in *dir and the time left in *pos.
@@ -2885,7 +2901,9 @@ int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
     float r = *pos;
     float t = m_times[point][v];
     int k = 0;
-    if (m_links->numLinks == 1 || m_scripted || t >= *pos || g_trafficRandom.Float() * r <= t) {
+    if (m_links->numLinks == 1 || m_scripted || t >= *pos) {
+        *pos = t;
+    } else if (g_trafficRandom.Float() * r <= t) {
         *pos = t;
     } else {
         r -= t;
@@ -2898,7 +2916,7 @@ int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
                 b = 0.0f;
             }
             float s = b + a;
-            if (s > 0.0f) {
+            if (!(s <= 0.0f)) {
                 if (g_trafficRandom.Float() * r <= s) {
                     if (a <= 0.0f) {
                         *dir = 0;
