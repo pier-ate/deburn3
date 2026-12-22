@@ -38,12 +38,45 @@ void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
 CRaceState    g_raceState;              // 0x0073A184
 // 0x18CAF0 (racer=EAX): the section of a racer's stream position
+// h5p: the game's body and its callee 0x1AD4A0 only read memory, so Follow keeps m_owner in a register across the call.
+bool g_752D80;                          // 0x00752D80
+char g_flowPool[0xC50 * 3];             // 0x004CFD70
+int  g_numLocalSlots;                   // 0x00731F90
+char g_localSlotPool[0x4AD0 * 2];       // 0x00667E90
+void *volatile g_racerSectionEscapes[] = {&g_752D80, g_flowPool, &g_numLocalSlots, g_localSlotPool};
+// 0x1AD4A0
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
+{
+    if (!stream->m_18)
+        return -1;
+    int first = stream->m_4C - 4;
+    if (first < 0)
+        first += stream->m_numB;
+    int last = first + 9;
+    int slot;
+    if (first < last) {
+        int n = stream->m_numB;
+        int i = first;
+        do {
+            slot = i % n;
+            if (BlockContains((const SBlockBounds *)((char *)stream->m_blocksB[slot] + 0x70), pos))
+                return slot;
+            i++;
+        } while (i < last);
+    }
+    return -1;
+}
 int RacerSection(CRacer *racer)
 {
-    // esc372: a read-only body like the game's (+0x27D9 flag, +0x27D0 stream) cost 0x19CF20 62 -> 79; kept this.
-    g_sink = (int)racer;
-    g_fp();
-    return g_sink;
+    char *r = (char *)racer;
+    int index = *(int *)(r + 0x27D0);
+    if (r[0x27D9]) {
+        if (g_752D80)
+            return WorldSectionAt(&g_streams[index], (const CVec4 *)(g_flowPool + index * 0xC50 + 0x30));
+        return *(int *)(r + 0x18F4);
+    }
+    char *slot = index < g_numLocalSlots ? &g_localSlotPool[index * 0x4AD0] : 0;
+    return slot[0x216];
 }
 SLight        g_light;
 SPackedLight  g_packed;

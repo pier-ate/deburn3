@@ -81,10 +81,9 @@ bool CTrafficAxle::Advance()
     return false;
 }
 
-// FUNCTION: 0x0019ddf0 (NONMATCHING; tried: pos/p/seg/normal/offset declaration orders, pointer order d,a,b,c and d,c,b,a, seg[1] first, in-place normal, p-copy removed, seg as two CVec4s, float t/u/v hoisted; suspect: XMM allocation of pos (game XMM3, ours XMM2) and the scalar operator*(float) temp slot 0xC vs ours 0x10; best score 74)
-// Intersects a vertical probe (10 up to 10 down along m_dir) with the two triangles of the current
+// FUNCTION: 0x0019ddf0 (NONMATCHING h5p 39 -> 25: seg, hit, pos declared in that order, corners loaded d,a,c,b, two edges named, the whole position written back from p. History; tried: pos/p/seg/normal/offset declaration orders, pointer order d,a,b,c and d,c,b,a, seg[1] first, in-place normal, p-copy removed, seg as two CVec4s, float t/u/v hoisted; suspect: XMM allocation of pos (game XMM3, ours XMM2) and the scalar operator*(float) temp slot 0xC vs ours 0x10; best score 74)
+// Intersects a vertical probe, 10 up to 10 down along m_dir, with the two triangles of the current
 // quad; on a hit, snaps the height and takes the quad's normal.
-extern const float g_k3A7F34;  // 0x003A7F34
 bool CTrafficAxle::Probe()
 {
     float t;
@@ -92,12 +91,12 @@ bool CTrafficAxle::Probe()
     const CVec4 *b = &m_points[m_quad.v[1]];
     const CVec4 *c = &m_points[m_quad.v[2]];
     const CVec4 *d = &m_points[m_quad.v[3]];
+    CVec4 seg[2];
+    bool hit;
     CVec4 pos;
     pos.v = m_pos.v;
-    CVec4 seg[2];
     seg[0] = Vec4Add(pos, m_dir * 10.0f);
     seg[1] = Vec4Add(pos, m_dir * -10.0f);
-    bool hit;
     {
         float u, v;
         hit = IntersectSegmentTriangle(seg, a, b, c, &t, &u, &v);
@@ -107,13 +106,16 @@ bool CTrafficAxle::Probe()
     if (hit) {
         float offset = t * -20.0f;
         offset += 10.0f;
-        __m128 va = a->v;
         __m128 vd = d->v;
+        __m128 va = a->v;
         __m128 vc = c->v;
         __m128 vb = b->v;
-        CVec4 across, along;
+        __m128 edgeBA = _mm_sub_ps(va, vb);
+        CVec4 across;
         across.v = _mm_add_ps(_mm_sub_ps(vd, vb), _mm_sub_ps(vc, va));
-        along.v = _mm_add_ps(_mm_sub_ps(va, vb), _mm_sub_ps(vc, vd));
+        __m128 edgeDC = _mm_sub_ps(vc, vd);
+        CVec4 along;
+        along.v = _mm_add_ps(edgeBA, edgeDC);
         CVec4 normal = Vec4Cross(across, along);
         if (normal.NormaliseLength() == 0.0f) {
             normal.x = 0.0f;
@@ -122,9 +124,10 @@ bool CTrafficAxle::Probe()
         }
         CVec4 p;
         p.v = pos.v;
-        m_pos.y = (m_pos.w + offset) * m_dir.y + p.y;
-        m_pos.z = p.z;
+        p.y = (m_pos.w + offset) * m_dir.y + p.y;
         m_pos.x = p.x;
+        m_pos.y = p.y;
+        m_pos.z = p.z;
         m_dir = normal;
     }
     return hit;

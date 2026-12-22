@@ -24,7 +24,9 @@ static __forceinline float FollowDot(const CVec4 &a, const CVec4 &b) { return a.
 static __forceinline float FollowLength(const CVec4 &v) { return v.Length(); }
 #pragma inline_depth()
 
-// FUNCTION: 0x0019dfd0 (NONMATCHING 53; f43j 67 -> 53: CONV_EXPOSE(along) (local-exposure sweep): with the Dot
+// FUNCTION: 0x0019dfd0 (h5p 53 -> MATCH: both divides in one block with a named 2.0 each and the results stored through
+// `.v`; dir, point and base are reused for the later values (their slots are the game's); the scaled dir is stored before
+// the target is read; the exposed `along` is gone. History: f43j 67 -> 53: CONV_EXPOSE(along) (local-exposure sweep): with the Dot
 // result in an exposed variable (the game stores it at [esp+0xc] at 0x19E0B5 and reads it back for the splat)
 // `pos - tgt` and the *target load stay below the Dot call and the frame is the game's 0x48. Left: the slots are
 // permuted (game pos 0x40 / near 0x20 / rel + tgt 0x30, ours 0x20 / 0x30 / 0x40), the game reloads pos from its
@@ -54,26 +56,30 @@ void CTrafficAxle::Follow(const CVec4 *target)
     if (q3 == 0xFFFF)
         return;
 
-    const CVec4 *pts = m_points;
     // esc397: the vector maths are header inlines, the CVec4 member calls stay out of line.
-    CVec4 farSum = Vec4Add(pts[q2], pts[q3]);
-    CVec4 near_ = Div2Splat(Vec4Add(pts[q0], pts[q1]), 2.0f);
-    CVec4 far_ = Div2Splat(farSum, 2.0f);
-    CVec4 dir = Vec4Sub(far_, near_);
+    CVec4 point, dir;       // the near edge's midpoint, then the projected point relative to the target
+    {
+        CVec4 farSum = Vec4Add(m_points[q2], m_points[q3]);
+        float farHalf = 2.0f;
+        CVec4 farMid;
+        farMid.v = Div2Splat(farSum, farHalf).v;
+        float nearHalf = 2.0f;
+        point.v = Div2Splat(Vec4Add(m_points[q0], m_points[q1]), nearHalf).v;
+        dir = Vec4Sub(farMid, point);
+    }
     FollowNormalise(dir);
     CVec4 pos;
     pos.v = m_pos.v;
-    CVec4 rel = Vec4Sub(pos, near_);
-    float along = FollowDot(dir, rel);
-    CONV_EXPOSE(along);
-    CVec4 tgt;
-    tgt.v = target->v;
-    pos = Vec4Sub(pos, tgt);
-    CVec4 toward = Vec4Sub(Vec4Add(near_, dir * along), tgt);
-    FollowNormalise(toward);
-    float len = FollowLength(pos);
-    CVec4 result = Vec4Add(tgt, toward * len);
-    m_pos.x = result.x;
-    m_pos.y = result.y;
-    m_pos.z = result.z;
+    CVec4 base = Vec4Sub(pos, point);   // the position from the near midpoint, then the target
+    float along = FollowDot(dir, base);
+    dir = dir * along;
+    base.v = target->v;
+    CVec4 fromTarget = Vec4Sub(pos, base);
+    point = Vec4Sub(Vec4Add(point, dir), base);
+    FollowNormalise(point);
+    float len = FollowLength(fromTarget);
+    dir = Vec4Add(base, point * len);
+    m_pos.x = dir.x;
+    m_pos.y = dir.y;
+    m_pos.z = dir.z;
 }

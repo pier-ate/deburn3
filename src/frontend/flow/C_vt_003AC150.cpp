@@ -426,7 +426,22 @@ static __forceinline void ResetResultWidgets()
     Func_C8A60(g_fe_463D57, &g_widgetMgr.m_w0A98);
 }
 
+// The session slot that belongs to a player, 0 if it has none. An inline with its own `id` local: the callers'
+// player loops then keep numSlots in EDX and the id in ECX, as the game does.
+static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
+{
+    int id = player->id;
+    for (int n = 0; n < g_netSession.m_numSlots; n++) {
+        if (id == g_netSession.m_slots[n].id)
+            return &g_netSession.m_slots[n];
+    }
+    return 0;
+}
+
 // FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING
+// h5p 27 -> 15: the slot search is the inline FindSlotOf(pl) (numSlots / id registers); the i / out2 slots and the
+// msg[11] store are left. ~900 more forms (message fill through inlines, i and out2 at other scopes, without the
+// value / screen pins) stay at 15.
 // NONMATCHING f10d 61 -> 27: the second arm tests the racer's kind field again (`racer->kind == 1`, a re-read)
 // instead of the `kind` local: with the local VC knows kind == 0 on the first arm's failure paths and threads
 // them to the latch; with the re-read it keeps the game's `cmp eax,1` re-test and compares the SENT byte
@@ -453,14 +468,7 @@ static __forceinline void ResetResultWidgets()
         CNetPlayer *pl = g_netSession.m_players[i];                                             \
         if (pl == 0)                                                                            \
             continue;                                                                           \
-        int id = pl->id;                                                                        \
-        SNetSlot *slot = 0;                                                                     \
-        for (int n = 0; n < g_netSession.m_numSlots; n++) {                                     \
-            if (id == g_netSession.m_slots[n].id) {                                             \
-                slot = &g_netSession.m_slots[n];                                                \
-                break;                                                                          \
-            }                                                                                   \
-        }                                                                                       \
+        SNetSlot *slot = FindSlotOf(pl);                                                        \
         if (slot && slot->m_4C && !slot->m_4D) {                                                \
             int out2;                                                                           \
             net->Send(slot->id, BLK, &out2);                                                    \
@@ -522,15 +530,13 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
 #undef POST_SLOT_PEERS
 #undef SENT
 
-// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@ (NONMATCHING f10d 97 -> 90: the second arm re-reads the racer's kind field as in 0x6A130, so the first arm's failures reach the game's `cmp eax,1` re-test instead of the latch; ours then tests the sent byte as `cmp [..],al` where the game has `mov dl,[..]; test dl,dl` (the EAX/ECX/EDX rotation is off from the player loops on: numRacers EAX in the game, EDX ours); the first test re-read instead (90) and both re-read (88, but memory compares) are not kept; AssignRef on msg[11]: no change. esc397 129 -> 97:the racer loop's msg[11] store is one statement after the kind 0 / kind 1 arms (`sent` local; the game tail-merges it at the join). Left: the player loops keep i in ESI (ours EDI) and the slot search n/slot in EBP, id in ECX (ours EAX/ECX/EDX rotated); at each Post the game loads screen's vtable before the msg[12] store; the kind 0 arm's `sent` is EDX in the game (ours EAX). Tried esc397: FindSlotInline (early-return form) for the slot search: 148, 135 with `id` read first (the numSlots bound moves to ESI): reverted)
+// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@ (h5p 90 -> MATCH: the slot search is the inline FindSlotOf(pl), each racer arm has its own msg / Key / Post / sent tail (the compiler merges them), blk is set before has and kind, the sent byte is compared with `== 0`, no pins on screen and flag. History: f10d 97 -> 90: the second arm re-reads the racer's kind field as in 0x6A130, so the first arm's failures reach the game's `cmp eax,1` re-test instead of the latch; ours then tests the sent byte as `cmp [..],al` where the game has `mov dl,[..]; test dl,dl` (the EAX/ECX/EDX rotation is off from the player loops on: numRacers EAX in the game, EDX ours); the first test re-read instead (90) and both re-read (88, but memory compares) are not kept; AssignRef on msg[11]: no change. esc397 129 -> 97:the racer loop's msg[11] store is one statement after the kind 0 / kind 1 arms (`sent` local; the game tail-merges it at the join). Left: the player loops keep i in ESI (ours EDI) and the slot search n/slot in EBP, id in ECX (ours EAX/ECX/EDX rotated); at each Post the game loads screen's vtable before the msg[12] store; the kind 0 arm's `sent` is EDX in the game (ours EAX). Tried esc397: FindSlotInline (early-return form) for the slot search: 148, 135 with `id` read first (the numSlots bound moves to ESI): reverted)
 // Posts the peers of the online session to the results screen once each: every player slot that
 // is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
 // "sent" byte.
 __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
 {
     CONV_STACK_THIS();
-    CONV_STACK(screen);
-    CONV_STACK(flag);
     CSessionLinkView *net = *(CSessionLinkView **)((char *)g_session + 0x1B8);
     int msg[14];
     int out;
@@ -551,14 +557,7 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
             CNetPlayer *pl = g_netSession.m_players[i];
             if (pl == 0)
                 continue;
-            int id = pl->id;
-            SNetSlot *slot = 0;
-            for (int n = 0; n < g_netSession.m_numSlots; n++) {
-                if (id == g_netSession.m_slots[n].id) {
-                    slot = &g_netSession.m_slots[n];
-                    break;
-                }
-            }
+            SNetSlot *slot = FindSlotOf(pl);
             if (slot && slot->m_4C && !slot->m_4D) {
                 *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
                 msg[13] = (int)(&slot->id + 1);
@@ -572,43 +571,35 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
         for (int i = 0; i < numRacers; i++) {
             char *racer = (char *)g_raceState.racers[i];
             char *peer = racer + 0x16D0;
+            blk = peer;
             bool has = *(int *)(peer + 0x08) != 0;
             int kind = *(int *)(racer + 0x1920);
-            blk = peer;
-            int sent;
-            if (kind == 0 && has && !m_sent[i]) {
+            if (kind == 0 && has && m_sent[i] == 0) {
                 if (*(float *)(peer + 0x3C) > 10000.0f)
                     *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(g_netSession.m_localPlayerId, peer, &out);
                 msg[13] = (int)&g_localPlayerKey;
-                sent = out;
-            } else if (*(int *)(racer + 0x1920) == 1 && has && !m_sent[i]) {
+                msg[11] = out;
+                msg[12] = net->Key();
+                ((CPeerScreenView *)screen)->Post(msg);
+                m_sent[i] = 1;
+            } else if (*(int *)(racer + 0x1920) == 1 && has && m_sent[i] == 0) {
                 int outB;
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(0, peer, &outB);
                 msg[13] = (int)g_cpuNames[i - 1];
-                sent = outB;
-            } else {
-                continue;
+                msg[11] = outB;
+                msg[12] = net->Key();
+                ((CPeerScreenView *)screen)->Post(msg);
+                m_sent[i] = 1;
             }
-            msg[11] = sent;
-            msg[12] = net->Key();
-            ((CPeerScreenView *)screen)->Post(msg);
-            m_sent[i] = 1;
         }
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             CNetPlayer *pl = g_netSession.m_players[i];
             if (pl == 0)
                 continue;
-            int id = pl->id;
-            SNetSlot *slot = 0;
-            for (int n = 0; n < g_netSession.m_numSlots; n++) {
-                if (id == g_netSession.m_slots[n].id) {
-                    slot = &g_netSession.m_slots[n];
-                    break;
-                }
-            }
+            SNetSlot *slot = FindSlotOf(pl);
             if (slot && slot->m_4C && !slot->m_4D) {
                 *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
                 msg[13] = (int)(&slot->id + 1);

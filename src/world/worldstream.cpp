@@ -410,7 +410,35 @@ static inline SStreamBlock *WrappedA(CWorldStream *stream, int slot)
     return stream->ReadyA(slot);
 }
 
-// FUNCTION: 0x0019cf20  (NONMATCHING: one instruction pair: the game stores g_streamOwner from EAX and compares EAX again, this build folds the compare; the lighting-slot loads (m_4C, m_48) and the geometry loop registers (i/numA swapped) are scheduled differently. The goto form is the closest layout found; esc343: re-reading g_streamOwner for the second compare (no `current` local) and reading m_4C into a local before the m_48 store are both neutral (62); most of the 41 operand rows are branch offsets after the 1-byte-shorter folded store path; best score 62; tried esc530 (all 27-31 differing lines vs 28): `current == owner && QueueNext()`, `current = owner; g_streamOwner = current;` with `owner == current`, `current = m_owner` (27, a member reload; not kept), a `mine` bool, QueueNext per arm (else-if), m_locked as a conditional assignment; m_48 = -1 after the ReadyB line, a `light` local (all 28): the game loads m_4C before the m_48 store and compares m_24/m_2c after, ours compares first; f11c (all 62-72, none kept): the loop's wrap through Link's WrapSlot (64: the loop's wrap rows change, the game hoists m_numA into EBP for the wrap alone and re-reads [esi+8] inside ReadyA, WrapSlot hoists nothing and m_wantA instead), through WrappedA (106), a by-value wrap helper or a `numA` local (62, 69); the owner claim as a helper with the holder by reference (72) or returning the holder (64); `int slotB = m_4C` before the m_48 store, a LightFor helper that stores m_48 and returns ReadyB (64), the whole tail as a helper taking m_4C (345))
+// ReadyA with the ring size by reference: read this way it is loaded again at each use (as in WrapSlot),
+// while the wrap in the caller keeps it in a register.
+static __forceinline SStreamBlock *ReadyAt(CWorldStream *stream, int slot, const int &numA)
+{
+    if ((stream->m_loadedA == stream->m_wantA || slot != stream->m_loadedA % numA) && slot >= 0 && slot < numA)
+        return stream->m_blocksA[slot]->state == kBlockReady ? stream->m_blocksA[slot] : 0;
+    return 0;
+}
+
+// Finds the geometry slot, within four of the current one, that holds the lighting block's section
+// (-1: none is ready).
+static __forceinline void FindGeometrySlot(CWorldStream *stream, int lightSlot, int &found)
+{
+    found = -1;
+    SStreamBlock *lightBlock = stream->ReadyB(lightSlot);
+    for (int i = stream->m_curA - 4; i <= stream->m_curA + 4; i++) {
+        int slot = i;
+        if (slot < 0) {
+            slot += stream->m_numA;
+        }
+        slot %= stream->m_numA;
+        if (ReadyAt(stream, slot, stream->m_numA)->section == lightBlock->section) {
+            found = slot;
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x0019cf20  (h5p 62 -> MATCH: RacerSection in the harness reads only, like the game's, so m_owner stays in EBX and is written out at every use (62 -> 30); the tail is an inline with the light slot by value and m_48 by reference, and its ready test reads m_numA through a reference (30 -> 0; plain ReadyA 22). History: one instruction pair: the game stores g_streamOwner from EAX and compares EAX again, this build folds the compare; the lighting-slot loads (m_4C, m_48) and the geometry loop registers (i/numA swapped) are scheduled differently. The goto form is the closest layout found; esc343: re-reading g_streamOwner for the second compare (no `current` local) and reading m_4C into a local before the m_48 store are both neutral (62); most of the 41 operand rows are branch offsets after the 1-byte-shorter folded store path; best score 62; tried esc530 (all 27-31 differing lines vs 28): `current == owner && QueueNext()`, `current = owner; g_streamOwner = current;` with `owner == current`, `current = m_owner` (27, a member reload; not kept), a `mine` bool, QueueNext per arm (else-if), m_locked as a conditional assignment; m_48 = -1 after the ReadyB line, a `light` local (all 28): the game loads m_4C before the m_48 store and compares m_24/m_2c after, ours compares first; f11c (all 62-72, none kept): the loop's wrap through Link's WrapSlot (64: the loop's wrap rows change, the game hoists m_numA into EBP for the wrap alone and re-reads [esi+8] inside ReadyA, WrapSlot hoists nothing and m_wantA instead), through WrappedA (106), a by-value wrap helper or a `numA` local (62, 69); the owner claim as a helper with the holder by reference (72) or returning the holder (64); `int slotB = m_4C` before the m_48 store, a LightFor helper that stores m_48 and returns ReadyB (64), the whole tail as a helper taking m_4C (345))
 // Keeps the streamer's ring following its racer: queues blocks while the racer is within eight
 // sections ahead, advances the ring once the block is loaded and the racer is past it, and picks
 // the lighting block (m_4C) and the geometry slot (m_48) for the racer's section.
@@ -420,8 +448,7 @@ bool CWorldStream::Follow()
         return true;
     }
     Update();
-    int owner = m_owner;
-    int section = RacerSection(&g_raceState.racerPool[owner]);
+    int section = RacerSection(&g_raceState.racerPool[m_owner]);
     if (section == -1) {
         section = m_curB;
     }
@@ -437,11 +464,10 @@ bool CWorldStream::Follow()
         goto release;
     }
     if (!m_locked) {
-        int current = g_streamOwner;
-        if (current == -1) {
-            g_streamOwner = current = owner;
+        if (g_streamOwner == -1) {
+            g_streamOwner = m_owner;
         }
-        if (current == owner) {
+        if (g_streamOwner == m_owner) {
             if (QueueNext()) {
                 m_locked = true;
             }
@@ -449,7 +475,7 @@ bool CWorldStream::Follow()
     }
     goto released;
 release :
-    if (g_streamOwner == owner) {
+    if (g_streamOwner == m_owner) {
         g_streamOwner = -1;
     }
 released :
@@ -486,19 +512,7 @@ released :
             m_4C = section;
         }
     }
-    m_48 = -1;
-    SStreamBlock *lightBlock = ReadyB(m_4C);
-    for (int i = m_curA - 4; i <= m_curA + 4; i++) {
-        int slot = i;
-        if (slot < 0) {
-            slot += m_numA;
-        }
-        slot %= m_numA;
-        if (ReadyA(slot)->section == lightBlock->section) {
-            m_48 = slot;
-            break;
-        }
-    }
+    FindGeometrySlot(this, m_4C, m_48);
     return true;
 }
 

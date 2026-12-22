@@ -11,10 +11,16 @@
 // Hold count encoded in the name of frame `index` after the base name.
 static __forceinline char FrameHold(const CTexAnim *anim, int index)
 {
-    return (char)atoi(anim->frames[index]->name + strlen(anim->frames[0]->name));
+    unsigned length = strlen(anim->frames[0]->name);
+    const char *number = anim->frames[index]->name + length;
+    return (char)atoi(number);
 }
 
-// FUNCTION: 0x0019b1e0  (NONMATCHING 54; esc666: the callee 0x243A41 is atoi (`jmp atol 0x2439E9`), not atol
+// FUNCTION: 0x0019b1e0  (NONMATCHING 14; h5p 54 -> 14: FrameHold in three statements puts the atoi argument in EAX; the
+// hold stored before the delay in the `direction == -1` arm stops the tail merge, so all three tails stay apart. Left:
+// ECX / EDX exchanged for the two movsx in both pingpong arms (the looping arm is right), and that arm's hold store one
+// place early (the game stores it last in all three). About 6000 generated forms: hold as int / char / signed char, casts,
+// `steps` / `delay` locals, delay helpers by value and by reference, one hold variable, joined stores (86). Older, 54; esc666: the callee 0x243A41 is atoi (`jmp atol 0x2439E9`), not atol
 // (neutral for the score, also as a non-/GL stand-in). 22 variants, none better than 54 except `s = name; s +=
 // strlen(..)` in FrameHold (52, not kept): the hold store in each arm / scoped holds / `continue` (86: ours then
 // merges the looping tail into the IDENTICAL pingpong else tail from the frames[] load on, 14 instructions the
@@ -64,8 +70,9 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
                                 anim->delay = anim->period;
                             } else {
                                 char hold = FrameHold(anim, anim->current);
-                                anim->delay = (float)(anim->hold - hold) * anim->period;
+                                int steps = anim->hold - hold;
                                 anim->hold = hold;
+                                anim->delay = (float)steps * anim->period;
                             }
                         } else {
                             char hold = FrameHold(anim, next);

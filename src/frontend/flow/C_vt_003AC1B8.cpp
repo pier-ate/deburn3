@@ -7,7 +7,8 @@
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
 
-// FUNCTION: 0x00066ac0  (NONMATCHING esc394 124 -> 38: OpenCarShow's isTeam/flag/one are bool in the header now (the int declaration made our call widen both with movzx; the flag now lives in the game's byte slot read back as a dword); left: allocation, the game keeps the mode in ESI and the owner id in ECX:EDX, ours mode ECX, owner EDX:ESI, and the shade load sits after the IsTeamEvent call in the game; tried: switch, if-chain, int flag, mode local, owner declared first (38), `flag = true; if (..) flag = false;` (69); esc396: the IsTeamEvent stand-in now clobbers only EAX like the game (xmmclobber GP row gone): no change, 38; `ev.m_mode` re-read for the switch and/or the `== 3` test gives the game's mode=ESI, owner=ECX:EDX but the zero register becomes owner.hi instead of owner.lo (the `0x463C64` / null tests and `false` stop using it) and the `== 1` compare shares the `1` of `flag = true` (51 both ways))
+// FUNCTION: 0x00066ac0  (h5p 38 -> MATCH: EventView() written at every use, no reference local for it (with one: 51-65).
+// History: esc394 124 -> 38: OpenCarShow's isTeam/flag/one are bool in the header now (the int declaration made our call widen both with movzx; the flag now lives in the game's byte slot read back as a dword); left: allocation, the game keeps the mode in ESI and the owner id in ECX:EDX, ours mode ECX, owner EDX:ESI, and the shade load sits after the IsTeamEvent call in the game; tried: switch, if-chain, int flag, mode local, owner declared first (38), `flag = true; if (..) flag = false;` (69); esc396: the IsTeamEvent stand-in now clobbers only EAX like the game (xmmclobber GP row gone): no change, 38; `ev.m_mode` re-read for the switch and/or the `== 3` test gives the game's mode=ESI, owner=ECX:EDX but the zero register becomes owner.hi instead of owner.lo (the `0x463C64` / null tests and `false` stop using it) and the `== 1` compare shares the `1` of `flag = true` (51 both ways))
 // f11b (38, no change): the whole diff is one rotation (game owner.lo/zero ECX, owner.hi EDX, mode ESI; ours EDX,
 // ESI, ECX). `owner = 0` after the m_phase store: identical code (38). No mode local (ev.m_mode in the switch and
 // in the `== 3` test) with m_phase before owner: mode ESI, owner ECX:EDX as the game, but the shared zero is again
@@ -22,27 +23,19 @@
 void C_vt_003AC1B8::ShowCar(CgsID car, int colour)
 {
     CgsID owner = 0;
-    CEventView &ev = EventView();
-    int mode = ev.m_mode;
     CarShow().m_phase = 0;
-    switch (mode) {
+    switch (EventView().m_mode) {
     case 0:
-        if (g_fe_463C08) {
-            if (2 == g_fe_463C08->type)
-                owner = g_fe_463C08->id;
-        }
+        if (g_fe_463C08 && g_fe_463C08->type == 2)
+            owner = g_fe_463C08->id;
         break;
     case 2:
-        if (ev.m_rules[1] != 4 || g_tourPairs)
-            CarShow().m_phase = ev.m_slot % 2;
+        if (EventView().m_rules[1] != 4 || g_tourPairs)
+            CarShow().m_phase = EventView().m_slot % 2;
         break;
     }
-    bool flag;
-    if (mode == 3 && ev.m_rules[2] == 1)
-        flag = false;
-    else
-        flag = true;
-    OpenCarShow(&CarShow(), ev.m_shade[ev.m_slot], owner, IsTeamEvent(), flag, true, car, colour);
+    bool flag = !(EventView().m_mode == 3 && EventView().m_rules[2] == 1);
+    OpenCarShow(&CarShow(), EventView().m_shade[EventView().m_slot], owner, IsTeamEvent(), flag, true, car, colour);
 }
 
 #include "game/eventrequest.h"

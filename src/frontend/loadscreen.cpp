@@ -351,7 +351,16 @@ void *FindLoadScreenRacerInfo()
     return found + 0x1984;
 }
 
-// FUNCTION: 0x000615d0 (NONMATCHING esc170 135 -> 104: one WStrFormat call per flagB arm, each with its own fmt local (the game pushes the flagB arm's args itself and jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail; one shared fmt local 136, dst local 150); WStrFormat's arg4 is already EBX here, and the WStrFormat1 wrapper changes nothing (104). Left: ours keeps fmt in EBX (game EBP, saved at entry; ours saves EBP only around the racer loop), so the game's 3 pushes vs our 2 shift every [esp] slot by 4; the flagA switch's block layout (game: `done` in CL, case 5 tail-duplicated into the 0x357/0x35A arm) differs; tried: `char *r` outside the loop, fmt declared at the top (both 104). Earlier: orig keeps ebp (pushed at entry) for the format string and edx for the lobby state; tried: fmt local per arm / hoisted / direct m_04; esc381 91 -> 60: per-arm calls again on top of the later fixes (the shared call had drifted back in): a fmt local in both arms 60, block->m_04 read inline in the flagB arm 62, in both arms 69; the arms' args, the tail and the flag/switch layout now agree. Left: fmt in EBX where the game has EBP (saved at entry with EBX, so every [esp] is 4 off); no change from fmt declared at block or function scope (60), allDone as int 80; esc383: flagB arms swapped (`if (!flagB)` first) 99)
+// The body of FormatWithText (0x62B00) for a plain text pointer: expands `fmt` with `text` (an empty string when null).
+static __forceinline void FormatCaption(const UTF16 *text, const UTF16 *fmt, UTF16 *dst)
+{
+    struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
+    t.empty[0] = 0;
+    t.str = text;
+    WStrFormat(dst, fmt, t.str ? t.str : t.empty, 0, 0, 0);
+}
+
+// FUNCTION: 0x000615d0 (h5p 60 -> MATCH: each arm calls the same inline, FormatCaption, which owns the text struct. History: esc170 135 -> 104: one WStrFormat call per flagB arm, each with its own fmt local (the game pushes the flagB arm's args itself and jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail; one shared fmt local 136, dst local 150); WStrFormat's arg4 is already EBX here, and the WStrFormat1 wrapper changes nothing (104). Left: ours keeps fmt in EBX (game EBP, saved at entry; ours saves EBP only around the racer loop), so the game's 3 pushes vs our 2 shift every [esp] slot by 4; the flagA switch's block layout (game: `done` in CL, case 5 tail-duplicated into the 0x357/0x35A arm) differs; tried: `char *r` outside the loop, fmt declared at the top (both 104). Earlier: orig keeps ebp (pushed at entry) for the format string and edx for the lobby state; tried: fmt local per arm / hoisted / direct m_04; esc381 91 -> 60: per-arm calls again on top of the later fixes (the shared call had drifted back in): a fmt local in both arms 60, block->m_04 read inline in the flagB arm 62, in both arms 69; the arms' args, the tail and the flag/switch layout now agree. Left: fmt in EBX where the game has EBP (saved at entry with EBX, so every [esp] is 4 off); no change from fmt declared at block or function scope (60), allDone as int 80; esc383: flagB arms swapped (`if (!flagB)` first) 99)
 // f9d (read only): our build also uses EBP for the racer loop's `[r+0x16D8]` load but saves it around the loop
 // (`push ebp` after the `jle`, `pop ebp` at the loop exit), because nothing else lives in EBP; the game saves EBP at
 // entry because fmt lives there too. So the one open point is fmt's home (EBX free in both at that point).
@@ -441,19 +450,10 @@ void Func_615D0(CLoadScreenBlock *block)
         block->m_08 = g_textBank->strings[third];
     }
     if (second == 0x359) {
-        struct { UTF16 empty[0x1E]; const UTF16 * str; } t;
-        t.empty[0] = 0;
-        // esc381: one WStrFormat call per arm, each with its own fmt local (the game pushes each arm's
-        // arguments and cross-jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail).
-        if (flagB) {
-            const UTF16 *fmt = block->m_04;
-            t.str = (const UTF16 *)((char *) & g_raceState.racerPool[0] + 0x1984);
-            WStrFormat((UTF16 *)((char *) block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
-        } else {
-            const UTF16 *fmt = block->m_04;
-            t.str = (const UTF16 *) FindLoadScreenRacerInfo();
-            WStrFormat((UTF16 *)((char *) block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
-        }
+        if (flagB)
+            FormatCaption((const UTF16 *)((char *) & g_raceState.racerPool[0] + 0x1984), block->m_04, (UTF16 *)((char *) block + 0x84));
+        else
+            FormatCaption((const UTF16 *) FindLoadScreenRacerInfo(), block->m_04, (UTF16 *)((char *) block + 0x84));
         block->m_04 = (const unsigned short *)((char *) block + 0x84);
     }
 }
@@ -724,7 +724,17 @@ static __forceinline void FeTickPrompt(int dt)
     g_widgetMgr.m_w5E20.Slot0(dt);
 }
 
-// FUNCTION: 0x000636d0 ?Func_636D0@CFeObject@@QAEXXZ (NONMATCHING esc556: 304 -> 44: CVec2 scale copy (EBP frame
+// Whether an online player record (its address) has something at +0x11C (-1 = nothing).
+static __forceinline int OnlinePlayerHasSlot(int player)
+{
+    if (*(int *)(player + 0x11C) != -1)
+        return 1;
+    return 0;
+}
+
+// FUNCTION: 0x000636d0 ?Func_636D0@CFeObject@@QAEXXZ (h5p 44 -> MATCH: width and height as floats before dt, both scale
+// products in the CVec2 constructor (44 -> 20); the online test as an int inline with two returns (20 -> 2); the hold
+// time read in the compare and again into its local in the else arm (2 -> 0). History: esc556: 304 -> 44: CVec2 scale copy (EBP frame
 // back, CONV_ALIGN_NEED dropped), the fade arms read and write `timer` through the reference (`timer = dt + timer;
 // if (timer >= k) ..; alpha = timer * g`: the game's `addss xmm0,[timer]` / `mulss xmm0,[g]`; a `float t` local
 // made g the destination), hold time read once per case 2, `done = false` inside the paused test, the fade-out
@@ -743,19 +753,15 @@ static __forceinline void FeTickPrompt(int dt)
 void CFeObject::Func_636D0()
 {
     char *c = (char *)this;
-    float dt;
-    float sx = (float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * g_fe_557870;
-    sx = sx * 2.44140625e-6f;
-    float sy = (float)(g_screenHeight - g_safeAreaTop * 2) * g_fe_5592C8;
-    sy = sy * 4.3402778e-6f;
-    float *root = *(float **)(c + 0x1B4);
-    CVec2 scale(sx, sy);
-    *(CVec2 *)(root + 2) = scale;
+    float w = (float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight);
+    float h = (float)(g_screenHeight - g_safeAreaTop * 2);
+    float dt = g_timeStep;
+    CVec2 scale(w * g_fe_557870 * 2.44140625e-6f, h * g_fe_5592C8 * 4.3402778e-6f);
+    *(CVec2 *)(*(char **)(c + 0x1B4) + 8) = scale;
     float &timer = *(float *)(c + 0x1DC);
     float &alpha = *(float *)(c + 0x1E0);
     int &state = *(int *)(c + 0x1E4);
     bool done;
-    dt = g_timeStep;
     if (g_app.paused) {
         done = false;
         switch (state) {
@@ -773,10 +779,10 @@ void CFeObject::Func_636D0()
             }
             break;
         case 2: {
-            float hold = g_fe_557838;
-            if (timer >= hold) {
+            if (timer >= g_fe_557838) {
                 state = 5;
             } else {
+                float hold = g_fe_557838;
                 timer = dt + timer;
                 if (timer >= hold)
                     alpha = 1.0f;
@@ -848,7 +854,7 @@ void CFeObject::Func_636D0()
                     int id = *(int *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 4);
                     // esc391 BEHAVIOUR FIX: the game stores to 0x4D5380 (g_game.fe2E1E0, mov [0x4D5380],eax at
                     // 0x63A18), not feLocalPlayer (0x4D537C, which it only tests above); was g_game.feLocalPlayer
-                    g_game.fe2E1E0 = *(int *)(id + 0x11C) != -1;
+                    g_game.fe2E1E0 = OnlinePlayerHasSlot(id);
                 }
             } else {
                 if (!g_widgetMgr.m_w5E20.m_active) {
