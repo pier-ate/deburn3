@@ -1,7 +1,7 @@
 // Harness driver for src/render/sparks.cpp (run with sparks.rw.cpp and sparks.texdict.cpp).
 // Call sites: 0x17E8F0 constructor (EAX = effects+0x5B9B0), 0x17F256 Init (EDX), 0x17F347 Update
-// (EBX), 0x17F7CC Render (EBX), 0x1855FF/0x1861E7/0x1869C8 CScrapeEmitter::AddPoint (emitter in
-// EDI, mgr in EDX, four pushes).
+// (EBX), 0x17F7CC Render (EBX), 0x1855FF/0x1861E7/0x1869C8 CScrapeMgr::AddPoint (emitter in
+// EDI, this in EDX, four pushes).
 #include <new>
 #include "render/sparks.h"
 #include "common/conv.h"
@@ -60,7 +60,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which)
         fx->scrapes.Render();
         break;
     default:
-        g_emitter->AddPoint(&fx->scrapes, *g_pos, *g_normal, 0, NULL);
+        fx->scrapes.AddPoint(g_emitter, *g_pos, *g_normal, 0, NULL);
         break;
     }
     return 0;

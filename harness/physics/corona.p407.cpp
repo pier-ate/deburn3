@@ -1,4 +1,4 @@
-// p407_phys stand-ins: 0x44EF0 CScrapeEmitter::AddPoint (emitter in EDI, mgr in EDX, four stack dwords, ret 0x10) and the
+// p407_phys stand-ins: 0x44EF0 CScrapeMgr::AddPoint (emitter in EDI, this in EDX, four stack dwords, ret 0x10) and the
 // CTrackAudio cue callees of 0x183BD0 (0x150480, 0x14DDF0, 0x14E780, 0x14E960).
 #include "physics/corona.h"
 #include "audio/trackaudio.h"
@@ -15,17 +15,17 @@ void (__fastcall *volatile g_pinFSink407)(int, int) = &FSink407;
 const unsigned char *g_cueTable;                // 0x0073767C
 void *volatile g_esc407t[] = {&g_cueTable};
 
-void CScrapeEmitter::AddPoint(CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat)
+void CScrapeMgr::AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat)
 {
     CONV_STACK_ASM(pos); CONV_STACK_ASM(normal); CONV_STACK(type); CONV_STACK(mat);
-    FSink407(g_s407, (int)mgr);
-    g_esc407[0] = (void *)mgr;                  // the game reads mgr (EDX) in its own body (ddc)
+    FSink407(g_s407, (int)this);
+    g_esc407[0] = (void *)this;                 // the game reads the manager (EDX) in its own body (ddc)
     g_esc407[0] = (void *)&pos;
     g_esc407[1] = (void *)&normal;
     int n = g_s407 + type + (int)mat;
     g_fp407();
-    scrape = (CScrape *)n;
-    time = (float)n;
+    emitter->scrape = (CScrape *)n;
+    emitter->time = (float)n;
     g_s407 = n;
 }
 // 0x150480: this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4.

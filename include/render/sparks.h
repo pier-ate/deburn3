@@ -114,6 +114,8 @@ struct CScrapeStack
     CScrape *Pop() { count--; return items[count]; }
 };
 
+struct CScrapeEmitter;
+
 struct CScrapeMgr
 {
     CScrape          trails[SCRAPE_MAX_TRAILS];         // +0x0000
@@ -127,6 +129,9 @@ struct CScrapeMgr
     void     Update();                  // 0x44D70 (this in EBX)
     CScrape *Alloc(int type);           // 0x44E10 (this in ESI, type in EBX)
     void     Render();                  // 0x44E70 (this in EBX)
+    // 0x44EF0: this in EDX, emitter in EDI, the rest on the stack (ret 0x10). A member of the manager, not of the
+    // emitter: the callers set up EDI before EDX (h4b: 0x186030).
+    void     AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat);
 };
 
 // Per-contact scrape state (in the car's contact record: trail at +0x10, time at +0x14).
@@ -135,9 +140,6 @@ struct CScrapeEmitter
     char     _pad00[0x10];
     CScrape *scrape;                    // +0x10 the trail being laid
     float    time;                      // +0x14 when the last point was added (-1: none)
-
-    // 0x44EF0: this in EDI, mgr in EDX, the rest on the stack (ret 0x10).
-    void AddPoint(CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat);
 };
 
 void EndScrapes();                                                          // 0x45310

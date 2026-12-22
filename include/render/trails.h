@@ -155,7 +155,7 @@ struct __declspec(align(16)) CTrail
     const CTrailDef *def;               // +0xE8
 
     void Init(int type);                // 0x36450 (this in ESI, type in EAX)
-    void AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel, float time);   // 0x365D0
+    void AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big);   // 0x365D0
 };
 
 extern CTrailDef g_trailDefs[];         // 0x00418EA0

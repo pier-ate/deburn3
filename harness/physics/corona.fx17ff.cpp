@@ -24,7 +24,7 @@ extern inline __declspec(noinline) float CRandom::Float()
 }
 
 // 0x365D0: this, pos, vel and time on the stack, big in AL, height in XMM5, ret 0x10.
-void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel, float time)
+void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
 {
     // esc219: pos/vel are references, so CONV_STACK (the referent's address) pinned nothing: pos went
     // to EDX and the unused `this` was dropped (ret 0xC). CONV_STACK_ASM + a use of this: ret 0x10.

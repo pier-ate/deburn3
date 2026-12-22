@@ -92,11 +92,11 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     for (int i = 0; i < g_trailCount; i++, t++)
         t->Init(i);
     // 0x180384: big=false, height in XMM5, this/pos/vel/time pushed.
-    g_trails[0].AddPoint(g_flagA, g_height, g_pos, g_vel, g_time);
+    g_trails[0].AddPoint(g_pos, g_vel, g_height, g_time, g_flagA);
     // The game has three callers (FxSub17FFF0+0x394, FxSpawnImpact+0x340, FxBurst182CB0+0x37A): with one call
     // site LTCG specialises AddPoint (pos/vel in registers), so give it the other two.
-    g_trails[1].AddPoint(false, g_time, g_vel, g_pos, g_height);
-    g_trails[2].AddPoint(g_flagB, g_height, g_pos, g_pos, g_time);
+    g_trails[1].AddPoint(g_vel, g_pos, g_time, g_height, false);
+    g_trails[2].AddPoint(g_pos, g_pos, g_height, g_time, g_flagB);
     // 0x17F224: Clear on both pools of an item.
     char *item = (char *)g_trailItems;
     ((CTrailPool *)(item + 0x40))->Clear();

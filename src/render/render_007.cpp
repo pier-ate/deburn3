@@ -900,7 +900,7 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
 // ground (`height` above it, falling under the def's gravity) within the ring's lifetime gets its
 // bounce worked out now: w of the position holds the height at the bounce and w of the velocity
 // the damped vertical speed after it. Otherwise both w hold the plain y values.
-void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel, float time)
+void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
 {
     CONV_STACK_THIS();
     CONV_STACK_ASM(pos);

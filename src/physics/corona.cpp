@@ -26,13 +26,13 @@ inline void operator delete(void *, void *, int) throw() {}
 #include "render/sparks.h"
 
 // esc65: the effect bodies below hold CVec4s (and esp); called directly from them, the emitters' AddPoint
-// (CScrapeEmitter 0x44EF0, CSkidEmitter 0x3B350) lost EDX and their callees CScrapeMgr::Alloc 0x44E10 /
+// (CScrapeMgr 0x44EF0, CSkidEmitter 0x3B350) lost EDX and their callees CScrapeMgr::Alloc 0x44E10 /
 // CSkidMgr::CopyPoint 0x3B0B0 lost EBX/EDX in the final link (esc57). Calls go through wrappers that hold no
 // aligned object.
 static __forceinline void FxScrapeAddPoint(CScrapeEmitter *e, CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &normal,
                                            int type, const CMatrix *mat)
 {
-    e->AddPoint(mgr, pos, normal, type, mat);
+    mgr->AddPoint(e, pos, normal, type, mat);
 }
 static __forceinline void FxSkidAddPoint(CSkidTrail *e, CSkidMgr *mgr, int type, const CVec4 &pos,
                                          const CVec4 &normal, const CMatrix *mat)
@@ -421,7 +421,7 @@ void __stdcall FxSub17FFF0(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
             sc = sc * 0.19f + g_k3A5600;        // f18b: its own statement (the game's fmul 0.19 sits after the h reload)
             v.v = _mm_add_ps(v.v, (vel * sc).v);
             CTrail *trail = (CTrail *)((char *)fx + 0x39DD0);
-            trail->AddPoint(false, h, p, v, fx->m_time);
+            trail->AddPoint(p, v, h, fx->m_time, false);
             p.v = _mm_add_ps(p.v, d.v);
             h = d.y + h;
         } while (--count);
@@ -758,7 +758,7 @@ static __forceinline void FxSpawnGlassCall(int kind, unsigned char *tbl, CB3Effe
     FxSpawnGlass(kind, tbl, fx, pos, axis, vel, k, lighting, intensity, zero, one);
 }
 
-// FUNCTION: 0x00181130 ?FxDoVehicleGlass@@YGXPAUCB3EffectsManager@@PAUSFxCrashCarEx@@PBUSFxPoints@@@Z (NONMATCHING w57a no change 226: the extra 0x10 of the game's frame is its fifth 16-byte slot at [esp+0x80] holding the 4-byte `&m` spill ([esp+0x8c]) below p, ours puts the `&m` / `&p` spills above the matrix ([esp+0x90]/[0x94]) and the loop counter is a dword ([esp+0x14]) where the game's is the byte at [esp+0xf], which frees [0x14] for `&p`; `do { .. } while (--count)` gives the byte counter and the game's frame 0x114 but car/def swap EAX/ECX and every slot reverses (261: p 0x60 .. ret-pt 0x90, the game has ret-pt 0x50 .. p 0x90); declaring q before p changes nothing; w23b 261 -> 226 (w49ab re-measured 226; a named `CVec4 lit = light * 1.75f` passed twice gives the game's 292 insns but frame 0xf4 and 243, declared at the top 293, one named + one expression 227: the game's frame 0x114 needs two more CVec4 slots than any of these): FxGlassSpray183140's convention is SAME now (its loop is a `for (; n > 0; n--)`) and the glass loop is `for (; count; count--)` instead of do/while(count): car/def are EAX/ECX as in the game (regalloc 57 -> 22); left: the frame is 0x104 vs 0x114 and the small slots sit elsewhere (the game keeps `count` in a stack byte [esp+0xf] around the loop, ours holds it in a register now: the do/while form had that spill but the old register homes), the loop locals' slot order; a for-loop for the second loop 229, do/while(--count) 261, light before m no change; older: score 261; esc501: FxSpawnGlass called through FxSpawnGlassCall (its conv now SAME), 285 -> 261; FxGlassSpray183140 still DIFF (ours kind=ECX tbl=EDX, game tbl=EAX->ESI kind=ECX: same count, so not R11); older: convention (3 stack args, ret 0xC), flow, constants, min via MinF, TransformPoint/Direction and both call set-ups match in shape; differs: frame 0x124 vs 0x114 and local layout (game: hoisted light*1.75 temporaries at the top above light, matrix, lighting pair; ours leaves a 0x20 hole between them), car loaded into ECX/def into EAX where the game has car=EAX/def=ECX, 1.75 in XMM3 vs XMM1; tried: MinF, named scaled locals (frame 0x104 but scaled at the bottom), temporaries via const CVec4& params, car->m_b0*1.75 instead of the light copy; esc436 298 -> 285: the frame is now 0x114 (= game) and `1.0f / total` is named (in one expression 1/t*100 folds to 100/t: the game's divss + mulss 100); left: car in ECX/def in EAX (game EAX/ECX), small slots packed 0xC higher than the game's (count/second byte at +0x3 in the game), FxSpawnGlass/FxGlassSpray183140 conventions DIFF (callee bodies, esc430); tried: the glass part in its own `{ }` block (285, no change))
+// FUNCTION: 0x00181130 ?FxDoVehicleGlass@@YGXPAUCB3EffectsManager@@PAUSFxCrashCarEx@@PBUSFxPoints@@@Z (NONMATCHING h4b 226 -> 191: one vector for the point and its direction in the second loop (frame 0x114 = game, 214) and count0 read before count1 (191); the same reuse in the first loop, a second light product and do/while(--count) are worse (214-262). Older: w57a no change 226: the extra 0x10 of the game's frame is its fifth 16-byte slot at [esp+0x80] holding the 4-byte `&m` spill ([esp+0x8c]) below p, ours puts the `&m` / `&p` spills above the matrix ([esp+0x90]/[0x94]) and the loop counter is a dword ([esp+0x14]) where the game's is the byte at [esp+0xf], which frees [0x14] for `&p`; `do { .. } while (--count)` gives the byte counter and the game's frame 0x114 but car/def swap EAX/ECX and every slot reverses (261: p 0x60 .. ret-pt 0x90, the game has ret-pt 0x50 .. p 0x90); declaring q before p changes nothing; w23b 261 -> 226 (w49ab re-measured 226; a named `CVec4 lit = light * 1.75f` passed twice gives the game's 292 insns but frame 0xf4 and 243, declared at the top 293, one named + one expression 227: the game's frame 0x114 needs two more CVec4 slots than any of these): FxGlassSpray183140's convention is SAME now (its loop is a `for (; n > 0; n--)`) and the glass loop is `for (; count; count--)` instead of do/while(count): car/def are EAX/ECX as in the game (regalloc 57 -> 22); left: the frame is 0x104 vs 0x114 and the small slots sit elsewhere (the game keeps `count` in a stack byte [esp+0xf] around the loop, ours holds it in a register now: the do/while form had that spill but the old register homes), the loop locals' slot order; a for-loop for the second loop 229, do/while(--count) 261, light before m no change; older: score 261; esc501: FxSpawnGlass called through FxSpawnGlassCall (its conv now SAME), 285 -> 261; FxGlassSpray183140 still DIFF (ours kind=ECX tbl=EDX, game tbl=EAX->ESI kind=ECX: same count, so not R11); older: convention (3 stack args, ret 0xC), flow, constants, min via MinF, TransformPoint/Direction and both call set-ups match in shape; differs: frame 0x124 vs 0x114 and local layout (game: hoisted light*1.75 temporaries at the top above light, matrix, lighting pair; ours leaves a 0x20 hole between them), car loaded into ECX/def into EAX where the game has car=EAX/def=ECX, 1.75 in XMM3 vs XMM1; tried: MinF, named scaled locals (frame 0x104 but scaled at the bottom), temporaries via const CVec4& params, car->m_b0*1.75 instead of the light copy; esc436 298 -> 285: the frame is now 0x114 (= game) and `1.0f / total` is named (in one expression 1/t*100 folds to 100/t: the game's divss + mulss 100); left: car in ECX/def in EAX (game EAX/ECX), small slots packed 0xC higher than the game's (count/second byte at +0x3 in the game), FxSpawnGlass/FxGlassSpray183140 conventions DIFF (callee bodies, esc430); tried: the glass part in its own `{ }` block (285, no change))
 // Glass shards (and a second spray of fragments) from the car's glass points, then shards from the
 // two per-side point lists.
 void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxCrashCarEx *carp, const SFxPoints *pts)
@@ -792,8 +792,8 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxCrashCarEx *carp, cons
         }
     }
     SFxGlassBlock *blk = car->def->block;
-    unsigned char c1 = blk->count1;
     unsigned char c0 = blk->count0;
+    unsigned char c1 = blk->count1;
     unsigned char total = c1 + c0;
     if (total) {
         float inv = 1.0f / (float)total;    // named: in one expression 1/t*100 folds to 100/t
@@ -807,9 +807,8 @@ void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxCrashCarEx *carp, cons
                     CVec4 p;
                     p = pt->pos;
                     CVec4 pos = TransformPoint(m, p);
-                    CVec4 q;
-                    q = pt->dir;
-                    CVec4 axis = TransformDirection(m, q);
+                    p = pt->dir;
+                    CVec4 axis = TransformDirection(m, p);
                     FxSpawnGlassCall(13, 0, fx, &pos, &axis, &light, size, pts, 1.0f, 1, 1);
                     pt++;
                     n--;
@@ -1489,31 +1488,29 @@ static __forceinline void FxJoltSmall(CInput *in, char player, float time, unsig
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
 }
-// h3b: `limit` is the clamp level, always 0.999999f. Where one function expands two jolts the game keeps both clamped
-// tails apart, which VC only does when they read two different symbols: one expansion reads the literal, the other the
-// .rdata object g_k384028 (the linker folds the two to one address, 0x384028).
-extern const float g_k384028;   // 0x00384028  0.999999f
-static __forceinline void FxJoltLarge(CInput *in, char player, float amount, float time, float fade, float limit,
+// h4b: the amount is stored before the time and the fade. With it stored last VC merges the clamped tails of two jolts
+// expanded in one function (0x184590, 0x185360); the game keeps them apart.
+static __forceinline void FxJoltLarge(CInput *in, char player, float amount, float time, float fade,
                                       unsigned mask = 1)
 {
     if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
+        in->largeAmount[player] = amount;
         in->largeTime[player] = time;
         in->largeFade[player] = fade;
-        in->largeAmount[player] = amount;
-        if (in->largeAmount[player] > limit)
-            in->largeAmount[player] = limit;
+        if (in->largeAmount[player] > 0.999999f)
+            in->largeAmount[player] = 0.999999f;
     }
 }
 // CInput::Jolt (0x17EC0) as the game expands it: player stays an int (a dword load of the racer's index) and
 // becomes a char only at JoltSmall/JoltLarge's parameter (`movsx eax,cl` inside the expansion).
 static __forceinline void FxJolt(int type, int player, float amount, float time, float delay, float fade,
-                                 unsigned mask, float limit = 0.999999f)
+                                 unsigned mask)
 {
     switch (type) {
     case 0: FxJoltSmall(&g_game.input, player, time, mask); break;
-    case 1: FxJoltLarge(&g_game.input, player, amount, time, fade, limit, mask); break;
+    case 1: FxJoltLarge(&g_game.input, player, amount, time, fade, mask); break;
     }
 }
 // h3b: the two tuning sets of 0x184590 (B while the racer is crashing). A helper each: the player index is then loaded
@@ -1524,14 +1521,14 @@ static __forceinline void FxHitRumbleB(float amount, int player)
 }
 static __forceinline void FxHitRumbleA(float amount, int player)
 {
-    FxJolt(g_fxJoltModeA, player, amount * g_fxJoltScaleA, g_fxJoltTimeA, 0.0f, g_fxJoltFadeA, 1, g_k384028);
+    FxJolt(g_fxJoltModeA, player, amount * g_fxJoltScaleA, g_fxJoltTimeA, 0.0f, g_fxJoltFadeA, 1);
 }
 SFxSpeedRamp g_fxTable60DFC0(6.70416689f, 44.6944427f, 90.0f, 360.0f);       // 0x0060dfc0 (XCU 0x2C7560; was `char`)
 struct SFxCarA4 { char pad00[0xA4]; float m_a4; };      // +0xA4 (a car's reference height)
 
 // FUNCTION: 0x00184590 ?FxHitEffects@@YGXPAUSFxRumbleCar@@PBUSFxHitSrc@@PAUCB3EffectsManager@@PAUSFxHitEnt@@@Z
 // MATCH h3b (134 -> 0): the callees' pointer pins removed (FxSub188600, FxBurst1834E0: vel1 / vel2 no longer escape,
-// 134 -> 93); the two jolts' clamp levels are two symbols of one value, so their tails stay apart (-> 8); one helper per
+// 134 -> 93); the two jolts' clamped tails stay apart (-> 8; h4b: from FxJoltLarge's store order, not two symbols); one helper per
 // tuning set (player loaded after the amount). Notes from before the match (superseded): (h2b 148 -> 134: FxJoltLarge takes the input object as a parameter and indexes largeAmount[player] at every use. Left: the game puts d in vel2's slot and subtracts vel2 from memory (d as a reference to vel2: frame right, vel1/vel2 crossed, 139-161 in 8 forms), and our two jolt tails merge. Older: w23b 153 -> 148 (frame slot order vel1 0x34 / vel2 0x44 now the game's, from the relative velocity going into its own CVec4 `d` instead of back into vel2: the in-place store counted as a vel2 reference and put vel2's shared slot below vel1's; left: d has its own slot (frame 0x64 vs 0x54; the game stores the difference over vel2's slot and loads vel1 first, subps with vel2 as the memory operand, and its racer/m_1920 loads precede the vel2 copy); tried: d declared before vel2 / at function scope 155, `CVec4 d(vel1.v); d -= vel2` 148 (same code), CVec4 vel2 = FxHitVelocity() 190, noRacer before hit 148; esc567 172 -> 153: harness/physics/corona.p357.cpp no longer escapes &g_fxJoltFadeA/&g_fxJoltFadeB (tools/escprune.py); convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers; esc193: the jolt tail as two FxJolt (CInput::Jolt) expansions with the int player: 350 -> 288, the JoltLarge block keeps the fade-load hoist / missing lea of 0x183EF0; best score 288)
 // esc549: 175 -> 172: the VelocityAt assignment in its own block and the rest of the body in a sibling block, so the
 // return temporary shares vel2's slot: frame 0x54 = game. Left: vel1 (ours +0x50) and the vel2 group (+0x40)
@@ -2471,13 +2468,12 @@ static __forceinline void FxAddSpark(CSparkPool *pool, const RwV3d &pos, const R
     pool->Add(pos, vel, height, time);
 }
 extern float g_fxSparkAcc;              // 0x0041A530 (.data: fractional spark count carried between calls)
-// FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING h1b 193 -> 183: the drift q..dir*0.5 is a {base, scale} range (its dead base is the extra slot); left: slots of the constant vectors (game a 0x70, b 0x60, c 0x50, d 0x20, quarter 0x30; own blocks per box 185-237), `half` as a named copy 185. w57a no change 193: the five constant vectors as ctor-built expression temporaries (`struct : CVec4 { ctor(x,y,z) }`, `SFxV3(-3, .5, -3) * k`) put all four in ONE packed temp slot (0x20) and quarter at 0x30 as the game, but the game's a/b/c sit in three distinct slots (0x70/0x60/0x50) with all constants stored before the products: 204; with only d a temporary 203; so a/b/c are named locals and d / nq share a lower slot than quarter for a reason not found; w49ab 228 -> 193 (insns 277 -> 269 = game, frame 0x144 = game): (1) `CVec4 nq = -quarter; rangeB.base.v = nq.v; rangeB.scale.v = sub(quarter, nq)`: the asm operator- copies r out through four integer moves into whatever it is assigned to (`rangeB.base = -quarter`, `.v = (-quarter).v`, `nq` read back through rangeB.base: 8 extra instructions, rangeB.base at 0x90 as dwords); a named nq read for both the base and the scale gives the game's `movaps [esp+0x20],xmm0 / movaps xmm0,[esp+0x20]` (228 -> 200); (2) a/b/c/d/quarter/lo/hi/nq in one inner block with the three ranges declared before it (200 -> 193, frame 0x154 -> 0x144: q/dq reuse the constants' slots as in the game). Left: quarter sits at 0x20 and d/nq at 0x30 (game d/r 0x20, quarter 0x30), step/p/inv slots 0x80/0x40/0x3c (game 0x30/0x50/0x4c), k in XMM1 (game XMM0); no change: declaration order of d/quarter, nq in its own block, `k` as a ternary; worse: d in its own block with hi2 assigned (248). Older: esc440 357 -> 297: the rate add per arm (`if (big) total = rate*7 + acc; else total = acc + rate;`: the game loads rate inside each arm, acc first in the plain one) and `p.v = pos->v` (movaps copy), 357 -> 322; `vec = Vec4Add(q, dq * r); CONV_EXPOSE(vec);` (the game builds vec BEFORE the first RandPointInRange call and adds it from its slot), 306, the same for vec2, 297; tried: the a..d constants and the lo/hi products in their own block (373); left: the range set-up slots (game a 0x70, b 0x60, c 0x50, d 0x20, -quarter's temp in d's slot) and frame 0x144 vs 0x134; esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
+// FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING h4b 183 -> 12: one velocity vector `v` for the trail point and the spark (144, frame 0x144 = game), the A and C ranges filled after B (62), half before q (12); the CONV pins were not needed. Left: `c.y` store and the load of c come two rows early (c's store order, declaration order, separate assignments: 12-16; other product orders 63-242). Older: h1b 193 -> 183: the drift q..dir*0.5 is a {base, scale} range (its dead base is the extra slot); left: slots of the constant vectors (game a 0x70, b 0x60, c 0x50, d 0x20, quarter 0x30; own blocks per box 185-237), `half` as a named copy 185. w57a no change 193: the five constant vectors as ctor-built expression temporaries (`struct : CVec4 { ctor(x,y,z) }`, `SFxV3(-3, .5, -3) * k`) put all four in ONE packed temp slot (0x20) and quarter at 0x30 as the game, but the game's a/b/c sit in three distinct slots (0x70/0x60/0x50) with all constants stored before the products: 204; with only d a temporary 203; so a/b/c are named locals and d / nq share a lower slot than quarter for a reason not found; w49ab 228 -> 193 (insns 277 -> 269 = game, frame 0x144 = game): (1) `CVec4 nq = -quarter; rangeB.base.v = nq.v; rangeB.scale.v = sub(quarter, nq)`: the asm operator- copies r out through four integer moves into whatever it is assigned to (`rangeB.base = -quarter`, `.v = (-quarter).v`, `nq` read back through rangeB.base: 8 extra instructions, rangeB.base at 0x90 as dwords); a named nq read for both the base and the scale gives the game's `movaps [esp+0x20],xmm0 / movaps xmm0,[esp+0x20]` (228 -> 200); (2) a/b/c/d/quarter/lo/hi/nq in one inner block with the three ranges declared before it (200 -> 193, frame 0x154 -> 0x144: q/dq reuse the constants' slots as in the game). Left: quarter sits at 0x20 and d/nq at 0x30 (game d/r 0x20, quarter 0x30), step/p/inv slots 0x80/0x40/0x3c (game 0x30/0x50/0x4c), k in XMM1 (game XMM0); no change: declaration order of d/quarter, nq in its own block, `k` as a ternary; worse: d in its own block with hi2 assigned (248). Older: esc440 357 -> 297: the rate add per arm (`if (big) total = rate*7 + acc; else total = acc + rate;`: the game loads rate inside each arm, acc first in the plain one) and `p.v = pos->v` (movaps copy), 357 -> 322; `vec = Vec4Add(q, dq * r); CONV_EXPOSE(vec);` (the game builds vec BEFORE the first RandPointInRange call and adds it from its slot), 306, the same for vec2, 297; tried: the a..d constants and the lo/hi products in their own block (373); left: the range set-up slots (game a 0x70, b 0x60, c 0x50, d 0x20, -quarter's temp in d's slot) and frame 0x144 vs 0x134; esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
 // Emits int(rate + carry) trail points (and, on every other random draw, a spark) spread along the segment
 // pos .. pos + vel, with random offsets scaled by the length of dir; run twice (the second time at
 // seven times the rate) when `big` is set.
 void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big)
 {
-    CONV_STACK(fx);
     SFxInitView *f = (SFxInitView *)fx;
     float lenSq = LengthSq(*dir);
     float k;
@@ -2501,18 +2497,19 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
         CVec4 hi1 = b * k;
         CVec4 lo2 = c * k;
         CVec4 hi2 = d * k;
-        rangeA.base = lo1;
-        rangeA.scale.v = _mm_sub_ps(hi1.v, lo1.v);
         CVec4 nq = -quarter;
         rangeB.base.v = nq.v;
         rangeB.scale.v = _mm_sub_ps(quarter.v, nq.v);
+        rangeA.base = lo1;
+        rangeA.scale.v = _mm_sub_ps(hi1.v, lo1.v);
         rangeC.base = lo2;
         rangeC.scale.v = _mm_sub_ps(hi2.v, lo2.v);
     }
+    CVec4 half = *dir * 0.5f;
     CVec4 q = *dir * 0.25f;
     SFxRandRange rangeD;                    // the drift: a quarter to half of dir
     rangeD.base = q;
-    rangeD.scale.v = _mm_sub_ps((*dir * 0.5f).v, q.v);
+    rangeD.scale.v = _mm_sub_ps(half.v, q.v);
     for (;;) {
         float total;
         if (big)
@@ -2527,23 +2524,22 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
             p.v = pos->v;
             float inv = 1.0f / (float)n;
             CVec4 step = *vel * inv;
+            CVec4 v;
             do {
                 float r = (float)(unsigned)f->rng.Int() * g_breakerRandScale;
                 CVec4 vec = Vec4Add(rangeD.base, rangeD.scale * r);
-                CONV_EXPOSE(vec);
-                CVec4 v1;
-                v1.v = _mm_add_ps(RandPointInRange(&f->rng, &rangeA).v, vec.v);
+                v = RandPointInRange(&f->rng, &rangeA);
+                v += vec;
                 CVec4 p1;
                 p1.v = _mm_add_ps(p.v, RandPointInRange(&f->rng, &rangeB).v);
-                ((CTrail *)&f->trails[0])->AddPoint(big, height, p1, v1, f->m_poolArg);
+                ((CTrail *)&f->trails[0])->AddPoint(p1, v, height, f->m_poolArg, big);
                 f->rng.Int();
                 if (f->rng.a & 1) {
                     float r2 = (float)(unsigned)f->rng.Int() * g_breakerRandScale;
                     CVec4 vec2 = Vec4Add(rangeD.base, rangeD.scale * r2);
-                    CONV_EXPOSE(vec2);
-                    CVec4 v2;
-                    v2.v = _mm_add_ps(RandPointInRange(&f->rng, &rangeC).v, vec2.v);
-                    FxAddSpark(&f->sparks[0].pool, *(const RwV3d *)&p1, *(const RwV3d *)&v2, height, f->m_poolArg);
+                    v = RandPointInRange(&f->rng, &rangeC);
+                    v += vec2;
+                    FxAddSpark(&f->sparks[0].pool, *(const RwV3d *)&p1, *(const RwV3d *)&v, height, f->m_poolArg);
                 }
                 height += step.y;
                 p.v = _mm_add_ps(p.v, step.v);
@@ -2565,7 +2561,7 @@ static __forceinline void FxAddShapeParticle(CShapeParticlePool *pool, const CVe
 {
     pool->AddParticle(colour, size, time, height, spin, vel, pos);
 }
-// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING h3b 130 -> 174 ON PURPOSE: f43g's CONV_EXPOSE(start) removed; it made every caller's velocity escape, and 0x184590 and 0x185360 match only without it. Left on top of the list below: start sits in ESI and pos in [ebp+0xc], the game the other way round. Tried for that: no `s` / s from start->v / s later or earlier, start or pos through a second pointer, idx as % 4 / signed / later, CONV_STACK_ASM(start) (all 174-233; the pin also costs 0x184590 and 0x185360). h1b 229 -> 130: the position is a {base, scale} range (its dead base is the game's extra 16-byte slot: the frame is right now), q by copy-init from Vec4Add, Dot() for the plane test, `push = dir12; push *= dot; p -= push`, hi's constants before lo's. Left: (1) the game's `neg ecx; lea edx,[eax+ecx*4]` for idx (kept in EDX over the constants, ours `shl; sub` into EAX: every form of a0 - 4 * (a0 / 4), int / unsigned / inline helper / -4 * q, gives the same code; idx computed later 160-208), which shifts the registers and the schedule of the set-up block; (2) the dead `r.y^4` store at [esp+0x18]: an operator* with an unused result, a scoped CONV_EXPOSE and a dead _mm_load_ss are all removed; a function-level exposed `fade` keeps the four instructions but takes a slot of its own (129, frame shifted), not kept. f43g 279 -> 229: CONV_EXPOSE(start) for the dead CONV_STACK(start) pin: start is no longer enregistered (it was ours' ESI), `pos` gets ESI and start is reloaded from [ebp+0x10] at each use as in the game; the other seven pins exposed one at a time: fx 362, count 383, pos / dir / h / pts / flag 279 (same code), all eight 469; left: frame 0x134 vs 0x144 and the range set-up order below; w49m 279 unchanged (re-measured; conv verdict agrees): `a0 - 4 * (a0 / 4)` for idx = same shr/shl/sub; the game's slots: s 0x70, dir12 0x80, diff 0x140 (top slot, frame 0x144 = ours + one CVec4); the game computes r.y*r.y*(r.y*r.y) right before the AddParticle call and stores it to the 4-byte slot 0x18 (the (int)count conversion temp) where nothing reads it in the loop (0x183954..0x18396E: `mulss xmm0,xmm0; movaps xmm1,xmm0; mulss xmm1,xmm0; movss [esp+0x24],xmm1` at three pushes deep): ours has none of those four instructions (not guessed, no source form known); w23b 285 -> 279: the particle loop is `for (; n > 0; n--)` (was if/do-while); FxGlassSpray183140's convention is SAME now (tbl=EAX), so the spray call's set-up is the game's except that ours still homes `start` ([ebp+0x10]) in ESI where the game homes `pos` ([ebp+0xc]) (regwebs: the same 5-use web in the first segment, only the parameter differs; diff from `s` instead of `*start` no change); then the game's `mov eax,[ebp+0x10]` for tbl vs our `mov eax,esi`; esc499 346 -> 329: AddParticle (0x3C0D0) called through the esc44 wrapper FxAddShapeParticle and the driver's stand-in replaced by a copy of the real body: callee conv SAME (pos=EAX this=ECX vel=EDX spin=EDI height=XMM5, ret 0xC); left as below, FxGlassSpray183140's own conv DIFF (ECX/EDX vs EAX/ECX); esc442 375 -> 346: the conv verdict is SAME now (end=EAX, ret 0x20; esc440's DIFF did not reproduce); `hi` doubles as the AddParticle colour (the game stores r.z, r.z, r.w*r.z into hi's slot, w = rC's 0.75; no col local) and rE is built before s/diff (the game's order; rE-first alone 377); tried: r as `lo` (the game's r slot is lo's, [esp+0x20]) 355; AddParticle stand-in with a 3-register sink 379 (R11: the sink gets two scratch registers; 0x3C0D0 is in the esc19 exception cluster); CONV_EXPOSE(pool) in FxGlassSpray183140 no change; left: ESI holds start where the game keeps pos (FxGlassSpray183140 takes start in EDX in ours, EAX in the game: its own convention DIFF), idx as shr/shl/sub vs the game's shr/neg/lea, frame 0x134 vs 0x144; esc440: conv verdict was DIFF(regs+ret); tried: CONV_EXPOSE(dir12) + `s.v = start->v` + CONV_EXPOSE(s) (375 -> 380, reverted); esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
+// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING h4b 174 -> 126: `idx -= idx / 4 * 4;` on the variable itself gives the game's `neg ecx; lea edx,[eax+ecx*4]` (every one-expression form gives shl / sub), and the ranges' scale is written before the base. Left: start in ESI where the game has pos (a tie: with one use of start less, pos gets it; wrappers with another parameter order do not move it), the 1.0f / 0.001f constants' XMM register, the dead r.y^4 store (removed in all of 14 forms, dead `v * y4` included). h3b 130 -> 174 ON PURPOSE: f43g's CONV_EXPOSE(start) removed; it made every caller's velocity escape, and 0x184590 and 0x185360 match only without it. Left on top of the list below: start sits in ESI and pos in [ebp+0xc], the game the other way round. Tried for that: no `s` / s from start->v / s later or earlier, start or pos through a second pointer, idx as % 4 / signed / later, CONV_STACK_ASM(start) (all 174-233; the pin also costs 0x184590 and 0x185360). h1b 229 -> 130: the position is a {base, scale} range (its dead base is the game's extra 16-byte slot: the frame is right now), q by copy-init from Vec4Add, Dot() for the plane test, `push = dir12; push *= dot; p -= push`, hi's constants before lo's. Left: (1) the game's `neg ecx; lea edx,[eax+ecx*4]` for idx (kept in EDX over the constants, ours `shl; sub` into EAX: every form of a0 - 4 * (a0 / 4), int / unsigned / inline helper / -4 * q, gives the same code; idx computed later 160-208), which shifts the registers and the schedule of the set-up block; (2) the dead `r.y^4` store at [esp+0x18]: an operator* with an unused result, a scoped CONV_EXPOSE and a dead _mm_load_ss are all removed; a function-level exposed `fade` keeps the four instructions but takes a slot of its own (129, frame shifted), not kept. f43g 279 -> 229: CONV_EXPOSE(start) for the dead CONV_STACK(start) pin: start is no longer enregistered (it was ours' ESI), `pos` gets ESI and start is reloaded from [ebp+0x10] at each use as in the game; the other seven pins exposed one at a time: fx 362, count 383, pos / dir / h / pts / flag 279 (same code), all eight 469; left: frame 0x134 vs 0x144 and the range set-up order below; w49m 279 unchanged (re-measured; conv verdict agrees): `a0 - 4 * (a0 / 4)` for idx = same shr/shl/sub; the game's slots: s 0x70, dir12 0x80, diff 0x140 (top slot, frame 0x144 = ours + one CVec4); the game computes r.y*r.y*(r.y*r.y) right before the AddParticle call and stores it to the 4-byte slot 0x18 (the (int)count conversion temp) where nothing reads it in the loop (0x183954..0x18396E: `mulss xmm0,xmm0; movaps xmm1,xmm0; mulss xmm1,xmm0; movss [esp+0x24],xmm1` at three pushes deep): ours has none of those four instructions (not guessed, no source form known); w23b 285 -> 279: the particle loop is `for (; n > 0; n--)` (was if/do-while); FxGlassSpray183140's convention is SAME now (tbl=EAX), so the spray call's set-up is the game's except that ours still homes `start` ([ebp+0x10]) in ESI where the game homes `pos` ([ebp+0xc]) (regwebs: the same 5-use web in the first segment, only the parameter differs; diff from `s` instead of `*start` no change); then the game's `mov eax,[ebp+0x10]` for tbl vs our `mov eax,esi`; esc499 346 -> 329: AddParticle (0x3C0D0) called through the esc44 wrapper FxAddShapeParticle and the driver's stand-in replaced by a copy of the real body: callee conv SAME (pos=EAX this=ECX vel=EDX spin=EDI height=XMM5, ret 0xC); left as below, FxGlassSpray183140's own conv DIFF (ECX/EDX vs EAX/ECX); esc442 375 -> 346: the conv verdict is SAME now (end=EAX, ret 0x20; esc440's DIFF did not reproduce); `hi` doubles as the AddParticle colour (the game stores r.z, r.z, r.w*r.z into hi's slot, w = rC's 0.75; no col local) and rE is built before s/diff (the game's order; rE-first alone 377); tried: r as `lo` (the game's r slot is lo's, [esp+0x20]) 355; AddParticle stand-in with a 3-register sink 379 (R11: the sink gets two scratch registers; 0x3C0D0 is in the esc19 exception cluster); CONV_EXPOSE(pool) in FxGlassSpray183140 no change; left: ESI holds start where the game keeps pos (FxGlassSpray183140 takes start in EDX in ours, EAX in the game: its own convention DIFF), idx as shr/shl/sub vs the game's shr/neg/lea, frame 0x134 vs 0x144; esc440: conv verdict was DIFF(regs+ret); tried: CONV_EXPOSE(dir12) + `s.v = start->v` + CONV_EXPOSE(s) (375 -> 380, reverted); esc179: Rand*InRange called directly and assigned, 467->405;convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
 // A burst along the segment start..end: four steam puffs, a glass-style spray, then `count` shape
 // particles whose positions are spread along the segment and pushed out of the plane of `dir`.
 void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
@@ -2580,20 +2576,20 @@ void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec
     FxSpawnSteam(17, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, flag);
     FxGlassSpray183140(start, 1, fx, pos, *end, 0, *dir, count * 16.0f, h);
     tf->rng.Int();
-    unsigned a0 = (unsigned)tf->rng.a;
-    unsigned idx = a0 - a0 / 4 * 4;
+    unsigned idx = (unsigned)tf->rng.a;
+    idx -= idx / 4 * 4;
     CVec4 dir12 = *dir * 1.2f;
     CVec4 lo, hi;
     SFxRandRange rE, rA, rC;
     hi.x = 4.0f; hi.y = 2.9f; hi.z = 4.0f;
     lo.x = -4.0f; lo.y = 2.0f; lo.z = -4.0f;
-    rE.base = lo;
     rE.scale.v = _mm_sub_ps(hi.v, lo.v);
+    rE.base = lo;
     CVec4 s;
     s = *start;
     SFxRandRange rP;
-    rP.base = s;
     rP.scale.v = _mm_sub_ps(end->v, s.v);
+    rP.base = s;
     lo.x = 0.001f; lo.y = 0.001f; lo.z = 0.001f;
     hi.x = 1.0f; hi.y = 1.0f; hi.z = 1.0f;
     rA.base = lo;
@@ -2636,7 +2632,8 @@ void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec
 
 // ---- added by p407_phys ----
 
-// FUNCTION: 0x00182920 ?FxSpawnImpact@@YGX_NPAXPBUCVec4@@222MM@Z (NONMATCHING h2b: 22, no gain from a `big` local, `n < count`, a ternary, trail / time locals (22), by-value __m128 wrappers 59-137, time before the vector 38. h1b 138 -> 22: the velocity is a {base, scale} range (dead base = the extra 16-byte slot), the box corners pmax/pmin through Vec4Add/Vec4Sub, `s` multiplied into vel after the RandPointInRange call through _mm_load1_ps(&s), vel += jitter, `push = u; push *= dot; vel -= push`. Left: only the AddPoint call set-up: the game loads fx->m_time into EDX before `movaps xmm0,[eax]` (the RandPointInRange result), ours copies the result first and takes EAX for the time; tried, all 22: a CTrail pointer local before/after, m_time in a local, copy-construction of pos, a __forceinline wrapper with const& / by-value-style pos, the pos temporary passed directly (26), fxArg re-read (30), exact clobbers in the AddPoint stand-in. esc219: best score 206: the x*0.25f+0.25f fold is gone with the multiply and the add in two statements (211 -> 206; LerpF(0.25f, 0.5f, r) 214, 0.25f + r*(0.5f-0.25f) 211); esc179: RandPointInRange called directly, w assigned from it then added to q*s (in-expression 230; game: call before the q*s product), pos assigned, 220->208; the game keeps x*0.25f+0.25f as fmul/fadd where ours folds it to (x+1)*0.25 (tried 0.25f+x*0.25f, quarter.x operands: no change);flow, constants, RNG/call sequence and the final FxGlassSpray call match; differs: frame (game 0xe4, ours 0xb4: the game keeps lo/quarter/hi/up/ranges/diff in separate 16-byte slots with diff at +0xe0) and XMM numbering (game: scale in XMM5, k in XMM3; ours XMM6/XMM2); tried: scalar vs Dot() for the plane test (Dot is right), LengthSq/Sqrt k, range build order; the extent starts a false function at 0x182AB0; esc367: score now 213 (frame 0xe4 vs ours 0xa4): scorebisect puts the 206 -> 213 step at 2c80462e, esc248's faithful CTrail::AddPoint leaf stand-in (the opaque call removed; xmmclobber finds no clobber-set difference), so the 206 was measured against an unfaithful stand-in)
+// FUNCTION: 0x00182920 ?FxSpawnImpact@@YGX_NPAXPBUCVec4@@222MM@Z
+// h4b: 22 -> MATCH once CTrail::AddPoint 0x365D0 takes `big` last (pos, vel, height, time, big). Older: ( h2b: 22, no gain from a `big` local, `n < count`, a ternary, trail / time locals (22), by-value __m128 wrappers 59-137, time before the vector 38. h1b 138 -> 22: the velocity is a {base, scale} range (dead base = the extra 16-byte slot), the box corners pmax/pmin through Vec4Add/Vec4Sub, `s` multiplied into vel after the RandPointInRange call through _mm_load1_ps(&s), vel += jitter, `push = u; push *= dot; vel -= push`. Left: only the AddPoint call set-up: the game loads fx->m_time into EDX before `movaps xmm0,[eax]` (the RandPointInRange result), ours copies the result first and takes EAX for the time; tried, all 22: a CTrail pointer local before/after, m_time in a local, copy-construction of pos, a __forceinline wrapper with const& / by-value-style pos, the pos temporary passed directly (26), fxArg re-read (30), exact clobbers in the AddPoint stand-in. esc219: best score 206: the x*0.25f+0.25f fold is gone with the multiply and the add in two statements (211 -> 206; LerpF(0.25f, 0.5f, r) 214, 0.25f + r*(0.5f-0.25f) 211); esc179: RandPointInRange called directly, w assigned from it then added to q*s (in-expression 230; game: call before the q*s product), pos assigned, 220->208; the game keeps x*0.25f+0.25f as fmul/fadd where ours folds it to (x+1)*0.25 (tried 0.25f+x*0.25f, quarter.x operands: no change);flow, constants, RNG/call sequence and the final FxGlassSpray call match; differs: frame (game 0xe4, ours 0xb4: the game keeps lo/quarter/hi/up/ranges/diff in separate 16-byte slots with diff at +0xe0) and XMM numbering (game: scale in XMM5, k in XMM3; ours XMM6/XMM2); tried: scalar vs Dot() for the plane test (Dot is right), LengthSq/Sqrt k, range build order; the extent starts a false function at 0x182AB0; esc367: score now 213 (frame 0xe4 vs ours 0xa4): scorebisect puts the 206 -> 213 step at 2c80462e, esc248's faithful CTrail::AddPoint leaf stand-in (the opaque call removed; xmmclobber finds no clobber-set difference), so the 206 was measured against an unfaithful stand-in)
 // The sparks of one impact: int(scale + carry) trail points (seven times the rate when `flag` is
 // set, the extra ones drawn big) from around p, drifting between the two contact velocities and
 // pushed out of the plane of `up`, then a glass-style spray at 0.6 of the scale.
@@ -2700,7 +2697,7 @@ void __stdcall FxSpawnImpact(bool flag, void *fxArg, const CVec4 *p, const CVec4
             }
             CVec4 pos;
             pos = RandPointInRange(&fx->rng, &rangeA);
-            ((CTrail *)((char *)fx + 0x39DD0))->AddPoint(count > n, h, pos, vel, fx->m_time);
+            ((CTrail *)((char *)fx + 0x39DD0))->AddPoint(pos, vel, h, fx->m_time, count > n);
         } while (count != 0);
     }
     FxGlassSpray183140(vel1, 0, (CB3EffectsManager *)fx, p, *vel2, 0, *up, scale * 0.6f, h);
@@ -2781,7 +2778,7 @@ struct SFxHitPose { CVec4 pos; CVec4 up; char pad20[0x40]; };   // the 0x60 byte
 typedef char CheckSize_SFxHitPose[sizeof(SFxHitPose) == 0x60 ? 1 : -1];
 
 
-// FUNCTION: 0x001868a0 ?FxHitSparks1868A0@@YGXPAUCB3EffectsManager@@PAUSCarBody@@@Z (NONMATCHING h3b 143 -> 138 (callee pins removed); AddPoint wrapper / direct call, a velocity local, heat inline: no gain (138-145). The permuter reaches 87 only with junk (a copied generator, dead vector copies), not applied; its hint is that `car` wants a second pointer from `pos` on. h2b 170 -> 143: the scrape point's offset is its own vector (v, 0, v): the old draft reused `vertical` with y = 1 and laid the points a unit too high. Left: car in EDX here (game EDI), slots of pos / up / vel2. Older: w49ah 178 -> 170 (insns 194 -> 196 = game): `float v = r * K; v += K * 0.5f;` in two statements: the one-line `r * K + K * 0.5f` was FACTORED by VC into (r + 0.5) * K (`fadd 0.5; fmul K`), the game reads K twice (`fmul [K]; fld [K]; fmul [0.5]; faddp`); left: slot positions (game p at +0x3c/+0x44 above the 0x20 temp, ours at +0x1c/+0x24), the game keeps the car in EDX (ours EAX, then EDI reloaded after VelocityAt), `xorps xmm2` zero shared with a second store of 0 to vertical.x before `fst` (the game writes x = 0 again before x = v: a dead store ours lacks), the Length temp slot 0x30 vs 0x40, declaration order of p/pose/vertical (pose first 188, vertical first 170); older: frame now 0xb8 like the game (esc47: p/pose/vertical in their own block, so their slots are packed with the later locals); stack slot order and the interleaving of the rng/x87 chain with the vector adds differ; body, calls and call set-ups (FxGlassSpray x2, FxSpawnSteam, Func_187E40) are as the game; tried: CVec4 copy by assignment vs construction, reusing the vertical vector as the offset (the game does: x = z = r*s + s*0.5, y = 1))
+// FUNCTION: 0x001868a0 ?FxHitSparks1868A0@@YGXPAUCB3EffectsManager@@PAUSCarBody@@@Z (NONMATCHING 12; h4b 138 -> 12 with 0x44EF0 as a CScrapeMgr member: the offset and the point are two vectors (slots), the Func_187E40 call written in both arms (tail-merged). Left with the merge item: around the AddPoint call the game pushes &at after `fst [off.x]` and loads EDX after the addps, ours does both earlier; ~35 forms of the offset, the sum, the factor and named mgr / emitter locals do not move it. h3b 143 -> 138 (callee pins removed); AddPoint wrapper / direct call, a velocity local, heat inline: no gain (138-145). The permuter reaches 87 only with junk (a copied generator, dead vector copies), not applied; its hint is that `car` wants a second pointer from `pos` on. h2b 170 -> 143: the scrape point's offset is its own vector (v, 0, v): the old draft reused `vertical` with y = 1 and laid the points a unit too high. Left: car in EDX here (game EDI), slots of pos / up / vel2. Older: w49ah 178 -> 170 (insns 194 -> 196 = game): `float v = r * K; v += K * 0.5f;` in two statements: the one-line `r * K + K * 0.5f` was FACTORED by VC into (r + 0.5) * K (`fadd 0.5; fmul K`), the game reads K twice (`fmul [K]; fld [K]; fmul [0.5]; faddp`); left: slot positions (game p at +0x3c/+0x44 above the 0x20 temp, ours at +0x1c/+0x24), the game keeps the car in EDX (ours EAX, then EDI reloaded after VelocityAt), `xorps xmm2` zero shared with a second store of 0 to vertical.x before `fst` (the game writes x = 0 again before x = v: a dead store ours lacks), the Length temp slot 0x30 vs 0x40, declaration order of p/pose/vertical (pose first 188, vertical first 170); older: frame now 0xb8 like the game (esc47: p/pose/vertical in their own block, so their slots are packed with the later locals); stack slot order and the interleaving of the rng/x87 chain with the vector adds differ; body, calls and call set-ups (FxGlassSpray x2, FxSpawnSteam, Func_187E40) are as the game; tried: CVec4 copy by assignment vs construction, reusing the vertical vector as the offset (the game does: x = z = r*s + s*0.5, y = 1))
 // Scrape sparks: while the car sits roughly upright (its up row within 30 degrees of vertical) a scrape
 // point is laid at the car's position, nudged by a random offset; then, depending on the car's contact
 // state, the hit spray and steam are spawned when the car is hit hard from above.
@@ -2801,9 +2798,9 @@ void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car)
         v += g_fxScrapeSparkScale * 0.5f;
         // h2b: the offset is a vector of its own with y = 0 (the game's `movss [y],xmm2` at +0xF9), and the sum
         // goes over it; the draft reused `vertical` and laid the scrape points 1 unit too high.
-        CVec4 at;
-        at.x = v; at.y = 0.0f; at.z = v;
-        at = Vec4Add(p, at);
+        CVec4 off;
+        off.x = v; off.y = 0.0f; off.z = v;
+        CVec4 at = Vec4Add(p, off);
         FxScrapeAddPoint((CScrapeEmitter *)((char *)car + 0x290), (CScrapeMgr *)((char *)fx + 0x5B9B0), at, pose.up, 0, 0);
     }
     }   // p, pose and vertical end here: the game packs their slots with the later locals (frame 0xb8, esc47)
@@ -2826,8 +2823,9 @@ void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car)
             FxGlassSpray183140(&scaled, 3, fxArg, &pos, scaled, &vel2, up, 75.0f, 0.0f);
             FxGlassSpray183140(&scaled, 1, fxArg, &pos, scaled, 0, up, 75.0f, 0.0f);
             FxSpawnSteam(2, fxArg, &pos, &scaled, &scaled, 8.0f, &pts, 1.0f, 0, false, false);
-        } else
-            return;
+            ((SFxHitCar *)car)->Func_187E40((int)fxArg, &g_fxTable60DFD0);
+        }
+        return;
     }
     ((SFxHitCar *)car)->Func_187E40((int)fxArg, &g_fxTable60DFD0);
 }
@@ -2999,18 +2997,19 @@ static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int()
 // a CRandom *: through a pointer local or parameter VC forwards the two words between steps, while the game reloads
 // both (0x186030 394 -> 286, 0x185360 604 -> 483, 0x184BE0 302 -> 216).
 #define FX_RAND(fx) ((float)(fx)->rng.Int() * g_breakerRandScale)
-// The same step addressing the manager's generator words through fx (+0x64558 a, +0x6455C b; ddc).
-static __forceinline float FxRandAt(char *f)
+// The same step with the rotate and the add in one expression: VC then re-reads `a` from memory for the sign test
+// and converts it before `b` is stored, as in the later steps of 0x186030 (h4b). In a longer function FX_RAND gives
+// that code by itself: VC stops forwarding stored values once the function has too many expressions.
+static __forceinline float FxRandAt(CRandom &rng)
 {
-    int &a = *(int *)(f + 0x64558);
-    int &b = *(int *)(f + 0x6455C);
-    int av = a, bv = b;
-    a = (av << 16) + ((av >> 16) + bv);
-    b = bv + a;
-    return (float)(unsigned)a * g_breakerRandScale;
+    rng.a = (rng.a << 16) + (rng.a >> 16) + rng.b;
+    rng.b += rng.a;
+    return (float)(unsigned)rng.a * g_breakerRandScale;
 }
 
-// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z (NONMATCHING h3b 286 -> 22: SpawnSparksAlongLine's and this function's CONV_STACK pins removed (286 -> 146, the slots); `scaled` a CVec4 of its own for the spray (frame 0xa8 -> 0x98: 84 -> 42); r / size / size3 in two statements (`x *= ..; x += 0.75f`); the random number in a local before the arithmetic for the smoke arm's x, z and both sizes (42 -> 22). Left, scheduling only: `lea edx,[fx+0x5b9b0]` before instead of after `add edi,0x11b0` at the scrape point, and `fild [fx+0x64558]` after instead of before the `b` store in the two size steps (+0x5E2, +0x6B9). Tried: 9 FxRandAt bodies (22-55), FX_RAND at any of those five steps (42-122), manager / emitter locals, mgr through fx / fxArg / int, p by Vec4Add, += or as a temporary, size2 split (all 22); permuter 330 s nothing. The slot notes below are superseded. h1b 394 -> 286: FX_RAND (`fx->rng.Int()` written out) for the FxRand(rng) sites; FxRandAt kept after the first SpawnSparksAlongLine call (FX_RAND everywhere 358, `FxRand(&fx->rng)` 316); left: stack slots (113 rows). w51a 476 -> 394 (500 -> 495 insns of 492): FxRandAt reads BOTH generator words into locals first (`int av = a, bv = b; a = (av << 16) + ((av >> 16) + bv); b = bv + a;`): the game reloads a and b from memory at every step and adds hi + b before the shifted word, where the reference form (a and b read where used) forwarded EAX/ECX between the steps; steps 2+ of the smoke arm now match row for row. Only `av` local: 476; `b += a`: 488; `volatile` words: 480; hi/b/shl reassociation spellings of the old form (three statements, `b + hi + shl`): identical code; the first step after the SpawnSparksAlongLine call as FxRandAt: 398 (game's first step has `add ecx,eax` before the stores and the test before them; steps 2+ use the matched shape); `V = car->vel * 0.75f` for `V0 * 0.75f`: no change (the game keeps car->vel in XMM2 across the `-U` build, ours XMM0 + a reload from V0's slot); V before h/surf: 426. Left: frame 0x98 vs 0xa8 and the slot ORDER (game puts A at the top 0x88..0x98 with U/Q1 below, ours A at 0x38: same reference counts, last use 471 vs 474), the early hoist of def/damage/vel loads above the first store, the -U temporary slot. Older: w18b 486 -> 461: the car's surface byte +0x190 read through `struct { char pad[0x190]; unsigned short kind : 8; }` (esc557's bitfield) gives the game's `xor edx,edx; mov dl,[car+0x190]; .. and edx,0xff` exactly (SCarBody::m_190 in cardamage.h is a plain unsigned char: merge item); left: frame 0x98 vs 0xa8 (the `-U` temporary of V.Dot(-U) sits in its own slot 0xa0, the game puts it in Q1's slot 0x70, Q1 reused as the temp 486 -> 537; the game's Q1 has 3 pointer uses + the temp), slot order, and the rng steps: the game reloads BOTH generator words from memory at every step (`mov eax,[fx+0x64558]; mov ecx,[fx+0x6455c]` after each fild), ours keeps the stored `a` in EAX after the first FxRandAt; esc248: decompdecomp's body, 803 -> 486 (in ddc's own build 395, where the fx offsets are D_ symbols); esc446: `*(signed char *)..+0x190 & 0xFF` still movzx (486); the conv verdict's FxGlassSpray183140 DIFF is that callee's own body convention)
+// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z
+// h4b 22 -> MATCH: FxRandAt with the one-expression step (6), then 0x44EF0 as `CScrapeMgr::AddPoint(CScrapeEmitter *, ..)`
+// (the `lea edx,[fx+0x5b9b0]` / `add edi,0x11b0` order at the scrape point). Older: (h3b 286 -> 22: SpawnSparksAlongLine's and this function's CONV_STACK pins removed (286 -> 146, the slots); `scaled` a CVec4 of its own for the spray (frame 0xa8 -> 0x98: 84 -> 42); r / size / size3 in two statements (`x *= ..; x += 0.75f`); the random number in a local before the arithmetic for the smoke arm's x, z and both sizes (42 -> 22). Left, scheduling only: `lea edx,[fx+0x5b9b0]` before instead of after `add edi,0x11b0` at the scrape point, and `fild [fx+0x64558]` after instead of before the `b` store in the two size steps (+0x5E2, +0x6B9). Tried: 9 FxRandAt bodies (22-55), FX_RAND at any of those five steps (42-122), manager / emitter locals, mgr through fx / fxArg / int, p by Vec4Add, += or as a temporary, size2 split (all 22); permuter 330 s nothing. The slot notes below are superseded. h1b 394 -> 286: FX_RAND (`fx->rng.Int()` written out) for the FxRand(rng) sites; FxRandAt kept after the first SpawnSparksAlongLine call (FX_RAND everywhere 358, `FxRand(&fx->rng)` 316); left: stack slots (113 rows). w51a 476 -> 394 (500 -> 495 insns of 492): FxRandAt reads BOTH generator words into locals first (`int av = a, bv = b; a = (av << 16) + ((av >> 16) + bv); b = bv + a;`): the game reloads a and b from memory at every step and adds hi + b before the shifted word, where the reference form (a and b read where used) forwarded EAX/ECX between the steps; steps 2+ of the smoke arm now match row for row. Only `av` local: 476; `b += a`: 488; `volatile` words: 480; hi/b/shl reassociation spellings of the old form (three statements, `b + hi + shl`): identical code; the first step after the SpawnSparksAlongLine call as FxRandAt: 398 (game's first step has `add ecx,eax` before the stores and the test before them; steps 2+ use the matched shape); `V = car->vel * 0.75f` for `V0 * 0.75f`: no change (the game keeps car->vel in XMM2 across the `-U` build, ours XMM0 + a reload from V0's slot); V before h/surf: 426. Left: frame 0x98 vs 0xa8 and the slot ORDER (game puts A at the top 0x88..0x98 with U/Q1 below, ours A at 0x38: same reference counts, last use 471 vs 474), the early hoist of def/damage/vel loads above the first store, the -U temporary slot. Older: w18b 486 -> 461: the car's surface byte +0x190 read through `struct { char pad[0x190]; unsigned short kind : 8; }` (esc557's bitfield) gives the game's `xor edx,edx; mov dl,[car+0x190]; .. and edx,0xff` exactly (SCarBody::m_190 in cardamage.h is a plain unsigned char: merge item); left: frame 0x98 vs 0xa8 (the `-U` temporary of V.Dot(-U) sits in its own slot 0xa0, the game puts it in Q1's slot 0x70, Q1 reused as the temp 486 -> 537; the game's Q1 has 3 pointer uses + the temp), slot order, and the rng steps: the game reloads BOTH generator words from memory at every step (`mov eax,[fx+0x64558]; mov ecx,[fx+0x6455c]` after each fild), ours keeps the stored `a` in EAX after the first FxRandAt; esc248: decompdecomp's body, 803 -> 486 (in ddc's own build 395, where the fx offsets are D_ symbols); esc446: `*(signed char *)..+0x190 & 0xFF` still movzx (486); the conv verdict's FxGlassSpray183140 DIFF is that callee's own body convention)
 // fx=EBX, car on the stack, ret 4. A car sliding on its roof/side: a scrape point on the ground
 // (when fast and upright), the spark / smoke / dust streaks along the movement (kinds 0, then 4 or 3),
 // the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the cue sound.
@@ -3069,20 +3068,20 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
         SpawnSparksAlongLine(0, fxArg, &Q2, &Q1, &V0, 0.3f, size * 4.0f, (const CVec2 *)&pts,
                              w, (char *)car->damage + 0x1017, 0, 1);
         Q2.x += (FX_RAND(fx) - 0.5f) * 4.0f;
-        Q2.z += (FxRandAt(f) - 0.5f) * 4.0f;
-        float randX = FxRandAt(f);
+        Q2.z += (FxRandAt(fx->rng) - 0.5f) * 4.0f;
+        float randX = FxRandAt(fx->rng);
         V0.x = (randX - 0.5f) * 8.0f;
-        float randZ = FxRandAt(f);
+        float randZ = FxRandAt(fx->rng);
         V0.z = (randZ - 0.5f) * 8.0f;
         float m2 = MinF(1.0f, surf->dust * m);
         if (m2 > 0.05f) {
-            float r2 = FxRandAt(f);
+            float r2 = FxRandAt(fx->rng);
             float q2 = (r2 + 1.0f) * m2 * 0.5f;
             SpawnSparksAlongLine(4, fxArg, &Q2, &Q1, &V0, 0.3f, (q2 * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
                                  q2, (char *)car->damage + 0x1019, 0, 1);
         } else {
             float m3 = MinF(1.0f, m * 2.0f + surf->smoke);
-            float r3 = FxRandAt(f);
+            float r3 = FxRandAt(fx->rng);
             float q3 = (r3 + 1.0f) * m3 * 0.5f;
             float w3 = MinF(q3 + q3, 1.0f);
             float size3 = q3 * 0.25f;
@@ -3309,13 +3308,13 @@ static __forceinline void FxCarWorldRumble(float amount, int player)
 {
     FxJolt(g_rumbleCarVWorldCarVWorldJoltType0Samll1Large, player,
            amount * g_rumbleCarVWorldCarVWorldJoltAmount00To10, g_rumbleCarVWorldCarVWorldJoltTimeS,
-           0.0f, g_rumbleCarVWorldCarVWorldFadeTimeS, 1, g_k384028);
+           0.0f, g_rumbleCarVWorldCarVWorldFadeTimeS, 1);
 }
 
 // FUNCTION: 0x00185360 FxCarEffects185360
 // MATCH h3b (469 -> 0): the callees' pointer pins removed (SpawnSparksAlongLine, FxGlassSpray183140, FxBurst1834E0:
 // all slots right, 469 -> 117); `size = a * 0.25f; size += 0.75f;` in two statements where the game keeps the x87 add
-// apart; the jolt tails as in 0x184590. Notes from before the match (superseded): (h2b 483 -> 469: the FxJoltLarge form of 0x183EF0. h1b 604 -> 483: FX_RAND (`tf->rng.Int()` written out) for every inlined step, no CRandom * local (smoke arm alone 493, `FxRand(&tf->rng)` 514); left: stack slots (192 rows). w51f 672 -> 604 (the smoke arm's five generator steps through FxRandLoc (`int av = r->a; r->a = (av << 16) + ((av >> 16) + r->b); r->b += r->a;`, the w51a hi + b first form): plain FxRand (CRandom::Int) forwarded EAX/ECX between the steps while the game reloads both words per step; with both words in locals and `r->b = bv + r->a` 643; all in memory (`r->a = (r->a << 16) + ((r->a >> 16) + r->b)`) 698; the first step stays plain FxRand; left: the game's steps keep `add eax,ecx; store b; reload a; test` (ours `add ecx,eax; test eax`) and read the next fild after the b store); w39c 696 -> 672 (skeleton diff 96 -> 84): `float speed = vel.Length();` BEFORE `bool flag = ..partsLocked` (the game reads the flag byte early but stores it after the sqrt: the prologue, the first generator step and the surface/count block are now equal up to slot offsets); tried, no gain: the step as references / members / `v = (float)(unsigned)a` before `b += a` (the game's `add eax,ecx; mov [esi+4],eax; mov eax,[esi]; test` order is reproduced by plain FxRand for the FIRST step only; the four steps of the smoke arm schedule differently: 691..766, reverted), `FxRandAt(f)` (reads b through ebx: 766), JoltLarge's `level` pointer declared inside the if (696, same); left: the two FxJolt expansions: the game keeps `lea ecx,[eax*4+0x4aed78]` after the compare and does NOT tail-merge the two identical clamped tails (ours: no lea, `jmp` into the first copy, 744 vs 760 insns; the same untail-merged copies are noted in 0x184590); frame 0xa8 vs 0xb8 and the slot order below; w29a 661 -> 645: the car's surface byte is read through SFxCarSurfaceByte (esc557's bitfield: the game's `xor edx,edx; mov dl,[car+0x190]; .. and edx,0xff`, as in 0x186030); w29a slot table (tools/slotrefs.py): the game interleaves scalars with the aggregates (U, surf, h, share, count, share, Q2, t, pts, A, vel bottom to top) while ours puts surf/h/count/t above A/U/vel as spill slots; stmtsweep 0x185360 found no gain; esc546 rewrite from the disassembly, 1496 -> 662: CVec4 copies through operator= (movaps), vel.Length()/Dot()/MinF/ClampF as the game expands them, the skid block's locals in their own scope (frame 0xd4 -> 0xb4), V0.z written before each MinF; car arrives in EBX (conv SAME, caller 0x1839E0 160 -> 111) once the rumble block reads car->racer FIRST: read after the dots, racer reused car's EBX (`mov ebx,[ebx+0x13f4]`) and LTCG then passed car in EAX; SpawnSparksAlongLine's a/b are bools (raw dword pushes); left: frame 0xb8 vs 0xa8 and the slot layout (game shares 0x40 between off/upY/Q1/N/W and 0x60 between P/V0/V1), the redundant `count = 0` store for t <= 700 (tried: ternary 750, else count = 0 772), the smoke arm's generator steps (game reloads [esi]/[esi+4] per step), surf as xor/mov dl/and 0xff via EDX (esc456: regalloc), the JoltLarge `lea ecx` level pointer; best score 662; w5c: slot order does not follow declaration order, scope, local names (U/A/pts renames) or the vel declaration form: ~25 variants all 662; `CVec4 vel = VelocityAt(&A)` makes the frame 0xa8 (= game, the return temp disappears; the game keeps the temp and vel in ONE slot with a movaps copy through eax) but scores 668; game slots bottom to top (G = esp0-relative): 4 asm float temps 0..0xc, sv 0x10, flag 0x14, U 0x18, surf 0x30, h 0x34, share-slot 0x38 (Length temp/off/upY/Q1/N/W), count 0x54, share-slot 0x58 (P/V0/V1), Q2 0x68, t 0x7c, pts 0x80, A 0x88, vel 0x98; ours: temps 0xc, pts 0x1c, sv 0x24, share 0x28/0x38/0x48, flag 0x64, A 0x68, U 0x78, vel 0x88, surf 0x98, h 0x9c, count 0xa0, t 0xa4; harness conv line: callee 0x183140 game regs[eax ecx] vs ours [ecx edx])
+// apart; the jolt tails as in 0x184590. Notes from before the match (superseded): (h2b 483 -> 469: the FxJoltLarge form of 0x183EF0. h1b 604 -> 483: FX_RAND (`tf->rng.Int()` written out) for every inlined step, no CRandom * local (smoke arm alone 493, `FxRand(&tf->rng)` 514); left: stack slots (192 rows). w51f 672 -> 604 (the smoke arm's five generator steps through FxRandLoc (`int av = r->a; r->a = (av << 16) + ((av >> 16) + r->b); r->b += r->a;`, the w51a hi + b first form): plain FxRand (CRandom::Int) forwarded EAX/ECX between the steps while the game reloads both words per step; with both words in locals and `r->b = bv + r->a` 643; all in memory (`r->a = (r->a << 16) + ((r->a >> 16) + r->b)`) 698; the first step stays plain FxRand; left: the game's steps keep `add eax,ecx; store b; reload a; test` (ours `add ecx,eax; test eax`) and read the next fild after the b store); w39c 696 -> 672 (skeleton diff 96 -> 84): `float speed = vel.Length();` BEFORE `bool flag = ..partsLocked` (the game reads the flag byte early but stores it after the sqrt: the prologue, the first generator step and the surface/count block are now equal up to slot offsets); tried, no gain: the step as references / members / `v = (float)(unsigned)a` before `b += a` (the game's `add eax,ecx; mov [esi+4],eax; mov eax,[esi]; test` order is reproduced by plain FxRand for the FIRST step only; the four steps of the smoke arm schedule differently: 691..766, reverted), `FxRandAt(fx->rng)` (reads b through ebx: 766), JoltLarge's `level` pointer declared inside the if (696, same); left: the two FxJolt expansions: the game keeps `lea ecx,[eax*4+0x4aed78]` after the compare and does NOT tail-merge the two identical clamped tails (ours: no lea, `jmp` into the first copy, 744 vs 760 insns; the same untail-merged copies are noted in 0x184590); frame 0xa8 vs 0xb8 and the slot order below; w29a 661 -> 645: the car's surface byte is read through SFxCarSurfaceByte (esc557's bitfield: the game's `xor edx,edx; mov dl,[car+0x190]; .. and edx,0xff`, as in 0x186030); w29a slot table (tools/slotrefs.py): the game interleaves scalars with the aggregates (U, surf, h, share, count, share, Q2, t, pts, A, vel bottom to top) while ours puts surf/h/count/t above A/U/vel as spill slots; stmtsweep 0x185360 found no gain; esc546 rewrite from the disassembly, 1496 -> 662: CVec4 copies through operator= (movaps), vel.Length()/Dot()/MinF/ClampF as the game expands them, the skid block's locals in their own scope (frame 0xd4 -> 0xb4), V0.z written before each MinF; car arrives in EBX (conv SAME, caller 0x1839E0 160 -> 111) once the rumble block reads car->racer FIRST: read after the dots, racer reused car's EBX (`mov ebx,[ebx+0x13f4]`) and LTCG then passed car in EAX; SpawnSparksAlongLine's a/b are bools (raw dword pushes); left: frame 0xb8 vs 0xa8 and the slot layout (game shares 0x40 between off/upY/Q1/N/W and 0x60 between P/V0/V1), the redundant `count = 0` store for t <= 700 (tried: ternary 750, else count = 0 772), the smoke arm's generator steps (game reloads [esi]/[esi+4] per step), surf as xor/mov dl/and 0xff via EDX (esc456: regalloc), the JoltLarge `lea ecx` level pointer; best score 662; w5c: slot order does not follow declaration order, scope, local names (U/A/pts renames) or the vel declaration form: ~25 variants all 662; `CVec4 vel = VelocityAt(&A)` makes the frame 0xa8 (= game, the return temp disappears; the game keeps the temp and vel in ONE slot with a movaps copy through eax) but scores 668; game slots bottom to top (G = esp0-relative): 4 asm float temps 0..0xc, sv 0x10, flag 0x14, U 0x18, surf 0x30, h 0x34, share-slot 0x38 (Length temp/off/upY/Q1/N/W), count 0x54, share-slot 0x58 (P/V0/V1), Q2 0x68, t 0x7c, pts 0x80, A 0x88, vel 0x98; ours: temps 0xc, pts 0x1c, sv 0x24, share 0x28/0x38/0x48, flag 0x64, A 0x68, U 0x78, vel 0x88, surf 0x98, h 0x9c, count 0xa0, t 0xa4; harness conv line: callee 0x183140 game regs[eax ecx] vs ours [ecx edx])
 // car=EBX, fx and the player flag on the stack, ret 8 (kinds 0/1: false, kind 2: true). A racer's
 // per-frame effects: the skid trail (scrape manager), surface smoke/dust along the car's path
 // (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard, 0x187E40, the

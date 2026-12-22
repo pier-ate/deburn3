@@ -118,27 +118,27 @@ void CScrapeMgr::Render()
 // Adds a point to this contact's trail, starting a new trail when there is none of this type, the
 // last point is more than 1.5 frames old, or the trail is full. A full trail that is still being
 // laid continues into the new one from its last point.
-void CScrapeEmitter::AddPoint(CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &normal, int type,
-                              const CMatrix *mat)
+void CScrapeMgr::AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4 &normal, int type,
+                          const CMatrix *mat)
 {
     CONV_STACK(type);
     float now = g_worldTime;
-    if (time == -1.0f || g_frameTime * 1.5f + time < now || scrape->typeIndex != type ||
-        scrape->list->count == SCRAPE_MAX_POINTS) {
-        CScrape *s = mgr->Alloc(type);
+    if (emitter->time == -1.0f || g_frameTime * 1.5f + emitter->time < now || emitter->scrape->typeIndex != type ||
+        emitter->scrape->list->count == SCRAPE_MAX_POINTS) {
+        CScrape *s = Alloc(type);
         if (s == NULL)
             return;
-        if (scrape != NULL && g_frameTime * 1.5f + time >= now &&
-            scrape->drawList->count == SCRAPE_MAX_POINTS) {
-            const CScrapeList *last = scrape->drawList;
+        if (emitter->scrape != NULL && g_frameTime * 1.5f + emitter->time >= now &&
+            emitter->scrape->drawList->count == SCRAPE_MAX_POINTS) {
+            const CScrapeList *last = emitter->scrape->drawList;
             s->list->Add(last->points[SCRAPE_MAX_POINTS - 1]);
             s->time = last->points[SCRAPE_MAX_POINTS - 1].side.w;
             s->flags |= SCRAPE_CONTINUED;
         }
-        scrape = s;
+        emitter->scrape = s;
     }
-    time = now;
-    scrape->AddPoint(pos, mat, normal);
+    emitter->time = now;
+    emitter->scrape->AddPoint(pos, mat, normal);
 }
 
 // FUNCTION: 0x00044fe0
