@@ -87,6 +87,10 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
     return 1;
 }
 
+// h7w 178 -> 120 (template climb, 498 builds): the panel's data slots through one `inv` pointer (the game's 1/x, flags,
+// 1/y order), m_table.cells stored after cols, the three 10.0f widths as a chained assignment, header cell 2 before
+// cell 3. Left: the row loop only (points (2) and (3) below): the strength-reduction bases, one white slot, and
+// m_nameB[i] read once with a zero in EBX.
 // FUNCTION: 0x000bab00 ?Func_BAB00@CB3BuddyDisplayComponent@@QAE_NH@Z NONMATCHING
 // w50e (178, no change): the panel's invSize through a named `CVec2 *invSize = &panel->invSize` with x then y statements (the SetRowType esc610 form) 203: the game spills 1/x to [esp+0x18] and reloads it into EDX BEFORE dividing y, stores x, m_28, m_2C, then y through [esp+0x1c]/ECX (a CVec2 temporary copied with int moves, as the other 1/x,1/y pairs), so the pointer form that stores x directly is worse.
 // w19d (178, no change): the game has no call to CFeSpriteSetup::SetupPanelEx (0xFAD30) here, the panel fields are
@@ -178,9 +182,10 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
         const CVec2 *size = (const CVec2 *)&g_fe_406780;
-        panel->invSize = CVec2(1.0f / size->x, 1.0f / size->y);
-        panel->m_28 = 0x1F;
-        *(int *)&panel->m_2C = 0;
+        CVec2 *inv = &panel->invSize;       // h7w: the panel's data slots (+0x20..+0x2C) through one pointer
+        *inv = CVec2(1.0f / size->x, 1.0f / size->y);
+        ((int *)inv)[2] = 0x1F;             // m_28: the panel's corner flags
+        ((int *)inv)[3] = 0;                // m_2C
         panel->pos = anchor - pivot * *size;
         panel->size = *size;
         panel->colour = *(CVec4 *)g_feCameraTarget;
@@ -194,19 +199,17 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feListColour, &listPivot, (const CVec2 *)&g_fe_406788);
     }
 
-    m_table.cells = &m_hdrRow;
     m_table.rowDims = &m_rowDims[0];
     m_table.colDims = &m_colDims[0];
     m_table.rows = 10;
     m_table.cols = 4;
+    m_table.cells = &m_hdrRow;
     m_table.textEnd = m_E68;
     m_table.size = *(const CVec2 *)&g_fe_406788;
     m_colDims[0].a = 9.0f;
     // esc347: literals, not ddc03's g_k3A7F34 reads (219 -> 178): the game's movss loads of 9.0/10.0/155.0
     // from .rdata are ordinary literal-pool loads, and an opaque global changes the scheduling
-    m_colDims[1].a = 10.0f;
-    m_colDims[2].a = 10.0f;
-    m_colDims[3].a = 10.0f;
+    m_colDims[3].a = m_colDims[2].a = m_colDims[1].a = 10.0f;
     m_rowDims[0].a = 1.0f;
     m_colDims[0].b = 24.0f;
     m_colDims[0].c = true;
@@ -238,10 +241,10 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     hdr[1].m_2C = 0;
     hdr[1].text = g_textBank->strings[0x27];
     hdr[1].pivot = CVec2(0.0f, 0.5f);
-    m_hdrRow.cell[2].drawText = (void *)FeDrawCellText;
-    m_hdrRow.cell[3].drawText = (void *)FeDrawCellText;
     m_hdrRow.cell[2].draw = (void *)DrawFeCellFitB;
+    m_hdrRow.cell[2].drawText = (void *)FeDrawCellText;
     m_hdrRow.cell[2].data = (char *)this + 0xD80;
+    m_hdrRow.cell[3].drawText = (void *)FeDrawCellText;
     m_hdrRow.cell[3].draw = (void *)DrawFeCellFitB;
     m_hdrRow.cell[3].data = (char *)this + 0xDD0;
     m_hdrRow.cell[0].draw = 0;

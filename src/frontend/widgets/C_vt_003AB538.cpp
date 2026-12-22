@@ -591,7 +591,17 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
     return result;
 }
 
-// FUNCTION: 0x000d29c0 ?NewestSaveSlot@@ (NONMATCHING esc412 170 -> 104: the `if (empty[0])` arm first (the game's fall-through after `test dl,dl; je` is the slot-0-empty case; ours had `if (!empty[0])` first: 110), stamp stored before empty in the fill loop (104; two loops 108); left: the game places the shared `stamp[0] < stamp[2] ? 2 : 0` tail in the middle (after the empty[1] arm) and the !empty[1] arm's `ja` jumps back into it (esc33 late cross-jump): writing that arm as `if (!empty[2] && stamp[2] > stamp[1]) return <same>; return stamp[0] < stamp[1];` gives the game's block order but the two copies differ by register (ours `cmp esi,[esp+0x14]` vs `cmp esi,eax`), so they do not merge (112); and register homes of the unrolled fill loop (game: empty[0] DL, stamp[0] EAX, stamp[1] ECX, empty[2] BL (EBX pushed), empty[1]/empty[2]/stamp[2] at [esp+1]/[esp+2]/[esp+0xc]; ours pushes EDI instead of EBX and keeps empty[1] in CL); earlier: the game spills the slot 1/2 empty flags and slot 2 timestamp to the stack and tests slot 0 first; ours reads all three first and orders blocks differently; tried: bool locals, arrays, struct array, Ghidra shape, three find-newest loops)
+// The later of two used slots, the lower one on a tie.
+static __forceinline int NewerSlot(const unsigned *stamp, int a, int b)
+{
+    if (stamp[b] > stamp[a])
+        return b;
+    return a;
+}
+
+// FUNCTION: 0x000d29c0 ?NewestSaveSlot@@
+// h7w 104 -> MATCH: every arm returns its own result (VC merges the two slot-0-vs-2 tails into the middle one, as
+// the game), `empty` before `stamp` in the fill loop, and slot 0 vs 1 through NewerSlot. History: esc412 170 -> 104: the `if (empty[0])` arm first (the game's fall-through after `test dl,dl; je` is the slot-0-empty case; ours had `if (!empty[0])` first: 110), stamp stored before empty in the fill loop (104; two loops 108); left: the game places the shared `stamp[0] < stamp[2] ? 2 : 0` tail in the middle (after the empty[1] arm) and the !empty[1] arm's `ja` jumps back into it (esc33 late cross-jump): writing that arm as `if (!empty[2] && stamp[2] > stamp[1]) return <same>; return stamp[0] < stamp[1];` gives the game's block order but the two copies differ by register (ours `cmp esi,[esp+0x14]` vs `cmp esi,eax`), so they do not merge (112); and register homes of the unrolled fill loop (game: empty[0] DL, stamp[0] EAX, stamp[1] ECX, empty[2] BL (EBX pushed), empty[1]/empty[2]/stamp[2] at [esp+1]/[esp+2]/[esp+0xc]; ours pushes EDI instead of EBX and keeps empty[1] in CL); earlier: the game spills the slot 1/2 empty flags and slot 2 timestamp to the stack and tests slot 0 first; ours reads all three first and orders blocks differently; tried: bool locals, arrays, struct array, Ghidra shape, three find-newest loops)
 // Which of the three save slots holds the newest profile (0 when none is in use): flags are
 // "slot empty", the timestamps break ties towards the lower slot.
 // f42i (104, no change; 26 variants): the game's fill loads ascend (empty0, empty1, stamp0, stamp1, empty2, stamp2)
@@ -603,12 +613,15 @@ int NewestSaveSlot()
     bool     empty[kNumSaveSlots];
     unsigned stamp[kNumSaveSlots];
     for (int i = 0; i < kNumSaveSlots; i++) {
+        empty[i] = !!g_saveGame.m_slots[i].profile.empty;
         stamp[i] = g_saveGame.m_slots[i].profile.timestamp;
-        empty[i] = g_saveGame.m_slots[i].profile.empty != 0;
     }
     if (empty[0]) {
-        if (empty[1])
-            return empty[2] ? 0 : 2;
+        if (empty[1]) {
+            if (empty[2])
+                return 0;
+            return 2;
+        }
         if (empty[2])
             return 1;
         return stamp[2] > stamp[1] ? 2 : 1;
@@ -616,10 +629,13 @@ int NewestSaveSlot()
     if (empty[1]) {
         if (empty[2])
             return 0;
-    } else if (empty[2] || stamp[2] <= stamp[1]) {
-        return stamp[0] < stamp[1];
+        return stamp[0] < stamp[2] ? 2 : 0;
     }
-    return stamp[0] < stamp[2] ? 2 : 0;
+    if (empty[2])
+        return NewerSlot(stamp, 0, 1);
+    if (stamp[2] > stamp[1])
+        return stamp[0] < stamp[2] ? 2 : 0;
+    return NewerSlot(stamp, 0, 1);
 }
 
 // FUNCTION: 0x000d2a90 ?FormatThreeNumbers@@
@@ -821,36 +837,16 @@ static __forceinline void MsgBoxDigits(UTF16 *p, unsigned n, UTF16 sep)
     IntToWStr(p, n, 1, sep);
 }
 
-// w53d: the sign is written through an element pointer taken from the walking cursor (the w53b SetV form).
-static __forceinline void MsgBoxPutMinus(UTF16 *&cursor)
-{
-    UTF16 *e = cursor++;
-    *e = g_minusSign;
-}
-
 // w32f: the game expands CB3TableComponent::Func_ED090 (flags 2) inside Func_D2020 (0xD274C..0xD29AC) and keeps the
 // out-of-line 0xED090 for its other callers: a TU-local forceinline copy of the body (the w32c rule).
 extern CVec4 g_feListColour;            // 0x00557980
 
 // 0x1C6850 CFeTexDict::Alloc and 0xFAD30 CFeSpriteSetup::SetupPanelEx are expanded inside Func_D2020 too (the
 // other callers keep the calls): TU-local copies of the bodies.
-static __forceinline CFeSpriteDef *AllocInline(int parent, int layer)
+// h7w: the layer comes in as a pointer (`m_layers + layer + 1` folds into the game's `lea edx,[edx+eax+0x14]`).
+static __forceinline CFeSpriteDef *AllocInline(int parent, CFeHeapLayer *layer)
 {
-    CFeHeap *heap = g_feTexDict.m_layers[layer].blocks.heap;
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
-    CFeBlock *block = heap->freeList;
-    if (block) {
-        heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        if (list->used) {
-            block->next = list->used;
-            list->used->prev = block;
-        } else {
-            block->next = 0;
-        }
-        list->used = block;
-    }
+    CFeBlock *block = MsgBoxMoveBlock(&layer->blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;     // as CFeTexDict::Alloc (render2d_006.cpp)
     return spr;
@@ -859,9 +855,10 @@ static __forceinline CFeSpriteDef *AllocInline(int parent, int layer)
 static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                              int a, int b)
 {
-    p->invSize = CVec2(1.0f / size->x, 1.0f / size->y);
-    p->m_28 = a;
-    *(int *)&p->m_2C = b;
+    CVec2 *inv = &p->invSize;           // h7w: the sprite's data slots (+0x20..+0x2C) through one pointer
+    *inv = CVec2(1.0f / size->x, 1.0f / size->y);
+    ((int *)inv)[2] = a;                // m_28
+    ((int *)inv)[3] = b;                // m_2C
     p->pos = *anchor - *pivot * *size;
     p->size = *size;
     p->colour = g_feWhite;
@@ -873,18 +870,16 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 {
     t.m_active = true;
     t.m_0B = false;
-    int root = g_feTexDict.m_textureId;
-    t.m_flags = 0;
-    if (panel)
-        t.m_flags = 1;
+    t.m_flags = panel ? 1 : 0;
     if (panelBox)
         t.m_flags |= 2;
     t.Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = AllocInline(root, t.m_layer + 1);
+    int root = g_feTexDict.m_textureId;
+    CFeSpriteDef *text = AllocInline(root, g_feTexDict.m_layers + t.m_layer + 1);
     t.m_0c = text;
     text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
     if (t.m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, t.m_layer);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_feTexDict.m_layers + t.m_layer);
         t.m_10 = (int)back;
         if (t.m_flags & 2)
             SetupPanelExInline(back, anchor, pivot, &((CFeSpriteDef *)t.m_0c)->size, 0x1F, 0);
@@ -893,6 +888,11 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
     }
 }
 
+// h7w 403 -> 40 (template climbs, ~1000 builds): one FormatTwoNumbersW call per plural form (VC merges the tails), the
+// line loops walked from the extent, the digits cursor taken straight from the member buffer (no eventsText local) with
+// the sign after the negation, the panel block's Alloc taking the layer by pointer and its data slots through one
+// pointer, pivot before anchor. Left: the table descriptor stores (+0x108..+0x114, +0xF8: the game spills the +0xF8
+// pointer before storing through it) and the cell record pointer's base (+0x170 in the game, +0x16C in ours).
 // FUNCTION: 0x000d2020 (NONMATCHING w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
 // block-scope pivot/at message locals as two function-scope locals (541, same code), panel size/anchor/pivot declared pivot-first (559), the time-format
 // ternary as an if/else local (541, same code), rec6[2] = label stored first (544; the game anchors the record pointer on rec6[1]) -- the layout left is
@@ -953,9 +953,9 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     // Statistics: the (invisible) title line first, then the table.
     D2020_MESSAGE((const CFeFade *)&hidden, 0x22C4);
     Raw<SStatLine *>(0x108) = &Raw<SStatLine>(0x118);
-    Raw<SStatLine *>(0x10C) = &Raw<SStatLine>(0x154);
     Raw<void *>(0x110) = &Raw<char>(0x16C);
     Raw<int>(0x114) = Raw<int>(0x5DC);
+    Raw<SStatLine *>(0x10C) = &Raw<SStatLine>(0x154);
     Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f);     // w52f: a pair copied from a temporary (541 -> 511)
     Raw<int>(0x100) = 5;
     Raw<int>(0x104) = 2;
@@ -965,24 +965,22 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     date.ToLocalTime();
 
     float rowHeight = (float)g_fe_5710B0;
-    // esc489: rolled count-down loops with a walking pointer (the game's `add eax,0xc; dec ecx; jne`,
-    // 0xD23E0 / 0xD2400); `for (i < 5)` was fully unrolled with the zero byte in EBX.
-    SStatLine *line = &Raw<SStatLine>(0x118);
-    int n = 5;
-    do {
-        line->extent = rowHeight;       // w52f: extent first, the walked pointer is based on it (esc... rule 704): 511 -> 497
-        line->offset = 0.0f;
-        line->flag = 0;
-        line++;
-    } while (--n);
-    line = &Raw<SStatLine>(0x154);
-    n = 2;
-    do {
-        line->extent = 200.0f;
-        line->offset = 0.0f;
-        line->flag = 0;
-        line++;
-    } while (--n);
+    // Rolled loops over the {offset, extent, flag} lines, walked from the extent (the game's pointer is based there,
+    // 0xD23E0 / 0xD2400; h7w).
+    float *line = &Raw<SStatLine>(0x118).extent;
+    for (int n = 5; n > 0; n--) {
+        line[-1] = 0.0f;
+        line[0] = rowHeight;
+        *(char *)&line[1] = 0;
+        line += 3;
+    }
+    float *column = &Raw<SStatLine>(0x154).extent;
+    for (int m = 0; m < 2; m++) {
+        column[-1] = 0.0f;
+        column[0] = 200.0f;
+        *(char *)&column[1] = 0;
+        column += 3;
+    }
 
     Raw<const unsigned short *>(0x514) = g_textBank->strings[0x2830 / 4];
     Raw<const unsigned short *>(0x518) = g_textBank->strings[0x2834 / 4];
@@ -1004,32 +1002,37 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     unsigned hours = seconds / 3600;
     unsigned minutes = (seconds % 3600) / 60;
     UTF16 *timeText = &Raw<UTF16>(0x564);
-    FormatTwoNumbersW(&hours, timeText,
-                      hours == 1 ? (minutes == 1 ? g_textBank->strings[0x2848 / 4] : g_textBank->strings[0x284C / 4])
-                                 : (minutes == 1 ? g_textBank->strings[0x2850 / 4] : g_textBank->strings[0x2854 / 4]),
-                      &minutes);
+    if (hours == 1) {
+        if (minutes == 1)
+            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x2848 / 4], &minutes);
+        else
+            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x284C / 4], &minutes);
+    } else {
+        if (minutes == 1)
+            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x2850 / 4], &minutes);
+        else
+            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x2854 / 4], &minutes);
+    }
     Raw<const unsigned short *>(0x530) = timeText;
 
     // Events unlocked and gold medals come from the live tables of the applied profile.
     ApplyProfile(rec);
     int events = g_44D160 + g_44D15C;
-    UTF16 *eventsText = &Raw<UTF16>(0x58C);
-    UTF16 *out = eventsText;
+    UTF16 *out = &Raw<UTF16>(0x58C);
     if (events < 0) {
-        MsgBoxPutMinus(out);
         events = -events;
+        *out++ = g_minusSign;
     }
     MsgBoxDigits(out, events, g_thousandSep);
-    Raw<const unsigned short *>(0x534) = eventsText;
+    Raw<const unsigned short *>(0x534) = &Raw<UTF16>(0x58C);
     int medals = g_44D1BC;
-    UTF16 *medalsText = &Raw<UTF16>(0x5B4);
-    out = medalsText;
+    out = &Raw<UTF16>(0x5B4);
     if (medals < 0) {
-        MsgBoxPutMinus(out);
         medals = -medals;
+        *out++ = g_minusSign;
     }
     MsgBoxDigits(out, medals, 0);          // the game passes 0 here (no thousands separator for the medal count)
-    Raw<const unsigned short *>(0x538) = medalsText;
+    Raw<const unsigned short *>(0x538) = &Raw<UTF16>(0x5B4);
 
     // Five label/value cell pairs and their draw records (label at +0x1F0, value at +0x380).
     // esc489: the game keeps this loop rolled (`dec esi; jne 0xD2630`); a do-while with walking pointers
@@ -1049,19 +1052,19 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
         value->height = 24.0f;
         value->font = g_font;
         value->style = 0;
-        void **rec6 = &Raw<void *>(0x16C + i * 0x18);
-        rec6[0] = (void *)DrawFeCellFitB;
-        rec6[1] = (void *)FeDrawCellText;
-        rec6[2] = label;
-        rec6[3] = (void *)DrawFeCellFitB;
-        rec6[4] = (void *)FeDrawCellText;
-        rec6[5] = value;
+        void **rec6 = &Raw<void *>(0x170 + i * 0x18);   // two {draw, drawText, data} cells, from the first drawText
+        rec6[0] = (void *)FeDrawCellText;
+        rec6[1] = label;
+        rec6[-1] = (void *)DrawFeCellFitB;
+        rec6[3] = (void *)FeDrawCellText;
+        rec6[2] = (void *)DrawFeCellFitB;
+        rec6[4] = value;
     }
 
     // The panel behind the table: 400 x (5 rows), centred on the box (the game expands Func_ED090 here).
     SPlainVec2 size = { 400.0f, (float)(g_fe_5710B0 * 5) };
-    SPlainVec2 anchor = { 320.0f, D2020_CENTRE_Y };
     SPlainVec2 pivot = { 0.5f, 0.5f };
+    SPlainVec2 anchor = { 320.0f, D2020_CENTRE_Y };
     PanelBehindTable(g_widgetMgr.m_w49D0, false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
                      &Raw<char>(0xF8), true);
     g_widgetMgr.m_w49D0.Func_ED6C0();

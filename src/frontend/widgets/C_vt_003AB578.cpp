@@ -266,15 +266,16 @@ static __forceinline void CursorSetImage(CFeSpriteDef *def, const CVec2 *pos, co
     raw[0xD] = 0;
     raw[8] = ((const int *)uv0)[0];
     raw[9] = ((const int *)uv0)[1];
-    raw[0xA] = ((const int *)uv1)[0];
-    raw[0xB] = ((const int *)uv1)[1];
-    CVec2 off = *size * *pivot;
-    spr->pos = *pos - off;
+    *(CVec2 *)&raw[0xA] = *uv1;
+    spr->pos = *pos - *pivot * *size;
     spr->size = *size;
     spr->colour = *colour;
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
+// h7w 33 -> 18 (template climb, 682 builds): CursorSetImage copies uv1 as a CVec2 and subtracts `*pivot * *size` as an
+// expression temporary (fixes both sprite mulss rows); left: the first text's offset.x load / x store order, one
+// `sw` mulss a row early, and the first CursorFindTexture's `[ebx+edx+8]` base/index.
 // FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING w15b 45 -> 33: the first text's anchor is written `pos[0] * scale + offset`
 // like the second's: the written operand order of CVec2 operator*(a, b) decides which global the first mulss loads, and
 // it is INVERTED for this site (written `scale * pos[0]` ours loaded pos.x first, the game loads scale first; the

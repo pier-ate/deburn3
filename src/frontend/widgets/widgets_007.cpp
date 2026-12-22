@@ -617,6 +617,7 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
+// h7w (72, no change kept): a template climb over the text / image helpers, the sums and the pitch read found 70 at best.
 // FUNCTION: 0x000eb5e0 (NONMATCHING esc592 98 -> 72: y0 written `k + g` (VC loads a sum's operands in reverse, esc578: the game
 // loads g_fe_571B2C into XMM0 and adds the hoisted k in XMM6; 91 -> 72), FeListText's font/text/1-over-w stores
 // through named slot locals as the matched SetupFontText 0x1C1B20 (98 -> 91). Tried: the slots in FeListTextAt too (121), only
@@ -720,6 +721,8 @@ static __forceinline void SetGoalImage(CFeSpriteDef *spr, const CVec2 &anchor, c
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
+// h7w 121 -> 109 (template climb, 252 builds): the slot search's result in a signed char local (the game reloads goal
+// and sign-extends AL before the compare). Left: the frame slot order (i, goal, goal - 1) and owner's register.
 // FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING h1j 135 -> 121: the arrow sprite through the inlined SetGoalImage with by-reference vectors; tried on top: goal written out as page * 5 + i at each use 296, y written out for both anchors 180, y after the image 171, uv corners as argument temporaries 140, owner through an if 157, sprite stored without the local, texts[i] in a local, x0 + i * pitch: no change. w49ad 224 -> 135: the loop-invariant CVec2 locals (uv0, uv1, pivot, anchor.x) and `left` (g_fe_571B24) are declared INSIDE the loop body, so VC hoists them out of the loop AFTER the count guard (the game's xorps / constant loads and the six constant stores follow `jle`, `left` in XMM7), declared before the loop they were emitted above the guard (224 -> 169 -> 146; x0 stays before the loop: the game computes it before the guard and spills it to [esp+0x54]); the driver now escapes &g_fe_571BA4 (the pitch, the game reads it from memory in the loop: `mulss xmm0,[0x571ba4]`) INSTEAD of &g_fe_571B24 (escaped, `left` was re-read in the loop and the pitch hoisted into XMM7, the reverse of the game): 146 -> 141; `float y = i * pitch + x0` right after the `w+0x80+i*12 = a` store (the game's cvtsi2ss / mulss sit before the sprite field stores): 141 -> 135; left: frame slot ORDER (the game ranks i lowest [esp+0xc], owner highest [esp+0x28], page*5 [esp+0x14], page*5-1 [esp+0x24]; ours i [esp+0x28], owner [esp+0x14], page*5-1 [esp+0x10]), the game reloads i for the cvtsi2ss / texts[i] (ours holds it in EDI across the Alloc call) and keeps owner in EDI, so the slot / EDI / ECX swaps follow; tried: x0 declared after left (no change); esc404 762 -> 224,convention now the game's (page=ECX, w/count/texts on the stack, ret 0xC; was page=EAX, w=EBX, ret 8): uv0/uv1/pivot/anchor.x as CVec2 locals set before the loop (the game copies them memberwise from stack slots), the positions as by-value CVec2 operator expressions (`CVec2(left, y + 3) - size * CVec2(0, 0)`, `size * CVec2(0.5, 0.5)` copied into one `off` reused for both sprites), the re-parenting written through the widget members (the game re-reads w+0x80/0xd8 rows after every store), AddChild expanded in place (FeAddChildInline, parent stored first), `left` = 0x571B24 copied before the loop with the global escaped in the driver (the game keeps it in XMM7), owner as a ternary (one store after the join: that put page in ECX); BEHAVIOUR FIX: the label draw is Draw2DTextB 0x1C51A0 (game pushes the immediate), not g_2dTextDraw[1]. Left: register/slot choice only: the game spills x0 to [esp+0x54] and keeps 0x571B24 in XMM7 and owner in EDI with `i` in memory; ours keeps x0 in XMM7, spills `left`, keeps i in EDI and owner in memory; tried: `left` declared first (245), uv1 before uv0 (neutral, kept: the game's store order))
 // Builds the goal-selector rows of the list widget `w` for `page` (five goals per page): per row an
 // arrow image sprite (green when the goal is met) and a label sprite; when the widget has a second
@@ -735,10 +738,11 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor;
         anchor.x = g_fe_571BEC;
-        int goal = page * 5 + i;
+        int goal = i + page * 5;
         int arrow = g_savedGoalMet[goal] ? 0x11 : 10;
         if (WAt<CGt2dFrame *>(w, 0xD4)) {
-            if (FindGoalSlot(&g_frontEndRequest, goal - 1, g_fe_4A1D44, WAt<int>(w, 0x64)) == goal)
+            signed char slot = FindGoalSlot(&g_frontEndRequest, goal - 1, g_fe_4A1D44, WAt<int>(w, 0x64));
+            if (slot == goal)
                 arrow = 10;
         }
         CFeSpriteDef *a = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);

@@ -5085,7 +5085,7 @@ address,name,kind,convention,confidence,source,notes
 0x00095190,LobbyGameInfoCb,function,cdecl,medium,p373_fron,lobby callback (ok;name;unused;sessionId;userId;flagB;flags;screen); no direct callers
 0x0009FE30,CB3OnlineLobbyPage::Func_9FE30,function,custom_eax,low,p373_fron,not decompiled
 0x00570394,g_fe_570394,data,float,low,p373_fron,badge anchor Y base (0xC2FC0)
-0x00406E10,g_fe_406E10,data,float,low,p373_fron,badge frame padding X (6.0)
+0x00406E10,g_fe_406E10,data,CVec2,low,p373_fron,"badge frame padding (6.0, 6.0); h7w: one CVec2, 0x406E14 is its y"
 0x00406E14,g_fe_406E14,data,float,low,p373_fron,badge frame padding Y (6.0)
 0x0007FC60,NameEntryKey,function,custom(eax=key;ecx=flow),medium,p395_fron,key handler of the name-entry save flow at 0x55AB74 (state at +8)
 0x000E6320,CB3PostEventComponent::Func_E6320,function,thiscall-custom(eax=this;edx=index;ret 0xC),medium,p395_fron,adds a tally row (bar + count text)

@@ -20,7 +20,7 @@ CTextBank *g_textBank;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_570394;
-float g_fe_406E10, g_fe_406E14;
+CVec2 g_fe_406E10;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_570394
 void *volatile g_escB[] = { &g_textBank, &g_font };
 

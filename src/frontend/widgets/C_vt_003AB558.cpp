@@ -122,6 +122,7 @@ void CB3VSelectComponent::MoveBar(float t)
     d.bar->SetupBar(&anchor, &pivot, d.width, t, (const CVec4 *)g_feCameraTarget, width);
 }
 
+// h7w (78, no change): 285 builds over nine loop forms, three free-helper bodies and the layer locals: always dec/jne.
 // FUNCTION: 0x000f1db0(NONMATCHING esc539 129 -> 78: the bar sprite is freed without a null test (behaviour, 0xF1EE8);
 // left: the loop counter still dec/jne (esc539 also tried: for with p++, while, `&d.sprites[i]` per iteration, per-element
 // references, `layer + 3` inline, counter declared first: all keep the down-counter); older: loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter; esc397: indexed `for (i < 9)` with d.sprites[i]/[i + 9] (222: still dec/jne, more code), the second free as FeFree's own (layer, mem) order forceinline copy (129, no change))

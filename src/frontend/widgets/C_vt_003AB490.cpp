@@ -139,7 +139,25 @@ static __forceinline void ArrowStrip(const CVec4 *colour, const CVec2 &origin, c
 {
     Draw2DTexturedStrip(colour, &origin, pts, count, uvs);
 }
-// FUNCTION: 0x000c7cf0 (NONMATCHING w50i 114 -> 113: the strip origin as an expression temporary (ArrowStrip, const CVec2 &); frame 0x4C vs 0x40, the ctor temporaries still not shared; w27b 114 unchanged (read only, twin of 0xF9410): game temporaries: ctor CVec2 temps at [ebp-0x28..-0x14] in order (co,-s), (s,co), (0,0), copied into m = [ebp-0x40..-0x28], then m.t written over the zero copy; ours gives the (0,0) temp its own slot [0x40]/[0x3c] and keeps a cos copy in EBX. esc545 151 -> 114:TransformPoints 0x48090 made an `extern inline` COMDAT in
+// The arrow's rotation (degrees already scaled to radians), no translation.
+static __forceinline CMatrix2D ArrowRotation(float angle)
+{
+    float s = Sin(angle);
+    float co = Cos(angle);
+    CMatrix2D r;
+    r.y.x = s;
+    r.y.y = co;
+    r.x.x = co;
+    r.x.y = 0.0f - s;
+    r.t.x = 0.0f;
+    r.t.y = 0.0f;
+    return r;
+}
+
+// FUNCTION: 0x000c7cf0
+// h7w 113 -> MATCH: the rotation comes from a helper returning a CMatrix2D by value, its y row set field by field before
+// x and t (that is the temporary at [ebp-0x28] the game copies into m), and the two negated half sizes are locals.
+// History: (w50i 114 -> 113: the strip origin as an expression temporary (ArrowStrip, const CVec2 &); frame 0x4C vs 0x40, the ctor temporaries still not shared; w27b 114 unchanged (read only, twin of 0xF9410): game temporaries: ctor CVec2 temps at [ebp-0x28..-0x14] in order (co,-s), (s,co), (0,0), copied into m = [ebp-0x40..-0x28], then m.t written over the zero copy; ours gives the (0,0) temp its own slot [0x40]/[0x3c] and keeps a cos copy in EBX. esc545 151 -> 114:TransformPoints 0x48090 made an `extern inline` COMDAT in
 // render_024.cpp, so the zero is no longer kept in XMM4 across it (game: xorps xmm0 again at 0xC7ED7); left: frame
 // 0x54+EBX vs 0x40 (ours keeps a cos copy in EBX and gives the CVec2 ctor temps their own slots; the game builds the
 // temporary matrix at [ebp-0x28] in place); tried esc545: six-float ctor (115), direct init m(..) (118), three-CVec2
@@ -148,18 +166,18 @@ static __forceinline void ArrowStrip(const CVec4 *colour, const CVec2 &origin, c
 // degrees), rotated about its centre.
 void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
 {
-    CVec2 half = spr->size * 0.5f;
-    float angle = ((float *) ctx)[1] * g_k3A1248;
-    float s = Sin(angle);
-    float co = Cos(angle);
+    CVec2 half;
+    half = spr->size * 0.5f;
     CMatrix2D m;
-    m = CMatrix2D(CVec2(co, 0.0f - s), CVec2(s, co));
-    m.t = spr->pos + half;
+    m = ArrowRotation(((float *) ctx)[1] * g_k3A1248);
+    m.t = CVec2(spr->pos.x + half.x, spr->pos.y + half.y);
+    float nx = 0.0f - half.x;
+    float ny = 0.0f - half.y;
     g_2dCorners[0].x = 0.0f - half.x;
     g_2dCorners[0].y = half.y;
-    g_2dCorners[1] = CVec2(g_2dCorners[0].x, 0.0f - half.y);
+    g_2dCorners[1] = CVec2(nx, 0.0f - half.y);
     g_2dCorners[2] = half;
-    g_2dCorners[3] = CVec2(0.0f - g_2dCorners[0].x, g_2dCorners[1].y);
+    g_2dCorners[3] = CVec2(0.0f - g_2dCorners[0].x, ny);
     g_2dCorners[4].x = 0.0f;
     g_2dCorners[4].y = 1.0f;
     g_2dCorners[5].x = 0.0f;
@@ -169,8 +187,7 @@ void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
     g_2dCorners[7].x = 1.0f;
     g_2dCorners[7].y = 0.0f;
     TransformPoints(g_2dCorners, g_2dCorners, m, 4);
-    CTexture *texture = ((CTexture **) ctx)[0];
-    Set2DTexture(texture);
+    Set2DTexture(((CTexture **) ctx)[0]);
     ArrowStrip(&spr->colour, CVec2(0.0f, 0.0f), g_2dCorners, 4, &g_2dCorners[4]);
 }
 

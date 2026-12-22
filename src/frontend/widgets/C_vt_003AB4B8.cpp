@@ -88,8 +88,8 @@ void C_vt_003AB4B8::Reset()
 }
 
 extern float g_fe_570394;               // 0x00570394 (anchor of the player badges)
-extern float g_fe_406E10;               // 0x00406E10 badge frame padding (6, 6)
-extern float g_fe_406E14;               // 0x00406E14
+// One 8-byte pair (h7w): declared as two floats and read as a CVec2, its y fell on whichever global the link put next.
+extern CVec2 g_fe_406E10;               // 0x00406E10 badge frame padding (6, 6)
 
 // esc44 wrapper (esc73): CreateEntry's own CVec2/CVec4 locals took WStrFormat 0x1B2FF0's EBX param (arg4) away
 // in the whole program through its direct call of FormatInt 0x589E0.
@@ -151,7 +151,7 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     black.y = 0.0f;
     black.z = 0.0f;
     black.w = 1.0f;
-    const CVec2 &pad = *(const CVec2 *)&g_fe_406E10;
+    const CVec2 &pad = g_fe_406E10;
     // matching: the label through the member at each use, no pointer local (6 -> 0; with one 41)
     CVec2 size = m_label[slot]->size + pad * 2.0f;
     m_frame[slot]->Place(m_label[slot]->pos - pad, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);

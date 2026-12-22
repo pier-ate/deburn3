@@ -1461,7 +1461,8 @@ static __forceinline void FeCopySpriteInline(const CFeSpriteDef *src, CFeSpriteD
 // FUNCTION: 0x000e8260 ?Func_E8260@CB3PostEventComponent@@QAEXH_N@Z
 // Moves the sprites of item `index` two layers up (`up`) or down: each is re-allocated on its new layer
 // as a copy and the old one is freed.
-void CB3PostEventComponent::Func_E8260(int index, bool up)
+// h7w: a COMDAT in the game (`inline`): its caller 0xE84E0 reloads every float after the call.
+inline __declspec(noinline) void CB3PostEventComponent::Func_E8260(int index, bool up)
 {
     CFeRowItem *item = &m_items[index];
     int baseLayer = m_layer;
@@ -1569,7 +1570,23 @@ inline int FindNextCarInl(int cur, int lim, int cls)
     return FindNextCar(cur, lim, cls);
 }
 
-// FUNCTION: 0x000e7640 ?Func_E7640@CB3PostEventComponent@@QAEXH@Z (NONMATCHING h1j 75, no move: an EAX/ECX/EDX rotation, ours has one more temporary between `r` and `spr` in each arm; tried: array views, spr through Raw or a cast, r first 75, short index 106, no r local 150, no index local 191. esc623 104 -> 75: FindNextCarInl called in
+// One goal row of the summary: value, start, the value text (E7A70 formats it into m_140[idx]), type 10, the
+// caption and the value label. FeSummaryRow below is the same with start 0 and a free type.
+static __forceinline void FeGoalRow(CB3PostEventComponent *w, int value, int start, int textId)
+{
+    int idx = w->m_138;
+    (&w->Raw<int>(0x180))[idx] = start;
+    (&w->Raw<int>(0x1a0))[idx] = value;
+    w->Func_E7A70(0.0f, idx);
+    CFeSpriteDef *spr = w->m_140[idx];
+    w->SetRowType(idx, 10, 4);
+    FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
+    FeRowLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
+}
+
+// FUNCTION: 0x000e7640 ?Func_E7640@CB3PostEventComponent@@QAEXH@Z
+// h7w 75 -> MATCH: each row through the inlined FeGoalRow (start stored first, the two arrays indexed instead of
+// `Raw<int>(0x1a0 + idx * 4)`), one call per arm. Earlier notes: h1j 75: an EAX/ECX/EDX rotation, ours has one more temporary between `r` and `spr` in each arm; tried: array views, spr through Raw or a cast, r first 75, short index 106, no r local 150, no index local 191. esc623 104 -> 75: FindNextCarInl called in
 // each arm (the game's shared `push lim; call 0x158B10` is VC's tail merge of three calls: case 0/2 share `mov ecx,[esp+0x14];
 // push ecx`, case 1's push uses EDX so it stays in its arm); g_44D14C now in EDI as in the game; left: case 2/0 hold spr in
 // EDX and spill it between `push 4` and `push 0xa` (ours EAX, spill after), case 1's r in EDX and its own lim push; esc542 145 -> 104: switch with `default: mode = 0;` falling into `case 0:` gives the game's explicit 0 test (`sub ecx,0; je; dec; je; dec; jne`) 112; FindNextCar called through the `inline` FindNextCarInl (esc500: cls in EBX, conv SAME) 104; left: cases 0/1 push lim inside the arm and jump past case 2's push at the join (cross-jumping), case 1 keeps g_44D14C in EDI (ours EBX), idx/spr slots; tried: spr/idx declared first or at function scope (112-122); esc235: 205 -> 161: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (sub 0x18; 184) and an if (mode == 2) / else if (mode == 1) / else chain (161); left: the game's mode test is a switch-style chain with case 0 explicit (`sub ecx,0; je C0; dec ecx; je C1; dec ecx; jne C0`, case 2 block first, case 0 = default last) and each block's stores scheduled lim/m_138/req first with lim spilled to [esp+0x14]; tried: switch with `default: case 0:` / `case 0: default:` / 0,1,2 source order (all 184, MSVC reorders), separate identical default block (181), mode==0-first if chain (188), CONV_ALIGN16_OBJ in a static inline helper (deleted, 205); esc195: 263 -> 213 with spr=EBX for FeRowSetLabel (FeRowLabel wrapper, spr third); the frame/EBX-index notes below still stand; best score 213; earlier: the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); sv16_04: g_profile read once into `prof` at the top = the game's entry `mov eax,[g_profile]`, which moves mode to ECX (caller 0xE78B0 now MATCH); best score 263)
@@ -1589,29 +1606,15 @@ void CB3PostEventComponent::Func_E7640(int mode)
     switch (mode) {
     case 2: {
         lim = *(int *)(prof + 0x44);
-        int idx = m_138;
         int r = req[0x80 / 4];
-        Raw<int>(0x1a0 + idx * 4) = lim;
-        Raw<int>(0x180 + idx * 4) = r;
-        Func_E7A70(0.0f, idx);
-        CFeSpriteDef *spr = m_140[idx];
-        SetRowType(idx, 10, 4);
-        FeRowSetText(this, idx, 0, g_textBank->strings[0x9d8], 0.0f, g_k3A7964);
-        FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
+        FeGoalRow(this, lim, r, 0x9d8);
         cls = FindNextCarInl(req[0x80 / 4], lim, 10);
         break;
     }
     case 1: {
         lim = *(int *)(prof + 0x200) + g_44D14C;
-        int idx = m_138;
         int r = req[0x7c / 4];
-        Raw<int>(0x1a0 + idx * 4) = lim;
-        Raw<int>(0x180 + idx * 4) = r;
-        Func_E7A70(0.0f, idx);
-        CFeSpriteDef *spr = m_140[idx];
-        SetRowType(idx, 10, 4);
-        FeRowSetText(this, idx, 0, g_textBank->strings[0x9e2], 0.0f, g_k3A7964);
-        FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
+        FeGoalRow(this, lim, r, 0x9e2);
         cls = FindNextCarInl(req[0x7c / 4], lim, 5);
         break;
     }
@@ -1619,15 +1622,8 @@ void CB3PostEventComponent::Func_E7640(int mode)
         mode = 0;
     case 0: {
         lim = *(int *)(prof + 0x40);
-        int idx = m_138;
         int r = req[0x78 / 4];
-        Raw<int>(0x1a0 + idx * 4) = lim;
-        Raw<int>(0x180 + idx * 4) = r;
-        Func_E7A70(0.0f, idx);
-        CFeSpriteDef *spr = m_140[idx];
-        SetRowType(idx, 10, 4);
-        FeRowSetText(this, idx, 0, g_textBank->strings[0x9d9], 0.0f, g_k3A7964);
-        FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
+        FeGoalRow(this, lim, r, 0x9d9);
         cls = FindNextCarInl(req[0x78 / 4], lim, 4);
         break;
     }
@@ -1787,6 +1783,10 @@ extern float g_fe_571A7C;               // 0x00571A7C (length of the pulse intro
 extern float g_fe_571A50;               // 0x00571A50
 extern float g_fe_571A38;               // 0x00571A38
 
+// h7w 91 -> 49: Func_E8260 as a COMDAT (`inline __declspec(noinline)`: 77 -> 61), the clock read through the member at
+// each use (a `clock` pointer local: 58), prog pinned with CONV_STACK_ASM (CONV_EXPOSE: 61), the last clock store
+// after the +0x1F9 reset. Left: the game re-reads dt from its parameter slot at the first add and at the join
+// after the m_134 block, ours keeps it in XMM2/XMM0; dt exposed or pinned, a separate `t`, a `past` local: no change.
 // FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING h1j 134 -> 91: prog is memory-homed in the game (CONV_EXPOSE) and has no initial 0; left: horizon re-read from its slot and dt from the param slot in the row loop, and at the join after the m_134 block; tried: horizon exposed 160-194, dt exposed 147, prog assigned straight from the clamp 164, a separate t / past / c per block: no change. f43b: read only (134): the game's frame is 0x1C for our 0x14 (two more float slots: the fcos results of the two blocks at +0x14 / +0x18 and the horizon at +0x10, ours shares them) and its first cosine block is laid out after the m_134 block; not a statement-order case; tried earlier: dt as t / separate t, nested
 // tail-call placement, volatile first clock store (kept), split 360 and pi/180 multiplies, function-scope c,
 // prog=0 init, volatile horizon (228), volatile dt param (242), no volatile clock store (235), dropping the unused
@@ -1811,15 +1811,14 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         SetCameraTarget();
         return;
     }
-    float *clock = (float *)&m_13c;
     float c;
     if (m_1c8[0x3c] != 0) {
         if (m_1c8[0x32] < 0)
             return;
-        float t = *clock + dt;
-        *(MATCH_VOLATILE float *)clock = t;
-        *clock = t - (float)(int)t;
-        float ph = *clock * g_fe_571990;
+        float t = *(float *)&m_13c + dt;
+        *(MATCH_VOLATILE float *)&m_13c = t;
+        *(float *)&m_13c = t - (float)(int)t;
+        float ph = *(float *)&m_13c * g_fe_571990;
         ph = ph * 360.0f;
         ph = ph * g_k3A1248;
         c = Cos(ph);
@@ -1827,9 +1826,9 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         return;
     }
     float horizon = 0.0f;
-    *clock = *clock + dt;
+    *(float *)&m_13c = *(float *)&m_13c + dt;
     if (m_134 == 1) {
-        dt = *clock;
+        dt = *(float *)&m_13c;
         if (!(0.0f > dt) && m_1c8[0x34] == 0) {
             float ph;
             if (g_fe_571A7C > dt) {
@@ -1847,9 +1846,9 @@ void CB3PostEventComponent::Func_E84E0(float dt)
     }
     if (m_1c8[0x35] != 0) {
         if (m_1c8[0x30] < 0) {
-            float u = *clock - horizon;
+            float u = *(float *)&m_13c - horizon;
             float prog;
-            CONV_EXPOSE(prog);              // h1j: the game keeps prog in its own stack slot
+            CONV_STACK_ASM(prog);           // h1j: the game keeps prog in its own stack slot
             if (u > 1.0f) {
                 m_1c8[0x30] = 0;
                 if (dt <= 1.0f) {
@@ -1881,15 +1880,15 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         horizon = horizon + 1.0f;
     }
     horizon = horizon + 0.25f;
-    while (*clock > horizon) {
+    while (*(float *)&m_13c > horizon) {
         Func_E81C0(m_138);
         if (m_1c8[0x31] < 0) {
             m_1c8[0x3c] = 1;
             if (m_1c8[0x32] >= 0)
-                *clock = 0.0f;
+                *(float *)&m_13c = 0.0f;
             return;
         }
-        dt = *clock - horizon;
+        dt = *(float *)&m_13c - horizon;
         bool big = dt > 0.25f;
         if (Raw<bool>(0x1fb) == big) {
             Raw<bool>(0x1fb) = !Raw<bool>(0x1fb);
@@ -1903,8 +1902,9 @@ void CB3PostEventComponent::Func_E84E0(float dt)
             SwapRows(i1, i0);
             CentreItemY(i1, 0.0f);
             CentreItemY(i0, 0.0f);
-            *clock = *clock - 0.25f;
+            float left = *(float *)&m_13c - 0.25f;
             m_1c8[0x31] = -1;
+            *(float *)&m_13c = left;
         } else {
             float y1 = ((CFeSpriteDef *)m_items[i1].m_08)->pos.y;
             float y0 = ((CFeSpriteDef *)m_items[i0].m_08)->pos.y;
