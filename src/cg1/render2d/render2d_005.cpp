@@ -363,6 +363,8 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 }
 
 // FUNCTION: 0x001c23e0 (NONMATCHING h1g 190 -> 68)
+// h6d (68 unchanged): a climb over 550 forms of the prologue (ten statement orders, copied / assigned / referenced
+// products, black and colour forms, style read late): 68 at best.
 // h3g (68 unchanged): operand orders of all three products, declared-then-assigned products and the statement order of
 // black / outline / colour / a2 / shadow (up to 58 forms): 68 at best.
 // h1g: with the parameter pins off Draw2DTexturedStrip (render2d_005.r2d6.cpp) every offset is written out in its
@@ -1041,7 +1043,9 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
     *out = spr.size;
 }
 
-// FUNCTION: 0x001c3db0 (NONMATCHING h3g (88 unchanged): 0x1C4320's forms without CONV_EXPOSE(scaled): off at the top, `at` in a block, the product written twice, scaled in a block, pivot before or after: 102 at best. f43k 102 -> 88: CONV_EXPOSE(scaled), the game builds `scaled` / `out.pos` in stack slots and copies them through EAX/ECX/EDX (0x1C3F0E..0x1C3F9D: mulss -> [esp+0x20], copy to [esp+0x18], addss from it); the frame is now 0xb8 (game 0xb4 + the EBX push) and the registers of the copy chain match; f43a (102 unchanged): the whole diff is still the game's `push ebx` at entry (pivot in EBX, EDI only for &cell->scale and the Vec4Min copy); a `const CVec2 *sc = &cell->scale` local (in the arm, at the top, before pivot) to make the two live ranges overlap 107, a `text` local 107, `*offset * *pivot` with it 108; esc412 (126 unchanged): the 0x10 shift is NOT a missing object: the game pushes EBX (pivot) as a third callee-saved register and, under `and esp,-16`, the 4-byte push costs 12 bytes of pad (sub 0xb4 + 3 pushes = 0xc0, ours 0xa8 + 2 = 0xb0); the full diff is a pure +0x10 slot shift plus the pivot register, so the one lever is getting pivot into EBX: the game copies the off product temp into off with EAX and ECX interleaved with the at sums (ours copies with EAX alone first, leaving ECX free for pivot); tried esc412: `CVec2 off; off = ..` (131), `CVec2 at; at = ..` (131), both (137), `*offset * *pivot` (132). esc395: every game local sits 0x10 higher than ours and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
+// FUNCTION: 0x001c3db0 (NONMATCHING h6d: MATCH once SetupStyledText (frontend/feicons.h) takes its parameters in the order
+// 0123467589 (text after anchor), with CONV_EXPOSE(scaled) removed, spr declared right after the empty-text test and `off = *offset *
+// *pivot`; without the header change those three edits give 102. h3g (88 unchanged): 0x1C4320's forms without CONV_EXPOSE(scaled): off at the top, `at` in a block, the product written twice, scaled in a block, pivot before or after: 102 at best. f43k 102 -> 88: CONV_EXPOSE(scaled), the game builds `scaled` / `out.pos` in stack slots and copies them through EAX/ECX/EDX (0x1C3F0E..0x1C3F9D: mulss -> [esp+0x20], copy to [esp+0x18], addss from it); the frame is now 0xb8 (game 0xb4 + the EBX push) and the registers of the copy chain match; f43a (102 unchanged): the whole diff is still the game's `push ebx` at entry (pivot in EBX, EDI only for &cell->scale and the Vec4Min copy); a `const CVec2 *sc = &cell->scale` local (in the arm, at the top, before pivot) to make the two live ranges overlap 107, a `text` local 107, `*offset * *pivot` with it 108; esc412 (126 unchanged): the 0x10 shift is NOT a missing object: the game pushes EBX (pivot) as a third callee-saved register and, under `and esp,-16`, the 4-byte push costs 12 bytes of pad (sub 0xb4 + 3 pushes = 0xc0, ours 0xa8 + 2 = 0xb0); the full diff is a pure +0x10 slot shift plus the pivot register, so the one lever is getting pivot into EBX: the game copies the off product temp into off with EAX and ECX interleaved with the at sums (ours copies with EAX alone first, leaving ECX free for pivot); tried esc412: `CVec2 off; off = ..` (131), `CVec2 at; at = ..` (131), both (137), `*offset * *pivot` (132). esc395: every game local sits 0x10 higher than ours and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
 // the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.
@@ -1520,7 +1524,7 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c3020 (NONMATCHING h3g 169 -> 57: the two offsets as CVec2 sums, `off + base` and `base - off`, declared in the
+// FUNCTION: 0x001c3020 (NONMATCHING h6d (57 unchanged): a climb over 465 prologue orders, none below 57. h3g 169 -> 57: the two offsets as CVec2 sums, `off + base` and `base - off`, declared in the
 // loop instead of components with y sums hoisted by hand (-> 140; y / lineH now sit in the game's XMM7 / XMM6), lineH
 // before tex (-> 73), tex read right after font (-> 57). Left: the scale2 copy goes through EAX in the game, which makes it
 // reload ctx->params; ours copies through ECX and keeps the pointer (about 60 prologue orders tried, CONV_EXPOSE(scale2)
@@ -1658,7 +1662,9 @@ static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
         g++;
     return g;
 }
-// FUNCTION: 0x001c4fa0 (NONMATCHING w21c (twin 0x4B280 BoostGlowLayout, whose shape this already follows): `int n = 0` declared after x/y (174) or after corner/uv (174) is worse than at the top; the cause of the main gap is allocation: the game keeps NO register for ctx (re-read from [ebp+0xc] at every use, n lives in EAX with its 0 stored via [ebp-4]), ours puts ctx in EAX and n in the dead arg slot; the loop char load is `mov di,[edi]` in the game, movzx in ours (the reverse of 0xF6B40 and the twin); esc546 152 -> 149: the first lookup through FeFindGlyphInt (int char, word compare) gives the game's movzx + `cmp word ptr [ecx+0x1c], ax` (an int compare 161); left: text/font/spr homes (game font EDI, spr EBX, text parked in spr's slot [ebp+8]; ours font ESI, spr EDI, n's 0 in [ebp+0xc]); esc407 (152, no change): the game keeps n in EAX through the loop (inc eax, returned
+// FUNCTION: 0x001c4fa0 (NONMATCHING h6d 149 -> 115, a climb over 2,000 forms: corner / uv before the first lookup, the first lookup
+// through Find and the loop's through FeFindGlyphInt, ts and scale declared then assigned, tl in one expression, `tl + ext`, n set just
+// before the loop. Left: the register homes w21c describes. History: w21c(twin 0x4B280 BoostGlowLayout, whose shape this already follows): `int n = 0` declared after x/y (174) or after corner/uv (174) is worse than at the top; the cause of the main gap is allocation: the game keeps NO register for ctx (re-read from [ebp+0xc] at every use, n lives in EAX with its 0 stored via [ebp-4]), ours puts ctx in EAX and n in the dead arg slot; the loop char load is `mov di,[edi]` in the game, movzx in ours (the reverse of 0xF6B40 and the twin); esc546 152 -> 149: the first lookup through FeFindGlyphInt (int char, word compare) gives the game's movzx + `cmp word ptr [ecx+0x1c], ax` (an int compare 161); left: text/font/spr homes (game font EDI, spr EBX, text parked in spr's slot [ebp+8]; ours font ESI, spr EDI, n's 0 in [ebp+0xc]); esc407 (152, no change): the game keeps n in EAX through the loop (inc eax, returned
 // as is; its 0 stored to [ebp-4] and reloaded once) and re-reads ctx from its arg slot at every Find, ours keeps
 // ctx in EAX and parks n in ctx's slot; tried: `if (*text == 0)` + Find(*text), break + one `return n`, `c = *++text`,
 // no CONV_STACK(ctx) (all 152), `int n` declared after x (181). esc216: 215 -> 152: `*corner++`/`*uv++` stores, `int n = 0` first, texSize copied to a CVec2 local (`ts`) before the product; left: the game zero-extends the first char (movzx) and keeps n in a slot at first, ctx in ECX/font in EDI at entry; tried: font before text, int c0, text read late, n next to the pointers (152-181); earlier note:structure and CVec2-temporary shape match (stack params, EBP frame, same op order); register allocation differs: ours keeps the corner/uv write pointers as base+constant offsets and the temporaries at other [ebp-x] slots (game steps edx/esi by 8, frame 0x44 vs ours 0x4c); tried: scalar floats (custom EAX/ECX convention, no CVec2 temps), CVec2 off/tl/ext locals with CONV_STACK on both params)
@@ -1668,25 +1674,26 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     CONV_STACK(spr);
     CONV_STACK(ctx);
-    int n = 0;
     const unsigned short *text = ctx->text;
     CFont *font = ctx->font;
-    const CFontGlyph *g = FeFindGlyphInt(font, *text);
-    CVec2 ts = font->texSize;
-    CVec2 scale = spr->size * ts;
+    CVec2 *corner = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
+    const CFontGlyph *g = font->Find(*text);
+    CVec2 ts;
+    ts = font->texSize;
+    CVec2 scale;
+    scale = spr->size * ts;
     float w = ctx->invWidth * scale.x;
     float x = spr->pos.x - g->offset.x * w;
     float y = spr->pos.y;
-    CVec2 *corner = g_2dCorners;
-    CVec2 *uv = g_2dUVs;
+    int n = 0;
     for (;;) {
         if (g->uv.x >= 0.0f) {
-            CVec2 off = g->offset * CVec2(w, scale.y);
-            CVec2 tl = off + CVec2(x, y);
+            CVec2 tl = g->offset * CVec2(w, scale.y) + CVec2(x, y);
             *corner++ = tl;
             *uv++ = g->uv;
             CVec2 ext = g->uvSize * CVec2(w, scale.y);
-            *corner++ = ext + tl;
+            *corner++ = tl + ext;
             *uv++ = g->uv + g->uvSize;
             n++;
         }
@@ -1695,7 +1702,7 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
         if (c == 0)
             return n;
         x = g->advance * w + x;
-        g = ctx->font->Find(c);
+        g = FeFindGlyphInt(ctx->font, c);
     }
 }
 

@@ -104,7 +104,7 @@ static __forceinline bool ActivateModeFlag38()
     return flag;
 }
 
-// FUNCTION: 0x00085f70?Activate@C_vt_003ABEEC@@QAE_N_N0@Z (NONMATCHING h4l 17 unchanged, 43 fader / tail forms: lo / hi
+// FUNCTION: 0x00085f70?Activate@C_vt_003ABEEC@@QAE_N_N0@Z (NONMATCHING h6d 17 kept: 123 more forms of FeFaderBegin (layer reads, store orders, heap references), 16 at best. h4l 17 unchanged, 43 fader / tail forms: lo / hi
 // at any place of the store list 17 (23 without the `layer` local), the fader through the widget or a reference 18-36,
 // a SetLayerMode helper 36, the mode stores first 34, m_state before the fader 32, the tail block in both arms of
 // `if (m_local)` 119-243, no align object 282. The same helper text matches in C_vt_003AC06C::Show 0x86F70. esc533: score 73 is now ONE instruction plus jump offsets: the first Slot38 test loads the mode into EAX and copies it to ECX (`mov eax,[eax+0x1b8]; test; mov edx,[eax]; mov ecx,eax`), the game loads it straight into ECX (the third Slot38 site already does); tried esc533: a `mode` local, empty-then/else, De Morgan `!a || !b || !c`, an inline ModeSlot38() helper (all the same), the null test and the call through two different access paths (71: ECX load but `mov eax,ecx` for the vtable read); a permuter candidate. Older note, 96.9%: left were the first Slot38 call's register (game loads the mode straight into ECX), the count++ / text-bank load order before FormatInt, the fader block's g_feTexDict.m_layers load (game: after the m_0B store) and the register choice after Func_86D90; tried: fader indices from one layer read / at the stores, a `linked` bool local, a strings local before count++)

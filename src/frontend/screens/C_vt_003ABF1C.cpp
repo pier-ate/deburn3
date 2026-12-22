@@ -379,7 +379,8 @@ static __forceinline int TrackIdRegion8(CgsID id)
     return name[0] == 'U' ? REGION_US : REGION_NONE;
 }
 
-// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING f43b 101 -> 85: TrackIdRegion8's name buffer is char[13] (frame 0x18 as the game; [16] / [20] give 0x20 with the counter and region one slot up). Left, three things: (1) the game's third loop re-reads g_game.trackList.count at the loop top (`mov ecx,[0x4D3004]` at 0x8CBE2) where ours carries it in ECX from the guard and the bottom test (for / while / do-while / nested ifs / a list pointer / function-scope counters: same code or worse); (2) `mov edi,0x2cb` and the first id's low store one row early (the +0x518 store or countA moved: 85-132); (3) the game calls 0x8D490 from two unmerged arms (case 1 and case 2: a linker-folded twin of ShowMenuTwo, f42l's rejected duplicate-function form). Before: port fix 2026-11-24: 89 -> 101 with TrackIdRegion8's name buffer at 16 bytes (8 overran it by 5 bytes: CgsIDToString writes 13); was w28c 571 -> 93 (298 insns = the game's): the IsLocked loop as a do/while (the `for` form is unrolled by 2 by VC 7.1: 571 -> 251), `cursor >= count` clamps, the region text as a 4-arm switch on r, case 1 and case 2 as separate arms (dec-chain, not a ladder), screen stored first, `i >= 0 ? i + 0x5AD : 0x47B`, an 8-byte name buffer in the TU-local TrackIdRegion8 (frame 0x18 as the game); left: the game stores the screen pointer after xorps and `mov edi,0x2cb` later (ours hoists it), the 0 store to 55927D uses EBX there, two name-buffer slots in ours vs one at esp+0x1c, Start returns bool in the game (`mov al,1`; screenmgr.h declares void: merge item), the second ShowMenuTwo arm is the game's fall-in; was esc567 579 -> 571: the driver no longer escapes &g_feScreenPhase (tools/escprune.py);MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10); esc165: the game expands CIdList::Find, FindTrackIndex and CIdList::GetRegion here (Func_8D020 calls them), so the track loops use the assets/trackregion.h twins: 778 -> 613, best score 613; esc423: the switch reads the stored m_20, not the mode param (the game reloads [esi+0x20] at 0x8CD27): mode now arrives in EAX as in the game (conv SAME), 585 -> 579; a plain driver call site did not move mode (body cause, not R7d); left:the IsLocked loop is unrolled in ours)
+// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING h6d 85 -> 77, a climb over 700 forms: the screen pointer stored after flag, timer and phase, the first
+// count stored through the member and `countA` bound after it. Left: the third loop (1) and the unmerged arm (3) below. f43b 101 -> 85: TrackIdRegion8's name buffer is char[13] (frame 0x18 as the game; [16] / [20] give 0x20 with the counter and region one slot up). Left, three things: (1) the game's third loop re-reads g_game.trackList.count at the loop top (`mov ecx,[0x4D3004]` at 0x8CBE2) where ours carries it in ECX from the guard and the bottom test (for / while / do-while / nested ifs / a list pointer / function-scope counters: same code or worse); (2) `mov edi,0x2cb` and the first id's low store one row early (the +0x518 store or countA moved: 85-132); (3) the game calls 0x8D490 from two unmerged arms (case 1 and case 2: a linker-folded twin of ShowMenuTwo, f42l's rejected duplicate-function form). Before: port fix 2026-11-24: 89 -> 101 with TrackIdRegion8's name buffer at 16 bytes (8 overran it by 5 bytes: CgsIDToString writes 13); was w28c 571 -> 93 (298 insns = the game's): the IsLocked loop as a do/while (the `for` form is unrolled by 2 by VC 7.1: 571 -> 251), `cursor >= count` clamps, the region text as a 4-arm switch on r, case 1 and case 2 as separate arms (dec-chain, not a ladder), screen stored first, `i >= 0 ? i + 0x5AD : 0x47B`, an 8-byte name buffer in the TU-local TrackIdRegion8 (frame 0x18 as the game); left: the game stores the screen pointer after xorps and `mov edi,0x2cb` later (ours hoists it), the 0 store to 55927D uses EBX there, two name-buffer slots in ours vs one at esp+0x1c, Start returns bool in the game (`mov al,1`; screenmgr.h declares void: merge item), the second ShowMenuTwo arm is the game's fall-in; was esc567 579 -> 571: the driver no longer escapes &g_feScreenPhase (tools/escprune.py);MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10); esc165: the game expands CIdList::Find, FindTrackIndex and CIdList::GetRegion here (Func_8D020 calls them), so the track loops use the assets/trackregion.h twins: 778 -> 613, best score 613; esc423: the switch reads the stored m_20, not the mode param (the game reloads [esi+0x20] at 0x8CD27): mode now arrives in EAX as in the game (conv SAME), 585 -> 579; a plain driver call site did not move mode (body cause, not R7d); left:the IsLocked loop is unrolled in ours)
 // Opens the event set-up screen (this=ESI, mode=EAX; returns true in AL in the game): three pick lists, each
 // with a random entry (text 0x2CB) first: the cars/unlockables (+0x1E8 ids, +0x518 texts, +0x6B0 count,
 // +0x6BC cursor), the regions that have an open track (+0xCC values, +0xDC texts 0x2CC..0x2CE, +0xEC count,
@@ -393,17 +394,17 @@ bool C_vt_003ABF1C::Start(int mode)
         g_feFade.Reset();
         g_feFlag_55927D = false;
     }
-    g_feCurrentScreen = this;
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
+    g_feCurrentScreen = this;
     *(unsigned short *)(p + 0xC8) = 0;
     *(unsigned short *)(p + 0xCA) = 5;
 
-    int &countA = *(int *)(p + 0x6B0);
     *(int *)(p + 0x518) = 0x2CB;
     *(CgsID *)(p + 0x1E8) = PickRandomUnlocked();
-    countA = 1;
+    *(int *)(p + 0x6B0) = 1;
+    int &countA = *(int *)(p + 0x6B0);
     int i = 0;
     do {
         if (IsLocked(i))

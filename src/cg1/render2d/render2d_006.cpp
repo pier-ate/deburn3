@@ -110,15 +110,17 @@ static __forceinline void SetTexelBiasInline(float x, float y)
     g_2dTexelBias.y = y;
 }
 
-// Component-wise MinF against one scalar (the vector arrives by value: the game copies it to a local first).
-static __forceinline CVec2 Vec2MinS(const CVec2 &v, float m)
+// Component-wise MinF (the vector arrives by value: the game copies it to a local first).
+static __forceinline CVec2 Vec2MinS(const CVec2 &v, const CVec2 &m)
 {
     CONV_ALIGN16_OBJ();
     CVec2 a;
     a = CVec2(v.x, v.y);
+    float x = MinF(a.x, m.x);
+    float y = MinF(a.y, m.y);
     CVec2 r;
-    r.x = MinF(a.x, m);
-    r.y = MinF(a.y, m);
+    r.x = x;
+    r.y = y;
     return r;
 }
 
@@ -137,7 +139,9 @@ static __forceinline void SetState8FInline(bool enable)
     }
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING esc555 253 -> 193: a named `col` (&spr->colour) declared after the second origin
+// FUNCTION: 0x001c59a0 (NONMATCHING h6d 193 -> 157, a climb over 1,200 forms: the minimum against a CVec2 of ones with both
+// results in floats before the stores (the game has 1.0f in two slots), ratio and mn declared then assigned, `corners[0] + ratio *
+// mn`. Left: the frame and the slots of the minimum's temporaries. History: esc555 253 -> 193: a named `col` (&spr->colour) declared after the second origin
 // gives the game's EBX = &spr->colour, ctx=EDI, spr=ESI and vp spilled (register homes now agree; declared at the top
 // 286, after mn/corners 193 too); left: frame 0x64 vs 0x74 and the ratio/mn interleave (mn after corners[0] 248,
 // uvs[1] before corners 243). esc451: 525 -> 253 by writing it in CVec2-operator form like the game (every
@@ -173,13 +177,16 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
         CVec2 origin(0.0f, 0.0f);
         Draw2DFlatRects(rect, &spr->colour, &origin, 1);
     }
-    CVec2 ratio = spr->size / ctx->invSize;
+    CVec2 ratio;
+    ratio = spr->size / ctx->invSize;
     CVec2 origin(0.0f, 0.0f);
     const C2DColour *col = (const C2DColour *)&spr->colour;
-    CVec2 mn = Vec2MinS(ctx->invSize, 1.0f);
+    CVec2 one(1.0f, 1.0f);
+    CVec2 mn;
+    mn = Vec2MinS(ctx->invSize, one);
     CVec2 corners[2];
     corners[0] = spr->pos + ratio * uvs[0];
-    corners[1] = ratio * mn + corners[0];
+    corners[1] = corners[0] + ratio * mn;
     uvs[1] = mn * vsize;
     if (g_2dBatchCount > 0)
         Flush2DInline();
@@ -1040,59 +1047,47 @@ void HudBeginBatch()
 
 static __forceinline unsigned MinU(unsigned a, unsigned b);     // below, with Draw2DTriangles
 
-// FUNCTION: 0x001c7430 (NONMATCHING the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver; esc99: declared (colour, origin, corners, count, uvs) as the callers show, 209 -> 204; esc422: rewritten in Draw2DFlatRects' shape (the game computes room ONCE before a do-while, later passes flush; MinU; `*corners++`/`*uvs++`; second pointer w = v + 2; each v[1]/v[3] corner as `x = ..; y = ..; dst.x = x; dst.y = y;` so the y halves go through XMM0): 204 -> 83; w = v + 3 83, no w 121, count -= n before v 85; left: the batch count in EDX/EAX (game ESI) with the reload after the loop-top test (game: entry `jmp` past the reload, see 0x1C75C0's esc340 note) and the second base at v+0x40 (game v+0x54) shifting every displacement; best score 83)
+// FUNCTION: 0x001c7430 (h6d 83 -> MATCH: g_2dBatchCount read at every use, no `used` local; one pointer per vertex; the two built corners through CVec2::Set. History: the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver; esc99: declared (colour, origin, corners, count, uvs) as the callers show, 209 -> 204; esc422: rewritten in Draw2DFlatRects' shape (the game computes room ONCE before a do-while, later passes flush; MinU; `*corners++`/`*uvs++`; second pointer w = v + 2; each v[1]/v[3] corner as `x = ..; y = ..; dst.x = x; dst.y = y;` so the y halves go through XMM0): 204 -> 83; w = v + 3 83, no w 121, count -= n before v 85; left: the batch count in EDX/EAX (game ESI) with the reload after the loop-top test (game: entry `jmp` past the reload, see 0x1C75C0's esc340 note) and the second base at v+0x40 (game v+0x54) shifting every displacement; best score 83)
 // Queues `count` axis-aligned textured rectangles, corners[2i]/[2i+1] offset by origin.
 // Declaration order (colour, origin, corners, count, uvs) as Draw2DTexturedStrip's (esc99, R9).
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs)
 {
-    if (g_2dModeB == 2)
-        return;
-    unsigned argb = Pack2DColour((const CVec4 *)colour);
-    Set2DPrimitive(0);
-    // esc422: Draw2DFlatRects' shape (0x1C75C0): room is computed once, so every later pass flushes first;
-    // a do-while, so count <= 0 still queues one rectangle, as in the game.
-    unsigned used = g_2dBatchCount;
-    int n = MinU(count, (256 - used) >> 2);
-    do {
-        used = g_2dBatchCount;
-        if (n <= 0) {
-            Flush2D();
-            n = MinU(count, 0x40);
-            used = g_2dBatchCount;
-        }
-        C2DVertex *v = g_2dVerts + used;
-        count -= n;
-        g_2dBatchCount = used + 4 * n;
+    if (g_2dModeB != 2) {
+        unsigned argb = Pack2DColour((const CVec4 *)colour);
+        Set2DPrimitive(0);
+        // esc422: the room is computed once, so every later pass flushes first; a do-while, so count <= 0 still
+        // queues one rectangle, as in the game.
+        int n = MinU(count, (256 - g_2dBatchCount) >> 2);
         do {
-            C2DVertex *w = v + 2;
-            v->pos = *origin + *corners++;
-            v->uv = *uvs++;
-            v->colour = argb;
-            w->pos = *origin + *corners++;
-            float y2 = w->pos.y;            // the y halves are read into floats (XMM0), the x halves copied as ints
-            w->uv = *uvs++;
-            w->colour = argb;
-            v[1].pos.x = v->pos.x;
-            v[1].pos.y = y2;
-            float ux0 = v->uv.x;
-            float uy2 = w->uv.y;
-            v[1].uv.x = ux0;
-            v[1].uv.y = uy2;
-            v[1].colour = argb;
-            float x2 = w->pos.x;
-            float y0 = v->pos.y;
-            w[1].pos.x = x2;
-            w[1].pos.y = y0;
-            float ux2 = w->uv.x;
-            float uy0 = v->uv.y;
-            w[1].uv.x = ux2;
-            w[1].uv.y = uy0;
-            w[1].colour = argb;
-            v += 4;
-            n--;
-        } while (n > 0);
-    } while (count > 0);
+            if (n <= 0) {
+                Flush2D();
+                n = MinU(count, 0x40);
+            }
+            C2DVertex *v = &g_2dVerts[g_2dBatchCount];
+            count -= n;
+            g_2dBatchCount += 4 * n;
+            do {
+                C2DVertex *v1 = v + 1;
+                C2DVertex *v2 = v + 2;
+                C2DVertex *v3 = v + 3;
+                v->pos = *origin + *corners++;
+                v->uv = *uvs++;
+                v->colour = argb;
+                v2->pos = *origin + *corners++;
+                v2->uv = *uvs++;
+                v2->colour = argb;
+                v1->pos.Set(v->pos.x, v2->pos.y);
+                v1->uv.Set(v->uv.x, v2->uv.y);
+                v1->colour = argb;
+                v3->pos.Set(v2->pos.x, v->pos.y);
+                v3->uv.Set(v2->uv.x, v->uv.y);
+                v3->colour = argb;
+                v += 4;
+                n--;
+            } while (n > 0);
+        } while (count > 0);
+    }
 }
 
 // The 2D mode tables (placeholder names) and the queued render-state arrays Set2DMode and Set2DPrimitive feed
@@ -1199,7 +1194,7 @@ static __forceinline unsigned MinU(unsigned a, unsigned b)
 #endif
 }
 
-// FUNCTION: 0x001c81c0 (NONMATCHING esc205: the inner loop as `for (v = .., *end = v + n; v < end; v++, pts++, uvs++)` gives every register the game's (used ESI, end EDX, temp EBX): 21 -> 12, but adds the entry test `cmp eax,edx; jae` (the game enters a do-while by jmp) and still advances v before uvs; the same body as a do-while (block-scope, function-scope or comma-declared v/end, for(;;)+break) keeps the rotated EDX/EBX/ESI homes (21); index loop 45, `*uvs++` 44, uvs-first increments 38-44; before: ternary/C/asm MinU, for vs do-while; esc237: the game's increment order is uvs, v, pts (`add ecx,8; add eax,0x18; add edi,8`): `for (..; uvs++, v++, pts++)` 38, do-while with that order 44, CONV_STACK_ASM pins 38; esc283: do-while with increments pts, v, uvs (or a comma `while (v++, pts++, uvs++, v < end)`) has no structural difference left (21: only the used/end/temp rotation ESI/EDX/EBX -> EDX/EBX/ESI plus the uvs/v increment order), uvs, v, pts order 44, end = &g_2dVerts[used + n] 56, used += n before the loop 62; the inline-asm MinU likely drives the homes; note the game's do-while writes one vertex when tris is 0, the for loop does not (behaviour edge case); f7c 12 -> 10: increments in the order pts, uvs, v (f2d's rule from 0x1C7EC0: the stack-homed pointer's add is emitted first when it is written second) give the game's `add ecx,8; add eax,0x18; add edi,8`; only the for loop's entry test `cmp eax,edx; jae` is left. The same order as a do-while (the game's structure, no entry test) scores 19 = only the ESI/EDX/EBX rotation; do-while forms that keep it: __assume(v < end) before a for, while(true)+break, end = &v[n] / byte arithmetic, g_2dVerts + used, uv copied by fields, `end > v`, g_2dBatchCount = used + n first; worse: remaining -= n first 26, colour store first 103, end = v + n - 1 with v++ in the test 44, a counted do-while 85, an index do-while 64, end declared before v 47; `__assume(n > 0)` keeps the entry test; best score 10)
+// FUNCTION: 0x001c81c0 (h6d 10 -> MATCH: g_2dBatchCount tested directly and `used` read once after the flush, with the do-while; History: esc205:the inner loop as `for (v = .., *end = v + n; v < end; v++, pts++, uvs++)` gives every register the game's (used ESI, end EDX, temp EBX): 21 -> 12, but adds the entry test `cmp eax,edx; jae` (the game enters a do-while by jmp) and still advances v before uvs; the same body as a do-while (block-scope, function-scope or comma-declared v/end, for(;;)+break) keeps the rotated EDX/EBX/ESI homes (21); index loop 45, `*uvs++` 44, uvs-first increments 38-44; before: ternary/C/asm MinU, for vs do-while; esc237: the game's increment order is uvs, v, pts (`add ecx,8; add eax,0x18; add edi,8`): `for (..; uvs++, v++, pts++)` 38, do-while with that order 44, CONV_STACK_ASM pins 38; esc283: do-while with increments pts, v, uvs (or a comma `while (v++, pts++, uvs++, v < end)`) has no structural difference left (21: only the used/end/temp rotation ESI/EDX/EBX -> EDX/EBX/ESI plus the uvs/v increment order), uvs, v, pts order 44, end = &g_2dVerts[used + n] 56, used += n before the loop 62; the inline-asm MinU likely drives the homes; note the game's do-while writes one vertex when tris is 0, the for loop does not (behaviour edge case); f7c 12 -> 10: increments in the order pts, uvs, v (f2d's rule from 0x1C7EC0: the stack-homed pointer's add is emitted first when it is written second) give the game's `add ecx,8; add eax,0x18; add edi,8`; only the for loop's entry test `cmp eax,edx; jae` is left. The same order as a do-while (the game's structure, no entry test) scores 19 = only the ESI/EDX/EBX rotation; do-while forms that keep it: __assume(v < end) before a for, while(true)+break, end = &v[n] / byte arithmetic, g_2dVerts + used, uv copied by fields, `end > v`, g_2dBatchCount = used + n first; worse: remaining -= n first 26, colour store first 103, end = v + n - 1 with v++ in the test 44, a counted do-while 85, an index do-while 64, end declared before v 47; `__assume(n > 0)` keeps the entry test; best score 10)
 // Queues `tris` triangles (3 * tris vertices): position = origin + pts[i], uv = uvs[i], one packed colour;
 // the batch is flushed when its 255-vertex buffer fills. eax=tris, ecx=colour, the rest on the stack.
 void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
@@ -1212,11 +1207,9 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
         return;
     unsigned argb = Pack2DColour(colour);
     Set2DPrimitive(6);
-    unsigned used = g_2dBatchCount;
-    if (used > 0 && used > 0xFD) {
+    if (g_2dBatchCount > 0 && g_2dBatchCount > 0xFD)
         Flush2D();
-        used = g_2dBatchCount;
-    }
+    unsigned used = g_2dBatchCount;
     int n = MinU(remaining, 255 - used);
     do {
         if (used >= 255) {
@@ -1224,11 +1217,17 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
             n = MinU(remaining, 255);
             used = 0;
         }
-        for (C2DVertex *v = &g_2dVerts[used], *end = v + n; v < end; pts++, uvs++, v++) {
+        // A do-while: a call with no triangles still writes one vertex, as in the game.
+        C2DVertex *v = &g_2dVerts[used];
+        C2DVertex *end = v + n;
+        do {
             v->pos = *origin + *pts;
             v->uv = *uvs;
             v->colour = argb;
-        }
+            pts++;
+            uvs++;
+            v++;
+        } while (v < end);
         used += n;
         g_2dBatchCount = used;
         remaining -= n;
@@ -1237,7 +1236,8 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
 
 // Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
 // off-screen rectangle disables drawing (mode 2). hi=EAX, lo=ECX.
-// FUNCTION: 0x001c8510 (NONMATCHING h3g (88 unchanged): 9 Min / Max / ternary spellings of the clamps 109-148. esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); esc237: the game's frame is exactly y0, y1, a zero and the D3DRECT (0x1C bytes) and it sets up `xor edi,edi` (top) and the memory zero before the first test: `zero`/`top` declared before the if 108-113, `left = x0 < zero ? zero : x0` 140; esc385: rect stores in the game's x1, x2, y1, y2 order 115, `volatile int zero` 123; best score 108; f12c 108 -> 88: the four clipped edges declared BEFORE the visibility test as the viewport's own edges (`bottom = Height, right = Width, left = 0, top = 0`) and each replaced by the corner inside its own `if`: right/top/bottom are then cmov'd in place on the viewport / zero registers as in the game (`cmovle ecx,edx`, `cmovge edi,eax`, `cmovle esi,ebp`). Left: the game keeps y0, y1 and left's zero in MEMORY ([esp+0x10/0x14/0x18]) while EBX/EBP are still free, and clamps left as `mov ebx,eax; cmovl ebx,[esp+0x18]`; ours keeps them in registers (two `xor`s). Tried f12c: `left = x0; if (x0 < 0) left = zero` with a zero local (109), `left = x0 < 0 ? left : x0` (88), rect stores x1, x2, y1, y2 (99), X/Y operands swapped (88), vpW/vpH locals beside right/bottom (98), in-place clamps of x0..y1 (138), const-reference MaxRef/MinRef helpers again (152-160, frame 0x34))
+// FUNCTION: 0x001c8510 (NONMATCHING h6d (88 kept): a climb over 500 forms gives 84 at best, by dropping CONV_ALIGN_NEED(), which the
+// game's aligned entry contradicts: not kept. h3g (88 unchanged): 9 Min / Max / ternary spellings of the clamps 109-148. esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); esc237: the game's frame is exactly y0, y1, a zero and the D3DRECT (0x1C bytes) and it sets up `xor edi,edi` (top) and the memory zero before the first test: `zero`/`top` declared before the if 108-113, `left = x0 < zero ? zero : x0` 140; esc385: rect stores in the game's x1, x2, y1, y2 order 115, `volatile int zero` 123; best score 108; f12c 108 -> 88: the four clipped edges declared BEFORE the visibility test as the viewport's own edges (`bottom = Height, right = Width, left = 0, top = 0`) and each replaced by the corner inside its own `if`: right/top/bottom are then cmov'd in place on the viewport / zero registers as in the game (`cmovle ecx,edx`, `cmovge edi,eax`, `cmovle esi,ebp`). Left: the game keeps y0, y1 and left's zero in MEMORY ([esp+0x10/0x14/0x18]) while EBX/EBP are still free, and clamps left as `mov ebx,eax; cmovl ebx,[esp+0x18]`; ours keeps them in registers (two `xor`s). Tried f12c: `left = x0; if (x0 < 0) left = zero` with a zero local (109), `left = x0 < 0 ? left : x0` (88), rect stores x1, x2, y1, y2 (99), X/Y operands swapped (88), vpW/vpH locals beside right/bottom (98), in-place clamps of x0..y1 (138), const-reference MaxRef/MinRef helpers again (152-160, frame 0x34))
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 {
     CONV_ALIGN_NEED();
@@ -1320,7 +1320,7 @@ int Step2DPool(int acc, CFeHeapLayer *rec)
 }
 
 // Queues `count` untextured axis-aligned rectangles, rects[2i]/[2i+1] offset by origin.
-// FUNCTION: 0x001c75c0 Draw2DFlatRects (NONMATCHING esc528 52 -> 44: w->colour stored after w->pos (the game's store order); left: the entry jmp / used in EDX (esc340) and v->pos.y copied into w[1].pos.y through XMM0 in the game (ours an int copy; tried: no y0 local, y0 declared at the loop top, y0 read before w[1].pos.x, CVec2 ctor for w[1].pos); prologue to the first MinU matches; the original enters the loop head by jmp with the batch count in EDX, n in ESI and writes vertices through two pointers (v and v+0x34) with ebx = origin; mine hoists the first n test and uses one base; tried: while-count loop, used-local with reload in loop, pointer-walk rects++; esc237: scored 94; v[1]/v[3] corners as `CVec2(x, y)` constructors 124 (the game copies the x halves as ints and the y halves through XMM0), reload at the loop bottom 97, CONV_STACK_ASM pins 94; esc265 (ddc's body): the rects pointer through two chained local copies (without them 65), w = v + 2 as the second base, y halves read into floats before the corner stores, `if (g_2dModeB != 2) {...}` 94 -> 52; left: loop-head jmp/batch count in EDX, the count store and two corner stores scheduled differently; esc340: the game's entry `jmp` skips the loop-top reload of g_2dBatchCount because the entry read is already in EDX (partial redundancy on the entry edge), so the do { used = g_2dBatchCount; ... } form is right and the cause is `used` in EAX (ours) vs EDX; tried: for(;;) with `if (count <= 0) break; used = g_2dBatchCount;` at the bottom (51, no jmp, reload not rotated), count -= n before v (55), no entry `used` local (52), `used += 4 * n; g_2dBatchCount = used;` (52); best score 52)
+// FUNCTION: 0x001c75c0 Draw2DFlatRects (h6d 44 -> MATCH, as Draw2DRects 0x1C7430: no `used` local, one pointer per vertex, CVec2::Set. History: esc528 52 -> 44: w->colour stored after w->pos (the game's store order); left: the entry jmp / used in EDX (esc340) and v->pos.y copied into w[1].pos.y through XMM0 in the game (ours an int copy; tried: no y0 local, y0 declared at the loop top, y0 read before w[1].pos.x, CVec2 ctor for w[1].pos); prologue to the first MinU matches; the original enters the loop head by jmp with the batch count in EDX, n in ESI and writes vertices through two pointers (v and v+0x34) with ebx = origin; mine hoists the first n test and uses one base; tried: while-count loop, used-local with reload in loop, pointer-walk rects++; esc237: scored 94; v[1]/v[3] corners as `CVec2(x, y)` constructors 124 (the game copies the x halves as ints and the y halves through XMM0), reload at the loop bottom 97, CONV_STACK_ASM pins 94; esc265 (ddc's body): the rects pointer through two chained local copies (without them 65), w = v + 2 as the second base, y halves read into floats before the corner stores, `if (g_2dModeB != 2) {...}` 94 -> 52; left: loop-head jmp/batch count in EDX, the count store and two corner stores scheduled differently; esc340: the game's entry `jmp` skips the loop-top reload of g_2dBatchCount because the entry read is already in EDX (partial redundancy on the entry edge), so the do { used = g_2dBatchCount; ... } form is right and the cause is `used` in EAX (ours) vs EDX; tried: for(;;) with `if (count <= 0) break; used = g_2dBatchCount;` at the bottom (51, no jmp, reload not rotated), count -= n before v (55), no entry `used` local (52), `used += 4 * n; g_2dBatchCount = used;` (52); best score 52)
 void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)
 {
     CONV_STACK(origin);
@@ -1330,32 +1330,27 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     if (g_2dModeB != 2) {
         unsigned argb = Pack2DColour(colour);
         Set2DPrimitive(1);
-        unsigned used = g_2dBatchCount;
-        int n = MinU(count, (256 - used) >> 2);
+        int n = MinU(count, (256 - g_2dBatchCount) >> 2);
         do {
-            used = g_2dBatchCount;
             if (n <= 0) {
                 Flush2D();
                 n = MinU(count, 0x40);
-                used = g_2dBatchCount;
             }
-            C2DVertex *v = (g_2dVerts + used);
+            C2DVertex *v = &g_2dVerts[g_2dBatchCount];
             count -= n;
-            g_2dBatchCount = used + 4 * n;
+            g_2dBatchCount += 4 * n;
             do {
-                C2DVertex *w = v + 2;
+                C2DVertex *v1 = v + 1;
+                C2DVertex *v2 = v + 2;
+                C2DVertex *v3 = v + 3;
                 v->pos = *origin + *rects_0++;
                 v->colour = argb;
-                w->pos = *origin + *rects_0++;
-                w->colour = argb;
-                float y2 = w->pos.y;
-                v[1].pos.x = v->pos.x;
-                v[1].pos.y = y2;
-                v[1].colour = argb;
-                w[1].pos.x = w->pos.x;
-                float y0 = v->pos.y;
-                w[1].pos.y = y0;
-                w[1].colour = argb;
+                v2->pos = *origin + *rects_0++;
+                v2->colour = argb;
+                v1->pos.Set(v->pos.x, v2->pos.y);
+                v1->colour = argb;
+                v3->pos.Set(v2->pos.x, v->pos.y);
+                v3->colour = argb;
                 v += 4;
                 n--;
             } while (n > 0);

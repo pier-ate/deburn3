@@ -189,15 +189,9 @@ void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2)
     r->range = CVec2(l->range.y, in->range.y);
 }
 
-// Scales one strip corner by the view/panel scale and moves it to the panel origin (expanded four times in
-// UiItemDrawLeaf; no out-of-line copy in the game).
-static __forceinline void PlaceUiCorner(CVec2 *corner, const CVec2 &sc, const SUiState *state)
-{
-    CVec2 t = *corner * sc;
-    *corner = CVec2(state->m_originX + t.x, state->m_originY + t.y);
-}
-
-// FUNCTION: 0x001c0bd0 (NONMATCHING f12c 118 -> 47: (1) the four corners are four separate statements, not a
+// FUNCTION: 0x001c0bd0 (h6d 47 -> MATCH: the corners in one expression each, `origin + corner * sc` with the origin
+// through a CVec2 reference and corners 1..3 through a stepped pointer (this gives the y sums `movss [t.y]; addss
+// [esi+4]`); all four through the pointer 29, all four indexed 47, any loop 133+. History: f12c 118 -> 47: (1) the four corners are four separate statements, not a
 // loop: a compiler-unrolled loop gives the products and the sums three temp slots, four statements give the
 // game's two (56 stack-slot rows gone); (2) the product is `corner * sc` (sc * corner loads the corner first,
 // the game copies sc: `movaps xmm1,xmm0; mulss xmm1,[corner]`); (3) sc is the CVec2 operator* of the view scale
@@ -216,8 +210,8 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
     CONV_ALIGN16_OBJ();
     const SUiCurve *it = (const SUiCurve *)item;
     SUiSegment segs[2];
-    CVec2 corners[4], uvs[4], sc;
-    sc = *(const CVec2 *)&view->m_scaleX * *(const CVec2 *)&state->m_extentX;
+    CVec2 corners[4], uvs[4];
+    CVec2 sc = *(const CVec2 *)&view->m_scaleX * *(const CVec2 *)&state->m_extentX;
     *(CVec2 *)&segs[0].x = it->pt[0];
     *(CVec2 *)&segs[1].x = it->pt[3];
     *(CVec2 *)&segs[0].dx = it->pt[1] - it->pt[0];
@@ -233,10 +227,15 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
         segs[1].v = 2.0f - (it->range.y + f);
     }
     BuildUiStrip(segs, corners, 2, uvs, d);
-    PlaceUiCorner(&corners[0], sc, state);
-    PlaceUiCorner(&corners[1], sc, state);
-    PlaceUiCorner(&corners[2], sc, state);
-    PlaceUiCorner(&corners[3], sc, state);
+    // Scale each corner by the view / panel scale and move it to the panel origin.
+    const CVec2 &origin = *(const CVec2 *)&state->m_originX;
+    corners[0] = origin + corners[0] * sc;
+    CVec2 *corner = &corners[1];
+    *corner = origin + *corner * sc;
+    corner++;
+    *corner = origin + *corner * sc;
+    corner++;
+    *corner = origin + *corner * sc;
     if (a) {
         Set2DStateA(1);
         Set2DTexture(a);

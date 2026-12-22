@@ -425,10 +425,12 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING h4l 54 -> 28: the second loop
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING h6d 28 -> 17: the text scale
+// g_fe_56BD78 read at every use, no local (zero and g_k3A35C4 then take the game's XMM3 / XMM2). Tried on top, all 17: `neg` as
+// a local, the +0x674 / column addresses in locals, the head stores through pointers or references, every place of the two
+// m_2C stores. h4l 54 -> 28: the second loop
 // written through full member paths, cell by cell and then hook by hook, no row pointers (52); a climb over the head
-// block's statement order (42), then both AssignRefs first (28). Left: zero and g_k3A35C4 take XMM2/XMM3 the other way
-// round (game zero XMM3), the m_630 / m_634 values take EAX/ECX (game EDX twice), and the last `m_2C = 0` is one row
+// block's statement order (42), then both AssignRefs first (28). Left: the m_630 / m_634 values take EAX/ECX (game EDX twice), and the last `m_2C = 0` is one row
 // early. Tried: inlined setters for the columns, cells, hooks and list (67-219), `nrow` as a pointer (77), AssignRef on
 // the column / m_680 / m_2C stores (28-47), other orders for the CVec2 locals (32-34).
 // w52i: returns bool true as the game (`mov al,1` at 0x82285; the caller 0x8198D ignores it). esc638 72 -> 64:
@@ -451,7 +453,6 @@ bool C_vt_003ABEB4::Func_82010()
     v->m_67C = false;
     v->m_678 = 304.0f;
     v->m_684 = 136.0f;
-    float c0 = g_fe_56BD78;
     v->m_680 = 0.0f;
     v->m_688 = false;
     for (int i = 0; i < 5; i++) {
@@ -459,7 +460,7 @@ bool C_vt_003ABEB4::Func_82010()
             v->columns[i].x = 0.0f;
         else
             v->columns[i].x = g_k3A35C4;
-        v->columns[i].y = c0;
+        v->columns[i].y = g_fe_56BD78;
         v->columns[i].flag = false;
     }
     CVec2 left(0.0f, 0.5f);
@@ -468,13 +469,13 @@ bool C_vt_003ABEB4::Func_82010()
         *(CVec2 *)v->descRows[i].cell.pivot = left;
         *(CVec4 *)v->descRows[i].cell.colour = colour;
         v->descRows[i].cell.text = v->descs[i];
-        v->descRows[i].cell.scale = c0;
+        v->descRows[i].cell.scale = g_fe_56BD78;
         v->descRows[i].cell.font = g_fontSmall;
         v->descRows[i].cell.m_2C = 0;
         *(CVec2 *)v->nameRows[i].cell.pivot = right;
         *(CVec4 *)v->nameRows[i].cell.colour = colour;
         v->nameRows[i].cell.text = v->names[i];
-        v->nameRows[i].cell.scale = c0;
+        v->nameRows[i].cell.scale = g_fe_56BD78;
         v->nameRows[i].cell.font = g_fontSmall;
         v->nameRows[i].cell.m_2C = 0;
         v->hooks[2 * i].draw = (void (*)())DrawFeCellFitB;
