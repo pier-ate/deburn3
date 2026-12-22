@@ -391,7 +391,7 @@ picked:
 #endif
 SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);
 
-// FUNCTION: 0x0005f0a0 (NONMATCHING structure and instruction shapes agree; only the register homes of stage/picks/loop index differ (game EDI/ESI/EBP with picks and the index spilled around the colour loop, here rotated); tried: slot local vs recomputed m_used+i, PickEventCar as SCarId __stdcall; esc411: the PickEventCar stand-in took request in EDX (game: on the stack): CONV_STACK(request) in the driver (172 -> 160, picks now ESI as in the game); the j-loop bound written `request->m_used + i` (the game recomputes it for the down-counter) while `slot` stays for the cars/colour indexing (160 -> 122); left: stage/slot EBP vs the game's EDI and i EDI vs EBP (one swap), which also makes ours hoist cars[slot].lo into a stack temp where the game keeps i's spill slot; class: regalloc, permuter; best score 122)
+// FUNCTION: 0x0005f0a0 (NONMATCHING h2k 122 -> 77: PickEventCar's stand-in takes picks in EAX and stage in ECX as the game's (118), the opponent index and the colour live in stack slots (CONV_EXPOSE: the game stores both at every write; stage EDI and index EBP now agree, 98 -> 82) and the picked car is compared through a reference (77); left: extra re-reads of the index, slot numbering (game colour 0xc, uses 0x10, bestUses 0x14, k 0x18, best 0x1c, i 0x20), the inner compare's registers; no gain: index copies, nested compares, exposing slot too (141), permuter 600 s 72 (`short best`: not applied); earlier: structure and instruction shapes agree; only the register homes of stage/picks/loop index differ (game EDI/ESI/EBP with picks and the index spilled around the colour loop, here rotated); tried: slot local vs recomputed m_used+i, PickEventCar as SCarId __stdcall; esc411: the PickEventCar stand-in took request in EDX (game: on the stack): CONV_STACK(request) in the driver (172 -> 160, picks now ESI as in the game); the j-loop bound written `request->m_used + i` (the game recomputes it for the down-counter) while `slot` stays for the cars/colour indexing (160 -> 122); left: stage/slot EBP vs the game's EDI and i EDI vs EBP (one swap), which also makes ours hoist cars[slot].lo into a stack temp where the game keeps i's spill slot; class: regalloc, permuter; best score 122)
 // w50g (122 kept): regwebs.py shows the cause of the EDI/EBP swap: the game's stage web is EDI and STARTS AFTER the
 // memset (`mov edi,[esp+0x2c]` follows the rep stosd, which owns EDI), ours starts at the prologue (`mov ebp,[esp+0x24]`
 // between push ebp and push esi), so EDI conflicts with the stosd and stage takes EBP and i EDI; the game's 8th "use"
@@ -458,10 +458,12 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
     data->colours[0] = request->m_colours[0];
     if (stage == 0) {
         for (int i = 0; i < data->numB; i++) {
+            CONV_EXPOSE(i);                 // h2k: i lives in a stack slot (game [esp+0x20], stored 0x5F234 / 0x5F377)
             request->m_cars[request->m_used + i] = PickEventCar(picks, 0, request, request->m_used + i);
             request->m_colours[request->m_used + i] = picks[request->m_used + i].colour;
             if (request->m_colours[request->m_used + i] < 0) {
                 int colour = g_feRandom.Int() % 3;
+                CONV_EXPOSE(colour);        // h2k: and colour (game [esp+0xc], stored 0x5F2D5 / 0x5F34E / 0x5F356)
                 int best = colour;
                 int bestUses = 8;
                 int k = 3;
@@ -469,8 +471,9 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
                 do {
                     int uses = 0;
                     for (int j = 0; j < request->m_used + i; j++) {
-                        if (request->m_cars[j].lo == request->m_cars[slot].lo
-                            && request->m_cars[j].hi == request->m_cars[slot].hi
+                        const SCarId &other = request->m_cars[j];
+                        if (other.lo == request->m_cars[slot].lo
+                            && other.hi == request->m_cars[slot].hi
                             && request->m_colours[j] == colour)
                             uses++;
                     }

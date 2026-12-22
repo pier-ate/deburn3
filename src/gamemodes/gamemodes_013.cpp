@@ -731,6 +731,16 @@ static __forceinline SNetSlot *FindLocalSlot()
     return 0;
 }
 
+// The same search with the slot count read by the caller.
+static __forceinline SNetSlot *FindSlotAmong(int id, int numSlots)
+{
+    for (int i = 0; i < numSlots; i++) {
+        if (id == g_netSession.m_slots[i].id)
+            return &g_netSession.m_slots[i];
+    }
+    return 0;
+}
+
 // BreakerKind and BreakerScale expanded.
 static __forceinline int GmBreakerKind(unsigned char a, unsigned char b)
 {
@@ -770,6 +780,9 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 }
 
 // FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
+// h2k 85 -> 40: the slot search is an inlined helper that receives the peer id and the slot count (FindSlotAmong), both
+// read before the racer pointer. Left: count/ref registers (game count EDX, ref ECX), `add edi,0x16d0` ahead of the slot
+// loop in the game, old/f98 in EAX/ECX (game ECX/EAX), `mov ebp,ecx` two rows late; permuter 600 s: 40.
 // f10c 91 -> 85: `slot->m_44 += prog->f98 - g_73B938; int old = g_73B938;` (two reads; VC keeps the first in a
 // scratch register and copies it to EBP for the second AddScore, the game's `mov ebp,ecx`; a named `old` first
 // went straight to EBP). Left: old/f98 in EAX/ECX where the game has ECX/EAX, the copy two rows late, and the
@@ -818,9 +831,11 @@ bool Func_2A720()
     }
     CRacerEndBlock *eb = (CRacerEndBlock *)&g_block73B8A0;
     if (eb->Func_198250(true, &g_raceState.racerPool[0])) {
+        int numSlots = g_netSession.m_numSlots;
+        int id = g_localPeerRef->id;
         CRacer *other = g_raceState.racers[POOL0(unsigned char, 0x19bc) == 0];
+        SNetSlot *slot = FindSlotAmong(id, numSlots);
         CRacerEndBlock *prog = (CRacerEndBlock *)((char *)other + 0x16d0);
-        SNetSlot *slot = FindLocalSlot();
         slot->m_44 += prog->f98 - g_73B938;
         int old = g_73B938;
         GmLink()->AddScore(-prog->f98);

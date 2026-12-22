@@ -45,7 +45,7 @@ int CB3HUDPrimaryMessageHandler::IsDone()
 // guard; an identity inline reproduces that (as gamemodes_007.cpp does).
 static inline float StaticInit(float v) { return v; }
 
-// FUNCTION: 0x00055150 (NONMATCHING w26a 173 -> 147: `corners[1] = spr->size` and `int n = ctx->count` are the first statements (the game loads size.x/size.y and the count into EAX/ECX/EBX before the xorps; 173 -> 163 -> 147); left: the loop keeps x in XMM6 (movaps) and spills it after the comiss, the game stores x at once and uses no XMM6; the temporaries' slots (game 0x38/0x3c, ours 0x28/0x2c); esc428 269 -> 168: the pip loop is a do-while (the game has no zero-trip test: `jmp` into the body, `dec ebx; jne` at the bottom), uv/corners are hoisted and written element by element like StrikePipDrawFar's (uv[1] = 1 first, corners[1] = spr->size, zeros after; the loop overwrites corners), half.x is a scalar `spr->size.x * 0.5f` (the game keeps it in XMM1, separate from the CVec2 half), x from `(float)ctx->count` before n. Left: the CVec2 temporaries' copy chain for half/centre (ours 11 more insns) and the slot layout. Older: ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
+// FUNCTION: 0x00055150 (NONMATCHING h2k 147 -> 79: `origin` is ONE vector declared before the loop (pos + half) whose x is the running x (128: the game's x slot is the origin the draw call takes), and the scalar hx is computed before the vectors (79); every stack slot now agrees. Left: the game converts ctx->count from memory (ours from EBX), stores hx/origin.y after the zeros, forms scale in XMM1 (ours XMM0) and does `mulss h.x, cos` then falls through to a re-read of h.x (ours loads the cosine first and jumps over the reload). No gain (about 190 variants): scale/cosine/phase named or merged, h.x * cos orders, one half vector for both, count named or read again, for loop 193, `h = h * scale` 171; permuter 600 s: 55 only by dropping the cosine product (wrong code, not applied). w26a 173 -> 147:`corners[1] = spr->size` and `int n = ctx->count` are the first statements (the game loads size.x/size.y and the count into EAX/ECX/EBX before the xorps; 173 -> 163 -> 147); left: the loop keeps x in XMM6 (movaps) and spills it after the comiss, the game stores x at once and uses no XMM6; the temporaries' slots (game 0x38/0x3c, ours 0x28/0x2c); esc428 269 -> 168: the pip loop is a do-while (the game has no zero-trip test: `jmp` into the body, `dec ebx; jne` at the bottom), uv/corners are hoisted and written element by element like StrikePipDrawFar's (uv[1] = 1 first, corners[1] = spr->size, zeros after; the loop overwrites corners), half.x is a scalar `spr->size.x * 0.5f` (the game keeps it in XMM1, separate from the CVec2 half), x from `(float)ctx->count` before n. Left: the CVec2 temporaries' copy chain for half/centre (ours 11 more insns) and the slot layout. Older: ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
 // Draw callback of a marker with count > 0 (ctx = the sprite's +0x20 block): `count` pips in a row, each
 // one a textured square that pops in (grows and wobbles) in turn as the timer passes its own phase.
 void StrikePipDrawNear(CHudSprite *spr, void *vctx)
@@ -59,17 +59,17 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     CVec2 uv[2];
     uv[1].x = 1.0f;
     uv[1].y = 1.0f;
+    float hx = spr->size.x * 0.5f;
     CVec2 half = spr->size * 0.5f;
-    CVec2 centre = spr->pos + half;
+    CVec2 origin = spr->pos + half;
     corners[0].x = 0.0f;
     corners[0].y = 0.0f;
     uv[0].x = 0.0f;
     uv[0].y = 0.0f;
-    float hx = spr->size.x * 0.5f;
-    float x = (float)ctx->count * hx + centre.x;
+    origin.x = (float)ctx->count * hx + origin.x;
     float f = ctx->time - (float)n * step;
     do {
-        x -= hx;
+        origin.x -= hx;
         f = step + f;
         if (f > 0.0f) {
             CVec4 col;
@@ -86,13 +86,16 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
             }
             corners[0] = CVec2(0.0f - h.x, 0.0f - h.y);
             corners[1] = h;
-            CVec2 origin(x, centre.y);
             Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
         }
     } while (--n);
 }
 
-// FUNCTION: 0x00054d90 (NONMATCHING f10b 85 -> 29: t computed after the uv/corner set-up (85 -> 67 with p declared
+// FUNCTION: 0x00054d90 (NONMATCHING h2k 29 -> 8: the trail's fading alpha and the shrink-back's factor are ONE local (`alpha`: the game's
+// `movss xmm4,[col.w]; mulss xmm4,alpha`) and the two size factors are written in the products (permuter's merge_locals;
+// the merge with q/p named: 37). Left: only the reload order after the trail's second draw (game u, alpha, t, zero;
+// ours zero, t, u, alpha); no gain: declaration orders of t/u/alpha, both conditions swapped or nested (35), do-while,
+// the increments in the for header or as +=/*=, xa reused for xb, t exposed (95). f10b 85 -> 29: t computed after the uv/corner set-up (85 -> 67 with p declared
 // after corners[0]), the shrunk corners as `spr->size * q` / `spr->size * p` through CVec2::operator* (45), and the
 // trail block in the order u, col, w, origin.y (29). Left: `col.w * k` (the game loads col.w into XMM4, then
 // `mulss xmm4,k`; ours `mulss k,[col.w]`; `*=`, `k * col.w` and the store before m change nothing / 80) and the
@@ -121,15 +124,16 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
     uv[0].y = 0.0f;
     float t = (1.5f / kStrike_8c) * ctx->time;
     CVec4 col;
+    float alpha;
     if (t < 0.8f) {
         float u = 0.5f - t;
         col = spr->colour;
-        float w = spr->colour.w * 0.6f;
+        alpha = spr->colour.w * 0.6f;
         CVec2 origin;
         origin.y = spr->pos.y;
         for (int i = 0; i < 7.0f; i++) {
             if (u <= 0.5f && u > 0.0f) {
-                col.w = w;
+                col.w = alpha;
                 float xa = sideA * 2.0f;
                 xa = xa * u;
                 origin.x = xa * spr->size.x + spr->pos.x;
@@ -140,20 +144,18 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
                 Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
             }
             u = u + g_k3A69BC;
-            w = w * 0.8f;
+            alpha = alpha * 0.8f;
         }
     }
     if (t >= 0.5f) {
         col = spr->colour;
         Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
         if (t < 1.0f) {
-            float k = 0.8f - (t - 0.5f) * 1.6f;
-            float m = 3.0f - k * k * 2.0f;
-            col.w = col.w * k;
-            float q = (1.0f - m) * 0.5f;
-            corners[0] = spr->size * q;
-            float p = (m + 1.0f) * 0.5f;
-            corners[1] = spr->size * p;
+            alpha = 0.8f - (t - 0.5f) * 1.6f;
+            float m = 3.0f - alpha * alpha * 2.0f;
+            col.w = col.w * alpha;
+            corners[0] = spr->size * ((1.0f - m) * 0.5f);
+            corners[1] = spr->size * ((m + 1.0f) * 0.5f);
             Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
         }
     }

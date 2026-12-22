@@ -133,7 +133,7 @@ static __forceinline void StripAt(const CVec4 *colour, const CVec2 &origin, cons
     Draw2DTexturedStrip(colour, &o, quad, 4, uvs);
 }
 
-// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING w60f 381 -> 351: (1) the five strip origins are by-reference arguments of the forceinline StripAt, which copies each into its own local before taking its address (the game ranks them as an inlined helper's locals: o1..o4 end up contiguous at 0xE8..0x100, o0 at 0xC8, next to the game's 0xF0..0x108 / 0xD0; a function-scope `CVec2 o[5]` ranked them low, 0x58..0x78); (2) `CVec2 w = CVec2(view->scale, spr->size.y) * 0.036f; ey = w.y; ex = spr->size.x * w.x` instead of two scalar products: the game loads 0.036 once into XMM3 for both products and the frame grows by 0x10 to 0x154 as the game's (the scalar form is 0x144: 363, 109 stack-slot rows; this form 60 stack-slot rows but 363 insns vs the game's 352: the CVec2 copy-out adds four movs); a leftover dead `CVec2 o[5]` after (1) scored 347 (dead: removed); left: the game's col/shadowA at 0xC0 / 0xD0 and shadowB at 0xE0 are 0x10 above ours, the fade>0 block and the copy-outs of w; w49i 384 -> 381 (the five strip origins in one function-scope CVec2 o[5], same as five scalars-in-one-statement locals); slotrefs: the game keeps o1..o4 contiguous at the TOP of the frame (0x100..0x11C, after the CVec4 cols/Lerp temps) and o0 at 0xE0, ours puts them low (0x28..0x3C) below cols (0x60 vs the game's 0x40) = 0x20 more bytes in front of cols, the Lerp hidden temps (0x7C vs 0x5C) and inv (0xDC vs 0xA0) follow; no declaration/scope form moved them; esc451: 615 -> 430, frame now 0x154 as the game: the LerpCall
+// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING h2k 338 -> 232 (351 -> 338 came with Draw2DTexturedStrip's unpinned convention): ex/ey are scalars (no `w` vector: its copy-out was four extra movs), shear one statement per product, s2 built before s1, `ff = fade * fade` with the slide sum in two statements and shadowB.w stored before pos.y (VC factored the one-expression form), and `count` itself counts down (the game has one slot, [esp+0x3c]; ours copied it to `remaining`); left: cols and everything above them 0x10 lower than the game's, s2.x low at [esp+0x30] in the game, 1.0/0.0/halfBlack in XMM3/XMM4/XMM5 (ours XMM4/XMM5/XMM3) with halfBlack reloaded at the loop head, one 0.036 constant register for both products; no gain: declaration orders of col/shadowA/shadowB, uvs first, s1/s2 field by field or built from each other, black before shear (265), inv after the set-up (263); w60f 381 -> 351: (1) the five strip origins are by-reference arguments of the forceinline StripAt, which copies each into its own local before taking its address (the game ranks them as an inlined helper's locals: o1..o4 end up contiguous at 0xE8..0x100, o0 at 0xC8, next to the game's 0xF0..0x108 / 0xD0; a function-scope `CVec2 o[5]` ranked them low, 0x58..0x78); (2) `CVec2 w = CVec2(view->scale, spr->size.y) * 0.036f; ey = w.y; ex = spr->size.x * w.x` instead of two scalar products: the game loads 0.036 once into XMM3 for both products and the frame grows by 0x10 to 0x154 as the game's (the scalar form is 0x144: 363, 109 stack-slot rows; this form 60 stack-slot rows but 363 insns vs the game's 352: the CVec2 copy-out adds four movs); a leftover dead `CVec2 o[5]` after (1) scored 347 (dead: removed); left: the game's col/shadowA at 0xC0 / 0xD0 and shadowB at 0xE0 are 0x10 above ours, the fade>0 block and the copy-outs of w; w49i 384 -> 381 (the five strip origins in one function-scope CVec2 o[5], same as five scalars-in-one-statement locals); slotrefs: the game keeps o1..o4 contiguous at the TOP of the frame (0x100..0x11C, after the CVec4 cols/Lerp temps) and o0 at 0xE0, ours puts them low (0x28..0x3C) below cols (0x60 vs the game's 0x40) = 0x20 more bytes in front of cols, the Lerp hidden temps (0x7C vs 0x5C) and inv (0xDC vs 0xA0) follow; no declaration/scope form moved them; esc451: 615 -> 430, frame now 0x154 as the game: the LerpCall
 // tints passed as unnamed expressions (a named `tint` local made ours convert with fild/fmul/fstp; the game
 // pushes a slot and writes cvtsi2ss/mulss into it), e2 = CVec2(ex, ey) * 2.7777779f and the five shadow origins
 // as CVec2 operators (o0 = e2 + pos, pos +- s1/s2 with s1 = (sa, ey), s2 = (sb, ey): every one goes through the
@@ -171,17 +171,15 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     cols[0] = LerpCall(cols[0], g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
     cols[1] = LerpCall(cols[1], g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
 
-    CVec2 w = CVec2(view->scale, spr->size.y) * 0.036f;
-    float ey = w.y;
-    float ex = spr->size.x * w.x;
+    float ey = spr->size.y * 0.036f;
+    float ex = view->scale * 0.036f * spr->size.x;
     CVec2 e2 = CVec2(ex, ey) * 2.77777791f; // 0x4031C71D at 0x3B1FD0 (esc208: 2.7777777f is 0x4031C71C)
-    float ex2 = e2.x;
-    float ey2 = e2.y;
-    float shear = spr->size.x / spr->size.y * ey * view->scale * -0.4f;
-    float sa = shear - ex;
-    float sb = ex + shear;
-    CVec2 s1(sa, ey);
-    CVec2 s2(sb, ey);
+    float shear = spr->size.x / spr->size.y;
+    shear *= ey;
+    shear *= view->scale;
+    shear *= -0.4f;
+    CVec2 s2(ex + shear, ey);
+    CVec2 s1(shear - ex, ey);
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
@@ -201,7 +199,6 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     rng.a = -0x75bcd16;
     rng.b = 0x75bcd15;
     CVec2 *quad = g_2dCorners;
-    int remaining = count;
     do {
         float r = (float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f - (view->m_0c + view->m_0c);
         float fade = ClampF(r, 0.0f, 1.0f);
@@ -214,11 +211,14 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
             shadowB.v = black.v;
             CVec2 pos = spr->pos;
             if (fade > 0.0f) {
-                float f = 1.0f - fade * fade;
+                float ff = fade * fade;
+                float f = 1.0f - ff;
                 col.w *= f;
                 shadowA.w *= f;
-                pos.y = (fade * fade * g_strikeSlide[0] + fade * g_strikeSlide[1]) * spr->size.y + pos.y;
+                float slide = ff * g_strikeSlide[0];
+                slide += fade * g_strikeSlide[1];
                 shadowB.w = shadowA.w * f;
+                pos.y = slide * spr->size.y + pos.y;
             }
             const CVec2 *uvs = quad + 508;
             StripAt(&shadowA, e2 + pos, quad, uvs);
@@ -228,9 +228,9 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
             StripAt(&shadowB, pos - s2, quad, uvs);
             Draw2DTexturedStrip(&col, &pos, quad, 4, uvs);
         }
-        remaining -= 6;
+        count -= 6;
         quad += 6;
-    } while (remaining > 0);
+    } while (count > 0);
 }
 
 // HAND-ASM: the same a + (b - a) * t as core/vec4.h's Lerp, but with the operands named directly in
@@ -440,7 +440,7 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
     }
 }
 
-// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING w49ag 199 -> 120: the uvs walker is a LOCAL copy (`const CVec2 *uv = uvs; ... uv += 6`), not the parameter modified in place: the game keeps it in a stack slot [esp+0x1c] (`mov eax,[ebp+0x1c]; mov [esp+0x1c],eax` before the loop), ours incremented the parameter home [ebp+0x1c]; that moves the frame from 0x94 to the game's 0xA4 and the loop's slots/stores back. Left: the game loads `count` (EDX) before `base` (EBX) and ours the reverse; `span->x * dir->y` operand order (ours loads dir->y first); the game's axis.y = dx * inv is computed and stored before axis.x from xmm2 while ours schedules both from xmm3/xmm0 (separate `axis.y = ..; axis.x = ..` statements: 124, insns 149 = game); fade is loaded late (xmm2 at +55) in the game; the quad-colour slots [esp+0x20]/[esp+0x30] are swapped. esc420 196 -> 194: dir->x in a local `dx` (the game loads it first and keeps it in XMM2 for axis.y; ours re-read [eax]); still left: the game loads span->x before dir->y (`span->x * dir->y` vs `dir->y * span->x`: same), stores axis.y before axis.x, frame 0xA4 vs 0x94.right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
+// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING h2k 120 -> 99: `axis.x * mid.x + axis.y * mid.y` (107 -> 102 with this order) and `colour` declared, then assigned (-3): the loop now equals the game's apart from axis.x's register and the quad-colour slots agree; left, all before the loop: dx in XMM2 (ours XMM1), span->x loaded before dir->y, count loaded before base (count EDX, base EBX; ours the reverse), fade loaded after axis.y; no gain: about 130 forms of det/inv/axis (a Cross2 helper, named det, axis.y first 124-131, inlined InvAxis), tint/count/base copies or pins, for loops; w49ag 199 -> 120: the uvs walker is a LOCAL copy (`const CVec2 *uv = uvs; ... uv += 6`), not the parameter modified in place: the game keeps it in a stack slot [esp+0x1c] (`mov eax,[ebp+0x1c]; mov [esp+0x1c],eax` before the loop), ours incremented the parameter home [ebp+0x1c]; that moves the frame from 0x94 to the game's 0xA4 and the loop's slots/stores back. Left: the game loads `count` (EDX) before `base` (EBX) and ours the reverse; `span->x * dir->y` operand order (ours loads dir->y first); the game's axis.y = dx * inv is computed and stored before axis.x from xmm2 while ours schedules both from xmm3/xmm0 (separate `axis.y = ..; axis.x = ..` statements: 124, insns 149 = game); fade is loaded late (xmm2 at +55) in the game; the quad-colour slots [esp+0x20]/[esp+0x30] are swapped. esc420 196 -> 194: dir->x in a local `dx` (the game loads it first and keeps it in XMM2 for axis.y; ours re-read [eax]); still left: the game loads span->x before dir->y (`span->x * dir->y` vs `dir->y * span->x`: same), stores axis.y before axis.x, frame 0xA4 vs 0x94.right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
 // Draw a run of quads whose colour fades along an axis: each group of corners takes the colour
 // between `to` and `from` (both tinted by `base`, then faded towards white by `fade`) given by
 // where the quad's mid-point falls along the axis (dir, span; axisA=EAX, axisB=ECX, the rest on
@@ -464,8 +464,9 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
         do {
             CVec2 sum = quad[0] + quad[3];
             CVec2 mid = sum * 0.5f;
-            float s = ClampF(mid.y * axis.y + mid.x * axis.x, 0.0f, 1.0f);
-            CVec4 colour = LerpDirect(colourFrom, colourTo, s);
+            float s = ClampF(axis.x * mid.x + axis.y * mid.y, 0.0f, 1.0f);
+            CVec4 colour;
+            colour = LerpDirect(colourFrom, colourTo, s);
             Draw2DTexturedStrip(&colour, origin, quad, 4, uv);
             quad += 6;
             uv += 6;
@@ -706,7 +707,7 @@ static __forceinline void PromptFixStripJoins(int count)
     }
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING w39b 740 -> 724: PromptFixStripJoins writes the two copies through the array indices (`g[k - 1] = g[k]; g[k - 2] = g[k - 3];`) instead of a `CVec2 *v = &g[k - 3]` pointer: the loop body and its IV (&g[k - 3], offsets 0x18/0x10/0/8) are now the game's; left from that loop: ours CSEs `count - 4` between the two join loops (stores it at [esp+0x80]; the game reloads count and adds -4 at both sites, `mov eax,[esp+0x3c]; add eax,-4`); tried w39b, no gain: the lens bulge as a `static __forceinline PromptLens(p, c, inv, wh)` helper (same code, 746), `c = (t15 * size.x, ..)` operand order (canonicalised, same), inv built field by field (773), the two cosine-average terms as four separate `x * 0.5f` floats (722 insns instead of 718, game 730, but 755: the 0.5 constant moves to xmm4 and the allocation shifts; VC folds `ang.y * 0.5f + ang.x * 0.5f` to `(y + x) * 0.5f`, the game keeps four mulss: the game's 0.5 lives in xmm3 for the whole loop), `CVec2 sway(..); *p = *p + a * sway` (772: copies), the ghost g as `CVec2(grow * size.x, size.y * grow) * 0.5f * (1 - k)` (840, 708 insns: elides a temp copy the game has), g as three named CVec2 steps (847); register state still left: the game keeps inv and c entirely in memory ([esp+0x50/0x54], [esp+0xa8/0xac]) and hoists 2.0/1.5/1.0 into xmm6/xmm5/xmm7 for the loop (re-materialised at both back-edge entries), ours keeps inv.x in xmm6 and c.y in xmm7 and reloads 2.0/1.5. Earlier: w29b 805 -> 740: `t * 2 - t * t` is a forceinline helper per use (PromptEase(view->m_0c) in ang.x and ang.w: each call loads t itself; written twice inline VC CSE'd the second one, the game does not: 718 insns vs 711), the bulge multiplier a named float (`float bulge = f * f * 1.5f + 1.0f; CVec2 s = wh * bulge;`: 757 -> 740); left: the game keeps 2.0/1.5/1.0 in xmm6/xmm5/xmm7 over the deform loop (ours re-loads them), the frame (0x174 vs 0x134), the first size.y read is [esi+4] (esi = &spr->size) where ours reads [ebx+0xc]; tried w29b: PromptFixStripJoins with an explicit walking pointer (`v -= 6`, for or do-while: 837/872; the game's IV is &g_2dCorners[k-3] and ours biases it by +8), the ghost g as CVec2(grow * size.x, size.y * grow) (840); esc497 892 -> 801: ex and shear one statement per product in the existing order (scale / size.y * size.x * ey * -0.4; PromptDrawA's ey-first order scored 905), o1..o5 each in its own block (esc474 slot sharing); esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING h2k 720 -> 626: the ghost offset in two statements (`g = size * grow * 0.5f; g = g * (1.0f - k)`: -74), the two cosine averages in a CVec2 before either p store (the game computes both, 0x5BC90..0x5BCF4, then loads p->x) with the corner loop as a count-down `for`, offB before offA and ey before ex; left: the lens block computes nx before ny in the game, `count - 4` still CSE'd between the join loops, `offB + pos` loads the offset first in the game, the 0.5 / 1.0 / 2.5 constant registers; no gain: d * inv as a vector (662+), s * n + c through operators (695+), `*p += a * wobble` (646+); w39b 740 -> 724: PromptFixStripJoins writes the two copies through the array indices (`g[k - 1] = g[k]; g[k - 2] = g[k - 3];`) instead of a `CVec2 *v = &g[k - 3]` pointer: the loop body and its IV (&g[k - 3], offsets 0x18/0x10/0/8) are now the game's; left from that loop: ours CSEs `count - 4` between the two join loops (stores it at [esp+0x80]; the game reloads count and adds -4 at both sites, `mov eax,[esp+0x3c]; add eax,-4`); tried w39b, no gain: the lens bulge as a `static __forceinline PromptLens(p, c, inv, wh)` helper (same code, 746), `c = (t15 * size.x, ..)` operand order (canonicalised, same), inv built field by field (773), the two cosine-average terms as four separate `x * 0.5f` floats (722 insns instead of 718, game 730, but 755: the 0.5 constant moves to xmm4 and the allocation shifts; VC folds `ang.y * 0.5f + ang.x * 0.5f` to `(y + x) * 0.5f`, the game keeps four mulss: the game's 0.5 lives in xmm3 for the whole loop), `CVec2 sway(..); *p = *p + a * sway` (772: copies), the ghost g as `CVec2(grow * size.x, size.y * grow) * 0.5f * (1 - k)` (840, 708 insns: elides a temp copy the game has), g as three named CVec2 steps (847); register state still left: the game keeps inv and c entirely in memory ([esp+0x50/0x54], [esp+0xa8/0xac]) and hoists 2.0/1.5/1.0 into xmm6/xmm5/xmm7 for the loop (re-materialised at both back-edge entries), ours keeps inv.x in xmm6 and c.y in xmm7 and reloads 2.0/1.5. Earlier: w29b 805 -> 740: `t * 2 - t * t` is a forceinline helper per use (PromptEase(view->m_0c) in ang.x and ang.w: each call loads t itself; written twice inline VC CSE'd the second one, the game does not: 718 insns vs 711), the bulge multiplier a named float (`float bulge = f * f * 1.5f + 1.0f; CVec2 s = wh * bulge;`: 757 -> 740); left: the game keeps 2.0/1.5/1.0 in xmm6/xmm5/xmm7 over the deform loop (ours re-loads them), the frame (0x174 vs 0x134), the first size.y read is [esi+4] (esi = &spr->size) where ours reads [ebx+0xc]; tried w29b: PromptFixStripJoins with an explicit walking pointer (`v -= 6`, for or do-while: 837/872; the game's IV is &g_2dCorners[k-3] and ours biases it by +8), the ghost g as CVec2(grow * size.x, size.y * grow) (840); esc497 892 -> 801: ex and shear one statement per product in the existing order (scale / size.y * size.x * ey * -0.4; PromptDrawA's ey-first order scored 905), o1..o5 each in its own block (esc474 slot sharing); esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
 // Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
 // is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
@@ -740,16 +741,15 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     cols[0].v = LerpCall(g_colourWhite, cols[0], view->m_0c).v;
     cols[1].v = LerpCall(g_colourWhite, cols[1], view->m_0c).v;
     // (esc497: one statement per product, as in PromptDrawA: the one-expression chains were reassociated)
-    float ex = view->scale * 0.036f;
-    ex *= spr->size.x;
     float ey = spr->size.y * 0.036f;
+    float ex = view->scale * 0.036f * spr->size.x;
     CVec2 far2 = CVec2(ex, ey) * 2.777778f;
     float shear = view->scale / spr->size.y;
     shear *= spr->size.x;
     shear *= ey;
     shear *= -0.4f;
-    CVec2 offA(shear - ex, ey);
     CVec2 offB(ex + shear, ey);
+    CVec2 offA(shear - ex, ey);
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
@@ -768,8 +768,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     if (count > 0) {
         CVec2 a = wh * amp;
         for (int q = 0; q < count; q += 6) {
-            int j = 4;
-            do {
+            for (int j = 4; j != 0; j--) {
                 CVec2 d = *p - c;
                 float nx = d.x * inv.x;
                 float ny = d.y * inv.y;
@@ -787,10 +786,11 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 ang.z = view->m_0c * 7.0f + uv.x * 2.5f;
                 ang.w = PromptEase(view->m_0c) * 19.0f + uv.y;
                 ang = PromptCos4(ang);
-                p->x = p->x + a.x * (ang.y * 0.5f + ang.x * 0.5f);
-                p->y = a.y * (ang.w * 0.5f + ang.z * 0.5f) + p->y;
+                CVec2 wobble(ang.y * 0.5f + ang.x * 0.5f, ang.w * 0.5f + ang.z * 0.5f);
+                p->x += a.x * wobble.x;
+                p->y += a.y * wobble.y;
                 p++;
-            } while (--j);
+            }
             p += 2;
         }
     }
@@ -830,7 +830,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     // the ghost: scaled by 1 + t about the (grown) text centre
     float k = view->m_0c + 1.0f;
-    CVec2 g = spr->size * grow * 0.5f * (1.0f - k);
+    CVec2 g = spr->size * grow * 0.5f;
+    g = g * (1.0f - k);
     p = g_2dCorners;
     for (int q = 0; q < count; q += 6) {
         for (int j = 0; j < 4; j++) {
