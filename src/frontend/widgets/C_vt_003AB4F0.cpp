@@ -307,7 +307,7 @@ extern CVec4   g_feListColour;          // 0x00557980 (placeholder name)
 extern CVec2   g_feUnitUV5576B0[2];     // 0x005576B0 (uv0, uv1 of the unit rectangle)
 extern CTexture *g_feTexture464718;     // 0x00464718
 
-// FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@ (NONMATCHING 95.9%: every instruction and register is the
+// FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@ (NONMATCHING 64, h6w: 11 more forms, none better (without the inline_depth(0) 150-179: the game calls CVec4's operator= 0x116A0 out of line). 95.9%: every instruction and register is the
 // game's except the stack slots of the case-local vectors and spills (ours 8 lower; cases 3/6 and 2 reversed);
 // esc263: the Setup calls' `mov esi,g_feCamera` order fixed by FeCameraSetup (camera last), 126 -> 106;
 // this on the stack, mode on the stack, ret 8; esc377 (score 98): the game never uses [esp+0x10..0x17] (lowest

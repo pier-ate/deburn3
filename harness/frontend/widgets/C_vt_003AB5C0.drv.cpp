@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB5C0.cpp.
 #define FE_WIDGETMGR
 #define FE_FEFREE
@@ -21,18 +22,9 @@ CVec2 g_fePivotHalf;                    // 0x004075D0
 CFeUVRect g_feIconUVs[16];              // 0x005576B0
 CTextBank *g_textBank;                  // 0x004D532C
 CCarSlots g_carSlots;                   // 0x00464018
-// 0xF68E0 CFeSprite::SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
-void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
-{
-    // h3s: no pin on colour, as in src (0xCB5F0 68 -> 62: its colour locals do not escape); h5w: nor on pos (33 -> 31)
-    CONV_STACK_THIS(); CONV_STACK(colour2); CONV_STACK(height);
-    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
-    g_feSink[14] = (int)text;
-    g_feSink[15] = (int)pivot;
-    g_feClob();
-    this->pos = *pos;
-    this->colour = *colour;
-}
+// h6w: 0xF68E0 CFeSprite::SetText = the real body (0xCB5F0 31 -> MATCH: a stand-in took pos in EDI, the real one on the
+// stack, which decides the text block's schedule). What render_004.cpp needs beyond it stays unresolved.
+#include "../../../src/frontend/render/render_004.cpp"
 void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }
 void *volatile g_cb5f0Escape[] = { &g_feListColour, &g_fePivotHalf, g_feIconUVs, &g_textBank, &g_carSlots };
 

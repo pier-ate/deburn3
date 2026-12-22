@@ -548,7 +548,7 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// FUNCTION: 0x000bdd90 (NONMATCHING esc334: tried FeEase inline helper (109), s1/s2 locals, t local (46); convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos;
+// FUNCTION: 0x000bdd90 (NONMATCHING 38, h6w: 29 more forms (y / s spellings, a SmoothStep helper by value 103 / by reference 38, a CVec2 position local 205), none better. esc334: tried FeEase inline helper (109), s1/s2 locals, t local (46); convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos;
 // esc265 (ddc): the driver's direct call removed (BCBA0 is the only caller; the direct call put index on the
 // stack), BCBA0 through the EntryPos wrapper, `index -= pos` in place and s reused for the second smoothstep:
 // 80 -> 46; left: x/2.0 xmm4/xmm5 swap, the mode test hoisted above the first load; best score 46)
@@ -1025,7 +1025,7 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
     spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, id, size, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
+// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING 16, h6w: 14 with SetupIcon (feicons.h) declared (anchor, pivot, size, kind, id, colour, flag), a merge item; left then: `push 0` before the colour's lea, the id store two rows late. MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
 // forceinline wrappers, SFeCarEntry view, count-down k loop, lock slot pointer with lock[-4] as the icon slot,
 // the locked tint by memcpy (a CVec4 assignment 142), the palette byte passed as is: 374 -> 56; left: ESI/EDI
 // swapped for the entry pointer / idx through the loop; esc340: only regalloc + 2 scheduling rows left (52);

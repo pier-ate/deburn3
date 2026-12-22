@@ -70,7 +70,9 @@ CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
 // esc567 (tools/escprune.py): &g_hudGridRight and &g_hudGridLeft dropped from the escape array: 0xE5570 378 -> 370,
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
-void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, &g_profile, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+// h6w: &g_fe_571A14 and &g_fe_5719C8 dropped together (nothing takes their address in the whole program):
+// 0xE68F0 45 -> 6, 0xE6320 81 -> 52, 0xE5570 209 -> 202, no MATCH lost.
+void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 bool g_fe_463D4E;                       // 0x00463D4E (written by the session code)
 void *volatile g_escape463D4E = &g_fe_463D4E;

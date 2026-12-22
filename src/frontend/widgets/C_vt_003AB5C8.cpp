@@ -207,7 +207,7 @@ extern float g_settingsRowX[3];                 // 0x00571214
 extern float g_settingsRowY[3];                 // 0x00571220
 extern CVec4 g_feItemColour;                    // 0x00557880
 
-// FUNCTION: 0x000d3060 (NONMATCHING w32e 114 unchanged; the value text's position as three statements `y = rowY + top + 14; x = size.x + g571174 + rowX; k = size.y * 0.4f; pos = (k + x, y + k)` gives equal instruction counts (307 = 307) but 147: VC still loads rowY after x and the sum order differs; the textScale pair store order (game x then y in every block, ours y then x in blocks 2 and 3 only) and the base register (m_b vs m_f) are the real remaining differences; w25c 114 -> 114 (frame 0xD0, conventions and every call set-up agree; written through the named m_a..m_g arrays now, same code as the `&m_b[row]` pointer walk): the game's loop base register is `lea ebx,[esi+0x1c]` = &m_b[0] (Allocs at [ebx], +0xc, -0xc, +0x30, +0x3c) where ours takes &m_f[0] (esi+0x4c), which shifts every [ebx+..] displacement (about 20 operand rows); the base follows neither the first access, the access order, nor the label/value references (direct m_f[row]/m_g[row] reads: 196); the value text's `k` and pos sums are scheduled differently (game: rowY, size.x, size.y*0.4 loaded first into xmm0/1/2; k inlined twice: 354) and the textScale stores of blocks 2 and 3 are x-last in ours (game x first); esc571 132 -> 114: the four textScale stores through a named `CVec2 *` local (esc569's punned-store form; the first alone: 124). Before: first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
+// FUNCTION: 0x000d3060 (NONMATCHING h6w 114 -> 26: the driver escapes g_font / g_hudFontTextDraw (100), one walking pointer on m_b's row for all columns, stepped before `row` (73), the value text's position as a sum of two CVec2 temporaries, the indent first (26). Left: `lea ebx` one row early and which XMM register takes the y sum. Tried: 45 forms of that sum and of the scale stores. Before: w32e 114 unchanged; the value text's position as three statements `y = rowY + top + 14; x = size.x + g571174 + rowX; k = size.y * 0.4f; pos = (k + x, y + k)` gives equal instruction counts (307 = 307) but 147: VC still loads rowY after x and the sum order differs; the textScale pair store order (game x then y in every block, ours y then x in blocks 2 and 3 only) and the base register (m_b vs m_f) are the real remaining differences; w25c 114 -> 114 (frame 0xD0, conventions and every call set-up agree; written through the named m_a..m_g arrays now, same code as the `&m_b[row]` pointer walk): the game's loop base register is `lea ebx,[esi+0x1c]` = &m_b[0] (Allocs at [ebx], +0xc, -0xc, +0x30, +0x3c) where ours takes &m_f[0] (esi+0x4c), which shifts every [ebx+..] displacement (about 20 operand rows); the base follows neither the first access, the access order, nor the label/value references (direct m_f[row]/m_g[row] reads: 196); the value text's `k` and pos sums are scheduled differently (game: rowY, size.x, size.y*0.4 loaded first into xmm0/1/2; k inlined twice: 354) and the textScale stores of blocks 2 and 3 are x-last in ours (game x first); esc571 132 -> 114: the four textScale stores through a named `CVec2 *` local (esc569's punned-store form; the first alone: 124). Before: first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
 // Lays out the rows of the settings box: for each of the three rows the meter bars and the label /
 // value text pair (this on the stack).
 void C_vt_003AB5C8::Layout()
@@ -225,33 +225,36 @@ void C_vt_003AB5C8::Layout()
     CVec2 pivot2(0.5f, 0.0f);
     CVec2 pivot3(0.0f, 1.0f);
     CVec2 pivot4(0.0f, 1.0f);
-    for (int row = 0; row < 3; row++) {
+    // The columns m_a..m_g are three sprites each: h6w: the game walks all of them with one pointer, on m_b's row.
+    enum { kA = -3, kB = 0, kC = 3, kD = 6, kF = 12, kG = 15 };
+    CFeSprite **cell = &m_b[0];
+    for (int row = 0; row < 3; cell++, row++) {
         // The row's five sprites: three bars (m_b, m_c, m_a) and the label / value text (m_f, m_g).
-        m_b[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_c[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_a[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
-        m_f[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
-        m_g[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
-        CFeSprite *meter = m_d[row];
+        cell[kB] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        cell[kC] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        cell[kA] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        cell[kF] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
+        cell[kG] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
+        CFeSprite *meter = cell[kD];
         float top = meter->size.y + meter->pos.y - meter->pos.y;
         float y2 = top + 12.0f;
         y2 += g_k3A7964;
         {
             CVec2 pos(g_settingsRowX[row], g_settingsRowY[row]);
-            ((CFeBarSprite *)m_b[row])->Setup(&pos, &zero1, &size1, &g_feBarOuterA, 0.0f, &g_feBarCentreA);
+            ((CFeBarSprite *)cell[kB])->Setup(&pos, &zero1, &size1, &g_feBarOuterA, 0.0f, &g_feBarCentreA);
         }
         {
             CVec2 pos(g_settingsRowX[row], g_settingsRowY[row] + y2 + 2.0f);
-            ((CFeBarSprite *)m_c[row])->Setup(&pos, &zero2, &size2, &g_feBarOuterA, 0.0f, &g_feBarCentreA);
+            ((CFeBarSprite *)cell[kC])->Setup(&pos, &zero2, &size2, &g_feBarOuterA, 0.0f, &g_feBarCentreA);
         }
         {
             size3.y = y2;
             CVec2 pos(g_settingsRowX[row], g_settingsRowY[row] + 2.0f);
-            ((CFeBarSprite *)m_a[row])->Setup(&pos, &zero3, &size3, &g_feBarOuterB, 0.0f, &g_feBarCentreB);
+            ((CFeBarSprite *)cell[kA])->Setup(&pos, &zero3, &size3, &g_feBarOuterB, 0.0f, &g_feBarCentreB);
         }
-        CFeSpriteDef *&label = (CFeSpriteDef *&)m_f[row];
-        CFeSpriteDef *&value = (CFeSpriteDef *&)m_g[row];
-        CFeSprite *&bar = m_c[row];
+        CFeSpriteDef *&label = (CFeSpriteDef *&)cell[kF];
+        CFeSpriteDef *&value = (CFeSpriteDef *&)cell[kG];
+        CFeSprite *&bar = cell[kC];
         {
             CFeSpriteDef *s = label;
             CVec2 pos(g_fe_571174 + g_settingsRowX[row], g_settingsRowY[row] + top + 14.0f);
@@ -262,10 +265,10 @@ void C_vt_003AB5C8::Layout()
             *scale = inv;
         }
         {
-            float k = label->size.y * 0.4f;
+            // the label's end plus an indent of 0.4 of its height each way
             CVec2 pos;
-            pos = CVec2(k + (label->size.x + g_fe_571174 + g_settingsRowX[row]),
-                        g_settingsRowY[row] + top + 14.0f + k);
+            pos = CVec2(label->size.y * 0.4f, label->size.y * 0.4f)
+                + CVec2(label->size.x + g_fe_571174 + g_settingsRowX[row], g_settingsRowY[row] + top + 14.0f);
             CFeSpriteDef *s = value;
             s->SetupFontText(g_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current],
                              (PFN_FeSpriteDraw)g_hudFontTextDraw, g_k3A35C4);

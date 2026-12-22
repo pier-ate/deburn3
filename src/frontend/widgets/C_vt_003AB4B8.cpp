@@ -1,5 +1,5 @@
 // Front-end widget C_vt_003AB4B8 (config/tu_split.csv, 0xC2D90-0xC33xx, g_widgetMgr+0x5E20):
-// the split-screen player badges. 0xC2FC0 (CreateEntry) is not decompiled yet. (W4D)
+// the split-screen player badges. (W4D)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
@@ -98,7 +98,8 @@ static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF
     FormatInt(value, dst, fmt);
 }
 
-// FUNCTION: 0x000c2fc0 (NONMATCHING 6; h5w 45 -> 6: the padding is the global CVec2 itself, not a copy (28), offset
+// FUNCTION: 0x000c2fc0
+// (h6w 6 -> MATCH: the frame's size and position read m_label[slot] at each use. Earlier notes: h5w 45 -> 6:the padding is the global CVec2 itself, not a copy (28), offset
 // stored through a params pointer (12), the text width is the x of a CVec2 local without CONV_EXPOSE (6: all stack
 // slots right); left: one load order, the game adds pad2.x + label->size.x, ours label->size.x + pad2.x (y agrees);
 // 20 spellings of the sum: 6 or 41-130. Before: 45; f43j 88 -> 45: CONV_EXPOSE(height) (local-exposure sweep; f11b's frame
@@ -151,11 +152,9 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     black.z = 0.0f;
     black.w = 1.0f;
     const CVec2 &pad = *(const CVec2 *)&g_fe_406E10;
-    CVec2 pad2 = pad * 2.0f;
-    CFeSprite *label = m_label[slot];
-    CVec2 size = label->size + pad2;
-    CVec2 anchor = label->pos - pad;
-    m_frame[slot]->Place(anchor, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);
+    // matching: the label through the member at each use, no pointer local (6 -> 0; with one 41)
+    CVec2 size = m_label[slot]->size + pad * 2.0f;
+    m_frame[slot]->Place(m_label[slot]->pos - pad, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);
 #undef all
 }
 
