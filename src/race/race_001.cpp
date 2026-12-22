@@ -1,5 +1,6 @@
 // Race flow: per-player flow record and part state (config/tu_split.csv tu 448, 0x163DF0-0x166EB0).
 #include "core/conv.h"
+#include "world/worldstream.h"          // CWorldStream::ReadyB
 #include "core/rdataconst.h"            // g_k3A7F34
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
@@ -238,8 +239,9 @@ void CFlowPartState::UpdateReplay(float dt)
         if (n) {
             CFlowLeaf *leaf = m_record->BestLeaf(n);
             CFlowSnapshot snap;
-            snap.Build(this, leaf);
-            snap.Apply((char *)m_540 + 0x10);
+            CFlowSnapshot *shot = &snap;        // the game reuses Build's EDI (esc128)
+            shot->Build(this, leaf);
+            FlowSnapCopy((char *)m_540 + 0x10, shot);
             m_flow->Func_167CE0(6);
         }
     }
@@ -308,26 +310,41 @@ static __forceinline int FlowSessionInt(void *obj, int offset)
     return (*(PFN_FlowSessionInt *)(*(char **)obj + offset))(obj);
 }
 
-// A section of a world stream (0x1AD4A0 finds it) and the stream's list of them, as 0x1659A0 reads them.
-struct CFlowSection
+// FlowTimerStart for a timer whose +0x170 (the sub-state being left) the caller has already set.
+static __forceinline void FlowTimerRestart(CFlowTimer *t, int mode, float f168, int i174, int i180)
 {
-    int       m_kind;                   // +0x00 2 = has a shot tree
-    char      pad04[0xA0 - 0x04];
-    CShotTree *m_tree;                  // +0xA0
-};
-struct CFlowWorldStream
-{
-    char          pad00[0x0C];
-    int           m_count;              // +0x0C
-    char          pad10[0x24 - 0x10];
-    int           m_24;                 // +0x24
-    char          pad28[4];
-    int           m_2C;                 // +0x2C
-    char          pad30[0x17C - 0x30];
-    CFlowSection *m_sections[1];        // +0x17C
-};
+    t->i180 = i180;
+    t->i174 = i174;
+    t->mode = mode;
+    t->f168 = f168;
+    switch (mode) {
+    case 0:
+        t->f164 = *(float *)(t->owner + 0xC28);
+        break;
+    case 1:
+        t->f164 = *(float *)(t->owner + 0xC2C);
+        break;
+    case 2:
+        t->f164 = 0.0f;
+        t->f16C = 0.0f;
+        break;
+    }
+    CPlayerFlow *o = (CPlayerFlow *)t->owner;
+    o->m_flags &= ~(1ui64 << t->i170);
+    o = (CPlayerFlow *)t->owner;
+    if (o->m_c44)
+        o->m_states[10]->Enter(o->m_context);
+    o->m_flags |= PLAYERFLOW_FLAG_400;
+}
 
-// FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z (NONMATCHING)
+// FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z (NONMATCHING 18)
+// h1k 157 -> 18: the pose copy is FlowSnapCopy(dst, src) (149); two of the early exits repeat `m_18 = dt + m_18; return;`
+// instead of `goto done` (118: with only two uses of dt it stays a memory operand, with more it lives in XMM5 as in the
+// game; exits 1+2, 2+3 or 3+4 score alike, one alone 149-181, all 489); the world block is CWorldStream::ReadyB on
+// g_worldStreams[stream] with a named index (98); the first timer start stores the sub-state through the flow and
+// reads it back through the timer (24); `built` is set before f (18). Left: EAX/ECX at the StartShot call (+0x108; 9
+// forms of the entry expression all 18) and the tail `addss xmm5,[esi+0x18]` (ours loads m_18 first; 12 forms of the
+// sum: += / dt += / inline helper / step local / exposed dt all 18). The notes below are older.
 // Replay-free live flow, camera cut logic (this=ESI, dt on the stack, ret 4): notes in g_game which flow
 // states the player saw, then (first frame) starts the entry's shot, or (the shot's clock ran out, a fast
 // car) re-aims at it, or (a car close to the camera) builds a quick cut; the new shot is checked against
@@ -386,8 +403,10 @@ noted:
         m_2C = 1;
         f = 0.5f;
     } else if (!(*(bool *)(car + 0x4AC6) || *(float *)(car + 0x3A74) > 0.0f)) {
-        if (!(0.0f >= m_1C))
-            goto done;
+        if (!(0.0f >= m_1C)) {
+            m_18 = dt + m_18;
+            return;
+        }
         best = FlowFastestEntry(rec);
         if (best) {
             Func_1655A0((CCamRig *)&snap, (CRigOwner *)best);
@@ -398,8 +417,10 @@ noted:
             f = k;
             m_1C = m_1C + k;
         } else {
-            if (!(m_18 > g_k3A7F34) || m_2C == 4)
-                goto done;
+            if (!(m_18 > g_k3A7F34) || m_2C == 4) {
+                m_18 = dt + m_18;
+                return;
+            }
             CFlowNode *n = rec->Func_164920();
             if (!n)
                 goto done;
@@ -412,8 +433,8 @@ noted:
         if (m_2C != 2) {
             if (m_2C != 1) {
                 snap.Build2(this, (CFlowLeaf *)&rec->m_entries[rec->m_cur]);
-                f = 0.5f;
                 built = true;
+                f = 0.5f;
             }
             m_1C = 0.5f;
             m_2C = 2;
@@ -423,32 +444,30 @@ noted:
             goto done;
     }
     {
-        CFlowWorldStream *ws = (CFlowWorldStream *)((char *)g_worldStreams + m_28 * 0x1CC);
+        int stream = m_28;
         CVec4 seg[2];
         seg[0] = *(CVec4 *)((char *)m_flow + 0x280);
         seg[1] = *(CVec4 *)(snap.data + 0x70);
-        int sec = WorldSectionAt((CWorldStream *)ws, &seg[0]);
+        int slot = WorldSectionAt(&g_worldStreams[stream], &seg[0]);
         bool hit = false;
-        if (!(ws->m_24 != ws->m_2C && sec == ws->m_24 % ws->m_count)) {
-            if (sec >= 0 && sec < ws->m_count) {
-                CFlowSection **slot = &ws->m_sections[sec];
-                if ((*slot)->m_kind == 2 && *slot) {
-                    (*slot)->m_tree->Cast(seg, (bool (*)(CShotPick *, float *))FlowKindCallback, (float *)&hit);
-                    if (hit) {
-                        m_flow->m_c46 = true;
-                        snap.Apply((char *)m_540 + 0x10);
-                        goto shot;
-                    }
-                }
+        SStreamBlock *block = g_worldStreams[stream].ReadyB(slot);
+        if (block) {
+            ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))FlowKindCallback, (float *)&hit);
+            if (hit) {
+                m_flow->m_c46 = true;
+                FlowSnapCopy((char *)m_540 + 0x10, &snap);
+                goto shot;
             }
         }
         if (m_20 == 0) {
-            snap.Apply((char *)m_540 + 0x10);
-            FlowTimerStart(&m_flow->m_timer, 1, m_flow->m_c40, f, 6, 0);
+            FlowSnapCopy((char *)m_540 + 0x10, &snap);
+            CPlayerFlow *flow = m_flow;
+            flow->m_timer.i170 = flow->m_c40;
+            FlowTimerRestart(&flow->m_timer, 1, f, 6, 0);
         } else {
-            ((CFlowSnapshot *)((char *)m_540 + 0x10))->Apply((char *)m_flow + 0x740);
+            FlowSnapCopy((char *)m_flow + 0x740, (CFlowSnapshot *)((char *)m_540 + 0x10));
             m_flow->m_flags = 0x80;
-            snap.Apply((char *)m_540 + 0x10);
+            FlowSnapCopy((char *)m_540 + 0x10, &snap);
             FlowTimerStart(&m_flow->m_timer, 1, 7, f, 6, 1);
         }
     }
@@ -463,7 +482,10 @@ static __forceinline int PickShot(CFlowPartState *part, CFlowSnapshot *snap, voi
     return part->Func_1666A0(snap, ctl, e, a, b);
 }
 
-// FUNCTION: 0x00165fa0 (NONMATCHING 30; f38z (30 holds): in both off blocks the game loads a pointer and its field into ONE register (`mov eax,[edi+0xc]; mov eax,[eax+0xc20]`; `mov eax,[edx+eax+0x320]`), ours puts the pointer in a second one, which shifts every later EAX/ECX/EDX pick; same code from a `CPlayerFlow *flow` local, a 64-bit flags local, a `cam` local, nested ifs, `== 0`, a state local; worse: the key context named before the if 46, `&pos` reused for it 70, an unsigned cast of the flags 57. Older: convention, frame and calls agree; esc148 165 -> 63: the route helper's counter is `unsigned short` (a `short` counter gives `dec edx`, the game's ClearAhead copy `add edx,0xffff`), which also fixed the ESI-held 6; esc345 63 -> 32: FlowTimerStart stores in the game's order (i180, i170, i174, mode), the route and car-slot expressions written inline in the calls (right-to-left argument evaluation reads idx / the slot first) and the key position as a `const CVec4 &pos` local; left: EAX/ECX/EDX choice in the m_2C != 5 block (+0xDC..+0x127) and the m_flow+0x740 load hoisted above the float at +0x1C5; tried: idx read into a local before the route (no change), a cur snapshot pointer local (no change); the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches; f5b (30, no change): a `char *cam = m_540` local for the +0xB4 read and the +0x10 Apply (the game holds m_540 in EAX and makes `this` with `lea ecx,[eax+0x10]`, ours loads it into ECX and adds). The m_2C != 5 block is one step off in the EAX/ECX/EDX order from its first load (game eax,eax / ecx,al / edx / eax,ecx; ours edx,eax / eax,cl / ecx / edx,eax): a value named before its use shifts that order (0x195490, f5b), not found here)
+// FUNCTION: 0x00165fa0
+// h1k 30 -> MATCH: the pose copy is FlowSnapCopy(dst, src), source last (30 -> 16), and 0x162440's slot argument goes
+// through an `int slot` local (16 -> 0; a driver or car local 3, a signed char local 16).
+// History (f38z (30 holds): in both off blocks the game loads a pointer and its field into ONE register (`mov eax,[edi+0xc]; mov eax,[eax+0xc20]`; `mov eax,[edx+eax+0x320]`), ours puts the pointer in a second one, which shifts every later EAX/ECX/EDX pick; same code from a `CPlayerFlow *flow` local, a 64-bit flags local, a `cam` local, nested ifs, `== 0`, a state local; worse: the key context named before the if 46, `&pos` reused for it 70, an unsigned cast of the flags 57. Older: convention, frame and calls agree; esc148 165 -> 63: the route helper's counter is `unsigned short` (a `short` counter gives `dec edx`, the game's ClearAhead copy `add edx,0xffff`), which also fixed the ESI-held 6; esc345 63 -> 32: FlowTimerStart stores in the game's order (i180, i170, i174, mode), the route and car-slot expressions written inline in the calls (right-to-left argument evaluation reads idx / the slot first) and the key position as a `const CVec4 &pos` local; left: EAX/ECX/EDX choice in the m_2C != 5 block (+0xDC..+0x127) and the m_flow+0x740 load hoisted above the float at +0x1C5; tried: idx read into a local before the route (no change), a cur snapshot pointer local (no change); the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches; f5b (30, no change): a `char *cam = m_540` local for the +0xB4 read and the +0x10 Apply (the game holds m_540 in EAX and makes `this` with `lea ecx,[eax+0x10]`, ours loads it into ECX and adds). The m_2C != 5 block is one step off in the EAX/ECX/EDX order from its first load (game eax,eax / ecx,al / edx / eax,ecx; ours edx,eax / eax,cl / ecx / edx,eax): a value named before its use shifts that order (0x195490, f5b), not found here)
 // Live (non-replay) flow (this=EDI, dt on the stack, ret 4). On the first frame it frames the record's
 // current entry (sub-state 6); later, once the clock has run out, a check of the camera may switch to 6
 // again. When the followed car is off the camera's key track (or the camera says so) it switches to the
@@ -478,13 +500,14 @@ void CFlowPartState::Func_165FA0(float dt)
         snap.Func_1664E0(this);
         m_2C = 6;
         m_1C = 0.0f;
-        snap.Apply((char *)m_540 + 0x10);
+        FlowSnapCopy((char *)m_540 + 0x10, &snap);
         m_flow->Func_167CE0(6);
     } else if (m_1C <= 0.0f && Func_1662A0(m_540)) {
         m_2C = 6;
     }
     const CVec4 &pos = *(const CVec4 *)((char *)m_context + 0x30);
-    if (Func_162440(pos, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC))
+    int slot = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC;
+    if (Func_162440(pos, slot))
         m_30 = true;
     if (m_2C != 5) {
         if (!(m_flow->m_flags & PLAYERFLOW_FLAG_400) &&
@@ -502,10 +525,10 @@ void CFlowPartState::Func_165FA0(float dt)
         char *driver = (char *)m_record->m_entries[m_record->m_cur].m_car->m_driver;
         if (FlowRouteHasType5(*(CFlowRoute **)(*(char **)(driver + 0x18C4) + 4), *(unsigned short *)(driver + 0x18C8), 1)) {
             CFlowSnapshot snap;
-            ((CFlowSnapshot *)((char *)m_540 + 0x10))->Apply(&snap);
+            FlowSnapCopy(&snap, (CFlowSnapshot *)((char *)m_540 + 0x10));
             *(float *)(snap.data + 0x74) = 5.0f - *(float *)((char *)m_540 + 0xB4) + *(float *)(snap.data + 0x74);
-            ((CFlowSnapshot *)((char *)m_540 + 0x10))->Apply((char *)m_flow + 0x740);
-            snap.Apply((char *)m_540 + 0x10);
+            FlowSnapCopy((char *)m_flow + 0x740, (CFlowSnapshot *)((char *)m_540 + 0x10));
+            FlowSnapCopy((char *)m_540 + 0x10, &snap);
             m_flow->m_flags = 0x80;
             FlowTimerStart(&m_flow->m_timer, 1, 7, 1.0f, 6, 0);
             m_1C = 1.5f;
@@ -892,20 +915,28 @@ struct CKeyCtxY
     float m_y;                          // +0x04
 };
 
-// BlendKeys (0x163440) as the inline the game builds here.
-// esc688: `static __forceinline`. As a plain `static inline` the whole-program link kept it out of line (the
-// harness and an own-object sublink expand it), with `base` in ESI, which moved Func_166C90's ctx from ESI to EDI
-// and cost its callers 0x1655A0 / 0x165750 / 0x165840 (and 0x165F30 through Build's lost EDI) their full-link match.
-static __forceinline CVec4 BlendKeysInline(unsigned short i, CKeyIndex *tbl, int base, float t)
+// True while the car is not more than 3 units above key `idx` (BlendKeys 0x163440 written out for the row's second
+// point, t = 0).
+// esc688: `static __forceinline`. As a plain `static inline` the whole-program link kept the blend out of line, which
+// moved Func_166C90's ctx from ESI to EDI and cost its callers 0x1655A0 / 0x165750 / 0x165840 / 0x165F30 their
+// full-link match.
+static __forceinline bool FlowAboveKey(int idx, CFlowKeyTable2 *table, CKeyCtx *ctx)
 {
     struct SPair { unsigned short k[2]; };
-    SPair *idx = (SPair *)tbl->m_idx + i;
-    const CVec4 &a = ((CVec4 *)g_pickupState[4])[idx[0].k[base]];
-    const CVec4 &b = ((CVec4 *)g_pickupState[4])[idx[1].k[base]];
-    return Vec4Add(a, Vec4Sub(b, a) * t);
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    const SPair *pair = (const SPair *)table->m_idx + idx;
+    CVec4 p = Vec4Add(pts[pair[0].k[1]], Vec4Sub(pts[pair[1].k[1]], pts[pair[0].k[1]]) * 0.0f);
+    bool ok = true;
+    if (g_k3879E4 > ((CKeyCtxY *)ctx)->m_y - p.y)
+        ok = false;
+    return ok;
 }
 
-// FUNCTION: 0x00166c90 (NONMATCHING: the inlined BlendKeys keeps a in XMM1 and b-a in XMM0 where the game has them swapped, keeps a's address live (extra add), regs after KeyLookup differ, and the false block sits after ret instead of before the join; index pair base now = game ([p+2]/[p+6]); tried: pointer-indexed copy, return !(..), nested if, SPair index (kept), __m128 value copies of a/b-a (worse 69); suspect: Vec4Add/Vec4Sub shape vs the game's operator form, plus the -3 compare written as a bool result; esc343: raw _mm intrinsics with a as an __m128 value (inline or in the helper) put a in XMM0 and drop the extra add but t takes XMM1 / b XMM2 (69); CVec4 value copies + -=/*=/+= (151, integer copies); a `bool ok` result variable with one nested block costs 4 race_001 MATCHes (EBX/ESI pushed); best score 63; tried esc530 (36 differing lines base): the lerp written out in the body (36), `dv = b - a; dv *= t` (39), `(b - a) * t` local (36), Vec4Add operands swapped (38), index/point-base locals (35), `dv += a` (38); the compare as `<` (36), `return !(..)` (40), `>=` (39), a local for the constant (36); goto fail / nested blocks to share the false block (36 each: the false block stays after ret))
+// FUNCTION: 0x00166c90 (NONMATCHING 28; h1k 63 -> 28: the layout (`mov al,1; jbe; xor al,al` with both early exits on the
+// xor) is a bool result inside an inline helper after an early `return false`, and the point table is read before the
+// index pair. Left: EAX/ECX/EDX one step off from KeyLookup's result on, and the two points in each other's XMM
+// register; about 65 forms of the lerp, the index type, the locals and the compare.
+// Older notes: the inlined BlendKeys keeps a in XMM1 and b-a in XMM0 where the game has them swapped, keeps a's address live (extra add), regs after KeyLookup differ, and the false block sits after ret instead of before the join; index pair base now = game ([p+2]/[p+6]); tried: pointer-indexed copy, return !(..), nested if, SPair index (kept), __m128 value copies of a/b-a (worse 69); suspect: Vec4Add/Vec4Sub shape vs the game's operator form, plus the -3 compare written as a bool result; esc343: raw _mm intrinsics with a as an __m128 value (inline or in the helper) put a in XMM0 and drop the extra add but t takes XMM1 / b XMM2 (69); CVec4 value copies + -=/*=/+= (151, integer copies); a `bool ok` result variable with one nested block costs 4 race_001 MATCHes (EBX/ESI pushed); best score 63; tried esc530 (36 differing lines base): the lerp written out in the body (36), `dv = b - a; dv *= t` (39), `(b - a) * t` local (36), Vec4Add operands swapped (38), index/point-base locals (35), `dv += a` (38); the compare as `<` (36), `return !(..)` (40), `>=` (39), a local for the constant (36); goto fail / nested blocks to share the false block (36 each: the false block stays after ret))
 // f42j (not landed, small): the game loads BOTH key indices before the first point (`movzx ecx,[edx+2]; movzx
 // edx,[edx+6]; shl; movaps; shl; movaps`), ours index / point / index / point with a dead `add eax,edx`. A copy of
 // the inline with the indices as locals first (`unsigned ia = idx[0].k[base], ib = idx[1].k[base]; pts[ia] ..`)
@@ -918,13 +949,10 @@ bool CFlowPartState::Func_166C90(CKeyCtx *ctx)
     CFlowDriver *d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
     unsigned short idx = d->m_18C8;
     CFlowKeyInfo2 *info = (CFlowKeyInfo2 *)KeyLookup(idx, d->m_18C4, &idx, ctx);
-    CFlowKeyRow2 *rows = info->m_table->m_rows;
-    if (rows[idx].m_04 == 0xFF || rows[idx].m_05 == 0xFF)
+    CFlowKeyTable2 *table = info->m_table;
+    if (table->m_rows[idx].m_04 == 0xFF || table->m_rows[idx].m_05 == 0xFF)
         return false;
-    CVec4 p = BlendKeysInline(idx, (CKeyIndex *)info->m_table, 1, 0.0f);
-    if (g_k3879E4 > ((CKeyCtxY *)ctx)->m_y - p.y)
-        return false;
-    return true;
+    return FlowAboveKey(idx, table, ctx);
 }
 
 // Views of record/driver fields that the shared header only declares as padding.
@@ -1389,17 +1417,17 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
             j++;
     }
     if (noneOk) {
-        cand[bestIdx].Apply(snap);
+        FlowSnapCopy(snap, &cand[bestIdx]);
         *(float *)out = best;
         return 0;
     }
     if ((char)keep) {
         if (best > second) {
-            cand[bestIdx].Apply(snap);
+            FlowSnapCopy(snap, &cand[bestIdx]);
             *(float *)out = best;
             return 2;
         }
-        cand[secondIdx].Apply(snap);
+        FlowSnapCopy(snap, &cand[secondIdx]);
         *(float *)out = second;
         return 1;
     }
@@ -1412,15 +1440,15 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
             m_magicA = (m_magicA << 16) + ((int)m_magicA >> 16);
             m_magicA += m_magicB;
             m_magicB += m_magicA;
-            cand[m_magicA & 15].Apply(snap);
+            FlowSnapCopy(snap, &cand[m_magicA & 15]);
             *(float *)out = best;
             return 1;
         }
-        cand[bestIdx].Apply(snap);
+        FlowSnapCopy(snap, &cand[bestIdx]);
         *(float *)out = best;
         return 1;
     }
-    cand[bestIdx].Apply(snap);
+    FlowSnapCopy(snap, &cand[bestIdx]);
     *(float *)out = best;
     return 2;
 }
@@ -1462,6 +1490,13 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
+// A racing car (kinds 1-3), as the query callback tests it.
+static __forceinline bool FlowIsRacer(const char *car)
+{
+    char kind = car[0x215];
+    return kind == 2 || kind == 3 || kind == 1;
+}
+
 // The state the query callback (0x164AD0) accumulates into (16-aligned on the frame).
 struct __declspec(align(16)) CFlowQueryCtx
 {
@@ -1471,7 +1506,11 @@ struct __declspec(align(16)) CFlowQueryCtx
     bool          m_live;               // +0x18
 };
 
-// FUNCTION: 0x00164ad0 (NONMATCHING: first draft (mvploop79); the game calls the out-of-line CVec4::Length 0x13C10 (this=EAX) where this uses the header inline; esc382 (score 105): a LengthOf noinline COMDAT wrapper (audio_015's) gave the same 105; the game reads the kind byte lazily in each guard (`test cl,cl; je` then `mov al,[edx+0x215]` in both arms, plus a re-test of live before the second kind read) and keeps node in EBX, e in EDI (three saved registers, frame 0x14); tried: the kind test written inline in both guards (an inline helper; unsigned char for the second read; `if (live) {..}` then `live || !racer`): our compiler hoists and CSEs the one load, 129 each; best score 105. f12a: the game's first guard jumps to the FINAL `return true` (pop edi; pop esi; mov al,1), the `test cl,cl; jne` after the first kind test is the second condition's own `!live` test, and A's `je` skips it: the game's optimiser did not know `live` there, only late branch chaining did. Tried: `if (!live || IsRacer(car)) { .. } return true;` with the helper in both conditions 129 (same code as the two-guard form), the helper reading `e->m_car` itself 129, `q->m_live` re-read in every test 129, a second helper with another access width (no hoist, but the live+racer path is threaded past the second test and laid out first) 123, a switch helper (93, but a range test `jle`/`cmp 3`, not the game's 2/3/1 chain: not kept))
+// FUNCTION: 0x00164ad0
+// h1k 105 -> MATCH: the entry's score is named (`float *score`) BETWEEN the two guards. Two adjacent ifs on `live`
+// are merged by the compiler (the kind byte hoisted, `live` threaded); any statement between them keeps them apart
+// (`w = score` there 34, `f = 1.0f` there 53), and a pointer local leaves no code of its own.
+// History (all the forms below had the guards adjacent; mvploop79: the game calls the out-of-line CVec4::Length 0x13C10 (this=EAX) where this uses the header inline; esc382 (score 105): a LengthOf noinline COMDAT wrapper (audio_015's) gave the same 105; the game reads the kind byte lazily in each guard (`test cl,cl; je` then `mov al,[edx+0x215]` in both arms, plus a re-test of live before the second kind read) and keeps node in EBX, e in EDI (three saved registers, frame 0x14); tried: the kind test written inline in both guards (an inline helper; unsigned char for the second read; `if (live) {..}` then `live || !racer`): our compiler hoists and CSEs the one load, 129 each; best score 105. f12a: the game's first guard jumps to the FINAL `return true` (pop edi; pop esi; mov al,1), the `test cl,cl; jne` after the first kind test is the second condition's own `!live` test, and A's `je` skips it: the game's optimiser did not know `live` there, only late branch chaining did. Tried: `if (!live || IsRacer(car)) { .. } return true;` with the helper in both conditions 129 (same code as the two-guard form), the helper reading `e->m_car` itself 129, `q->m_live` re-read in every test 129, a second helper with another access width (no hoist, but the live+racer path is threaded past the second test and laid out first) 123, a switch helper (93, but a range test `jle`/`cmp 3`, not the game's 2/3/1 chain: not kept))
 // Sphere-query callback of Func_164C80 (cdecl): adds a node's flow weight to ctx->m_best. The owner's own
 // car counts 10. Other entries weigh their +0x60 score, or 1000 for racing cars (kinds 1-3) outside live
 // play (in live play only racing cars count, with their score); outside live play the weight also falls
@@ -1488,15 +1527,14 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
         return true;
     }
     bool live = q->m_live;
-    char kind = car[0x215];
-    bool racer = kind == 2 || kind == 3 || kind == 1;
-    if (live && !racer)
+    if (live && !FlowIsRacer(car))
         return true;
+    float *score = (float *)((char *)e + 0x60);
     float w;
-    if (!live && racer)
+    if (!live && FlowIsRacer(car))
         w = 1000.0f;
     else
-        w = *(float *)((char *)e + 0x60);
+        w = *score;
     float f = 1.0f;
     if (!live) {
         CVec4 d = Vec4Sub(*(const CVec4 *)node, q->m_pos);
@@ -1663,32 +1701,71 @@ float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
 
 #define FLOWSNAP_F(s, off) (*(float *)((s)->data + (off)))
 
+// The flow owner's shot (the owner is CFlowPartState::m_context) as the frustum set-up reads it.
+struct CFlowTangent
+{
+    float m_tan;                        // tangent of a half view angle
+};
+struct CFlowKeyWindow
+{
+    char  pad00[0x68];
+    CVec2 m_half;                       // +0x68 tangents of the half view angles
+};
+struct CFlowShotView
+{
+    char            pad00[0x58];
+    CFlowKeyWindow *m_window;           // +0x58
+    char            pad5C[0x74 - 0x5C];
+    float           m_aspect;           // +0x74
+    char            pad78[0x84 - 0x78];
+    float           m_near;             // +0x84
+    float           m_far;              // +0x88
+};
+struct CFlowOwner
+{
+    char           pad00[0x40];
+    CFlowShotView *m_shot;              // +0x40
+};
+
+// Whether `pos` has left the key track of the record's current car. The slot goes through an int local (the game
+// converts it in the register that held the driver).
+static __forceinline bool FlowOffTrack(CFlowPartState *part, const CVec4 &pos)
+{
+    int slot = part->m_record->m_entries[part->m_record->m_cur].m_car->m_driver->m_19BC;
+    return Func_162440(pos, slot);
+}
+
 // Func_166DA0's sphere-tree path (b false) as the game inlines it into 0x1664E0 (a true) and 0x1662A0
 // (a false); the out-of-line 0x166DA0 is only called from 0x166790.
+// h1k: the owner is read again into a local after the branch (the game's `mov eax,ecx` copy of the shot pointer in
+// 0x1664E0; reading the shot itself into a local 17, no local 21), and the key's horizontal tangent is copied as a
+// struct (integer copy, and the shot is read twice, in 0x1662A0; a float copy goes through XMM0: 35-72).
 static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *snap, bool a)
 {
     CVec2 offset(0.0f, 0.0f);
     CFrustumPlanes planes;
+    CVec2 window;
     float x, y;
     if (a) {
         float half = FLOWSNAP_F(snap, 0xB8) * 0.5f;
         float rad = half * g_k3A1248;
         x = Tan(rad);
+        window.x = x;
+        y = x / ((const CFlowOwner *)part->m_context)->m_shot->m_aspect;
     } else {
-        char *m = *(char **)(FLOWPART_CTX(part) + 0x58);
-        CVec2 *p = (CVec2 *)(m + 0x68);
-        x = p->x;
-        y = p->y;
+        const CVec2 &half = ((const CFlowOwner *)part->m_context)->m_shot->m_window->m_half;
+        *(CFlowTangent *)&window.x = *(const CFlowTangent *)&half.x;
+        y = half.y;
     }
-    // the game reads g_k3A55F8 for 0.75; the opaque harness object costs 5 (esc203)
-    char *ctx = FLOWPART_CTX(part);
-    BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40),
-                       CVec2(x, (a ? x / *(float *)(ctx + 0x74) : y) * 0.75f), offset,
-                       *(float *)(ctx + 0x84), *(float *)(ctx + 0x88));
+    window.y = y * 0.75f;
+    const CFlowOwner *owner = (const CFlowOwner *)part->m_context;
+    BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window, offset, owner->m_shot->m_near, owner->m_shot->m_far);
     return part->m_record->Func_164C80((const CVec4 *)&planes, snap->data + 0x70);
 }
 
-// FUNCTION: 0x001664e0 (NONMATCHING: convention (this=EAX copied to EDI, part=EBX), the 1.5/4.5 branch and the calls match; the frame is 0x10 larger (pos and the frustum window don't share a slot), the key ctx (fixed in esc128 with the m_live local as in 0x165750: 87 -> 84) and the pos copy/ok pushes are scheduled earlier; tried: Func_166DA0 call (not inlined: the game inlines it), CVec4 pos init vs .v copy; esc345 70 -> 42: FlowSnapWeight builds the frustum offset as a CVec2 temporary in the BuildFrustumPlanes call (y = x / ctx74 * 0.75 computed after the 0x88/0x84 pushes, and the frame/slot offsets now agree) with ctx read once into a local; left: an EAX/ECX/EDX rotation in the FlowShotSetup argument pushes (the game reads part->m_28 before m_context, ours after) and the game's `mov eax,ecx` copy of ctx; tried: idx/x74 locals in either order, idx local only, (int)ok, a `const CVec4 &` key-position local (all no change), 0x74 via the macro and the rest via ctx (59); the same CVec2-temporary form in the out-of-line Func_166DA0 costs it 31 -> 54, so that copy stays as it is; esc671 (42 holds; 3 min per build): in FlowSnapWeight the game reads +0x88/+0x84 through the `mov eax,ecx` copy and +0x74 through ECX: +0x84/+0x88 via the FLOWPART_CTX macro and +0x74 via the ctx local 62, a second `char *view = ctx` local for +0x84/+0x88 42 (identical code), a local for part->m_context with the +0x40 load written at each use 53; esc672 (42 holds): esc672's pair rule (two adjacent re-reads become a register copy of the local, 0x19A3E0) does not produce this copy. Here the game loads +0x88 and +0x84 through the copy BEFORE the CVec2 temporary is built (`mov eax,ecx; mov edx,[eax+0x88]; mov eax,[eax+0x84]`, the second load in place), ours loads +0x84 after the divide, in place in the ctx register. Tried in FlowSnapWeight: a `view` local from a second FLOWPART_CTX read before or after ctx 42, two `const float &` to the macro's +0x84/+0x88 in either order 42, float locals c88/c84 from the macro or from ctx in either order 42 (all the same code), c88 float local + view 42, two view locals 42, +0x74 through a `const float *` from the macro 42, an int local for +0x88 passed as `*(float *)&n88` + view 45 (both loads early but in ECX/EDX, no copy; 0x1662A0 91 -> 81), both as int locals 66, __assume on the view 50, +0x74 through the macro 59, the macro for both arguments 62 (the temporary is then built before the arguments and +0x40 is re-read))
+// FUNCTION: 0x001664e0
+// h1k 42 -> MATCH: FlowOffTrack's int slot (42 -> 17), then FlowSnapWeight's owner local (17 -> 0).
+// History (convention (this=EAX copied to EDI, part=EBX), the 1.5/4.5 branch and the calls match; the frame is 0x10 larger (pos and the frustum window don't share a slot), the key ctx (fixed in esc128 with the m_live local as in 0x165750: 87 -> 84) and the pos copy/ok pushes are scheduled earlier; tried: Func_166DA0 call (not inlined: the game inlines it), CVec4 pos init vs .v copy; esc345 70 -> 42: FlowSnapWeight builds the frustum offset as a CVec2 temporary in the BuildFrustumPlanes call (y = x / ctx74 * 0.75 computed after the 0x88/0x84 pushes, and the frame/slot offsets now agree) with ctx read once into a local; left: an EAX/ECX/EDX rotation in the FlowShotSetup argument pushes (the game reads part->m_28 before m_context, ours after) and the game's `mov eax,ecx` copy of ctx; tried: idx/x74 locals in either order, idx local only, (int)ok, a `const CVec4 &` key-position local (all no change), 0x74 via the macro and the rest via ctx (59); the same CVec2-temporary form in the out-of-line Func_166DA0 costs it 31 -> 54, so that copy stays as it is; esc671 (42 holds; 3 min per build): in FlowSnapWeight the game reads +0x88/+0x84 through the `mov eax,ecx` copy and +0x74 through ECX: +0x84/+0x88 via the FLOWPART_CTX macro and +0x74 via the ctx local 62, a second `char *view = ctx` local for +0x84/+0x88 42 (identical code), a local for part->m_context with the +0x40 load written at each use 53; esc672 (42 holds): esc672's pair rule (two adjacent re-reads become a register copy of the local, 0x19A3E0) does not produce this copy. Here the game loads +0x88 and +0x84 through the copy BEFORE the CVec2 temporary is built (`mov eax,ecx; mov edx,[eax+0x88]; mov eax,[eax+0x84]`, the second load in place), ours loads +0x84 after the divide, in place in the ctx register. Tried in FlowSnapWeight: a `view` local from a second FLOWPART_CTX read before or after ctx 42, two `const float &` to the macro's +0x84/+0x88 in either order 42, float locals c88/c84 from the macro or from ctx in either order 42 (all the same code), c88 float local + view 42, two view locals 42, +0x74 through a `const float *` from the macro 42, an int local for +0x88 passed as `*(float *)&n88` + view 45 (both loads early but in ECX/EDX, no copy; 0x1662A0 91 -> 81), both as int locals 66, __assume on the view 50, +0x74 through the macro 59, the macro for both arguments 62 (the temporary is then built before the arguments and +0x40 is re-read))
 // Final setup of the chosen shot (this=EAX the snapshot, part on the stack, ret 4): re-runs the shot setup
 // in mode 3 from the snapshot's own pose and distances (the near distance widens from 1.5 to 4.5 once the
 // part has seen the car leave its key track) and returns the flow weight inside the resulting frustum.
@@ -1706,8 +1783,7 @@ float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
     look = *(const CMatrix *)this;
     NormaliseLook(&look);
     float dist;
-    if (part->m_30 ||
-        Func_162440(*(const CVec4 *)(data + 0x70), part->m_record->m_entries[part->m_record->m_cur].m_car->m_driver->m_19BC)) {
+    if (part->m_30 || FlowOffTrack(part, *(const CVec4 *)(data + 0x70))) {
         dist = 4.5f;
         part->m_30 = true;
     } else {
@@ -1723,6 +1799,13 @@ float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
     return FlowSnapWeight(part, this, true);
 }
 
+// PickShot for the other candidate: reads the current entry (+0x94 of the camera block) in the argument list. Handing
+// the entry over by value rotates the next registers (score 9).
+static __forceinline int PickOtherShot(CFlowPartState *part, CFlowSnapshot *snap, float *ctl, void *p)
+{
+    return part->Func_1666A0(snap, ctl, *(CFlowEntry **)((char *)p + 0x94), 1, false);
+}
+
 // MVP-only (match cost, not a runtime reason): harness-visible, this body costs Update 0x165940 its match.
 // With it, 0x165FA0 takes `this` in EAX and copies it to EDI instead of arriving in EDI directly (Update's
 // `mov edi,esi` goes). Bisected in mvploop79 (build/agent_mvploop79/h3-h13): a stub of 0x1662A0 that calls
@@ -1736,7 +1819,11 @@ float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 // +0x10/+0xF0) did not stop the folding. build/agent_esc60/r1.
 // p574: also tried reading p+0x94 (the entry) into a local first thing, as the game loads p (`mov ebx,[ebp+8]`)
 // first: same fold (`add ebx,0x10`), 18/41. build/agent_p574/r1.
-// FUNCTION: 0x001662a0 ?Func_1662A0@CFlowPartState@@QAE_NPAX@Z (NONMATCHING: esc471 built everywhere, 91, Update 0x165940 stays MATCH (with 0x1659A0's Cast stand-in fixed); conv SAME (this=EAX); older note: this=EDI direct (game EAX copied to ESI), p in ESI/cur in EBX (game EBX/EDI))
+// FUNCTION: 0x001662a0 ?Func_1662A0@CFlowPartState@@QAE_NPAX@Z
+// h1k 91 -> MATCH: the owner local in FlowSnapWeight (91 -> 52), the tangent as a struct copy (-> 29), the weight in its
+// own local with the +0x1E0 byte read before it is stored to `score` (-> 21), FlowSnapCopy(dst, src) (-> 9),
+// PickOtherShot reading the entry itself (-> 0).
+// History (esc471 built everywhere, 91, Update 0x165940 stays MATCH (with 0x1659A0's Cast stand-in fixed); conv SAME (this=EAX); older note: this=EDI direct (game EAX copied to ESI), p in ESI/cur in EBX (game EBX/EDI))
 // Re-frame test once the part's clock has run out (this=EAX, p = the part's camera block on the stack,
 // ret 4): scores the current shot, builds the best other candidate and switches to it when it scores
 // more than 1.25x better or the current one is no longer usable (the camera asks for it, or in sub-state
@@ -1748,25 +1835,27 @@ bool CFlowPartState::Func_1662A0(void *p)
     CFlowSnapshot *cur = (CFlowSnapshot *)((char *)p + 0x10);
     float now = FlowSnapWeight(this, cur, false);
     CFlowSnapshot snap;
-    cur->Apply(&snap);
+    FlowSnapCopy(&snap, cur);
     float score;
-    int r = PickShot(this, &snap, &score, *(CFlowEntry **)((char *)p + 0x94), 1, false);
+    int r = PickOtherShot(this, &snap, &score, p);
     if (!r)
         return false;
-    score = snap.Func_1664E0(this);
-    bool force = *((bool *)p + 0x1E0) ||
+    float weight = snap.Func_1664E0(this);
+    bool asked = *((bool *)p + 0x1E0);
+    score = weight;
+    bool force = asked ||
                  (m_2C == 6 && (!Func_166C30((CKeyCtx *)((char *)m_context + 0x30)) || Func_166D60((char *)p + 0x80)));
-    if (!(score > now * g_k3895BC) && !force)
+    if (!(score > now * 1.25f) && !force)
         return false;
     if (r == 1 && *(int *)((char *)p + 0xDC) == 0) {
-        snap.Apply((char *)p + 0xF0);
+        FlowSnapCopy((char *)p + 0xF0, &snap);
         *((bool *)p + 0x1E1) = true;
         m_1C = 0.0f;
         return true;
     }
     m_1C = 1.5f;
-    cur->Apply((char *)m_flow + 0x740);
-    snap.Apply(cur);
+    FlowSnapCopy((char *)m_flow + 0x740, cur);
+    FlowSnapCopy(cur, &snap);
     FlowTimerStart(&m_flow->m_timer, 1, 7, 0.75f, 6, 1);
     return true;
 }

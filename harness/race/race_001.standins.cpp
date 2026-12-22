@@ -59,11 +59,17 @@ PIN_FUNC(Func_162440);
 // 0x1659A0 / 0x1662A0 stand-ins are gone; what had cost Update 0x165940 its match was the CShotTree::Cast
 // stand-in in race_001.timer.cpp taking `this` in ESI instead of the game's EDI).
 
-// 0x15B170: dst=EAX, snapshot=ECX; keeps EAX.
-extern inline __declspec(noinline) void CFlowSnapshot::Apply(void *dst)   // f1d: COMDAT form, callers keep no XMM across it
+// 0x15B170: dst=EAX, src=ECX; keeps EAX. f1d: COMDAT form, callers keep no XMM across it.
+extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CFlowSnapshot *src)
 {
     *(int *)dst = 0;
-    g_sink2 = 1 << (int)this;
+    g_sink2 = 1 << (int)src;
+    return dst;
+}
+// Emits the COMDAT.
+void FlowSnapCopyUse(CFlowSnapshot *a, CFlowSnapshot *b)
+{
+    FlowSnapCopy(a, b);
 }
 
 // 0x167CE0: this in ESI, what on the stack, ret 4.

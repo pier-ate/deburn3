@@ -92,11 +92,14 @@ struct __declspec(align(16)) CFlowSnapshot
     char data[0xE0];
     void Build(CFlowPartState *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8; not decompiled)
     void Build2(CFlowPartState *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8; p98)
-    void Apply(void *dst);                               // 0x15B170 (this=ECX, dst=EAX; camera/C_vt_003A93D0)
     // 0x1664E0 (this=EAX, part on the stack, ret 4; race_001.cpp, mvploop79): final shot setup of the chosen
     // candidate; returns the flow weight inside its frustum (XMM0).
     float Func_1664E0(CFlowPartState *part);
 };
+// 0x15B170 (dst=EAX, src=ECX; camera/C_vt_003A93D0). h1k: the callers set up ECX first, so the source is the LAST
+// argument (`dst = src` order), not `this`: 0x1662A0, 0x1659A0 and 0x165FA0 need it. Replaces CFlowSnapshot::Apply.
+// It returns dst (an assignment operator's shape): without the result the body takes dst in ECX and src in EAX.
+void *FlowSnapCopy(void *dst, const CFlowSnapshot *src);
 
 struct CFlowPartState
 {
