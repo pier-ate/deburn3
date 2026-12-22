@@ -44,7 +44,9 @@ struct SFeBoxTail
     float    shadow;                    // +0x2C drop-shadow offset, in units of the size
 };
 
-// FUNCTION: 0x000f9ce0 DrawFeTextSprite (NONMATCHING w52j 478 unchanged (insns 411 ours / 419 game): the 0x20 arm's four products are NOT CSE'd in the game (stores to [esp+0x60] lo, 0x70 mid1, 0x50 hi, 0x80 mid in source order; loads of g_fePanelColourA: one shared by products 1 and 3 through an xmm copy, one each for 2 and 4); ours computes one product and stores it four times. Tried w52j: the 24 orders of the four assignments (478-480), commuted operands (475-479), `CVec4 c = spr->colour` first (468 and 419 insns, but the colour copy goes through four dword moves: not kept); 40 random dependency-valid orders of the first eight local initialisations (best 498); the frame difference is the early slot layout: the game keeps the Lerp's 0.2 scalar at [esp+0x28], zero at 0x20, ext at 0x28/0x2c and the Lerp result at 0x40, ours 0x38 / 0x48 / 0x38 / 0x10 (w6a reference-count ranks); w49u 530 -> 478: the shaded fill's four products written out (g_feBoxColours[0..3] = k * g_feBoxShades[0..3]) instead of a 4-trip loop: the game unrolls it and tail-merges the last store with the flat arm's (`movaps [0x49FB00], xmm0` after the join); tried no change: `lo = A; lo *= colour` for the 0x20 arm's four products (VC still CSEs them; the game keeps four mulps with three loads of g_fePanelColourA). esc455 1186 -> 538: CVec4/CVec2 operator form (the game's mulps
+// FUNCTION: 0x000f9ce0 DrawFeTextSprite (NONMATCHING h9p 475 -> 417: nb = b * CVec2(1, -1), the sums with s / nb first, the
+// box and shadow corners in another store order, the flat fill written out; about 1,500 climbed forms. Left: as below, the
+// slots of the head's temporaries and the 0x20 arm's four products, which ours still merges into one. Older notes: w52j 478 unchanged (insns 411 ours / 419 game): the 0x20 arm's four products are NOT CSE'd in the game (stores to [esp+0x60] lo, 0x70 mid1, 0x50 hi, 0x80 mid in source order; loads of g_fePanelColourA: one shared by products 1 and 3 through an xmm copy, one each for 2 and 4); ours computes one product and stores it four times. Tried w52j: the 24 orders of the four assignments (478-480), commuted operands (475-479), `CVec4 c = spr->colour` first (468 and 419 insns, but the colour copy goes through four dword moves: not kept); 40 random dependency-valid orders of the first eight local initialisations (best 498); the frame difference is the early slot layout: the game keeps the Lerp's 0.2 scalar at [esp+0x28], zero at 0x20, ext at 0x28/0x2c and the Lerp result at 0x40, ours 0x38 / 0x48 / 0x38 / 0x10 (w6a reference-count ranks); w49u 530 -> 478: the shaded fill's four products written out (g_feBoxColours[0..3] = k * g_feBoxShades[0..3]) instead of a 4-trip loop: the game unrolls it and tail-merges the last store with the flat arm's (`movaps [0x49FB00], xmm0` after the join); tried no change: `lo = A; lo *= colour` for the 0x20 arm's four products (VC still CSEs them; the game keeps four mulps with three loads of g_fePanelColourA). esc455 1186 -> 538: CVec4/CVec2 operator form (the game's mulps
 // colour products, inline Lerp asm, `(hi + lo) * 0.5f` through operator*(float), CVec2 operator copy-outs, nb = the
 // bevel with y * -1, r[3] = size + pos then the other corners from it, the 0x20 arm's four separate products); left:
 // mostly stack-slot layout (the game shares one temp slot for zero/the operator results) and scheduling; tried:
@@ -63,24 +65,28 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
     CVec4 hi = g_fePanelColourB * spr->colour;
     CVec4 lo = g_fePanelColourA * spr->colour;
     CVec4 mid1 = Lerp(hi, lo, 0.2f);
-    CVec4 mid = Vec4Add(hi, lo) * 0.5f;
-    CVec2 ext = spr->size * t->invSize;
-    CVec2 b = ext * g_feBevelSize;
-    CVec2 nb;
-    nb = CVec2(b.x, b.y * -1.0f);
+    CVec4 mid;
+    mid = Vec4Add(hi, lo) * 0.5f;
+    CVec2 ext;
+    ext = spr->size * t->invSize;
+    CVec2 b;
+    b = ext * g_feBevelSize;
+    CVec2 nb = b * CVec2(1.0f, -1.0f);
     CVec2 zero(0.0f, 0.0f);
     CVec2 *r = g_feBoxRect;
     r[0] = spr->pos;
     r[3] = spr->size + spr->pos;
-    r[2].x = r[3].x;
     r[1].x = r[0].x;
     r[1].y = r[3].y;
+    r[2].x = r[3].x;
     r[2].y = r[0].y;
     if (t->flags & 1) {
         if ((t->flags & 3) == 3) {
             CVec4 k = g_feListColour * spr->colour;
-            for (int i = 0; i < 4; i++)
-                g_feBoxColours[i] = k;
+            g_feBoxColours[0] = k;
+            g_feBoxColours[1] = k;
+            g_feBoxColours[2] = k;
+            g_feBoxColours[3] = k;
         } else {
             CVec4 k = g_feFadeColour1 * spr->colour;
             g_feBoxColours[0] = k * g_feBoxShades[0];
@@ -88,23 +94,22 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
             g_feBoxColours[2] = k * g_feBoxShades[2];
             g_feBoxColours[3] = k * g_feBoxShades[3];
         }
-        DrawFeColouredQuad(&zero, r, 4, g_feBoxColours);
+        DrawFeColouredQuad(&zero, g_feBoxRect, 4, g_feBoxColours);
     }
     if (t->flags & 0x10) {
         CVec4 shadow = g_feBoxShadow * spr->colour;
         CVec2 s = ext * t->shadow;
         CVec2 a = s + r[0];
-        CVec2 c = r[3] + s;
-        CVec2 *p = g_feBoxPts;
-        p[1].y = c.y;
-        p[0].y = a.y;
-        p[1].x = c.x;
-        p[2].y = r[3].y;
-        p[0].x = r[2].x;
-        p[2].x = a.x;
-        p[3].x = r[2].x;
-        p[3].y = c.y;
-        Draw2DFlatRects(&shadow, &zero, p, 2);
+        CVec2 c = s + r[3];
+        g_feBoxPts[2].x = a.x;
+        g_feBoxPts[3].x = r[2].x;
+        g_feBoxPts[3].y = c.y;
+        g_feBoxPts[2].y = r[3].y;
+        g_feBoxPts[0].y = a.y;
+        g_feBoxPts[1].x = c.x;
+        g_feBoxPts[1].y = c.y;
+        g_feBoxPts[0].x = r[2].x;
+        Draw2DFlatRects(&shadow, &zero, g_feBoxPts, 2);
     }
     if (t->flags & 0x20) {
         lo = g_fePanelColourA * spr->colour;
@@ -116,25 +121,25 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         CVec2 *p = g_feBoxPts;
         // The left edge: a bar of 2*bevel width from the top-left to the bottom-left corner.
         p[0] = r[0] - b;
-        p[1] = r[0] + nb;
+        p[1] = nb + r[0];
         p[2] = r[0] - nb;
         p[3] = r[0] + b;
         p[4] = r[1] - b;
-        p[5] = r[1] + nb;
+        p[5] = nb + r[1];
         p[6] = r[1] - nb;
         p[7] = r[1] + b;
         for (int i = 0; i < 4; i++) {
             g_feBoxColours[i] = hi;
             g_feBoxColours[i + 4] = mid1;
         }
-        DrawFeColouredQuad(&zero, p, 8, g_feBoxColours);
+        DrawFeColouredQuad(&zero, g_feBoxPts, 8, g_feBoxColours);
         // The right edge: the same bar, moved by the width.
         for (int i = 0; i < 4; i++)
             g_feBoxColours[i] = mid;
         for (int i = 0; i < 4; i++)
             g_feBoxColours[i + 4] = lo;
         CVec2 right(spr->size.x, 0.0f);
-        DrawFeColouredQuad(&right, p, 8, g_feBoxColours);
+        DrawFeColouredQuad(&right, g_feBoxPts, 8, g_feBoxColours);
         // The top edge, between the bars.
         p[0] = p[1];
         p[1] = p[3];
@@ -144,13 +149,13 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         g_feBoxColours[1] = hi;
         g_feBoxColours[2] = mid;
         g_feBoxColours[3] = mid;
-        DrawFeColouredQuad(&zero, p, 4, g_feBoxColours);
+        DrawFeColouredQuad(&zero, g_feBoxPts, 4, g_feBoxColours);
         // The bottom edge: the top one moved down by the height.
         g_feBoxColours[0] = mid1;
         g_feBoxColours[1] = mid1;
         g_feBoxColours[2] = lo;
         g_feBoxColours[3] = lo;
         CVec2 down(0.0f, spr->size.y);
-        DrawFeColouredQuad(&down, p, 4, g_feBoxColours);
+        DrawFeColouredQuad(&down, g_feBoxPts, 4, g_feBoxColours);
     }
 }

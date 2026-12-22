@@ -95,7 +95,18 @@ struct STextSpriteTail
     float          shrink;              // +0x08
 };
 
-// FUNCTION: 0x000f86a0 BuildTextSpriteStrip (NONMATCHING w60c 410 unchanged (insns 311 of 324), analysis only: both builds strength-reduce eight pointers (pts / uvs at +1 / +2 / +3 and -1, the +0 pair in ESI / EDI) but the game keeps `count` in [ebp-4] and uvs[-1] in the dead param slot [ebp+8] where ours has them the other way round, and the four write pointers are ESI = pts+0, EDI = uvs+0, ECX = pts+1, EDX = uvs+1 in the game (ours ECX / ESI / EDX / EDI): a pure home permutation, the 13 missing insns are the game's per-IV `add` rows between the copies; w51b no change (410; same loop as BuildFeTextStrip 0xF7710, whose store/IV variants gave nothing: see its note; the game re-reads tail and font from [ebp+8]/[ebp+0xc] and holds neither in a register across the first glyph lookup, ours keeps tail in ESI); esc453 814 -> 415: CVec2-operator form as BuildFeTextStrip
+// The glyph lookup with the character as an int (as render_004's FeFindGlyphInt: one movzx, then a 16-bit compare).
+static __forceinline const CFontGlyph *FindGlyphInt(const CFont *font, int c)
+{
+    const CFontGlyph *g = font->buckets[c & 0x7F];
+    while (g->code != (unsigned short)c && g != font->last)
+        g++;
+    return g;
+}
+
+// FUNCTION: 0x000f86a0 BuildTextSpriteStrip (NONMATCHING h9p 410 -> 282: one int character for both lookups, the baseline
+// before the shear, the width as uScale * shrink * scale.x, sTop before sBot, the join arm copies uvs before pts. Left: as
+// below, the homes of count and the uvs - 1 pointer, tail / font reloads. Older notes: w60c 410 unchanged (insns 311 of 324), analysis only: both builds strength-reduce eight pointers (pts / uvs at +1 / +2 / +3 and -1, the +0 pair in ESI / EDI) but the game keeps `count` in [ebp-4] and uvs[-1] in the dead param slot [ebp+8] where ours has them the other way round, and the four write pointers are ESI = pts+0, EDI = uvs+0, ECX = pts+1, EDX = uvs+1 in the game (ours ECX / ESI / EDX / EDI): a pure home permutation, the 13 missing insns are the game's per-IV `add` rows between the copies; w51b no change (410; same loop as BuildFeTextStrip 0xF7710, whose store/IV variants gave nothing: see its note; the game re-reads tail and font from [ebp+8]/[ebp+0xc] and holds neither in a register across the first glyph lookup, ours keeps tail in ESI); esc453 814 -> 415: CVec2-operator form as BuildFeTextStrip
 // (render_004) 814 -> 492, CONV_STACK(tail/font) (the game reads both from [ebp+8]/[ebp+0xc]; ours had font in
 // EDX) -> 415 (DrawTextSpriteCb 706 -> 699 with it); left: the shear product is evaluated size.x/size.y*uScale
 // (game uScale/size.y*size.x; the compiler picks the order whichever way it is written), IV registers and
@@ -110,32 +121,30 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     CONV_STACK(tail);
     CONV_STACK(font);
     const wchar_t *text = tail->text;
-    const CFontGlyph *g = font->Find(*text);
-    float shear = tail->uScale;
-    shear /= spr->size.y;
-    shear *= spr->size.x;
-    float baseline = *(float *)((char *)font + 0x10) * spr->size.y + spr->pos.y;
-    shear = shear * 0.2f;
+    int ch = *text;
+    const CFontGlyph *g = FindGlyphInt(font, ch);
+    float baseline = spr->pos.y + font->baseline * spr->size.y;
+    float shear = tail->uScale / spr->size.y * spr->size.x * 0.2f;
     CVec2 ts = font->texSize;
     CVec2 scale = spr->size * ts;
-    float w = tail->shrink * tail->uScale * scale.x;
+    float w = tail->uScale * tail->shrink * scale.x;
     CVec2 pos = spr->pos;
-    pos.x -= g->offset.x * w;
+    int count = 0;
+    pos.x = pos.x - g->offset.x * w;
     float kern = font->Find(' ')->advance * w * -0.2f;
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
-    int count = 0;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if ((unsigned int)count > 0x1F7)    // unsigned here (ja), signed in the join test
                 return count;
-            CVec2 off = g->offset * CVec2(w, scale.y);
+            CVec2 off = CVec2(w, scale.y) * g->offset;
             CVec2 tl = off + CVec2(pos.x, pos.y);
             CVec2 ext = CVec2(w, scale.y) * g->uvSize;
             CVec2 br = ext + tl;
-            float sBot = (baseline - br.y) * shear;
             float sTop = (baseline - tl.y) * shear;
-            CVec2 c1(br.x + sTop, tl.y);
+            float sBot = (baseline - br.y) * shear;
+            CVec2 c1 = CVec2(br.x + sTop, tl.y);
             CVec2 c2(tl.x + sBot, br.y);
             tl.x += sTop;
             br.x += sBot;
@@ -144,10 +153,10 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
             CVec2 u1(uv1.x, uv0.y);
             CVec2 u2(uv0.x, uv1.y);
             if (count > 0) {
-                pts[count] = pts[count - 1];
                 uvs[count] = uvs[count - 1];
-                pts[count + 1] = tl;
                 uvs[count + 1] = uv0;
+                pts[count] = pts[count - 1];
+                pts[count + 1] = tl;
                 count += 2;
             }
             pts[count + 0] = tl;
@@ -161,26 +170,18 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
             count += 4;
         }
         text++;
-        if (!*text)
+        ch = *text;
+        if (!(unsigned short)ch)
             return count;
-        pos.x = g->advance * w + pos.x + kern;
-        g = font->Find(*text);
+        pos.x += g->advance * w;
+        pos.x += kern;
+        g = FindGlyphInt(font, ch);
     }
 }
 
-// The point mirrored through the origin (inlined; the game subtracts each coordinate from 0).
-static inline CVec2 Opposite(const CVec2 &v)
-{
-    CVec2 r;
-    r.x = 0.0f - v.x;
-    r.y = 0.0f - v.y;
-    return r;
-}
-
-// FUNCTION: 0x000f8b90 DrawTextSpriteCb (NONMATCHING h8p 389 -> 296: the four shadow offsets built in place (offs[0] =
-// size * k through the operator's temporary, offs[2] / offs[3] = the opposites of offs[0] / offs[1], then the two edge
-// steps), b set before `a = b` in the glow arm, the Lerp parameters written in the calls. Left: frame 0x114 vs 0x134, the
-// span / invW / y0 block's XMM order (the game loads size.y first), c1 in XMM1. 1,500 climbed forms.
+// FUNCTION: 0x000f8b90 DrawTextSpriteCb (h9p MATCH, 296 -> 0: the drawn size is one CVec2 (its slot in the game), the
+// slant is built in two steps before offs[0] (else VC reuses size.x * k for it), the opposites are `CVec2(0, 0) - offs[i]`,
+// the vertical range comes before the horizontal one with size.y read once, a is set before b.
 // Older notes: w60c 504 -> 378 (insns 299 -> 304 of 308): the third arm is `else if (pass == 2)` (the game compares eax with 2: VC does not drop the test for a `pass < 3` loop; the explicit test also turns a / b into the game's memory phi through [esp+0x10..0x1c] instead of XMM registers, 504 -> 462), the uv pointer is `q + 508` (kTextStripPoints, as FeTextDrawA: the game folds g_2dUVs - g_2dCorners into `lea ecx,[ebx+0xfe0]`, ours computed sub/sar/shl at run time, 462 -> 400; font now in ESI as the game), each arm sets c0 / c1 before a / b (the game loads the two gradient rows before the scalar stores, 400 -> 378); tried, no gain: a / b / c0 / c1 / cols hoisted to function level (504 = same code), CVec2 ab[2] array (460-482), tex read before the BuildTextSpriteStrip call (512), `CVec2 sh = CVec2(w, h) * k` for (kx, ky) (the game does copy it through a [esp+0x18] CVec2 temp and a slot, but the rest of the offs block then schedules 404-411), `a.Set(glowX, glowY)` in arm 2 (385), offs / black in a block scope (frame stays 0x144), declaration order of a/b and c0/c1 (no change); left: the frame (ours 0x144, the game 0x114: the game's offs[4] / black slots 0x50 / 0x70 are the two Lerp result temps' slots later, ours keep offs at 0xD8 and the temps at 0x100 / 0x30), a / b at [esp+0x28] / [esp+0x18] (the game [esp+0x18] / [esp+0x10], bounce temp shared with a), the early zero in XMM4 and the offs block rows; older: w50i tried: the strip origin `d * t + a` as an expression temporary through a const CVec2 & wrapper (computed at the call, after the ty / Lerp rows): 586, reverted; w49u 508 -> 504: a/b set per arm with CVec2::Set, d = b - a, the colour products after d (the game multiplies c0/c1 after the a/b scaling and d); the game keeps a and b in memory slots through the arms (scalar stores to [esp+0x18/0x1c/0x10/0x14], b written back after b.x *= w), ours keeps b in XMM and has 299 insns vs 308. MVP draft from the disassembly (mvploop10); the function runs to 0xF916A:
 // tu_split's render_006 0xF8F30-0xF9170 is its tail; w28a 689 -> 508: black = _mm_setzero_ps, the per-vertex colours
 // are the header Lerp (game: inline asm copy, pa/pb spilled), c0/c1 loaded per pass arm then multiplied in place by
@@ -195,23 +196,23 @@ static inline CVec2 Opposite(const CVec2 &v)
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
 {
     STextSpriteTail *tail = (STextSpriteTail *)ctx;
+    CVec2 dims(spr->size.x * tail->uScale, spr->size.y);
     CFont *font = g_fontTitle;
-    float w = spr->size.x * tail->uScale;
-    float h = spr->size.y;
     CVec4 black;
     black.v = _mm_setzero_ps();
-    int count = BuildTextSpriteStrip(spr, tail, font);
-    C2DTexture *tex = (C2DTexture *)font->texture;
-    float k = g_textShadowScale;
     CVec2 offs[4];
-    offs[0] = CVec2(w, h) * k;
-    float slant = k * -0.2f * w;
-    offs[1].x = slant - offs[0].x;
+    int count = BuildTextSpriteStrip(spr, tail, font);
+    float k = g_textShadowScale;
+    float slant = k * -0.2f;
+    slant *= dims.x;
+    C2DTexture *tex = (C2DTexture *)font->texture;
+    offs[0] = dims * CVec2(k, k);
     offs[1].y = offs[0].y;
+    offs[1].x = slant - offs[0].x;
     offs[0].x += slant;
-    offs[2] = Opposite(offs[0]);
-    offs[3] = Opposite(offs[1]);
-    float edge = w * -0.005f;
+    offs[2] = CVec2(0.0f, 0.0f) - offs[0];      // the points mirrored through the origin
+    offs[3] = CVec2(0.0f, 0.0f) - offs[1];
+    float edge = dims.x * -0.005f;
     offs[1].x = edge + offs[1].x;
     offs[2].x = edge + offs[1].x;
     Set2DTexture(tex);
@@ -219,11 +220,12 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     for (int i = 0; i < 4; i++)
         Draw2DTexturedStrip(&black, &offs[i], g_2dCorners, count, g_2dUVs);
 
+    float height = spr->size.y;
+    float y0 = spr->pos.y - height * 0.005f;
+    float invH = 0.990099f / height;
     float span = g_2dCorners[count - 4].x - g_2dCorners[0].x;
-    float invW = 0.990099f / span;
     float x0 = g_2dCorners[0].x - span * 0.005f;
-    float y0 = spr->pos.y - spr->size.y * 0.005f;
-    float invH = 0.990099f / spr->size.y;
+    float invW = 0.990099f / span;
     for (int pass = 0; pass < 3; pass++) {
         CVec2 b, a;
         CVec4 c0, c1;
@@ -241,20 +243,20 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
             c0.v = g_titleGradient[4].v;
             c1.v = g_titleGradient[5].v;
             Set2DMode(2);
-            b.Set(g_textGlowShiftX, g_textGlowShiftY);
-            a = b;
+            a.Set(g_textGlowShiftX, g_textGlowShiftY);
+            b = a;
         }
-        a.x *= w; a.y *= h;
-        b.x *= w; b.y *= h;
-        CVec2 d = b - a;
+        a.x *= dims.x; a.y *= dims.y;
+        b.x *= dims.x; b.y *= dims.y;
+        CVec2 *q = g_2dCorners + count + 2;
         c0.v = _mm_mul_ps(c0.v, spr->colour.v);
         c1.v = _mm_mul_ps(c1.v, spr->colour.v);
-        CVec2 *q = g_2dCorners + count + 2;
+        CVec2 d;
+        d = b - a;
         do {
             q -= 6;
             float t = (q[0].x - x0) * invW;
-            CVec2 origin;
-            origin = d * t + a;
+            CVec2 origin = a + d * t;
             CVec4 cols[4];
             cols[0] = Lerp(c0, c1, (q[0].y - y0) * invH);
             cols[2] = Lerp(c0, c1, (q[2].y - y0) * invH);
