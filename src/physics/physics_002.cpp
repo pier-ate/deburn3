@@ -426,9 +426,23 @@ static __forceinline CVec4 ModelAnchor(CPartFxEnd *e, bool wide, unsigned char f
     return v;
 }
 
+// The box scale of a part on models of type 0 and 2.
+static __forceinline __m128 PartBoxScale(int part)
+{
+    if (part == 4 || part == 5)
+        return g_boxScale45.v;
+    if (part == 2 || part == 3)
+        return g_boxScale23.v;
+    if (part == 6)
+        return g_boxScale6.v;
+    return g_boxScaleDefault.v;
+}
+
 // The box of a part as (min, max): centred on the part's anchor, with half sizes scaled per part and
 // model type (the front and rear parts take theirs from the model's end anchors).
 // (The wear level 0x12EBA0 expands this body five times; the helper is shared.)
+// h7a: types 0 and 2 each have their own arm. VC merges the two copies, but only after it has counted the
+// uses of `part`, which is what puts part in ESI and this in EDI (0x128D40 33 -> MATCH, 0x12EBA0 208 -> 68).
 template <bool Split>
 static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 &anchor, CDebugBox *out)
 {
@@ -437,21 +451,16 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
     __m128 scale;
     switch (self->m_type) {
     case 0:
-    case 2:
-        if (part == 4 || part == 5)
-            scale = g_boxScale45.v;
-        else if (part == 2 || part == 3)
-            scale = g_boxScale23.v;
-        else if (part == 6)
-            scale = g_boxScale6.v;
-        else
-            scale = g_boxScaleDefault.v;
+        scale = PartBoxScale(part);
         break;
     case 1:
         if (part == 6)
             scale = g_boxScaleB6.v;
         else
             scale = g_boxScaleB.v;
+        break;
+    case 2:
+        scale = PartBoxScale(part);
         break;
     default:
         scale = g_boxScaleOne.v;
@@ -548,7 +557,9 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
 #endif
 }
 
-// FUNCTION: 0x00128D40 (NONMATCHING esc200: ModelAnchor in PartAnchor's matched shape (no model pointer local, ternary y offset) 67 -> 35, and `CVec4 p; p = PartPos(part);` assigned into a local then passed fixes the frame (0x54 -> 0x44) 35 -> 33; left: only homes, part=ESI/this=EDI in the game (ours swapped) and pos XMM1/scale XMM0 (ours swapped); tried (esc200): `CVec4 p = PartPos()` initialised (58), a `fx` local (35), GetBoxFrom(part, self, ..) parameter order, a part copy, a self copy (33); hk3_33: `int idx = part` copy (33), `CPhysicsDebug *self = this` local (33), `part + 0` (33), `temp_pos` GetBoxFrom(.., PartPos(part), ..) (35), `CDebugBox b` then `*out = b` (154); the game's part=ESI/this=EDI is the reverse of ours (ours this=ESI), so the ESI pick is by use count after the call, not by the copies; best score 33. Earlier note: instruction stream, branch layout and min/max asm match; register homes differ: the game loads pos into xmm1 and the selected scale into xmm0 (we swap them), and copies the model pointer into EDX/EDI around the anchor sums (mov edx,eax; mov edi,eax) where we reuse EAX, which also permutes the tmp.x/y/z integer-move registers; tried: CVec4 vs __m128 scale, pos assign vs construct, open-coded vs helper PartAnchor, Vec4Add, ModelAnchor as a full PartAnchor copy re-reading e->m_model (no change); suspect: frame 0x54 vs 0x44 = GetBoxFrom's const CVec4 &anchor keeps the PartPos temporary live, the game shares that return slot with the anchor CVec4 a at esp+0x40: try anchor by value or GetBox's own body with pos = PartPos(part); best score 67)
+// FUNCTION: 0x00128D40
+// h7a 33 -> MATCH: GetBoxFrom's scale switch has one arm per model type (see there).
+// (formerly NONMATCHING esc200: ModelAnchor in PartAnchor's matched shape (no model pointer local, ternary y offset) 67 -> 35, and `CVec4 p; p = PartPos(part);` assigned into a local then passed fixes the frame (0x54 -> 0x44) 35 -> 33; left: only homes, part=ESI/this=EDI in the game (ours swapped) and pos XMM1/scale XMM0 (ours swapped); tried (esc200): `CVec4 p = PartPos()` initialised (58), a `fx` local (35), GetBoxFrom(part, self, ..) parameter order, a part copy, a self copy (33); hk3_33: `int idx = part` copy (33), `CPhysicsDebug *self = this` local (33), `part + 0` (33), `temp_pos` GetBoxFrom(.., PartPos(part), ..) (35), `CDebugBox b` then `*out = b` (154); the game's part=ESI/this=EDI is the reverse of ours (ours this=ESI), so the ESI pick is by use count after the call, not by the copies; best score 33. Earlier note: instruction stream, branch layout and min/max asm match; register homes differ: the game loads pos into xmm1 and the selected scale into xmm0 (we swap them), and copies the model pointer into EDX/EDI around the anchor sums (mov edx,eax; mov edi,eax) where we reuse EAX, which also permutes the tmp.x/y/z integer-move registers; tried: CVec4 vs __m128 scale, pos assign vs construct, open-coded vs helper PartAnchor, Vec4Add, ModelAnchor as a full PartAnchor copy re-reading e->m_model (no change); suspect: frame 0x54 vs 0x44 = GetBoxFrom's const CVec4 &anchor keeps the PartPos temporary live, the game shares that return slot with the anchor CVec4 a at esp+0x40: try anchor by value or GetBox's own body with pos = PartPos(part); best score 67)
 // f39f (33 holds, 12 more forms): the scale switch as an inline BoxScale helper (either parameter order, as a
 // local or inside the product), scale declared before pos, the non-split min / max blocks each in its own scope
 // with its own pa: 33; scoped blocks with a pb copy of out, or min / max through inline helpers with pb / pa
@@ -2209,7 +2220,7 @@ static __forceinline float ProbeUnitZ(const SPartAnchorOwner *owner, float z, fl
     return (z * 0.5f - owner->m_40->b.z) * (1.0f / dz);
 }
 
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 80; h4e no change: a hill climb over the operand / store order of the corner sums reaches only 75, MinF as a pointer / reference form 115, y sums in an array or in the fields 80-336; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 80; h7a no change: 356 climbed forms (sum order, compare direction, cap forms, q order, declarations); h4e no change: a hill climb over the operand / store order of the corner sums reaches only 75, MinF as a pointer / reference form 115, y sums in an array or in the fields 80-336; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
 // Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
 // fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
 // least 0.2 and pulls the two extra points onto their edges when they fall behind.
@@ -2943,24 +2954,28 @@ static __forceinline void DamageSetF(const SCarPartFx *fx, int off, float v)
     *(float *)((char *)fx->damage + off) = v;
 }
 
-// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z (NONMATCHING 208; h3e no change, 21 forms: anchors via ModelPartPos / PartPos / GetBox copies, literal pool vs named 1.4f, commuted sums, stretch helpers, named sizes 208; boxes and fractions in an inner block 222; fraction order 270-465; `pos.x - (ext.x - pos.x) * 1.4f` 334. Left: the game keeps 1.4 / 0.5 in XMM2 / XMM3 with temps in XMM1, and the box slots; f39f 243 -> 208: GetBoxFrom's Split min / max blocks scoped with their own pb / pa, see 0x12C860; LEAD (f39f, not applied): the 35 stack-slot rows follow the IDENTIFIERS of the five boxes, not their declaration order (esc669: their addresses go to an inlined asm helper): `python tools/namesearch.py physics/physics_002 0x12EBA0 --locals b0,b1,b4,b5,b6 --full-tu --no-solve` reaches 145 with random names (b0=pb2 b1=b11 b4=dkh b5=p22 b6=b6Hi; 1886 builds, never lower); 67 readable sets scored one by one give 159-214 (aabb_0.. / bndA.. / dbA.. / pbA.. 159, p0..p6 and boxA..boxE 166, frontL/frontR/rearL/rearR/roof 188; build/agent_f39f/nsets1.txt, nsets2.log), declaration orders 208: a readable set that reaches 145 is wanted before renaming; earlier 243; f23a: the 89 regalloc rows are one XMM choice repeated in the five boxes: the game loads 1.4 and 0.5 into XMM2/XMM3 at the top of the first box block (0x12EC35, while XMM1 still holds the anchor product) and both size temps use XMM1 (x stored at 0x12ECC0 before y starts); ours gives 1.4 XMM1 once the product is dead, the two temps XMM2/XMM3 and 0.5 XMM2 after the first; tried in GetBoxFrom (GetBox 0x128D40 shares it): pos.x before the part switch (408), y before x or x through a named float (304), named 1.4 / 0.5 float locals and `+=` forms (243); docs/research/batches/f23a.md; w10b 299 -> 243: `SCarDamage *dm = fx->damage` for the level/pending block (a byte store to level made fx->damage reload before the pending store), `level = 2` before `pending |= 1` (tools/stmtsweep.py); left (w10b): the slot order of the f spills and boxes follows the IL order of the f computations: computing f5..f1 in that source order gives the game's frame 0x118 and f1 private above the boxes (box order b5,b1,b0,b6,b4 vs the game's b5,b0,b1,b6,b4) but moves the asm (393), so no source-order lever; tried (all no gain or worse): ternary WearFrac (257), declaring lo/hi in another order (284), f1+f2+f5*3 (243, same), f5 and f1 swapped statement orders (393, 345). w8d 957 -> 299: no m/d/an/kind locals (the game re-reads fx->model/damage/m_038), inv computed twice, weighted sum as separate statements, MinF(w,1) store, float 1.0f flag stores, per-asm-block out/&max copies in GetBoxFrom<true> (out home shares the scale temp's slot); left: frame 0x128 vs 0x118 (f1's spill slot lands below the boxes in ours, above in the game; f4 shares the 0x14 slot in the game), box order b5,b0,b1,b6,b4 in the game vs b1,b4,b5,b0,b6 (names do not move it), the game hoists 0.4/1.4/0.5 into xmm4/xmm2/xmm3 (ours xmm4/xmm1/xmm2); the earlier note: first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); esc200: each anchor copied into a block-local `CVec4 r` before GetBoxFrom gives the game's integer-move copy (`lea edx,[..+0xa0]; mov esi,[edx]; mov [esp+0x4c],esi ..; movaps`), 1137 -> 957; iterated once)
+// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z
+// h7a 208 -> 68 with GetBoxFrom's one arm per model type, 68 -> MATCH with the boxes' names (their slots follow them).
+// (formerly NONMATCHING 208; h3e no change, 21 forms: anchors via ModelPartPos / PartPos / GetBox copies, literal pool vs named 1.4f, commuted sums, stretch helpers, named sizes 208; boxes and fractions in an inner block 222; fraction order 270-465; `pos.x - (ext.x - pos.x) * 1.4f` 334. Left: the game keeps 1.4 / 0.5 in XMM2 / XMM3 with temps in XMM1, and the box slots; f39f 243 -> 208: GetBoxFrom's Split min / max blocks scoped with their own pb / pa, see 0x12C860; LEAD (f39f, not applied): the 35 stack-slot rows follow the IDENTIFIERS of the five boxes, not their declaration order (esc669: their addresses go to an inlined asm helper): `python tools/namesearch.py physics/physics_002 0x12EBA0 --locals b0,b1,b4,b5,b6 --full-tu --no-solve` reaches 145 with random names (b0=pb2 b1=b11 b4=dkh b5=p22 b6=b6Hi; 1886 builds, never lower); 67 readable sets scored one by one give 159-214 (aabb_0.. / bndA.. / dbA.. / pbA.. 159, p0..p6 and boxA..boxE 166, frontL/frontR/rearL/rearR/roof 188; build/agent_f39f/nsets1.txt, nsets2.log), declaration orders 208: a readable set that reaches 145 is wanted before renaming; earlier 243; f23a: the 89 regalloc rows are one XMM choice repeated in the five boxes: the game loads 1.4 and 0.5 into XMM2/XMM3 at the top of the first box block (0x12EC35, while XMM1 still holds the anchor product) and both size temps use XMM1 (x stored at 0x12ECC0 before y starts); ours gives 1.4 XMM1 once the product is dead, the two temps XMM2/XMM3 and 0.5 XMM2 after the first; tried in GetBoxFrom (GetBox 0x128D40 shares it): pos.x before the part switch (408), y before x or x through a named float (304), named 1.4 / 0.5 float locals and `+=` forms (243); docs/research/batches/f23a.md; w10b 299 -> 243: `SCarDamage *dm = fx->damage` for the level/pending block (a byte store to level made fx->damage reload before the pending store), `level = 2` before `pending |= 1` (tools/stmtsweep.py); left (w10b): the slot order of the f spills and boxes follows the IL order of the f computations: computing f5..f1 in that source order gives the game's frame 0x118 and f1 private above the boxes (box order b5,b1,b0,b6,b4 vs the game's b5,b0,b1,b6,b4) but moves the asm (393), so no source-order lever; tried (all no gain or worse): ternary WearFrac (257), declaring lo/hi in another order (284), f1+f2+f5*3 (243, same), f5 and f1 swapped statement orders (393, 345). w8d 957 -> 299: no m/d/an/kind locals (the game re-reads fx->model/damage/m_038), inv computed twice, weighted sum as separate statements, MinF(w,1) store, float 1.0f flag stores, per-asm-block out/&max copies in GetBoxFrom<true> (out home shares the scale temp's slot); left: frame 0x128 vs 0x118 (f1's spill slot lands below the boxes in ours, above in the game; f4 shares the 0x14 slot in the game), box order b5,b0,b1,b6,b4 in the game vs b1,b4,b5,b0,b6 (names do not move it), the game hoists 0.4/1.4/0.5 into xmm4/xmm2/xmm3 (ours xmm4/xmm1/xmm2); the earlier note: first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); esc200: each anchor copied into a block-local `CVec4 r` before GetBoxFrom gives the game's integer-move copy (`lea edx,[..+0xa0]; mov esi,[edx]; mov [esp+0x4c],esi ..; movaps`), 1137 -> 957; iterated once)
 void __stdcall Func_12EBA0(SCarPartFx *fx)
 {
     // The five part boxes of GetBox 0x128D40 (parts 0, 1, 4, 5, 6), expanded inline. GetBox leaves the lane
     // minima in .max and the maxima in .min. The game re-reads fx->model / fx->damage / fx->m_038 at every use.
-    CDebugBox b0, b1, b4, b5, b6;
+    // The letters are load-bearing: VC orders the boxes' stack slots by identifier (esc669), and this assignment is
+    // one of two of the 120 that give the game's frame. Part 0 = A, 1 = E, 4 = B, 5 = D, 6 = C.
+    CDebugBox boxA, boxE, boxB, boxD, boxC;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
-    { CVec4 r = fx->model->anchors[g_partSlotTable[0]].b; GetBoxFrom<true>(dbg, 0, r, &b0); }
-    { CVec4 r = fx->model->anchors[g_partSlotTable[1]].b; GetBoxFrom<true>(dbg, 1, r, &b1); }
-    { CVec4 r = fx->model->anchors[g_partSlotTable[4]].b; GetBoxFrom<true>(dbg, 4, r, &b4); }
-    { CVec4 r = fx->model->anchors[g_partSlotTable[5]].b; GetBoxFrom<true>(dbg, 5, r, &b5); }
-    { CVec4 r = fx->model->anchors[g_partSlotTable[6]].b; GetBoxFrom<true>(dbg, 6, r, &b6); }
-    // The original takes (min - max) for boxes 4 and 5 (z lane), so those two fractions are always 0.
-    float f1 = WearFrac(b0.min.z, b0.max.z, DamageF(fx, 0x838));
-    float f2 = WearFrac(b1.min.z, b1.max.z, DamageF(fx, 0x878));
-    float f3 = WearFrac(b4.max.z, b4.min.z, DamageF(fx, 0x778));
-    float f4 = WearFrac(b5.max.z, b5.min.z, DamageF(fx, 0x7B8));
-    float f5 = WearFrac(b6.min.y, b6.max.y, DamageF(fx, 0x8F4));
+    { CVec4 r = fx->model->anchors[g_partSlotTable[0]].b; GetBoxFrom<true>(dbg, 0, r, &boxA); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[1]].b; GetBoxFrom<true>(dbg, 1, r, &boxE); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[4]].b; GetBoxFrom<true>(dbg, 4, r, &boxB); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[5]].b; GetBoxFrom<true>(dbg, 5, r, &boxD); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[6]].b; GetBoxFrom<true>(dbg, 6, r, &boxC); }
+    // The original takes (min - max) for parts 4 and 5 (z lane), so those two fractions are always 0.
+    float f1 = WearFrac(boxA.min.z, boxA.max.z, DamageF(fx, 0x838));
+    float f2 = WearFrac(boxE.min.z, boxE.max.z, DamageF(fx, 0x878));
+    float f3 = WearFrac(boxB.max.z, boxB.min.z, DamageF(fx, 0x778));
+    float f4 = WearFrac(boxD.max.z, boxD.min.z, DamageF(fx, 0x7B8));
+    float f5 = WearFrac(boxC.min.y, boxC.max.y, DamageF(fx, 0x8F4));
     float inv = 1.0f / Abs(fx->model->anchors[4].b.x - fx->model->anchors[5].b.x);   // +0x1A0, +0x1E0
     float n4 = (DamageF(fx, 0x830) - fx->model->anchors[4].b.x) * inv;
     float n5 = (DamageF(fx, 0x870) - fx->model->anchors[5].b.x) * inv;

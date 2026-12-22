@@ -86,7 +86,11 @@ static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlannerSteerView *
                                    a, b, c);
 }
 
-// FUNCTION: 0x0016aac0 (NONMATCHING h6a 221 -> 22, 219 of 219 instructions: RiskAlong; one x test per side as a ternary on
+// FUNCTION: 0x0016aac0 (NONMATCHING 1; h7a 22 -> 1: x subtracted per arm of `corner` like the total (22 -> 5, x takes XMM5) and
+// x halved before y (5 -> 1). Left: one branch target, the corner total test's `ja` goes to the last of the equal CruiseSteering tails
+// in the game, to the third side's in ours; about 60 forms of the final test keep it or are worse (an else-if, `return CruiseSteering();`,
+// two separate ifs 1; one shared tail 58; an inline predicate 58-155).
+// h6a 221 -> 22, 219 of 219 instructions: RiskAlong; one x test per side as a ternary on
 // `corner`, the total subtracted per arm (`y = corner ? y - m : y - m`; a plain `y -= m` 205) and one total test after the
 // sides with the non-corner arm first (corner first 168-175); separate variables for the channel's risk (the slot order
 // of a/b/c; one set for all four queries 31); the matrix pointer in a local (102 without). Left: x and y in swapped registers (game x XMM5,
@@ -150,35 +154,56 @@ void CAIPlanner::UpdateSteering(bool keep)
     }
     if (*((char *)m_racer + 0x1B61)) {
         RiskAlong(map, view, (char *)m_racer, &a, &b, &c);
-        y = b * 0.5f;
         x = a * 0.5f;
+        y = b * 0.5f;
     } else {
         RiskAt(map, view->m_1d4, m_node210, &m_200, &a, &b, &c);
         y = b;
         x = a;
     }
-    // Each side subtracts what the planner already accounts for. The total is subtracted per arm of `corner`: that
-    // lets VC resolve the shared corner test below at each side, as in the game (h6a).
+    // Each side subtracts what the planner already accounts for. Both are subtracted per arm of `corner`: for y that
+    // lets VC resolve the shared corner test below at each side (h6a), for x the extra uses give it XMM5 (h7a).
     if (m_side == 1) {
-        if (corner ? x - m_740 > g_aiTuning.m_cornerRiskThreshold : x - m_740 > g_aiTuning.m_riskThreshold) {
+        if (corner)
+            x -= m_740;
+        else
+            x -= m_740;
+        if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
             return;
         }
-        y = corner ? y - m_748 : y - m_748;
+        if (corner)
+            y -= m_748;
+        else
+            y -= m_748;
     } else if (m_side == 2) {
-        if (corner ? x - m_744 > g_aiTuning.m_cornerRiskThreshold : x - m_744 > g_aiTuning.m_riskThreshold) {
+        if (corner)
+            x -= m_744;
+        else
+            x -= m_744;
+        if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
             return;
         }
-        y = corner ? y - m_74c : y - m_74c;
+        if (corner)
+            y -= m_74c;
+        else
+            y -= m_74c;
     } else {
         float sideA, sideB, sideC;
         map->GetChannelRisk(view->m_75e, &sideA, &sideB, &sideC);
-        if (corner ? x - sideA > g_aiTuning.m_cornerRiskThreshold : x - sideA > g_aiTuning.m_riskThreshold) {
+        if (corner)
+            x -= sideA;
+        else
+            x -= sideA;
+        if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
             return;
         }
-        y = corner ? y - sideB : y - sideB;
+        if (corner)
+            y -= sideB;
+        else
+            y -= sideB;
     }
     if (!corner) {
         if (y > g_aiTuning.m_totalRiskThreshold) {

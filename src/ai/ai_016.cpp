@@ -54,7 +54,10 @@ void CRoadSeg::Func1746F0(unsigned short node, CVec4 *out)
 // An entry of a track's point list: two indices into the road point table.
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING 50; h6a 62 -> 50: the first arm reads its entry through a pointer
+// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z
+// h7a 50 -> MATCH: this entry read as PTS[node] at each use (a pointer p for entries node and node + 1: 50-62) and the
+// first arm's PTS[node + 2] read twice; PTS[node + 1] without a pointer as well: 132.
+// (formerly NONMATCHING 50; h6a 62 -> 50: the first arm reads its entry through a pointer
 // (~480 climbed forms of the arms, entry pointers and sums; the same pointer in the last arm does not help). h1a 62 unchanged: the game gives EBX to `this` and rematerialises the track, ours keeps the track in EBX; tried: the entries exposed 177, out / self exposed 62 / 68, table and int node locals 62, sum locals 65, arms duplicated 66; (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147; esc210: the point table T re-read per use (macro) 150 -> 138; p and pair re-read everywhere 170-173; esc543 (esc541's lead): e0..e3 written through a forceinline out-pointer pair helper `RoadPair(m_track, i, &e2, &e3)`: ushort e's 217, unsigned 150, the stores do not kill the track CSE; f38v 138 -> 62: the sum part now equals the game's (three XMM registers; ours used XMM0-XMM4, which cost CalcRiskOfPosition 0x16FB50 its XMM4 zero in the whole-program link: relink f38v_a1 +0x16FB50, 0 lost): two three-term Vec4Add nests in named CVec4 locals, the fourth term of each added inside the Vec4Sub call (one _mm_add_ps chain or one add per statement loads all four p terms first: 138-150; two four-term nests: 101; the fourth terms as statements: 138), and `e2 = e0 = ..` in the shared-end arm (the game loads e0/e1 and copies to e2/e3; this alone gives the game's index homes ECX/EDX/ESI/EDI, 138 -> 109). Left, the head only: the game keeps `this` in EBX and the entry's m_track in EDX for the two count tests and both m_loops tests, re-reads m_track for each arm's body (arm 1: `mov ecx,edx` copy; arm 2: `mov ecx,[ebx+4]` above the je) and before `p`, and leaves a dead `lea ecx,[ecx+edx*4]` after arm 1's PTS[count] reads; ours keeps m_track in EBX from the entry to `p` and `this` in ECX. Tried f38v: a `t` local for the tests (same code), `&PTS[node]` (same), no CONV_STACK_THIS (this=ECX, same CSE, 6 MATCHes lost), a by-value `SRoadPtPair RoadPair(track, i)` helper with pair locals (dword copies + shr, 217, 7 MATCHes lost))
 // out =(sum of the four points of the next two entries) - (sum of the four points of this entry
 // and the next); the entries are index pairs into the road point table (g_pickupState[4]).
@@ -71,9 +74,8 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
             e2 = PTS[m_track->m_count].m_a;
             e3 = PTS[m_track->m_count].m_b;
         }
-        const SRoadPtPair *next = &PTS[node + 2];
-        e0 = next->m_a;
-        e1 = next->m_b;
+        e0 = PTS[node + 2].m_a;
+        e1 = PTS[node + 2].m_b;
     } else if (node == m_track->m_count - 1) {
         if (m_track->m_loops) {
             e0 = PTS[1].m_a;
@@ -90,13 +92,15 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
         e2 = PTS[node + 3].m_a;
         e3 = PTS[node + 3].m_b;
     }
-    const SRoadPtPair *p = PTS + node;
-#undef PTS
+    // h7a: this entry is indexed through the track at each use and only the next one through a pointer; the extra
+    // uses of `this` give it EBX and make every arm re-read m_track, as in the game.
+    const SRoadPtPair *next = PTS + node + 1;
 #define T ((const CVec4 *)g_pickupState[4])    // esc210: re-read per use (local T: 150)
-    CVec4 lo = Vec4Add(Vec4Add(T[p[0].m_a], T[p[0].m_b]), T[p[1].m_a]);
+    CVec4 lo = Vec4Add(Vec4Add(T[PTS[node].m_a], T[PTS[node].m_b]), T[next->m_a]);
     CVec4 hi = Vec4Add(Vec4Add(T[e0], T[e1]), T[e2]);
-    *out = Vec4Sub(Vec4Add(hi, T[e3]), Vec4Add(lo, T[p[1].m_b]));
+    *out = Vec4Sub(Vec4Add(hi, T[e3]), Vec4Add(lo, T[next->m_b]));
 #undef T
+#undef PTS
 }
 
 // FUNCTION: 0x00174a50
@@ -3856,7 +3860,9 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 static const float kAISteerRateUp = 2.4f;       // 0x3895AC
 static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 96, 388 of 388 instructions; h6a 134 -> 96: the slide test in an
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 72; h7a 96 -> 72: every rate arm stores its own m_9c0 and
+// the first clamp test reads it into a local (racer EDI / car EBX as the game now). Left: the copy of the car pointer for the speed test
+// (~160 predicate forms: helper on racer or car, early returns, mode local keep it), what follows from it, the zero in XMM5 (game XMM4). 96, 388 of 388 instructions; h6a 134 -> 96: the slide test in an
 // inline predicate and one `own` car pointer for the velocity and the matrix (106 with the chain re-read), the mode test a
 // switch (107 with `!= 1`), 1 - t in its own slot and velocity * u first, the last rate arm one factor per statement, the
 // clamp on the member. Left: a copy of the car pointer for the speed test, the order of the velocity copy and the matrix
@@ -3913,7 +3919,8 @@ void CB3AIDriver::CalculateSteerAngle()
         if (sa != sy)
             k = kAISteerOppSign;
         d->m_9d4 = yaw - angle;
-        // The speed is re-read through d->m_racer in every arm (the game loads it per arm).
+        // The speed is re-read through d->m_racer in every arm (the game loads it per arm). Every arm stores its own
+        // result: VC merges the four stores only after counting the uses, which gives racer EDI and car EBX (h7a).
         float r;
         if (yaw > 0.0f) {
             if (angle > yaw) {
@@ -3924,6 +3931,7 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= sp;
                 r *= k;
                 r *= kAISteerGainB;
+                d->m_9c0 = r;
             } else {
                 float sp = d->m_racer->m_car->m_speed;
                 r = angle - yaw;
@@ -3931,6 +3939,7 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= sp;
                 r *= k;
                 r *= kAISteerGainA;
+                d->m_9c0 = r;
             }
         } else {
             if (angle > yaw) {
@@ -3940,6 +3949,7 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= sp;
                 r *= k;
                 r *= kAISteerGainA;
+                d->m_9c0 = r;
             } else {
                 float sp = d->m_racer->m_car->m_speed;
                 r = angle - yaw;
@@ -3947,10 +3957,11 @@ void CB3AIDriver::CalculateSteerAngle()
                 r *= kAISteerGainB;
                 r *= sp;
                 r *= sp;
+                d->m_9c0 = r;
             }
         }
-        d->m_9c0 = r;
-        if (d->m_9c0 > 90.0f)
+        float now = d->m_9c0;
+        if (now > 90.0f)
             d->m_9c0 = 90.0f;
         if (-90.0f > d->m_9c0)
             d->m_9c0 = -90.0f;

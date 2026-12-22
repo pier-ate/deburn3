@@ -1691,7 +1691,7 @@ static __forceinline float AmbDot(const CVec4 &a, const CVec4 &b)
     return a.Dot(b);
 }
 static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CVec4 *matCol30, void *pos,
-                                         void *owner90, int &arg, float &t, float &ratio)
+                                         void *owner90, int &arg, float &t, float &ratio, float &base)
 {
     CVec4 a, d;                                 // d: the owner's direction, then the offset to the listener (one slot)
     a.v = velocity->v;
@@ -1715,6 +1715,8 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
     float lerpA = (AMB_F(0x168) - AMB_F(0x16C)) * ratio + AMB_F(0x16C);
     float range = AMB_F(0x144) - AMB_F(0x140);
     float c = ClampF((range - (AMB_DIST - AMB_F(0x140))) / range, 0.0f, 1.0f);
+    // The volume by distance (h7a): the game computes and stores it, then picks one by the car's kind instead.
+    base = (AMB_F(0x160) - AMB_F(0x15C)) * c + AMB_F(0x15C);
     v->pitch = (AMB_F(0x14C) - AMB_F(0x148)) * c + AMB_F(0x148);
     float newPitch = ((float)(g_random40FBB8.Int() % 2000) * 0.0001f - 0.1f + v->pitch) * lerpA;
     v->pitch = newPitch;
@@ -1724,6 +1726,8 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// h7a 90 -> 69: the "dead" lerp(+0x15C, +0x160, c) at [esp+0x14] is `base`, the variable the volume choice below assigns
+// (same slot): computed in the measuring block and exposed with t (base alone 92, its store deleted). ~250 climbed forms: 68.
 // h4h 107 -> 90: the distance range in a named local (`range`) before the clamp. No effect: dropping any or all of the
 // CONV_STACK pins, t squared in place, d2 declared at the top. A branch on the dead lerp with two identical arms emits its
 // store (107 -> 96, 89 with the range), but its threshold would be invented: not used. 92 generated forms.
@@ -1759,7 +1763,10 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
     CONV_STACK(pos); CONV_STACK(owner90); CONV_STACK(arg);
     SAmbVoice *v = (SAmbVoice *)voice;
     CVec4 *velocity = (CVec4 *)vel;
-    float t, ratio;
+    float t, ratio, base;
+    // The game keeps both in memory: base at [esp+0x14] (stored in the measuring block, stored again per kind), t at [esp+0x20].
+    CONV_EXPOSE(base);
+    CONV_EXPOSE(t);
     if (v->kind == 7)
         return;
     if (0.09f > param)
@@ -1793,7 +1800,7 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         v->count++;
     }
     if (v->state == 0)
-        AmbSlotMeasure(v, velocity, matCol30, pos, owner90, arg, t, ratio);
+        AmbSlotMeasure(v, velocity, matCol30, pos, owner90, arg, t, ratio, base);
     if (!(v->prevClosing >= 0.0f))
         return;
     if (!(0.0f > v->closing))
@@ -1801,7 +1808,6 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
     if (v->state != 0)
         return;
     char name[12];
-    float base;
     if (v->kind != 2 && v->kind != 1) {
         sprintf(name, "bstpsl0%i", rand() % 4 + 1);
         base = AMB_F(0x170) * t;
