@@ -292,7 +292,7 @@ static __forceinline void ShowPage(CB3OnScreenKeyboardComponent *k, bool on, CFe
     k->Func_CF0D0(on, page.type, page.index);
 }
 
-// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING f42d 83 -> 76: the else arm's skip test through a pointer local, as Func_CE200 (the type is re-read after the index store); `Func_CF0D0(true, m_page.type, m_page.index = 1)` in the third arm on top 77, without the pointer 84; esc537 96 -> 83: the per-arm calls take m_page BY VALUE through the forceinline ShowPage (the game stores the constant index, then reloads index AND type from memory for the pushes: a struct copy after the store); left: the game keeps the constant 1 in EAX from the top (mov eax,1 after cmp ecx,3) and uses it for AL, the arm-3 store and `cmp [esi+0x14],eax`, ours emits immediates and `mov al,1` per call; ShowPage in Func_CE140's single call: 80, same; older: same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page; esc376: the game's third arm forwards the 1 from EAX (`mov edx,eax`, the store sunk after the pushes) while arms 1/2 store the immediate and reload it, i.e. the forwarded value must be in a register; assignment-expression arguments `Func_CF0D0(yes, m_page.type, m_page.index = 8)` build identically (96); best score 96)
+// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING h1i 76 -> 73: the else arm's last call plain; ~90 forms (assignments as arguments, a struct copy, forced-inline GoTo / Set / SetIndex helpers, a pair pointer) never keep the constant 1 in EAX as the game does. f42d 83 -> 76: the else arm's skip test through a pointer local, as Func_CE200 (the type is re-read after the index store); `Func_CF0D0(true, m_page.type, m_page.index = 1)` in the third arm on top 77, without the pointer 84; esc537 96 -> 83: the per-arm calls take m_page BY VALUE through the forceinline ShowPage (the game stores the constant index, then reloads index AND type from memory for the pushes: a struct copy after the store); left: the game keeps the constant 1 in EAX from the top (mov eax,1 after cmp ecx,3) and uses it for AL, the arm-3 store and `cmp [esi+0x14],eax`, ours emits immediates and `mov al,1` per call; ShowPage in Func_CE140's single call: 80, same; older: same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page; esc376: the game's third arm forwards the 1 from EAX (`mov edx,eax`, the store sunk after the pushes) while arms 1/2 store the immediate and reload it, i.e. the forwarded value must be in a register; assignment-expression arguments `Func_CF0D0(yes, m_page.type, m_page.index = 8)` build identically (96); best score 96)
 // Step the page back one: type 3 / 4 sub-pages jump to their group starts, otherwise the index
 // decrements (skipping 0xB on type 2) and wraps to 0xE.
 void CB3OnScreenKeyboardComponent::Func_CE080()
@@ -314,11 +314,11 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
             --m_page.index;
         if (m_page.index < 1)
             m_page.index = 0xE;
-        ShowPage(this, true, m_page);
+        Func_CF0D0(true, m_page.type, m_page.index);
     }
 }
 
-// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
+// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING h1i 50, ~130 forms, no change: with a by-value pair copy in both 12 arms VC keeps the 12 in EDX and merges the arms, but into the second copy (70), the game into the first. Same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
 // f42d 80 -> 50: (1) a call in each arm; the 8 arm and the else arm pass m_page by value (ShowPage: both fields
 // re-read after the store), the two 12 arms pass the assignment's value (`Func_CF0D0(true, m_page.type,
 // m_page.index = 12)`): the 12 becomes a register value shared with the two `< 12` compares (the game's
@@ -473,7 +473,7 @@ extern CVec4 g_fe_4A33A0;               // 0x004A33A0 (the "text cell" marker co
 extern CVec4 g_fe_4A33A0;  // 0x004A33A0
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);  // 0x1C7C90 (game order, esc100)
 
-// FUNCTION: 0x000cf820 (NONMATCHING structure, branch layout, calls and the pointsRight arms match; ours has frame 0x94 against 0x74 (game shares [esp+0x20..] between the clamped colour / pos*scale / size*arrowScale temporaries and [esp+0x40] between the tint and the points) and a different load order of the products; the 0xCF640 callee arrives with text in EDX (its own NONMATCHING); tried: tint in an inner block, pts brace-init, unnamed scaled/base, tint inline in Vec4Min)
+// FUNCTION: 0x000cf820 (NONMATCHING h1i 111 -> 33, the frame is the game's 0x74 now: position and tint are one SFeIconRect local, and the tip starts as a copy of its position (`tip = rect.pos; tip += scale * size`). Left: scheduling only, the game loads pointsRight into AL between the tip.x sum and its store and orders the pts stores differently; tried: a `bool right` local at four places, all six pts orders, chained / looped pts assignment, an arrow helper by reference, permuter 540 s. Older note, before h1i: structure, branch layout, calls and the pointsRight arms match; ours has frame 0x94 against 0x74 (game shares [esp+0x20..] between the clamped colour / pos*scale / size*arrowScale temporaries and [esp+0x40] between the tint and the points) and a different load order of the products; the 0xCF640 callee arrives with text in EDX (its own NONMATCHING); tried: tint in an inner block, pts brace-init, unnamed scaled/base, tint inline in Vec4Min)
 // A draw callback (no direct callers): draws the cell, then its small arrow triangle.
 void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeIconXform *xf,
                      const CFeArrowCell *cell)
@@ -489,34 +489,29 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
         FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)cell);
     else
         DrawFeIconAnchored(xf, (const CFeImageBox *)cell, pos, size);
-    CVec2 pts[3];
-    CVec4 colour;
-    CVec2 at;
-    CVec2 scaled;
-    scaled = *pos * xf->scale;
-    at = xf->offset + scaled;
-    CVec4 tint = cell->tint * xf->tint;
-    colour = Vec4Min(tint, one);
-    CVec2 base;
-    base = at + cell->size * cell->arrowScale;
-    pts[0] = base;
-    pts[1] = base;
-    pts[2] = base;
-    if (cell->pointsRight) {
-        pts[0].x -= 4.0f;
-        pts[1].x += 4.0f;
-        pts[1].y -= 8.0f;
-        pts[2].x += 4.0f;
-        pts[2].y += 8.0f;
-    } else {
-        pts[0].x += 4.0f;
-        pts[1].x -= 4.0f;
-        pts[1].y -= 8.0f;
-        pts[2].x -= 4.0f;
-        pts[2].y += 8.0f;
+    SFeIconRect rect;
+    rect.pos = xf->offset + *pos * xf->scale;
+    rect.colour = Vec4Min(cell->tint * xf->tint, one);
+    {
+        CVec2 tip = rect.pos;
+        tip += cell->arrowScale * cell->size;
+        CVec2 pts[3] = { tip, tip, tip };
+        if (cell->pointsRight) {
+            pts[0].x -= 4.0f;
+            pts[1].x += 4.0f;
+            pts[1].y -= 8.0f;
+            pts[2].x += 4.0f;
+            pts[2].y += 8.0f;
+        } else {
+            pts[0].x += 4.0f;
+            pts[1].x -= 4.0f;
+            pts[1].y -= 8.0f;
+            pts[2].x -= 4.0f;
+            pts[2].y += 8.0f;
+        }
+        CVec2 zero(0.0f, 0.0f);
+        Draw2DStrip(&rect.colour, &zero, pts, 3);
     }
-    CVec2 zero(0.0f, 0.0f);
-    Draw2DStrip(&colour, &zero, pts, 3);
 }
 
 // The entry text from the cursor on (text +0x30D4, cursor +0x0C).
@@ -846,7 +841,13 @@ static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
     }
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING w58d: 286 -> 141, insns 202 -> 191 (game 189): the zero register was lost to the saved shift flag: `bool shiftState = m_18 ^ m_19` was allocated to EBX (xor result kept in BL, reloaded after the two EBX-this calls) so no zero constant formed; `(m_18 ^ m_19) != 0` leaves the xor in DL, the flags go to the stack and the zero takes EBX (`m_18 != m_19` gives 156); left: the game stores the xor byte straight (`mov [esp+0xf],dl`) where ours has `setne [esp+0x13]` later, ours puts altState into the dead `index` param slot, Is() tested as AL, sete register choice. Older, w51h: ours has 5 zero stores (m_1B, m_1A, three m_18 in DropOneShotShift) and no zero register although EBX is free (BL is only a short-lived temp for the shift xor); the game's EBX zero turns every `x == false` / `> 0` / WStrLen test into `cmp x,bl` and keeps the three flag bytes straight in [esp+0xd..0xf]; `Func_CF0D0(m_18 = false, ..)` (store after the argument set-up, as the game's `xor al,al; mov [esi+0x18],bl; call` tail) gives the same 286; structure, calls and arms otherwise equal; NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
+// The keys show their shifted characters: shift and caps lock cancel each other.
+static __forceinline bool KbShifted(const CB3OnScreenKeyboardComponent *kb)
+{
+    return (kb->m_18 ^ kb->m_19) != 0;
+}
+
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING h1i 140 -> 136: the shift state through KbShifted() at all three places. Reading the key's index through the pair as well gives 134 and the game's slots for the three saved flags ([esp+0xd..0xf]), but LTCG then sees no use of the `index` parameter and drops it from the callers (0xCDF80..0xCE040 lost): the real parameter is one by-value CFeIdPair, a header change with 25 call sites. Left: the game stores the xor byte itself (`mov [esp+0xf],dl`) where ours adds a setne, and every scratch register after it is one step on in the rotation (game EDX,EAX, ours EAX,ECX); Is() returning bool gives 3 more (header change, see build/reports/h1i.txt). Tried, no gain: the xor stored without `!= 0` as bool / char / unsigned char / int / one-element array / struct member (264-293: the zero register is lost), `^=`, the toggles as `!x`, `? :`, `^ 1`, `< 1`, the enable test as an outer if, the flags read in the other order. Older: w58d: 286 -> 141, insns 202 -> 191 (game 189): the zero register was lost to the saved shift flag: `bool shiftState = m_18 ^ m_19` was allocated to EBX (xor result kept in BL, reloaded after the two EBX-this calls) so no zero constant formed; `(m_18 ^ m_19) != 0` leaves the xor in DL, the flags go to the stack and the zero takes EBX (`m_18 != m_19` gives 156); left: the game stores the xor byte straight (`mov [esp+0xf],dl`) where ours has `setne [esp+0x13]` later, ours puts altState into the dead `index` param slot, Is() tested as AL, sete register choice. Older, w51h: ours has 5 zero stores (m_1B, m_1A, three m_18 in DropOneShotShift) and no zero register although EBX is free (BL is only a short-lived temp for the shift xor); the game's EBX zero turns every `x == false` / `> 0` / WStrLen test into `cmp x,bl` and keeps the three flag bytes straight in [esp+0xd..0xf]; `Func_CF0D0(m_18 = false, ..)` (store after the argument set-up, as the game's `xor al,al; mov [esi+0x18],bl; call` tail) gives the same 286; structure, calls and arms otherwise equal; NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
 // esc472: behaviour fix: the game calls CFA90 (types the key) FIRST and only then drops a one-shot shift (one call +
 // shift test per key arm, the 0x20 arm cross-jumping into the default arm's call); the draft dropped the shift before
 // typing. Score 243 -> 286 with the fix (the single-call form scored better only because it was wrong). Left: the game's
@@ -860,7 +861,7 @@ static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
 void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     const CFeIdPair *page = (const CFeIdPair *)&type;
-    bool shiftState = (m_18 ^ m_19) != 0;
+    bool shiftState = KbShifted(this);
     bool altState = m_1A;
     bool symState = m_1B;
     if (Raw<bool>(0x3080 + type * 15 + index) == false)
@@ -905,8 +906,8 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
             DropOneShotShift(this);
         }
     }
-    if (shiftState != (m_18 ^ m_19) || altState != m_1A || symState != m_1B)
-        Func_CED80B(m_18 ^ m_19, m_1A, m_1B);
+    if (shiftState != KbShifted(this) || altState != m_1A || symState != m_1B)
+        Func_CED80B(KbShifted(this), m_1A, m_1B);
     Func_CF0D0(true, type, index);
 }
 
