@@ -119,7 +119,7 @@ void CB3VSelectComponent::MoveBar(float t)
         half = item->size.x * 0.5f;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(x - half, (d.itemH + 2.0f) * (float)idx + d.y);
-    d.bar->SetupBar(&anchor, &pivot, d.width, t, (const CVec4 *)g_feCameraTarget, width);
+    d.bar->SetupBar(&anchor, &pivot, width, d.width, t, (const CVec4 *)g_feCameraTarget);
 }
 
 // h7w (78, no change): 285 builds over nine loop forms, three free-helper bodies and the layer locals: always dec/jne.

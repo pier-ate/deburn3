@@ -571,8 +571,7 @@ void C_vt_003AB5A0::MoveBar(float t)
     else
         y = (g_promptIconSize.h + 2.0f) * (float)row + Raw<float>(0x50);
     CVec2 anchor(0.0f, y);
-    Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, ((kBarEdge - t) + half) * 0.5f, t,
-                                          (const CVec4 *)g_feCameraTarget, kBarEdge);
+    Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - t) + half) * 0.5f, t, (const CVec4 *)g_feCameraTarget);
 }
 
 // FUNCTION: 0x000cd190 ?Func_CD190@C_vt_003AB5A0@@QAEXPBG@Z

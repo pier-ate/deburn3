@@ -344,8 +344,7 @@ static __forceinline void MsgBoxSelBar(CB3MessageBoxComponent *self, float t)
     float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
     y += (float)self->Raw<unsigned short>(0x0C) * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot,
-        ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
+    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget);
 }
 
 // FUNCTION: 0x000d1830
@@ -384,8 +383,7 @@ void CB3MessageBoxComponent::Func_D1930(float t)
     float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
     y += (float)Raw<unsigned short>(0x0C) * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot,
-        ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
+    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, kBarEdge, ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget);
 }
 
 // FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEHI@Z (NONMATCHING w60b 374 -> 360: the function-scope `int i = 0;` is initialised at the top and the first slot loop continues from it (`for (; i < kNumSaveSlots; i++)`, the second keeps `i = 0`): VC then forms the zero register at entry (`xor edi,edi`: cur = 0 is `mov [esp+0xc],edi`, as the game's `mov [esp+0x10],ebx`), which the old `int i;` form never did; left: the register choice (zero in EDI, this in EBX, 1 in ESI where the game has zero EBX, this ESI, 1 EDI), `saves == 0` is still `test eax,eax` (the game `cmp eax,ebx`), loop 1's `i` is a stack slot [esp+0x14] shared with `count` (VC folds i == count == 3 after the loop; the game keeps both), and both loops keep `ok` in a stack byte (the game: BL in loop 2); tried: `for (; i ..)` in BOTH loops 355 but 257 insns vs 264 (the game re-zeroes loop 2), declaring i before count/cur (360, same); w51c 375 -> 374 (one function-scope `int i` for both slot loops, f35a): the cause is the web order, not statements: in the game EBX holds the constant 0 from the prologue (`xor ebx,ebx`; cur = 0 is `mov [esp+0x10],ebx`, `saves == 0` is `cmp eax,ebx`) and that register IS the first slot loop's `i` (`mov eax,ebx` = Validate(i), `lea ecx,[ebx+1]`, `inc ebx`), EDI holds the constant 1, ESI = this is the walked item pointer in both loops and `this` is reloaded from [esp+0x34] after them; ours keeps this in EBX through the loops, has no zero register and spills i to [esp+0x18]; the second loop's `ok` is BL in the game (i in [esp+0x1c]) and a stack byte in the first loop (ours: [esp+0x30] in both); esc588: returns int (the game's caller pushes EAX with no movzx); esc567 382 -> 380: the driver no longer escapes &g_saveSpaceNeeded (tools/escprune.py);structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)

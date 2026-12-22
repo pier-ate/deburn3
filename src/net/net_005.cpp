@@ -5,8 +5,7 @@
 #include "frontend/C_vt_003AB5D8.h"
 
 // FUNCTION: 0x000fb810 ?SetupBar@CFeSpriteSetup@@
-void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, float b,
-                              const CVec4 *colour, float width)
+void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float width, float a, float b, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);
     invSize = CVec2(1.0f / size.x, 1.0f / size.y);

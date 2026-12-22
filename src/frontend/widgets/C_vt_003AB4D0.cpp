@@ -1893,8 +1893,7 @@ void CB3SatNavComponent::PlaceBar(float t)
     float xt = (x - kBarSlide) * t + kBarSlide;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor((kBarFarX - kBarNearX) * t + kBarNearX, row);
-    Bar()->SetupBar(&anchor, &pivot, 64.0f, xt, (const CVec4 *)g_feCameraTarget,
-                    (kBarEnd - s) + xt + 64.0f);
+    Bar()->SetupBar(&anchor, &pivot, (kBarEnd - s) + xt + 64.0f, 64.0f, xt, (const CVec4 *)g_feCameraTarget);
 }
 
 // FUNCTION: 0x000dd740

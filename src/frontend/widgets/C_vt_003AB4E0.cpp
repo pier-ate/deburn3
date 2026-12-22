@@ -275,7 +275,7 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
         Raw<CFeSpriteDef *>(0x210) = bar;
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 224.0f);
-        ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, x - 8.0f, w + 16.0f, (const CVec4 *)g_feCameraTarget, 300.0f);
+        ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, 300.0f, x - 8.0f, w + 16.0f, (const CVec4 *)g_feCameraTarget);
     }
     Raw<int>(0x218) = 0;
     Raw<int>(0x21C) = 0;

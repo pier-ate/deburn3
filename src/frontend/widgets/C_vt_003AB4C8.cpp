@@ -389,8 +389,7 @@ void CB3VOptionsSelectComponent::MoveBar(float t)
     float diff = t - top;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * 32.0f + Raw<float>(0xE4));
-    ((CFeSpriteSetup *)m_D0)->SetupBar(&anchor, &pivot, 68.0f, t, (const CVec4 *)g_feCameraTarget,
-                                       diff + 640.0f);
+    ((CFeSpriteSetup *)m_D0)->SetupBar(&anchor, &pivot, diff + 640.0f, 68.0f, t, (const CVec4 *)g_feCameraTarget);
 }
 
 // FUNCTION: 0x000f0cb0

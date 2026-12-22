@@ -51,9 +51,9 @@ CVec4 g_colour;
 extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, float t)
 {
     CVec2 size(x, y), pivot(0.0f, 0.0f), anchor(t, x);
-    g_spr[0].SetupBar(&anchor, &pivot, t, x - t, &g_colour, x + 1.0f);
+    g_spr[0].SetupBar(&anchor, &pivot, x + 1.0f, t, x - t, &g_colour);
     CVec2 pivot2(0.5f, t), anchor2(x, 0.5f);
-    g_spr[1].SetupBar(&anchor2, &pivot2, y, t, &g_colour, y * 2.0f);
+    g_spr[1].SetupBar(&anchor2, &pivot2, y * 2.0f, y, t, &g_colour);
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(void *ctx)
 {
