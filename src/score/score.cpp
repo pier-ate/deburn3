@@ -2010,7 +2010,7 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING 26; h6a 31 -> 26: rb and combo before points, the bonus as a ternary assignment (~120 forms;
+// FUNCTION: 0x001987a0 (NONMATCHING 26; h9a: no one-step edit helps; h6a 31 -> 26: rb and combo before points, the bonus as a ternary assignment (~120 forms;
 // rb exposed 67, kind exposed 33-38, the ternary as the argument 36). h3e no change at 31, 10 forms: a separate `total` local 55 (kind exposed 54), ternary
 // total 41, step helper variants 48-92, const-ref parameters 59-61; h1e 37 -> 31: the closing flash tests are `A && B .. else if (C && D)`, not
 // nested ifs (the game's failed inner test falls into the second pair, 0x19894C). h1e, no better: kind picked by
@@ -2111,7 +2111,8 @@ static __forceinline void ScoreTrackerClose(char *t)
 
 #define TG_(T, off) (*(T *)((char *)p + (off)))
 
-// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING 25; h6a unchanged: ~100 climbed forms of the kind switch and the tracker
+// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING 25; h9a: every one-step edit, 24 with `p + 0x598` in a local, not
+// kept; h6a unchanged: ~100 climbed forms of the kind switch and the tracker
 // close helper. esc622 53 -> 47: the flash time +0x1BC0 stored before
 // the pattern +0x1BC4 (as SlamImpl 0x1989A0 writes them); a slot on +0x1BC4 no effect. History: the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)), dist declared in the loop (no change), `dist = 0.0f` re-set inside the switch branch (LTCG deletes it as dead, no change); suspect: the game's dist slot escapes or is read later, which LTCG keeps; best score 53)
 // f42c 47 -> 25: that dead store is an INT zero (`mov dword`, not `xorps; movss`) = an address-exposed int local
@@ -2241,7 +2242,8 @@ static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, u
     e[0x12] = (char)0xFF;
 }
 
-// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 43; h3e no change, 17 forms: the key lookup as an inline helper (segment and index
+// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 43; h9a unchanged: 18 forms; the real ai_016 callees linked in front of the
+// harness give 42, KeyFind's stand-in without its four CONV_STACK pins 42 too: the link's 30 is not one callee; h3e no change, 17 forms: the key lookup as an inline helper (segment and index
 // through out pointers 50, returned 104, a {segment, index} struct 80, &idx as the output 54), the racer through `slot`, a
 // slots pointer or a g_world view 43. Left: racer in ESI first, `node` in found's slot, one register rotation; h1e 97 -> 43: InitScoreEvt's
 // +0x13 byte after the vtable store (every record agrees now, no flag needed: 81), the six met-flags at +0x5B9 as a
@@ -3182,7 +3184,9 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 101; h6a 226 -> 101: g_worldTime and g_scoreRacerCount73A188 escaped in the
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 101; h9a: 81 with a `char **` to racer + 0x2440 used for the mode test only, not
+// kept: the test itself gets worse and the two extra bytes only realign the jump targets; both uses through it 101, a named car
+// 117, +0x3C8..+0x3CA as three stores 130; h6a 226 -> 101: g_worldTime and g_scoreRacerCount73A188 escaped in the
 // driver (the game reloads them after pointer stores; g_worldTime alone 210 = the whole-program score), the split cursors
 // through an int pointer (165 without), the flow index re-read from progress+0xC8 (237 with the `racer` local), +0xC cleared
 // before +0x44 (134 the other way round), +0x3C8..+0x3CA cleared in a loop (129 as three stores: every EAX/ECX/EDX choice after

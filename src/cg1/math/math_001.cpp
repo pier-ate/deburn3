@@ -68,7 +68,10 @@ static __forceinline float AxisAt(const CVec4 &v, int offset)
     return *(const float *)((const char *)&v + offset);
 }
 
-// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING h8a 261 -> 90, frame 0x358 = the game's: `to` by value
+// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING 50; h9a 90 -> 50: the axis is read as `nodes[n].child[0].axis` from an
+// int index BEFORE the node pointer is taken, which gives the nodes their EBX home and lets `start` = from[ax] be a named float
+// (XMM3); the stack's first entry is filled through `e`, then `e++`. Left: the slots of the clip copies and of from / dir
+// (~430 climbed forms of the front, 100 parameter orders of ClipAxis: 49 at best). h8a 261 -> 90, frame 0x358 = the game's: `to` by value
 // as a one-float struct and from / hi / lo as float params of an inlined ClipAxis (the game's three int copies per axis);
 // one condition with one `return result` for the three axes; the axis scaled once to a byte offset (`shl ecx,2`); `from` copied before
 // the subtraction; the pushed entry's times assigned memory to memory (`e->tA = e[-1].tA`) after its child. Left: the order
@@ -100,22 +103,25 @@ int CCollMesh::Query(const void *a, void *b)
     invDir = seg->RecipExtent();
     const float eps = 1e-05f;
     SKdEntry stack[64];
-    SKdEntry *e = stack + 1;
-    stack[0].child = &root;
-    stack[0].tA = tMin - eps;
-    stack[0].tB = tMax + eps;
+    SKdEntry *e = stack;
+    e->child = &root;
+    e->tA = tMin - eps;
+    e->tB = tMax + eps;
+    e++;
     do {
         e--;
         if (e->child->kind == 0xFF) {
             const SKdNode *nodes = (const SKdNode *)m_nodes;
             do {
-                const SKdNode *node = nodes + e->child->index;
-                int ax = node->child[0].axis * 4;       // byte offset into the vectors
+                int n = e->child->index;
+                int ax = nodes[n].child[0].axis * 4;    // byte offset into the vectors
+                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*8 + 6]
                 float d = AxisAt(dir, ax);
                 float tA = e->tA;
                 float tB = e->tB;
-                float pB = tB * d + AxisAt(from, ax);
-                float pA = tA * d + AxisAt(from, ax);
+                float start = AxisAt(from, ax);
+                float pB = tB * d + start;
+                float pA = tA * d + start;
                 if (d > 0.0f) {
                     if (node->child[1].split > pB) {
                         e->child = &node->child[0];
@@ -164,7 +170,8 @@ int CCollMesh::Query(const void *a, void *b)
     return result;
 }
 
-// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING h8a 220 -> 68: the changes of Query 0x1AF980
+// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING 30; h9a 68 -> 30: the changes of Query
+// 0x1AF980 above; left: the copy order of the first and third ClipAxis. h8a 220 -> 68: the changes of Query 0x1AF980
 // above, frame 0x358. Left: `from` and `dir` in each other's slot and from[ax] kept in XMM3: a named float for it gives both
 // but then the nodes lose EBX (72-101 over ~1000 generated forms). Older: w51i 274 -> 220: `unsigned short leaf = e->child->index` read once before the m_quant branch, as in Query)
 // Walk logic copied from CCollMesh::Query (same kd-tree shape). First build only: frame 0x348 vs 0x358, the
@@ -201,22 +208,25 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     invDir = seg->RecipExtent();
     const float eps = 1e-05f;
     SKdEntry stack[64];
-    SKdEntry *e = stack + 1;
-    stack[0].child = &root;
-    stack[0].tA = tMin - eps;
-    stack[0].tB = tMax + eps;
+    SKdEntry *e = stack;
+    e->child = &root;
+    e->tA = tMin - eps;
+    e->tB = tMax + eps;
+    e++;
     do {
         e--;
         if (e->child->kind == 0xFF) {
             const SKdNode *nodes = (const SKdNode *)tree->m_nodes;
             do {
-                const SKdNode *node = nodes + e->child->index;
-                int ax = node->child[0].axis * 4;       // byte offset into the vectors
+                int n = e->child->index;
+                int ax = nodes[n].child[0].axis * 4;    // byte offset into the vectors
+                const SKdNode *node = &nodes[n];        // after the axis: the game reads it as [nodes + n*8 + 6]
                 float d = AxisAt(dir, ax);
                 float tA = e->tA;
                 float tB = e->tB;
-                float pB = tB * d + AxisAt(from, ax);
-                float pA = tA * d + AxisAt(from, ax);
+                float start = AxisAt(from, ax);
+                float pB = tB * d + start;
+                float pA = tA * d + start;
                 if (d > 0.0f) {
                     if (node->child[1].split > pB) {
                         e->child = &node->child[0];

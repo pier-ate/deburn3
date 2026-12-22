@@ -110,22 +110,18 @@ static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi,
 {
     void *m = dbg->m_model;
     CVec4 L;
-    L.v = VecAt(m, lo).v;
-    CVec4 d;
-    d.v = _mm_sub_ps(VecAt(m, hi).v, L.v);
+    L = VecAt(m, lo);
+    CVec4 d = Vec4Sub(VecAt(m, hi), L);
     d.x = 0.0f;
     d.Normalise();
-    CVec4 pr;
-    pr.v = _mm_sub_ps(VecAt(m, 0x160).v, L.v);
-    float t = pr.Dot(d);
+    float t = Vec4Sub(VecAt(m, 0x160), L).Dot(d);
     void *o = dbg->m_owner;
-    CVec4 pt;
-    pt.v = _mm_add_ps(L.v, (d * t).v);
+    d = Vec4Add(L, d * t);              // the direction's vector now holds the point on the segment
     float len = VecAt(o, 0x7c0).Length();
-    pt.x = (pt.x - VecAt(o, 0x7f0).x) * len + VecAt(o, 0x7f0).x;
+    d.x = (d.x - VecAt(o, 0x7f0).x) * len + VecAt(o, 0x7f0).x;
     CVec4 half = ((CPartFxEnd *)dbg)->PartAnchor(false, 0) * 0.5f;   // read through EAX (esc182)
     CVec4 r;
-    r.v = _mm_add_ps(_mm_sub_ps(pt.v, VecAt(o, 0x7f0).v), half.v);
+    r.v = _mm_add_ps(_mm_sub_ps(d.v, VecAt(o, 0x7f0).v), half.v);
     dbg->DrawRect(r.x, r.y - 0.03f, r.z - 0.03f, r.x, r.y + 0.03f, r.z + 0.03f, colour);
 }
 
@@ -138,7 +134,11 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
     return v;
 }
 
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING w52h 501 -> 315 (insns 558 of 556): (1) the harness PartAnchor 0x128C30 stand-in (harness/physics/physics_003.partfx.cpp) is now the REAL body with CONV_STACK(wide) and `#pragma inline_depth(8)` (the file's inline_depth(0) kept the CVec4::operator* calls out of line and gave this=EBX / ret slot ESI-EBX): conv line SAME (eax edx, two stack args, ret 8, 0x106 bytes) and 501 -> 486; (2) the two box anchors are `CVec4 a = PartAnchorAt(..)` / `b` (a static __forceinline helper = the game's inline expansion of PartAnchor over the owner pose rows and the model block; the by-value return is the game's dead x/y/w copy into slot 0x50) with SEPARATE a and b: the game loads a.z into EDX (0x132274) before the second anchor overwrites slot 0x20, the first DrawRect reads a.z and the second b.z (w49b's `one vector v, both rects read the second anchor's z` was a misreading and a behaviour bug; CONV_EXPOSE is gone) 486 -> 315. Left (97 slot rows): the frame order of the colour vectors (game: red/a/b 0x20, green 0x30, tail vector 0x40, red2 0x70, yellow 0xC0; ours green 0x20, tail 0x30, red/a/b 0x40, red2 0x90, yellow 0xA0; declaration order, a/b at function scope, q/r as pointers: no change), the loop-1 splat pair of h1 in regs vs h2's in memory. w52h tried without effect: q/r as CVec4 pointers, colours declared in another order, a/b declared at function scope, assignment instead of copy-init. Older: w49b 534 -> 501: the two anchors are ONE vector `v` (the game's single slot 0x20: its second DrawRect and the first read the SECOND anchor's z; the old separate a/b drew the first rect at a.z, a behaviour difference) with CONV_EXPOSE(v) after the first anchor (the game keeps that anchor's y adjust and x/y/w copies into slot 0x50 as dead stores; an explicit dead `CVec4 p = v;` copy after each anchor gives 450 but is a dead assignment, not applied); the 0x128C30 PartAnchor stand-in still takes the return slot in ESI whatever the body (a `CVec4 r = g_paVec` before the opaque call: same 534); older note (w18b 797 -> 534: the 0.2/0.3 splat locals were not source: the game hoists `(r - q) * 0.2f * 0.3f` (CVec4::operator*(float) twice) per loop (loop-invariant splats in stack slots, one pair per arrow loop, slots shared with other locals), so write the expression plainly (797 -> 686, prologue now identical); the arrow tail is a by-value copy `CVec4 p; p.v = ..` (one movaps, not a union copy) while q and r stay reached through the owner (686 -> 648); the tick's `L` likewise `.v` (648 -> 534). Left: slot layout (frame 0x254 vs 0x264: the game keeps a and b in ONE slot, 0x20, and does a partial x/y/w copy of each into 0x50 that ours drops as dead, together with the .y adjust), the second loop's tail argument (game: copy of r.row[3] at 0x110; copying it here cost 5), register homes of owner/model pointers (game EAX/ECX, ours EDI); esc517 911 -> 888: the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc466: the conv verdict had drifted to dbg in EAX (ret 4); CONV_STACK on both params restores the game's this=ECX + 2 pushed (913 -> 911); PartAnchor's stand-in still takes the return slot in ESI (game: stacked), the real body gives EBX (976); structure, stack params, PartAnchor call and loop shapes match; the game's inline budget calls CVec4::operator-(0x11570) in the loop-1 arrows and CVec4::Normalise(0x11640) in the two tick blocks out of line (CMatrix::operator* 0x116E0 matches) while inlining it in the loop-2 arrows, which flagless harnesses expand everywhere (the /d2 -inlT56 flag also breaks DrawRect/DrawBoxes' SetDebugUntextured inlining); tried: for-n loop vs forceinline helper (unrolled correctly with helper), HARNESS-LINK -inlT56/-inlT62, inline_depth(0) (everything out of line))
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 226; h9a 315 -> 226 (~2400 climbed forms): the shaft and barb vectors
+// are declared once for both loops, the barbs are bound to const references, the first loop counts i < 8, and the tick
+// reuses its direction vector for the point (237 with a second one); `p = m.row[3]` in the second loop 244, `CVec4 L =`
+// in the tick 377. Left: the slot order (game red/a/b 0x20, tick d / green 0x30; ours 0x20 / 0x60), q through a register in
+// loop 1. w52h 501 -> 315 (insns 558 of 556): (1) the harness PartAnchor 0x128C30 stand-in (harness/physics/physics_003.partfx.cpp) is now the REAL body with CONV_STACK(wide) and `#pragma inline_depth(8)` (the file's inline_depth(0) kept the CVec4::operator* calls out of line and gave this=EBX / ret slot ESI-EBX): conv line SAME (eax edx, two stack args, ret 8, 0x106 bytes) and 501 -> 486; (2) the two box anchors are `CVec4 a = PartAnchorAt(..)` / `b` (a static __forceinline helper = the game's inline expansion of PartAnchor over the owner pose rows and the model block; the by-value return is the game's dead x/y/w copy into slot 0x50) with SEPARATE a and b: the game loads a.z into EDX (0x132274) before the second anchor overwrites slot 0x20, the first DrawRect reads a.z and the second b.z (w49b's `one vector v, both rects read the second anchor's z` was a misreading and a behaviour bug; CONV_EXPOSE is gone) 486 -> 315. Left (97 slot rows): the frame order of the colour vectors (game: red/a/b 0x20, green 0x30, tail vector 0x40, red2 0x70, yellow 0xC0; ours green 0x20, tail 0x30, red/a/b 0x40, red2 0x90, yellow 0xA0; declaration order, a/b at function scope, q/r as pointers: no change), the loop-1 splat pair of h1 in regs vs h2's in memory. w52h tried without effect: q/r as CVec4 pointers, colours declared in another order, a/b declared at function scope, assignment instead of copy-init. Older: w49b 534 -> 501: the two anchors are ONE vector `v` (the game's single slot 0x20: its second DrawRect and the first read the SECOND anchor's z; the old separate a/b drew the first rect at a.z, a behaviour difference) with CONV_EXPOSE(v) after the first anchor (the game keeps that anchor's y adjust and x/y/w copies into slot 0x50 as dead stores; an explicit dead `CVec4 p = v;` copy after each anchor gives 450 but is a dead assignment, not applied); the 0x128C30 PartAnchor stand-in still takes the return slot in ESI whatever the body (a `CVec4 r = g_paVec` before the opaque call: same 534); older note (w18b 797 -> 534: the 0.2/0.3 splat locals were not source: the game hoists `(r - q) * 0.2f * 0.3f` (CVec4::operator*(float) twice) per loop (loop-invariant splats in stack slots, one pair per arrow loop, slots shared with other locals), so write the expression plainly (797 -> 686, prologue now identical); the arrow tail is a by-value copy `CVec4 p; p.v = ..` (one movaps, not a union copy) while q and r stay reached through the owner (686 -> 648); the tick's `L` likewise `.v` (648 -> 534). Left: slot layout (frame 0x254 vs 0x264: the game keeps a and b in ONE slot, 0x20, and does a partial x/y/w copy of each into 0x50 that ours drops as dead, together with the .y adjust), the second loop's tail argument (game: copy of r.row[3] at 0x110; copying it here cost 5), register homes of owner/model pointers (game EAX/ECX, ours EDI); esc517 911 -> 888: the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc466: the conv verdict had drifted to dbg in EAX (ret 4); CONV_STACK on both params restores the game's this=ECX + 2 pushed (913 -> 911); PartAnchor's stand-in still takes the return slot in ESI (game: stacked), the real body gives EBX (976); structure, stack params, PartAnchor call and loop shapes match; the game's inline budget calls CVec4::operator-(0x11570) in the loop-1 arrows and CVec4::Normalise(0x11640) in the two tick blocks out of line (CMatrix::operator* 0x116E0 matches) while inlining it in the loop-2 arrows, which flagless harnesses expand everywhere (the /d2 -inlT56 flag also breaks DrawRect/DrawBoxes' SetDebugUntextured inlining); tried: for-n loop vs forceinline helper (unrolled correctly with helper), HARNESS-LINK -inlT56/-inlT62, inline_depth(0) (everything out of line))
 void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
 {
     CONV_STACK(dbg); CONV_STACK(matrix);    // esc466: the game's only caller (0x134D0) pushes both
@@ -160,24 +160,21 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     green.x = 0.0f;  green.y = 1.0f;  green.z = 0.0f;  green.w = 0.5f;
     red2.x = 1.0f;   red2.y = 0.0f;   red2.z = 0.0f;   red2.w = 1.0f;
 
+    // Both arrow loops share these: shaft start, shaft end and the two barb ends.
     CDebugArrow arrow;
-    int off = 0xa70;
-    for (int i = 0; off < 0xa90; i++, off += 4) {
-        float s = FloatAt(dbg->m_model, off);
-        CVec4 p;
-        p.v = VecAt(dbg->m_owner, 0x730 + i * 0x40).v;
+    CVec4 p, d, h1, h2;
+    CVec4 nr;
+    for (int i = 0; i < 8; i++) {
+        float s = FloatAt(dbg->m_model, 0xa70 + i * 4);
         CVec4 &q = VecAt(dbg->m_owner, 0x720 + i * 0x40);
         CVec4 &r = VecAt(dbg->m_owner, 0x700 + i * 0x40);
-        CVec4 d = Vec4Add(p, q * s);
-        CVec4 dr;
-        dr.v = _mm_sub_ps(r.v, q.v);
-        CVec4 h1;
-        h1.v = _mm_add_ps(d.v, (dr * 0.2f * 0.3f).v);
-        CVec4 nr = -r;
-        CVec4 dn;
-        dn.v = _mm_sub_ps(nr.v, q.v);
-        CVec4 h2;
-        h2.v = _mm_add_ps(d.v, (dn * 0.2f * 0.3f).v);
+        p = VecAt(dbg->m_owner, 0x730 + i * 0x40);
+        d = Vec4Add(p, q * s);
+        const CVec4 &barb1 = Vec4Sub(r, q) * 0.2f * 0.3f;
+        h1 = Vec4Add(d, barb1);
+        nr = -r;
+        const CVec4 &barb2 = Vec4Sub(nr, q) * 0.2f * 0.3f;
+        h2 = Vec4Add(d, barb2);
         arrow.Set(red, p, d, h1, h2);
         BeginDebugDraw();
         BindShadowTexture(0);
@@ -188,9 +185,6 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     {
         void *o = dbg->m_owner;
         void *m = dbg->m_model;
-        // w49b: the game computes the two anchors into ONE vector (slot 0x20) and both DrawRects read its z, i.e.
-        // the second anchor's (the first anchor's z is overwritten before it is drawn); the first one's y adjust
-        // and the x/y/w copies the game keeps are dead stores that CONV_EXPOSE(v) keeps (534 -> 501).
         CVec4 a = PartAnchorAt(o, m, 3, 7, true);
         CVec4 b = PartAnchorAt(o, m, 0, 6, false);
         dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), a.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), a.z, &green);
@@ -208,16 +202,12 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
             CMatrix m;
             m = r;
             float s = FloatAt(dbg->m_owner, 0xf30 + j * 4);
-            CVec4 d = Vec4Add(r.row[3], r.row[2] * s);
-            CVec4 dr;
-            dr.v = _mm_sub_ps(r.row[0].v, r.row[2].v);
-            CVec4 h1;
-            h1.v = _mm_add_ps(d.v, (dr * 0.2f * 0.3f).v);
-            CVec4 nr = -m.row[0];
-            CVec4 dn;
-            dn.v = _mm_sub_ps(nr.v, m.row[2].v);
-            CVec4 h2;
-            h2.v = _mm_add_ps(d.v, (dn * 0.2f * 0.3f).v);
+            d = Vec4Add(m.row[3], m.row[2] * s);
+            const CVec4 &barb1 = Vec4Sub(m.row[0], m.row[2]) * 0.2f * 0.3f;
+            h1 = Vec4Add(d, barb1);
+            nr = -m.row[0];
+            const CVec4 &barb2 = Vec4Sub(nr, m.row[2]) * 0.2f * 0.3f;
+            h2 = Vec4Add(d, barb2);
             arrow.Set(yellow, m.row[3], d, h1, h2);
             BeginDebugDraw();
             SetDebugUntextured();

@@ -123,12 +123,14 @@ struct SHullBlock
     char           m_1a;                    // +0x1A
 };
 #define HULL_BLK ((SHullBlock *)hull->m_arr)
-// The game's triangle writes come in two shapes: indexed stores and then an (unused) advance of the
-// pointer by `base`, or the advance first and stores at 0..2.
-#define HULL_TRI(base, a, b, c) { t = HULL_BLK->idx; t[base] = a; t[(base) + 1] = b; t[(base) + 2] = c; t += base; }
-#define HULL_TRI_ADV(base, a, b, c) { t = HULL_BLK->idx; t += base; t[0] = a; t[1] = b; t[2] = c; }
+// One triangle: the three corner indices at byte offset `base` of the index list.
+#define HULL_TRI(base, a, b, c) { t = HULL_BLK->idx; t += base; t[0] = a; t[1] = b; t[2] = c; }
 
-// FUNCTION: 0x00128180 ?BuildHull128180@@YAXPAUCPartHull@@PBUCVec4@@@Z (NONMATCHING w49l 266 (no change): the byte-constant register is chosen by use count: ours promotes 2 (the two `count - 2` subs count as uses, `mov bl,2; sub cl,bl`), the game promotes 0xa (`mov ebx,0xa` at the second group, also the pushed int argument) and leaves both subs as `sub cl,2`; `(unsigned char)` casts on the subs: same 266; w23c 281 -> 266: `if (!(K > n.Dot(n)))` gives the game's `comiss xmm3,[d]; ja` (266), numTris `unsigned char` (the game's `test cl,cl; jbe`), ea/eb/ec `int` (signed jge compares); left: the byte-constant register (bl = 2 in ours from the two `count - 2`, 0xa full ebx in the game: it is also the pushed int argument; `(char)((count-2)*2)` form changes nothing), the dead `add eax,base`, the edge counter `e` and the loop's i / 3i / 16i slots on the stack in the game (ours keeps e in ECX), eax (hull->m_arr) kept across the cross-product block in the game; convention (hull=EAX, src=EDX, caller-pop), the 12-point copy loop (2 x 6 movaps) and the Func_1280C0 call set-up match up to the first triangle group; differs: the game keeps a real `add eax,base` of the triangle pointer (dead after the stores in most groups, live in the 0x1e/0x21 style groups) which our compiler deletes, and the byte constant register is 0xa in the game (bl, first loaded after the first add) but 2 in ours, so every later store differs; edge/plane loop untested past that point; tried: stores through one pointer per group, trailing/leading pointer advance, shared tails after the convex tests; esc429: a __forceinline HullSetTri(p, base, a, b, c) returning the unused `p + base` (int-typed values) is folded the same, 281; the second group's `t += 3; t[1] = 10` shows it best: ours folds it into [eax+4], the game keeps `add eax,3; mov [eax+1],bl`; esc558: HULL_TRI/HULL_TRI_ADV as __forceinline helpers taking `unsigned char *&t` 295 (adds still folded))
+// FUNCTION: 0x00128180 ?BuildHull128180@@YAXPAUCPartHull@@PBUCVec4@@@Z
+// h9a 266 -> MATCH: every triangle advances the pointer first (the compiler's scheduler moves stores above the
+// `add eax,base`, which is why some groups looked like indexed stores with a dead add: 266 -> 158 together with
+// the shared corners 8 / 10 written in both arms), the edge pairs indexed as `e * 2` / `e * 2 + 1`, the block read
+// in the loop test kept for the plane store. History (w49l 266 (no change): the byte-constant register is chosen by use count: ours promotes 2 (the two `count - 2` subs count as uses, `mov bl,2; sub cl,bl`), the game promotes 0xa (`mov ebx,0xa` at the second group, also the pushed int argument) and leaves both subs as `sub cl,2`; `(unsigned char)` casts on the subs: same 266; w23c 281 -> 266: `if (!(K > n.Dot(n)))` gives the game's `comiss xmm3,[d]; ja` (266), numTris `unsigned char` (the game's `test cl,cl; jbe`), ea/eb/ec `int` (signed jge compares); left: the byte-constant register (bl = 2 in ours from the two `count - 2`, 0xa full ebx in the game: it is also the pushed int argument; `(char)((count-2)*2)` form changes nothing), the dead `add eax,base`, the edge counter `e` and the loop's i / 3i / 16i slots on the stack in the game (ours keeps e in ECX), eax (hull->m_arr) kept across the cross-product block in the game; convention (hull=EAX, src=EDX, caller-pop), the 12-point copy loop (2 x 6 movaps) and the Func_1280C0 call set-up match up to the first triangle group; differs: the game keeps a real `add eax,base` of the triangle pointer (dead after the stores in most groups, live in the 0x1e/0x21 style groups) which our compiler deletes, and the byte constant register is 0xa in the game (bl, first loaded after the first add) but 2 in ours, so every later store differs; edge/plane loop untested past that point; tried: stores through one pointer per group, trailing/leading pointer advance, shared tails after the convex tests; esc429: a __forceinline HullSetTri(p, base, a, b, c) returning the unused `p + base` (int-typed values) is folded the same, 281; the second group's `t += 3; t[1] = 10` shows it best: ours folds it into [eax+4], the game keeps `add eax,3; mov [eax+1],bl`; esc558: HULL_TRI/HULL_TRI_ADV as __forceinline helpers taking `unsigned char *&t` 295 (adds still folded))
 // Builds the twelve-point hull from the source points: copies them, writes the twenty triangle
 // corner triples (two pairs depend on which diagonal of a quad is convex, tested with
 // CPartHull::Func_1280C0), then the plane of each triangle and its edge list.
@@ -142,29 +144,27 @@ void BuildHull128180(CPartHull *hull, const CVec4 *src)
     HULL_BLK->m_14 = 0;
     unsigned char *t;
     HULL_TRI(0, 0, 1, 2);
-    { t = HULL_BLK->idx; t[3] = 8; t[5] = 9; t += 3; t[1] = 10; }
+    { t = HULL_BLK->idx; t += 3; t[0] = 8; t[2] = 9; t[1] = 10; }
     HULL_TRI(6, 0, 2, 4);
     HULL_TRI(9, 1, 5, 3);
     HULL_TRI(12, 0, 4, 8);
     HULL_TRI(15, 2, 10, 6);
     HULL_TRI(18, 1, 3, 2);
     HULL_TRI(21, 4, 2, 6);
-    HULL_TRI_ADV(24, 3, 5, 7);
-    HULL_TRI_ADV(27, 9, 10, 11);
+    HULL_TRI(24, 3, 5, 7);
+    HULL_TRI(27, 9, 10, 11);
     if (hull->Func_1280C0(6, 10, 8, 4)) {
-        HULL_TRI_ADV(30, 4, 6, 8);
-        t = HULL_BLK->idx; t += 33; t[1] = 6;
+        HULL_TRI(30, 4, 6, 8);
+        t = HULL_BLK->idx; t += 33; t[1] = 6; t[0] = 8; t[2] = 10;
     } else {
-        HULL_TRI_ADV(30, 4, 6, 10);
-        t = HULL_BLK->idx; t += 33; t[1] = 4;
+        HULL_TRI(30, 4, 6, 10);
+        t = HULL_BLK->idx; t += 33; t[1] = 4; t[0] = 8; t[2] = 10;
     }
-    t[0] = 8;
-    t[2] = 10;
     if (hull->Func_1280C0(7, 5, 9, 11)) {
-        HULL_TRI_ADV(36, 5, 9, 7);
+        HULL_TRI(36, 5, 9, 7);
         t = HULL_BLK->idx; t += 39; t[1] = 9;
     } else {
-        HULL_TRI_ADV(36, 5, 9, 11);
+        HULL_TRI(36, 5, 9, 11);
         t = HULL_BLK->idx; t += 39; t[1] = 5;
     }
     t[0] = 7;
@@ -173,40 +173,44 @@ void BuildHull128180(CPartHull *hull, const CVec4 *src)
     HULL_TRI(45, 1, 8, 9);
     HULL_TRI(48, 1, 9, 5);
     HULL_TRI(51, 2, 3, 10);
-    HULL_TRI_ADV(54, 3, 11, 10);
-    HULL_TRI_ADV(57, 3, 7, 11);
-    int e = 0;
-    for (int i = 0; i < HULL_BLK->numTris; i++) {
-        const unsigned char *t = HULL_BLK->idx + i * 3;
-        int a = t[0];
-        int b = t[1];
-        int c = t[2];
+    HULL_TRI(54, 3, 11, 10);
+    HULL_TRI(57, 3, 7, 11);
+    int e = 0;                              // edges written so far
+    SHullBlock *blk;
+    int i = 0;
+    for (; i < (blk = HULL_BLK)->numTris; i++) {
+        int b = HULL_BLK->idx[i * 3 + 1];
+        int a = HULL_BLK->idx[i * 3];
+        int c = HULL_BLK->idx[i * 3 + 2];
         CVec4 v0 = Vec4Sub(HULL_BLK->pts[b], HULL_BLK->pts[a]);
         CVec4 v1 = Vec4Sub(HULL_BLK->pts[c], HULL_BLK->pts[a]);
-        CVec4 n = Vec4Cross(v1, v0);
+        CVec4 n;
+        n = Vec4Cross(v1, v0);
         if (!(2.3283064e-10f > n.Dot(n)))
             n.Normalise();
-        CVec4 *pl = HULL_BLK->planes;
-        pl[i].x = n.x;
-        pl[i].y = n.y;
-        pl[i].z = n.z;
-        HULL_BLK->planes[i].w = n.Dot(HULL_BLK->pts[a]);
-        t = HULL_BLK->idx + i * 3;
-        int ea = t[0], eb = t[1], ec = t[2];
+        CVec4 *pl = &blk->planes[i];
+        pl->x = n.x;
+        pl->y = n.y;
+        pl->z = n.z;
+        SHullBlock *bw = HULL_BLK;
+        bw->planes[i].w = n.Dot(bw->pts[a]);
+        int ea = HULL_BLK->idx[i * 3];
+        int eb = HULL_BLK->idx[i * 3 + 1];
+        int ec = HULL_BLK->idx[i * 3 + 2];
         if (ea < eb) {
-            HULL_BLK->edges[e] = ea;
-            HULL_BLK->edges[e + 1] = eb;
-            e += 2;
+            HULL_BLK->edges[e * 2] = ea;
+            HULL_BLK->edges[e * 2 + 1] = eb;
+            e++;
         }
         if (eb < ec) {
-            HULL_BLK->edges[e] = eb;
-            HULL_BLK->edges[e + 1] = ec;
-            e += 2;
+            HULL_BLK->edges[e * 2] = eb;
+            HULL_BLK->edges[e * 2 + 1] = ec;
+            e++;
         }
         if (ec < ea) {
-            HULL_BLK->edges[e] = ec;
-            HULL_BLK->edges[e + 1] = ea;
-            e += 2;
+            HULL_BLK->edges[e * 2] = ec;
+            HULL_BLK->edges[e * 2 + 1] = ea;
+            e++;
         }
     }
 }
@@ -3453,7 +3457,8 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 {
     EdgeDots(a, b, c, o, n);
 }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 248; h3e no change, 13 forms: the hinge call through a wrapper with fx or this, with or without a fx local: Func_12D640 gets EBX but `this` goes to the stack (329-333, and 0x12F820 / 0x12FA40 lose their MATCH); no fx local at all 244 (casts everywhere, not kept); CONV_EXPOSE(ka) 327, (kb) 248; the pair pointers named 248; h2e no change, 18 forms (248-350): named centre / along / across / pivot, one reused mid, one- and two-element local arrays, the perpendicular in its own scope. Frame 0x124 in the game, 0x114 ours: kb is spilled at esp+0x7c inside a 16-byte hole at 0x70, and p shares its slot (0x50) with down / perp (ours with d); ka is ESI, ours EBX. w49l 248 (no change): the game keeps ka in memory (one store at [esp+0x2c], four reloads) and kb as a spill in EBX at the end (stored once at [esp+0x7c], loaded once into EBX for PosePart(kb) and pair[kb]); ours keeps ka in EBX and reloads kb twice: the register pick follows NearestParts' &pairA/&pairB address registers (game ESI/EBX, ours EBX/ESI); a `static __forceinline SolveHinge(fx)` wrapper around Func_12D640 gives it fx=EBX like the game (conv SAME) but turns THIS function's `this` into a stack param (ret 4, score 333): not kept; esc449 654 -> 248: the hinge block in the game's vector-operator form (Vec4Add/Vec4Sub/operator*(float) expanded; operator=, operator+=, unary - and Normalise as out-of-line calls under statement-scoped inline_depth(0)), CMatrix rot assigned (Rotation temp + 4 movaps copy), fx->damage / fx->model re-read at each use, wide/r1/r2 uninitialised on the s == 8 path, `!(0.0f >= len)`; left: the game's frame is 0x10 bigger (kb spilled at esp+0x7c inside a 16-byte hole, every vector slot above v 0x10 higher), ka in EBX vs the game's ESI (NearestParts' pairA/pairB address registers swapped), Func_12D640 stand-in is stack cdecl vs the game's EBX. Earlier: MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 241; h9a 248 -> 241: the skinned model read through fx->def at
+// each use, no `m` local (the best of 165 one-step edits); h3e no change, 13 forms: the hinge call through a wrapper with fx or this, with or without a fx local: Func_12D640 gets EBX but `this` goes to the stack (329-333, and 0x12F820 / 0x12FA40 lose their MATCH); no fx local at all 244 (casts everywhere, not kept); CONV_EXPOSE(ka) 327, (kb) 248; the pair pointers named 248; h2e no change, 18 forms (248-350): named centre / along / across / pivot, one reused mid, one- and two-element local arrays, the perpendicular in its own scope. Frame 0x124 in the game, 0x114 ours: kb is spilled at esp+0x7c inside a 16-byte hole at 0x70, and p shares its slot (0x50) with down / perp (ours with d); ka is ESI, ours EBX. w49l 248 (no change): the game keeps ka in memory (one store at [esp+0x2c], four reloads) and kb as a spill in EBX at the end (stored once at [esp+0x7c], loaded once into EBX for PosePart(kb) and pair[kb]); ours keeps ka in EBX and reloads kb twice: the register pick follows NearestParts' &pairA/&pairB address registers (game ESI/EBX, ours EBX/ESI); a `static __forceinline SolveHinge(fx)` wrapper around Func_12D640 gives it fx=EBX like the game (conv SAME) but turns THIS function's `this` into a stack param (ret 4, score 333): not kept; esc449 654 -> 248: the hinge block in the game's vector-operator form (Vec4Add/Vec4Sub/operator*(float) expanded; operator=, operator+=, unary - and Normalise as out-of-line calls under statement-scoped inline_depth(0)), CMatrix rot assigned (Rotation temp + 4 movaps copy), fx->damage / fx->model re-read at each use, wide/r1/r2 uninitialised on the s == 8 path, `!(0.0f >= len)`; left: the game's frame is 0x10 bigger (kb spilled at esp+0x7c inside a 16-byte hole, every vector slot above v 0x10 higher), ka in EBX vs the game's ESI (NearestParts' pairA/pairB address registers swapped), Func_12D640 stand-in is stack cdecl vs the game's EBX. Earlier: MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
 // nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->
@@ -3577,10 +3582,9 @@ void CPartDyn::Func_12E4D0()
             Func_12B390(fx);
             HitPartLoad(this, fx->m_17c, fx->m_180);
         }
-        SCarPartModel *m = fx->def->model;
-        if ((*(unsigned int *)((char *)m + 0x1074) >> 1) & 1) {
+        if ((*(unsigned int *)((char *)fx->def->model + 0x1074) >> 1) & 1) {
             fx->m_045 = 1;
-            ((CSkinData *)((char *)m + 0x1060))->Skin(g_partSkinPoints, fx->damage->partResult);
+            ((CSkinData *)((char *)fx->def->model + 0x1060))->Skin(g_partSkinPoints, fx->damage->partResult);
             char *owner = (char *)fx->m_01c + 0x220;
             CopyTrailState((CTrailState *)owner, (const CTrailState *)((char *)fx->def->model + 0x1060));
             ((CVehicleTables *)((char *)fx->m_01c + 0x220))->Init();

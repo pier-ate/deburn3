@@ -642,7 +642,9 @@ void UnregisterCamTuning(char *p)
     UnregisterValue(p + 0x24);
 }
 
-// FUNCTION: 0x00161de0 (NONMATCHING 148; h6a 171 -> 148: the file in a local for the poll (155-160 without), the search loop breaks and the
+// FUNCTION: 0x00161de0 (NONMATCHING 139; h9a 148 -> 139 (~150 forms): one asm pin on `ld` instead of the address pins on ld and buf
+// (141 with the file local, no pin 176), the record found bound to a const reference. Left: the game reloads buf from its
+// stack home and uses EBP only for the record walk of case 2, pushed after the Poll switch. h6a 171 -> 148: the file in a local for the poll (155-160 without), the search loop breaks and the
 // hit is handled after it (159 with the hit inside), the states that go on `break` to the common `return 1`. `i == count` as the miss test
 // gives 143 but takes the hit path for a negative count, which the game does not. Left: buf in EBP for the whole function
 // (below). ~700 climbed forms. Before: w49ah: still 171; CONV_EXPOSE(buf) instead of CONV_STACK(buf) 193 (buf still in EDI/EBP at entry, ebp pushed at entry); the game's single `push ebp` sits right before the second switch's jump table (early-return paths pop only edi/esi/ebx) = ebp is allocated only for `rec` in case 2 and buf is re-read from [esp+0x68] at all four uses; esc552: path is char[64] (game frame 0x50: name at +0, path at +0x10), which gave ld=EBX, mode=ESI, 0=EDI as in the game, 198 -> 171; left: ours keeps buf in EBP for the whole function and spills rec into buf's param slot, the game keeps rec (buf+8) in EBP in case 2 only and reloads buf from [esp+0x68] at each use, so ebp is pushed after the Poll switch; tried: no buf pin, CONV_STACK_ASM(buf), no pins (188), CKfsDir struct (201), break + rec ref after the loop (170), hdr local + CFile local (172))
@@ -650,13 +652,11 @@ void UnregisterCamTuning(char *p)
 // buf, finds the record for the current event id, seeks to it and reads the clip.
 int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
 {
-    CONV_STACK(ld);
-    CONV_STACK(buf);
+    CONV_STACK_ASM(ld);
     char path[64];
     char name[16];
-    CFile *file = ld->m_file;
-    if (file) {
-        switch (file->Poll()) {
+    if (ld->m_file) {
+        switch (ld->m_file->Poll()) {
         case 3:
             ld->m_state = 0;
             return 0;
@@ -710,8 +710,9 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
             ld->m_state = 0;
             return 0;
         }
-        ld->m_file->Seek(rec[i].offset, 1);
-        ld->m_size = rec[i].size;
+        const CKfsRec &found = rec[i];
+        ld->m_file->Seek(found.offset, 1);
+        ld->m_size = found.size;
         ld->m_state = 3;
         return 1;
     }

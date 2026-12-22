@@ -190,7 +190,7 @@ extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *param
 int g_reverbRoom = -5000;               // 0x003EC250 (.data): the room level the reverb is easing towards
 int g_reverbRoomApplied = -10001;       // 0x003EC254 (.data): the room level last sent to the DSP
 
-// FUNCTION: 0x0013ef40 (NONMATCHING 21; h2h (177 generated forms, build/agent_h2h/ef.py): `int any` 19 but with one instruction too
+// FUNCTION: 0x0013ef40 (NONMATCHING 21; h9a: no one-step edit helps; h2h (177 generated forms, build/agent_h2h/ef.py): `int any` 19 but with one instruction too
 // many (movzx + or), so not kept; every other form >= 21; h1h 43 -> 21: the car flag is bit 0x200 of the unsigned short +0x1160 (playercar.h), not bit 2 of
 // the byte at +0x1161: as a byte mask VC hoists the 2 into BL, as 0x200 it narrows late to `test byte,2` and -5000 is hoisted into EBX.
 // `MATCH_VOLATILE bool inSession` puts it at [esp+0x13] (18, not kept while the rest differs). Left: `any` in AL (the game ORs into the EBX
