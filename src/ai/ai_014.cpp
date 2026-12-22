@@ -791,7 +791,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
     }
 }
 
-// FUNCTION: 0x0016e5e0 (NONMATCHING esc467 1040 (stub) -> 96 with the real body, CheckTraffic 0x16EA40 and AddTrafficCars
+// FUNCTION: 0x0016e5e0 (NONMATCHING h1a 80 -> 43: the racer row's address taken first and copied after start / end, one function-scope toBox for both tails (the game's frame 0x58), start before the time step, the time step read from the tuning at both uses; left: start's copy stored after the first pushes, half in XMM2, the box push; worse: tail through a pointer local 171, carPos shared 143, `CVec4 start = *pos` 135; the permuter's 39 truncates a float through int (wrong); esc467 1040 (stub) -> 96 with the real body, CheckTraffic 0x16EA40 and AddTrafficCars
 // still MATCH: m_racer->m_car re-read per use, `racecar` a bool the game reads as a byte (CONV_EXPOSE: re-loaded into
 // CL, not cached in BL), `pos = &m->row[3]` its own pointer (EDI) beside m (EBX), so `this` stays in ESI; maths.h MaxF
 // for the clamps (asm maxss through slots), `dir(diff.v)` / `start(pos->v)` vector copies, `v * t` (operator* load1).
@@ -827,20 +827,20 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
         return;
     CVec4 dir(diff.v);
     float dist = dir.NormaliseLength();
+    CVec4 toBox;                                               // one variable for both tails: its own slot (h1a)
     if (crashing) {
         if (dist > g_aiTuning.m_distanceDiscardFatallyCollidingRacecar)
             return;
         CVec4 carDir = *(const CVec4 *)((const char *)car + 0xC0);     // car +0xC0 (unit velocity direction)
         if (-0.3f > carDir.Dot(dir))
             return;
-        float t = g_aiTuning.m_dtBetweenEndVehicle;
-        float half = t * 0.5f;
-        CVec4 carPos = car->m_matrix->row[3];
+        const CVec4 *racerPos = &car->m_matrix->row[3];         // address first, copied after start / end (h1a)
         CVec4 start(pos->v);
-        CVec4 end(_mm_add_ps(pos->v, (v * t).v));
-        CVec4 toBox(_mm_sub_ps(start.v, carPos.v));
+        CVec4 end(_mm_add_ps(pos->v, (v * g_aiTuning.m_dtBetweenEndVehicle).v));
+        CVec4 carPos = *racerPos;
+        toBox.v = _mm_sub_ps(start.v, carPos.v);
         float side = m_racer->m_1af0.Dot(toBox);
-        AIAddSweptBox(this, kind, side, dist, half, &start, &end,
+        AIAddSweptBox(this, kind, side, dist, g_aiTuning.m_dtBetweenEndVehicle * 0.5f, &start, &end,
                       (CVec4 *)&m->row[2], (CVec4 *)&m->row[2], box);
         return;
     }
@@ -876,7 +876,7 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
         time = MaxF(time, 0.0f) * 2.0f;
     }
     CVec4 carPos = car->m_matrix->row[3];
-    CVec4 toBox(_mm_sub_ps(pos->v, carPos.v));
+    toBox.v = _mm_sub_ps(pos->v, carPos.v);
     float side = m_racer->m_1af0.Dot(toBox);
     AIAddSweptBox(this, kind, side, reach * 0.6666667f, time, (CVec4 *)pos, (CVec4 *)pos,
                   (CVec4 *)&m->row[2], (CVec4 *)&m->row[2], box);
@@ -977,7 +977,11 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
     }
 }
 
-// FUNCTION: 0x0016f6c0 (NONMATCHING f42n 201 -> 191 (stmtsweep: the second walk's start reads nx = m_next[1] before id = m_seg[1]); f19a 213 -> 201: the second walk's start as two reads through seg->Node(node) (`id = seg->Node(node)->m_seg[1]; nx = seg->Node(node)->m_next[1];`, no nd pointer): the game re-reads seg->m_track there and reads id through the folded address before it forms the pointer; the same two-read form in the kind-5 latches is worse (250 with a `next` temporary, 209 with the start form too), `n2 = s->Node(nx)` in the latches changes nothing; left as before: the latches' `lea ecx,[eax+edi]` and the kind-4 walks' registers; w25a 213 unchanged; tried (all 213 or worse): n2 declared once at function scope, the kind-5 latches re-reading through `nd` instead of `n2`, `id` read before `nx` in the latch (261); the second pass's kind-5 walk start is where the game re-reads seg->m_track after the wrap join (`mov eax,[ecx+4]`) while ours keeps the track in ECX across it, and the game's kind-5 latch uses `lea ecx,[eax+edi]; mov al,[ecx+4]` (pointer kept apart from `id`) where ours does `add eax,edi; mov al,[eax+4]`; the second kind-4 walk keeps nx in EDX and the nodes pointer in EBP (ours nx in EBP); earlier: structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate; esc171: the two kind-4 walks as done-flag loops with &g_roadSegs[id] taken after the ClearAhead test: both unrotated like the game, 327 -> 220 (done-flag alone 293); esc425 220 -> 213: the game keeps the second loop's counter in the first loop's slot [esp+0x18] (one `int i` for both loops) and dist/time at +0x10/+0x14 (declared once at the top, before i; shared `i` alone with per-loop dist/time 240); left: the second pass re-reads seg->m_track for m_nodes after the wrap (ours CSEs it), the g_roadSegs[id].m_track load scheduled before nx*10, and the kind-4 loop's latch reloads (ours reloads ecx/ebp in a block before the head))
+// FUNCTION: 0x0016f6c0 (MATCH h1a, 191 -> 0)
+// h1a: no node pointer locals anywhere (each field through seg->m_track->m_nodes[..], id read before next: 191 ->
+// 145 with the kind-4 walks as for(;;), 99 with their done-flag form), then the second kind-4 walk's node index in
+// a local instead of m_racer->m_seg twice (99 -> 0).
+// (Attempts before h1a, for the record: f42n 201 -> 191 (stmtsweep: the second walk's start reads nx = m_next[1] before id = m_seg[1]); f19a 213 -> 201: the second walk's start as two reads through seg->Node(node) (`id = seg->Node(node)->m_seg[1]; nx = seg->Node(node)->m_next[1];`, no nd pointer): the game re-reads seg->m_track there and reads id through the folded address before it forms the pointer; the same two-read form in the kind-5 latches is worse (250 with a `next` temporary, 209 with the start form too), `n2 = s->Node(nx)` in the latches changes nothing; left as before: the latches' `lea ecx,[eax+edi]` and the kind-4 walks' registers; w25a 213 unchanged; tried (all 213 or worse): n2 declared once at function scope, the kind-5 latches re-reading through `nd` instead of `n2`, `id` read before `nx` in the latch (261); the second pass's kind-5 walk start is where the game re-reads seg->m_track after the wrap join (`mov eax,[ecx+4]`) while ours keeps the track in ECX across it, and the game's kind-5 latch uses `lea ecx,[eax+edi]; mov al,[ecx+4]` (pointer kept apart from `id`) where ours does `add eax,edi; mov al,[eax+4]`; the second kind-4 walk keeps nx in EDX and the nodes pointer in EBP (ours nx in EBP); earlier: structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate; esc171: the two kind-4 walks as done-flag loops with &g_roadSegs[id] taken after the ClearAhead test: both unrotated like the game, 327 -> 220 (done-flag alone 293); esc425 220 -> 213: the game keeps the second loop's counter in the first loop's slot [esp+0x18] (one `int i` for both loops) and dist/time at +0x10/+0x14 (declared once at the top, before i; shared `i` alone with per-loop dist/time 240); left: the second pass re-reads seg->m_track for m_nodes after the wrap (ours CSEs it), the g_roadSegs[id].m_track load scheduled before nx*10, and the kind-4 loop's latch reloads (ours reloads ecx/ebp in a block before the head))
 // Marks the road's no-go zones in the map: for each of the next ten road points (the first with the hard
 // offsets, the rest with the soft ones plus a growing future extra) the junction nodes (kind 5) and the
 // lanes joining them are added as spans, then (for a car that is not flagged) the kind-4 nodes ahead.
@@ -1002,24 +1006,23 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
                 break;
             node -= t->m_count;
         }
-        const CRoadNode *nd = &seg->m_track->m_nodes[node];
-        if ((nd->m_flags & 7) == 5)
-            AddSpan(seg, node, (nd->m_seg[0] == 0xFF || nd->m_seg[1] == 0xFF) ? 1 : 2, time, dist);
-        nd = &seg->m_track->m_nodes[node];
-        unsigned short nx = nd->m_next[0];
-        unsigned char id = nd->m_seg[0];
+        // h1a: every node field is read afresh through the segment (no node pointer locals), id before next.
+        if ((seg->m_track->m_nodes[node].m_flags & 7) == 5)
+            AddSpan(seg, node,
+                    (seg->m_track->m_nodes[node].m_seg[0] == 0xFF || seg->m_track->m_nodes[node].m_seg[1] == 0xFF) ? 1 : 2,
+                    time, dist);
+        unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
+        unsigned short nx = seg->m_track->m_nodes[node].m_next[0];
         while (id != 0xFF) {
             CRoadSeg *s = &g_roadSegs[id];
-            const CRoadNode *n2 = &s->m_track->m_nodes[nx];
-            if ((n2->m_flags & 7) == 5) {
-                if (n2->m_seg[0] != 0xFF && n2->m_seg[1] != 0xFF)
+            if ((s->m_track->m_nodes[nx].m_flags & 7) == 5) {
+                if (s->m_track->m_nodes[nx].m_seg[0] != 0xFF && s->m_track->m_nodes[nx].m_seg[1] != 0xFF)
                     AddSpan(s, nx, 2, time, dist);
                 else if (i == 0)
                     AddSpan(s, nx, 1, time, dist);
             }
-            n2 = &s->m_track->m_nodes[nx];
-            nx = n2->m_next[0];
-            id = n2->m_seg[0];
+            id = s->m_track->m_nodes[nx].m_seg[0];
+            nx = s->m_track->m_nodes[nx].m_next[0];
         }
         seg = (CRoadSeg *)m_racer->m_lane;
         node = m_racer->m_seg + i;
@@ -1029,16 +1032,14 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
         nx = seg->Node(node)->m_next[1];
         while (id != 0xFF) {
             CRoadSeg *s = &g_roadSegs[id];
-            const CRoadNode *n2 = &s->m_track->m_nodes[nx];
-            if ((n2->m_flags & 7) == 5) {
-                if (n2->m_seg[0] != 0xFF && n2->m_seg[1] != 0xFF)
+            if ((s->m_track->m_nodes[nx].m_flags & 7) == 5) {
+                if (s->m_track->m_nodes[nx].m_seg[0] != 0xFF && s->m_track->m_nodes[nx].m_seg[1] != 0xFF)
                     AddSpan(s, nx, 2, time, dist);
                 else if (i == 0)
                     AddSpan(s, nx, 1, time, dist);
             }
-            n2 = &s->m_track->m_nodes[nx];
-            nx = n2->m_next[1];
-            id = n2->m_seg[1];
+            id = s->m_track->m_nodes[nx].m_seg[1];
+            nx = s->m_track->m_nodes[nx].m_next[1];
         }
     }
     if (*((unsigned char *)m_racer + 0x1B90))
@@ -1053,12 +1054,10 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
                 return;
             node -= seg->m_track->m_count;
         }
-        const CRoadNode *nd = &seg->m_track->m_nodes[node];
-        if ((nd->m_flags & 7) == 4)
+        if ((seg->m_track->m_nodes[node].m_flags & 7) == 4)
             AddSpan(seg, node, 7, time, dist);
-        nd = &seg->m_track->m_nodes[node];
-        unsigned short nx = nd->m_next[0];
-        unsigned char id = nd->m_seg[0];
+        unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
+        unsigned short nx = seg->m_track->m_nodes[node].m_next[0];
         // Done-flag walks: c2 merges their two `id == 0xFF` tests, so both stay top-tested as in the
         // game (esc171); the segment address is only taken once the node ahead is clear.
         bool done = false;
@@ -1071,15 +1070,14 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
                 CRoadSeg *s = &g_roadSegs[id];
                 if ((s->m_track->m_nodes[nx].m_flags & 7) == 4)
                     AddSpan(s, nx, 7, time, dist);
-                nd = &s->m_track->m_nodes[nx];
-                nx = nd->m_next[0];
-                id = nd->m_seg[0];
+                id = s->m_track->m_nodes[nx].m_seg[0];
+                nx = s->m_track->m_nodes[nx].m_next[0];
             }
         }
         seg = (CRoadSeg *)m_racer->m_lane;
-        nd = &seg->m_track->m_nodes[m_racer->m_seg];
-        nx = nd->m_next[1];
-        id = nd->m_seg[1];
+        node = m_racer->m_seg;
+        id = seg->m_track->m_nodes[node].m_seg[1];
+        nx = seg->m_track->m_nodes[node].m_next[1];
         done = false;
         while (!done) {
             if (id == 0xFF) {
@@ -1090,9 +1088,8 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
                 CRoadSeg *s = &g_roadSegs[id];
                 if ((s->m_track->m_nodes[nx].m_flags & 7) == 4)
                     AddSpan(s, nx, 7, time, dist);
-                nd = &s->m_track->m_nodes[nx];
-                nx = nd->m_next[1];
-                id = nd->m_seg[1];
+                id = s->m_track->m_nodes[nx].m_seg[1];
+                nx = s->m_track->m_nodes[nx].m_next[1];
             }
         }
     }
@@ -1289,7 +1286,7 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
 // the rest regalloc moves), `pos` row loaded before `m1.row[2]` (197), `q` declared after `v0` (127: the game's q copy is interleaved with the
 // cover/e splats but ours keeps row 3 sunk to the add either way). Row 3 (`pos`) is the one load the game issues with rows 0-2 and keeps in XMM1
 // (addps xmm1, xmm7 = pos + v0, v0 in XMM7 copied from vel in XMM0); ours reloads it from [eax+0x30] after v0.
-// FUNCTION: 0x0016ec70 (NONMATCHING w49ac 208 -> 122: `CAIAvoidRacer *r0 = m_racer` read into a local at the top of the body (the rel computation and the zero-length fallback use r0), then a second `r = m_racer` before `dir` (the game's racer load sits in EAX right after car->m_matrix, and re-read into EBX after the NormaliseLength call): the first half of the loop now matches row for row; one local used for both = this in EBX (conv DIFF, 148); `cm` at the top of the body = 204 (this in EBX); fwd temp / dt before dist / m2 rows from m1: no change or worse; left: dt/cover XMM homes (game xmm4/xmm3, ours xmm7/xmm2: the allocator gives the rows (right/up/row2: 3 refs each) xmm4-6 before dt), the game loads row 3 with the three other rows and keeps it in xmm1 (ours sinks the load) and stores m1/m2 rows 0-1 after the pushes in xmm5/xmm6; earlier: the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2; esc436 295 -> 223: `dir.v = r->m_1af0.v` (the game's movaps copy; `CVec4 dir = ..` is the dword copy-ctor), m1 rows copied with .v and m2 rows 0-2 read from m1 (the game forwards m1's registers), m1.row[3] += v0 in place, dt read once into a local (game xmm4); left: the game stores m1/m2 rows 0-1 only after the pushes and m1.row[2] early (only the address-taken rows go to memory early), ours stores all m1 rows at once; tried: m2 copies before q/v0 (235), vel as a .v local (229); f13b 223 -> 208: the game keeps rows 0-1 only in XMM5/XMM6 and stores them into m1 and m2 last (after the pushes), stores m1.row[2] at once and reloads it for m2.row[2], and loads car->m_vel once: rows 0-1 and row 3 as named locals (right/up/pos), vel as a .v local, m1/m2 rows 0-1 written after s2; this also gives the game's rel/d/dir slots 0x60/0x50/0x70. Left: the game loads row 3 with the other rows (ours sinks the load to the add), which leaves it no free register for row 2 (hence its reload from m1), dt in XMM4/cover in XMM3 (ours XMM7/XMM2), our m1 rows 0-1 stores land before the pushes; `m1.row[3].v = cm->row[3].v; m1.row[3] += v0` loads row 3 early but stores it twice and reloads dt (223), `m2.row[2] = m1.row[2]` through operator= same 208)
+// FUNCTION: 0x0016ec70 (NONMATCHING h1a 122 unchanged: AddBox's row-address-first form 174-177, every row through matrix locals 141; w49ac 208 -> 122: `CAIAvoidRacer *r0 = m_racer` read into a local at the top of the body (the rel computation and the zero-length fallback use r0), then a second `r = m_racer` before `dir` (the game's racer load sits in EAX right after car->m_matrix, and re-read into EBX after the NormaliseLength call): the first half of the loop now matches row for row; one local used for both = this in EBX (conv DIFF, 148); `cm` at the top of the body = 204 (this in EBX); fwd temp / dt before dist / m2 rows from m1: no change or worse; left: dt/cover XMM homes (game xmm4/xmm3, ours xmm7/xmm2: the allocator gives the rows (right/up/row2: 3 refs each) xmm4-6 before dt), the game loads row 3 with the three other rows and keeps it in xmm1 (ours sinks the load) and stores m1/m2 rows 0-1 after the pushes in xmm5/xmm6; earlier: the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2; esc436 295 -> 223: `dir.v = r->m_1af0.v` (the game's movaps copy; `CVec4 dir = ..` is the dword copy-ctor), m1 rows copied with .v and m2 rows 0-2 read from m1 (the game forwards m1's registers), m1.row[3] += v0 in place, dt read once into a local (game xmm4); left: the game stores m1/m2 rows 0-1 only after the pushes and m1.row[2] early (only the address-taken rows go to memory early), ours stores all m1 rows at once; tried: m2 copies before q/v0 (235), vel as a .v local (229); f13b 223 -> 208: the game keeps rows 0-1 only in XMM5/XMM6 and stores them into m1 and m2 last (after the pushes), stores m1.row[2] at once and reloads it for m2.row[2], and loads car->m_vel once: rows 0-1 and row 3 as named locals (right/up/pos), vel as a .v local, m1/m2 rows 0-1 written after s2; this also gives the game's rel/d/dir slots 0x60/0x50/0x70. Left: the game loads row 3 with the other rows (ours sinks the load to the add), which leaves it no free register for row 2 (hence its reload from m1), dt in XMM4/cover in XMM3 (ours XMM7/XMM2), our m1 rows 0-1 stores land before the pushes; `m1.row[3].v = cm->row[3].v; m1.row[3] += v0` loads row 3 early but stores it twice and reloads dt (223), `m2.row[2] = m1.row[2]` through operator= same 208)
 // For every flow car that would cross the racer's path soon: the car's velocity relative to the racer gives
 // the time until they meet (`cover`, 0 when already within 12 m), and the box swept by the car's matrix over
 // the next stretch (from `cover` to `cover` + the end-vehicle time) is added to the map.
