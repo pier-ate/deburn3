@@ -323,16 +323,21 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
     return a + (b - a) * f;
 }
 
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING w48i 823 unchanged: a count-up loop with the /6 in the loop condition (`do {..} while (++q < (unsigned)(count + 2) / 6)`) scored 947 (reverted); the preheader order is not settled by where q is written; the game's two pointer set-ups before the `mul` and count in ESI (`add esi,2; mul esi`) are one allocation decision, ours loads count into EAX; the by-value LerpAB temps are real in the game (seven result temps), so the w48i by-reference rule of 0x18A170 does not apply here; w47b 823, no change: conv lines read first (SAME, no stand-in issue: PromptDrawA/CallGradient are the only callers, Draw2DColouredVerts and LerpCall are the real bodies); the register difference is the whole preheader: the game loads count into ESI (`mov esi,[ebp+0x14]; cmp esi,4`), forms corners-uvs (`mov eax,[ebp+0x10]; lea ecx,[eax+4]; sub eax,edx; mov [esp+0x1c],eax`) and `lea ebx,[edx+0xc]` BEFORE `add esi,2; mov eax,0xAAAAAAAB; mul esi`, so uvs (EDX) is dead before the mul clobbers EDX and keeps its register; ours loads count into EAX and does `lea edx,[eax+2]; mul edx` first, so uvs is demoted to the stack and corners takes ECX (this is the (R2) demotion of the notes below, now located exactly: it is the order of the count test / q computation against the two pointer set-ups, which the c/uv/q declaration order does not move); w14b 863 -> 823: the cut points through the by-reference CutPoint helper (see it); the frame is still 0x464 against the game's 0x454 and uvs is on the stack (ours dir=EAX span=EDX corners=ECX): the preheader's /6 (`mul`) clobbers EDX before uvs is used, so R2 demotes uvs and promotes corners, while the game does `add esi,2; mul esi` after `lea ebx,[edx+0xc]` with count in ESI (c/uv/q declaration order and q placement change nothing: all 823); w13a's `int k = 1` variable index at c[k]/uv[k] sites reaches 735 only in one particular mix (uniform at every lane-1 site 850, five sites 859: a numbering accident, not the re-read the diagnosis assumed); esc497 898 -> 885: convention now SAME (dir=EAX span=ECX uvs=EDX): PromptDrawA calls it through the esc44 forceinline wrapper PromptGradientQuads and the driver's CallGradient holds no CVec4; register params still differ (ours dir=EAX span=EDX corners=ECX, uvs on the stack; declaration/placement of c/uv/q, an index loop and c derived from uv changed nothing or cost); stack layout: game order low->high = hot set, 4-byte temps, the seven LerpAB result temps (0x2F0..0x35C), then cols/tex/pts contiguous at the top; our arrays always sit right above the hot set (0x80) whatever their scope, order or owner (inline helper); a struct { cols; tex; pts } lands after the 4-byte temps but still below the Lerp temps (901; reversed field order 838 by chance, not the game's layout); scratch build/agent_esc497/var1..6,13; esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING h10d 823 -> 230: the walk is a counted loop (the compiler makes the
+// (count + 2) / 6 trip count itself: -> 416, 261 without a hand-written count), uvs declared right before count (count then stays on the stack
+// and uvs in EDX: the whole loop set-up agrees), the axis from references. Left: the first 15 instructions (the game loads dir->x first). w48i 823 unchanged: a count-up loop with the /6 in the loop condition (`do {..} while (++q < (unsigned)(count + 2) / 6)`) scored 947 (reverted); the preheader order is not settled by where q is written; the game's two pointer set-ups before the `mul` and count in ESI (`add esi,2; mul esi`) are one allocation decision, ours loads count into EAX; the by-value LerpAB temps are real in the game (seven result temps), so the w48i by-reference rule of 0x18A170 does not apply here; w47b 823, no change: conv lines read first (SAME, no stand-in issue: PromptDrawA/CallGradient are the only callers, Draw2DColouredVerts and LerpCall are the real bodies); the register difference is the whole preheader: the game loads count into ESI (`mov esi,[ebp+0x14]; cmp esi,4`), forms corners-uvs (`mov eax,[ebp+0x10]; lea ecx,[eax+4]; sub eax,edx; mov [esp+0x1c],eax`) and `lea ebx,[edx+0xc]` BEFORE `add esi,2; mov eax,0xAAAAAAAB; mul esi`, so uvs (EDX) is dead before the mul clobbers EDX and keeps its register; ours loads count into EAX and does `lea edx,[eax+2]; mul edx` first, so uvs is demoted to the stack and corners takes ECX (this is the (R2) demotion of the notes below, now located exactly: it is the order of the count test / q computation against the two pointer set-ups, which the c/uv/q declaration order does not move); w14b 863 -> 823: the cut points through the by-reference CutPoint helper (see it); the frame is still 0x464 against the game's 0x454 and uvs is on the stack (ours dir=EAX span=EDX corners=ECX): the preheader's /6 (`mul`) clobbers EDX before uvs is used, so R2 demotes uvs and promotes corners, while the game does `add esi,2; mul esi` after `lea ebx,[edx+0xc]` with count in ESI (c/uv/q declaration order and q placement change nothing: all 823); w13a's `int k = 1` variable index at c[k]/uv[k] sites reaches 735 only in one particular mix (uniform at every lane-1 site 850, five sites 859: a numbering accident, not the re-read the diagnosis assumed); esc497 898 -> 885: convention now SAME (dir=EAX span=ECX uvs=EDX): PromptDrawA calls it through the esc44 forceinline wrapper PromptGradientQuads and the driver's CallGradient holds no CVec4; register params still differ (ours dir=EAX span=EDX corners=ECX, uvs on the stack; declaration/placement of c/uv/q, an index loop and c derived from uv changed nothing or cost); stack layout: game order low->high = hot set, 4-byte temps, the seven LerpAB result temps (0x2F0..0x35C), then cols/tex/pts contiguous at the top; our arrays always sit right above the hot set (0x80) whatever their scope, order or owner (inline helper); a struct { cols; tex; pts } lands after the 4-byte temps but still below the Lerp temps (901; reversed field order 838 by chance, not the game's layout); scratch build/agent_esc497/var1..6,13; esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
 // Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient
 // along an axis (dir=EAX, span=ECX, uvs=EDX, the rest on the stack); a quad that crosses the stops at
 // 0.48 or 0.51 is cut into up to four strips, each pair of points with its own colour.
-void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, const CVec4 *base,
-                       const CVec2 *origin, const CVec2 *corners, int count, int style, float fade)
+void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec4 *base, const CVec2 *origin,
+                       const CVec2 *corners, const CVec2 *uvs, int count, int style, float fade)
 {
-    float dx = dir->x;
-    float inv = 1.0f / (span->y * dx - span->x * dir->y);
-    CVec2 axis(inv * (0.0f - dir->y), dx * inv);
+    const CVec2 &s = *span;
+    const CVec2 &d = *dir;
+    float a = s.y * d.x;
+    float b = s.x * d.y;
+    float inv = 1.0f / (a - b);
+    CVec2 axis((0.0f - d.y) * inv, d.x * inv);
     // The four colour stops (A at 0, B at 0.48, C at 0.51, D at 1). Any other style leaves them unset.
     CVec4 s0, s1, s2, s3;
     switch (style) {
@@ -361,8 +366,7 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
         CVec2 pts[8];
         const CVec2 *c = corners;
         const CVec2 *uv = uvs;
-        unsigned q = (unsigned)(count + 2) / 6;
-        do {
+        for (; count >= 4; count -= 6) {
             float t0 = MaxF(axis.y * c[0].y + c[0].x * axis.x, 0.0f);
             float t1 = MinF(axis.y * c[2].y + c[2].x * axis.x, 1.0f);
             int n;
@@ -436,23 +440,28 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
             Draw2DColouredVerts(origin, pts, n, tex, cols);
             c += 6;
             uv += 6;
-        } while (--q != 0);
+        }
     }
 }
 
-// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING h5h: 99 holds for all 89 positions of span / dir in
+// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@00PBUCVec2@@11H11M@Z (NONMATCHING h10d 99 -> 52: counted loop as in
+// 0x5CA10 (-> 66) and span / dir declared between count and fade (count stays on the stack). Left: XMM order of the axis. h5h: 99 holds for all 89 positions of span / dir in
 // this function's own parameter list and every callee's orders. Older: h2k 120 -> 99: `axis.x * mid.x + axis.y * mid.y` (107 -> 102 with this order) and `colour` declared, then assigned (-3): the loop now equals the game's apart from axis.x's register and the quad-colour slots agree; left, all before the loop: dx in XMM2 (ours XMM1), span->x loaded before dir->y, count loaded before base (count EDX, base EBX; ours the reverse), fade loaded after axis.y; no gain: about 130 forms of det/inv/axis (a Cross2 helper, named det, axis.y first 124-131, inlined InvAxis), tint/count/base copies or pins, for loops; w49ag 199 -> 120: the uvs walker is a LOCAL copy (`const CVec2 *uv = uvs; ... uv += 6`), not the parameter modified in place: the game keeps it in a stack slot [esp+0x1c] (`mov eax,[ebp+0x1c]; mov [esp+0x1c],eax` before the loop), ours incremented the parameter home [ebp+0x1c]; that moves the frame from 0x94 to the game's 0xA4 and the loop's slots/stores back. Left: the game loads `count` (EDX) before `base` (EBX) and ours the reverse; `span->x * dir->y` operand order (ours loads dir->y first); the game's axis.y = dx * inv is computed and stored before axis.x from xmm2 while ours schedules both from xmm3/xmm0 (separate `axis.y = ..; axis.x = ..` statements: 124, insns 149 = game); fade is loaded late (xmm2 at +55) in the game; the quad-colour slots [esp+0x20]/[esp+0x30] are swapped. esc420 196 -> 194: dir->x in a local `dx` (the game loads it first and keeps it in XMM2 for axis.y; ours re-read [eax]); still left: the game loads span->x before dir->y (`span->x * dir->y` vs `dir->y * span->x`: same), stores axis.y before axis.x, frame 0xA4 vs 0x94.right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
 // Draw a run of quads whose colour fades along an axis: each group of corners takes the colour
 // between `to` and `from` (both tinted by `base`, then faded towards white by `fade`) given by
 // where the quad's mid-point falls along the axis (dir, span; axisA=EAX, axisB=ECX, the rest on
 // the stack).
-void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const CVec4 *from,
-                   const CVec4 *to, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs,
-                   int count, float fade)
+void DrawFadeQuads(const CVec4 *base, const CVec4 *from, const CVec4 *to, const CVec2 *origin,
+                   const CVec2 *corners, const CVec2 *uvs, int count, const CVec2 *span,
+                   const CVec2 *dir, float fade)
 {
-    float dx = dir->x;
-    float inv = 1.0f / (span->y * dx - span->x * dir->y);
-    CVec2 axis(inv * (0.0f - dir->y), dx * inv);
+    const CVec2 &side = *span;
+    const CVec2 &d = *dir;
+    float dx = d.x;
+    float sy = side.y;
+    float sx = side.x;
+    float inv = 1.0f / (sy * dx - sx * d.y);
+    CVec2 axis(inv * (0.0f - d.y), dx * inv);
     CVec4 colourFrom = LerpDirect(*from, g_colourWhite, fade) * *base;
     CVec4 colourTo = LerpDirect(*to, g_colourWhite, fade) * *base;
     if (count >= 4) {
@@ -461,17 +470,16 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
         // one pass per glyph quad: the strip has 6 vertices per quad less the last join's 2 (count = 6q - 2;
         // 0x5DE35 `mul 0xAAAAAAAB; shr edx,2` is /6). The draft's /3 drew q more quads from stale
         // g_2dCorners past the strip: the yellow scribble under the CRASHED! bar (mvploop80).
-        unsigned n = (unsigned)(count + 2) / 6;
-        do {
+        for (; count >= 4; count -= 6) {
             CVec2 sum = quad[0] + quad[3];
             CVec2 mid = sum * 0.5f;
             float s = ClampF(axis.x * mid.x + axis.y * mid.y, 0.0f, 1.0f);
             CVec4 colour;
             colour = LerpDirect(colourFrom, colourTo, s);
             Draw2DTexturedStrip(&colour, origin, quad, 4, uv);
-            quad += 6;
             uv += 6;
-        } while (--n != 0);
+            quad += 6;
+        }
     }
 }
 
@@ -599,7 +607,7 @@ static __forceinline void PromptGradientQuads(const CVec2 *dir, const CVec2 *spa
                                               const CVec4 *base, const CVec2 *origin, const CVec2 *corners,
                                               int count, int style, float fade)
 {
-    DrawGradientQuads(dir, span, uvs, base, origin, corners, count, style, fade);
+    DrawGradientQuads(dir, span, base, origin, corners, uvs, count, style, fade);
 }
 
 // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
@@ -714,8 +722,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         }
         // BEHAVIOUR FIX (0x5B63F): the game passes dir as DrawFadeQuads' span (ECX) and span as its dir (EAX)
         // (DrawGradientQuads above takes them the other way round): the fade runs along the text, not across it
-        DrawFadeQuads(&spr->colour, &dir, &span, &from, &to, &pos, g_2dCorners, g_2dUVs, count,
-                      (float)view->m_12 * 0.003921569f);
+        DrawFadeQuads(&spr->colour, &from, &to, &pos, g_2dCorners, g_2dUVs, count, &dir, &span, (float)view->m_12 * 0.003921569f);
         return;
     }
     }
@@ -867,8 +874,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
             // BEHAVIOUR FIX (0x5BFCA): dir and span exchanged, as PromptDrawA's call (0x5B63F)
-            DrawFadeQuads(&spr->colour, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
-                          (float)view->m_12 * 0.003921569f);
+            DrawFadeQuads(&spr->colour, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, (float)view->m_12 * 0.003921569f);
         }
     } else {
         Draw2DTexturedStrip(&spr->colour, &spr->pos, g_2dCorners, count, g_2dUVs);
@@ -895,8 +901,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
             // BEHAVIOUR FIX (0x5C334): dir and span exchanged, as above
-            DrawFadeQuads(&ghost, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
-                          (float)view->m_12 * 0.003921569f);
+            DrawFadeQuads(&ghost, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, (float)view->m_12 * 0.003921569f);
         }
     } else {
         Draw2DTexturedStrip(&ghost, &spr->pos, g_2dCorners, count, g_2dUVs);

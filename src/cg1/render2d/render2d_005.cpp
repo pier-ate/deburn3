@@ -1756,7 +1756,10 @@ struct SFeMeasureGrid
 };
 #define FE_GRID(s) (*(SFeMeasureGrid **)((char *)(s) + 0x30))
 
-// FUNCTION: 0x001c4a60 (NONMATCHING h8d 266 -> 158: cells indexed as r * cols + c with no running cell index and no cell
+typedef void (*PFN_FeMeasure)(CVec2 *out, int arg, int cellArg);
+
+// FUNCTION: 0x001c4a60 (NONMATCHING h10d 158 -> 141: one r / c pair for all loops, the row sum adds extent + offset first (the game's
+// 0x1C4D01), the measure pointer in a local, the grid pointer read once before the clamps. h8d 266 -> 158: cells indexed as r * cols + c with no running cell index and no cell
 // pointer, the position as one whole-vector statement. w51q 267 -> 266: `rows` declared before `cols` (the two prologue slot stores now in the game's order); rows still lands in ECX where the game has EDI; a `void (*fn)(..) = ..measure; if (fn)` local did not change the `cmp [mem],0` into the game's `mov eax,[mem]; test eax,eax`; the game re-reads FE_GRID for the call after the test, ours reuses the cells pointer; esc440 353 -> 267: the cell's measure pointer tested through FE_GRID at the if and the cell pointer taken inside it (the game re-reads cells for the call), 353 -> 269; the totals are one CVec2 (x = width, y = height: the game keeps both in a stack pair and copies it to spr->size with int moves) and pos = invSize - off (operator-), -> 267; left: rows in EDI (ours ECX) and the measure loop's register homes; earlier: control flow, unrolled x4 clear loops, measure call and callbacks match in shape; register homes differ: the game keeps cols=EDX (slot ebp-0xc) and rows=EDI (ebp-4) with a byte-offset local at ebp-8, ours rows=ECX/cols=EBX with different frame slots, which shifts the whole body; tried: cols/rows declaration order)
 // Lays out the cells' sizes: every flexible row/column takes the largest cell it holds, the totals are
 // clamped to the grid's maximum (the last row/column gives way) and the sprite's size and position follow.
@@ -1764,40 +1767,46 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
 {
     int rows = FE_GRID(spr)->rows;
     int cols = FE_GRID(spr)->cols;
-    for (int r = 0; r < rows; r++) {
+    int r, c;
+    for (r = 0; r < rows; r++) {
         if (FE_GRID(spr)->rowv[r].flexible)
             FE_GRID(spr)->rowv[r].extent = 0.0f;
     }
-    for (int c = 0; c < cols; c++) {
+    for (c = 0; c < cols; c++) {
         if (FE_GRID(spr)->colv[c].flexible)
             FE_GRID(spr)->colv[c].extent = 0.0f;
     }
-    for (int r = 0; r < rows; r++) {
-        for (int c = 0; c < cols; c++) {
-            if (FE_GRID(spr)->cells[r * cols + c].measure) {
+    for (r = 0; r < rows; r++) {
+        for (c = 0; c < cols; c++) {
+            PFN_FeMeasure measure = FE_GRID(spr)->cells[r * cols + c].measure;
+            if (measure) {
                 CVec2 size;
                 FE_GRID(spr)->cells[r * cols + c].measure(&size, *(int *)((char *)spr + 0x34),
                                                           FE_GRID(spr)->cells[r * cols + c].cellArg);
-                if (FE_GRID(spr)->rowv[r].flexible)
-                    FE_GRID(spr)->rowv[r].extent = MaxF(FE_GRID(spr)->rowv[r].extent, size.y);
+                if (FE_GRID(spr)->rowv[r].flexible) {
+                    float extent = MaxF(FE_GRID(spr)->rowv[r].extent, size.y);
+                    FE_GRID(spr)->rowv[r].extent = extent;
+                }
                 if (FE_GRID(spr)->colv[c].flexible)
                     FE_GRID(spr)->colv[c].extent = MaxF(FE_GRID(spr)->colv[c].extent, size.x);
             }
         }
     }
     CVec2 total(0.0f, 0.0f);
-    for (int r = 0; r < rows; r++)
-        total.y = total.y + FE_GRID(spr)->rowv[r].offset + FE_GRID(spr)->rowv[r].extent;
-    for (int c = 0; c < cols; c++)
+    for (r = 0; r < rows; r++)
+        total.y += FE_GRID(spr)->rowv[r].extent + FE_GRID(spr)->rowv[r].offset;
+    for (c = 0; c < cols; c++)
         total.x = total.x + FE_GRID(spr)->colv[c].offset + FE_GRID(spr)->colv[c].extent;
-    if (FE_GRID(spr)->maxW != -1.0f) {
-        if (total.x > FE_GRID(spr)->maxW) {
-            FE_GRID(spr)->colv[cols - 1].extent -= total.x - FE_GRID(spr)->maxW;
+    SFeMeasureGrid *grid = FE_GRID(spr);
+    if (grid->maxW != -1.0f) {
+        if (total.x > grid->maxW) {
+            FE_GRID(spr)->colv[cols - 1].extent = FE_GRID(spr)->colv[cols - 1].extent - (total.x - FE_GRID(spr)->maxW);
             total.x = FE_GRID(spr)->maxW;
         }
         if (total.y > FE_GRID(spr)->maxH) {
-            FE_GRID(spr)->rowv[rows - 1].extent -= total.y - FE_GRID(spr)->maxH;
-            total.y = FE_GRID(spr)->maxH;
+            SFeMeasureGrid *over = grid;
+            over->rowv[rows - 1].extent -= total.y - over->maxH;
+            total.y = grid->maxH;
         }
     }
     spr->size = total;

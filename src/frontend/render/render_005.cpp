@@ -104,9 +104,9 @@ static __forceinline const CFontGlyph *FindGlyphInt(const CFont *font, int c)
     return g;
 }
 
-// FUNCTION: 0x000f86a0 BuildTextSpriteStrip (NONMATCHING h9p 410 -> 282: one int character for both lookups, the baseline
-// before the shear, the width as uScale * shrink * scale.x, sTop before sBot, the join arm copies uvs before pts. Left: as
-// below, the homes of count and the uvs - 1 pointer, tail / font reloads. Older notes: w60c 410 unchanged (insns 311 of 324), analysis only: both builds strength-reduce eight pointers (pts / uvs at +1 / +2 / +3 and -1, the +0 pair in ESI / EDI) but the game keeps `count` in [ebp-4] and uvs[-1] in the dead param slot [ebp+8] where ours has them the other way round, and the four write pointers are ESI = pts+0, EDI = uvs+0, ECX = pts+1, EDX = uvs+1 in the game (ours ECX / ESI / EDX / EDI): a pure home permutation, the 13 missing insns are the game's per-IV `add` rows between the copies; w51b no change (410; same loop as BuildFeTextStrip 0xF7710, whose store/IV variants gave nothing: see its note; the game re-reads tail and font from [ebp+8]/[ebp+0xc] and holds neither in a register across the first glyph lookup, ours keeps tail in ESI); esc453 814 -> 415: CVec2-operator form as BuildFeTextStrip
+// FUNCTION: 0x000f86a0 BuildTextSpriteStrip (MATCH since h10d, 271 -> 0: pts / uvs are walked and set right after the first
+// lookup (-> 122), scale.x scaled in place by the product uScale * shrink (-> 32), the text pointer in its stack slot
+// (-> 20), `scale = ts * size` with size a reference (-> 0). Older notes: h9p 410 -> 282. w60c 410 unchanged (insns 311 of 324), analysis only: both builds strength-reduce eight pointers (pts / uvs at +1 / +2 / +3 and -1, the +0 pair in ESI / EDI) but the game keeps `count` in [ebp-4] and uvs[-1] in the dead param slot [ebp+8] where ours has them the other way round, and the four write pointers are ESI = pts+0, EDI = uvs+0, ECX = pts+1, EDX = uvs+1 in the game (ours ECX / ESI / EDX / EDI): a pure home permutation, the 13 missing insns are the game's per-IV `add` rows between the copies; w51b no change (410; same loop as BuildFeTextStrip 0xF7710, whose store/IV variants gave nothing: see its note; the game re-reads tail and font from [ebp+8]/[ebp+0xc] and holds neither in a register across the first glyph lookup, ours keeps tail in ESI); esc453 814 -> 415: CVec2-operator form as BuildFeTextStrip
 // (render_004) 814 -> 492, CONV_STACK(tail/font) (the game reads both from [ebp+8]/[ebp+0xc]; ours had font in
 // EDX) -> 415 (DrawTextSpriteCb 706 -> 699 with it); left: the shear product is evaluated size.x/size.y*uScale
 // (game uScale/size.y*size.x; the compiler picks the order whichever way it is written), IV registers and
@@ -116,32 +116,35 @@ static __forceinline const CFontGlyph *FindGlyphInt(const CFont *font, int c)
 // spr=EAX, tail and font on the stack. Returns the number of strip points.
 int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
 {
-    // esc453: CVec2-operator form as BuildFeTextStrip (render_004): ts copy, scale = size * ts, pos copy updated
-    // in place, off/tl/ext/br temporaries, the corner and uv pairs as named CVec2s
     CONV_STACK(tail);
     CONV_STACK(font);
     const wchar_t *text = tail->text;
+    CONV_EXPOSE(text);                  // the game keeps it in a stack slot ([ebp-0x54])
     int ch = *text;
     const CFontGlyph *g = FindGlyphInt(font, ch);
-    float baseline = spr->pos.y + font->baseline * spr->size.y;
-    float shear = tail->uScale / spr->size.y * spr->size.x * 0.2f;
-    CVec2 ts = font->texSize;
-    CVec2 scale = spr->size * ts;
-    float w = tail->uScale * tail->shrink * scale.x;
-    CVec2 pos = spr->pos;
-    int count = 0;
-    pos.x = pos.x - g->offset.x * w;
-    float kern = font->Find(' ')->advance * w * -0.2f;
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
+    float shear = tail->uScale / spr->size.y * spr->size.x * 0.2f;
+    int count = 0;
+    float baseline = spr->pos.y + font->baseline * spr->size.y;
+    CVec2 ts = font->texSize;
+    CVec2 scale;
+    const CVec2 &size = spr->size;
+    scale = ts * size;
+    float squeeze = tail->uScale * tail->shrink;
+    scale.x *= squeeze;
+    CVec2 pos = spr->pos;
+    pos.x = pos.x - g->offset.x * scale.x;
+    float kern = font->Find(' ')->advance;
+    kern *= scale.x;
+    kern *= -0.2f;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if ((unsigned int)count > 0x1F7)    // unsigned here (ja), signed in the join test
                 return count;
-            CVec2 off = CVec2(w, scale.y) * g->offset;
-            CVec2 tl = off + CVec2(pos.x, pos.y);
-            CVec2 ext = CVec2(w, scale.y) * g->uvSize;
-            CVec2 br = ext + tl;
+            CVec2 off = g->offset * scale;
+            CVec2 tl = pos + off;
+            CVec2 br = scale * g->uvSize + tl;
             float sTop = (baseline - tl.y) * shear;
             float sBot = (baseline - br.y) * shear;
             CVec2 c1 = CVec2(br.x + sTop, tl.y);
@@ -153,27 +156,31 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
             CVec2 u1(uv1.x, uv0.y);
             CVec2 u2(uv0.x, uv1.y);
             if (count > 0) {
-                uvs[count] = uvs[count - 1];
-                uvs[count + 1] = uv0;
-                pts[count] = pts[count - 1];
-                pts[count + 1] = tl;
+                pts[0] = pts[-1];
+                uvs[0] = uvs[-1];
+                pts[1] = tl;
+                uvs[1] = uv0;
+                pts += 2;
+                uvs += 2;
                 count += 2;
             }
-            pts[count + 0] = tl;
-            uvs[count + 0] = uv0;
-            pts[count + 1] = c1;
-            uvs[count + 1] = u1;
-            pts[count + 2] = c2;
-            uvs[count + 2] = u2;
-            pts[count + 3] = br;
-            uvs[count + 3] = uv1;
+            pts[0] = tl;
+            uvs[0] = uv0;
+            pts[1] = c1;
+            uvs[1] = u1;
+            pts[2] = c2;
+            uvs[2] = u2;
+            pts[3] = br;
+            uvs[3] = uv1;
+            pts += 4;
+            uvs += 4;
             count += 4;
         }
         text++;
         ch = *text;
         if (!(unsigned short)ch)
             return count;
-        pos.x += g->advance * w;
+        pos.x = g->advance * scale.x + pos.x;
         pos.x += kern;
         g = FindGlyphInt(font, ch);
     }

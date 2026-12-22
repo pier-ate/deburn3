@@ -352,7 +352,8 @@ static __forceinline int RowArg(int pick)
     return 0;
 }
 
-// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z (NONMATCHING h8d 312 -> 168: the player indices picked again in
+// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z (NONMATCHING h10d 168 -> 148: `most` set after the player count, `any` right
+// before the second loop, the breaker flag read last, a walked flag pointer. h8d 312 -> 168: the player indices picked again in
 // the split-screen arm (-> 245 alone), PickRow on bytes, the flag bytes in locals, rb in if / else, the first loop
 // indexed. Left: the game keeps rowKind in EBP and spills players; `most = 0` is stored after players there. w50f 392 -> 312 (338 vs 344 insns; `bool any = false; int most = 0;` declared FIRST in the function (before the splitScreen if/else) gives the game's frame slots [esp+0xf] any / [esp+0x10] most / [esp+0x14] players: declared before loop 2 (353) or before the max loop (327-340) the slots and homes differ, and `bool any; ... any = false;` later is 353 again); `Kind[a + start] = q->splitScreen ? 0xA : 9` is an if/else of two stores (the ternary made setne/add), and idxA/idxB are one if/else assigning both (the ternaries made setne/sete): the second half now has the game's branch shapes; the pointer-walked first loop keeps start in BL as the game. Tried w50f: start declared first (404), most declared first (366), `m` read at each PickRow call (370), the first loop indexed (388, zero register ebx hoisted), `char any`. Still: the game keeps players in EAX (spilled to [esp+0x14], most [esp+0x10]), rowKind in EBP, any in [esp+0xf] and start in EBX through loop 2; ours has players EDX, rowKind EAX, start in BL plus a spill copy at [esp+0xf], `most = 0` through a zero register (the game stores the immediate) and any in DL. Earlier note: the game keeps rowKind in EBP and spills players/most/any, with start in EBX after the first loop; ours keeps players in EBX, spills rowKind and start, and emits cmovg for the max; the logic, branch shapes and constants agree; tried: players/rowKind as setne vs if/else, start declared first vs after the max loop, == 2 compare in PickRow)
 // Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
@@ -360,19 +361,19 @@ static __forceinline int RowArg(int pick)
 void C_vt_003AC0A4::Func_73490(bool flag)
 {
     CRowQueue *q = Q(this);
-    int any = 0;
-    int most = 0;
-    int rowKind, players;
+    int players, rowKind;
     if (q->splitScreen) {
-        rowKind = 0xA;
         players = 2;
+        rowKind = 0xA;
     } else {
-        rowKind = 9;
         players = 1;
+        rowKind = 9;
     }
     unsigned char start = q->count;
-    for (int p = 0; p < players; p++) {
-        unsigned char f = (&g_73B934)[p * 0x27e0];
+    int most = 0;
+    unsigned char *fp = &g_73B934;
+    for (int p = 0; p < players; p++, fp += 0x27e0) {
+        unsigned char f = *fp;
         int n = 0;
         if (f & 1)
             n++;
@@ -385,13 +386,14 @@ void C_vt_003AC0A4::Func_73490(bool flag)
     }
     for (int j = 0; j < most; j++)
         Kind(this)[start + j] = rowKind;
+    bool any = false;
     for (int i = 0; i < players; i++) {
+        int a = 0;
         unsigned char f;
         if (flag)
             f = (i == 0) ? (&g_73B934)[0x27e0] : g_73B934;
         else
             f = (&g_73B934)[i * 0x27e0];
-        unsigned char a = 0;
         if (f & 2) {
             Arg(this)[i * 29 + a + start] = 5;
             a = 1;
@@ -414,12 +416,12 @@ void C_vt_003AC0A4::Func_73490(bool flag)
             Kind(this)[a + start] = 8;
             Arg(this)[a + start] = 0;
             Value(this)[a + start] = 0;
-            any = 1;
+            any = true;
         }
     }
-    q->count += most;
+    q->count = q->count + most;
     if (any)
-        q->count += 2;
+        q->count = q->count + 2;
     int idxA, idxB;
     if (flag) {
         idxA = 1;
@@ -428,14 +430,14 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         idxA = 0;
         idxB = 1;
     }
-    bool m = g_breakerState.m_4fa;
     unsigned char flagsA = (&g_73B934)[idxA * 0x27e0];
     unsigned char flagsB;
     if (q->splitScreen)
         flagsB = (&g_73B934)[idxB * 0x27e0];
     else
         flagsB = 0;
-    int ra = RowArg(PickRow(flagsA, flagsB, m));
+    bool m = g_breakerState.m_4fa;
+    int ra =RowArg(PickRow(flagsA, flagsB, m));
     int rb;
     if (!q->splitScreen) {
         rb = 0;
@@ -450,18 +452,19 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         }
         rb = RowArg(PickRow((&g_73B934)[idxB * 0x27e0], (&g_73B934)[idxA * 0x27e0], m));
     }
-    CLink *session = (CLink *)g_session;
-    if (q->splitScreen && session->mode->V39()) {
+    if (q->splitScreen && ((CLink *)g_session)->mode->V39()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {
             unsigned char f0 = (&g_73B934)[0];
             Arg(this)[q->count] = (f0 & 1) ? 7 : (f0 & 4) ? 6 : (f0 & 2) ? 5 : 0;
+            int value;
             if (!q->splitScreen) {
-                Value(this)[q->count] = 0;
+                value = 0;
             } else {
                 unsigned char f1 = (&g_73B934)[0x27e0];
-                Value(this)[q->count] = (f1 & 1) ? 7 : (f1 & 4) ? 6 : (f1 & 2) ? 5 : 0;
+                value = (f1 & 1) ? 7 : (f1 & 4) ? 6 : (f1 & 2) ? 5 : 0;
             }
+            Value(this)[q->count] = value;
         } else {
             Arg(this)[q->count] = ra;
             Value(this)[q->count] = rb;

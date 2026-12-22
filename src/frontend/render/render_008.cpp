@@ -110,7 +110,7 @@ static __forceinline void SetFeTabUVs(CVec2 *uv, const CVec2 &capTL, const CVec2
         SetFeTabColumn(&uv[8], midB.x, midB.y, midT.y);
 }
 
-// FUNCTION: 0x000f9850 (NONMATCHING esc220: frame, flow, uv/colour/texture code match; differs in the x-column
+// FUNCTION: 0x000f9850 (NONMATCHING h10d 40 -> 6: the middle's width is written out in both sums, no `mid` local. esc220: frame, flow, uv/colour/texture code match; differs in the x-column
 // registers (left in XMM2 not XMM3; x3 computed in x2's register so pts[4].x/[5].x are stored early, the game
 // computes x3 in mid's register and stores pts[6].x/[7].x early) and the wide colour/sprite colour load order;
 // tried: x1..x4 locals (108), pts fields (69), running x, x2/x3 locals, commuted adds, top/bottom/x/y locals,
@@ -151,12 +151,12 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
     pts[2].y = pts[0].y;
     pts[3].x = pts[2].x;
     pts[3].y = pts[1].y;
-    float mid = (q->size.x - left - right) * 0.5f;
-    pts[4].x = mid + pts[2].x;
+    pts[4].x = (q->size.x - left - right) * 0.5f + pts[2].x;
     pts[4].y = pts[0].y;
     pts[5].x = pts[4].x;
     pts[5].y = pts[1].y;
-    pts[6].x = mid + pts[4].x;
+    pts[6].x = (q->size.x - left - right) * 0.5f;
+    pts[6].x += pts[4].x;
     pts[6].y = pts[0].y;
     pts[7].x = pts[6].x;
     pts[7].y = pts[1].y;

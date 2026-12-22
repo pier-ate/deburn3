@@ -133,7 +133,7 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING h7d 55 unchanged (41 in the whole-program link: the score's slot is shared there): ~375 forms of
+// FUNCTION: 0x000759f0 (NONMATCHING h10d 55 -> 43: the name's format string is read before the name is set. h7d 55 unchanged (41 in the whole-program link: the score's slot is shared there): ~375 forms of
 // the count, the compares, the cell store order and the session read; the real FormatInt / Func_ECB60 bodies (95). h4l 55 unchanged, 24 forms: the count as an inlined function with a return per arm
 // (55, with the + 1 outside 73), stored in each arm 111, as a ?: 55; the compare through a by-value helper, by reference
 // or with best / current locals 68; zero before size 70. h2l 79 -> 55: Func_ECB60's parameter order (79 -> 73); the score reaches FormatInt by
@@ -213,8 +213,9 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     if (0) {
     withName:
         CUtf8Text name;
+        const unsigned short *format = g_textBank->strings[0x2F0];
         name.text = (const char *)g_onlineBoard[0].m_player;
-        ResultNameText(name, g_fe_467A28[0][2], g_textBank->strings[0x2F0]);
+        ResultNameText(name, g_fe_467A28[0][2], format);
         g_fe_56D730.colour = g_fe_56D660.colour;
         g_fe_56D730.m_18 = g_fe_56D660.m_18;
         g_fe_56D730.m_20 = g_fe_56D660.m_20;

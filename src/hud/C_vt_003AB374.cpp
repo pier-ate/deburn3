@@ -58,7 +58,7 @@ static __forceinline void SetPlainSprite(CHudSprite *spr, const CVec2 &at, const
     spr->draw = (HudDrawFn)Draw2DSprite;
 }
 
-// FUNCTION: 0x00050a70  (NONMATCHING h7d 102 -> 43: the bars and the prompt are one inlined setter taking its colour as a
+// FUNCTION: 0x00050a70  (NONMATCHING h10d 43 -> 27: the edge lines' y adds the size first. h7d 102 -> 43:the bars and the prompt are one inlined setter taking its colour as a
 // MakeColour(..) temporary; each edge line has its own outer / centre pair. Left: only the clear colour, one variable at +0x50 read by
 // both arms in the game; reading `clear` in the last arm gives the game's instructions but moves it to +0x40 / +0x60 (~2,500 forms).
 // w51r 102 unchanged: the bars through a `static __forceinline SetBlackBar(bar, at, size)` helper (colour a local of each expansion) or through a by-value `Rgba(r,g,b,a)` helper both give 278 = 278 insns (the bottom bar's w/x/y/z re-stores appear, the game's 4 missing rows) but score 210: the first bar's pos/size/colour/draw is then emitted as one block in source order (the game's top block interleaves the colour stores after the position stores and loads 1.0 into XMM1 before the first product), 64 stack-slot rows (the colour slots no longer share 0x40/0x50), so the named shared `col` stays; w51m 217 -> 102 (278 insns = 278): (1) the prompt arm is `CVec2 promptSize(1,1); prompt->pos = s_promptPos - promptSize * CVec2(0,0); prompt->size = promptSize;` like the bar arms (1 * 0 folds to the constant but the product's result temp [esp+0x20] stays: the game's `mov [0x38],xmm0 / mov eax,[0x38] / mov [0x20],eax / subss`; w49ab's plain `- CVec2(0,0)` folded the whole subtraction) 217 -> 164; (2) first line block stores black x,y,z,w, then col, and declares `pivot` last (the game's store order) 164 -> 155; (3) the second line block uses the two function-scope colours in swapped roles (`col` = the outer black, `black` = the blue-white centre: the game's slots there are black at 0x40, centre at 0x50, the reverse of block 1; slots follow the variable, not the role) 155 -> 102. Left: the game re-stores the bottom bar's colour (w at +0x1CD, x/y/z after the bottom product: a block-local copy at the same slot; `CVec4 col2` in the arm 198-236, duplicate col stores 114-128, a block per bar 248 are all worse), the 1.0 constant loaded into XMM1 before the first product (ours after), scheduling of the stores. w49ab 217 re-measured (265 insns vs 278): the final `prompt->pos = s_promptPos - CVec2(0, 0)` was folded to a plain copy by ours; the arms before it keep their `size * CVec2(0,0)` mulss (x*0 is not folded). w23d 348 -> 217: (1) harness: CFeBarSprite::Setup conv was DIFF because the harness _ftol2 was a /GL naked stand-in that keeps ECX, so Setup's `this` went to ECX; the game's _ftol2 clobbers it and Setup takes this=ESI, outer=EDI, ret 0x14 (the real body's frac stays on the stack too): C_vt_003AB374.ftol2.nogl.cpp (the hud_013 body) + HUD_OWN_FTOL2 in the standins file -> conv SAME, 348 -> 303; (2) the glow-line anchors are CVec2 temporaries copied out (`anchor = CVec2(s_topPos.x, s_topPos.y + s_topSize.y)`: the game stores x, y into a temp and copies through eax/ecx) 303 -> 252; (3) slot sharing: one `col` CVec4 for the bars' black and the lines' centre colour (game slot 0x40), one `black` CVec4 for the lines' outer colour and the prompt's transparent colour (slot 0x50): frame 0x64 -> 0x54, 252 -> 217. Left: the game keeps zero/1.0 in XMM1/XMM2 from the entry (ours reloads), the store order of the centre/outer/pivot floats before each Setup call, the prompt arm's `s_promptPos - CVec2(0,0)` (ours folds x - 0, the game keeps both subss through a CVec2 temp copy; a named `CVec2 origin` did not stop the fold). Older notes: constants 0.0/1.0 hoisted to the function entry instead of loaded per branch; stack layout of the colour/pivot locals; tried: separate pivot per branch, per-call colour locals, w-first black colour; esc441 422 -> 348: each mode-3 SetImage call in its own block with its own white/pivot (the game re-stores both before the second call), white stored x..w one by one, g_feTexture464658 escaped in the driver (the game re-reads it after the leaf SetImage). Left: the else arm's zero/1.0 loads (ours hoists them to the entry) and the frame (0x64 vs 0x54); CFeBarSprite::Setup is conv DIFF here (frac in XMM0, ret 0x10; game frac on the stack, ret 0x14): a driver site with a variable frac did not move it, CONV_STACK(frac) in widgets_001.cpp is untested)
@@ -105,7 +105,7 @@ void CLetterboxWidget::Rebuild(int mode)
         CVec4 outer;
         CVec4 centre;
         CVec2 anchor;
-        anchor = CVec2(s_topPos.x, s_topPos.y + s_topSize.y);
+        anchor = CVec2(s_topPos.x, s_topSize.y + s_topPos.y);
         outer.x = 0.0f;
         outer.y = 0.0f;
         outer.z = 0.0f;
@@ -121,7 +121,7 @@ void CLetterboxWidget::Rebuild(int mode)
         CVec4 outer;
         CVec4 centre;
         CVec2 anchor;
-        anchor = CVec2(s_bottomPos.x, s_bottomPos.y + s_bottomSize.y);
+        anchor = CVec2(s_bottomPos.x, s_bottomSize.y + s_bottomPos.y);
         outer.x = 0.0f;
         outer.y = 0.0f;
         outer.z = 0.0f;
@@ -149,7 +149,8 @@ void CLetterboxWidget::Rebuild(int mode)
     }
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING h8d 82 -> 79: the top bar's shift in two floats, colour set one component at a time;
+// FUNCTION: 0x00050f60  (NONMATCHING h10d 79 -> 61: `t * 0.0f` written at each use, the top line's x read before the bar's store,
+// the prompt's position stored before its alpha. h8d 82 -> 79: the top bar's shift in two floats, colour set one component at a time;
 // about 570 forms climbed, none lower. h5h 132 -> 82: the prompt's position is one vector updated in place (pos += move; pos -= size) and
 // bottomMove.y is loaded, then scaled. Left: one shared `at` for the three positions gives every slot of the game
 // (+0x18 for it, +0x20 for the temporaries) but 90-93; the top bar's two subtractions finish before either store, with the shift in a
@@ -167,16 +168,16 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
     if (fadeIn)
         t = 1.0f - t;
 
-    float slide = t * 0.0f;
     float drop = s_topSize.y * t;
     CVec2 topAt = s_topPos;
-    topAt.x -= slide;
+    topAt.x -= t * 0.0f;
     topAt.y -= drop;
+    float topLineX = s_topPos.x;
     m_topBar->pos = topAt;
-    m_topLine->pos = CVec2(s_topPos.x, topAt.y + s_topSize.y);
+    m_topLine->pos = CVec2(topLineX, topAt.y + s_topSize.y);
 
     CVec2 bottomMove;
-    bottomMove.x = slide;
+    bottomMove.x = t * 0.0f;
     bottomMove.y = s_bottomSize.y;
     bottomMove.y *= t;
     CVec2 bottomAt = s_bottomPos;
@@ -187,14 +188,14 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
 
     if (!(view->pools[pool].flags & 1)) {
         CVec2 pos = s_promptPos;
-        pos += CVec2(slide, (kScreenHeight - s_promptPos.y) * t);
+        pos += CVec2(t * 0.0f, (kScreenHeight - s_promptPos.y) * t);
         pos -= m_prompt->size;
         CVec4 colour;
         colour.x = 1.0f;
         colour.y = 1.0f;
         colour.z = 1.0f;
-        colour.w = 1.0f - t;
         m_prompt->pos = pos;
+        colour.w = 1.0f - t;
         m_prompt->colour = colour;
     }
 }

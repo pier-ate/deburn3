@@ -162,7 +162,9 @@ static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
     return g;
 }
 
-// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING h9p 473 -> 375: the character is one int for both lookups, pos is a stack
+// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING h10d 365 -> 118: walking pts / uvs pointers set right after the first
+// lookup, as in BuildTextSpriteStrip 0xF86A0 (MATCH); the loop agrees but for the slots. Left: the first lookup (the game keeps
+// tail in EDX and g_font in ECX up to the ' ' lookup, ours tail in ECX), uvs - 1 in [ebp+8] and count in [ebp-0xc]. h9p 473 -> 375: the character is one int for both lookups, pos is a stack
 // object, scale.x is scaled in place, the join arm copies uvs before pts; 1,463 climbed forms. Left: as below, the homes of
 // count and the uvs - 1 pointer and the per-pointer adds. Older notes: w51b no change (473; game 333 insns, ours 320: the game updates its ten IVs one by one next to their last use, ours at the end of the arm with `mov eax,0x10`): tried pts/uvs/count declaration permutations, `CVec2 *p = pts + count` locals (481), `count++` between stores (592), pts stores then uvs stores (504), uv before pts store (477), pos as two floats (557), scale.y local; w33c 474 -> 473: the first lookup through FeFindGlyphInt (int char: the game's movzx + `cmp word [ebx+0x1c],cx`, esc546); the remaining gap is allocation and the induction-variable set: the game keeps font NOT live across the first lookup (the sentinel `mov esi,[esi+0x1c]` clobbers it and g_font is re-read into ECX after the shear divide), g in [ebp-8], tail in EDX and text in ECX; both sides have the same ten IVs (pts/uvs at count-1 .. count+3) but the game keeps count in [ebp-0xc] and the uvs-8 pointer in the dead arg slot [ebp+8] (ours the reverse) and adds each IV separately at the loop bottom (ours `mov eax,0x10; add ..,eax`); tried: CONV_EXPOSE(g) (543: g stored to [ebp-0x5c], no g_font reload); esc453 843 -> 474: 843 -> 474: CVec2-operator form as its twin BuildFeTextRects
 // (every corner/uv pair a named CVec2 the game copies out with integer moves; tl = off + CVec2(pos.x, pos.y)
@@ -175,27 +177,24 @@ static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
 int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
 {
     CONV_STACK(tail);
-    // esc453: in BuildFeTextRects' CVec2-operator form (ts copy, scale = size * ts, pos copy updated in place,
-    // off/tl/ext/br temporaries, the corner and uv pairs as named CVec2s), g_font read at each use
     const unsigned short *text = tail->text;
+    CONV_EXPOSE(text);
     int ch = *text;
-    const CFontGlyph *g = FeFindGlyphInt(g_font, ch);
-    float shear = tail->invX;
-    shear /= tail->invY;
+    const CFontGlyph *g;
+    g = FeFindGlyphInt(g_font, ch);
     float baseline = spr->pos.y + g_font->baseline * spr->size.y;
-    shear = shear * (spr->size.x / spr->size.y) * 0.3f;
-    CVec2 ts;
-    ts = g_font->texSize;
-    CVec2 scale;
-    scale = spr->size * ts;
-    CVec2 pos = spr->pos;
-    scale.x = tail->invWidth * scale.x;
-    CONV_EXPOSE(pos);                   // h9p: the game's pos is a stack slot, copied by dwords
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
     int count = 0;
+    float shear = (tail->invX / tail->invY) * (spr->size.x / spr->size.y);
+    shear *= 0.3f;
+    CVec2 ts = g_font->texSize;
+    CVec2 scale = ts * spr->size;
+    scale.x = tail->invWidth * scale.x;
+    CVec2 pos;
+    pos = spr->pos;
     if (!(tail->flags & 0x40))
-        pos.x = pos.x - g->offset.x * scale.x;
+        pos.x -= g->offset.x * scale.x;
     float kern = 0.0f;
     if (tail->flags & 0x20)
         kern = g_font->Find(' ')->advance * scale.x * -0.2f;
@@ -203,43 +202,46 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
         if (g->uv.x >= 0.0f) {
             if ((unsigned int)count > 0x1F7)   // unsigned here (ja), signed in the join test (jle)
                 return count;
-            CVec2 off = scale * g->offset;
-            CVec2 tl = off + pos;
+            CVec2 off = g->offset * scale;
+            CVec2 tl = pos + off;
             CVec2 br = scale * g->uvSize + tl;
             float sTop = (baseline - tl.y) * shear;
             float sBot = (baseline - br.y) * shear;
             CVec2 c1 = CVec2(br.x + sTop, tl.y);
-            CVec2 c2;
-            c2.x = tl.x + sBot;
-            c2.y = br.y;
-            tl.x = sTop + tl.x;
+            CVec2 c2 = CVec2(tl.x + sBot, br.y);
+            tl.x += sTop;
             br.x += sBot;
             CVec2 uv0 = g->uv;
             CVec2 uv1 = g->uvSize + uv0;
             CVec2 u1 = CVec2(uv1.x, uv0.y);
             CVec2 u2 = CVec2(uv0.x, uv1.y);
             if (count > 0) {
-                uvs[count] = uvs[count - 1];
-                uvs[count + 1] = uv0;
-                pts[count] = pts[count - 1];
-                pts[count + 1] = tl;
-                count = count + 2;
+                pts[0] = pts[-1];
+                uvs[0] = uvs[-1];
+                pts[1] = tl;
+                uvs[1] = uv0;
+                pts += 2;
+                uvs += 2;
+                count += 2;
             }
-            pts[count + 0] = tl;
-            uvs[count + 0] = uv0;
-            pts[count + 1] = c1;
-            uvs[count + 1] = u1;
-            pts[count + 2] = c2;
-            uvs[count + 2] = u2;
-            pts[count + 3] = br;
-            uvs[count + 3] = uv1;
+            pts[0] = tl;
+            uvs[0] = uv0;
+            pts[1] = c1;
+            uvs[1] = u1;
+            pts[2] = c2;
+            uvs[2] = u2;
+            pts[3] = br;
+            uvs[3] = uv1;
+            pts += 4;
+            uvs += 4;
             count += 4;
         }
         text++;
         ch = *text;
         if (!(unsigned short)ch)
             return count;
-        pos.x = g->advance * scale.x + pos.x + kern;
+        pos.x = g->advance * scale.x + pos.x;
+        pos.x += kern;
         g = FeFindGlyphInt(g_font, ch);
     }
 }
@@ -351,8 +353,9 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     }
 }
 
-// FUNCTION: 0x000f6b40 BuildFeTextRects (NONMATCHING h9p 149 -> 130 (form found by h8p): scale and pos are updated in place
-// as CVec2s, no scalar copies of width / x / y and no pin on pos. Left: spr / tail homes, the g_font reloads (below).
+// FUNCTION: 0x000f6b40 BuildFeTextRects (MATCH since h10d, 130 -> 0: the write pointers and n are set right after the first
+// lookup (-> 2), pos is declared before ts / scale (the order of two loads in front of the loop, -> 0). h9p 149 -> 130 (form
+// found by h8p): scale and pos are updated in place as CVec2s, no scalar copies of width / x / y and no pin on pos.
 // Older notes: f43i 154 -> 149(CONV_EXPOSE(pos): the game's pos is a stack slot; ts / scale / n / x / y / w / kern / corner exposed too are worse, 158-245); f43h 163 -> 154: (a) the character is ONE int variable for both lookups (`int ch = *text;` before the first Find, `ch = *text; if (!(unsigned short)ch) return n;` in the loop: the game's `movzx edi,[edi]; test di,di`; a loop-local `int ch` is 168, it flips two commutative float operands of the body); (b) CONV_EXPOSE(tail) for CONV_STACK(tail): tail's slot is really its own, so the text is parked in spr's slot [ebp+8] as in the game. Tried f43h: a member-wise user copy of texSize through a derived CVec2 constructor (185: the floats are forwarded, VC resolves `this`), no pin on spr (174: spr arrives in EDX), tail read through a volatile view at every use (199: the game's text / tail rows, but spr in ESI and the flags tested from memory), `int n = 0` after corner / uv with the exposed tail (240). The twin 0x1C4FA0 shows the cause is not g_font: there the font is a local in EDI and is NOT reloaded, while ctx is re-read from [ebp+0xc] after each CVec2 store group as tail is here: the game treats every store to the CVec2 locals as a write that may hit an address-taken parameter or a global, ours forwards through them; w57d 229 -> 163:`int n = 0;` declared right before the loop (after kern / y), not at the top: n then lives in EAX across the loop as the game's (the dword-copy scratch becomes EDI as the game's); tried and worse: corner / uv declared after kern / y (205), `flags` read once into a local after pos (193), n before y (163, same); left: tail in EBX / spr reloaded in ours, spr in EBX and tail reloaded from [ebp+0xc] in the game (the pin makes tail a stack variable: ours CSEs its loads), the three g_font reloads, the head CVec2 temporaries order; w49ad 232 -> 229: the in-loop lookup through FeFindGlyphInt as the first one (the int char: the game's `movzx edi,[edi]` + `mov ecx,edi; and ecx,0x7f; cmp word [ecx+0x1c],di`); the g_font reload is register pressure, not aliasing (the game's Find clobbers ECX = font with `mov ecx,[ecx+0x1c]`, so the texSize reads reload g_font; ours keeps font in EDX/EBX): field-wise `ts.x = g_font->texSize.x; ts.y = ..` is 248 and `spr->size * CVec2(g_font->texSize.x, .y)` 236 (both load the floats straight from the font register); left: n in EAX across the loop (ours spills it into the tail slot [ebp+0xc] because EAX is the dword-copy scratch, the game's scratch is EDI), spr in EBX / tail reloaded for the flags, the three g_font reloads; w21c 234 -> 232 (twin 0x4B280): `x = g->advance * w + x; x += kern;` gives the game's mulss / +x / +kern order (one expression `+ x + kern` emitted +kern before +x); left: the game re-reads g_font three times (Find, texSize.x, texSize.y: ours once, kept in EDX), spr in EBX / text in spr's slot, n in EAX (ours in the tail slot), the loop char load `movzx edi,[edi]` (ours `xor edi,edi; mov di,[eax]`, the twin the reverse), the flags byte load sits after the pos copy in the game; esc440 352 -> 234: written in its twin FeTextRectsB's (0x1C4FA0) CVec2-temporary form (ts copy, scale = size * ts, pos copy, off/tl/ext temporaries, *corner++), with g_font read at each use (no font local: the game reloads it); left: the game re-reads g_font between texSize.x and .y (ours loads both at once), spr=EBX/text in spr's arg slot; tried: spr->size * CVec2(g_font->texSize.x, .y) (238); earlier: p551 harness build (was an MVP draft, mvploop35): both params on the stack (CONV_STACK) as the game; the font-scale CVec2 prologue now has the game's shape; differs: the game has no `and esp,-8` (frame 0x44, ours 0x2c + realign), keeps spr in EBX and the glyph/loop floats in stack slots, ours keeps them in XMM registers; tried: plain float locals, CONV_STACK, CVec2 scale local)
 // spr and tail on the stack (convprobe 0xF6B40: stack[+4,+8], caller-pop). The upright text's layout: one axis-aligned rectangle per visible glyph,
 // g_2dCorners[2i] / [2i+1] = min / max corner and g_2dUVs the same for the uvs. Returns the glyph count.
@@ -363,19 +366,19 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     const unsigned short *text = tail->text;
     int ch = *text;
     const CFontGlyph *g = FeFindGlyphInt(g_font, ch);
+    CVec2 *corner = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
+    int n = 0;
+    CVec2 pos;
     CVec2 ts = g_font->texSize;
     CVec2 scale = spr->size * ts;
     scale.x *= tail->invWidth;
-    CVec2 pos;
     pos = spr->pos;
-    CVec2 *corner = g_2dCorners;
-    CVec2 *uv = g_2dUVs;
     if (!(tail->flags & 0x40))
         pos.x -= g->offset.x * scale.x;
     float kern = 0.0f;
     if (tail->flags & 0x20)
         kern = g_font->Find(' ')->advance * scale.x * -0.2f;
-    int n = 0;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             CVec2 off = g->offset * scale;

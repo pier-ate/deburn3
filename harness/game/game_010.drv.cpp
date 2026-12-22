@@ -46,8 +46,7 @@ CVec4 g_colourWhite;
 // 0x1C7710 in the game's order (esc99/esc100): corners=EAX (stored first), colour=ECX (pinned by a shift count).
 int g_g010ColourShift;
 // esc675: the real render2d_006.cpp bodies (game_010.r2d6.cpp)
-void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const CVec4 *from, const CVec4 *to,
-                   const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, float fade);
+void DrawFadeQuads(const CVec4 *base, const CVec4 *from, const CVec4 *to, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, const CVec2 *span, const CVec2 *dir, float fade);
 const CVec2 *volatile g_gqDir, *volatile g_gqSpan, *volatile g_gqOrigin, *volatile g_gqCorners, *volatile g_gqUvs;
 const CVec4 *volatile g_gqBase, *volatile g_gqFrom, *volatile g_gqTo;
 volatile int g_gqCount;
@@ -59,7 +58,7 @@ static __declspec(noinline) void CallFade()
     CVec4 v;
     v = *g_gqBase;
     g_gqEsc = &v;
-    DrawFadeQuads(g_gqBase, g_gqSpan, g_gqDir, g_gqFrom, g_gqTo, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_gqFade);
+    DrawFadeQuads(g_gqBase, g_gqFrom, g_gqTo, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_gqSpan, g_gqDir, g_gqFade);
 }
 extern "C" __declspec(dllexport) void HarnessEntryFade() { CallFade(); }
 
@@ -90,12 +89,11 @@ void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
 // ---- DrawGradientQuads (0x5CA10): called from PromptDrawA with its locals; arguments from globals.
 CVec4 g_promptPalette[3][4];
 // g_promptPalette is not escaped: the game never writes it (esc38 NEVER-WRITTEN).
-void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, const CVec4 *base, const CVec2 *origin,
-                       const CVec2 *corners, int count, int style, float fade);
+void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, int style, float fade);
 volatile int g_ggStyle;
 // esc497: no aligned object here (R11): the game's only caller, PromptDrawA, calls it through an esc44 wrapper.
 static __declspec(noinline) void CallGradient()
 {
-    DrawGradientQuads(g_gqDir, g_gqSpan, g_gqUvs, g_gqBase, g_gqOrigin, g_gqCorners, g_gqCount, g_ggStyle, g_gqFade);
+    DrawGradientQuads(g_gqDir, g_gqSpan, g_gqBase, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_ggStyle, g_gqFade);
 }
 extern "C" __declspec(dllexport) void HarnessEntryGradient() { CallGradient(); }
