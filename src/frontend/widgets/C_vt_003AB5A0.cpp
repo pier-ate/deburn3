@@ -62,7 +62,14 @@ struct SPromptBarView
     char            mode;               // 0x94
 };
 
-// FUNCTION: 0x000cc080 ?LayoutPrompt@C_vt_003AB5A0@@QAEXPBM00PBG11H@Z (NONMATCHING f43i 173 -> 151 (CONV_EXPOSE(style) for the dead CONV_STACK pin: style is read from [ebp+0x20] at 0xCC113 and 0xCC13C); w49ag 197 -> 173: a file-local overlay SPromptBarView (named fields, rows[2] of {text, a, b}) and a `SPromptRow *row = v->rows` used for the early row stores and walked (`row++`) in the label loop: the byte [edi+0x94] is then reloaded after the row stores like the game, the loop (walker in [esp+0x10], labels pointer in EBX) and the 244-insn count match; left: VC hoists `lea ecx,[edi+0x10]; mov [esp+0x10],ecx` to the first row store (the game does it at the loop pre-header and stores [edi+0x10] directly), so the row stores go through ECX, and the later reloads (after the 0xC/0xE/0x48/0x5C/0x50 stores) are not reproduced; variants: row[i] indexing with no walker 225 (reload and direct stores like the game, but the loop indexes [edi+ebx*8+0x10]); walker declared only before the loop and the early stores through v->rows[] 263 (no reload); a copy `text = row` as the loop walker 191. Before that: w32e 197 unchanged; the reload of the mode byte [edi+0x94] after every row store is the biggest row group: the stores to +0x10/+0x14/+0x15/+0x18/+0x1C/+0x1D through a row-struct pointer local (`SPromptRow *prow = (SPromptRow *)&Raw<char>(0x10)`) make VC reload the byte like the game (197 -> 188) but also add `lea eax,[edi+0x10]` (247 insns vs 244) and a cached `cl`: not kept (cast row struct, the game has no lea); bool instead of char stores, stores through `char *self = (char *)this`: no change (VC proves the offsets disjoint); the game also holds 0xF in EDX (`mov edx,0xf` then `cmp ecx,edx`, `cmp [idx*8+tbl],edx`) and re-reads boxB [ebp+0xc]; f13d: BEHAVIOUR FIX boxA is the panel ANCHOR and boxB its SIZE (the game passes [ebp+8] in ESI = SetupPanelEx's first parameter, [ebp+0xc] in ECX = its third; g_promptLayoutA = {64,112},{513,241}); ours had them swapped. Also: `char mode` local for the rows test, rows / m_0C as if/else, textScale through a CVec2 temporary. Older: prologue (and esp,-16 via the CVec4 {pivot,anchor} locals), stack convention and body structure match; we cache boxB/mode in ESI/EAX where the game reloads [ebp+0xc] and re-reads byte [edi+0x94] after each byte store, differ in local slot order (tex at esp+0x10, rows esp+8) and constant loads; tried: no CONV_STACK, CONV_STACK on all 7, CVec2 locals, CVec4 pair locals)
+static __forceinline void SetPromptRow(SPromptRow *row, const unsigned short *text)
+{
+    row->text = text;
+    row->a = 0;
+    row->b = 0;
+}
+
+// FUNCTION: 0x000cc080 ?LayoutPrompt@C_vt_003AB5A0@@QAEXPBM00PBG11H@Z (NONMATCHING h1j 151 -> 83: the row set-up is an inlined helper taking the row's pointer, `extra` is read before the rowCount store, title.z / .w are set before .x / .y; left: the game reloads v->mode after the two arms join (+0xEC), ours keeps it in AL from the first test, and the style load and boxB's register follow from that; tried: cursor / rowCount helpers, mode through Raw or a reference, a row-count getter 98-136, rowCount = 2 inside each arm 81 (not kept). f43i 173 -> 151 (CONV_EXPOSE(style) for the dead CONV_STACK pin: style is read from [ebp+0x20] at 0xCC113 and 0xCC13C); w49ag 197 -> 173: a file-local overlay SPromptBarView (named fields, rows[2] of {text, a, b}) and a `SPromptRow *row = v->rows` used for the early row stores and walked (`row++`) in the label loop: the byte [edi+0x94] is then reloaded after the row stores like the game, the loop (walker in [esp+0x10], labels pointer in EBX) and the 244-insn count match; left: VC hoists `lea ecx,[edi+0x10]; mov [esp+0x10],ecx` to the first row store (the game does it at the loop pre-header and stores [edi+0x10] directly), so the row stores go through ECX, and the later reloads (after the 0xC/0xE/0x48/0x5C/0x50 stores) are not reproduced; variants: row[i] indexing with no walker 225 (reload and direct stores like the game, but the loop indexes [edi+ebx*8+0x10]); walker declared only before the loop and the early stores through v->rows[] 263 (no reload); a copy `text = row` as the loop walker 191. Before that: w32e 197 unchanged; the reload of the mode byte [edi+0x94] after every row store is the biggest row group: the stores to +0x10/+0x14/+0x15/+0x18/+0x1C/+0x1D through a row-struct pointer local (`SPromptRow *prow = (SPromptRow *)&Raw<char>(0x10)`) make VC reload the byte like the game (197 -> 188) but also add `lea eax,[edi+0x10]` (247 insns vs 244) and a cached `cl`: not kept (cast row struct, the game has no lea); bool instead of char stores, stores through `char *self = (char *)this`: no change (VC proves the offsets disjoint); the game also holds 0xF in EDX (`mov edx,0xf` then `cmp ecx,edx`, `cmp [idx*8+tbl],edx`) and re-reads boxB [ebp+0xc]; f13d: BEHAVIOUR FIX boxA is the panel ANCHOR and boxB its SIZE (the game passes [ebp+8] in ESI = SetupPanelEx's first parameter, [ebp+0xc] in ECX = its third; g_promptLayoutA = {64,112},{513,241}); ours had them swapped. Also: `char mode` local for the rows test, rows / m_0C as if/else, textScale through a CVec2 temporary. Older: prologue (and esp,-16 via the CVec4 {pivot,anchor} locals), stack convention and body structure match; we cache boxB/mode in ESI/EAX where the game reloads [ebp+0xc] and re-reads byte [edi+0x94] after each byte store, differ in local slot order (tex at esp+0x10, rows esp+8) and constant loads; tried: no CONV_STACK, CONV_STACK on all 7, CVec2 locals, CVec4 pair locals)
 // Lays the prompt rows out inside the three boxes (boxA = panel size, boxB = panel anchor, boxC =
 // text-box anchor; each a {x, y} pair): the panel, the row labels (or, in mode 8, the icon rows)
 // and the title text box. this=EDI, seven stack arguments (ret 0x1C).
@@ -84,16 +91,10 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         panelId = 0x11B;
     CVec2 zero(0.0f, 0.0f);
     v->setup->SetupPanelEx((const CVec2 *)boxA, &zero, (const CVec2 *)boxB, panelId, 0);
-    SPromptRow *row = v->rows;
-    if (g_promptButtons[v->mode].first != 0xF) {
-        row[0].text = button1;
-        row[0].a = 0;
-        row[0].b = 0;
-    }
+    if (g_promptButtons[v->mode].first != 0xF)
+        SetPromptRow(&v->rows[0], button1);
     if (g_promptButtons[v->mode].second != 0xF) {
-        row[1].text = button2;
-        row[1].a = 0;
-        row[1].b = 0;
+        SetPromptRow(&v->rows[1], button2);
         v->rowCount = 2;
         if (style == g_promptButtons[v->mode].second)
             v->cursor = 1;
@@ -119,8 +120,8 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             v->cursor = (short)(style - 6);
         else
             v->cursor = 0;
-        v->rowCount = (short)rows;
         extra = g_promptIconSize.h;
+        v->rowCount = (short)rows;
         v->top = v->top - 32.0f - (g_promptIconSize.h + 10.0f) * 2.0f;
         for (int i = 0; i < 3; i++) {
             if (!v->icons[i])
@@ -130,6 +131,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
     } else {
         extra = g_k3A7964;
         v->top = v->top - 32.0f - ((float)rows - 1.0f) * 32.0f;
+        SPromptRow *row = v->rows;
         for (int i = 0; i < rows; i++, row++) {
             if (!v->labels[i])
                 v->labels[i] = g_feTexDict.Alloc(tex, m_layer + 1);
@@ -161,10 +163,10 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         MoveBar(0.0f);
     }
     CVec4 title;                        // {pos, pivot}: one 16-byte local in the game
-    title.x = boxC[0];
-    title.y = (v->top - extra * 0.5f - boxA[1]) * 0.5f + boxA[1];
     title.z = 0.5f;
     title.w = 0.5f;
+    title.x = boxC[0];
+    title.y = (v->top - extra * 0.5f - boxA[1]) * 0.5f + boxA[1];
     v->textBox->SetupTextBox(g_promptBoxTextH, (CVec2 *)&title.x, (CVec2 *)&title.z, &g_feFade, text,
                              v->textBuf, 0x67, 0);
 }
@@ -435,55 +437,48 @@ void C_vt_003AB5A0::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING f43b 159 -> 154: the saved count is tested in memory and read into `c` only in the re-open arm, as the game (`cmp [esi+0x90],edi`, then `mov esi,[esi+0x90]` at the arm's head); the zero register is unchanged (with it in EDI the game keeps the flags pair in EAX:ECX for the test and copies it to EDI:EBX in the arm); the flags re-read in each place 172, direct byte tests 161. w20d 159: root cause is the register of the constant zero, not the statements: the game's zero web sits in EDI (xor edi,edi just before the first pointer test) because it has NO byte use (m_active = 0 is `mov byte [esi+0xa],0`, the 0x60 and overlay tests are `mov al,[m]; test al,al`, the same default form as 0xD5DA0), so its temp is EBX and nothing is saved in EBP; ours has byte uses of the zero (`mov [esi+0xa],bl`, `cmp byte,bl`) which restrict the web to EBX and push the tail's three values into EBP; the matched twins 0xD1440/0xB8A10 do use bl for the same byte store (the zero web is shared with the pointer zero there); w20d tried (all 159, tail-form identical): `bool`/`unsigned char` 0x60 test in place of the char local, overlay.m_active tested directly, Func_D5DA0 for the else arm (177); open question: what source makes the byte stores/tests leave the pointer-zero web; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified CB3PromptsComponent::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
+// The body of CB3PromptsComponent::Func_D5DA0 (0xD5DA0), expanded in Func_CCC90.
+static __forceinline void ReopenPrompts(CB3PromptsComponent *w, unsigned __int64 flags, int c)
+{
+    if (w->m_active)
+        ((CFeWidget *)w)->Release();
+    w->Func_D4700(flags, c);
+}
+
+// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING h1j 154 -> 131: the re-open arm is Func_D5DA0's body inlined with the saved flags / count read in the argument list (ReopenPrompts), so the pair is tested in EAX:ECX and copied to EDI:hi in the arm; the freed slots as two unrolled loops (no effect). Left: only the zero register (EBX, the game EDI). Lab: any single byte use (the m_active store, the flag60 test or one m_active test) puts the zero in EBX; with none at all it goes to EBP; getters, casts, an early return: 131. History: f43b 159 -> 154: the saved count is tested in memory and read into `c` only in the re-open arm, as the game (`cmp [esi+0x90],edi`, then `mov esi,[esi+0x90]` at the arm's head); the zero register is unchanged (with it in EDI the game keeps the flags pair in EAX:ECX for the test and copies it to EDI:EBX in the arm); the flags re-read in each place 172, direct byte tests 161. w20d 159: root cause is the register of the constant zero, not the statements: the game's zero web sits in EDI (xor edi,edi just before the first pointer test) because it has NO byte use (m_active = 0 is `mov byte [esi+0xa],0`, the 0x60 and overlay tests are `mov al,[m]; test al,al`, the same default form as 0xD5DA0), so its temp is EBX and nothing is saved in EBP; ours has byte uses of the zero (`mov [esi+0xa],bl`, `cmp byte,bl`) which restrict the web to EBX and push the tail's three values into EBP; the matched twins 0xD1440/0xB8A10 do use bl for the same byte store (the zero web is shared with the pointer zero there); w20d tried (all 159, tail-form identical): `bool`/`unsigned char` 0x60 test in place of the char local, overlay.m_active tested directly, Func_D5DA0 for the else arm (177); open question: what source makes the byte stores/tests leave the pointer-zero web; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified CB3PromptsComponent::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
 // Release (vtable slot 1): frees the layout sprites and heap blocks, then re-opens the overlay
 // widget with the saved parameters (or releases it when they are all zero).
 void C_vt_003AB5A0::Func_CCC90()
 {
+    SPromptBarView *v = (SPromptBarView *)this;
     m_active = false;
-    g_feTexDict.Free(m_layer, Raw<void *>(0x80));
-    g_feTexDict.Free(m_layer + 1, Raw<void *>(0x84));
-    if (Raw<void *>(0x44)) {
-        g_feTexDict.Free(m_layer + 1, Raw<void *>(0x44));
-        Raw<void *>(0x44) = 0;
+    g_feTexDict.Free(m_layer, v->setup);
+    g_feTexDict.Free(m_layer + 1, v->textBox);
+    if (v->bar) {
+        g_feTexDict.Free(m_layer + 1, v->bar);
+        v->bar = 0;
     }
-    if (Raw<void *>(0x20)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x20), m_layer + 1);
-        Raw<void *>(0x20) = 0;
+    for (int i = 0; i < 2; i++) {
+        if (v->labels[i]) {
+            g_feTexDict.FreeInline(v->labels[i], m_layer + 1);
+            v->labels[i] = 0;
+        }
     }
-    if (Raw<void *>(0x24)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x24), m_layer + 1);
-        Raw<void *>(0x24) = 0;
+    for (int j = 0; j < 3; j++) {
+        if (v->icons[j]) {
+            g_feTexDict.FreeInline(v->icons[j], m_layer + 1);
+            v->icons[j] = 0;
+        }
     }
-    if (Raw<void *>(0x28)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x28), m_layer + 1);
-        Raw<void *>(0x28) = 0;
-    }
-    if (Raw<void *>(0x2C)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x2C), m_layer + 1);
-        Raw<void *>(0x2C) = 0;
-    }
-    if (Raw<void *>(0x30)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x30), m_layer + 1);
-        Raw<void *>(0x30) = 0;
-    }
-    Raw<void *>(0x80) = 0;
-    Raw<void *>(0x84) = 0;
-    char locked = Raw<char>(0x60);
-    if (!locked && g_feScreenPhase == 5) {
-        unsigned __int64 flags = Raw<unsigned __int64>(0x88);
+    v->setup = 0;
+    v->textBox = 0;
+    if (!v->flag60 && g_feScreenPhase == 5) {
         CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
-        if (flags == 0 && Raw<int>(0x90) == 0) {
-            char active = overlay.m_active;
-            if (active)
+        if (Raw<unsigned __int64>(0x88) == 0 && Raw<int>(0x90) == 0) {
+            if (overlay.m_active)
                 overlay.CB3PromptsComponent::Release();
         } else {
-            int c = Raw<int>(0x90);
-            CFeWidget *overlayBase = &overlay;
-            char active = overlay.m_active;
-            if (active)
-                overlayBase->Release();
-            overlay.Func_D4700(flags, c);
+            ReopenPrompts(&overlay, Raw<unsigned __int64>(0x88), Raw<int>(0x90));
         }
     }
 }

@@ -153,14 +153,26 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index);   // 0x000EC2E0 (not d
 // the realigning Select does not push its `this` onto the stack.
 static __forceinline void CallFeListScroll(C_vt_003AB520 *w, int cur) { w->FeListScroll(cur); }
 
-// FUNCTION: 0x000eaa10?Select@C_vt_003AB520@@QAEXH@Z (NONMATCHING f39d 123 -> 109: the unselected bar width is the .data float 0x4084B0 (g_fe_4084B0, 256.0), loaded at 0xEAB06, not a literal; esc571 136 -> 123:both invSize flag stores through a named `int *` local (esc569's punned-store form; the first alone: 131). Before: structure, frame (and esp,-16; 0x48), clamp, loop and tail calls right; the game hoists 571B44/571AEC/120.0/571AD4/32.0 into xmm3-7 and keeps 0xF9850 in ESI with `index` written back to [ebp+8] and ebx as scratch, ours reloads the constants per iteration and keeps index in EBX; esc399: the harness convention verdict says FeListScroll 0xEAC60 (this TU) comes out this+cur on the stack (ret 8) where the game has this=ESI, cur on the stack (ret 4; the game's only caller does `mov esi,edi; call`): fix 0xEAC60's convention first, it changes this function's tail and register pressure; tried: CONV_STACK(index), zero pivot as loop-local CVec2 vs shared, `anchor - zero * size` temporaries vs named off, draw callback in a local, un-escaped constant globals in the driver; esc541: left/pitch/120/32 as locals before the loop 150 (hoisted, but before the count guard: the game's are loop-invariant hoists after it, and ours does not hoist even the 120.0 literal), the three globals file-static 137)
+// h1j: one bar sprite of the list: its selection flag (kept in invSize.x), box, colour and draw callback.
+static __forceinline void SetListBar(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
+                                     const CVec4 &colour, int unselected)
+{
+    int *flag = (int *)&spr->invSize;
+    *flag = unselected;
+    spr->pos = anchor - pivot * size;
+    spr->size = size;
+    spr->colour = colour;
+    spr->draw = FeDrawListBar;
+}
+
+// FUNCTION: 0x000eaa10 (h1j 55 -> MATCH: SetListBar called in both arms with every argument, the sprite and the row's y included, written out in each; VC hoists the common parts, and the doubled uses give the pitch, 120.0 and FeDrawListBar the game's registers. One arm's expression in a local: 44-64. History: f39d 123 -> 109: the unselected bar width is the .data float 0x4084B0 (g_fe_4084B0, 256.0), loaded at 0xEAB06, not a literal; esc571 136 -> 123:both invSize flag stores through a named `int *` local (esc569's punned-store form; the first alone: 131). Before: structure, frame (and esp,-16; 0x48), clamp, loop and tail calls right; the game hoists 571B44/571AEC/120.0/571AD4/32.0 into xmm3-7 and keeps 0xF9850 in ESI with `index` written back to [ebp+8] and ebx as scratch, ours reloads the constants per iteration and keeps index in EBX; esc399: the harness convention verdict says FeListScroll 0xEAC60 (this TU) comes out this+cur on the stack (ret 8) where the game has this=ESI, cur on the stack (ret 4; the game's only caller does `mov esi,edi; call`): fix 0xEAC60's convention first, it changes this function's tail and register pressure; tried: CONV_STACK(index), zero pivot as loop-local CVec2 vs shared, `anchor - zero * size` temporaries vs named off, draw callback in a local, un-escaped constant globals in the driver; esc541: left/pitch/120/32 as locals before the loop 150 (hoisted, but before the count guard: the game's are loop-invariant hoists after it, and ours does not hoist even the 120.0 literal), the three globals file-static 137)
 // Clamps `index`, un-highlights the old row, re-lays every bar sprite (the selected one at its own width,
 // the rest 256 wide), repositions the scroll panel and highlights the new row.
 // f42i 103 -> 55: (1) the panel size's else arm is ONE CVec2 copy of the pair at 0x571BD0 (the game's `mov eax,[g];
 // mov ecx,[g+4]` + two stores), the if arm reads its .x: g_fe_571BD0 is a CVec2 now, not two floats (103 -> 60);
 // (2) the 256.0 at 0x4084B0 is the .x of a .data CVec2 {256, 40}: read as a struct member it stays a load inside
 // the loop as in the game (a plain float was hoisted and took the register of the 120.0 literal): 60 -> 55.
-// Left: the game keeps FeDrawListBar's address in ESI (ours stores the immediate), so `index` is spilled to [ebp+8]
+// Left at f42i (closed by h1j's SetListBar): the game keeps FeDrawListBar's address in ESI (ours stores the immediate), so `index` is spilled to [ebp+8]
 // around the body's dword copies (EBX scratch, ours ESI), and x / 32.0 sit in XMM7 / XMM6 with the pitch / 120.0 in
 // XMM4 / XMM5 (ours 5 / 4 and 6 / 7). No change: `s->draw = FeDrawListBar` without the local, draw declared before
 // x or assigned separately, no CONV_STACK, a `sel` copy of index (55); the draw store in each arm or before the
@@ -174,27 +186,13 @@ void C_vt_003AB520::Select(int index)
         index = Raw<int>(0x60) - 1;
     Raw<CFeSpriteDef *>(0x68 + Raw<int>(0x64) * 4)->colour = g_fe_5578B0;
     float x = g_fe_571AD4;
-    PFN_FeSpriteDraw draw = FeDrawListBar;
     for (int i = 0; i < Raw<int>(0x60); i++) {
-        CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x34 + i * 4);
-        float y = (float)i * g_fe_571AEC + 120.0f;
-        CVec2 anchor(g_fe_571B44, y);
-        CVec2 zero(0.0f, 0.0f);
-        if (i == index) {
-            CVec2 size(x - g_fe_571B44, 32.0f);
-            int *selected = (int *)&s->invSize;
-            *selected = 0;
-            s->pos = anchor - zero * size;
-            s->size = size;
-        } else {
-            CVec2 size(g_fe_4084B0.x, 32.0f);
-            int *selected = (int *)&s->invSize;
-            *selected = 1;
-            s->pos = anchor - zero * size;
-            s->size = size;
-        }
-        s->colour = *(const CVec4 *)g_feCameraTarget;
-        s->draw = draw;
+        if (i == index)
+            SetListBar(Raw<CFeSpriteDef *>(0x34 + i * 4), CVec2(g_fe_571B44, (float)i * g_fe_571AEC + 120.0f),
+                       CVec2(0.0f, 0.0f), CVec2(x - g_fe_571B44, 32.0f), *(const CVec4 *)g_feCameraTarget, 0);
+        else
+            SetListBar(Raw<CFeSpriteDef *>(0x34 + i * 4), CVec2(g_fe_571B44, (float)i * g_fe_571AEC + 120.0f),
+                       CVec2(0.0f, 0.0f), CVec2(g_fe_4084B0.x, 32.0f), *(const CVec4 *)g_feCameraTarget, 1);
     }
     // The list panel: top-left at (selected bar's right end, the first row's top), the height of the rows. The
     // game passes this size in ECX and the anchor in ESI (SetupPanelEx 0xFAD30: ESI = anchor, EDX = pivot, ECX =
@@ -708,7 +706,21 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
     }
 }
 
-// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING w49ad 224 -> 135: the loop-invariant CVec2 locals (uv0, uv1, pivot, anchor.x) and `left` (g_fe_571B24) are declared INSIDE the loop body, so VC hoists them out of the loop AFTER the count guard (the game's xorps / constant loads and the six constant stores follow `jle`, `left` in XMM7), declared before the loop they were emitted above the guard (224 -> 169 -> 146; x0 stays before the loop: the game computes it before the guard and spills it to [esp+0x54]); the driver now escapes &g_fe_571BA4 (the pitch, the game reads it from memory in the loop: `mulss xmm0,[0x571ba4]`) INSTEAD of &g_fe_571B24 (escaped, `left` was re-read in the loop and the pitch hoisted into XMM7, the reverse of the game): 146 -> 141; `float y = i * pitch + x0` right after the `w+0x80+i*12 = a` store (the game's cvtsi2ss / mulss sit before the sprite field stores): 141 -> 135; left: frame slot ORDER (the game ranks i lowest [esp+0xc], owner highest [esp+0x28], page*5 [esp+0x14], page*5-1 [esp+0x24]; ours i [esp+0x28], owner [esp+0x14], page*5-1 [esp+0x10]), the game reloads i for the cvtsi2ss / texts[i] (ours holds it in EDI across the Alloc call) and keeps owner in EDI, so the slot / EDI / ECX swaps follow; tried: x0 declared after left (no change); esc404 762 -> 224,convention now the game's (page=ECX, w/count/texts on the stack, ret 0xC; was page=EAX, w=EBX, ret 8): uv0/uv1/pivot/anchor.x as CVec2 locals set before the loop (the game copies them memberwise from stack slots), the positions as by-value CVec2 operator expressions (`CVec2(left, y + 3) - size * CVec2(0, 0)`, `size * CVec2(0.5, 0.5)` copied into one `off` reused for both sprites), the re-parenting written through the widget members (the game re-reads w+0x80/0xd8 rows after every store), AddChild expanded in place (FeAddChildInline, parent stored first), `left` = 0x571B24 copied before the loop with the global escaped in the driver (the game keeps it in XMM7), owner as a ternary (one store after the join: that put page in ECX); BEHAVIOUR FIX: the label draw is Draw2DTextB 0x1C51A0 (game pushes the immediate), not g_2dTextDraw[1]. Left: register/slot choice only: the game spills x0 to [esp+0x54] and keeps 0x571B24 in XMM7 and owner in EDI with `i` in memory; ours keeps x0 in XMM7, spills `left`, keeps i in EDI and owner in memory; tried: `left` declared first (245), uv1 before uv0 (neutral, kept: the game's store order))
+// h1j: CFeSprite::SetImage (0x1C19A0) with frame 0, expanded in place.
+static __forceinline void SetGoalImage(CFeSpriteDef *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size,
+                                       const CVec4 &colour, CTexture *texture, const CVec2 &uv0, const CVec2 &uv1)
+{
+    WAt<CTexture *>(spr, 0x30) = texture;
+    WAt<CVec2>(spr, 0x20) = uv0;
+    WAt<CVec2>(spr, 0x28) = uv1;
+    WAt<int>(spr, 0x34) = 0;
+    spr->pos = anchor - size * pivot;
+    spr->size = size;
+    spr->colour = colour;
+    spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
+}
+
+// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING h1j 135 -> 121: the arrow sprite through the inlined SetGoalImage with by-reference vectors; tried on top: goal written out as page * 5 + i at each use 296, y written out for both anchors 180, y after the image 171, uv corners as argument temporaries 140, owner through an if 157, sprite stored without the local, texts[i] in a local, x0 + i * pitch: no change. w49ad 224 -> 135: the loop-invariant CVec2 locals (uv0, uv1, pivot, anchor.x) and `left` (g_fe_571B24) are declared INSIDE the loop body, so VC hoists them out of the loop AFTER the count guard (the game's xorps / constant loads and the six constant stores follow `jle`, `left` in XMM7), declared before the loop they were emitted above the guard (224 -> 169 -> 146; x0 stays before the loop: the game computes it before the guard and spills it to [esp+0x54]); the driver now escapes &g_fe_571BA4 (the pitch, the game reads it from memory in the loop: `mulss xmm0,[0x571ba4]`) INSTEAD of &g_fe_571B24 (escaped, `left` was re-read in the loop and the pitch hoisted into XMM7, the reverse of the game): 146 -> 141; `float y = i * pitch + x0` right after the `w+0x80+i*12 = a` store (the game's cvtsi2ss / mulss sit before the sprite field stores): 141 -> 135; left: frame slot ORDER (the game ranks i lowest [esp+0xc], owner highest [esp+0x28], page*5 [esp+0x14], page*5-1 [esp+0x24]; ours i [esp+0x28], owner [esp+0x14], page*5-1 [esp+0x10]), the game reloads i for the cvtsi2ss / texts[i] (ours holds it in EDI across the Alloc call) and keeps owner in EDI, so the slot / EDI / ECX swaps follow; tried: x0 declared after left (no change); esc404 762 -> 224,convention now the game's (page=ECX, w/count/texts on the stack, ret 0xC; was page=EAX, w=EBX, ret 8): uv0/uv1/pivot/anchor.x as CVec2 locals set before the loop (the game copies them memberwise from stack slots), the positions as by-value CVec2 operator expressions (`CVec2(left, y + 3) - size * CVec2(0, 0)`, `size * CVec2(0.5, 0.5)` copied into one `off` reused for both sprites), the re-parenting written through the widget members (the game re-reads w+0x80/0xd8 rows after every store), AddChild expanded in place (FeAddChildInline, parent stored first), `left` = 0x571B24 copied before the loop with the global escaped in the driver (the game keeps it in XMM7), owner as a ternary (one store after the join: that put page in ECX); BEHAVIOUR FIX: the label draw is Draw2DTextB 0x1C51A0 (game pushes the immediate), not g_2dTextDraw[1]. Left: register/slot choice only: the game spills x0 to [esp+0x54] and keeps 0x571B24 in XMM7 and owner in EDI with `i` in memory; ours keeps x0 in XMM7, spills `left`, keeps i in EDI and owner in memory; tried: `left` declared first (245), uv1 before uv0 (neutral, kept: the game's store order))
 // Builds the goal-selector rows of the list widget `w` for `page` (five goals per page): per row an
 // arrow image sprite (green when the goal is met) and a label sprite; when the widget has a second
 // root node, each sprite is re-parented to its own child node placed at the sprite's pivot.
@@ -732,14 +744,8 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         CFeSpriteDef *a = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x80 + i * 12) = a;
         float y = (float)i * g_fe_571BA4 + x0;
-        WAt<CTexture *>(a, 0x30) = (&g_feArrowTexture)[arrow];
-        WAt<CVec2>(a, 0x20) = uv0;
-        WAt<CVec2>(a, 0x28) = uv1;
-        WAt<int>(a, 0x34) = 0;
-        a->pos = CVec2(left, y + 3.0f) - *(const CVec2 *)&g_fe_4084C8 * CVec2(0.0f, 0.0f);
-        a->size = *(const CVec2 *)&g_fe_4084C8;
-        a->colour = *(const CVec4 *)g_feCameraTarget;
-        a->draw = (PFN_FeSpriteDraw)Draw2DImage;
+        SetGoalImage(a, CVec2(left, y + 3.0f), pivot, *(const CVec2 *)&g_fe_4084C8, *(const CVec4 *)g_feCameraTarget,
+                     (&g_feArrowTexture)[arrow], uv0, uv1);
         CFeSpriteDef *b = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;
         anchor.y = y;
@@ -1521,7 +1527,7 @@ struct CFeIconBoxData
     CVec2 size;                         // +0x18
 };
 
-// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING 53; w3a permuter form 39, NOT kept (implausible source: a second pointer copy `boxView_0 = boxView`, a dead `SFeIconRect tmp2 = place` between the colour.y and colour.z stores, nested blocks with tmp0/tmp1/tmp3 copies; each alone is worse); the lead is the dead copy of `place` there, i.e. a second rect local; esc668 96 -> 53: uv1/uv0 in a block closed after SetImage (esc667 rule 1; the game builds the tint product over their slots at 0x20). Left: the frame is still 0x10 bigger: the game puts the Vec4Min result in the placed position's dead 16 bytes (0x70) while white (0x80) stays live, ours keeps `place` whole and takes a new slot (0x90 for the product, the result at 0x20); name is 4 lower in the game (0x60); the x half of `out.pos * scale + offset` loads the product first. Tried esc668 (specs build/agent_esc668/sed280_*.py), all with the uv block: a separate white + `CVec2 at` in the outer block 131 (aligned at: same), white + a {pos, size} struct in the outer block 88, that struct declared before white 116, at before white 171, without the nested uv block: white + at block 131, at block then white 173, at outside 106, place itself in the block 125. Before: instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept); esc404: separate `CVec4 white` + `CVec2 at` (assigned apart) with `out.pos = out.pos * xf->scale + xf->offset` as one expression gives the game's frame size 0xc4 but 121 (white at +0x60, temps at +0x10 not +0x18); `xf->offset + ...` and `xf->scale * out.size` change nothing (the add and the size product keep loading the xf operand first, the game loads the temp / out.size first); the struct form with the one-expression out.pos is 96 (kept))
+// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING 48; h1j: a 540 s permuter run reaches 26 only through empty `if (name) {}` nests, i.e. more references to `name` move its slot to the game's: not kept; tried: name sizes 13 / 14 (same) and 32 (89), trim loop as for / break / index / helper (48-138), the look-up in a helper 68, xf operand orders (same), a clamp-to-white helper 139-160; w3a permuter form 39, NOT kept (implausible source: a second pointer copy `boxView_0 = boxView`, a dead `SFeIconRect tmp2 = place` between the colour.y and colour.z stores, nested blocks with tmp0/tmp1/tmp3 copies; each alone is worse); the lead is the dead copy of `place` there, i.e. a second rect local; esc668 96 -> 53: uv1/uv0 in a block closed after SetImage (esc667 rule 1; the game builds the tint product over their slots at 0x20). Left: the frame is still 0x10 bigger: the game puts the Vec4Min result in the placed position's dead 16 bytes (0x70) while white (0x80) stays live, ours keeps `place` whole and takes a new slot (0x90 for the product, the result at 0x20); name is 4 lower in the game (0x60); the x half of `out.pos * scale + offset` loads the product first. Tried esc668 (specs build/agent_esc668/sed280_*.py), all with the uv block: a separate white + `CVec2 at` in the outer block 131 (aligned at: same), white + a {pos, size} struct in the outer block 88, that struct declared before white 116, at before white 171, without the nested uv block: white + at block 131, at block then white 173, at outside 106, place itself in the block 125. Before: instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept); esc404: separate `CVec4 white` + `CVec2 at` (assigned apart) with `out.pos = out.pos * xf->scale + xf->offset` as one expression gives the game's frame size 0xc4 but 121 (white at +0x60, temps at +0x10 not +0x18); `xf->offset + ...` and `xf->scale * out.size` change nothing (the add and the size product keep loading the xf operand first, the game loads the temp / out.size first); the struct form with the one-expression out.pos is 96 (kept))
 // Draws one inline icon box (a draw callback; same five stack arguments as DrawFeIcon 0x1C4320):
 // looks the image up by name (falling back to COMPCAR1), places the sprite at pos + size * pivot and
 // draws it transformed by `b` like DrawFeIcon.
