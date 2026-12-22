@@ -1473,7 +1473,7 @@ extern inline CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *
 // `lea ecx,[eax*4+largeAmount]` for its two stores; a local `in` or a level pointer folds it away.
 static __forceinline void FxJoltSmall(CInput *in, char player, float time, unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
         return;
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -1483,7 +1483,7 @@ static __forceinline void FxJoltSmall(CInput *in, char player, float time, unsig
 static __forceinline void FxJoltLarge(CInput *in, char player, float amount, float time, float fade,
                                       unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeAmount[player] = amount;
@@ -3276,7 +3276,7 @@ extern float       g_fxPadLargeLevel[]; // 0x004AED78
 extern float       g_fxPadLargeFade[];  // 0x004AED80
 extern bool        g_fxPadBlocked;      // 0x004AED88
 extern bool  g_noFrontEndReturn;                  // 0x00752D33
-extern int   g_557A70;                  // 0x00557A70
+extern void *g_feCurrentScreen;                  // 0x00557A70
 extern float g_rumbleCarVWorldCarVWorldJoltAmount00To10;            // 0x003C8484
 extern float g_rumbleCarVWorldCarVWorldJoltTimeS;                   // 0x003C8488
 extern int   g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large; // 0x003C848C

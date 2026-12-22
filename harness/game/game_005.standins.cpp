@@ -4,7 +4,7 @@
 
 CPadDevice g_padDevices[kNumPads];      // 0x004AE2A4
 bool       g_noFrontEndReturn;
-int        g_557A70;
+void *g_feCurrentScreen;
 volatile float g_timeNow;               // 0x004AE200
 float g_timeStep;
 

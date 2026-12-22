@@ -268,17 +268,19 @@ static __forceinline void CopyXYZ(float *d, const CVec4 *s)
 static __forceinline float PadButton17(CPad *pad) { float v = pad->Value(17); if (v > 1.0f) v = 1.0f; return v; }
 static __forceinline float PadButton18(CPad *pad) { float v = pad->Value(18); if (v > 1.0f) v = 1.0f; return v; }
 
-// FUNCTION: 0x00118410 (NONMATCHING w51a 358, no change (the whole score is the frame: 0x124 vs 0xd4 makes [esp+disp8] rows disp32 in the game, 0x9f6 vs 0x9c3 bytes, 66 slot + 96 operand rows; instruction count 570 vs 568): m2 moved to function scope (frame still 0xd4: slot sharing is by liveness, not scope: m2 and rot still overlay); in the game m2 (0xb0..0xf0, stored 117..125, one lea at 123 for GetQuatOf, no later use) does NOT share with rot (0x60..0xa0) and q/uq (0x20) does not share with the UnpackQuat temp + fwd (0x30): three slots that ours overlays; slot table via build/agent_w50a/slotrefs2.py on gdis output: game up S=0x94, m2 0xa4, ToMatrix buffer 0xe4; ours up 0x44, m2/rot 0x54, buffer 0x94; w16d 399 -> 351, BEHAVIOUR FIX: the second steer-assist rotation (`m_3A78 += lim * -0.5f`, |d| <= 17) turns about the car matrix's row 2 (`mov eax,[esi+0x204]; add eax,0x20; call Rotation 0x11900`), not the world up vector (359; `pos` then shares up's slot as in the game); `Vec4Add(want * ax, fwd * st)` (the arguments are evaluated right to left: 351); left: slot ORDER (game: q/uq 0x20, UnpackQuat temp + fwd 0x30, want/pkt 0x40, ClampF temps 0x58/0x5c, rot 0x60, up/pos 0xa0, m2 0xb0, ToMatrix buffer 0xf0 = frame 0x124; ours: q/uq/temp/fwd one slot 0x20, want/pkt 0x30, up 0x50, m2 and rot one slot 0x60, buffer 0xa0 = frame 0xd4: the game's m2 does not share rot's slot and ranks above up; function-scope m2, uq declared after fwd/want, `CQuat uq = UnpackQuat()` (407) and a plain-float scalar order change nothing or lose), the cue block layout (the game's `g_60EA24 = 4` arm sits out of line after the haveHold test, so its set/clear tail follows the non-replay arm; a goto form with a late label 812, reverted), st/ax param temps (game stores both float temps at 0x14/0x18 before either product; `_mm_load1_ps(&st/&ax)` 367), pkt pointer re-lea before Write (ptr copy); namesearch.py INSENSITIVE (14 builds); earlier: esc517 427 -> 399 (had drifted from esc445's 399): the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc445 447 -> 399, BEHAVIOUR FIX: the steer-assist angle is measured against the car's velocity direction (+0xC0), not the quaternion's fwd row: the game calls Cross(up, want) (ecx = up at [esp+0xa0], pushed want) and then CVec4::Dot 0x13C60 twice with ECX = car+0xC0 (turn = dir.side, cosA = dir.want), where the source had side = fwd x want, cosA = fwd.want, turn = side.up; left: frame 0xE4 vs 0x124: the game places up above rot (0xA0), m2 at 0xB0 and the ToMatrix/Rotation temporary at 0xF0 (no slot sharing between m2 and rot) and its low slots sit 0x10 higher; tried esc445: side written into fwd (the game's slot reuse, 424), m2 declared at function scope (399, no change); esc218 803 -> 447: UnpackQuat `.v` and ToMatrix/TransformDirection results through a pointer to the temporary (game reads [eax]; dword copies into m_B0), twoPlayerCrash as one bool expression with hold=false hoisted, replay arms in the game's order (replay first, shared clearMark tail last), Button17/18/16 bodies as inline helpers (an in-body clamp is jump-threaded), racer re-read from car after the pad reads, AddAward(racer+0x19BC signed char), memset 0x20, `>= 8`, `boost < 5`, Abs(steer)+Abs(aux), packed want/t (Vec4Add + operator*(float)), both clamps ClampF (maxss/minss), char hold; left: frame 0x124 vs ours (separate slots for the quaternion/matrix temporaries), st/ax store order before the want products (temp product local: same), the m_matrix row[3] save (`add eax,0x20` in the game), scratch regalloc; best score 447. Earlier: esc183: Vec4Cross/TransformDirection .v form 817 -> 816;instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
+// FUNCTION: 0x00118410 (NONMATCHING 149; h10v 353 -> 149: one `q` and one `rot` at function scope, each used in two arms, give the game's frame 0x124 (the frame note below is solved); one reassigned `ang`, whole statements per twoPlayerCrash arm, a `boosting` value apart from `hold`, the two Dots without a cosA local. Left: fwd / want / pos slots exchanged, `add esp` after each cdecl call where the game merges them; about 400 forms of the last blocks tried. Older: w51a 358, no change (the whole score is the frame: 0x124 vs 0xd4 makes [esp+disp8] rows disp32 in the game, 0x9f6 vs 0x9c3 bytes, 66 slot + 96 operand rows; instruction count 570 vs 568): m2 moved to function scope (frame still 0xd4: slot sharing is by liveness, not scope: m2 and rot still overlay); in the game m2 (0xb0..0xf0, stored 117..125, one lea at 123 for GetQuatOf, no later use) does NOT share with rot (0x60..0xa0) and q/uq (0x20) does not share with the UnpackQuat temp + fwd (0x30): three slots that ours overlays; slot table via build/agent_w50a/slotrefs2.py on gdis output: game up S=0x94, m2 0xa4, ToMatrix buffer 0xe4; ours up 0x44, m2/rot 0x54, buffer 0x94; w16d 399 -> 351, BEHAVIOUR FIX: the second steer-assist rotation (`m_3A78 += lim * -0.5f`, |d| <= 17) turns about the car matrix's row 2 (`mov eax,[esi+0x204]; add eax,0x20; call Rotation 0x11900`), not the world up vector (359; `pos` then shares up's slot as in the game); `Vec4Add(want * ax, fwd * st)` (the arguments are evaluated right to left: 351); left: slot ORDER (game: q/uq 0x20, UnpackQuat temp + fwd 0x30, want/pkt 0x40, ClampF temps 0x58/0x5c, rot 0x60, up/pos 0xa0, m2 0xb0, ToMatrix buffer 0xf0 = frame 0x124; ours: q/uq/temp/fwd one slot 0x20, want/pkt 0x30, up 0x50, m2 and rot one slot 0x60, buffer 0xa0 = frame 0xd4: the game's m2 does not share rot's slot and ranks above up; function-scope m2, uq declared after fwd/want, `CQuat uq = UnpackQuat()` (407) and a plain-float scalar order change nothing or lose), the cue block layout (the game's `g_60EA24 = 4` arm sits out of line after the haveHold test, so its set/clear tail follows the non-replay arm; a goto form with a late label 812, reverted), st/ax param temps (game stores both float temps at 0x14/0x18 before either product; `_mm_load1_ps(&st/&ax)` 367), pkt pointer re-lea before Write (ptr copy); namesearch.py INSENSITIVE (14 builds); earlier: esc517 427 -> 399 (had drifted from esc445's 399): the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc445 447 -> 399, BEHAVIOUR FIX: the steer-assist angle is measured against the car's velocity direction (+0xC0), not the quaternion's fwd row: the game calls Cross(up, want) (ecx = up at [esp+0xa0], pushed want) and then CVec4::Dot 0x13C60 twice with ECX = car+0xC0 (turn = dir.side, cosA = dir.want), where the source had side = fwd x want, cosA = fwd.want, turn = side.up; left: frame 0xE4 vs 0x124: the game places up above rot (0xA0), m2 at 0xB0 and the ToMatrix/Rotation temporary at 0xF0 (no slot sharing between m2 and rot) and its low slots sit 0x10 higher; tried esc445: side written into fwd (the game's slot reuse, 424), m2 declared at function scope (399, no change); esc218 803 -> 447: UnpackQuat `.v` and ToMatrix/TransformDirection results through a pointer to the temporary (game reads [eax]; dword copies into m_B0), twoPlayerCrash as one bool expression with hold=false hoisted, replay arms in the game's order (replay first, shared clearMark tail last), Button17/18/16 bodies as inline helpers (an in-body clamp is jump-threaded), racer re-read from car after the pad reads, AddAward(racer+0x19BC signed char), memset 0x20, `>= 8`, `boost < 5`, Abs(steer)+Abs(aux), packed want/t (Vec4Add + operator*(float)), both clamps ClampF (maxss/minss), char hold; left: frame 0x124 vs ours (separate slots for the quaternion/matrix temporaries), st/ax store order before the want products (temp product local: same), the m_matrix row[3] save (`add eax,0x20` in the game), scratch regalloc; best score 447. Earlier: esc183: Vec4Cross/TransformDirection .v form 817 -> 816;instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
 // The per-frame control update of a player car: pad -> CCarControls (or the replayed/recorded packet), the boost
 // and music hooks, then the steer-assist rotation of the velocity. car on the stack, ret 4.
 void __stdcall UpdatePlayerControls(CCtlCarView *car)
 {
     CVec4 up;
+    CQuat q;                            // both at function scope: the game's frame gives each a slot of its own
+    CMatrix rot;
     up.x = 0.0f;
     up.y = 1.0f;
     up.z = 0.0f;
     bool replay = g_game.IsShowingReplay();
-    char hold = false;                  // a char: `hold = car->m_4AC3` is a plain byte copy in the game (no setne)
+    char hold = false;                // a char: `hold = car->m_4AC3` is a plain byte copy in the game (no setne)
     bool twoPlayerCrash = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
     bool showIcon;
     if (replay) {
@@ -313,13 +315,13 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
     car->m_controls.aux = pad->Axis0();
     car->m_controls.buttons = 0;
     if (!g_noFrontEndReturn) {
-        const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[car->m_racer->m_27D0] + 0x270))->ToMatrix();
+        int slot = car->m_racer->m_27D0;
+        const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();
         CMatrix m2;
         m2.row[0].v = m->row[0].v;
         m2.row[1].v = m->row[1].v;
         m2.row[2].v = m->row[2].v;
         m2.row[3].v = m->row[3].v;
-        CQuat q;
         GetQuatOf(q, m2);
         car->m_controls.value = PackQuat(&q);
     }
@@ -364,12 +366,13 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
             else
                 g_60EA24 = 4;
         } else {
-            if (!(car->m_controls.buttons & 4)) {
+            if (car->m_controls.buttons & 4) {
+                hold = true;
+                g_60EA24 = 5;
+            } else {
                 hold = false;
                 goto clearMark;
             }
-            hold = true;
-            g_60EA24 = 5;
         }
         g_audio3EBFD0 = g_k3A55F8;
         car->m_4AC7 = 1;
@@ -388,21 +391,18 @@ afterMark:
         g_breakerState.AddAward(car->m_racer->m_slot, 1);
         car->m_4AC6 = 0;
     }
-    if (!twoPlayerCrash) {
-        CCtlSessionMgr *mgr = g_session ? ((CCtlSessionView *)g_session)->m_mgr : 0;
-        if (!(mgr && mgr->V48())) {
-            if (!car->m_4AC3)
-                return;
-            goto haveHold;
-        }
+    bool boosting;
+    if (!twoPlayerCrash && !(g_session && ((CCtlSessionView *)g_session)->m_mgr && ((CCtlSessionView *)g_session)->m_mgr->V48())) {
+        if (!car->m_4AC3)
+            return;
+        boosting = hold;
+    } else {
+        boosting = car->m_4AC3;
     }
-    hold = car->m_4AC3;
-haveHold:
-    if (hold && (car->m_boost < 5.0f || showIcon) && 1.0f < car->m_B0.w &&
+    if (boosting && (car->m_boost < 5.0f || showIcon) && 1.0f < car->m_B0.w &&
         0.5f < Abs(car->m_controls.steer) + Abs(car->m_controls.aux)) {
-        CQuat uq;
-        uq.v = UnpackQuat(car->m_controls.value).v;
-        const CMatrix *um = &uq.ToMatrix();
+        q.v = UnpackQuat(car->m_controls.value).v;
+        const CMatrix *um = &q.ToMatrix();
         CVec4 fwd;
         CVec4 want;
         fwd.v = um->row[0].v;
@@ -413,10 +413,14 @@ haveHold:
         want.Normalise();
         float st = 0.0f - car->m_controls.steer;
         float ax = car->m_controls.aux;
-        want = Vec4Add(want * ax, fwd * st);
+        want.v = _mm_add_ps(_mm_mul_ps(fwd.v, _mm_load1_ps(&st)), _mm_mul_ps(want.v, _mm_load1_ps(&ax)));
         want.Normalise();
         if (car->m_lastBoost > 0.0f && showIcon) {
-            CVec4 t = Vec4Add(*(const CVec4 *)&car->m_B0, want * (twoPlayerCrash ? 0.25f : 0.15f));
+            CVec4 t;
+            if (twoPlayerCrash)
+                t = Vec4Add(*(const CVec4 *)&car->m_B0, want * 0.25f);
+            else
+                t = Vec4Add(*(const CVec4 *)&car->m_B0, want * 0.15f);
             car->m_B0.x = t.x;
             car->m_B0.y = t.y;
             car->m_B0.z = t.z;
@@ -425,26 +429,22 @@ haveHold:
         side.v = Vec4Cross(up, want).v;
         const CVec4 *dir = (const CVec4 *)&car->m_C0;
         float turn = dir->Dot(side);
-        float cosA = dir->Dot(want);
-        float ang = ACosDeg(cosA);
+        float ang = ACosDeg(dir->Dot(want));
         if (0.0f < turn)
             ang = ang * -1.0f;
-        float lim = ang;
         if (Abs(ang) > 8.0f) {
-            float cap = twoPlayerCrash ? g_k3A55F8 : 0.4f;
-            cap = cap / (car->m_boost + 1.0f);
-            lim = ClampF(ang, 0.0f - cap, cap);     // maxss/minss through stack slots (core/maths.h)
-            CMatrix rot;
-            rot = CMatrix::Rotation(up, lim);
+            float div = car->m_boost + 1.0f;
+            float cap = (twoPlayerCrash ? g_k3A55F8 : 0.4f) / div;
+            ang = ClampF(ang, 0.0f - cap, cap);     // maxss/minss through stack slots (core/maths.h)
+            rot = CMatrix::Rotation(up, ang);
             CVec4 vel;
             vel.v = ((const CVec4 *)&car->m_B0)->v;
             CopyXYZ(&car->m_B0.x, &TransformDirection(rot, vel));   // read through EAX, copied as dwords
             car->m_4AC5 = 1;
         }
         if (car->m_1540) {
-            float d = car->m_3A78 + ClampF(lim * -0.5f, -1.2f, 1.2f);
+            float d = car->m_3A78 + ClampF(ang * -0.5f, -1.2f, 1.2f);
             if (Abs(d) <= 17.0f) {
-                CMatrix rot;
                 rot = CMatrix::Rotation(car->m_matrix->row[2], d);
                 CVec4 pos;
                 pos = car->m_matrix->row[3];
@@ -1262,7 +1262,7 @@ extern float g_rumbleCrashCrashFadeTimeS;               // 0x003C8468
 // they are header inlines in the original (their only out-of-line callers are 0x17EDE/0x17EEF).
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
         return;
     if (in->CanRumble(player, 1) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -1271,7 +1271,7 @@ static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 // before the amount store and the fade after it).
 static __forceinline void JoltLargeInline(CInput *in, char player, float amount, float time)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
         return;
     if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -2322,26 +2322,36 @@ struct SDebugWallBuffer { void GatherWalls(int player); };              // 0x001
 // as the game expands them (header inlines).
 static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, unsigned mask)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
         return;
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
 }
-static __forceinline void RumbleJoltLarge(CInput *in, char player, const float &amount, const float &time, const float &fade,
+static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount, float time, float fade,
                                           unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
         return;
-    float &level = in->largeAmount[player];
-    if (!in->CanRumble(player, mask))
-        return;
-    float a = amount;
-    if (a > level) {
+    if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
-        level = a;
+        in->largeAmount[player] = amount;
         in->largeFade[player] = fade;
-        if (level > 0.999999f)
-            level = 0.999999f;
+        if (in->largeAmount[player] > 0.999999f)
+            in->largeAmount[player] = 0.999999f;
+    }
+}
+// The same with the clamp's test on the amount, as in the out-of-line JoltLarge 0x17F60.
+static __forceinline void RumbleJoltLargeAmount(CInput *in, char player, float amount, float time, float fade,
+                                                unsigned mask = 1)
+{
+    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
+        return;
+    if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
+        in->largeTime[player] = time;
+        in->largeAmount[player] = amount;
+        in->largeFade[player] = fade;
+        if (amount > 0.999999f)
+            in->largeAmount[player] = 0.999999f;
     }
 }
 static __forceinline void RumbleKerb(CInput *in, char player, unsigned mask)
@@ -2357,13 +2367,17 @@ static __forceinline void RumbleKerb(CInput *in, char player, unsigned mask)
 }
 static __forceinline void RumbleHold(CInput *in, char player, float level)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
         return;
     if (in->CanRumble(player, 1) && level != in->largeHold[player])
         in->largeHold[player] = level * 0.9f;
 }
 
-// FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870 (NONMATCHING w48g 437 -> 395 (insns 379 of 392): RumbleJoltLarge takes amount/time/fade as `const float &` (the game loads each tuning global where it is used: amount after the three gates and the pad check, time after the compare, fade after the amount store; by-value parameters hoist the amount load above the first gate) and copies the amount into a local right after `CanRumble` (`float a = amount;`: with the bare reference the clamp re-reads the global after the stores, 414; the local gives the game's single amount load, 398), stores time, then level = a, then fade, then clamps `level > 0.999999f` (the game's re-read of [ecx] for the clamp at the kerb and boost sites; at the 0x41A4E0 site it compares xmm0 directly). Still open: the game keeps `&largeAmount[player]` in ECX (`lea ecx,[eax*4+0x4aed78]` after the compare; stores of amount and the clamp go through it, time/fade through [eax*4+..]) at all five large-jolt sites: ours addresses the array directly in every form tried this wave (`float *level`, `float &level`, pointer arithmetic, level declared inside the if, compare through the array and stores through a pointer; a mini case without /GL builds an LEA only when the pointer escapes); the boost site's time store comes after the clamp compare in the game (xmm1 holds time from the early load); layout: the game places the `else` (boost-start hold) block after the 0x1015 & 8 block and reloads EDI = g_557A70 after every `+0x4AC1` byte store (a char store through `this` kills the cached global: harness escape of g_557A70 gives 671, reverted); older (f31a 444 -> 437): RumbleJoltLarge stores time, amount, fade; the out-of-line CInput::JoltLarge 0x17F60 stores time, fade, amount. Earlier notes: ours loads amount (and fade) above the gates and addresses the array directly. `const float &` parameters give the lazy loads (397) but reload the amount after the largeTime store (fixed by the `a` local above). A CInput::Jolt-style wrapper (type switch inside) scored 453 / 641. w43b 1525 -> 444: was a reduced draft; now the wall gather (SDebugWallBuffer::GatherWalls 0x1AB820, pinned this=ECX), the kerb jolt in a BARE `for` over the wheels (bound re-read: 590), the kerb jolt twice by wheel parity (`if (i & 1) RumbleKerb(..,1) else RumbleKerb(..,3)`: the game has the large-jolt block twice, the arms differ only in a mask the compiler folds: 575 -> 444; a `mask = (i & 1) ? ..` ternary gives arithmetic, not arms), boost jolt (the game passes +0x3C841C as the amount and +0x3C8418 as the time) / boost-start hold, and the two jolt sets of the +0x1015 & 8 block; harness: the driver pins the function (this=ECX, arg pushed) and g_557A70 is no longer escaped in playercarrumble.fc60.cpp (the game keeps it in EDI from before the wheel loop: 652 -> 601, 0x11FC60 and the other MATCHes unchanged); left: the game loads the jolt time AFTER the three gates (ours hoists the load above them), xmm2/xmm3 swapped (game zero = xmm3, 0.999999 = xmm2), ours `mov ecx,1` CSE of the constant 1 shared by the `!= 1` compare and the +0x4AC1 store, the edi reload after +0x4AC1 = 1; the 0x41A4D4..E8 / 0x7547C4/C8 jolt variables are unnamed (not in config/subsystems/vdb_entries.csv); was: reduced draft, harness-visible since p565; left out: the contact gather and rumble tail)
+// FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870
+// MATCH h10v (395 -> 0): &g_game.input passed at each call instead of a local, amount / time / fade by value and
+// largeAmount[player] indexed at every use (426 -> 320, the game's lea); the last two jolt sets compare the amount itself
+// (RumbleJoltLargeAmount, 295); g_feCurrentScreen escaped in the driver again (161: the game reloads it after the +0x4AC1 byte
+// stores); the boost-start arms in the game's order (0). Notes from before the match (superseded): (w48g 437 -> 395 (insns 379 of 392):RumbleJoltLarge takes amount/time/fade as `const float &` (the game loads each tuning global where it is used: amount after the three gates and the pad check, time after the compare, fade after the amount store; by-value parameters hoist the amount load above the first gate) and copies the amount into a local right after `CanRumble` (`float a = amount;`: with the bare reference the clamp re-reads the global after the stores, 414; the local gives the game's single amount load, 398), stores time, then level = a, then fade, then clamps `level > 0.999999f` (the game's re-read of [ecx] for the clamp at the kerb and boost sites; at the 0x41A4E0 site it compares xmm0 directly). Still open: the game keeps `&largeAmount[player]` in ECX (`lea ecx,[eax*4+0x4aed78]` after the compare; stores of amount and the clamp go through it, time/fade through [eax*4+..]) at all five large-jolt sites: ours addresses the array directly in every form tried this wave (`float *level`, `float &level`, pointer arithmetic, level declared inside the if, compare through the array and stores through a pointer; a mini case without /GL builds an LEA only when the pointer escapes); the boost site's time store comes after the clamp compare in the game (xmm1 holds time from the early load); layout: the game places the `else` (boost-start hold) block after the 0x1015 & 8 block and reloads EDI = g_feCurrentScreen after every `+0x4AC1` byte store (a char store through `this` kills the cached global: harness escape of g_feCurrentScreen gives 671, reverted); older (f31a 444 -> 437): RumbleJoltLarge stores time, amount, fade; the out-of-line CInput::JoltLarge 0x17F60 stores time, fade, amount. Earlier notes: ours loads amount (and fade) above the gates and addresses the array directly. `const float &` parameters give the lazy loads (397) but reload the amount after the largeTime store (fixed by the `a` local above). A CInput::Jolt-style wrapper (type switch inside) scored 453 / 641. w43b 1525 -> 444: was a reduced draft; now the wall gather (SDebugWallBuffer::GatherWalls 0x1AB820, pinned this=ECX), the kerb jolt in a BARE `for` over the wheels (bound re-read: 590), the kerb jolt twice by wheel parity (`if (i & 1) RumbleKerb(..,1) else RumbleKerb(..,3)`: the game has the large-jolt block twice, the arms differ only in a mask the compiler folds: 575 -> 444; a `mask = (i & 1) ? ..` ternary gives arithmetic, not arms), boost jolt (the game passes +0x3C841C as the amount and +0x3C8418 as the time) / boost-start hold, and the two jolt sets of the +0x1015 & 8 block; harness: the driver pins the function (this=ECX, arg pushed) and g_feCurrentScreen is no longer escaped in playercarrumble.fc60.cpp (the game keeps it in EDI from before the wheel loop: 652 -> 601, 0x11FC60 and the other MATCHes unchanged); left: the game loads the jolt time AFTER the three gates (ours hoists the load above them), xmm2/xmm3 swapped (game zero = xmm3, 0.999999 = xmm2), ours `mov ecx,1` CSE of the constant 1 shared by the `!= 1` compare and the +0x4AC1 store, the edi reload after +0x4AC1 = 1; the 0x41A4D4..E8 / 0x7547C4/C8 jolt variables are unnamed (not in config/subsystems/vdb_entries.csv); was: reduced draft, harness-visible since p565; left out: the contact gather and rumble tail)
 // Slot 0 of C_vt_003B1160 (this=ECX, dt bits on the stack, ret 4): the player car's per-frame update: the wall
 // gather 0x1AB820, the crash or driving step, slot 7, then the pad rumble: the kerb jolt (a wheel on a rumble strip
 // above 20 mph), the boost jolt / boost-start hold, and two more jolt sets while a flag of the damage block is set.
@@ -2381,59 +2395,60 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
     else
         ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11BE50(arg);
     ((CMvpCarSlots *)car)->S7();
-    CInput *in = &g_game.input;
     for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
         const char *w = c + 0x8D2 + i * 0xC0;
         if (w[1] && w[0] && 20.0f < CarAt<float>(c, 0xBC) * 2.2369363f) {
             if (i & 1)
-                RumbleKerb(in, (char)slot, 1);
+                RumbleKerb(&g_game.input, (char)slot, 1);
             else
-                RumbleKerb(in, (char)slot, 3);
+                RumbleKerb(&g_game.input, (char)slot, 3);
             break;
         }
     }
-    RumbleHold(in, (char)slot, 0.0f);
+    RumbleHold(&g_game.input, (char)slot, 0.0f);
     if (CarAt<int>(CarAt<char *>(c, 0x13F4), 0x179C) != 1) {
         if (CarAt<char>(c, 0x1446)) {
             if (!CarAt<char>(c, 0x4AC1)) {
                 switch (g_rumbleBoostBoostJoltType0Samll1Large) {
                 case 0:
-                    JoltSmallInline(in, (char)slot, g_rumbleBoostBoostJoltAmount00To10);
+                    JoltSmallInline(&g_game.input, (char)slot, g_rumbleBoostBoostJoltAmount00To10);
                     break;
                 case 1:
-                    RumbleJoltLarge(in, (char)slot, g_rumbleBoostBoostJoltTimeS, g_rumbleBoostBoostJoltAmount00To10,
-                                    g_rumbleBoostBoostFadeTimeS);
+                    RumbleJoltLarge(&g_game.input, (char)slot, g_rumbleBoostBoostJoltTimeS,
+                                    g_rumbleBoostBoostJoltAmount00To10, g_rumbleBoostBoostFadeTimeS);
                     break;
                 }
                 CarAt<char>(c, 0x4AC1) = 1;
             }
         } else {
             CarAt<char>(c, 0x4AC1) = 0;
-            if (!CarAt<char>(c, 0x1529))
-                RumbleHold(in, (char)slot, 0.0f);
-            else if (!CarAt<char>(c, 0x152A))
-                RumbleHold(in, (char)slot, g_rumbleBoostStartBoostStartAcceleratorRumble00To10);
-            else if (CarAt<char>(c, 0x152B))
-                RumbleHold(in, (char)slot, 0.0f);
-            else
-                RumbleHold(in, (char)slot, g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10);
+            if (CarAt<char>(c, 0x1529)) {
+                if (!CarAt<char>(c, 0x152A))
+                    RumbleHold(&g_game.input, (char)slot, g_rumbleBoostStartBoostStartAcceleratorRumble00To10);
+                else if (!CarAt<char>(c, 0x152B))
+                    RumbleHold(&g_game.input, (char)slot, g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10);
+                else
+                    RumbleHold(&g_game.input, (char)slot, 0.0f);
+            } else {
+                RumbleHold(&g_game.input, (char)slot, 0.0f);
+            }
         }
     }
     if (CarAt<unsigned char>(CarAt<char *>(c, 0xCC4), 0x1015) & 8) {
         switch (g_rumble41A4E8) {
         case 0:
-            JoltSmallInline(in, (char)slot, g_rumble41A4E4);
+            JoltSmallInline(&g_game.input, (char)slot, g_rumble41A4E4);
             break;
         case 1:
-            RumbleJoltLarge(in, (char)slot, g_rumble41A4E0, g_rumble41A4E4, g_rumble41A4DC);
+            RumbleJoltLargeAmount(&g_game.input, (char)slot, g_rumble41A4E0, g_rumble41A4E4, g_rumble41A4DC);
             break;
         }
         switch (g_rumble7547C8) {
         case 0:
-            JoltSmallInline(in, (char)slot, g_rumble41A4D8);
+            JoltSmallInline(&g_game.input, (char)slot, g_rumble41A4D8);
             break;
         case 1:
-            RumbleJoltLarge(in, (char)slot, g_rumble41A4D4, g_rumble41A4D8, g_rumble7547C4);
+            RumbleJoltLargeAmount(&g_game.input, (char)slot, g_rumble41A4D4, g_rumble41A4D8, g_rumble7547C4);
             break;
         }
     }

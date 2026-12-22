@@ -124,11 +124,11 @@ WEB_SUBST = {
         ("        const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);",
          "        const CMatrix rt_ = CMatrix::Rotation(axis, angle * t); const CMatrix *rt = &rt_;")],
     "src/vehicle/playercarrumble.cpp": [
-        ("        const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[car->m_racer->m_27D0] + 0x270))->ToMatrix();",
-         "        const CMatrix m_ = ((CQuatPos *)((char *)&g_playerFlows[car->m_racer->m_27D0] + 0x270))->ToMatrix(); "
+        ("        const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();",
+         "        const CMatrix m_ = ((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix(); "
          "const CMatrix *m = &m_;"),
-        ("        const CMatrix *um = &uq.ToMatrix();",
-         "        const CMatrix um_ = uq.ToMatrix(); const CMatrix *um = &um_;")],
+        ("        const CMatrix *um = &q.ToMatrix();",
+         "        const CMatrix um_ = q.ToMatrix(); const CMatrix *um = &um_;")],
     "src/camera/players.cpp": [
         ("    const CMatrix *qm = &qp->ToMatrix();",
          "    const CMatrix qm_ = qp->ToMatrix(); const CMatrix *qm = &qm_;"),

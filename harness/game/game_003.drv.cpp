@@ -5,7 +5,7 @@
 
 // Stand-ins for globals owned by other TUs.
 bool         g_noFrontEndReturn, g_752D80;
-int          g_557A70;
+void *g_feCurrentScreen;
 volatile float g_timeNow;
 float g_timeStep;              // 0x004AE1FC
 CB3Game     g_game;                    // 0x004A71A0

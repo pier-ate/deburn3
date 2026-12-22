@@ -52,10 +52,10 @@ void ClearRecordSpeed(int index, CCrashRecords *records)
 // 0x17FF0 (this=ECX, player=EDX, level=XMM0, mask on the stack, ret 4)
 // esc357: the real body (game_005.cpp, MATCH, CanRumble inline); the esc77 shape (g_sP for the globals and
 // CanRumble) came out player=EAX, this on the stack, ret 8.
-int g_557A70;                                           // 0x00557A70
+void *g_feCurrentScreen;                                           // 0x00557A70
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_557A70)
+    if (rumbleOff || g_noFrontEndReturn || g_feCurrentScreen)
         return;
     if (CanRumble(player, mask) && level != largeHold[player])
         largeHold[player] = level * 0.9f;
