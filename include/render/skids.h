@@ -102,6 +102,8 @@ struct CSkidStack
     CSkid *Pop() { count--; return items[count]; }
 };
 
+struct CSkidTrail;
+
 struct CSkidMgr
 {
     CSkidPoint  points[2][SKID_MAX_SKIDS][SKID_MAX_POINTS];   // +0x00000
@@ -116,6 +118,8 @@ struct CSkidMgr
     bool  Init();                                   // 0x3B0E0 (this in EDX)
     void  Update();                                 // 0x3B180 (this in EDI)
     CSkid *Alloc(int type);                         // 0x3B240 (this in ECX, type in EDX)
+    // 0x3B350: trail in EDI, type in EDX, this and the rest on the stack (ret 0x10).
+    void  AddPoint(CSkidTrail *trail, int type, const CVec4 &pos, const CVec4 &normal, const CMatrix *mat);
     void  Render();                                 // 0x3B2B0 (this on the stack, ret 4)
 };
 
@@ -126,8 +130,6 @@ struct CSkidTrail
     CSkid *skid;                    // +0x10: the skid being laid
     float  time;                    // +0x14: when the last point was added (-1: none)
 
-    // 0x3B350: this in EDI, type in EDX, the rest on the stack (ret 0x10).
-    void AddPoint(CSkidMgr *mgr, int type, const CVec4 &pos, const CVec4 &normal, const CMatrix *mat);
 };
 
 void BeginSkids();                                                  // 0x3B6B0

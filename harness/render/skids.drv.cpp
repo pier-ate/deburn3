@@ -1,6 +1,6 @@
 // Harness driver for src/render/skids.cpp (run with skids.d3d.cpp and skids.rw.cpp).
 // Call sites: 0x17F24B Init (mgr in EDX), 0x17F33C Update (EDI), 0x17F7B1 Render (pushed),
-// 0x1808B3/0x18090C CSkidTrail::AddPoint (trail in EDI, type in EDX, 4 pushes), 0x44E87 BeginSkids.
+// 0x1808B3/0x18090C CSkidMgr::AddPoint (trail in EDI, type in EDX, 4 pushes), 0x44E87 BeginSkids.
 #include "render/skids.h"
 #include "common/conv.h"
 
@@ -42,8 +42,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which)
         fx->skids.Render();
     } else if (which == 3) {
         CWheel *w = g_wheel;
-        w->trail.AddPoint(&fx->skids, g_type, w->pos, w->normal, g_mat);
-        w->trail.AddPoint(&fx->skids, 1, w->pos, w->normal, g_mat);
+        fx->skids.AddPoint(&w->trail, g_type, w->pos, w->normal, g_mat);
+        fx->skids.AddPoint(&w->trail, 1, w->pos, w->normal, g_mat);
     } else {
         BeginSkids();
     }

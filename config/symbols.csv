@@ -317,7 +317,7 @@ address,name,kind,convention,confidence,source,notes
 0x0003B180,CSkidMgr::Update,func,this=edi,guess,src/render/skids.cpp,NONMATCHING: loop base register
 0x0003B240,CSkidMgr::Alloc,func,this=ecx type=edx,matched,src/render/skids.cpp,
 0x0003B2B0,CSkidMgr::Render,func,this=stack ret 4,matched,src/render/skids.cpp,
-0x0003B350,CSkidTrail::AddPoint,func,"this=edi type=edx mgr,pos,normal,mat=stack ret 0x10",guess,src/render/skids.cpp,NONMATCHING: xmm spill
+0x0003B350,CSkidMgr::AddPoint,func,"trail=edi type=edx this,pos,normal,mat=stack ret 0x10",guess,src/render/skids.cpp,h5b: a manager member taking the wheel's trail (0x1807C0 pushes the manager last)
 0x0003B430,CSkid::AddPoint,func,this=esi pos=ecx mat=eax normal=stack ret 4,guess,src/render/skids.cpp,NONMATCHING: reg alloc
 0x0003B6B0,BeginSkids,func,,matched,src/render/skids.cpp,also called from 0x44E87
 0x0003B920,EndSkids,func,,matched,src/render/skids.cpp,

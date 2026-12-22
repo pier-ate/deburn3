@@ -108,30 +108,32 @@ void CSkidMgr::Render()
 // caller treats it as clobbering every scratch register and spills `now` across it.
 #pragma inline_depth(0)
 // FUNCTION: 0x0003b350
-// Adds a point to this wheel's skid, starting a new skid when there is none of this type, the
+// Adds a point to a wheel's skid, starting a new skid when there is none of this type, the
 // last point is more than 1.5 frames old, or the skid is full. A full skid that is still being
 // laid continues into the new one from its last point.
-void CSkidTrail::AddPoint(CSkidMgr *mgr, int type, const CVec4 &pos, const CVec4 &normal,
-                          const CMatrix *mat)
+// h5b: a manager member taking the wheel's trail (like CScrapeMgr::AddPoint 0x44EF0): the caller 0x1807C0 adds
+// 0x3A370 and pushes the manager last, after the vectors, at all three of its call sites.
+void CSkidMgr::AddPoint(CSkidTrail *trail, int type, const CVec4 &pos, const CVec4 &normal,
+                        const CMatrix *mat)
 {
     float now = g_worldTime;
-    if (time == -1.0f || g_frameTime * 1.5f + time < now || skid->typeIndex != type ||
-        skid->numPoints == SKID_MAX_POINTS) {
-        CSkid *s = mgr->Alloc(type);
+    if (trail->time == -1.0f || g_frameTime * 1.5f + trail->time < now || trail->skid->typeIndex != type ||
+        trail->skid->numPoints == SKID_MAX_POINTS) {
+        CSkid *s = Alloc(type);
         if (s == NULL)
             return;
-        if (skid != NULL && g_frameTime * 1.5f + time >= now &&
-            skid->numPoints == SKID_MAX_POINTS) {
-            const CSkidPoint *last = skid->points;
-            mgr->CopyPoint(s->points, s->numPoints, last, SKID_MAX_POINTS - 1);
+        if (trail->skid != NULL && g_frameTime * 1.5f + trail->time >= now &&
+            trail->skid->numPoints == SKID_MAX_POINTS) {
+            const CSkidPoint *last = trail->skid->points;
+            CopyPoint(s->points, s->numPoints, last, SKID_MAX_POINTS - 1);
             s->numPoints++;
             s->time = last[SKID_MAX_POINTS - 1].side.w;
             s->flags |= SKID_CONTINUED;
         }
-        skid = s;
+        trail->skid = s;
     }
-    time = now;
-    skid->AddPoint(pos, mat, normal);
+    trail->time = now;
+    trail->skid->AddPoint(pos, mat, normal);
 }
 #pragma inline_depth()
 
@@ -220,7 +222,7 @@ void EndSkids()
 // w49ak (123, unchanged): `int n = s->numPoints; if (n < 2) continue;` (the game's early movsx + `cmp ebx,2`, n spilled to [esp+0x3c] at once) gives
 // the load but ranks n among the named slots (every slot below shifts by 4, s 0x18, n 0x10): 127; `(int)s->numPoints < 2` before the n-after-Begin
 // form = no change (byte cmp kept). The game's slot pair (c spill 0x2c, halfWidth temp 0x30) is reversed in ours in every variant.
-// FUNCTION: 0x0003ba10  (NONMATCHING w49aa 221 -> 123: (1) the side vector is `CVec4 offset; offset.v = s->points[j].side.v;` declared before the lerps and scaled in place (`offset *= halfWidth`): the game loads it with ONE movaps into XMM1 ahead of the colour maths and keeps it there (a `CVec4 offset = side` copy-constructs through four GPR moves and costs +50: 277); (2) left and right are one local `v` (`v = pos - offset` stored, then `v = pos + offset`): one vector slot fewer, frame 0x78 -> 0x68 = game; (3) the colour components are `unsigned char c0..c3` from FloatToInt with the Horner pack `(((c3 << 8 | c1) << 8 | c2) << 8) | c0` (the byte pack of esc430 note below now lines up: 183 -> 123); (4) `n = s->numPoints` read after Begin (the game's n is a compiler temp at [esp+0x3c], above the named slots; `int n` before the `n < 2` test ranks n first and shifts count/s/now one slot up: 127; no named n at all reloads it per point: 149). Left: the early movsx of numPoints (game loads it once before the test), the loop-head register split (game s in [esp+0x14] reloaded per point, ours EBX) and the c2 spill / halfWidth temp slots swapped (game 0x2c / 0x30). esc430: the four colour conversions are FloatToInt (core/ftoi.h, asm cvttss2si eax,[mem]): 267 -> 221, every lerp/store/cvttss2si now as the game. Left: the pack. The game builds it with bytes (`xor ebx,ebx; mov bh,al; mov bl,dl; movzx eax,byte [c2 spill]; movzx ecx,cl`, Horner order ((c3<<8|c1)<<8|c2)<<8|c0) = unsigned char components: `unsigned char cN = (unsigned char)FloatToInt(..)` + the Horner expression gives exactly those byte forms but schedules the pack after the halfWidth/offset block and spills c0 not c2 (232; colour before `left` changed nothing); int + D3DCOLOR_ARGB or int + explicit Horner masks: 221. p54: real d3d8ltcg.lib does not help here (its inlined SetFence stays inline, BeginSkids regresses) so the stand-ins stay; `volatile float f_i` per lerp gets cvttss2si [mem] but the game interleaves lerp/store/cvt with c0 in ECX, c1 in EDX, c2 spilled to [esp+0x2c], then byte-packs via bh/bl; the four colour conversions; the game stores each lerped component to a stack float and converts with `cvttss2si r,[mem]`, this build fuses (int) and the byte mask into x87 _ftol2 calls. State set-up, texture lookup, Begin/End and the push-buffer writes match)
+// FUNCTION: 0x0003ba10  (NONMATCHING h5b 123 -> 88 (a 330 s climb): the colour is packed before the side vector is scaled, `offset = side` and `offset = offset * halfWidth` assigned; w49aa 221 -> 123: (1) the side vector is `CVec4 offset; offset.v = s->points[j].side.v;` declared before the lerps and scaled in place (`offset *= halfWidth`): the game loads it with ONE movaps into XMM1 ahead of the colour maths and keeps it there (a `CVec4 offset = side` copy-constructs through four GPR moves and costs +50: 277); (2) left and right are one local `v` (`v = pos - offset` stored, then `v = pos + offset`): one vector slot fewer, frame 0x78 -> 0x68 = game; (3) the colour components are `unsigned char c0..c3` from FloatToInt with the Horner pack `(((c3 << 8 | c1) << 8 | c2) << 8) | c0` (the byte pack of esc430 note below now lines up: 183 -> 123); (4) `n = s->numPoints` read after Begin (the game's n is a compiler temp at [esp+0x3c], above the named slots; `int n` before the `n < 2` test ranks n first and shifts count/s/now one slot up: 127; no named n at all reloads it per point: 149). Left: the early movsx of numPoints (game loads it once before the test), the loop-head register split (game s in [esp+0x14] reloaded per point, ours EBX) and the c2 spill / halfWidth temp slots swapped (game 0x2c / 0x30). esc430: the four colour conversions are FloatToInt (core/ftoi.h, asm cvttss2si eax,[mem]): 267 -> 221, every lerp/store/cvttss2si now as the game. Left: the pack. The game builds it with bytes (`xor ebx,ebx; mov bh,al; mov bl,dl; movzx eax,byte [c2 spill]; movzx ecx,cl`, Horner order ((c3<<8|c1)<<8|c2)<<8|c0) = unsigned char components: `unsigned char cN = (unsigned char)FloatToInt(..)` + the Horner expression gives exactly those byte forms but schedules the pack after the halfWidth/offset block and spills c0 not c2 (232; colour before `left` changed nothing); int + D3DCOLOR_ARGB or int + explicit Horner masks: 221. p54: real d3d8ltcg.lib does not help here (its inlined SetFence stays inline, BeginSkids regresses) so the stand-ins stay; `volatile float f_i` per lerp gets cvttss2si [mem] but the game interleaves lerp/store/cvt with c0 in ECX, c1 in EDX, c2 spilled to [esp+0x2c], then byte-packs via bh/bl; the four colour conversions; the game stores each lerped component to a stack float and converts with `cvttss2si r,[mem]`, this build fuses (int) and the byte mask into x87 _ftol2 calls. State set-up, texture lookup, Begin/End and the push-buffer writes match)
 // Draws one type's skids as immediate-mode triangle strips: per point, a left and a right vertex
 // at +-width/2 along the side vector, fading colour and width with the point's age. typeIndex is
 // unused (LTCG drops it; the caller still counts it, 0x3B2E7).
@@ -257,7 +259,7 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
         for (int j = 0; j < n; j++) {
             float t = (now - s->points[j].side.w) / type->fadeTime;
             CVec4 offset;
-            offset.v = s->points[j].side.v;
+            offset = s->points[j].side;
             CVec4 pos = s->points[j].pos;
             if (t > 1.0f)
                 t = 1.0f;
@@ -266,9 +268,9 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
             unsigned char c2 = (unsigned char)FloatToInt((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
             unsigned char c3 = (unsigned char)FloatToInt((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
             float halfWidth = ((type->endWidth - type->width) * t + type->width) * 0.5f;
-            offset *= halfWidth;
-            CVec4 v = Vec4Sub(pos, offset);
             D3DCOLOR colour = (((c3 << 8 | c1) << 8 | c2) << 8) | c0;   // byte order as in the game
+            offset = offset * halfWidth;
+            CVec4 v = Vec4Sub(pos, offset);
             D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, colour);
             D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, (float)j, 0.0f);
             D3DDevice_SetVertexData4f(D3DVSDE_POSITION,v.x, v.y, v.z, 1.0f);
