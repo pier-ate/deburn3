@@ -177,7 +177,7 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
         CVec2 size(v3, v4);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, &anchor, &size, &zero, flag, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
     } else {
         float v1 = g_fe_56E6B8, v2 = g_fe_56E750, v3 = g_fe_56E6F0, v4 = g_fe_56E6EC;
@@ -187,7 +187,7 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
         CVec2 size(v3, v4);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, &anchor, &size, &zero, flag, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
     }
 }

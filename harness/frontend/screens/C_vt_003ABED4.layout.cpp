@@ -20,14 +20,15 @@ void *volatile g_lyEsc[] = { &g_fontSmall, &g_font, &g_feTexture4646C8, &g_feCol
                              &g_feColourSelected, &g_feWhite };
 
 // 0xECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
-bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    // a is stored first and the aligned local comes after the call, else a and b swap registers (h1l; not in the conv line)
+    g_lySink[1] = a;
+    g_lyFp();
     CVec4 al;
     al.x = 1.0f;
     g_lySink[0] = (int)&al;
-    g_lySink[1] = a;
-    g_lyFp();
     g_lySink[2] = (int)b;
     g_lySink[3] = (int)b + 1;
     g_lySink[4] = (int)c + (int)d + flag + (int)e + (int)f;

@@ -290,7 +290,7 @@ void COnlineScreen3ABF84::PollPromptsReady()
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, c, b, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
@@ -323,7 +323,7 @@ void COnlineScreen3ABF84::PollCountdown()
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, c, b, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
@@ -363,7 +363,7 @@ void COnlineScreen3ABF84::PollPrompts()
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, c, b, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(saved);
         RawAt<int>(this, 0x24) = 0;
@@ -393,7 +393,7 @@ void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
         void *c = &RawAt<char>(this, 0x08);
         void *d = &RawAt<char>(this, 0x10);
         void *b = &RawAt<char>(this, 0x18);
-        g_widgetMgr.m_w49D0.Func_ECB60(0, c, b, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(c, b, 0, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(mask);
         RawAt<int>(this, 0x24) = 0;
@@ -515,13 +515,13 @@ void C_vt_003ABF04::Slot2(int arg)
     CONV_ALIGN_OBJ();
     ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
-    SBoardFlag flag;
+    bool flag;
     if (g_widgetMgr.m_w49D0.m_active) {
         g_widgetMgr.m_w49D0.Func_ED140();
         BoardShow(this);
-        flag.on = 1;
+        flag = true;
     } else {
-        flag.on = 0;
+        flag = false;
     }
     BoardApply(flag);
 }

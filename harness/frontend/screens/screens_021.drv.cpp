@@ -156,7 +156,7 @@ void CB3PromptsComponent::Func_D5DA0(unsigned __int64 ab, int c)
 void CB3TableComponent::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
 
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
-bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;

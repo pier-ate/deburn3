@@ -95,7 +95,16 @@ static __forceinline int ActivateMax(int a, int b)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x00085f70 ?Activate@C_vt_003ABEEC@@QAE_N_N0@Z (NONMATCHING esc533: score 73 is now ONE instruction plus jump offsets: the first Slot38 test loads the mode into EAX and copies it to ECX (`mov eax,[eax+0x1b8]; test; mov edx,[eax]; mov ecx,eax`), the game loads it straight into ECX (the third Slot38 site already does); tried esc533: a `mode` local, empty-then/else, De Morgan `!a || !b || !c`, an inline ModeSlot38() helper (all the same), the null test and the call through two different access paths (71: ECX load but `mov eax,ecx` for the vtable read); a permuter candidate. Older note, 96.9%: left were the first Slot38 call's register (game loads the mode straight into ECX), the count++ / text-bank load order before FormatInt, the fader block's g_feTexDict.m_layers load (game: after the m_0B store) and the register choice after Func_86D90; tried: fader indices from one layer read / at the stores, a `linked` bool local, a strings local before count++)
+// The session mode's slot 38 flag; false without a session or a mode.
+static __forceinline bool ActivateModeFlag38()
+{
+    bool flag = false;
+    if (g_session && ActivateMode())
+        flag = ActivateMode()->Slot38();
+    return flag;
+}
+
+// FUNCTION: 0x00085f70?Activate@C_vt_003ABEEC@@QAE_N_N0@Z (NONMATCHING esc533: score 73 is now ONE instruction plus jump offsets: the first Slot38 test loads the mode into EAX and copies it to ECX (`mov eax,[eax+0x1b8]; test; mov edx,[eax]; mov ecx,eax`), the game loads it straight into ECX (the third Slot38 site already does); tried esc533: a `mode` local, empty-then/else, De Morgan `!a || !b || !c`, an inline ModeSlot38() helper (all the same), the null test and the call through two different access paths (71: ECX load but `mov eax,ecx` for the vtable read); a permuter candidate. Older note, 96.9%: left were the first Slot38 call's register (game loads the mode straight into ECX), the count++ / text-bank load order before FormatInt, the fader block's g_feTexDict.m_layers load (game: after the m_0B store) and the register choice after Func_86D90; tried: fader indices from one layer read / at the stores, a `linked` bool local, a strings local before count++)
 // f8a (73, unchanged): the f7 menu-entry sweep is moot here, the seven-entry local arm and the n-indexed arm already
 // match row for row (only the first Slot38 site and the jump offsets it shifts differ). Two more forms of that site, both
 // 73: the call through the unused ActivateSessionBool(mode, 0x98) helper, and `bool slot38 = g_session && mode &&
@@ -103,6 +112,12 @@ static __forceinline int ActivateMax(int a, int b)
 // f43d (73, unchanged): f42j's named session local (`void *session = g_session;`) with the mode read twice through it is
 // esc533's 71 form (ECX load, then `mov eax,ecx` for the vtable read: not the game's single read); with the mode
 // assigned inside the condition (`(mode = ..) != 0 && mode->Slot38()`) 73 again (EAX reused, `mov ecx,eax`).
+// h2l (73 -> 17): the mode's flag comes from an inlined helper with a bool result set under `if (g_session && mode)`
+// (first Slot38 site: 73 -> 50), and the number shown is a second local, `int number = count + 1` (its slot is
+// shared with count's; the scratch registers after it are the game's now: 50 -> 17). Left: only FeFaderBegin's
+// block: the game loads g_feTexDict.m_layers after the m_0B store, ours before the m_64 store, so the layer index
+// is in ESI instead of ECX. Tried there: the fader through a reference (18), no result (17), hi before lo (17, 24
+// with the reference), one layer read (33), the layer read through `w` (17).
 // Makes the screen current and builds its menu: the local mode lists seven fixed captions, the other
 // mode builds the action table (the third row only in a running series, the last caption by session
 // state), captions the title (in the two-player crash setup with the local player's number), lays the list
@@ -150,7 +165,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
         items[0].highlight = false;
         v->m_action[0] = 0;
         int n = 1;
-        if (!(g_session && ActivateMode() && ActivateMode()->Slot38())) {
+        if (!ActivateModeFlag38()) {
             items[n].text = g_textBank->strings[0x474 / 4];
             items[n].enabled = false;
             items[n].highlight = false;
@@ -199,10 +214,10 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
         unsigned short *buf = g_feTextHeap;
         g_feTextHeap += 0x20;
         count = ActivateMax(0, g_game.feLocalPlayer);
-        if (g_session && ActivateMode() && ActivateMode()->Slot38())
+        if (ActivateModeFlag38())
             count += *((unsigned char *)&g_game + 0x2E181) * 2;
-        count++;
-        FormatInt(&count, buf, g_textBank->strings[0x2FF0 / 4]);
+        int number = count + 1;
+        FormatInt(&number, buf, g_textBank->strings[0x2FF0 / 4]);
         title = buf;
     }
     g_widgetMgr.m_w0A98.SetText(5, title);

@@ -99,7 +99,7 @@ void FormatTime(UTF16 *out, float seconds)
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
 void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
-bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     // a is stored first, the aligned local comes after the call: its address in EAX at entry swaps the registers of a and b
@@ -138,8 +138,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // 0x8B210 realign16, 0x8B300 realign8
     BoardShow(&g_screen);
-    SBoardFlag f;
-    f.on = (unsigned char)g_ssSink[19];
-    BoardApply(f);
+    BoardApply(g_ssSink[19] != 0);
     BoardIconStrip(&g_stripOrigin, &g_stripScale, 0, &g_stripTint, &g_stripCtx);
 }

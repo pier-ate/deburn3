@@ -123,7 +123,7 @@ static __forceinline int SessionInt(void *obj, int offset)
 
 // esc682 (esc568 wrappers; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): LayoutResultCells
 // called FormatInt 0x589E0 and FormatWithText 0x2C080 directly.
-static __forceinline void ResultScoreText(int score, UTF16 *dst, const UTF16 *fmt)
+static __forceinline void ResultScoreText(const int &score, UTF16 *dst, const UTF16 *fmt)
 {
     FormatInt(&score, dst, fmt);
 }
@@ -133,7 +133,14 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING f43k 134 -> 79: CONV_EXPOSE(score), the score lives in [esp+0x18] (the memory-resident form the notes below describe); w27a 178 -> 134: SResultStyle's +0x10/+0x18/+0x2C pairs are CVec2 and +0x24
+// FUNCTION: 0x000759f0 (NONMATCHING h2l 79 -> 55: Func_ECB60's parameter order (79 -> 73); the score reaches FormatInt by
+// reference (71); the count stored first, then each cell's y before its x (63: the constant loads interleave as in the
+// game); the last three vectors in a block of their own, in the order size, zero, box (55: the frame's slots are shared as
+// in the game). Left: the count is built in EAX (game ECX), `cmp [slot],eax` for the game's load + `cmp ecx,eax`, and
+// zero / box in each other's slot (zero shares the score's slot in the game). Tried: a helper for the count (no change)
+// or for the score cell (96), `n` or the count as the loop's own counter (137), a `best` local (70), the compare turned
+// round (59), other orders (57) and other names (no change) for the three vectors, no CONV_EXPOSE (110).
+// f43k 134 -> 79: CONV_EXPOSE(score), the score lives in [esp+0x18] (the memory-resident form the notes below describe); w27a 178 -> 134: SResultStyle's +0x10/+0x18/+0x2C pairs are CVec2 and +0x24
 // an int (the game copies them as dwords, +0x20 as a float, and builds +0x10 through a CVec2 temporary; the
 // frame is the game's 0x24 now), the name arm stores text before the pivot and the callbacks a, c, b; g_session
 // read into a local before the score (game: EDI, loaded at 0x75A75); BEHAVIOUR FIX: Func_ECB60 gets
@@ -167,15 +174,15 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
                 n++;
         count = g_numLocalRacers + n + 1;
     }
+    *(int *)&g_fe_56D810[8] = count;
     g_fe_467980[0].x = 0.0f;
     g_fe_467980[1].x = 7.0f; g_fe_467980[2].x = 7.0f; g_fe_467980[3].x = 7.0f; g_fe_467980[4].x = 7.0f;
     g_fe_467980[5].x = 7.0f; g_fe_467980[6].x = 7.0f; g_fe_467980[7].x = 7.0f; g_fe_467980[8].x = 7.0f;
-    g_fe_467980[9].x = 40.0f;
     g_fe_467980[9].y = 200.0f;
+    g_fe_467980[9].x = 40.0f;
     g_fe_467980[10].y = 50.0f;
-    g_fe_467980[11].y = 200.0f;
-    *(int *)&g_fe_56D810[8] = count;
     g_fe_467980[10].x = 5.0f;
+    g_fe_467980[11].y = 200.0f;
     g_fe_467980[11].x = 5.0f;
     g_fe_56D890 = 22.0f;
     // esc473: the score is read again only when it is below the session's (game 0x75B4A); with the board
@@ -219,10 +226,12 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     *(CVec2 *)((char *)screen + 0x08) = CVec2(g_fe_56AA20, g_fe_56AA44);
     *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
     *(CVec2 *)((char *)screen + 0x18) = CVec2(g_fe_56AA74, g_fe_56AA6C);
-    CVec2 box(g_fe_56AA20, g_fe_56AA44);
-    CVec2 zero(0.0f, 0.0f);
-    CVec2 size(g_fe_56AA74, g_fe_56AA6C);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &box, &size, &zero, false, g_fe_56D810, g_fe_467738);
+    {
+        CVec2 size(g_fe_56AA74, g_fe_56AA6C);
+        CVec2 zero(0.0f, 0.0f);
+        CVec2 box(g_fe_56AA20, g_fe_56AA44);
+        g_widgetMgr.m_w49D0.Func_ECB60(&box, &size, 0, &zero, false, g_fe_56D810, g_fe_467738);
+    }
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 

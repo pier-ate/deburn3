@@ -1262,7 +1262,7 @@ extern CVec2 g_fe_4085A0, g_fe_4085A8;  // 0x004085A0 (pivot 0,0), 0x004085A8 (s
 extern CVec2 g_fe_4085B0, g_fe_4085B8;  // 0x004085B0 (uv1 .3125,0), 0x004085B8 (uv0 0,0)
 extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
 
-// FUNCTION: 0x000ecb60 ?Func_ECB60@CB3TableComponent@@QAE_NHPAX00_NPBX2@Z (NONMATCHING w3a 72 -> 45 (permuter 200 s): `int i = first;` before the `m_20 = e` store, `white.w` stored after k, invSize written `(inv * kx) * sz.y` / `(scale.y * inv) * sz.y` with no sx/sy locals; left: 28 stack-slot rows (the game's root is at [esp+0x18] and the scale.y float at [esp+0x1c], ours 0x14 / 0x3c: the whole frame below is 8 lower), `push esi` order; tried w3a: `float ky` instead of CVec2 scale (58), pv before scale (same), count read through e / `((const int *)e)[2]` (same 72 before the rest))
+// FUNCTION: 0x000ecb60 ?Func_ECB60@CB3TableComponent@@QAE_NPAX0H0_NPBX2@Z (NONMATCHING w3a 72 -> 45 (permuter 200 s): `int i = first;` before the `m_20 = e` store, `white.w` stored after k, invSize written `(inv * kx) * sz.y` / `(scale.y * inv) * sz.y` with no sx/sy locals; left: 28 stack-slot rows (the game's root is at [esp+0x18] and the scale.y float at [esp+0x1c], ours 0x14 / 0x3c: the whole frame below is 8 lower), `push esi` order; tried w3a: `float ky` instead of CVec2 scale (58), pv before scale (same), count read through e / `((const int *)e)[2]` (same 72 before the rest))
 // Convention, frame (and esp,-16; 0x54), call sequence, loop body and arrow set-up are in the game's shape;
 // differs: the game's `push esi` sits right after the 0x4A1D70 store (ours later), the loop-invariant
 // constants (k*19, k*38, white, zero) are hoisted into XMM4-XMM6/stack differently, and the SetImage
@@ -1273,7 +1273,7 @@ extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
 // Like Func_ECE60 (a text box over a list: a text sprite and one bar sprite per line, from line 1
 // when `flag` is clear), plus, when `a` is set, the two CarArrow arrows right of the first bar and
 // below the text. this on the stack, a=EAX, size=ECX, ret 0x18.
-bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS();
     CONV_STACK(c);

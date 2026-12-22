@@ -271,7 +271,7 @@ __declspec(noinline) void EcbCaller(int a, int flag)
     CVec2 size(g_ssF[0], 256.0f);
     CVec2 anchor(g_ssF[1], 128.0f);
     CVec2 pivot(0.0f, 0.0f);
-    g_widgetMgr.m_w49D0.Func_ECB60(a, &anchor, &size, &pivot, flag != 0, g_eceList, g_ecbSprites);
+    g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, a, &pivot, flag != 0, g_eceList, g_ecbSprites);
 }
 
 __declspec(noinline) void EcbCaller2(int a, int flag)
@@ -280,7 +280,7 @@ __declspec(noinline) void EcbCaller2(int a, int flag)
     CVec2 size(g_ssF[2], 200.0f);
     CVec2 anchor(g_ssF[3], 64.0f);
     CVec2 pivot(0.5f, 0.5f);
-    g_widgetMgr.m_w49D0.Func_ECB60(a + 1, &anchor, &size, &pivot, flag == 0, g_eceList, g_ecbSprites);
+    g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, a + 1, &pivot, flag == 0, g_eceList, g_ecbSprites);
 }
 
 // Globals of 0xEBE20 (the goal-selector row builder).

@@ -90,14 +90,15 @@ void InitBoardLayout()
     g_rfClob();
 }
 // 0xECB60 Func_ECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
-bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    // a is stored first and the aligned local comes after the call, else a and b swap registers (h1l; not in the conv line)
+    g_rfSink[11] = a;
+    g_rfClob();
     CVec4 al;
     al.x = 1.0f;
     g_rfEsc[7] = &al;
-    g_rfSink[11] = a;
-    g_rfClob();
     g_rfSink[12] = (int)b;
     g_rfSink[13] = (int)b + 1;
     g_rfSink[14] = (int)c + (int)d + flag + (int)e + (int)f;

@@ -318,7 +318,7 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
     CVec2 box(560.0f, 240.0f);
     CVec2 corner(40.0f, 128.0f);
     CVec2 origin(0.0f, 0.0f);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &corner, &box, &origin, true, &v->table, v->cells + 15);
+    g_widgetMgr.m_w49D0.Func_ECB60(&corner, &box, 0, &origin, true, &v->table, v->cells + 15);
     Func_84570(s);
 }
 
@@ -513,7 +513,9 @@ void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song)
     }
 }
 
-// FUNCTION: 0x00084b10 (NONMATCHING: esc317 class: dead spill the game keeps but never reads (skip);the game spills [m_9B8] to the argument slot [esp+0x10] right after Stop but still reloads m_9B8 for both later uses; ours reloads the spill for the m_9BC store; tried: player local used for the call, for the 0x4E4 store, declaration order; m35: both uses re-read screen->m_9B8 loses the spill entirely (ecx/edx swap), call via player + store re-read: spill used by the call instead. sv41_04: player before Stop 20, both via player 7, player declared before preset 10, single m_9BC store via cur local 4. sv65_06: `int &player = screen->m_9B8` reference for call+store 20. hk1_15: int temp for the store 20; early CMusicPlayerImpl local for Stop 20; no player local 20; player local inside the call branch 30; call via screen + store via player 4 (current); supervisor round: CMusicPlayer-typed player 4; int player for call+store 7; Func_1535C0 stand-in without its opaque g_plFp call 4 (no change); Load stand-in without g_plFp 38 (and it moves Slot0, reverted). The game's spill is dead; suspect: a use of the copy that the optimiser removed after allocation, or memory remat across Func_1535C0 by LTCG mod-ref; esc563: rocallee/xmmclobber show no callee difference, 600 s permuter --gen mix 4; f3c: the copy stored into a one-pointer struct local that is never read, or its address taken into an unused `CMusicPlayer **` (both uses re-reading m_9B8): the store is deleted, 20; best score 4)
+// FUNCTION: 0x00084b10 (NONMATCHING h2l: 0 in a scratch copy once CSoundtrackInfo::Load 0x155CB0 is a CMusicPlayer member
+// (index, out; its `this` unused) called on the player, with `m_9BC = m_9B8 + 0x4E4` re-read: the dead spill is that
+// `this`. Needs the audio headers and TUs (merge item B of build/reports/h2l.txt). Before: esc317 class: dead spill the game keeps but never reads (skip);the game spills [m_9B8] to the argument slot [esp+0x10] right after Stop but still reloads m_9B8 for both later uses; ours reloads the spill for the m_9BC store; tried: player local used for the call, for the 0x4E4 store, declaration order; m35: both uses re-read screen->m_9B8 loses the spill entirely (ecx/edx swap), call via player + store re-read: spill used by the call instead. sv41_04: player before Stop 20, both via player 7, player declared before preset 10, single m_9BC store via cur local 4. sv65_06: `int &player = screen->m_9B8` reference for call+store 20. hk1_15: int temp for the store 20; early CMusicPlayerImpl local for Stop 20; no player local 20; player local inside the call branch 30; call via screen + store via player 4 (current); supervisor round: CMusicPlayer-typed player 4; int player for call+store 7; Func_1535C0 stand-in without its opaque g_plFp call 4 (no change); Load stand-in without g_plFp 38 (and it moves Slot0, reverted). The game's spill is dead; suspect: a use of the copy that the optimiser removed after allocation, or memory remat across Func_1535C0 by LTCG mod-ref; esc563: rocallee/xmmclobber show no callee difference, 600 s permuter --gen mix 4; f3c: the copy stored into a one-pointer struct local that is never read, or its address taken into an unused `CMusicPlayer **` (both uses re-reading m_9B8): the store is deleted, 20; best score 4)
 // Selects soundtrack `index` (0 = the built-in one) into the screen's preset copy and starts it.
 void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
 {
@@ -630,7 +632,9 @@ __declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
     }
 }
 
-// FUNCTION: 0x00084ba0 (NONMATCHING frame and structure now match; ours CSEs &g_widgetMgr.m_w0A98 into ESI for Release + the first SetText where the game reloads the constant, plus scratch-register swaps for the Load arg, the m_938 reload, the textbank load and the vtable loads; tried sv61_02: index=0 before the preset copy 35->29, no info local, local caption pointer in one arm (both neutral); esc154: the Release stand-in had this=ESI (a virtual override never address-taken in the harness; the game's is a vtable slot, this=ECX): the widgets stand-in file now builds an instance to emit the vtable, so &m_w0A98 is reloaded for SetText as in the game (29 -> 25); left: scratch rotation only (Load arg ECX vs EAX, m_938 EDX vs ECX, textbank chain EAX/ECX/EDX vs EDX/EAX/ECX, vtable loads); best score 25)
+// FUNCTION: 0x00084ba0 (NONMATCHING h2l: 0 in a scratch copy with the same change as 0x84B10 (merge item B of
+// build/reports/h2l.txt). Tried without it: inline preset helpers and locals (25), the prompt text read directly (31),
+// the style cleared from the top (33). Before: frame and structure now match; ours CSEs &g_widgetMgr.m_w0A98 into ESI for Release + the first SetText where the game reloads the constant, plus scratch-register swaps for the Load arg, the m_938 reload, the textbank load and the vtable loads; tried sv61_02: index=0 before the preset copy 35->29, no info local, local caption pointer in one arm (both neutral); esc154: the Release stand-in had this=ESI (a virtual override never address-taken in the harness; the game's is a vtable slot, this=ECX): the widgets stand-in file now builds an instance to emit the vtable, so &m_w0A98 is reloaded for SetText as in the game (29 -> 25); left: scratch rotation only (Load arg ECX vs EAX, m_938 EDX vs ECX, textbank chain EAX/ECX/EDX vs EDX/EAX/ECX, vtable loads); best score 25)
 // Steps to the next soundtrack that has songs (wrapping to the built-in one), selects it, restarts
 // the preview and refreshes the soundtrack name in the caption widget.
 void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)

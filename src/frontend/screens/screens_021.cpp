@@ -483,7 +483,7 @@ bool C_vt_003ABEB4::Func_82010()
     CVec2 zero(0.0f, 0.0f);
     CVec2 size(5.2e+02f, g_k398CC0);
     CVec2 origin(4e+01f, g_k395BE0);
-    g_widgetMgr.m_w49D0.Func_ECB60(1, &origin, &size, &zero, true, v->m_618, &v->m_pad704[0]);
+    g_widgetMgr.m_w49D0.Func_ECB60(&origin, &size, 1, &zero, true, v->m_618, &v->m_pad704[0]);
     RefreshGoalTextsW(this);
     return true;
 }

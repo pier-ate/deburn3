@@ -124,7 +124,7 @@ void CB3BackgroundComponent::Update()
     m_fadeTime = 2.0f;
 }
 void __stdcall BoardShow(C_vt_003ABF04 *screen) { CONV_STACK(screen); CVec4 v16; g_bsAlign16 = &v16; g_ssSink[3] = (int)screen; g_ssClob(); }
-void __stdcall BoardApply(SBoardFlag flag) { CONV_STACK(flag); SS_ALIGNED_FRAME(); g_ssSink[4] = *(int *)&flag; g_ssClob(); }
+void __stdcall BoardApply(bool flag) { CONV_STACK(flag); SS_ALIGNED_FRAME(); g_ssSink[4] = flag; g_ssClob(); }
 void MarkPlayersPending2() { g_ssClob(); }
 // 0x2B100 / 0x2B220 (no arguments, call out), 0xCD190 (this=EAX, text=EDX).
 void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
@@ -138,7 +138,7 @@ void C_vt_003AB5A0::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
 void CB3TableComponent::Func_ED140() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
-bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
+bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;
@@ -189,13 +189,13 @@ void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, g_n
 __declspec(noinline) void AlignedCallerA(C_vt_003ABF04 *s, int n)
 {
     SS_ALIGNED_FRAME();
-    BoardShow(s); BoardApply(SBoardFlag()); g_widgetMgr.m_w49D0.Func_ED140(); BoardShow2();
+    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_w49D0.Func_ED140(); BoardShow2();
     g_ssSink[12] = n;
 }
 __declspec(noinline) void AlignedCallerB(C_vt_003ABF04 *s, int n)
 {
     SS_ALIGNED_FRAME();
-    g_widgetMgr.m_w49D0.Func_ED140(); BoardApply(SBoardFlag()); BoardShow(s);
+    g_widgetMgr.m_w49D0.Func_ED140(); BoardApply(g_ssSink[19] != 0); BoardShow(s);
     g_ssSink[13] = n;
 }
 __declspec(noinline) void CallBoardOpen(C_vt_003ABF04 *s, int n)

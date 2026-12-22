@@ -59,7 +59,10 @@ static __forceinline void SoundScreenAlign16()
 }
 
 // FUNCTION: 0x000828f0 ?Func_828F0@C_vt_003ABFD4@@ (NONMATCHING prologue/this=EBX/and esp,-16 reproduced via a dead CVec4 local, but the original keeps a live 16-byte object (sub esp,0x18 with count/a/c at [esp+0x14..0x1c]) and shares edi=0 / edx=3 constant registers; ours uses eax/ecx for the zeros and keeps a/c in registers; tried: no CVec4 (and esp,-8 only), ALIGN_UNTRUSTED_CALL driver, dead CVec4; esc390: the driver's IsShowingReplay stand-in now reads `this` (+0x2E1D0) so it keeps the game's this=EAX (`mov eax,0x4A71A0` before the call): 115 -> 106; left: ours hoists the m_rows[1]/m_rows[2] = 1/2 stores above the m_body1/m_body2 stores (the game keeps them last, constant in ECX), the rep-stosd tail order and the case-1 SetText argument registers)
-// f12d 106 -> 44: the row kinds stored through one walking pointer (`int *row = &v->m_rows[1]; *row++ = 1; .. *row = 2`:
+// h2l (44, unchanged). Tried: count / a / c as plain ints (160; only count plain 155), as one aligned array, struct or
+// union (160), exposed (122); each case with its own copy of the body or of the last call (164..414); the first title in
+// a local (44); the count re-read for the list store (60).
+// f12d 106 -> 44:the row kinds stored through one walking pointer (`int *row = &v->m_rows[1]; *row++ = 1; .. *row = 2`:
 // the stores then stay after each body's stores and share the mode's constant register, 76), `a` assigned before
 // each SetText call (the game stores [esp+0x1c] before the call: 60), the list count read into a `short rows` local
 // before pos is cleared (44). Left: body0/body1's title load reuses EAX in the game (ours takes the third register),

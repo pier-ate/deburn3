@@ -77,9 +77,9 @@ class CB3TableComponent : public CFeWidget       // size <= 0x40
 public:
     bool Func_ECA20(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14) (W4C: added; placeholder name)
     // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) (p10_fe: added, placeholder name)
-    // esc561: the register param `b` (ECX) is declared after the stack param `c`: callers evaluate it
-    // before c (right to left), so c's address temporary avoids ECX (0x8AB50, 0x8B180 MATCH).
-    bool Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f);   // returns true (mov al,1)
+    // c = position, b = size (ECX), a = arrows wanted (EAX), d = pivot. The order is the callers' evaluation order
+    // (right to left): a before b before c (esc561: 0x8AB50, 0x8B180; h1l / h2l: 0x89330, 0x8BD20 MATCH).
+    bool Func_ECB60(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f);   // returns true (mov al,1)
     void Func_ED6C0();                  // 0xED6C0 (this on the stack, ret 4) (W4C: added; placeholder name)
     // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
     // g_feArrowsEnabled is set.

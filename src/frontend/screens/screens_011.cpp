@@ -26,30 +26,13 @@ struct SMainMenuView
     const unsigned short *help[5];      // +0x40 (a CFeHelpText view: text, then the list)
 };
 
-// f42l (23, source unchanged): the dead `mov al,[0x57BD1E]` has the shape of an EMPTY class object passed by value:
-// `struct T {}; extern T g; obj->F(flags, c, g)` to a non-inlined callee gives `xor eax,eax; mov al,[g]; push eax`
-// at exactly the game's position (after the SetHelp call, in front of `push 0`), in AL without a volatile; as a
-// register parameter only the `mov al` would be left. Not reproduced inside this TU: a forceinline helper taking the
-// object by value / by reference + copy / returning it, a dead local copy or assignment all emit nothing (23); a
-// forceinline wrapper around Func_D4700 with the extra by-value parameter drops the realigned frame (161). Next
-// step: Func_D4700 0xD4700 (174 call sites) with a trailing empty-class parameter the other callers default.
-// FUNCTION: 0x00077dc0 (NONMATCHING draft from the disassembly (mvploop9); harness-visible p552; esc377 96 -> 83:
-// the list fields written through a `CFeListPos *list` local (the game stores pos and count through EDI = the
-// Setup argument). Left: the text-bank load chains reuse one register in the game (esi, then edx for the help
-// lines: mov esi,[g]; mov esi,[esi+0xc]; mov esi,[esi+k]) where ours alternates ecx/edx and puts &v->items in
-// esi early (the game: lea ecx late, just before the last item store); and a dead `mov al,[0x57BD1E]` (the only
-// read of that byte in the XBE) right after the SetHelp call, before Func_D4700's pushes: an argument LTCG
-// dropped or a volatile read, not reproduced); esc535 83 -> 56: returns bool true (the game's `mov al,1` before
-// `pop ebx`, 79) and each item filled through a `CMenuItem *it` (text stored before the enabled byte, 56); left: the
-// game's text chains use ESI (so the enabled byte loads into DL before the text store), ours EDX; tried: one
-// `items` pointer from the top (117), a walking `it++` / `v->items + i` (56); f9d 56 -> 23: each item's text and
-// enabled flag read into locals before the two stores (the game loads both, then stores both: text chain in ESI,
-// flag in DL; a CMenuItem temp copied whole 161, locals without the `it` pointer 79). Left: only the dead
-// `mov al,[0x57BD1E]` before Func_D4700's pushes (and `mov edx,3` before `push this` there, unlike the other
-// D4700 callers). A MATCH_VOLATILE read (statement, local, `if`, comma/ternary in either argument or in the object
-// expression, uchar cast, forceinline helper taking it) always loads into CL and renames the text chains
-// (47; ternary object 32); a helper that returns it is dropped. The game's AL without a temp-rotation step looks
-// like a register argument of a callee that never reads it (0xD4700 reads only EDX and the stack).)
+extern bool g_fe_57BD1E;                // 0x0057BD1E (tested here only; nothing in the XBE writes it by address)
+
+// FUNCTION: 0x00077dc0 (h2l MATCH 23 -> 0: the dead `mov al,[0x57BD1E]` before Func_D4700's pushes is an if / else whose
+// two arms are the same call: the arms are merged after code generation, which deletes the test and the branch but not
+// the load. Volatile reads, empty class arguments, ternaries and `if (x) {}` do not give it (23-47). Older steps: the
+// list fields through a `CFeListPos *list` local (esc377 83), bool return and a `CMenuItem *it` per item (esc535 56), each
+// item's text and enabled flag read into locals before the two stores (f9d 23).)
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
 // XBOX LIVE / DRIVER DETAILS; mgr on the stack, ret 4): makes it the current screen in phase 2,
 // fills the five items (texts 0xD0, 0xD1, 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8),
@@ -94,7 +77,11 @@ bool __stdcall Func_77DC0(CScreenMgr *mgr)
     g_widgetMgr.m_w0A98.SetText(4, g_textBank->strings[0x324 / 4]);
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
+    // Both arms show the same prompts in the retail build; the flag is still read (0x77F6F).
+    if (g_fe_57BD1E)
+        g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
+    else
+        g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     v->state = 1;
     g_frontEnd.StopMovie();

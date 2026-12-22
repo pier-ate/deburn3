@@ -47,10 +47,9 @@ static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecor
     rec.m_4c = tmpl.m_4c;
 }
 
-// FUNCTION: 0x0008bd20 BoardShow (NONMATCHING h1l 82 -> 17: full member paths instead of the rec / dst / src locals, the
-// record copy as CVec2 pairs, b before a in every cell constant pair, the corner block with its own locals. Left, both
-// in shared headers (merge items in the h1l report, MATCH with the two together): Func_ECB60's parameter order (6) and
-// BoardApply taking a bool, so the call is `push 1` (11). SUPERSEDED history: f43b: eight orders of the last six member copies (m_44 m_48 m_38 m_3c m_40 m_4c) give 82-89, none makes the loop hoist m_38 / m_3c and reload m_4c as the game does; f10d: the game hoists only m_38/m_3c (EDI/ESI) and m_40 (XMM1) and reloads m_4c per row through EBX, ours hoists m_4c too (ESI) and takes EBX for m_38; the cell constants: the game loads 110/120/140 up front and 5.0/80 when XMM1/XMM2 are free again, ours loads 110, 5.0, 80 first (same store order). Tried f10d: the record as sub-structs (quad +0x10, pair +0x30, triple +0x44) with `*dst = *src` (134) or per-member struct copies (139: block copies through lea, m_38/m_3c no longer hoisted), 110/120/140 as float locals (86), the 9.b/11.b/12.b stores first (86, the other loads still lead). Older draft note:frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride.
+// FUNCTION: 0x0008bd20 BoardShow (h2l MATCH 17 -> 0: Func_ECB60's parameter order (6) and BoardApply taking a bool, so the
+// call is `push 1` (11). h1l 82 -> 17: full member paths instead of the rec / dst / src locals, the record copy as CVec2
+// pairs, b before a in every cell constant pair, the corner block with its own locals. SUPERSEDED history: f43b: eight orders of the last six member copies (m_44 m_48 m_38 m_3c m_40 m_4c) give 82-89, none makes the loop hoist m_38 / m_3c and reload m_4c as the game does; f10d: the game hoists only m_38/m_3c (EDI/ESI) and m_40 (XMM1) and reloads m_4c per row through EBX, ours hoists m_4c too (ESI) and takes EBX for m_38; the cell constants: the game loads 110/120/140 up front and 5.0/80 when XMM1/XMM2 are free again, ours loads 110, 5.0, 80 first (same store order). Tried f10d: the record as sub-structs (quad +0x10, pair +0x30, triple +0x44) with `*dst = *src` (134) or per-member struct copies (139: block copies through lea, m_38/m_3c no longer hoisted), 110/120/140 as float locals (86), the 9.b/11.b/12.b stores first (86, the other loads still lead). Older draft note:frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride.
 // esc472: 241 -> 86: the record copy through SBoardRecordBits (dword fields, float +0x40, CVec4 operator= for the vectors,
 // game emission order), the row's +0x30 pair as a CVec2 local declared inside the loop (hoisted after the guard),
 // g_fe_467760[0][row] direct stores, the corner values as float locals feeding CVec2 temporaries, cell 13 b before a.
@@ -100,12 +99,10 @@ void __stdcall BoardShow(C_vt_003ABF04 *screen)
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(x0, y0);
         // (0x8BFC3: c = anchor, b = size in ECX, d = pivot)
-        g_widgetMgr.m_w49D0.Func_ECB60(0, &anchor, &size, &pivot, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &pivot, false, g_fe_56D810, g_fe_467738);
     }
     g_widgetMgr.m_w49D0.Func_ED6C0();
-    SBoardFlag on;
-    on.on = 1;
-    BoardApply(on);
+    BoardApply(true);
 }
 
 // The icon strip's sprite layout (callback of the results board, 0x8C670).
@@ -226,7 +223,7 @@ static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
 // Fills the results board's cells: how many rows are still racing (racers not finished, board entries
 // not yet done), then for each board row the name cell (column 2), the time / status cell (column 3)
 // and the score cell (column 4), each a copy of the record template plus its draw callback.
-void __stdcall BoardApply(SBoardFlag flag)
+void __stdcall BoardApply(bool flag)
 {
     int count = g_raceState.numRacers;
     int n = count;
@@ -328,7 +325,7 @@ void __stdcall BoardApply(SBoardFlag flag)
             cur++;
         }
     }
-    if (flag.on)
+    if (flag)
         g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 

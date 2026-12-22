@@ -22,11 +22,9 @@ template <class T> inline T &RawAt(void *base, int offset) { return *(T *)((char
 // qsort callback of C_vt_003ABF04's board (cdecl): 0x8B370.
 int __cdecl CompareBoardRows(const void *a, const void *b);
 
-// 0x8BD20 / 0x8BFF0: the board screen's refresh (screen on the stack, ret 4) and its apply step; the
-// argument is a four-byte flag record whose upper bytes are never written.
-struct SBoardFlag { unsigned char on; char pad[3]; };
+// 0x8BD20 / 0x8BFF0: the board screen's refresh (screen on the stack, ret 4) and its apply step.
 void __stdcall BoardShow(C_vt_003ABF04 *screen);        // 0x8BD20
-void __stdcall BoardApply(SBoardFlag flag);             // 0x8BFF0
+void __stdcall BoardApply(bool flag);                   // 0x8BFF0
 
 void InitBoardLayout();                                 // 0x8A0E0 (p254_fe; and esp,-16 frame, no arguments)
 void BoardShow2();                                      // 0x8AFF0 (no arguments; placeholder name)

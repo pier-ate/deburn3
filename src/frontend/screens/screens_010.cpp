@@ -226,7 +226,9 @@ void C_vt_003ABF74::BuildList()
 // The local racer's result block inside g_raceState.racerPool[0] (placeholder: the fields have no names yet).
 #define RACER0_AT(T, off) (*(T *)((char *)&g_raceState.racerPool[0] + (off)))
 
-// FUNCTION: 0x00076fd0 (NONMATCHING; the notes' cases 2/3 are today's cases 3/4 (switchcheck.py fix); w26c 119 -> 76: case 2 reads the thresholds pointer first, then the 0x111C / 0x1138 stores, a second read of m_item5C.m_value into a local (the game's second 0x1138 store and the loop compare use the same register), `thresholds[--i]` in a do/while (3 -> 0, index [eax*4-4], no strength reduction: the earlier `thresholds[i - 1]; i--` and `for (i = 2; i >= 0; ..)` forms were pointer-walked / counted from 2), Retire's argument as `arg = 5; if (rank == 4) arg = rank;`; left: thresholds in EDX/value in ESI where the game has ESI/EDX (+ the `push ebp` before the second store), the game's `push ecx` / `push 5` arms tail-merging into one call (ours selects the argument in EAX and calls); case 3 unchanged. esc397 128 -> 119, behaviour fix: case 1 also stores the entered position into g_block73B8A0 after Retire (the game's case 1 pushes 5/2 and jumps into case 0's call + store tail at 0x77019), which also gives `menu` in ESI in cases 0/1 (now the same instructions). Left: case 2 reads the threshold pointer before the 0x111C store in the game; the game's Retire(rank == 4 ? .. : 5) pushes ECX in the ==4 arm and 5 in the other (ours setne/add, or `push 4` with an if/else), and the threshold loops index [esi+eax*4-4] where ours walk a pointer; tried: do-while pointer, for i=2..0, for i=3..1 with i-1, extra dead menu read; esc397: thresholds read between the 0x111C and 0x1138 stores (no change), if/else Retire(rank)/Retire(5) (push 4, 119))
+// FUNCTION: 0x00076fd0 (h2l MATCH 76 -> 0: case 3 without locals: thresholds, takedowns and rank read from the racer's
+// fields at every use (the game's ESI / EDX / ECX and `push ecx` for Retire follow), Retire called in both arms; case 4
+// with `thresholds[--i] >= time`. SUPERSEDED history: the notes' cases 2/3 are today's cases 3/4 (switchcheck.py fix); w26c 119 -> 76: case 2 reads the thresholds pointer first, then the 0x111C / 0x1138 stores, a second read of m_item5C.m_value into a local (the game's second 0x1138 store and the loop compare use the same register), `thresholds[--i]` in a do/while (3 -> 0, index [eax*4-4], no strength reduction: the earlier `thresholds[i - 1]; i--` and `for (i = 2; i >= 0; ..)` forms were pointer-walked / counted from 2), Retire's argument as `arg = 5; if (rank == 4) arg = rank;`; left: thresholds in EDX/value in ESI where the game has ESI/EDX (+ the `push ebp` before the second store), the game's `push ecx` / `push 5` arms tail-merging into one call (ours selects the argument in EAX and calls); case 3 unchanged. esc397 128 -> 119, behaviour fix: case 1 also stores the entered position into g_block73B8A0 after Retire (the game's case 1 pushes 5/2 and jumps into case 0's call + store tail at 0x77019), which also gives `menu` in ESI in cases 0/1 (now the same instructions). Left: case 2 reads the threshold pointer before the 0x111C store in the game; the game's Retire(rank == 4 ? .. : 5) pushes ECX in the ==4 arm and 5 in the other (ours setne/add, or `push 4` with an if/else), and the threshold loops index [esi+eax*4-4] where ours walk a pointer; tried: do-while pointer, for i=2..0, for i=3..1 with i-1, extra dead menu read; esc397: thresholds read between the 0x111C and 0x1138 stores (no change), if/else Retire(rank)/Retire(5) (push 4, 119))
 // DebugMenuAction ("FORCE COMPLETION"): copies the entered results (time, score, takedowns, position,
 // cash) into the local racer's result block, according to the event type, and ends the race.
 void ForceCompletion(int screen)
@@ -255,26 +257,23 @@ void ForceCompletion(int screen)
     // switchcheck.py behaviour fix: the takedown and time arms are cases 3 and 4 (table 0x771B0: 3 -> 0x77063,
     // 4 -> 0x770CA; 2 and 5 go to the join 0x77145 with nothing done); they were cases 2 and 3.
     case 3: {
-        int *thresholds = RACER0_AT(int *, 0x1150);
         RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
         RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
-        int rank = RACER0_AT(int, 0x1144);
-        int takedowns = menu->m_item5C.m_value;
-        RACER0_AT(int, 0x1138) = takedowns;
-        if (thresholds) {
+        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;    // twice in the game
+        if (RACER0_AT(int *, 0x1150)) {
             int i = 3;
             do {
-                if (takedowns >= thresholds[--i] && (i > rank || rank == 4)) {
-                    rank = i;
-                    RACER0_AT(int, 0x1144) = rank;
+                if (RACER0_AT(int, 0x1138) >= RACER0_AT(int *, 0x1150)[--i] &&
+                    (i > RACER0_AT(int, 0x1144) || RACER0_AT(int, 0x1144) == 4)) {
+                    RACER0_AT(int, 0x1144) = i;
                     break;
                 }
             } while (i != 0);
         }
-        int arg = 5;
-        if (rank == 4)
-            arg = rank;
-        g_raceState.racerPool[0].Retire(arg);
+        if (RACER0_AT(int, 0x1144) == 4)
+            g_raceState.racerPool[0].Retire(RACER0_AT(int, 0x1144));
+        else
+            g_raceState.racerPool[0].Retire(5);
         break;
     }
     case 4: {
@@ -287,9 +286,7 @@ void ForceCompletion(int screen)
             int rank = RACER0_AT(int, 0x1140);
             int i = 3;
             do {
-                float t = thresholds[i - 1];
-                i--;
-                if (t >= time && (i > rank || rank == 4)) {
+                if (thresholds[--i] >= time && (i > rank || rank == 4)) {
                     RACER0_AT(int, 0x1140) = i;
                     break;
                 }
