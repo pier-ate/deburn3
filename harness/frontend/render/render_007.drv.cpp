@@ -15,8 +15,7 @@ CB3Game g_game;
 C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-CVec2        g_2dCorners[508];
-CVec2        g_2dUVs[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 
 static void (*volatile g_clob)();
 static volatile int g_sink2[4];

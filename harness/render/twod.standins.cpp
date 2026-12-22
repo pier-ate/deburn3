@@ -39,5 +39,4 @@ unsigned PackColour(const C2DColour *c)                 // 0x1C6920 (colour in E
 // esc100: the game's declaration order (colour=ECX via PackColour, origin, corners=EAX, count, uvs).
 // esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
 
-CVec2 g_2dCorners[508];                 // 0x0049FAD0
-CVec2 g_2dUVs[508];                     // 0x004A0AB0
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]

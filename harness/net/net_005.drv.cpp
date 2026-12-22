@@ -17,7 +17,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink = (int)s
 C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-CVec2 g_2dCorners[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 struct CTexture *g_feArrowTexture[32];
 float g_feBarUV[12];
 static void (*volatile g_clob)();

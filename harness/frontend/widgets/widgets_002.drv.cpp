@@ -53,7 +53,7 @@ void CSfxPlayer::PlayHBreak()
 // `and esp,-8` frame), 0x1C82E0 Set2DMode (mode=ESI), 0x2DDF0 CTexDict::Find (this=ESI, ret 4),
 // 0x1B2EF0 IntToWStr (dst=EAX, value=ECX, two on the stack).
 #include "cg1/wstring.h"
-CVec2 g_2dCorners[508], g_2dUVs[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dTexture, *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 CTexDict *g_hudTextures;

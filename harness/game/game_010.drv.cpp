@@ -68,8 +68,7 @@ CVec4 g_strikeColours[2];
 float g_strikeSlide[2];
 float g_breakerRandScale;
 CB3HUDManager g_hudManager;
-CVec2 g_2dCorners[508];                 // 0x0049FAD0
-CVec2 g_2dUVs[508];                     // 0x004A0AB0
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;

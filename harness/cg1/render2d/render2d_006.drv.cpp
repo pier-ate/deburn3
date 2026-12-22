@@ -165,7 +165,7 @@ void Flush2D();
 CFeCamera g_feCamera;
 int g_2dMode, g_2dModeTab0[8], g_2dModeTab1[8], g_2dModeTab2[8], g_2dModeTab3[8];
 int g_rsQueuedTab[256], g_rsValueTab[256];
-CVec2 g_2dCorners[508], g_2dUVs[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 static void (*volatile g_primHook)();
 int g_rsQueued, g_rsCount, g_rsList[64], g_rsValue;
 

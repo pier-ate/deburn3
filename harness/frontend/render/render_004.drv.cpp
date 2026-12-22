@@ -21,7 +21,7 @@ void NullFunction() {}
 static void (*volatile g_cbPin[3])(CFeSprite *, void *) = { FeTextDrawA, FeTextDrawB, (void (*)(CFeSprite *, void *))NullFunction };
 float g_pad;
 float g_widthSink;
-CVec2 g_2dCorners[508], g_2dUVs[508];     // 0x0049FAD0, 0x004A0AB0
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 void *volatile g_pin2d[] = { g_2dCorners, g_2dUVs };
 // esc690 (tools/escadd.py --each): g_font escapes as in the whole-program link (FeTextDrawA 0xF7C20 700 -> 631,
 // FeTextDrawB 0xF6DC0 1098 -> 1040 = their ltcgfull scores per esc676; nothing else moves).

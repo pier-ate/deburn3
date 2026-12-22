@@ -22,9 +22,17 @@ struct C2DColour
     float r, g, b, a;
 };
 
-// The 2D library's shared scratch arrays for rectangle corners and UVs (508 each).
-extern CVec2 g_2dCorners[];             // 0x0049FAD0
-extern CVec2 g_2dUVs[];                 // 0x004A0AB0
+// The 2D library's shared scratch arrays for rectangle corners and UVs (508 each). They are ONE object in the game:
+// a corner store and a UV load may alias, and UV addresses are derived from the corners' (+0xFE0)
+// (h9d: 0x4E960 173 -> 8, 0x1C1CB0 169 -> 8, 0x1C28E0 17 -> MATCH).
+struct S2dScratch
+{
+    CVec2 corners[508];                 // 0x0000
+    CVec2 uvs[508];                     // 0x0FE0
+};
+extern S2dScratch g_2dScratch;          // 0x0049FAD0
+#define g_2dCorners (g_2dScratch.corners)
+#define g_2dUVs     (g_2dScratch.uvs)
 extern C2DTexture  *g_2dTexture;        // 0x004A1B78, texture of the batch being built
 extern unsigned int g_2dBatchCount;     // 0x004A1B9C, vertices queued
 extern bool g_2dState8F;                // 0x004A1B98, RenderWare render-state 0x8F mirror (render2d_007.cpp)

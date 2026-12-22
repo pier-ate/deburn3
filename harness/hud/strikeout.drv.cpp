@@ -161,7 +161,7 @@ int g_rectsColourShift;
 // esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C4FA0 FeTextRectsB (both on the stack; an 8-aligned frame): the rect count, corners/UVs in the 2D arrays.
 #include "frontend/fesprite.h"
-CVec2 g_2dCorners[508], g_2dUVs[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 void *volatile harness_escape_2d[] = { g_2dCorners, g_2dUVs };
 int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {

@@ -309,9 +309,9 @@ static __forceinline const CFontGlyph *FindGlyphByInt(const CFont *font, int c)
 }
 
 // Slants one text corner: the further above `bottom`, the further right.
-static __forceinline void SkewX(CVec2 &p, float bottom, float slant)
+static __forceinline void SkewX(float &x, float y, float bottom, float slant)
 {
-    p.x += (bottom - p.y) * slant;
+    x += (bottom - y) * slant;
 }
 
 static __forceinline void SetXY(CVec2 &p, float x, float y)
@@ -320,7 +320,10 @@ static __forceinline void SetXY(CVec2 &p, float x, float y)
     p.y = y;
 }
 
-// FUNCTION: 0x001c1cb0 (NONMATCHING h8d 409 -> 242: the four skews through an inlined helper on `CVec2 &`, after all corners
+// FUNCTION: 0x001c1cb0 (NONMATCHING h9d 242 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h; 169 with two arrays):
+// c, u and n set right after the first lookup, walking pointers, `bottom = size.y; bottom += pos.y`, the skew helper with x by
+// reference and y by value, c[0] = c[1] after the second skew. Left: the pointers of c[1] and c[3] are advanced in the other
+// order, as in 0x4E960. h8d 409 -> 242: the four skews through an inlined helper on `CVec2 &`, after all corners
 // are set (-> 390 alone), the mixed corners through SetXY, which loads x and y before either store (320 -> 259), the glyph
 // scale as one vector (-> 248), the first glyph search on an int code. Twin: 0x4E960. Earlier: structure, frame size (0x70) and the 10 strength-reduced corner/uv pointers match; float register allocation differs (original keeps slant/bottom/w/x/scale.y/top/0.0 in XMM0-XMM7, ours spills and compares against memory 0.0) and the first glyph lookup is xor/mov di instead of movzx; tried: CVec2 array writes, scalar component copies, unsigned n (ja), font local for the first lookup; esc445 (score 409): the game computes slant as (invWidth * size.x) * slant / (size.y * 2) in that order and copies font->texSize to a stack pair through ctx->font re-read per component; tried: `CVec2 ts = ctx->font->texSize` (B's form, 422), named off/ext products (409), `float sx = invWidth * size.x` (417), `texSize * size` (409); w27c (409 kept): twin 0x4E960 (hud/C_vt_003AB32C.cpp, 441 -> 331 this round) is the same loop with running `c`/`uv` pointers. Its lever, the scale as ONE stack CVec2 updated in place (`CVec2 scale = ctx->font->texSize; scale = scale * spr->size;`), gives this function the game's slot use too ([ebp-0x38] holds texSize, then the product) but scores 418: ours keeps ctx (ESI) and the font (ECX) in registers across the first Find, where the game drops both (EDI = ctx is overwritten by ctx->font, ESI = font by font->last) and re-reads [ebp+8] and ctx->font for texSize.x, again for texSize.y and again for invWidth. Component-wise `scale.x = ctx->font->texSize.x` (415) loads floats, not the game's dwords. The slant product comes out size.x * g_2dTextSlant * invWidth in every operand order (game: invWidth * size.x * slant); a driver function that stores g_2dTextSlant changed nothing. The game's first lookup is `movzx ecx, word [text]` (0x4E960's is xor/mov cx like ours))
 // w59b (409 unchanged, no edit kept): the game hoists 0.0 into XMM7 (`xorps xmm7,xmm7; comiss xmm4,xmm7`) because its whole
@@ -337,7 +340,11 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     const unsigned short *text = ctx->text;
     CFont *font = ctx->font;
     const CFontGlyph *g = FindGlyphByInt(font, *text);
-    float bottom = spr->size.y + spr->pos.y;
+    CVec2 *c = g_2dCorners;
+    CVec2 *u = g_2dUVs;
+    unsigned int n = 0;
+    float bottom = spr->size.y;
+    bottom += spr->pos.y;
     float top = spr->pos.y;
     float slant = (spr->size.x * ctx->invWidth) * g_2dTextSlant / (spr->size.y * 2.0f);
     CVec2 texSize = ctx->font->texSize;
@@ -345,14 +352,11 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     float w = ctx->invWidth * scale.x;
     float x = spr->pos.x;
     x = x - g->offset.x * w;
-    unsigned int n = 0;
     CVec2 glyphScale(w, scale.y);
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if (n > 0x1f7)
                 return n;
-            CVec2 *c = g_2dCorners + n;
-            CVec2 *u = g_2dUVs + n;
             c[3] = g->offset * glyphScale + CVec2(x, top);
             u[3] = g->uv;
             c[2] = c[3] + g->uvSize * glyphScale;
@@ -361,12 +365,14 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
             SetXY(u[1], u[3].x, u[2].y);
             SetXY(c[4], c[2].x, c[3].y);
             SetXY(u[4], u[2].x, u[3].y);
-            SkewX(c[1], bottom, slant);
-            SkewX(c[2], bottom, slant);
-            SkewX(c[3], bottom, slant);
-            SkewX(c[4], bottom, slant);
+            SkewX(c[1].x, c[1].y, bottom, slant);
+            SkewX(c[2].x, c[2].y, bottom, slant);
             c[0] = c[1];
+            SkewX(c[3].x, c[3].y, bottom, slant);
+            SkewX(c[4].x, c[4].y, bottom, slant);
             u[0] = u[1];
+            c += 5;
+            u += 5;
             n += 5;
         }
         text++;
@@ -374,8 +380,10 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
             return n;
         if (n > 0x1fb)
             return n;
-        g_2dCorners[n] = g_2dCorners[n - 1];
-        g_2dUVs[n] = g_2dUVs[n - 1];
+        c[0] = c[-1];
+        u[0] = u[-1];
+        c++;
+        u++;
         n++;
         x = g->advance * w + x;
         g = ctx->font->Find(*text);
@@ -1384,34 +1392,35 @@ extern const float g_2dTextAlign[];     // 0x003A7B08 {0, 0, 1, 0.5}: per-alignm
 int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags);
 
-// FUNCTION: 0x001c28e0 (NONMATCHING h8d 182 -> 81: y read after the first `x -= offset.x * sc.x` (-> 94), `tl + ext`;
+// FUNCTION: 0x001c28e0 (NONMATCHING h9d 66 -> 17, and MATCH once g_2dCorners / g_2dUVs are one object (cg1/twod.h): the write
+// pointers and n before the scale, *cursor stored after the x sum, `CVec2(ts.x, ts.y) * base` (game operand order), the pen as
+// one CVec2, `return n` at the end of the text (a behaviour fix). h8d 182 -> 81: y read after the first `x -= offset.x * sc.x` (-> 94), `tl + ext`;
 // 81 -> 66: FeWrapLine's text parameter comes before its cursor. h3g 195 -> 182: font is the first parameter (its caller 0x1C2D90 sets EAX = &scale2 before ECX = font). w51q (195 unchanged): a file-local `float * CVec2` operator (`size * *scale2`, with r.x = s * v.x, and with the x read into a local first) gives the same bytes as `*scale2 * size` (VC canonicalises the commutative product: the first product keeps `movaps xmm1,xmm0; mulss xmm1,[eax]` however it is written; the 2nd product `sc = ts * base` is the reverse of the game's too); `base = *scale2; base.x *= size; ..` 271; w49ae (195 unchanged; conv lines SAME for it and FeWrapLine): the x product `*scale2 * size` is `movaps xmm1,xmm0; mulss xmm1,[eax]` (size in the register operand slot), the game loads scale2.x first; `CVec2(scale2->x * size, scale2->y * size)` 253 again; the y product already agrees, so only the first operand order of the first product differs; w26a (195 unchanged): the game's `movss xmm1,[eax]; mulss xmm1,xmm0` for scale2.x * size: `CVec2 base(scale2->x * size, scale2->y * size)` 253, `(size * scale2->x, ..)` 253, a copy `CVec2 sc2 = *scale2; sc2 * size` 242 (all lose the int-copy chain shape); esc216: 367 -> 210: `*corner++`/`*uv++` stores (the game steps both pointers by 8), base as `*scale2 * size`, texSize copied to a CVec2 local before the product, spr->pos.x read before the FeWrapLine call and x computed before the empty-line return; earlier note:size/scale arrive in XMM2/XMM3 instead of XMM0/XMM3, base.x is spilled across FeWrapLine (original keeps it in XMM4, spr->pos.x in XMM5 loaded before the call), glyph store ordering differs; flags slot reused as the line cursor via a cast of &flags (original does the same: the cursor lives at [ebp+0x14]); tried: operator* vs explicit ctor for scale2*size, bool local for the wrap flag, sc computed before/after the call, p as a local vs the flags slot; esc422: `int n = 0; CVec2 sc;` declared first (sc assigned later reuses base's slot, n alone at [ebp-4] as in the game) 210 -> 197, `sc = ts * base` (game loads base first) 195; left: scale2.x * size is `movaps xmm1,xmm0; mulss xmm1,[eax]` (game loads scale2.x first), the FeWrapLine argument set-up order (esi/ebx/flag push), the empty-line test's loads scheduled around the x computation, and the glyph loop below; best score 195)
 // Builds the rectangles of one wrapped line of a text box (cursor advances to the next line); returns the rect count, -1 if none were visible.
 int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags)
 {
-    // esc422: n and sc declared first (sc assigned below): n gets the top slot pair alone and sc reuses
-    // base's slot, as in the game's frame (210 -> 197)
-    int n = 0;
     CVec2 sc;
+    CVec2 *corner = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
+    int n = 0;
     CVec2 base = *scale2 * size;
     // The original keeps the line cursor in the (by then dead) flags slot: flags is address-taken.
     const unsigned short *&p = *(const unsigned short **)&flags;
     const unsigned short *next;
     float x = spr->pos.x;               // esc216: read before the FeWrapLine call (game xmm5 at entry)
     CVec2 ts = font->texSize;           // esc216: texSize copied to a temporary first (int moves), then multiplied
-    sc = ts * base;     // esc422: written reversed: the game loads base first (`movaps xmm0,xmm4; mulss xmm0,ts.x`)
-    CVec2 *corner = g_2dCorners;
-    CVec2 *uv = g_2dUVs;
+    sc = CVec2(ts.x, ts.y) * base;      // h9d: with `ts * base` ts.x is loaded and base.x the memory operand
     float lineW = FeWrapLine(*cursor, &p, font, scale, &next, (flags & 0x64) == 0x64);
-    *cursor = next;
     x = (spr->size.x - base.x * lineW) * align + x;     // esc216: before the empty-line return, as in the game
+    *cursor = next;
     if (*p == 0)
         return 0;
     unsigned short c = *p;
     const CFontGlyph *g = font->Find(c);
-    x -= g->offset.x * sc.x;
-    float y = spr->pos.y;               // h8d: after the first glyph's offset
+    CVec2 pen;
+    pen.x = x - g->offset.x * sc.x;
+    pen.y = spr->pos.y;
     for (;;) {
         if (c == 0x0A || c == 0x0D) {
             if (++p == next)
@@ -1422,7 +1431,7 @@ int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, C
         }
         if (g->uv.x >= 0.0f) {
             CVec2 off = g->offset * sc;
-            CVec2 tl = off + CVec2(x, y);
+            CVec2 tl = off + CVec2(pen.x, pen.y);
             *corner++ = tl;
             *uv++ = g->uv;
             CVec2 ext = g->uvSize * sc;
@@ -1431,9 +1440,9 @@ int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, C
             n++;
         }
         if (++p == next)
-            break;
+            return n;       // BEHAVIOUR FIX (0x1C2B1B): only a line that ends in a line break turns 0 into -1
         c = *p;
-        x = g->advance * sc.x + x;
+        pen.x += g->advance * sc.x;
         g = font->Find(c);
     }
     if (n == 0)
@@ -1678,7 +1687,8 @@ static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
         g++;
     return g;
 }
-// FUNCTION: 0x001c4fa0 (NONMATCHING h6d 149 -> 115, a climb over 2,000 forms: corner / uv before the first lookup, the first lookup
+// FUNCTION: 0x001c4fa0 (h9d 115 -> MATCH: the write pointers right after the first lookup (-> 56), one char variable for both
+// lookups (-> 50), both through Find, n next to the pointers (-> 0). h6d 149 -> 115, a climb over 2,000 forms: corner / uv before the first lookup, the first lookup
 // through Find and the loop's through FeFindGlyphInt, ts and scale declared then assigned, tl in one expression, `tl + ext`, n set just
 // before the loop. Left: the register homes w21c describes. History: w21c(twin 0x4B280 BoostGlowLayout, whose shape this already follows): `int n = 0` declared after x/y (174) or after corner/uv (174) is worse than at the top; the cause of the main gap is allocation: the game keeps NO register for ctx (re-read from [ebp+0xc] at every use, n lives in EAX with its 0 stored via [ebp-4]), ours puts ctx in EAX and n in the dead arg slot; the loop char load is `mov di,[edi]` in the game, movzx in ours (the reverse of 0xF6B40 and the twin); esc546 152 -> 149: the first lookup through FeFindGlyphInt (int char, word compare) gives the game's movzx + `cmp word ptr [ecx+0x1c], ax` (an int compare 161); left: text/font/spr homes (game font EDI, spr EBX, text parked in spr's slot [ebp+8]; ours font ESI, spr EDI, n's 0 in [ebp+0xc]); esc407 (152, no change): the game keeps n in EAX through the loop (inc eax, returned
 // as is; its 0 stored to [ebp-4] and reloaded once) and re-reads ctx from its arg slot at every Find, ours keeps
@@ -1692,9 +1702,11 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     CONV_STACK(ctx);
     const unsigned short *text = ctx->text;
     CFont *font = ctx->font;
-    CVec2 *corner = g_2dCorners;
+    unsigned short c = *text;
+    const CFontGlyph *g = font->Find(c);
+    CVec2 *corner = g_2dCorners;        // h9d: the write pointers and n right after the first lookup, before the scale
     CVec2 *uv = g_2dUVs;
-    const CFontGlyph *g = font->Find(*text);
+    int n = 0;
     CVec2 ts;
     ts = font->texSize;
     CVec2 scale;
@@ -1702,7 +1714,6 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     float w = ctx->invWidth * scale.x;
     float x = spr->pos.x - g->offset.x * w;
     float y = spr->pos.y;
-    int n = 0;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             CVec2 tl = g->offset * CVec2(w, scale.y) + CVec2(x, y);
@@ -1714,11 +1725,11 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
             n++;
         }
         text++;
-        unsigned short c = *text;
+        c = *text;
         if (c == 0)
             return n;
         x = g->advance * w + x;
-        g = FeFindGlyphInt(ctx->font, c);
+        g = ctx->font->Find(c);
     }
 }
 

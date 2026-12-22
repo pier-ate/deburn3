@@ -98,7 +98,7 @@ CVec4 g_feListColour, g_fePanelColourA, g_fePanelColourB;
 CVec2 g_fePanelUV[2];
 CFeUVRect g_feIconUVs[16];
 C2DTexture *g_feIconTextures[256];
-CVec2 g_2dCorners[508], g_2dUVs[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)

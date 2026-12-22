@@ -10,8 +10,7 @@
 C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
-CVec2        g_2dCorners[508];
-CVec2        g_2dUVs[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 CVec4        g_feMenuPulseColour;       // 0x00572470
 
 static void (*volatile g_clob)();

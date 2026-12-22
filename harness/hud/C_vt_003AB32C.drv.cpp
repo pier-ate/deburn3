@@ -22,7 +22,7 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-CVec2          g_2dCorners[508], g_2dUVs[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 void *volatile harness_escape_pop[] = { g_2dCorners, g_2dUVs };
 
 CB3HUDCrashCombo g_widget;

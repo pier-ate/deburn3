@@ -108,8 +108,7 @@ int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale)
 SBoostMsg *g_glowMsg;
 CVec2 g_glowPos;
 struct CFont *g_hudFont;
-CVec2 g_2dCorners[0x200];
-CVec2 g_2dUVs[0x200];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 static __declspec(noinline) void GlowHelper()
 {
     CVec4 keep;

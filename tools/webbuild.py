@@ -81,17 +81,13 @@ WEB_SUBST = {
         ("g_k3A7950);\n#define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);",
          "g_k3A7950);\n#define PF_ROWS(dst, src) { CVec4 t_[4]; memcpy(t_, (const void *)(src), 64); const CVec4 *s_ = t_; "
          "CVec4 *d_ = (CVec4 *)(dst);"),
-        ("#define PF_VROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);",
-         "#define PF_VROWS(dst, src) { CVec4 t_[4]; memcpy(t_, (const void *)(src), 64); const CVec4 *s_ = t_; "
-         "CVec4 *d_ = (CVec4 *)(dst);"),
         ("#ifndef PF_ROWS\n#define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);",
          "#ifndef PF_ROWS\n#define PF_ROWS(dst, src) { CVec4 t_[4]; memcpy(t_, (const void *)(src), 64); const CVec4 *s_ = t_; "
          "CVec4 *d_ = (CVec4 *)(dst);")],
     # the contiguous-memory aliases (port/web/include/port/contiguous.h): a physical address is the linear address
     "src/render/graphicsmgr.cpp": [("    tile.pMemory = (void *)(surface->Data | 0x80000000);",
                                     "    tile.pMemory = (void *)(surface->Data);")],
-    "src/render/water.cpp": [("        locked.pBits = (void *)((DWORD)locked.pBits | 0xF0000000);",
-                              "        locked.pBits = (void *)((DWORD)locked.pBits);")],
+    # (src/render/water.cpp's `| 0xF0000000` went with h9b: the XDK library does it for D3DLOCK_TILED, the port's does not)
     # the stack arguments read as one block through a parameter's address (x86 passes them consecutively on the
     # stack; WebAssembly parameters are locals): tools/webparamaddr.py lists the candidates
     "src/frontend/widgets/C_vt_003AB5A8.cpp": [
@@ -113,15 +109,10 @@ WEB_SUBST = {
          "    out->buttons += buttons & 0x1F;\n    out->value",
          "    out->analog -= (unsigned char)(int)(pedal * -31.0f);\n    out->buttons = extra << 5;\n"
          "    out->buttons += buttons & 0x1F;\n    out->value")],
-    # (wb4) FeTextRectsA copies the previous strip end, slot n - 1, also when no glyph was laid out yet (n == 0: the text
-    # starts with an invisible glyph, burning_lap's caption): x86 reads the 8 bytes before g_2dCorners / g_2dUVs (the
-    # neighbouring globals, at the same Xbox addresses here). The unsigned n - 1 made a 0xFFFFFFF8 address operand,
-    # which WebAssembly traps on (out of bounds) instead of wrapping; the address computed as an integer (wrapping,
-    # nothing folded into the load's offset) reads base - 8 as x86 does
-    "src/cg1/render2d/render2d_005.cpp": [
-        ("        g_2dCorners[n] = g_2dCorners[n - 1];\n        g_2dUVs[n] = g_2dUVs[n - 1];",
-         "        g_2dCorners[n] = *(CVec2 *)((size_t)&g_2dCorners[n] - 8);\n"
-         "        g_2dUVs[n] = *(CVec2 *)((size_t)&g_2dUVs[n] - 8);")],
+    # (wb4, dropped with h9d) FeTextRectsA copies the previous strip end also when no glyph was laid out yet (n == 0: the
+    # text starts with an invisible glyph, burning_lap's caption). With `g_2dCorners[n - 1]` the unsigned index made a
+    # 0xFFFFFFF8 address operand, which WebAssembly traps on; the source now walks pointers (`c[0] = c[-1]`), which
+    # reads base - 8 as x86 does, so no replacement is needed.
     # (wb10) a pointer to a returned temporary kept past its full-expression (`const CMatrix *t = &F(..);`, an MSVC
     # extension written for the matching build: the game reads the rows through EAX). The temporary dies at the `;`;
     # MSVC leaves its stack slot alone, clang does not (the AI's off-screen mover CB3AICar::Func_170B30 read a NaN
@@ -129,10 +120,6 @@ WEB_SUBST = {
     # pc-port-web.md "Opponents vanish when left far behind (wb10)"). Each becomes a named local copy with the
     # pointer's own scope. tools/webscan.py --warn lists them (-Waddress-of-temporary; the other 14 sites pass the
     # address as a call argument, which the full-expression covers)
-    "src/ai/C_vt_003B1204.cpp": [
-        ("            const CMatrix *t = &CMatrix::Rotation(g_vecUp, side > 0.0f ? 0.0f - ang : ang);",
-         "            const CMatrix t_ = CMatrix::Rotation(g_vecUp, side > 0.0f ? 0.0f - ang : ang); "
-         "const CMatrix *t = &t_;")],
     "src/net/C_vt_003AC6E8.cpp": [
         ("        const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);",
          "        const CMatrix rt_ = CMatrix::Rotation(axis, angle * t); const CMatrix *rt = &rt_;")],
@@ -141,13 +128,7 @@ WEB_SUBST = {
          "        const CMatrix m_ = ((CQuatPos *)((char *)&g_playerFlows[car->m_racer->m_27D0] + 0x270))->ToMatrix(); "
          "const CMatrix *m = &m_;"),
         ("        const CMatrix *um = &uq.ToMatrix();",
-         "        const CMatrix um_ = uq.ToMatrix(); const CMatrix *um = &um_;"),
-        ("            const CVec4 *turned = &TransformDirection(rot, vel);",
-         "            const CVec4 turned_ = TransformDirection(rot, vel); const CVec4 *turned = &turned_;")],
-    "src/camera/C_vt_003A93BC.cpp": [
-        ("        const CMatrix *lookMatrix = &CamLookAt(&camMatrix, (CVec4 *)m_targetRaw, &g_camUp);",
-         "        const CMatrix lookMatrix_ = CamLookAt(&camMatrix, (CVec4 *)m_targetRaw, &g_camUp); "
-         "const CMatrix *lookMatrix = &lookMatrix_;")],
+         "        const CMatrix um_ = uq.ToMatrix(); const CMatrix *um = &um_;")],
     "src/camera/players.cpp": [
         ("    const CMatrix *qm = &qp->ToMatrix();",
          "    const CMatrix qm_ = qp->ToMatrix(); const CMatrix *qm = &qm_;"),

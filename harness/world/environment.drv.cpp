@@ -185,7 +185,7 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
 D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
 float g_envSkyBandVLo = 0.765625f, g_envSkyBandVHi = 1.015625f;
 int g_pickupState[10];
-CVec2 g_2dCorners[508], g_2dUVs[508];
+S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dBoundTexture;
 // esc553: the game stores g_2dBoundTexture before reading the texture's palette byte (+0x69) at 0x18927C, so in
 // the game the global's address escapes (esc506); without this ours loads the byte first.

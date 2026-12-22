@@ -713,8 +713,7 @@ address,name,kind,convention,confidence,source,notes
 0x0002EB50,CB3EATraxDisplay::Render,func,this=esi,guess,src/render/eatrax.cpp,NONMATCHING; split: belongs to eatrax
 0x0045BAD0,g_eaTraxDisplay,data,CB3EATraxDisplay (2D sprite view + panel state),likely,disasm,
 0x004D6180,g_font,data,CFont* (g_graphicsManager+0x10),likely,disasm,
-0x0049FAD0,g_2dCorners,data,CVec2[508] 2D scratch,likely,disasm,167 refs
-0x004A0AB0,g_2dUVs,data,CVec2[508] 2D scratch,likely,disasm,
+0x0049FAD0,g_2dScratch,data,S2dScratch,likely,h9d,"2D scratch, one object: CVec2 corners[508] (g_2dCorners) and uvs[508] at +0xFE0 = 0x4A0AB0 (g_2dUVs); 167 refs"
 0x001C67D0,CSpriteView::Render,func,this=ecx first=eax count=stack ret 4,likely,disasm,
 0x00044BF0,CScrapeMgr::CScrapeMgr,func,this=eax,matched,src/render/sparks.cpp,
 0x00044CF0,CScrapeMgr::Init,func,this=edx ret al,matched,src/render/sparks.cpp,

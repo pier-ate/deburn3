@@ -475,7 +475,22 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
     }
 }
 
-// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING w51g, 1166 unchanged (nothing kept): the statics initialised from pool objects (`kScale[4] = { g_k3B1684, g_k3B18BC, g_k3A5600, g_k3B168C[0] }`, `kOffset = { g_k389DB8, g_k389DB8, 0, 0 }`, as the game's movss from 0x3B1684 / 0x3B18BC / 0x3A5600 / 0x389DB8) after `spread`: 1166 -> 1106 but SetPromptText 0x5AA60 LOST (0 -> 18) as with the const-local form; the dump shows why: ours reads view from [ebp+0xC] and scale from [ebp+8] (scale on the stack: `mov eax,edx; and eax,0x7f` in the first Find loop takes EAX before scale's first read, the game's loop uses ECX and keeps scale in EAX to its last use at 0x5E141), so the cause is the register the Find inline picks once the guard code is live, not the static form; w48d, 1166 unchanged (nothing kept):(1) `static float kScale[4] = { kS0, kS1, kS2, kS3 }` with block-scope `const float kS0 = 0.5f..` locals (a const float is not a constant expression, so the aggregate is dynamic-initialised) reproduces the guard bits 1/2 of 0x75481C with the game's four movss stores each (insns 356 -> 378, score 1166 -> 1109 with the statics after `spread`, 1116 with `sy` read first), same as the ctor-struct form (1149), but the function then loses `scale` in EAX (conv DIFF: ours regs[-] stack[+4,+8], `and esp,-8`; the guard dword and the first Find loop take EAX before scale's first use) and SetPromptText 0x5AA60 drops from MATCH to 18: reverted again; (2) the quad stores through `g_2dCorners[n + k]` directly instead of local `corners`/`uvs` pointers: no change (356 insns, 1166), so the game's ten induction pointers are not a source-level pointer copy; next: find what keeps EAX free in the game while the statics' guard test uses ECX (game: ECX=guard word, EDI=font, ESI=char; w48d only tried statement order); w43d, 1166 unchanged: re-measured, orig 437 insns / ours 356: the game's 81 extra instructions are the two guarded static initialisers (guard bits 1/2 of 0x75481C, stores through xmm), ten separate quad-coordinate induction pointers (corners[n-1..n+3], uvs[n-1..n+3]: Ghidra's pfVar15/pfVar10/local_24/local_2c/local_3c, local_18/pfVar16/pfVar11/local_c/local_40, spilled to [ebp-N]) where ours has one index, and an EBP frame without `and esp` (scale stays in EAX, view at [edx]); `unsigned n` with `(int)n > 0` (the game compares the 0x1F6 limit unsigned) changed nothing; next: the dynamic-initialised static pair (reverted esc467: cost SetPromptText its MATCH) and the pointer form of the quad loop; esc467: the game builds kScale (0x7547B4) and kOffset
+// The tables of MeasurePromptText are filled at run time in the game (guard bits 1 and 2 of 0x75481C):
+// a const float is no constant expression, so these keep the initialisers dynamic.
+static const float kPromptScale0 = 0.5f;
+static const float kPromptScale1 = 0.625f;
+static const float kPromptScale2 = 0.8f;
+static const float kPromptScale3 = 1.0f;
+static const float kPromptOffset0 = -0.175f;
+static const float kPromptOffset2 = 0.0f;
+
+// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING h9d, 1166 -> 34 with g_2dCorners / g_2dUVs declared as one object
+// (cg1/twod.h; see build/reports/h9d.txt), 0x5AA60 still MATCH: every point in CVec2 operator form with walking pointers set
+// before the static tables, `scale->y` read again for spread and half (that keeps scale in EAX), `pen` one CVec2 with y stored
+// first, tr before bl. Left: the game keeps pen.x in xmm3 over the loop end and forms the sum in a copy of glyphScale.x
+// (`movaps xmm7,xmm1; mulss xmm7,xmm4; addss xmm7,xmm3; movaps xmm3,xmm7`), ours re-reads it from its slot; with
+// `adv *= 0.5f` 67 (xmm3 / xmm4 exchanged through the loop). About 1,100 forms. Any added or removed local flips the slots of three
+// CVec2s (34 <-> 102, 67 <-> 110). Earlier: w51g, 1166 unchanged (nothing kept): the statics initialised from pool objects (`kScale[4] = { g_k3B1684, g_k3B18BC, g_k3A5600, g_k3B168C[0] }`, `kOffset = { g_k389DB8, g_k389DB8, 0, 0 }`, as the game's movss from 0x3B1684 / 0x3B18BC / 0x3A5600 / 0x389DB8) after `spread`: 1166 -> 1106 but SetPromptText 0x5AA60 LOST (0 -> 18) as with the const-local form; the dump shows why: ours reads view from [ebp+0xC] and scale from [ebp+8] (scale on the stack: `mov eax,edx; and eax,0x7f` in the first Find loop takes EAX before scale's first read, the game's loop uses ECX and keeps scale in EAX to its last use at 0x5E141), so the cause is the register the Find inline picks once the guard code is live, not the static form; w48d, 1166 unchanged (nothing kept):(1) `static float kScale[4] = { kS0, kS1, kS2, kS3 }` with block-scope `const float kS0 = 0.5f..` locals (a const float is not a constant expression, so the aggregate is dynamic-initialised) reproduces the guard bits 1/2 of 0x75481C with the game's four movss stores each (insns 356 -> 378, score 1166 -> 1109 with the statics after `spread`, 1116 with `sy` read first), same as the ctor-struct form (1149), but the function then loses `scale` in EAX (conv DIFF: ours regs[-] stack[+4,+8], `and esp,-8`; the guard dword and the first Find loop take EAX before scale's first use) and SetPromptText 0x5AA60 drops from MATCH to 18: reverted again; (2) the quad stores through `g_2dCorners[n + k]` directly instead of local `corners`/`uvs` pointers: no change (356 insns, 1166), so the game's ten induction pointers are not a source-level pointer copy; next: find what keeps EAX free in the game while the statics' guard test uses ECX (game: ECX=guard word, EDI=font, ESI=char; w48d only tried statement order); w43d, 1166 unchanged: re-measured, orig 437 insns / ours 356: the game's 81 extra instructions are the two guarded static initialisers (guard bits 1/2 of 0x75481C, stores through xmm), ten separate quad-coordinate induction pointers (corners[n-1..n+3], uvs[n-1..n+3]: Ghidra's pfVar15/pfVar10/local_24/local_2c/local_3c, local_18/pfVar16/pfVar11/local_c/local_40, spilled to [ebp-N]) where ours has one index, and an EBP frame without `and esp` (scale stays in EAX, view at [edx]); `unsigned n` with `(int)n > 0` (the game compares the 0x1F6 limit unsigned) changed nothing; next: the dynamic-initialised static pair (reverted esc467: cost SetPromptText its MATCH) and the pointer form of the quad loop; esc467: the game builds kScale (0x7547B4) and kOffset
 // (0x7547A4) at run time under guard bits 1/2 of 0x75481C (a dynamic-initialised function static); a 4-float
 // struct with a constructor reproduces the guards but cost SetPromptText 0x5AA60 its MATCH (score 18, convention
 // of this function changed) for 1166 -> 1149, so reverted; first build only: the game keeps an EBP frame without `and esp` and builds every quad coordinate through CVec2 operator temporaries (store to stack, reload as ints), scale in EAX, loop pointers spilled to [ebp-N]; ours is plain float code with `and esp,-8`, pointers in registers, a hoisted constant per use; tried: one build only)
@@ -484,74 +499,95 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
 // glyphs with uv.x < 0 only advance the pen, and the quads are sheared by `scale`.
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
 {
-    static float kScale[4] = { 0.5f, 0.625f, 0.8f, 1.0f };
-    static float kOffset[4] = { -0.175f, -0.175f, 0.0f, 0.0f };
-
-    CPromptFont *font = (CPromptFont *)view->font;
     const unsigned short *text = (const unsigned short *)view->text;
-    font->Find(*text);
-    float sy = scale->y;
-    float spread = scale->x / sy * view->scale * 0.4f;
-    CVec2 *corners = g_2dCorners;
-    CVec2 *uvs = g_2dUVs;
+    ((CPromptFont *)view->font)->Find(*text);
+    CVec2 *c = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
     int n = 0;
-    float spaceAdv = font->Find(0x20)->advance * -0.2f;
-    float ySize = font->texSize.y * sy;
-    float xSize = view->tableValue * scale->x * font->texSize.x * view->scale;
+    float sy = scale->y;
+    float spread = scale->x / scale->y;
+    spread *= view->scale;
+    spread *= 0.4f;
+    float half = scale->y * 0.5f;
+    static float kScale[4] = { kPromptScale0, kPromptScale1, kPromptScale2, kPromptScale3 };
+    static float kOffset[4] = { kPromptOffset0, kPromptOffset0, kPromptOffset2, kPromptOffset2 };
+    float spaceAdv = ((CPromptFont *)view->font)->Find(0x20)->advance * -0.2f;
+    CVec2 size;
+    {
+        CVec2 texSize = ((CPromptFont *)view->font)->texSize;
+        size = texSize * *scale;
+    }
+    size.x = view->tableValue * size.x * view->scale;
     int idx = 3;
     if (*text == 0x5c && view->m_13 == 0) {
-        idx = text[1] - 0x31;
-        text += 2;
+        text++;
+        idx = *text - 0x31;
+        text++;
     }
-    float w = kScale[idx] * xSize;
-    float h = ySize * kScale[idx];
-    float yb = ((1.0f - kScale[idx]) * font->baseline + kOffset[idx]) * sy;
-    const CPromptGlyph *g = font->Find(*text);
-    float pen = 0.0f - g->offset.x * w;
+    CVec2 glyphScale;
+    glyphScale = size * kScale[idx];
+    CVec2 pen;
+    pen.y = ((1.0f - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
+    const CPromptGlyph *g = ((CPromptFont *)view->font)->Find(*text);
+    pen.x = 0.0f - g->offset.x * glyphScale.x;
     for (;;) {
         if (g->uv.x >= 0.0f) {
-            float x0 = g->offset.x * w + pen;
-            float y0 = g->offset.y * h + yb;
-            float x1 = w * g->uvSize.x + x0;
-            float y1 = g->uvSize.y * h + y0;
-            float s1 = (sy * 0.5f - y1) * spread;
-            float s0 = (sy * 0.5f - y0) * spread;
-            float u = g->uv.x, v = g->uv.y;
-            float uw = g->uvSize.x, vh = g->uvSize.y;
+            CVec2 offset;
+            offset = g->offset * glyphScale;
+            CVec2 at;
+            at = CVec2(pen.x, pen.y);
+            CVec2 tl = at + offset;
+            CVec2 br = g->uvSize * glyphScale + tl;
+            float s0 = (half - tl.y) * spread;
+            float s1 = (half - br.y) * spread;
+            CVec2 tr(br.x + s0, tl.y);
+            CVec2 bl(tl.x + s1, br.y);
+            tl.x += s0;
+            br.x += s1;
+            CVec2 uvTl = g->uv;
+            CVec2 uvBr = uvTl + g->uvSize;
+            CVec2 uvTr(uvBr.x, uvTl.y);
+            CVec2 uvBl(uvTl.x, uvBr.y);
             if (n > 0) {
-                corners[n] = corners[n - 1];
-                uvs[n] = uvs[n - 1];
-                corners[n + 1] = CVec2(x0 + s0, y0);
-                uvs[n + 1] = CVec2(u, v);
+                // two repeated vertices join the quad to the strip so far
+                c[0] = c[-1];
+                uv[0] = uv[-1];
+                c[1] = tl;
+                uv[1] = uvTl;
+                c += 2;
+                uv += 2;
                 n += 2;
             }
-            corners[n] = CVec2(x0 + s0, y0);
-            uvs[n] = CVec2(u, v);
-            corners[n + 1] = CVec2(x1 + s0, y0);
-            uvs[n + 1] = CVec2(u + uw, v);
-            corners[n + 2] = CVec2(x0 + s1, y1);
-            uvs[n + 2] = CVec2(u, v + vh);
-            corners[n + 3] = CVec2(x1 + s1, y1);
-            uvs[n + 3] = CVec2(u + uw, v + vh);
+            c[0] = tl;
+            uv[0] = uvTl;
+            c[1] = tr;
+            uv[1] = uvTr;
+            c[2] = bl;
+            uv[2] = uvBl;
+            c[3] = br;
+            uv[3] = uvBr;
+            c += 4;
+            uv += 4;
             n += 4;
         }
-        const unsigned short *next = text + 1;
-        if (*next == 0)
+        text++;
+        unsigned short ch = *text;
+        if (ch == 0)
             return n;
-        float adv = g->advance + spaceAdv;
-        if (g->uv.x < 0.0f && text[2] == 0x5c)
-            adv *= 0.5f;
-        pen = w * adv + pen;
-        if (*next == 0x5c && view->m_13 == 0) {
-            idx = text[2] - 0x31;
-            w = kScale[idx] * xSize;
-            h = ySize * kScale[idx];
-            yb = ((1.0f - kScale[idx]) * font->baseline + kOffset[idx]) * sy;
-            next += 2;
+        float full = g->advance + spaceAdv;
+        float adv = full;
+        if (!(g->uv.x >= 0.0f) && text[1] == 0x5c)
+            adv = full * 0.5f;
+        pen.x += glyphScale.x * adv;
+        if (ch == 0x5c && view->m_13 == 0) {
+            text++;
+            idx = *text - 0x31;
+            text++;
+            glyphScale = size * kScale[idx];
+            pen.y = ((1.0f - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
         }
-        text = next;
-        g = font->Find(*text);
-        if (n > 0x1f6)
+        g = ((CPromptFont *)view->font)->Find(*text);
+        if (n > 0x1f6u)
             return n;
     }
 }
@@ -712,7 +748,10 @@ static __forceinline void PromptFixStripJoins(int count)
     }
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING h2k 720 -> 626: the ghost offset in two statements (`g = size * grow * 0.5f; g = g * (1.0f - k)`: -74), the two cosine averages in a CVec2 before either p store (the game computes both, 0x5BC90..0x5BCF4, then loads p->x) with the corner loop as a count-down `for`, offB before offA and ey before ex; left: the lens block computes nx before ny in the game, `count - 4` still CSE'd between the join loops, `offB + pos` loads the offset first in the game, the 0.5 / 1.0 / 2.5 constant registers; no gain: d * inv as a vector (662+), s * n + c through operators (695+), `*p += a * wobble` (646+); w39b 740 -> 724: PromptFixStripJoins writes the two copies through the array indices (`g[k - 1] = g[k]; g[k - 2] = g[k - 3];`) instead of a `CVec2 *v = &g[k - 3]` pointer: the loop body and its IV (&g[k - 3], offsets 0x18/0x10/0/8) are now the game's; left from that loop: ours CSEs `count - 4` between the two join loops (stores it at [esp+0x80]; the game reloads count and adds -4 at both sites, `mov eax,[esp+0x3c]; add eax,-4`); tried w39b, no gain: the lens bulge as a `static __forceinline PromptLens(p, c, inv, wh)` helper (same code, 746), `c = (t15 * size.x, ..)` operand order (canonicalised, same), inv built field by field (773), the two cosine-average terms as four separate `x * 0.5f` floats (722 insns instead of 718, game 730, but 755: the 0.5 constant moves to xmm4 and the allocation shifts; VC folds `ang.y * 0.5f + ang.x * 0.5f` to `(y + x) * 0.5f`, the game keeps four mulss: the game's 0.5 lives in xmm3 for the whole loop), `CVec2 sway(..); *p = *p + a * sway` (772: copies), the ghost g as `CVec2(grow * size.x, size.y * grow) * 0.5f * (1 - k)` (840, 708 insns: elides a temp copy the game has), g as three named CVec2 steps (847); register state still left: the game keeps inv and c entirely in memory ([esp+0x50/0x54], [esp+0xa8/0xac]) and hoists 2.0/1.5/1.0 into xmm6/xmm5/xmm7 for the loop (re-materialised at both back-edge entries), ours keeps inv.x in xmm6 and c.y in xmm7 and reloads 2.0/1.5. Earlier: w29b 805 -> 740: `t * 2 - t * t` is a forceinline helper per use (PromptEase(view->m_0c) in ang.x and ang.w: each call loads t itself; written twice inline VC CSE'd the second one, the game does not: 718 insns vs 711), the bulge multiplier a named float (`float bulge = f * f * 1.5f + 1.0f; CVec2 s = wh * bulge;`: 757 -> 740); left: the game keeps 2.0/1.5/1.0 in xmm6/xmm5/xmm7 over the deform loop (ours re-loads them), the frame (0x174 vs 0x134), the first size.y read is [esi+4] (esi = &spr->size) where ours reads [ebx+0xc]; tried w29b: PromptFixStripJoins with an explicit walking pointer (`v -= 6`, for or do-while: 837/872; the game's IV is &g_2dCorners[k-3] and ours biases it by +8), the ghost g as CVec2(grow * size.x, size.y * grow) (840); esc497 892 -> 801: ex and shear one statement per product in the existing order (scale / size.y * size.x * ey * -0.4; PromptDrawA's ey-first order scored 905), o1..o5 each in its own block (esc474 slot sharing); esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING h9d 642 -> 579: the cosines in a vector of their own, `count` before `amp`, `wh`
+// before `inv`; about 180 forms. Left: the game keeps two products per cosine average (`y * 0.5 + x * 0.5`), ours folds them to
+// one (`(y + x) * 0.5`) in every form tried (statements, vectors, a mix helper, a halved CVec4), keeps `inv` in memory, and
+// counts the four corners in EAX from a slot set to 4. h2k 720 -> 626: the ghost offset in two statements (`g = size * grow * 0.5f; g = g * (1.0f - k)`: -74), the two cosine averages in a CVec2 before either p store (the game computes both, 0x5BC90..0x5BCF4, then loads p->x) with the corner loop as a count-down `for`, offB before offA and ey before ex; left: the lens block computes nx before ny in the game, `count - 4` still CSE'd between the join loops, `offB + pos` loads the offset first in the game, the 0.5 / 1.0 / 2.5 constant registers; no gain: d * inv as a vector (662+), s * n + c through operators (695+), `*p += a * wobble` (646+); w39b 740 -> 724: PromptFixStripJoins writes the two copies through the array indices (`g[k - 1] = g[k]; g[k - 2] = g[k - 3];`) instead of a `CVec2 *v = &g[k - 3]` pointer: the loop body and its IV (&g[k - 3], offsets 0x18/0x10/0/8) are now the game's; left from that loop: ours CSEs `count - 4` between the two join loops (stores it at [esp+0x80]; the game reloads count and adds -4 at both sites, `mov eax,[esp+0x3c]; add eax,-4`); tried w39b, no gain: the lens bulge as a `static __forceinline PromptLens(p, c, inv, wh)` helper (same code, 746), `c = (t15 * size.x, ..)` operand order (canonicalised, same), inv built field by field (773), the two cosine-average terms as four separate `x * 0.5f` floats (722 insns instead of 718, game 730, but 755: the 0.5 constant moves to xmm4 and the allocation shifts; VC folds `ang.y * 0.5f + ang.x * 0.5f` to `(y + x) * 0.5f`, the game keeps four mulss: the game's 0.5 lives in xmm3 for the whole loop), `CVec2 sway(..); *p = *p + a * sway` (772: copies), the ghost g as `CVec2(grow * size.x, size.y * grow) * 0.5f * (1 - k)` (840, 708 insns: elides a temp copy the game has), g as three named CVec2 steps (847); register state still left: the game keeps inv and c entirely in memory ([esp+0x50/0x54], [esp+0xa8/0xac]) and hoists 2.0/1.5/1.0 into xmm6/xmm5/xmm7 for the loop (re-materialised at both back-edge entries), ours keeps inv.x in xmm6 and c.y in xmm7 and reloads 2.0/1.5. Earlier: w29b 805 -> 740: `t * 2 - t * t` is a forceinline helper per use (PromptEase(view->m_0c) in ang.x and ang.w: each call loads t itself; written twice inline VC CSE'd the second one, the game does not: 718 insns vs 711), the bulge multiplier a named float (`float bulge = f * f * 1.5f + 1.0f; CVec2 s = wh * bulge;`: 757 -> 740); left: the game keeps 2.0/1.5/1.0 in xmm6/xmm5/xmm7 over the deform loop (ours re-loads them), the frame (0x174 vs 0x134), the first size.y read is [esi+4] (esi = &spr->size) where ours reads [ebx+0xc]; tried w29b: PromptFixStripJoins with an explicit walking pointer (`v -= 6`, for or do-while: 837/872; the game's IV is &g_2dCorners[k-3] and ours biases it by +8), the ghost g as CVec2(grow * size.x, size.y * grow) (840); esc497 892 -> 801: ex and shear one statement per product in the existing order (scale / size.y * size.x * ey * -0.4; PromptDrawA's ey-first order scored 905), o1..o5 each in its own block (esc474 slot sharing); esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
 // Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
 // is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
@@ -765,10 +804,10 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     if (quads <= 0)
         return;
     CVec2 c(spr->size.x * t15, spr->size.y * 0.5f);
-    float amp = MaxF(0.8f - view->m_0c, 0.0f);
     count = quads * 6 - 2;
-    CVec2 inv(1.0f / spr->size.x / view->scale, 1.0f / spr->size.y);
+    float amp = MaxF(0.8f - view->m_0c, 0.0f);
     CVec2 wh(view->scale * spr->size.x, spr->size.y);
+    CVec2 inv(1.0f / spr->size.x / view->scale, 1.0f / spr->size.y);
     CVec2 *p = g_2dCorners;
     if (count > 0) {
         CVec2 a = wh * amp;
@@ -781,7 +820,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 if (r2 < 2.5600002f) {
                     float f = 1.0f - r2 * 0.390625f;
                     float bulge = f * f * 1.5f + 1.0f;
-                    CVec2 s = wh * bulge;
+                    CVec2 s;
+                    s = wh * bulge;
                     *p = CVec2(s.x * nx + c.x, s.y * ny + c.y);
                 }
                 CVec2 uv = *p * inv;
@@ -790,8 +830,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 ang.y = view->m_0c * 9.0f + uv.y * 4.0f;
                 ang.z = view->m_0c * 7.0f + uv.x * 2.5f;
                 ang.w = PromptEase(view->m_0c) * 19.0f + uv.y;
-                ang = PromptCos4(ang);
-                CVec2 wobble(ang.y * 0.5f + ang.x * 0.5f, ang.w * 0.5f + ang.z * 0.5f);
+                CVec4 wave = PromptCos4(ang);
+                CVec2 wobble(wave.y * 0.5f + wave.x * 0.5f, wave.w * 0.5f + wave.z * 0.5f);
                 p->x += a.x * wobble.x;
                 p->y += a.y * wobble.y;
                 p++;
