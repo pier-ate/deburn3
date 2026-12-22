@@ -152,11 +152,14 @@ void C_vt_003A93BC::Update(CCamOut *out, float dt)
         camMatrix.row[3].v = m_path->PosAt(m_t).v;
         ((CVec4 *)m_targetRaw)->v = m_path->PosAt(m_t + lookAheadT).v;
         ((CVec4 *)m_targetRaw)->y -= 4.0f;
-        const CMatrix *lookMatrix = &CamLookAt(&camMatrix, (CVec4 *)m_targetRaw, &g_camUp);
-        camMatrix.row[0].v = lookMatrix->row[0].v;
-        camMatrix.row[1].v = lookMatrix->row[1].v;
-        camMatrix.row[2].v = lookMatrix->row[2].v;
-        camMatrix.row[3].v = lookMatrix->row[3].v;
+        // One full expression, so that the returned temporary outlives the copies (an inline helper is called here:
+        // inline_depth(0)).
+        const CMatrix *lookMatrix;
+        lookMatrix = &CamLookAt(&camMatrix, (CVec4 *)m_targetRaw, &g_camUp),
+            camMatrix.row[0].v = lookMatrix->row[0].v,
+            camMatrix.row[1].v = lookMatrix->row[1].v,
+            camMatrix.row[2].v = lookMatrix->row[2].v,
+            camMatrix.row[3].v = lookMatrix->row[3].v;
         CVec4 *outQuat = &out->quat;
         GetQuatOf(*outQuat, camMatrix);
         outQuat[1].v = camMatrix.row[3].v;

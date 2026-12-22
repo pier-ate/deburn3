@@ -77,7 +77,8 @@ CVec4 CCrashProp::GetVec() const
 }
 
 // FUNCTION: 0x0010c550
-bool CrashKindIsLow(const unsigned char *kind)
+// h9v: `extern inline` (a COMDAT): 0x113960 reloads `pair` from the stack after its call, as for a standard clobber set.
+extern inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
 {
     return *kind == 2 || *kind == 0 || *kind == 1;
 }
@@ -567,13 +568,20 @@ static __forceinline CVec4 Vec4Div(const CVec4 &a, float s)
     return r;
 }
 
-// h5v 67 -> 57: `rel` is the `this` of the first Dot (ECX in the game). TransformPoint's result read by value
-// (`rel.v = TransformPoint(..).v`) gives the game's frame 0x58 and one slot for direction, result and offset, but that slot
-// ranks after hi / lo and the 0.5f store rises above the call (80; 70 forms of the statement, the halves and the blocks).
-// FUNCTION: 0x0010e690 (NONMATCHING 2; h8v 57 -> 2: the tail draw's mean summed in two statements (57 -> 17), oth->m_matrix read
-// into a local before the TransformPoint call (17 -> 2: ends the register rotation). Left: TransformPoint's result has its own
-// slot (frame 0x68 for 0x58); a const pointer to the result with separate vectors shares the slot but puts it above hi / lo
-// (13). h3c 134 -> 67: `oth` set in each arm of the both-dynamic test (carA is no longer spilled: 44 points), a
+// A box's two corners: one 32-byte local, which VC places above the 16-byte ones.
+struct SHitBox { CVec4 hi, lo; };
+
+// `at` by pointer (a reference costs the match); the temporary it points at lives until the end of the caller's statement.
+static __forceinline void SubBoxCentre(CVec4 &out, const CVec4 *at, const SHitBox &box)
+{
+    float half = 0.5f;
+    out.v = _mm_sub_ps(at->v, _mm_mul_ps(_mm_add_ps(box.hi.v, box.lo.v), _mm_load1_ps(&half)));
+}
+
+// h9v 2 -> MATCH: the box copies are one {hi, lo} struct, and direction, TransformPoint result and offset are separate
+// locals that share the slot below it. The copies go through `.v`: in the whole-program link operator= was called.
+// FUNCTION: 0x0010e690 (history: h8v 57 -> 2: the tail draw's mean summed in two statements (57 -> 17), oth->m_matrix read
+// into a local before the TransformPoint call (17 -> 2: ends the register rotation). h3c 134 -> 67: `oth` set in each arm of the both-dynamic test (carA is no longer spilled: 44 points), a
 // `spd` local read inside the id test and tested before it is divided by, the 0.5f splat written out; left: dyn->m_matrix is loaded above the
 // speed division (that starts an EAX/ECX rotation), TransformPoint's result temp has its own slot (frame 0x68 for 0x58; `CVec4 rel =
 // TransformPoint(..)` with a separate direction vector gives 0x58 but puts that vector in lo's slot: 97), and the two halves of the last
@@ -642,25 +650,21 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
         float spd = oth->m_vel.w;
         if (spd > 31.2861118f && hit->m_energy > 2400.0f) {
             float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
-            CVec4 rel;              // the other car's velocity direction first, then its offset from the box centre
-            rel = Vec4Div(oth->m_vel, spd);
-            float c = Abs(rel.Dot(dyn->m_matrix->row[2]));
-            CVec4 hi;
-            hi = dyn->m_hi;
-            CVec4 lo;
-            lo = dyn->m_lo;
+            float c = Abs(Vec4Div(oth->m_vel, spd).Dot(dyn->m_matrix->row[2]));
+            SHitBox box;
+            box.hi.v = dyn->m_hi.v;
+            box.lo.v = dyn->m_lo.v;
             CMatrix *om = oth->m_matrix;
-            rel = TransformPoint(dyn->m_70, om->row[3]);
-            float half = 0.5f;
-            rel.v = _mm_sub_ps(rel.v, _mm_mul_ps(_mm_add_ps(hi.v, lo.v), _mm_load1_ps(&half)));
+            CVec4 rel;              // the other car's offset from the box centre
+            SubBoxCentre(rel, &TransformPoint(dyn->m_70, om->row[3]), box);
             float fa = Abs(rel.z);
             float f1 = MinF(f, 1.0f);
             float f2 = MinF(f, 1.0f);
-            float score = ((1.0f - (1.0f / ((hi.z - lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
+            float score = ((1.0f - (1.0f / ((box.hi.z - box.lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
             if (g_game.IsShowingReplay())
                 score *= 8.0f;
             if (rng->Float() < score) {
-                CrashStartPart(dyn, &hi, rng, rel.z);
+                CrashStartPart(dyn, &box.hi, rng, rel.z);
                 if (!g_game.IsShowingReplay())
                     return;
                 if (g_fe_5A3759)
@@ -1052,9 +1056,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
                 goto tail;
             }
             if (50.0f > CrashAt<float>(c, 0xBC) && (unsigned)rng->Next() % 5 == 0 && fwd->Dot(v) > 0.9f) {
-                flags = 1;
-                if (!(0.0f > fwd->Dot(v)))
-                    flags = 2;
+                flags = 0.0f > fwd->Dot(v) ? 1 : 2;
                 float s = ((CRandom *)t)->Float();
                 b = ClampF(s + s, 1.0f, 2.0f);
                 ((CCarView *)c)->Func_125380(flags, b, 0);
