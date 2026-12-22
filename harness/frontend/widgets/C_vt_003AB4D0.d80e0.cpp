@@ -1,6 +1,5 @@
 // Stand-ins for src/frontend/widgets/C_vt_003AB4D0.cpp 0xD80E0 (p384_fron): IsOnCourse (region=EAX, entry=ECX,
-// course on the stack), IsEventOnCourse (event=ECX, region and course on the stack), FindVehicle,
-// FindEventVehicle (cdecl), and the const tables the loops read (raw storage keeps the loads).
+// course on the stack), FindVehicle, the real assets_011.cpp and the const tables the loops read (raw storage keeps the loads).
 #include "frontend/C_vt_003AB4D0.h"
 #include "assets/vehicledb.h"
 #include "assets/events.h"
@@ -29,16 +28,6 @@ bool IsOnCourse(int region, int entry, int course)
     g_d80Clob();
     return g_d80Sink[3] != 0;
 }
-bool IsEventOnCourse(int event, int region, int course)
-{
-    CONV_STACK(region);
-    CONV_STACK(course);
-    g_d80Sink[0] <<= event;     // shift count: event arrives in ECX like the game's
-    g_d80Sink[1] = region;
-    g_d80Sink[2] = course;
-    g_d80Clob();
-    return g_d80Sink[4] != 0;
-}
 CVehicle *FindVehicle(int index)
 {
     CONV_STACK(index);
@@ -47,40 +36,23 @@ CVehicle *FindVehicle(int index)
     return (CVehicle *)g_d80Sink[6];
 }
 PIN_FUNC(FindVehicle);
-// FindEventVehicle 0x157ED0 with FindEvent 0x157E60 inside: the real bodies (integer-only, so LTCG
-// sees that callers' XMM registers survive the call; 0xD6D20 keeps its y and alpha across it). esc250, from
-// decompdecomp.
+// h12w: the real assets_011.cpp for IsEventOnCourse 0x158080, GetEventType 0x158340 and FindEventVehicle 0x157ED0.
+// None of them writes memory in the game, so 0xD6D20 keeps numGroups in a stack slot over its event loop and
+// XMM registers over the calls (esc250); the old opaque stand-ins hid both. The functions that other harness files
+// of this TU define are renamed out of the way.
 extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 2 };    // 0x0039E778 (.rdata)
-static int FindEventD80(CgsID id)
-{
-    for (int e = 0; e < kNumEvents; e++) {
-        CgsID entry = g_events[e];
-        if (entry < kNumEventGroups) {
-            for (int i = 0; i < g_eventGroupSizes[entry]; i++) {
-                if (g_eventGroups[entry][i] == id)
-                    return e;
-            }
-        } else if (entry == id) {
-            return e;
-        }
-    }
-    return -1;
-}
-CVehicle *FindEventVehicle(int event)
-{
-    CONV_STACK(event);
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
-            for (int v = 0; v < cls->numVehicles; v++) {
-                CVehicle *veh = &cls->vehicles[v];
-                if (FindEventD80(veh->info->id) == event)
-                    return veh;
-            }
-        }
-    }
-    return 0;
-}
-PIN_FUNC(FindEventVehicle);
+extern const int g_eventKinds[kNumEvents] = { 2, 1 };              // 0x0039E180 (.rdata)
+#define GetRegionCourseStatus GetRegionCourseStatus_Unused
+#define GetEventTrack GetEventTrack_Unused
+#define GetEventCourse GetEventCourse_Unused
+#define EventKindText EventKindText_Unused
+#define GetEventMember GetEventMember_Unused
+CgsID GetEventTrack(CgsID event);
+int GetEventCourse(int event, int region);
+#include "../../../src/assets/assets_011.cpp"
+#undef GetRegionCourseStatus
+#undef GetEventTrack
+#undef GetEventCourse
+#undef EventKindText
+#undef GetEventMember
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"   // CgsIDToString 0x1AECC0 (the real body)

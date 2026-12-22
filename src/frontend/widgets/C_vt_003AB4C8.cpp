@@ -507,7 +507,9 @@ static __forceinline void OptionValueDigits(UTF16 *p, unsigned n)
 // `call; movss xmm4, 0.5`), and hoists the 0.5 into XMM5 before the branch, so x takes XMM6. Tried: arm-6
 // declaration order (no change; the slots already swap per arm as in the game), xr computed after the arms
 // (x back on the stack, 579).
-// FUNCTION: 0x000ef600 (NONMATCHING 412; w50i took it to 371 by passing the four volume-bar SetImage calls of cases 7/8 through a `static __forceinline SetImageRef(const CVec2 &..)` wrapper with expression temporaries, but that form costs DrawSplitBar 0x48430 its MATCH in the whole-program link (w51d bisect by relink.py: only this file restores it; both cases must be in the named-local form; a noinline wrapper loses too; mechanism not identified, DrawSplitBar has no direct callers): reverted to the named locals; docs/research/batches/w51d.md; older: MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call; esc69: two SetupText arms give x XMM5 (finallink_esc69: all 13 callers masked-equal); the body still differs: frame 0x50 vs 0x40 (the game shares slots: pivX with uv1.y, the layer+4 temp with size.y; case 7/8 look like one inline helper expanded twice, with Find("volumebar") evaluated inside the SetImage argument list), `text` lives in ESI in the game and in the value slot here, IntToWStr is called with 3 pushes (game: buf in EAX, 2 pushes))
+// FUNCTION: 0x000ef600 (NONMATCHING h12w 412 -> 341: Find("volumebar") inside each SetImage argument list (412 -> 345),
+// text = 0 at its declaration, w + ell, y before the layers; the four CVec2 groups stay named locals (w51d). Left: frame
+// 0x50 vs 0x40 (the game shares slots between the arms), text in ESI in the game. Older: 412; w50i took it to 371 by passing the four volume-bar SetImage calls of cases 7/8 through a `static __forceinline SetImageRef(const CVec2 &..)` wrapper with expression temporaries, but that form costs DrawSplitBar 0x48430 its MATCH in the whole-program link (w51d bisect by relink.py: only this file restores it; both cases must be in the named-local form; a noinline wrapper loses too; mechanism not identified, DrawSplitBar has no direct callers): reverted to the named locals; docs/research/batches/w51d.md; older: MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call; esc69: two SetupText arms give x XMM5 (finallink_esc69: all 13 callers masked-equal); the body still differs: frame 0x50 vs 0x40 (the game shares slots: pivX with uv1.y, the layer+4 temp with size.y; case 7/8 look like one inline helper expanded twice, with Find("volumebar") evaluated inside the SetImage argument list), `text` lives in ESI in the game and in the value slot here, IntToWStr is called with 3 pushes (game: buf in EAX, 2 pushes))
 // The value column of item `item` (x = its column, g_fe_572104[type]; game: this on the stack, x in XMM5,
 // ret 0xC): the value box (m_lists[1]), then by type the value text (1/2 fixed string, 3 string table,
 // 4 text-bank id table, 5 a number, 6 Off/On), or for 7/8 the volume bar frame + level (m_lists[2]/[3]).
@@ -518,12 +520,12 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     CONV_STACK_ASM(item);
     CONV_STACK_ASM(value);
     int layer = m_layer;
+    float y = (float)item * 32.0f + Raw<float>(0xE4);
     int layerLevel = layer + 4;         // esc69: the game computes all three layers up front (+4, +3, +2)
     int layerText = layer + 3;
     int layerBox = layer + 2;
-    float y = (float)item * 32.0f + Raw<float>(0xE4);
-    float xr = x + 5.0f;
     float pivX = 0.0f;
+    float xr = x + 5.0f;
     if (m_lists[1][item] == 0)
         m_lists[1][item] = g_feTexDict.Alloc(m_D8, layerBox);
     // esc69: two arms, each with its own pivot/anchor and SetupText call (the game has two call sites). One
@@ -539,7 +541,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     }
     CItem4C8 *it = &Items()[item];
     int style = it->disabled ? 2 : (Raw<int>(0xDC) == item);
-    const unsigned short *text;
+    const unsigned short *text = 0;
     // The game tests the types one by one (cmp cl,1 / 2 / 3 ...), 7 and 8 each with their own copy.
     unsigned char type = it->type;
     if (type == 1 || type == 2) {
@@ -562,9 +564,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         CVec2 pivot(0.0f, 0.5f);
         CVec2 uv0(0.0f, 0.5f);
         CVec2 uv1(0.9375f, 1.0f);
-        CTexture *tex = g_hudTextures->Find("volumebar");
-        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style), tex,
-                                                  &uv0, &uv1, 0);
+        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style),
+                                                  g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
         if (m_lists[3][item] == 0)
             m_lists[3][item] = g_feTexDict.Alloc(m_D8, layerLevel);
         if (style == 1)
@@ -572,8 +573,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         CVec2 nuv0(0.0f, 0.0f);
         CVec2 nuv1((float)value * 0.046875f, 0.5f);
         CVec2 size((float)value * g_fe_5720D0, 16.0f);
-        tex = g_hudTextures->Find("volumebar");
-        ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &pivot, &size, FeShade(style), tex, &nuv0, &nuv1, 0);
+        ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &pivot, &size, FeShade(style),
+                                                  g_hudTextures->Find("volumebar"), &nuv0, &nuv1, 0);
         return;
     } else if (type == 8) {
         if (m_lists[2][item] == 0)
@@ -582,9 +583,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         CVec2 pivot(0.0f, 0.5f);
         CVec2 uv0(0.0f, 0.5f);
         CVec2 uv1(0.890625f, 1.0f);
-        CTexture *tex = g_hudTextures->Find("volumebar");
-        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style), tex,
-                                                  &uv0, &uv1, 0);
+        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style),
+                                                  g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
         if (m_lists[3][item] == 0)
             m_lists[3][item] = g_feTexDict.Alloc(m_D8, layerLevel);
         if (style == 1)
@@ -592,12 +592,9 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         CVec2 nuv0(0.0f, 0.0f);
         CVec2 nuv1(0.046875f, 0.5f);
         CVec2 npos(((float)value + 9.0f) * g_fe_5720A4 + xr, y);
-        tex = g_hudTextures->Find("volumebar");
         ((CFeSprite *)m_lists[3][item])->SetImage(&npos, &pivot, (const CVec2 *)g_fe_408A38, FeShade(style),
-                                                  tex, &nuv0, &nuv1, 0);
+                                                  g_hudTextures->Find("volumebar"), &nuv0, &nuv1, 0);
         return;
-    } else {
-        text = 0;
     }
     if (text != 0 && *text != 0) {
         if (m_lists[2][item] == 0)
@@ -611,8 +608,9 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
             while (buf[n] != 0)
                 n++;
             float w = HudFontTextWidth(g_fontSmall, buf) * 26.0f;
-            while (n > 1 && ell + w > avail) {
-                buf[--n] = 0;
+            while (n > 1 && w + ell > avail) {
+                n--;
+                buf[n] = 0;
                 w = HudFontTextWidth(g_fontSmall, buf) * 26.0f;
             }
             WStrCat(buf, (const UTF16 *)g_feEllipsis);

@@ -1,5 +1,5 @@
 // Stand-ins for src/frontend/widgets/C_vt_003AB4D0.cpp 0xDF960 (p496_fe): the const tables the
-// picker reads per layout row (raw storage keeps the loads), GetEventType (event=ECX), IsSpecialEvent
+// picker reads per layout row (raw storage keeps the loads), IsSpecialEvent
 // (cdecl), FormatInt (value=EAX, dst/fmt on the stack), the badge texture pointer at 0x464504 and
 // Utf8ToUnicodeChecked's real body (dst=EAX, src=EDX). sprintf is in the .sprintf.nogl.cpp file.
 #include "frontend/C_vt_003AB4D0.h"
@@ -28,14 +28,6 @@ void *volatile g_dfEsc[] = { g_pickReverseStorage, g_pickTitleTextStorage, g_pic
                              g_pickKindModeStorage };
 
 struct CTexture *g_feTexture464504;
-
-// 0x158340: event in ECX, type returned; caller-pop.
-int GetEventType(int event)
-{
-    g_dfSink[0] <<= event;
-    g_dfClob();
-    return g_dfSink[1];
-}
 
 // 0x158610: cdecl, the id's two dwords on the stack.
 bool IsSpecialEvent(CgsID id)

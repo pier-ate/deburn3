@@ -731,25 +731,56 @@ static __forceinline bool VehicleInDb(CgsID id)
     return false;
 }
 
-// Nothing left to show for this entry: frees its label, icon and badge sprites (merged into one copy
-// by the compiler at the three places that call it).
-static __forceinline void ReleaseEntry(int *e, int layerA, int layerB)
+// The id of event `n` in g_events: an event group's id is its first member's.
+static __forceinline CgsID EventMemberId(int n)
 {
-    if (e[0]) {
-        FreeLayerBlock((void *)e[0], layerA);
-        e[0] = 0;
+    CgsID id = g_events[n];
+    return id < kNumEventGroups ? *g_eventGroups[id] : id;
+}
+
+static __forceinline bool IsSpecialEventIndex(int n)
+{
+    CgsID id = EventMemberId(n);
+    for (int s = 0; s < NUM_SPECIAL_EVENTS; s++) {
+        if (id == g_specialEvents[s])
+            return true;
     }
-    if (e[1]) {
-        FreeLayerBlock((void *)e[1], layerA);
-        e[1] = 0;
-    }
-    if (e[2]) {
-        FreeLayerBlock((void *)e[2], layerB);
-        e[2] = 0;
+    return false;
+}
+
+static __forceinline bool IsEntryLocked(int index, bool isVehicle)
+{
+    if (index == -1)
+        return false;
+    if (!isVehicle)
+        return g_eventUnlocked[index] == 0;
+    return g_unlocked[index] == 0;
+}
+
+// A sprite clipped to its whole size: 1 / size at +0x30, no clip start.
+static __forceinline void ShowWhole(CFeSpriteDef *spr)
+{
+    float *f = (float *)spr;
+    *(CVec2 *)&f[0x30 / 4] = CVec2(1.0f / f[2], 1.0f / f[3]);
+    f[0x2C / 4] = -1.0f;
+}
+
+// Frees the sprite of one slot of a list entry (label, icon or badge).
+static __forceinline void ReleaseEntrySlot(int &slot, int layer)
+{
+    if (slot) {
+        FreeLayerBlock((void *)slot, layer);
+        slot = 0;
     }
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING w49p 1182 (unchanged; conv lines all SAME): the layout is not decided by where `done:` sits in the source (the `if (n < kNumEvents) goto foundEvent; done: release; return; foundEvent:` order gives the identical 0x8C0-byte function and score 1182), nor by the found chunk inside the loop body with `break` and a `textId == 0` test after it (1186); the game's loop exit falls into done while the break jumps straight to the found chunk with no `n >= kNumEvents` re-test (ours re-tests after the break: jne +found; found: jge done); neighbour declaration orders of layerA/layerB/isVehicle: identical; older: w43c 1316 -> 1182 (insns 650 game / 645 ours, mnemonic-skeleton diff 324 -> 281): (a) the entry index is unsigned arithmetic, `((unsigned)entry - (unsigned)w.EntryRaw(0)) >> 4` (the game's one `sub esi,0x550044; shr esi,4`, ours was two subs and a sar); (b) the event-in-database search is a `static __forceinline VehicleInDb(id)` with `return true` (no `exists` flag; the loops then match the game's walked pointers) that reads g_vehicleDb->numGroups in its loop bound (1316 -> 1161); (c) the event loop breaks on a match and the found chunk follows it (`if (n >= kNumEvents) goto done`), 1184 -> 1175; (d) the badge colour is `CVec4 colour = *(const CVec4 *)g_feCameraTarget; colour.w = 0.0f;` (declare+assign gave a movaps copy, the init form gives the game's four dword moves + the w store: skeleton 291 -> 281, insns 639 -> 645, score 1161 -> 1182 = register shifts); the free blocks are the TU-local forceinline ReleaseEntry at one `done:`. LEFT (layout, the dominant 250 rows): the game puts `done` (the three frees) RIGHT AFTER the event loop's exit (the loop's `jl` falls into it; entry `cmp ebx,0x49; jge done` and the vehicle arm / the 0x8E7 arm jump back to it), then the found chunk (GetEventType, special-event search, texts), then the vehicle arm, then the status icon block, with the 0x8E7 arm after it; ours has done at the end. Tried: ReleaseEntry called at each of the three places instead of `goto done` (no tail merge: 916 insns, 2037), NextEvent as a forceinline helper with return true/false (layout worse, skeleton 659), numGroups hoisted into a local before the loop (loaded before the entry compare, 1184), `bool locked` / EntryLocked() helper for the 0x3E/0x38 icon (identical code: ours emits neg/sbb/and/add, the game sete/test/je), found flag instead of break. Also left: the game hoists `numGroups` (loaded once after the entry jge, kept at [esp+0x34]) but reloads g_vehicleDb->groups per event; the id pair is stored to [esp+0x50] after the select; esc165: EventTrackRegion instead of the hand-scheduled name rewrite 1468 -> 1328)
+// FUNCTION: 0x000d6d20 (NONMATCHING h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
+// frees after it, `show` set in each successful arm: that alone puts the frees' first part after the event loop and the
+// rest at the end (1091 -> 454 -> 340); (2) the driver uses the real assets_011.cpp (IsEventOnCourse / GetEventType:
+// numGroups is hoisted over the event loop, 258 -> 188); (3) one free helper per slot with entryPtr re-read; (4) the page
+// id compared as a CgsID, EventMemberId for the group ids. Left: the colour's stack slot (0x60, game 0x70), VehicleInDb's
+// walked vehicle pointer (+0x10, game +0x14), id / region load order, a kept copy of the 0x8DC counter, where e is
+// reloaded after the arms, the 0x3E / 0x38 lock test's first arm. Older: w49p 1182 (unchanged; conv lines all SAME): the layout is not decided by where `done:` sits in the source (the `if (n < kNumEvents) goto foundEvent; done: release; return; foundEvent:` order gives the identical 0x8C0-byte function and score 1182), nor by the found chunk inside the loop body with `break` and a `textId == 0` test after it (1186); the game's loop exit falls into done while the break jumps straight to the found chunk with no `n >= kNumEvents` re-test (ours re-tests after the break: jne +found; found: jge done); neighbour declaration orders of layerA/layerB/isVehicle: identical; older: w43c 1316 -> 1182 (insns 650 game / 645 ours, mnemonic-skeleton diff 324 -> 281): (a) the entry index is unsigned arithmetic, `((unsigned)entry - (unsigned)w.EntryRaw(0)) >> 4` (the game's one `sub esi,0x550044; shr esi,4`, ours was two subs and a sar); (b) the event-in-database search is a `static __forceinline VehicleInDb(id)` with `return true` (no `exists` flag; the loops then match the game's walked pointers) that reads g_vehicleDb->numGroups in its loop bound (1316 -> 1161); (c) the event loop breaks on a match and the found chunk follows it (`if (n >= kNumEvents) goto done`), 1184 -> 1175; (d) the badge colour is `CVec4 colour = *(const CVec4 *)g_feCameraTarget; colour.w = 0.0f;` (declare+assign gave a movaps copy, the init form gives the game's four dword moves + the w store: skeleton 291 -> 281, insns 639 -> 645, score 1161 -> 1182 = register shifts); the free blocks are the TU-local forceinline ReleaseEntry at one `done:`. LEFT (layout, the dominant 250 rows): the game puts `done` (the three frees) RIGHT AFTER the event loop's exit (the loop's `jl` falls into it; entry `cmp ebx,0x49; jge done` and the vehicle arm / the 0x8E7 arm jump back to it), then the found chunk (GetEventType, special-event search, texts), then the vehicle arm, then the status icon block, with the 0x8E7 arm after it; ours has done at the end. Tried: ReleaseEntry called at each of the three places instead of `goto done` (no tail merge: 916 insns, 2037), NextEvent as a forceinline helper with return true/false (layout worse, skeleton 659), numGroups hoisted into a local before the loop (loaded before the entry compare, 1184), `bool locked` / EntryLocked() helper for the 0x3E/0x38 icon (identical code: ours emits neg/sbb/and/add, the game sete/test/je), found flag instead of break. Also left: the game hoists `numGroups` (loaded once after the entry jge, kept at [esp+0x34]) but reloads g_vehicleDb->groups per event; the id pair is stored to [esp+0x50] after the select; esc165: EventTrackRegion instead of the hand-scheduled name rewrite 1468 -> 1328)
 // Builds the sprites of one list entry (the 0x10-byte record at `entryPtr`; its index is its offset
 // from the picker): finds the next event (or vehicle) to show, its status icon and label, sets the
 // icon, label and "locked" badge sprites; when nothing is left it frees the entry's sprites.
@@ -773,96 +804,89 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
     }
     int layerA = w.m_layer + 0x13;
     int layerB = w.m_layer + 0x14;
-    bool isVehicle = w.m_isVehicle;
+    bool show = false;                              // whether this entry has something to show
+    int textId = 0;
+    int n;
     if (g_menuFlow.m_current) {
-        unsigned lo = *(unsigned *)((char *)g_menuFlow.m_current + 8);
-        unsigned hi = *(unsigned *)((char *)g_menuFlow.m_current + 12);
-        if ((lo == 0x5F5A6380 && hi == 0x94413FC1) || (lo == 0x0FDC9797 && hi == 0x9441407F)) {
-            if (!isVehicle)
+        CgsID page = *(CgsID *)((char *)g_menuFlow.m_current + 8);
+        if (page == 0x94413FC15F5A6380ui64 || page == 0x9441407F0FDC9797ui64) {
+            if (!w.m_isVehicle)
                 return;
         }
     }
-    int textId = 0;
     if (!PickerRaw<char>(0x8E7)) {
-        if (!isVehicle) {
+        if (!w.m_isVehicle) {
             // Next event of the picker's region and course that has a vehicle in the database.
-            int n = w.Field700();
+            n = w.Field700();
             for (; n < kNumEvents; n++) {
-                CgsID id = g_events[n];
-                if (id < kNumEventGroups)
-                    id = g_eventGroups[id][0];
-                if (!VehicleInDb(id))
-                    continue;
-                // Region of the event's track: the first letter of its variant name (A, E or U).
-                CgsID eid = g_events[n];
-                if (eid < kNumEventGroups)
-                    eid = g_eventGroups[eid][0];
-                if (w.m_region == EventTrackRegion(eid) && IsEventOnCourse(n, w.m_region, w.m_id))
-                    break;
-            }
-            if (n >= kNumEvents)
-                goto done;
-            int kind = GetEventType(n);
-            CgsID key = g_events[n];
-            if (key < kNumEventGroups)
-                key = g_eventGroups[key][0];
-            int special = 0;
-            for (int s = 0; s < NUM_SPECIAL_EVENTS; s++) {
-                if (g_specialEvents[s] == key) {
-                    special = 1;
-                    break;
+                CgsID id = EventMemberId(n);
+                if (VehicleInDb(id)) {
+                    // Region of the event's track: the first letter of its variant name (A, E or U).
+                    if (w.m_region == EventTrackRegion(EventMemberId(n)) && IsEventOnCourse(n, w.m_region, w.m_id))
+                        goto foundEvent;
                 }
             }
-            PickerRaw<int>(0x6CC + idx * 4) = special ? 0x9A9 : *(int *)((char *)g_eventTexts + n * 12 + 8);
-            textId = PickerRaw<int>(0x6CC + idx * 4);
-            e[3] = n;
-            if (PickerRaw<char>(0x8E4) == 5)
-                PickerRaw<int>(0x544 + kind * 4)++;
-            w.Field700() = n + 1;
+            goto end;
+        foundEvent:
+            {
+                show = true;
+                int kind = GetEventType(n);
+                if (IsSpecialEventIndex(n))
+                    PickerRaw<int>(0x6CC + idx * 4) = 0x9A9;
+                else
+                    PickerRaw<int>(0x6CC + idx * 4) = *(int *)((char *)g_eventTexts + n * 12 + 8);
+                textId = PickerRaw<int>(0x6CC + idx * 4);
+                e[3] = n;
+                n++;
+                w.Field700() = n;
+                if (PickerRaw<char>(0x8E4) == 5)
+                    PickerRaw<int>(0x544 + kind * 4)++;
+            }
         } else {
             // Next vehicle that is in the picker's region and on its course.
             int v = w.ScrollFocus();
-            if (v >= kNumVehicleIds)
-                goto done;
-            int id = w.m_id;
-            int region = w.m_region;
-            for (;; v++) {
-                if (IsInRegion(v, region) && IsOnCourse(region, v, id))
-                    break;
-                if (v + 1 >= kNumVehicleIds)
-                    goto done;
+            if (v < kNumVehicleIds) {
+                int id = w.m_id;
+                int region = w.m_region;
+                do {
+                    if (IsInRegion(v, region) && IsOnCourse(region, v, id))
+                        goto foundVehicle;
+                    v++;
+                } while (v < kNumVehicleIds);
             }
+            goto end;
+        foundVehicle:
+            show = true;
             textId = (v >= 0) ? v + 0x549 : 0x47B;
             e[3] = v;
             if (PickerRaw<char>(0x8E4) == 5) {
-                int count = PickerRaw<int>(0x8DC) + 1;
-                PickerRaw<int>(0x8DC) = count;
+                PickerRaw<int>(0x8DC)++;
                 if (!g_fe4A1D54) {
-                    (&w.ScrollMax())[count] = v;
+                    (&w.ScrollMax())[PickerRaw<int>(0x8DC)] = v;
                     w.ScrollMax() = PickerRaw<int>(0x8DC);
                 }
             }
-            isVehicle = w.m_isVehicle;
             v++;
             w.Field700() = v;
             w.ScrollFocus() = v;
         }
-    } else if (!isVehicle) {
+    } else if (!w.m_isVehicle) {
         GetEventType(e[3]);
         textId = PickerRaw<int>(0x6CC + idx * 4);
-        if (textId == 0)
-            goto done;
+        if (textId != 0)
+            show = true;
     } else {
+        show = true;
         textId = (e[3] >= 0) ? e[3] + 0x549 : 0x47B;
     }
-
-    {
+end:
+    if (show) {
         // Status icon: from the profile (locked / new / played / ...), else from the unlock flag.
         int index = e[3];
         int status;
         if (index == -1)
             status = 3;
-        else if (!isVehicle)
+        else if (!w.m_isVehicle)
             status = *((signed char *)profile + 0x386 + index);
         else
             status = *((signed char *)profile + 0x3CF + index);
@@ -872,12 +896,10 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
         case 2: icon = 0x3A; break;
         case 3: icon = 0x3B; break;
         default:
-            if (index != -1) {
-                char unlocked = isVehicle ? g_unlocked[index] : g_eventUnlocked[index];
-                icon = (unlocked == 0) ? 0x3E : 0x38;
-            } else {
+            if (IsEntryLocked(index, w.m_isVehicle))
+                icon = 0x3E;
+            else
                 icon = 0x38;
-            }
             break;
         }
 
@@ -900,16 +922,11 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
             label->SetupFontText(g_font, &pos, &pivot, (const CVec4 *)&(&g_feFade.colour)[sel],
                                  (const unsigned short *)g_textBank->strings[textId], DrawFeMenuText, labelH);
         }
-        float *lf = (float *)label;
-        float invH = 1.0f / lf[3];
-        float invW = 1.0f / lf[2];
-        lf[0x30 / 4] = invW;
-        lf[0x34 / 4] = invH;
-        lf[0x2C / 4] = -1.0f;
+        ShowWhole(label);
 
         int *ev = (int *)FindEventVehicle(e[3]);
-        if (!isVehicle && ev && icon != 0x3E &&
-            ((ev[0x10 / 4] | ev[0x14 / 4]) != 0 && icon != 0x3B || ev[0x30 / 4] == 2 && icon == 0x38)) {
+        if (!w.m_isVehicle && ev && icon != 0x3E &&
+            (*(CgsID *)&ev[0x10 / 4] != 0 && icon != 0x3B || ev[0x30 / 4] == 2 && icon == 0x38)) {
             CVec4 colour = *(const CVec4 *)g_feCameraTarget;
             colour.w = 0.0f;
             if (!e[2])
@@ -927,8 +944,9 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
         return;
     }
 
-done:
-    ReleaseEntry(e, layerA, layerB);
+    ReleaseEntrySlot(((int *)entryPtr)[0], layerA);
+    ReleaseEntrySlot(((int *)entryPtr)[1], layerA);
+    ReleaseEntrySlot(((int *)entryPtr)[2], layerB);
 }
 
 // FeFreeRootSprite (0x1C1610) with the first level of FreeChildren expanded, as in Release.
@@ -1219,7 +1237,11 @@ struct SPickImage
     PFN_FeSpriteFn draw;                // +0x3C
 };
 
-// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w49p 1181 -> 1154 (`int l0f = layer + 0xF;` declared first: the seven layer sums then come out in the game's order (+0x10, +0xA, +0x11, +0x12, +0x13, +0xF, +0x14: the whole prologue now matches but for slot offsets; the 42 one-item moves of that order are all >= 1154); left: frame 0x58 vs 0x48; the node's second store group (pos, size, colour through `active`) is stored size/colour first and the zero pos pair next to the `p` store, the game stores it in source order (`CVec2` / one-statement forms of the pos, size and p stores: identical or worse, 1192); layout as below) older: w41b 1192 -> 1181 (insns 1001 game / 998 ours, skeleton 370 -> 369): PickAddChild in the HudAddChild store order (parent, pos, `block++; n = block`, size, colour) gives the game's first store group exactly (1192 -> 1181); Place with CVec2 temporaries is neutral here (all-constant / kBarBase operands). THE DOMINANT DIFFERENCE IS LAYOUT (about 270 `moved` rows): the game's order is [non-vehicle scans][join: `sel = Min(sel,5)` + the free loop head][vehicle arm][arrows][free-loop bodies][sprites]; the vehicle arm jumps BACK into the join (`jle +0x2cc` after the arrows test, `jmp +0x2ce` after them) and the free loop's bodies sit after the arrows; ours is [scans][vehicle arm][join at +0x696]. Tried in a toy TU (build/agent_w41b/toy*.cpp, XDK cl /O2): an if/else with a loop-bearing shared tail in either arm order, an out-of-line call at the head of the second arm, the tail duplicated through a `__forceinline` helper in both arms (no tail merge): all give [arm][arm][join]; one `found` variable shared by both arms (`sel = found` copy at the end of each, as the game's `mov edx,[esp+8]; mov [esp+8],edx` suggests): skeleton 439 (worse); a goto-based [A][join][goto tail][B][goto join] layout (not kept, plain-source rule): 936 insns, score 1760. Open: what source puts the join between the two arms. (older: w38 1209 -> 1192 (w37a landed 1391 -> 1209)): the node's eight pos/size/colour stores are written through `CGt2dFrame *active = (CGt2dFrame *)Active()` so the AddChild copy of them is not deleted as dead (the game keeps both groups; see Func_D8530); tried w38 (worse, reverted): `if (m_isVehicle) { B } else { A }` for the scan arms (1460: the game's `test al,al; jne B` is the then-arm-first layout already); left: the game's join (`sel = Min(sel, 5)` + the free loop) sits right after the non-vehicle arm with the vehicle arm placed after it, ours puts the vehicle arm first and jumps to a later join (ours `jne +0x2d3` / `jmp +0x696`); the game's `IsEventLocked` second `cmp eax,-1` after the PickStatus branch is folded away in ours; esc174: Min_114E0 stand-in clobbers like the COMDAT original, 1458 -> 1393)
+// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING h12w 1154 kept: the game places the join (Min(sel,
+// 5), the hidden-entry loop's head) right after the event arm and the vehicle arm behind it, jumping back; none of 15
+// layouts (goto join, do/while(0), switch, a show-style `arrows` flag, tail in a helper or in both arms, scans as
+// inlines with one or two returns) gives that. A second `if (m_isVehicle)` around the vehicle arm scores 969 but the game
+// has no second test: not kept. Older: w49p 1181 -> 1154 (`int l0f = layer + 0xF;` declared first: the seven layer sums then come out in the game's order (+0x10, +0xA, +0x11, +0x12, +0x13, +0xF, +0x14: the whole prologue now matches but for slot offsets; the 42 one-item moves of that order are all >= 1154); left: frame 0x58 vs 0x48; the node's second store group (pos, size, colour through `active`) is stored size/colour first and the zero pos pair next to the `p` store, the game stores it in source order (`CVec2` / one-statement forms of the pos, size and p stores: identical or worse, 1192); layout as below) older: w41b 1192 -> 1181 (insns 1001 game / 998 ours, skeleton 370 -> 369): PickAddChild in the HudAddChild store order (parent, pos, `block++; n = block`, size, colour) gives the game's first store group exactly (1192 -> 1181); Place with CVec2 temporaries is neutral here (all-constant / kBarBase operands). THE DOMINANT DIFFERENCE IS LAYOUT (about 270 `moved` rows): the game's order is [non-vehicle scans][join: `sel = Min(sel,5)` + the free loop head][vehicle arm][arrows][free-loop bodies][sprites]; the vehicle arm jumps BACK into the join (`jle +0x2cc` after the arrows test, `jmp +0x2ce` after them) and the free loop's bodies sit after the arrows; ours is [scans][vehicle arm][join at +0x696]. Tried in a toy TU (build/agent_w41b/toy*.cpp, XDK cl /O2): an if/else with a loop-bearing shared tail in either arm order, an out-of-line call at the head of the second arm, the tail duplicated through a `__forceinline` helper in both arms (no tail merge): all give [arm][arm][join]; one `found` variable shared by both arms (`sel = found` copy at the end of each, as the game's `mov edx,[esp+8]; mov [esp+8],edx` suggests): skeleton 439 (worse); a goto-based [A][join][goto tail][B][goto join] layout (not kept, plain-source rule): 936 insns, score 1760. Open: what source puts the join between the two arms. (older: w38 1209 -> 1192 (w37a landed 1391 -> 1209)): the node's eight pos/size/colour stores are written through `CGt2dFrame *active = (CGt2dFrame *)Active()` so the AddChild copy of them is not deleted as dead (the game keeps both groups; see Func_D8530); tried w38 (worse, reverted): `if (m_isVehicle) { B } else { A }` for the scan arms (1460: the game's `test al,al; jne B` is the then-arm-first layout already); left: the game's join (`sel = Min(sel, 5)` + the free loop) sits right after the non-vehicle arm with the vehicle arm placed after it, ours puts the vehicle arm first and jumps to a later join (ours `jne +0x2d3` / `jmp +0x696`); the game's `IsEventLocked` second `cmp eax,-1` after the PickStatus branch is folded away in ours; esc174: Min_114E0 stand-in clobbers like the COMDAT original, 1458 -> 1393)
 // NONMATCHING: the control flow, both Min calls, the null-block free-list pops, the entry/arrow/free loops and the
 // seven sprite set-ups follow the disassembly, and the convention (this=EDI, and esp,-16) agrees. Differs: frame
 // 0x78 vs the game's 0x48 (ours keeps separate slots for the SetText pivot/pos and the Place temporaries, the game
@@ -3318,7 +3340,10 @@ extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry
 extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w49p 872 (unchanged): the game keeps the `anchor = box + pt` sum (7 + 5 instructions: pt bounced through two stack copies, the sum stored back, a dead local VC keeps only when its slot is referenced elsewhere) which ours deletes; tried w49p: all 15 positions of carCount / l8 / unit among the six leading locals (872-916, none better), `pt`/`anchor` as declare-then-assign (914 / 872); conv lines agree (GetTrackInfo / GetTrackValue show DIFF(stack?) only because the stand-ins read one of the two dwords of the 64-bit id); older: w12a 1392 -> 886: CVec2 operator forms (`unit = CVec2(a, b) / Raw<CVec2>(0x18)`: the scale at this+0x18 is a CVec2 read by reference, so the divisor is a memory operand; `sz = sc * K / Raw<CVec2>(0x18)`, `s8 = CVec2(a, b) * k`, event blink `sz = CVec2(..) * 0.6f / ext`), `half` built per call site, locals declared region/pos/id/unit/l8/carCount, `.colour.v = c.v` (the CVec4 operator= copy ran out of the inline budget), the g_fe57173C pairs stored as CVec2 copies, the cycle stores before the box call; behaviour fixes: locked entry -> movie 0x80 (was inverted) and the early return when g_fe4A1D50 is null. Left: frame 0x54 vs 0x74 (the game keeps `unit`'s operator temporary and the dead `anchor` sum, a2/pt2 CVec2 temporaries in more slots), the game keeps `mode` in ESI and reloads g_fe4A1D50 (escaping it in the driver drops the 0x158840 call: 1059), the dead `anchor = box + pt` is not kept; earlier: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING h12w 843 -> 800 (link 811 -> 753): both zoom chains test
+// `tt >= 0.5f && tt < end` in their second arm (the game's extra jb at 0xDB790 / 0xDBB4D; the 409 misaligned rows of the
+// old diff came from that one missing branch), `sc` and `s8` are function-level locals, the box point is added in place.
+// Left: frame 0x54 / 0x74 (one slot per CVec2 temporary in the game), `mode` in ESI. Older: w49p 872 (unchanged): the game keeps the `anchor = box + pt` sum (7 + 5 instructions: pt bounced through two stack copies, the sum stored back, a dead local VC keeps only when its slot is referenced elsewhere) which ours deletes; tried w49p: all 15 positions of carCount / l8 / unit among the six leading locals (872-916, none better), `pt`/`anchor` as declare-then-assign (914 / 872); conv lines agree (GetTrackInfo / GetTrackValue show DIFF(stack?) only because the stand-ins read one of the two dwords of the 64-bit id); older: w12a 1392 -> 886: CVec2 operator forms (`unit = CVec2(a, b) / Raw<CVec2>(0x18)`: the scale at this+0x18 is a CVec2 read by reference, so the divisor is a memory operand; `sz = sc * K / Raw<CVec2>(0x18)`, `s8 = CVec2(a, b) * k`, event blink `sz = CVec2(..) * 0.6f / ext`), `half` built per call site, locals declared region/pos/id/unit/l8/carCount, `.colour.v = c.v` (the CVec4 operator= copy ran out of the inline budget), the g_fe57173C pairs stored as CVec2 copies, the cycle stores before the box call; behaviour fixes: locked entry -> movie 0x80 (was inverted) and the early return when g_fe4A1D50 is null. Left: frame 0x54 vs 0x74 (the game keeps `unit`'s operator temporary and the dead `anchor` sum, a2/pt2 CVec2 temporaries in more slots), the game keeps `mode` in ESI and reloads g_fe4A1D50 (escaping it in the driver drops the 0x158840 call: 1059), the dead `anchor = box + pt` is not kept; earlier: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
 // Per-frame step of state 3. A vehicle page scales the point list panel in from the previous entry's
 // position (time since the pick against 0.5 / the phase ends), and once the loader is ready fades the
 // panel and shows the entry's pulse rect; an event page blinks the track-record sprites (five rows at
@@ -3332,6 +3357,8 @@ void CB3SatNavComponent::Func_DB4E0()
     CVec2 unit = CVec2(g_fe408128, g_fe40812C) / Raw<CVec2>(0x18);
     int l8 = m_layer + 8;
     int carCount = *(int *)((char *)&g_carSlots + 0x5BC);
+    CVec2 sc;
+    CVec2 s8;
     if (m_isVehicle) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
         SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
@@ -3369,10 +3396,9 @@ void CB3SatNavComponent::Func_DB4E0()
             // FeSetPulseRect(spr, anchor = EDX, size = ECX): the game passes the event's point 0x571740 as the anchor
             // (0xDB759) and `unit` as the size; an earlier draft had them crossed (a map-sized marker off the screen)
             FePulseRect((CFeFlashSprite *)g_fe4A1D50, &g_fe57173C_4, &unit, 1.0f - tt / T);
-            CVec2 sc;
             if (tt < 0.5f) {
                 sc = CVec2(1.0f, 1.0f);
-            } else if (tt < g_fe_5715C0) {
+            } else if (tt >= 0.5f && tt < g_fe_5715C0) {
                 sc = Lerp(g_fe4080E0, g_fe5715C8, (tt - 0.5f) / (g_fe_5715C0 - 0.5f));
             } else if (tt < g_fe_5715EC) {
                 sc = g_fe5715C8;
@@ -3397,8 +3423,8 @@ void CB3SatNavComponent::Func_DB4E0()
                 g_fe4A1D64 = 0.0f;
                 g_fe4A1D6C = false;
                 CVec2 box = GetLayoutBoxPos(m_region, m_pos);
-                CVec2 a2 = g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18) + box;
-                g_fe57173C_14 = a2;
+                box += g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18);
+                g_fe57173C_14 = box;
                 g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
             }
             CVec2 sz = sc * g_fe4131C0 / Raw<CVec2>(0x18);
@@ -3411,10 +3437,9 @@ void CB3SatNavComponent::Func_DB4E0()
             CVec2 box = GetLayoutBoxPos(region, pos);
             tt = g_audioTime - g_fe4A1D5C;
             CVec2 a2 = g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18) + box;
-            CVec2 sc;
             if (tt < 0.5f) {
                 sc = CVec2(0.0f, 0.0f);
-            } else if (tt < g_fe_5715DC) {
+            } else if (tt >= 0.5f && tt < g_fe_5715DC) {
                 sc = Lerp(g_fe4080D0, g_fe4080D8, (tt - 0.5f) / (g_fe_5715DC - 0.5f));
             } else if (tt < g_fe_5715D0) {
                 sc = g_fe4080D8;
@@ -3437,7 +3462,7 @@ void CB3SatNavComponent::Func_DB4E0()
         if (!(tt >= 0.5f))
             return;
         CVec2 half(0.5f, 0.5f);
-        CVec2 s8 = CVec2(g_fe408128, g_fe40812C) * g_k3A69B4;
+        s8 = CVec2(g_fe408128, g_fe40812C) * g_k3A69B4;
         // Init(anchor = EDI, pivot = ESI, size = ECX): the game's size is s8 (0xDBD84), the anchor `unit`; and the
         // pulse rect's anchor is the event's point pt2 (EDX, 0xDBDE6), its size `unit`. Earlier drafts had both
         // crossed: the Crash Nav event screen drew this marker 300-500 px wide over the top-left corner.
@@ -3447,11 +3472,10 @@ void CB3SatNavComponent::Func_DB4E0()
         CVec2 pt2((float)((short *)pl)[0], (float)((short *)pl)[1]);
         FePulseRect((CFeFlashSprite *)g_fe4A1D50, &pt2, &unit, tt2);
         if (Raw<char>(0x290)) {
-            SUiItemList *list = &Raw<SUiItemList>(0x294);
-            list->m_items = pl->items;
-            list->m_count = pl->count;
-            list->m_08 = 10.0f;
-            list->m_0c = 1.0f;
+            Raw<SUiItemList>(0x294).m_items = pl->items;
+            Raw<SUiItemList>(0x294).m_count = pl->count;
+            Raw<SUiItemList>(0x294).m_08 = 10.0f;
+            Raw<SUiItemList>(0x294).m_0c = 1.0f;
             CVec2 origin(0.0f, 0.0f);
             CVec2 scale(0.0f, 0.0f);
             CVec4 tint;
@@ -3459,7 +3483,7 @@ void CB3SatNavComponent::Func_DB4E0()
             tint.y = 1.0f;
             tint.z = 1.0f;
             tint.w = tt2;
-            Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, carCount, list);
+            Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, carCount, &Raw<SUiItemList>(0x294));
             Raw<char>(0x290) = 0;
         }
         if (Raw<SUiPanel *>(0x22C)) {

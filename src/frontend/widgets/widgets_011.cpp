@@ -39,7 +39,11 @@ static SPair s_layout[16] = {
 };
 static inline const CVec2 *V(const SPair &p) { return (const CVec2 *)&p; }
 
-// FUNCTION: 0x000eddc0 (NONMATCHING w53a 602 -> 451: (1) the sprite is allocated BEFORE the CVec2 locals it is set up with (text anchor/pivot after `*texts = text`, the header and end images' pivot/size after their Alloc: the game calls Alloc first and builds the constants after, ours computed them ahead of the call; 602 -> 575 -> 503); (2) the clip block copies `CVec2 at = line->pos` beside `sz = line->size` (the game moves both through memory: 503 -> 479); (3) the layout row's bar uv pair is indexed `s_layout[10 + 2 * i]` instead of a walked pointer: the loop test becomes the game's `cmp eax, 0x408820; jl` (a signed int IV) while texts/pairs stay walked (frame 0x100 -> 0x110, still 479 -> 472); (4) pivot/size pairs declared size first (hdr/end/bar/cap), the game's store order (472 -> 451). Left: the game's `movaps xmm0,xmm4; movaps xmm1,xmm0; mulss xmm1,[0x4087c8]` form of f * layout (VC canonicalises every spelling of L2 + L3 * f: CVec2 operator*, CVec2(f,f) * L3, scalar lane forms, a helper with s * v.x / v.y * s all give the same code), 1.2f hoisted into XMM6 in the game (ours reloads it per iteration), the frame (ours 0x110, game 0x100: one extra hoisted pair), the Find/layer slot homes. Older: w49u re-measured 602, no change kept: `L3 * f + L2` and `CVec2(f, f) * L3 + L2` for the row positions are the same code (601-602; VC canonicalises the operand order); the game takes the layout floats as memory operands of copies of f (`movaps xmm0,xmm4; movaps xmm1,xmm0; mulss xmm1,[0x4087C8]`, y: `movss xmm1,[0x4087CC]; mulss xmm1,xmm0`) while ours loads each constant first and multiplies by XMM4; the game's loop test is replaced by the bar-uv IV (`cmp eax, 0x408820; jl`) with i kept in [ebp+0xC], ours tests i. t9 627 -> 602: textScale written as one CVec2 (`*(CVec2 *)&t->textScale = CVec2(1.2f / size.x, 1.2f / size.y)`, the game's divss/movss [tmp]/mov [esi+0x30] pair); w32f 775 -> 627: layout positions as CVec2 operator chains, the bar and cap sprites allocated before their positions, walking pointers in the loop header (docs/research/batches/w32f.md). Earlier: esc567 825 -> 820: the driver no longer escapes &g_textBank (tools/escprune.py); frame0x88 vs the game's 0x100: the game spills every CVec2 operator temporary through memory (movss [ebp-N]; mov r,[ebp-N]) and loads g_feTextureId/g_hudTextures into EBX/ESI at entry with w in EDI; same call sequence, text/image order, layout table and clip block; tried: CONV_STACK(w) (fixed ret 0xC and the stack w), locals copied from the globals at the top)
+// FUNCTION: 0x000eddc0 (NONMATCHING h12w 451 -> 346: (1) `(float)i` at each use instead of a `float f` local gives the
+// game's `movaps xmm0,xmm4; movaps xmm1,xmm0` copies; (2) the text and pair slots are indexed by i, no walked pointers
+// in the source; (3) `textLayer` is a local beside `layer`; (4) no CONV_STACK pin. Left: the game reads the layout
+// step as mulss's memory operand and adds the base from memory (ours loads both first; `step * i + base`, a scalar on
+// the left or CVec2(i, i) change nothing), XMM homes of the constants, slots. Older: w53a 602 -> 451: (1) the sprite is allocated BEFORE the CVec2 locals it is set up with (text anchor/pivot after `*texts = text`, the header and end images' pivot/size after their Alloc: the game calls Alloc first and builds the constants after, ours computed them ahead of the call; 602 -> 575 -> 503); (2) the clip block copies `CVec2 at = line->pos` beside `sz = line->size` (the game moves both through memory: 503 -> 479); (3) the layout row's bar uv pair is indexed `s_layout[10 + 2 * i]` instead of a walked pointer: the loop test becomes the game's `cmp eax, 0x408820; jl` (a signed int IV) while texts/pairs stay walked (frame 0x100 -> 0x110, still 479 -> 472); (4) pivot/size pairs declared size first (hdr/end/bar/cap), the game's store order (472 -> 451). Left: the game's `movaps xmm0,xmm4; movaps xmm1,xmm0; mulss xmm1,[0x4087c8]` form of f * layout (VC canonicalises every spelling of L2 + L3 * f: CVec2 operator*, CVec2(f,f) * L3, scalar lane forms, a helper with s * v.x / v.y * s all give the same code), 1.2f hoisted into XMM6 in the game (ours reloads it per iteration), the frame (ours 0x110, game 0x100: one extra hoisted pair), the Find/layer slot homes. Older: w49u re-measured 602, no change kept: `L3 * f + L2` and `CVec2(f, f) * L3 + L2` for the row positions are the same code (601-602; VC canonicalises the operand order); the game takes the layout floats as memory operands of copies of f (`movaps xmm0,xmm4; movaps xmm1,xmm0; mulss xmm1,[0x4087C8]`, y: `movss xmm1,[0x4087CC]; mulss xmm1,xmm0`) while ours loads each constant first and multiplies by XMM4; the game's loop test is replaced by the bar-uv IV (`cmp eax, 0x408820; jl`) with i kept in [ebp+0xC], ours tests i. t9 627 -> 602: textScale written as one CVec2 (`*(CVec2 *)&t->textScale = CVec2(1.2f / size.x, 1.2f / size.y)`, the game's divss/movss [tmp]/mov [esi+0x30] pair); w32f 775 -> 627: layout positions as CVec2 operator chains, the bar and cap sprites allocated before their positions, walking pointers in the loop header (docs/research/batches/w32f.md). Earlier: esc567 825 -> 820: the driver no longer escapes &g_textBank (tools/escprune.py); frame0x88 vs the game's 0x100: the game spills every CVec2 operator temporary through memory (movss [ebp-N]; mov r,[ebp-N]) and loads g_feTextureId/g_hudTextures into EBX/ESI at entry with w in EDI; same call sequence, text/image order, layout table and clip block; tried: CONV_STACK(w) (fixed ret 0xC and the stack w), locals copied from the globals at the top)
 // w61b: re-measured 451 (no change kept). Tried: a separate `int headLayer = layer + 1` for the head Alloc (VC CSEs it:
 // 451 unchanged). xmmclobber.py: 0 differing callee pairs. The game hoists SIX constants into XMM before the loop
 // (110.0 XMM0, 1.0 XMM2, 0.5 XMM7, zero XMM1, g_fe_571E20 XMM5, 1.2 XMM6; 28.0 / 500.0 are loaded late) and keeps f in
@@ -51,14 +55,14 @@ static inline const CVec2 *V(const SPair &p) { return (const CVec2 *)&p; }
 // (textId) as header plus two lines, each with a bar behind it and an end cap.
 bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
 {
-    CONV_STACK(w);
     int tex = g_feTexDict.m_textureId;
     CTexDict *hud = g_hudTextures;
     int layer = w->m_layer;
+    int textLayer = layer + 1;
     CTexture *bars = hud->Find("loading_bars");
     w->m_active = true;
     w->m_0B = false;
-    CFeSprite *head = (CFeSprite *)g_feTexDict.Alloc(tex, layer + 1);
+    CFeSprite *head = (CFeSprite *)g_feTexDict.Alloc(tex, textLayer);
     w->m_0C = head;
     if (kind == 2) {
         CVec2 pivot(1.0f, 0.5f);
@@ -72,46 +76,42 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         base = g_feRandom.Int() % 10 * 3 + 0x904;
     else
         base = textId;
-    void **texts = (void **)&w->m_18;
-    CFeBlockPair *pairs = w->m_pairs;
-    for (int i = 0; i < 2; i++, texts++, pairs++) {
-        float f = (float)i;
-        CFeSpriteDef *text = g_feTexDict.Alloc(tex, layer + 1);
-        *texts = text;
+    // h12w: (float)i is written at each use (no `float f`): the game copies the converted value per product
+    for (int i = 0; i < 2; i++) {
+        CFeSpriteDef *text = g_feTexDict.Alloc(tex, textLayer);
+        ((void **)&w->m_18)[i] = text;
         CVec2 textPivot(0.0f, 0.5f);
-        CVec2 anchor = *V(s_layout[2]) + *V(s_layout[3]) * f;
+        CVec2 anchor = *V(s_layout[2]) + *V(s_layout[3]) * (float)i;
         text->SetupFontText(g_font, &anchor, &textPivot, (const CVec4 *)g_feCameraTarget,
                             g_textBank->strings[base + 1 + i], g_2dTextDraw[2], 27.0f);
         *(CVec2 *)&text->textScale = CVec2(1.2f / text->size.x, 1.2f / text->size.y);
 
         CFeSprite *bar = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
-        pairs->first = bar;
-        CVec2 imgPos = *V(s_layout[4]) + *V(s_layout[5]) * f;
-        CVec2 imgSize(110.0f, 28.0f);
+        w->m_pairs[i].first = bar;
+        CVec2 imgPos = *V(s_layout[4]) + *V(s_layout[5]) * (float)i;
         CVec2 imgPivot(1.0f, 0.5f);
+        CVec2 imgSize(110.0f, 28.0f);
         bar->SetImage(&imgPos, &imgPivot, &imgSize, (const CVec4 *)g_feCameraTarget, bars,
                       V(s_layout[10 + 2 * i]), V(s_layout[11 + 2 * i]), 0);
 
         CFeSprite *cap = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
-        pairs->second = cap;
-        CVec2 capPos = *V(s_layout[4]) + *V(s_layout[5]) * f;
+        w->m_pairs[i].second = cap;
+        CVec2 capPos = *V(s_layout[4]) + *V(s_layout[5]) * (float)i;
         CVec2 capSize(110.0f, 28.0f);
         CVec2 capPivot(0.0f, 0.5f);
         cap->SetImage(&capPos, &capPivot, &capSize, (const CVec4 *)g_feCameraTarget, bars,
                       V(s_layout[14]), V(s_layout[15]), 0);
 
         // The line may not run past the panel's right edge: shrink it to fit and place it again.
-        CFeSpriteDef *line = (CFeSpriteDef *)*texts;
-        CVec2 at = line->pos;
+        CFeSpriteDef *line = (CFeSpriteDef *)((void **)&w->m_18)[i];
         CVec2 sz = line->size;
-        if (at.x + sz.x > g_fe_571E20) {
+        CVec2 at = line->pos;
+        if (sz.x + at.x > g_fe_571E20) {
             float k = (g_fe_571E20 - at.x) / sz.x;
             sz.x = sz.x * k;
             sz.y = sz.y * k;
             line->size = sz;
-            CVec2 anchor2 = *V(s_layout[2]) + *V(s_layout[3]) * f;
-            CVec2 pivot2(0.0f, 0.5f);
-            line->pos = anchor2 - sz * pivot2;
+            line->pos = *V(s_layout[2]) + *V(s_layout[3]) * (float)i - sz * CVec2(0.0f, 0.5f);
         }
     }
     CVec2 headPivot(1.0f, 0.5f);

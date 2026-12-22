@@ -614,7 +614,20 @@ struct SFont
     }
 };
 
-// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING w60f (stays 543, analysis only): w60f's dome lesson (BuildEffectDome 0x32020: separate walked pointers per field are kept as separate IVs, while indexing or one cursor merges them) was not applied here: the game's per-k pointers also serve the .y reads through k0 + 0xC/0x14/0x1C/0x24, which needs a source that reads y and x of one point through different pointers, and no plausible form was found; w52f (stays 543): the game writes c[1] / u[1] / c[4] / u[4] with NO CVec2 temporary: x copied through a GPR (`mov ebx,[edi]; mov [eax],ebx`), y through XMM (`movss xmm2,[ecx+0x14]; movss [eax+4],xmm2`), and reads every .y as [k0 + 0xC/0x14/0x1C/0x24] while x and whole-point stores use the per-k pointers; member-by-member stores (`c[1].x = c[3].x; c[1].y = c[2].y;` x4) give insns 337 -> 312 (game 295) and stack-slot rows 59 -> 4 but score 544 (the y copy is a GPR pair in ours, XMM in the game; a float local for the y changes nothing: VC folds it); `c[1] = CVec2(c[3].x, c[1].y); c[1].y = c[2].y;` scores 487 / 483 with the redundant store (forbidden form, shows the y must go through XMM); tried no change: k=4 through `(c+3)[1]` (543), g_2dCorners[n+4] indexed (554), all indexed + local c/u (545), .y reads through a separate `r = &g_2dCorners[n]` (564); w49u 602 -> 543: the strip is written through two walked pointers `c = &g_2dCorners[n]`, `u = &g_2dUVs[n]` (c[k] / u[k], advanced with n) instead of g_2dCorners[n + k]; insns 337 vs the game's 295 (was 314), frame 0x98 vs 0x68, still more IVs than the game's 10; corners walked + UVs indexed 557 (worse). w33b 604 -> 602: `unsigned n` (the game's `ja` on the 0x1F7 limit). Left (structure, skeleton diff 141 of 295): the game has 10 walked IVs (corners k=-1..3, UVs k=-1..3) and reaches k=4 as `[C0+0x20]` / `[U0+0x20]` and the slant reads as `[C0+0xC/0x14/0x1C/0x24]`, with n itself in a stack slot ([ebp-4]); ours makes 12 IVs (k=4 too) and reads six values as `[n*8+abs]` because n sits in EAX. Moving the size/baseline/slant statements (texSize first): 624, worse. Older: NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); esc478 715 -> 604:
+// One corner of a glyph quad from the x of one point and the y of another (h12w: two member stores in an
+// inline: the x goes through a GPR and the y through an XMM register, as in the game).
+static __forceinline void SetCorner(CVec2 &p, float x, float y)
+{
+    p.x = x;
+    p.y = y;
+}
+
+// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING h12w 526 -> 8 (295 insns both): (1) the mixed corners go through
+// SetCorner; (2) one `break` for all three loop exits and one `if (*t == 0) {rewind; return n;}` after the loop;
+// (3) c, u advanced before n, u declared before baseline, c before n; (4) `!(uv.x >= 0)` for the space test (the game's
+// jb, not ja); (5) no CONV_STACK pins. Left: 4 rows, two orders between the c+3 pointer (EDI) and the c+2 one (EBX):
+// their initialisation at 0xC9C00 and their `add r,0x28` at 0xC9DEB; every other statement order, operand order, a
+// CVec2 reference for c[3] and SetCorner by reference are 8 or worse. Older: w60f (stays 543, analysis only): w60f's dome lesson (BuildEffectDome 0x32020: separate walked pointers per field are kept as separate IVs, while indexing or one cursor merges them) was not applied here: the game's per-k pointers also serve the .y reads through k0 + 0xC/0x14/0x1C/0x24, which needs a source that reads y and x of one point through different pointers, and no plausible form was found; w52f (stays 543): the game writes c[1] / u[1] / c[4] / u[4] with NO CVec2 temporary: x copied through a GPR (`mov ebx,[edi]; mov [eax],ebx`), y through XMM (`movss xmm2,[ecx+0x14]; movss [eax+4],xmm2`), and reads every .y as [k0 + 0xC/0x14/0x1C/0x24] while x and whole-point stores use the per-k pointers; member-by-member stores (`c[1].x = c[3].x; c[1].y = c[2].y;` x4) give insns 337 -> 312 (game 295) and stack-slot rows 59 -> 4 but score 544 (the y copy is a GPR pair in ours, XMM in the game; a float local for the y changes nothing: VC folds it); `c[1] = CVec2(c[3].x, c[1].y); c[1].y = c[2].y;` scores 487 / 483 with the redundant store (forbidden form, shows the y must go through XMM); tried no change: k=4 through `(c+3)[1]` (543), g_2dCorners[n+4] indexed (554), all indexed + local c/u (545), .y reads through a separate `r = &g_2dCorners[n]` (564); w49u 602 -> 543: the strip is written through two walked pointers `c = &g_2dCorners[n]`, `u = &g_2dUVs[n]` (c[k] / u[k], advanced with n) instead of g_2dCorners[n + k]; insns 337 vs the game's 295 (was 314), frame 0x98 vs 0x68, still more IVs than the game's 10; corners walked + UVs indexed 557 (worse). w33b 604 -> 602: `unsigned n` (the game's `ja` on the 0x1F7 limit). Left (structure, skeleton diff 141 of 295): the game has 10 walked IVs (corners k=-1..3, UVs k=-1..3) and reaches k=4 as `[C0+0x20]` / `[U0+0x20]` and the slant reads as `[C0+0xC/0x14/0x1C/0x24]`, with n itself in a stack slot ([ebp-4]); ours makes 12 IVs (k=4 too) and reads six values as `[n*8+abs]` because n sits in EAX. Moving the size/baseline/slant statements (texSize first): 624, worse. Older: NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); esc478 715 -> 604:
 // arrays indexed directly (g_2dCorners[n + k]) and CVec2 scale products. Left: the game copies font->texSize to a
 // stack slot through EBX/EDI and multiplies from the slot (a by-value operand: ours reads it from the font), frame
 // 0x68 vs ours 0xa0, and ours keeps some [n+4] accesses as `[n*8 + base]` instead of the game's per-index walked pointers)
@@ -624,64 +637,56 @@ struct SFont
 // rewinds *text to ctx->text and adds the gap ctx+0xC (scaled). Returns the point count.
 int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
 {
-    CONV_STACK(scale); CONV_STACK(pos); CONV_STACK(text); CONV_STACK(spr); CONV_STACK(ctx);
-    // esc478: the game strength-reduces every g_2dCorners[n + k] / g_2dUVs[n + k] into its own walked pointer
-    // (10 IVs, 6 of them in EBP slots) and re-reads g_font for each in-loop Find: the arrays are indexed
-    // directly, the scale products are CVec2 operators.
     const unsigned short *t = *text;
     const SGlyph *g = ((const SFont *)g_font)->Find(*t);
+    CVec2 *u = g_2dUVs;                 // &g_2dCorners[n] / &g_2dUVs[n], walked with n
     float baseline = spr->size.y + spr->pos.y;
-    float slant = scale->x * g_fe_5708C4 * 0.6f;
+    float slant = g_fe_5708C4 * scale->x * 0.6f;
+    CVec2 *c = g_2dCorners;
+    unsigned n = 0;
     CVec2 texSize = ((const SFont *)g_font)->texSize;
     CVec2 size = *scale * texSize * 28.0f;
-    unsigned n = 0;
-    CVec2 *c = g_2dCorners;             // &g_2dCorners[n] / &g_2dUVs[n], walked with n
-    CVec2 *u = g_2dUVs;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if (n > 0x1F7)
-                goto word_end;
+                break;
             c[3] = *pos + g->offset * size;
             u[3] = g->uv;
             c[2] = c[3] + g->uvSize * size;
             u[2] = CVec2(g->uv.x + g->uvSize.x, g->uvSize.y + g->uv.y);
-            c[1] = CVec2(c[3].x, c[2].y);
-            u[1] = CVec2(u[3].x, u[2].y);
-            c[4] = CVec2(c[2].x, c[3].y);
-            u[4] = CVec2(u[2].x, u[3].y);
+            SetCorner(c[1], c[3].x, c[2].y);
+            SetCorner(u[1], u[3].x, u[2].y);
+            SetCorner(c[4], c[2].x, c[3].y);
+            SetCorner(u[4], u[2].x, u[3].y);
             c[1].x = (baseline - c[1].y) * slant + c[1].x;
             c[2].x = (baseline - c[2].y) * slant + c[2].x;
             c[0] = c[1];
             c[3].x = (baseline - c[3].y) * slant + c[3].x;
             c[4].x = (baseline - c[4].y) * slant + c[4].x;
             u[0] = u[1];
-            n += 5;
             c += 5;
             u += 5;
+            n += 5;
         }
-        pos->x = g->advance * size.x + pos->x;
+        pos->x += g->advance * size.x;
         t++;
         if (*t == 0)
             break;
-        if (g->uv.x < 0.0f)
-            goto word_end;
+        if (!(g->uv.x >= 0.0f))         // a space: its glyph has no texture area
+            break;
         c[0] = c[-1];
         u[0] = u[-1];
-        n++;
         c++;
         u++;
+        n++;
         g = ((const SFont *)g_font)->Find(*t);
     }
-    *text = ctx->text;
-    pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
-    return n;
-word_end:
-    if (*t != 0) {
-        *text = t;
+    if (*t == 0) {
+        *text = ctx->text;
+        pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
         return n;
     }
-    *text = ctx->text;
-    pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
+    *text = t;
     return n;
 }
 

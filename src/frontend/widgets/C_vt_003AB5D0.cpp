@@ -302,12 +302,11 @@ static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
 // pointer again after the height check.
 static __forceinline CFeSpriteDef *VisibleHintButton(CB3PromptsComponent *w, int slot)
 {
-    CFeSpriteDef *button = w->Raw<CFeSpritePtr>(0x48 + slot * 4);
-    if (button) {
-        if (416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y)
-            button = 0;
-    }
-    return button;
+    // h12w: the slot is read again for the result: the second read keeps the game's second pointer test (a
+    // named local folds it)
+    if (w->Raw<CFeSpritePtr>(0x48 + slot * 4) && 416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y)
+        return 0;
+    return w->Raw<CFeSpritePtr>(0x48 + slot * 4);
 }
 static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
 {
@@ -330,7 +329,12 @@ static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
     return j;
 }
 
-// FUNCTION: 0x000d4c80 (NONMATCHING w61a 496 kept: the game's e/j/limit are READ-BEFORE-WRITE locals taking the first IV slot's value (prologue mov [ebp-0x10],0xa; eax/edx/xmm0 loaded from it): `int e, j;` uninitialised gives that shape (488) but our slot holds `ord`, so the explicit `= 10` stays for behaviour; the loop var as k = i - 1 (k < 10, i = k + 1) 477 (contrived, not kept), index form 507, `?:` / early-return-with-reload VisibleHintButton 496 unchanged; w52j 513 -> 496 (insns 343 ours / 372 game): the outer loop walks `const int *ord = kHintOrder` (`i++, ord++`, slot = *ord), the game's [ebp-0xc] = &kHintOrder[i] induction variable (the game's unrolled backward search starts from it: `mov esi,[ebp-0xc]; add esi,-0xc`; ours still derives it from j); tried w52j, no change or worse: the button pointer re-read through `(&Raw(0x48))[slot]` / a btn[] base / `?:` returns / a bool `has` / separate sprite locals in VisibleHintButton (VC folds the second test in every spelling: 340-343 insns), `ord[j - i]` or a q-- pointer in the backward searches (359-363 insns, 515-561), i counted from -1 (`k`, 487 but contrived, not kept), a `10 - i` local (no change); w48j 966 -> 513 (insns 340 ours / 372 game, skeleton diff 118): (1) HARNESS: the driver pinned Func_D4C80 (PIN_METHOD) although the game never takes its address; a pinned function counts as externally callable, so LTCG did not treat its entry as aligned and gave it an ESP frame; unpinned it gets the game's `push ebp; mov ebp,esp; sub esp,0x58` (alignscan: `EBP frame without and esp`, entry-aligned, both callers aligned): 966 -> 865; (2) both SECOND neighbour searches (the ones after the first, x4-unrolled, search) are plain loops that work out the result AT the match and break: the left arm `limit = p48[e]->pos.x - mine->pos.x - 5` inside the loop with `if (j == 11) limit = g_fe_57132c` after it, the right arm `ref = 0.5f < scale[e] ? p48 : p1c` inside the loop (ref starts 0) then `j < 0 ? const : calc`: 855 -> 522 (the loops stop being unrolled, as the game's); (3) `pivot = CVec2(g_k3B168C[0], 0.5f)` (harness consts.nogl.cpp, 865 -> 855) and `0.5f >= g_hintScale[e]` instead of `!(0.5f < ..)` (the game compares `comiss 0.5, [scale]`): 522 -> 513. Left: the game's redundant second pointer test in every search step (`test edi,edi; je; ..; ja next; test edi,edi; jne found`: ours emits `jbe found`; VisibleHintButton as pointer, bool + ternary, `inline` instead of __forceinline, `&& Raw()` all measured: no change or worse (439 insns)), the loop's three stack induction variables ([ebp-0xc] = &kHintOrder[i], [ebp-8] = i-1, [ebp-0x10] = 10-i; ours keeps i, slot and the hint pointer in slots) and the hoisted constants (game xmm3..xmm6 = 416, 0.5, 5.0, limit const; ours hoists one more). Older: decompiled from the asm, never compared line for line: the game unrolls the neighbour searches x4 and keeps xmm3/xmm4/xmm5/xmm6 as hoisted constants; the slot-0 special case leaves the search index stale in the game; tried: first compile only; w43c, 966 unchanged, insns 372 game / 415 ours: (1) the game's neighbour searches test the button pointer TWICE (`test edi,edi; je next; comiss y; ja next; test edi,edi; jne found`, five sites, all four unrolled steps and the remainder loops): VisibleHintButton (tests the pointer again after the height check) compiles to the SAME code as HintVisible here (VC folds the second test: the loops use it now, 966, 415 insns either way), and `HintVisible(..) && Raw(0x48 + e*4)` folds too; the redundant test is what makes the game's loop bodies 9 instead of 6 instructions and is the main part of the 43-instruction gap; (2) the game has an EBP frame (`push ebp; mov ebp,esp; sub esp,0x58`, no `and`), ours is ESP-based; CONV_ALIGN_OBJ() did not give it (968); the game's CVec2 anchor/pivot are written through a stack bounce (`movss [ebp-0x28],xmm0; mov edx,[ebp-0x28]; mov [ebp-0x18],edx`) and the loop keeps three induction variables in stack slots ([ebp-0xc] = &kHintOrder[i], [ebp-8] = i-1, [ebp-0x10] = 10-i; `mov [ebp-0x10],10` is loaded into EAX, EDX and XMM0: e, j and limit start from one slot); (3) the game lays the right-aligned (size + pos) arm FIRST (`comiss 0.5,[scale]; jae left`), written `if (0.5f < scale && !(slot == 2 && flag)) {right} else {left}`: worse (991, skeleton 233 -> 285), reverted; (4) the right arm's second search computes `ref` and the limit inside the loop at the match (`goto` the limit expression), the left arm's second search computes the limit at the match too (`if (iVar4 == 0xb) limit = fVar2` after the loop): not tried)
+// FUNCTION: 0x000d4c80 (NONMATCHING h12w 496 -> 292: VisibleHintButton reads the button slot again for its result (the
+// game's `test edi,edi; jne` after the height test in every search), the slot's text sprite is re-read instead of kept
+// in `mine` / `t`. Left: the loop variable (the game counts i-1 from -1 beside a 10-i trip count and &kHintOrder[i]:
+// ours i, i+1, 11-j), the hint pointer (ours stays in EBX and in a stack slot, the game's dies early and EBX = slot).
+// Plain kHintOrder[i] gives the game's three loop values but scores 328+; HintText(slot) inline or no `hint` local: no
+// change. Older: w61a 496 kept: the game's e/j/limit are READ-BEFORE-WRITE locals taking the first IV slot's value (prologue mov [ebp-0x10],0xa; eax/edx/xmm0 loaded from it): `int e, j;` uninitialised gives that shape (488) but our slot holds `ord`, so the explicit `= 10` stays for behaviour; the loop var as k = i - 1 (k < 10, i = k + 1) 477 (contrived, not kept), index form 507, `?:` / early-return-with-reload VisibleHintButton 496 unchanged; w52j 513 -> 496 (insns 343 ours / 372 game): the outer loop walks `const int *ord = kHintOrder` (`i++, ord++`, slot = *ord), the game's [ebp-0xc] = &kHintOrder[i] induction variable (the game's unrolled backward search starts from it: `mov esi,[ebp-0xc]; add esi,-0xc`; ours still derives it from j); tried w52j, no change or worse: the button pointer re-read through `(&Raw(0x48))[slot]` / a btn[] base / `?:` returns / a bool `has` / separate sprite locals in VisibleHintButton (VC folds the second test in every spelling: 340-343 insns), `ord[j - i]` or a q-- pointer in the backward searches (359-363 insns, 515-561), i counted from -1 (`k`, 487 but contrived, not kept), a `10 - i` local (no change); w48j 966 -> 513 (insns 340 ours / 372 game, skeleton diff 118): (1) HARNESS: the driver pinned Func_D4C80 (PIN_METHOD) although the game never takes its address; a pinned function counts as externally callable, so LTCG did not treat its entry as aligned and gave it an ESP frame; unpinned it gets the game's `push ebp; mov ebp,esp; sub esp,0x58` (alignscan: `EBP frame without and esp`, entry-aligned, both callers aligned): 966 -> 865; (2) both SECOND neighbour searches (the ones after the first, x4-unrolled, search) are plain loops that work out the result AT the match and break: the left arm `limit = p48[e]->pos.x - mine->pos.x - 5` inside the loop with `if (j == 11) limit = g_fe_57132c` after it, the right arm `ref = 0.5f < scale[e] ? p48 : p1c` inside the loop (ref starts 0) then `j < 0 ? const : calc`: 855 -> 522 (the loops stop being unrolled, as the game's); (3) `pivot = CVec2(g_k3B168C[0], 0.5f)` (harness consts.nogl.cpp, 865 -> 855) and `0.5f >= g_hintScale[e]` instead of `!(0.5f < ..)` (the game compares `comiss 0.5, [scale]`): 522 -> 513. Left: the game's redundant second pointer test in every search step (`test edi,edi; je; ..; ja next; test edi,edi; jne found`: ours emits `jbe found`; VisibleHintButton as pointer, bool + ternary, `inline` instead of __forceinline, `&& Raw()` all measured: no change or worse (439 insns)), the loop's three stack induction variables ([ebp-0xc] = &kHintOrder[i], [ebp-8] = i-1, [ebp-0x10] = 10-i; ours keeps i, slot and the hint pointer in slots) and the hoisted constants (game xmm3..xmm6 = 416, 0.5, 5.0, limit const; ours hoists one more). Older: decompiled from the asm, never compared line for line: the game unrolls the neighbour searches x4 and keeps xmm3/xmm4/xmm5/xmm6 as hoisted constants; the slot-0 special case leaves the search index stale in the game; tried: first compile only; w43c, 966 unchanged, insns 372 game / 415 ours: (1) the game's neighbour searches test the button pointer TWICE (`test edi,edi; je next; comiss y; ja next; test edi,edi; jne found`, five sites, all four unrolled steps and the remainder loops): VisibleHintButton (tests the pointer again after the height check) compiles to the SAME code as HintVisible here (VC folds the second test: the loops use it now, 966, 415 insns either way), and `HintVisible(..) && Raw(0x48 + e*4)` folds too; the redundant test is what makes the game's loop bodies 9 instead of 6 instructions and is the main part of the 43-instruction gap; (2) the game has an EBP frame (`push ebp; mov ebp,esp; sub esp,0x58`, no `and`), ours is ESP-based; CONV_ALIGN_OBJ() did not give it (968); the game's CVec2 anchor/pivot are written through a stack bounce (`movss [ebp-0x28],xmm0; mov edx,[ebp-0x28]; mov [ebp-0x18],edx`) and the loop keeps three induction variables in stack slots ([ebp-0xc] = &kHintOrder[i], [ebp-8] = i-1, [ebp-0x10] = 10-i; `mov [ebp-0x10],10` is loaded into EAX, EDX and XMM0: e, j and limit start from one slot); (3) the game lays the right-aligned (size + pos) arm FIRST (`comiss 0.5,[scale]; jae left`), written `if (0.5f < scale && !(slot == 2 && flag)) {right} else {left}`: worse (991, skeleton 233 -> 285), reverted; (4) the right arm's second search computes `ref` and the limit inside the loop at the match (`goto` the limit expression), the left arm's second search computes the limit at the match too (`if (iVar4 == 0xb) limit = fVar2` after the loop): not tried)
 // Squeezes each visible hint's text sprite so it doesn't run into its neighbour: for every slot in
 // kHintOrder it finds the nearest visible neighbour (before it for right-aligned hints, after it for
 // left-aligned ones) and, when the text is wider than the room, scales it down about its anchor.
@@ -348,7 +352,7 @@ void CB3PromptsComponent::Func_D4C80()
         CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + slot * 4);
         if (!hint || 416.0f > hint->pos.y)
             continue;
-        CVec2 anchor, pivot;
+        CVec2 pivot, anchor;
         if (0.5f >= g_hintScale[slot] || (slot == 2 && (Raw<unsigned __int64>(0x10) & 0x80))) {
             anchor = hint->pos;
             pivot = CVec2(0.0f, 0.5f);
@@ -382,9 +386,8 @@ void CB3PromptsComponent::Func_D4C80()
                     limit = g_fe_57132c;
             }
         } else {
-            CFeSpriteDef *mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
-            anchor = mine->size + mine->pos;
-            pivot = CVec2(g_k3B168C[0], 0.5f);
+            anchor = Raw<CFeSpritePtr>(0x1C + slot * 4)->size + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos;
+            pivot = CVec2(1.0f, 0.5f);
             anchor.y = hint->size.y * 0.5f + anchor.y;
             for (j = i - 1; j >= 0; j--) {
                 e = kHintOrder[j];
@@ -401,24 +404,23 @@ void CB3PromptsComponent::Func_D4C80()
                 for (j = i - 1; j >= 0; j--) {
                     e = kHintOrder[j];
                     if (VisibleHintButton(this, e)) {
-                        ref = (0.5f < g_hintScale[e]) ? Raw<CFeSpritePtr>(0x48 + e * 4)
-                                                      : Raw<CFeSpritePtr>(0x1C + e * 4);
+                        ref = (0.5f >= g_hintScale[e]) ? Raw<CFeSpritePtr>(0x1C + e * 4)
+                                                       : Raw<CFeSpritePtr>(0x48 + e * 4);
                         break;
                     }
                 }
             }
-            mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
             // no visible hint before this one: ref is null (the game leaves before reading it)
             if (j < 0)
                 limit = g_fe_57132c;
             else
-                limit = (mine->size.x + mine->pos.x) - (ref->size.x + ref->pos.x) - 5.0f;
+                limit = (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x)
+                      - (ref->size.x + ref->pos.x) - 5.0f;
         }
-        CFeSpriteDef *t = Raw<CFeSpritePtr>(0x1C + slot * 4);
-        if (t->size.x > limit) {
-            t->size = t->size * (limit / t->size.x);
-            t = Raw<CFeSpritePtr>(0x1C + slot * 4);
-            t->pos = anchor - t->size * pivot;
+        if (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x > limit) {
+            Raw<CFeSpritePtr>(0x1C + slot * 4)->size =
+                Raw<CFeSpritePtr>(0x1C + slot * 4)->size * (limit / Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x);
+            Raw<CFeSpritePtr>(0x1C + slot * 4)->pos = anchor - Raw<CFeSpritePtr>(0x1C + slot * 4)->size * pivot;
         }
     }
 }
