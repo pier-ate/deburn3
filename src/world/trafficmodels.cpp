@@ -680,7 +680,10 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 // no-aligned-object wrapper so the callee keeps its convention.
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
-// FUNCTION: 0x001a2b20 (NONMATCHING h11c 375 -> 355: the random byte as `Next() & 0xFF`, the lift vector named. Its three failure
+// FUNCTION: 0x001a2b20 (NONMATCHING h12c 355 -> 29: early returns instead of nested blocks and the whole-matrix copy of the
+// second vehicle give the game's shared failure tails, D and ROUTE registers. Left: the first model search (the game walks
+// `add ecx,8` and reloads the count, as the second search does; written like the second one: 296, `this` leaves ESI) and the
+// two addends of the last m_0C sum (a second climb and 19 hand forms from here: 29). h11c 375 -> 355:the random byte as `Next() & 0xFF`, the lift vector named. Its three failure
 // exits share one tail in the game (`push flag; jmp`), ours keeps copies. h9c 454 -> 375: the model table through one pointer local (fewer `this` uses: `this` is
 // ESI as in the game, 422) and the side offset in a named float before the m_00 store (375). Left: d EBX / route EDI are
 // swapped in ours, and the game does the side offset on the x87 with float constants. Older notes: w59c 454, unchanged: the game's `this` is ESI (ReleaseCar's this, no copy at its 7 sites) and route EDI (Place's this needs `mov esi,edi`, then `this` is reloaded from [ebp+8] after the call), push edi shrink-wrapped after the entry checks; ours the swap; tried: SpawnRelease as a macro (`w->ReleaseCar` direct: 545, this still EDI), d declared before route (454, same); w22a 516 -> 454: `a2` is passed to Setup as the game does, a raw dword push, which VC emits only when the callee's parameter is also unsigned char (probe build/agent_w22a/t1.cpp: `g(int, unsigned char)` pushes the dword, `g(int, int)` movzx's), so Setup 0x1A7210 is now `Setup(int type, unsigned char flags)` (include/traffic/trafficcar.h, traffic_003.cpp, still MATCH; decorated name ...QAE_NHE@Z); w22a leads: the game re-reads the key-loop bound `movsx edx,[esi+0x34450]` at the loop bottom (ours keeps it in a register; a volatile read gives 445 but is not plausible), `this` in ESI (ReleaseCar's this=ESI) and route in EDI where ours has them swapped (a `CTrafficRoute *placed` alias for Place folded: same 454); the game's three failure tails (`Release(d, flag); FreeRoute(route); return 0`) are tail-merged only where the registers agree, which follows from the this/route swap; older: structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
@@ -689,144 +692,139 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
 {
     CTrafficCar *route;
     CB3TrafficVehicle *d;
-    if (((unsigned char *)this)[0x363BE] == 0 && type != 0 && m_pendingHead != 0 && m_pendingHead->m_108 != 0) {
-        if (type == 7) {
-            if (m_numPending + 3 > m_363AB)
-                return 0;
-        } else if (m_numPending + 2 > m_363AB) {
+    if (((unsigned char *)this)[0x363BE] != 0 || type == 0 || m_pendingHead == 0 || m_pendingHead->m_108 == 0)
+        return 0;
+    if (type == 7) {
+        if (m_numPending + 3 > m_363AB)
             return 0;
-        }
-        d = PopPending();
-        route = AdvanceRouteCursor();
-        if (route == 0) {
-            if (d != 0) {
-                SpawnRelease(this, d, false);
-                return 0;
-            }
-            return 0;
-        }
+    } else if (m_numPending + 2 > m_363AB) {
+        return 0;
+    }
+    d = PopPending();
+    route = AdvanceRouteCursor();
+    if (route == 0) {
         if (d != 0) {
-            const char *models = (const char *)this + 0x34390;      // keys, bodies +0x60, count +0xC0
-            for (int i = 0; i < *(const signed char *)(models + 0xC0); i++) {
-                const int *keys = (const int *)models + i * 2;
-                if (key0 == keys[0] && key1 == keys[1]) {
-                    d->m_body = *(CTrafficBody **)((char *)this + 0x343F0 + i * 4);
-                    d->m_176 = (unsigned char)i;
-                    break;
-                }
-            }
-            if (!d->Setup(type, a2)) {
-                SpawnRelease(this, d, false);
-                FreeRoute(route);
-                return 0;
-            }
-            unsigned r = ((CRandomGen *)&m_seedA)->Next();
-            float side = (int)(r % 1000 - 500) * 0.0001f + 0.5f;
-            route->m_00 = nodeValue;
-            if (!((CTrafficRoute *)route)->Place(path, pathParam, side, 1)) {
-                SpawnRelease(this, d, false);
-                FreeRoute(route);
-                return 0;
-            }
-            d->m_route = (CTrafficRoute *)route;
-            d->m_speed = route->m_2C;
-            route->m_4A = d->m_index;
-            route->m_4D = (unsigned char)type;
-            route->m_24 = timeValue;
-            if (d->m_body != 0) {
-                route->m_08 = d->m_body->boxMin.z;
-                route->m_0C = d->m_body->boxMax.z;
-            }
-            d->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);     // the game's `and eax,0xff`, no movzx
-            d->m_17a |= 1;
-            ((CTrafficCar *)d->m_route)->UpdateFrame();
-            d->m_matrix = ((CTrafficFrame *)((char *)this + 0x2F430))[((CTrafficCar *)d->m_route)->m_49].m;
-            CVec4 lift = d->m_matrix.row[1] * d->m_120;
-            d->m_matrix.row[3] += lift;
-            if (!(d->m_174 & 4) || type == 8)
-                ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
-            d->m_171 = 0;
-            d->m_c9 = a0;
-            if (type == 7 || type == 8 || type == 9) {
-                int n = (type == 7) + 1;
-                CB3TrafficVehicle *cur = d;
-                for (int k = 0; k < n; k++) {
-                    CB3TrafficVehicle *t = PopPending();
-                    if (t == 0) {
-                        SpawnRelease(this, d, false);
-                        FreeRoute(route);
-                        return 0;
-                    }
-                    t->m_body = cur->m_body;
-                    t->m_176 = cur->m_176;
-                    if (!t->Setup(type, a2)) {
-                        SpawnRelease(this, d, false);
-                        SpawnRelease(this, t, false);
-                        FreeRoute(route);
-                        return 0;
-                    }
-                    cur->m_trailer = t;
-                    t->m_10c = (int)cur;
-                    t->m_speed = cur->m_speed;
-                    t->m_c9 = a0;
-                    if (t->m_body != 0)
-                        route->m_0C = t->m_body->boxMax.z + cur->m_134 + t->m_138;
-                    t->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);
-                    t->m_17a |= 1;
-                    t->m_matrix = cur->m_matrix;
-                    if (type == 8 || type == 9)
-                        t->m_138 = t->m_134;
-                    if (type == 8)
-                        ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
-                    cur = t;
-                }
-            }
-            if (mask == 0)
-                return d;
-            CB3TrafficVehicle *t = PopPending();
-            if (t == 0) {
-                SpawnRelease(this, d, true);
-                FreeRoute(route);
-                return 0;
-            }
-            for (int j = 0; j < *((signed char *)this + 0x34450); j++) {
-                const int *keys = (const int *)((char *)this + 0x34390) + j * 2;
-                if (e2 == keys[0] && e3 == keys[1]) {
-                    t->m_body = *(CTrafficBody **)((char *)this + 0x343F0 + j * 4);
-                    t->m_176 = (unsigned char)j;
-                    break;
-                }
-            }
-            if (!t->Setup(mask, a2)) {
-                SpawnRelease(this, t, false);
-                SpawnRelease(this, d, true);
-                FreeRoute(route);
-                return 0;
-            }
-            d->m_trailer = t;
-            t->m_10c = (int)d;
-            t->m_speed = d->m_speed;
-            if (t->m_body != 0)
-                route->m_0C = t->m_body->boxMax.z + t->m_138 + d->m_134;
-            CRandom *rng = (CRandom *)&m_seedA;
-            rng->a = (rng->a << 16) + (rng->a >> 16);
-            rng->a += rng->b;
-            rng->b += rng->a;
-            t->m_128 = (float)(rng->a & 0xFF);
-            t->m_17a |= 1;
-            t->m_matrix.row[0].v = d->m_matrix.row[0].v;
-            t->m_matrix.row[1].v = d->m_matrix.row[1].v;
-            t->m_matrix.row[2].v = d->m_matrix.row[2].v;
-            t->m_matrix.row[3].v = d->m_matrix.row[3].v;
-            ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
-            t->m_171 = RandomLane();
-            t->m_c9 = a1;
-            return d;
+            SpawnRelease(this, d, false);
+            return 0;
         }
+        return 0;
+    }
+    if (d == 0) {
         FreeRoute(route);
         return 0;
     }
-    return 0;
+    const char *models = (const char *)this + 0x34390;      // keys, bodies +0x60, count +0xC0
+    for (int i = 0; i < *(const signed char *)(models + 0xC0); i++) {
+        const int *keys = (const int *)models + i * 2;
+        if (key0 == keys[0] && key1 == keys[1]) {
+            d->m_body = *(CTrafficBody **)((char *)this + 0x343F0 + i * 4);
+            d->m_176 = (unsigned char)i;
+            break;
+        }
+    }
+    if (!d->Setup(type, a2)) {
+        SpawnRelease(this, d, false);
+        FreeRoute(route);
+        return 0;
+    }
+    unsigned r = ((CRandomGen *)&m_seedA)->Next();
+    float side = (int)(r % 1000 - 500) * 0.0001f + 0.5f;
+    route->m_00 = nodeValue;
+    if (!((CTrafficRoute *)route)->Place(path, pathParam, side, 1)) {
+        SpawnRelease(this, d, false);
+        FreeRoute(route);
+        return 0;
+    }
+    d->m_route = (CTrafficRoute *)route;
+    d->m_speed = route->m_2C;
+    route->m_4A = d->m_index;
+    route->m_4D = (unsigned char)type;
+    route->m_24 = timeValue;
+    if (d->m_body != 0) {
+        route->m_08 = d->m_body->boxMin.z;
+        route->m_0C = d->m_body->boxMax.z;
+    }
+    d->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);     // the game's `and eax,0xff`, no movzx
+    d->m_17a |= 1;
+    ((CTrafficCar *)d->m_route)->UpdateFrame();
+    d->m_matrix = ((CTrafficFrame *)((char *)this + 0x2F430))[((CTrafficCar *)d->m_route)->m_49].m;
+    d->m_matrix.row[3] += d->m_matrix.row[1] * d->m_120;
+    if (!(d->m_174 & 4) || type == 8)
+        ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
+    d->m_171 = 0;
+    d->m_c9 = a0;
+    if (type == 7 || type == 8 || type == 9) {
+        int n = (type == 7) + 1;
+        CB3TrafficVehicle *cur = d;
+        for (int k = 0; k < n; k++) {
+            CB3TrafficVehicle *t = PopPending();
+            if (t == 0) {
+                SpawnRelease(this, d, false);
+                FreeRoute(route);
+                return 0;
+            }
+            t->m_body = cur->m_body;
+            t->m_176 = cur->m_176;
+            if (!t->Setup(type, a2)) {
+                SpawnRelease(this, d, false);
+                SpawnRelease(this, t, false);
+                FreeRoute(route);
+                return 0;
+            }
+            cur->m_trailer = t;
+            t->m_10c = (int)cur;
+            t->m_speed = cur->m_speed;
+            t->m_c9 = a0;
+            if (t->m_body != 0)
+                route->m_0C = t->m_body->boxMax.z + cur->m_134 + t->m_138;
+            t->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);
+            t->m_17a |= 1;
+            t->m_matrix = cur->m_matrix;
+            if (type == 8 || type == 9)
+                t->m_138 = t->m_134;
+            if (type == 8)
+                ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
+            cur = t;
+        }
+    }
+    if (mask == 0)
+        return d;
+    CB3TrafficVehicle *t = PopPending();
+    if (t == 0) {
+        SpawnRelease(this, d, true);
+        FreeRoute(route);
+        return 0;
+    }
+    for (int j = 0; j < *((signed char *)this + 0x34450); j++) {
+        const int *keys = (const int *)((char *)this + 0x34390) + j * 2;
+        if (e2 == keys[0] && e3 == keys[1]) {
+            t->m_body = *(CTrafficBody **)((char *)this + 0x343F0 + j * 4);
+            t->m_176 = (unsigned char)j;
+            break;
+        }
+    }
+    if (!t->Setup(mask, a2)) {
+        SpawnRelease(this, t, false);
+        SpawnRelease(this, d, true);
+        FreeRoute(route);
+        return 0;
+    }
+    d->m_trailer = t;
+    t->m_10c = (int)d;
+    t->m_speed = d->m_speed;
+    if (t->m_body != 0)
+        route->m_0C = t->m_body->boxMax.z + t->m_138 + d->m_134;
+    CRandom *rng = (CRandom *)&m_seedA;
+    rng->a = (rng->a << 16) + (rng->a >> 16);
+    rng->a += rng->b;
+    rng->b += rng->a;
+    t->m_128 = (float)(rng->a & 0xFF);
+    t->m_17a |= 1;
+    t->m_matrix = d->m_matrix;
+    ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
+    t->m_171 = RandomLane();
+    t->m_c9 = a1;
+    return d;
 }
 #pragma inline_depth()
 #endif
@@ -1622,7 +1620,15 @@ struct SFlowCarView { char m_pad0[0x1390]; CVec4 pos; SCarBodyView *body; };    
 struct SRacerView   { char m_pad0[0x40]; CVec4 pos; SCarBodyView *body; char m_pad54[0x18FA - 0x54]; unsigned char active; };
 }
 
-// FUNCTION: 0x0019f560 (NONMATCHING w49y: wrapping BOTH Func_111750 calls in `static __forceinline void BrakeForRacer(CRacer *, CB3TrafficVehicle *)` (esc568) gives the stand-in the game's convention (racer=EBX, mgr=ESI, ret 8; one wrapped site alone changes nothing), but the score goes 505 -> 599: c then coalesces with the precoloured EBX (game: c in ESI + `mov ebx,esi`, drv kept in EBX through the loop, i and fr in stack slots, frame 0x58 vs 0x48). `inline __declspec(noinline) float LengthOf(const CVec4 &)` on the racer loop's d.Length() (the game calls 0x13C10 out of line there, expands it in the flow loop) takes the wrapped form 599 -> 531 (557 insns, game 531) but is still 26 worse than this 505 (LengthOf alone on the direct calls: 518); tsweep -inlT 40..64: only T40 moves it (521) and loses 3 MATCHes. Reverted to the direct calls; variants in build/agent_w49y/tm_wrap_lenof.cpp. esc435: 0.153846160f (2/13, pool 0x3B1E38; was the rounded 0.153846f) and `mps = m_00 * 0.44704f` named before the * 0.55 / * 1.45 (ours folded the two constants into one): 524 -> 510; instruction stream, branches and constants follow the original, but registers differ: game keeps this=EDI, driver=EBX, loop car=ESI and the frame pointer in a stack slot reloaded at each use (mine this=EBX, frame=ESI, driver spilled), has a 0x58 frame (two CVec4 temporaries) vs mine 0x48, and inlines CVec4::Length only in the flow-car loop and the behind-car block (out of line 0x13C10 in the racer loop and the owner block) while inlining Dot(forward) in both loops; tried: plain, volatile frame pointer (stack layout closer, registers still differ), fixed racer view offset)
+// The game calls Length / Dot out of line at some of UpdateSpeed's sites and expands them at the others.
+#pragma inline_depth(0)
+static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
+static __forceinline float DotCall(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
+#pragma inline_depth()
+
+// FUNCTION: 0x0019f560 (NONMATCHING h12c 505 -> 371: one `d` for the function, the racer count kept in numFlow, the lateral
+// Dot calls out of line, and the car behind read as g_trafficFrames[behind] (0x19FA31: the frame of that index, not of its
+// m_49). Three climbs ended at 371. w49y: wrapping BOTH Func_111750 calls in `static __forceinline void BrakeForRacer(CRacer *, CB3TrafficVehicle *)` (esc568) gives the stand-in the game's convention (racer=EBX, mgr=ESI, ret 8; one wrapped site alone changes nothing), but the score goes 505 -> 599: c then coalesces with the precoloured EBX (game: c in ESI + `mov ebx,esi`, drv kept in EBX through the loop, i and fr in stack slots, frame 0x58 vs 0x48). `inline __declspec(noinline) float LengthOf(const CVec4 &)` on the racer loop's d.Length() (the game calls 0x13C10 out of line there, expands it in the flow loop) takes the wrapped form 599 -> 531 (557 insns, game 531) but is still 26 worse than this 505 (LengthOf alone on the direct calls: 518); tsweep -inlT 40..64: only T40 moves it (521) and loses 3 MATCHes. Reverted to the direct calls; variants in build/agent_w49y/tm_wrap_lenof.cpp. esc435: 0.153846160f (2/13, pool 0x3B1E38; was the rounded 0.153846f) and `mps = m_00 * 0.44704f` named before the * 0.55 / * 1.45 (ours folded the two constants into one): 524 -> 510; instruction stream, branches and constants follow the original, but registers differ: game keeps this=EDI, driver=EBX, loop car=ESI and the frame pointer in a stack slot reloaded at each use (mine this=EBX, frame=ESI, driver spilled), has a 0x58 frame (two CVec4 temporaries) vs mine 0x48, and inlines CVec4::Length only in the flow-car loop and the behind-car block (out of line 0x13C10 in the racer loop and the owner block) while inlining Dot(forward) in both loops; tried: plain, volatile frame pointer (stack layout closer, registers still differ), fixed racer view offset)
 void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
 {
     if (mode == 0)
@@ -1640,6 +1646,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         stopDistance = -1.0f;
     }
     float reach, latLimit;
+    CVec4 d;
     if (g_trafficNoBlink) {
         reach = 30.0f;
         latLimit = 4.0f;
@@ -1648,21 +1655,21 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         latLimit = 10.0f;
     }
     if (!(drv->m_174 & 6)) {
-        for (int i = 0; i < numFlow; i++) {
+        int i;
+        for (i = 0; i < numFlow; i++) {
             SFlowCarView *c = (SFlowCarView *)g_flowCars[i];
-            CVec4 d;
             d.v = _mm_sub_ps(c->pos.v, fr->m.row[3].v);
-            float dist = d.Length();
-            float along = d.Dot(fr->m.row[2]);
+            float dist, along;
+            dist = d.Length();
+            along = d.Dot(fr->m.row[2]);
             if (dist < reach && along > 0.0f) {
-                float gap = dist - (c->body->halfLength + m_08 + 2.0f);
-                gap = MaxF(gap, 0.0f);
+                float gap = MaxF(dist - (c->body->halfLength + m_08 + 2.0f), 0.0f);
                 if (m_2C > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
                     if (!skipA && !skipB) {
                         mode = 4;
                         m_1C = TrafficCarJitter(this);
                     }
-                    float lat = d.Dot(fr->m.row[0]);
+                    float lat = DotCall(d, fr->m.row[0]);
                     if (-latLimit < lat && lat < latLimit && Abs(d.y) < 2.0f && m_2C > 10.0f) {
                         Func_111750((CRacer *)c, &g_carMgr, (CRacer *)drv, 1);
                         break;
@@ -1671,23 +1678,21 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             }
         }
         if (!(drv->m_174 & 2)) {
-            int n = g_raceState.numRacers;
-            for (int i = 0; i < n; i++) {
+            numFlow = g_raceState.numRacers;
+            for (i = 0; i < numFlow; i++) {
                 SRacerView *r = (SRacerView *)g_raceState.racers[i];
                 if (r && r->active) {
-                    CVec4 d;
                     d.v = _mm_sub_ps(r->pos.v, fr->m.row[3].v);
                     float dist = d.Length();
                     float along = d.Dot(fr->m.row[2]);
                     if (dist < reach && along > 0.0f) {
-                        float gap = dist - (r->body->halfLength + m_08 + 2.0f);
-                        gap = MaxF(gap, 0.0f);
+                        float gap = MaxF(dist - (r->body->halfLength + m_08 + 2.0f), 0.0f);
                         if (m_2C > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
                             if (!skipA && !skipB) {
                                 mode = 4;
                                 m_1C = TrafficCarJitter(this);
                             }
-                            float lat = d.Dot(fr->m.row[0]);
+                            float lat = DotCall(d, fr->m.row[0]);
                             if (-latLimit < lat && lat < latLimit && Abs(d.y) < 2.0f && m_2C > 10.0f) {
                                 Func_111750((CRacer *)g_slotCars[i].car, &g_carMgr, (CRacer *)drv, 1);
                                 break;
@@ -1699,15 +1704,15 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         }
     }
     if (behind != TRAFFICCAR_NONE && !(drv->m_174 & 4)) {
-        CTrafficCar *b = &g_trafficCars[behind];
-        CVec4 d;
-        d.v = _mm_sub_ps(g_trafficFrames[b->m_49].m.row[3].v, fr->m.row[3].v);
-        float gap = b->m_0C - m_08 + d.Length() - 2.5f;
-        m_04 = gap;
-        gap = MaxF(gap, 0.0f);
-        m_04 = gap;
+        d.v = _mm_sub_ps(g_trafficFrames[behind].m.row[3].v, fr->m.row[3].v);
+        float gap = g_trafficCars[behind].m_0C - m_08 + d.Length() - 2.5f;
+        m_04 = gap;                         // both stores are in the game
+        m_04 = MaxF(gap, 0.0f);
+        gap = m_04;
         if (gap < m_14) {
-            float want = MaxF(MaxF(gap / m_14 * b->m_2C, gap * 0.8f), 0.0f);
+            float want = gap / m_14;
+            want *= g_trafficCars[behind].m_2C;
+            want = MaxF(MaxF(want, gap * 0.8f), 0.0f);
             if (m_2C > want && (stopDistance < 0.0f || m_04 < stopDistance)) {
                 stopDistance = m_04;
                 mode = 3;
@@ -1722,9 +1727,8 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                 m_owner = TRAFFICCAR_NONE;
         } else {
             if (((unsigned char *)drv)[0x5E] != path) {
-                CVec4 d;
                 d.v = _mm_sub_ps(((CVec4 *)((char *)drv + 0x30))->v, fr->m.row[3].v);
-                float lat = d.Dot(fr->m.row[0]);
+                float lat = DotCall(d, fr->m.row[0]);
                 if (lat < -3.5f || lat > 3.5f)
                     m_owner = TRAFFICCAR_NONE;
             }
@@ -1737,13 +1741,13 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         if (g_trafficFrozen) {
             gap = TrafficCarGap((const CTrafficCar *)drv->m_route, this);
         } else {
-            CVec4 d;
             d.v = _mm_sub_ps(((CVec4 *)((char *)drv + 0x30))->v, fr->m.row[3].v);
-            gap = d.Length() - 2.5f;
+            gap = LengthCall(d) - 2.5f;
         }
         gap = MaxF(gap, 0.0f);
         if (gap < m_14) {
-            float want = MaxF(MaxF(gap / m_14 * drv->m_speed, gap * 0.8f), 0.0f);
+            float share = gap / m_14;
+            float want = MaxF(MaxF(share * drv->m_speed, gap * 0.8f), 0.0f);
             if (m_2C > want && (stopDistance < 0.0f || stopDistance > gap)) {
                 stopDistance = gap;
                 mode = 5;
@@ -2975,7 +2979,7 @@ static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks
 static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) { s->Register(id); }
 
 #define tw this
-// FUNCTION: 0x001a13f0 (NONMATCHING h11c 716 -> 5: ids as whole CgsIDs, m_data read at every use, ClearAxle / ResetCarFields
+// FUNCTION: 0x001a13f0 (NONMATCHING h12c: 5 holds over a climb of SetDefaults' store orders and the callers' forms; h11c 716 -> 5: ids as whole CgsIDs, m_data read at every use, ClearAxle / ResetCarFields
 // / TrackIndexOf inlined, the unsigned 0xFF bytes of the junctions (one EBX constant), memset for the light queue, the lock
 // taken in both arms. Left: the spring block's base register is the length field in the game (edi-0x98), the damping
 // field here: with the length first and a literal 5000.0f instead of g_k3A3408 it is 1 row, but that literal
@@ -3382,7 +3386,18 @@ void __stdcall PrepareTrafficView(char *view, char *flags);   // 0x314F0 (view=E
 // (3 AxisAlignedRotation results + 6 operator* results; w8c).
 static __forceinline const CMatrix &TempRef(const CMatrix &m) { return m; }
 
-// FUNCTION: 0x001a4710 (NONMATCHING w52c 591 -> 585: `dsq` (the LengthSq result slot of DistSq4, now a by-reference scratch) and `lod` are function-level locals shared by the near-list and flow loops (591 -> 589 -> 585); the game's d2 temp and lod share ONE frame slot ([esp+0x10], d2 reloaded into XMM6 before lod is stored), ours keeps them in two (0x14 / 0x1c); tried no gain: `float far2, near2` declared far-first (589); the low-scalar area still differs (game S0 = 24 refs: sb walker / k / loop pointers share [esp+0xc], ours spreads them over three slots); w47b 712 -> 591: (1) the three "find the entry, then test it" scans are loops that LEAVE on a hit (helpers BatchShows / StreamBlockShows: `for (..) if (ids[i] == s) return vis[i]; return 0;`), so the game's exits are a found-id test and a not-found `continue` with no second `i < count` compare (712 -> 664, instruction counts 913/913); (2) `nf = flow.n` is read after the first copy loop (-> 627), not together with `n`; (3) the model's box pair through one pointer `const CVec4 *box = (const CVec4 *)(model + 0xE80); box[0], box[1]` (the game's `add eax,0xE80` then `[eax+0x10]`: -> 591). Tried, no gain: `stream` formed first thing (717: the imul moves up, the game loads `view` into EDX at entry and forms the stream later), `CVec4 lp; lp = TransformPoint(..)` (704), sphere xyz read through a typed struct view (642: the `lea ebx,[edi+0xa0]` CSE stays), `fx = car + 0x70` before the flag test (no change), DistSq4 for the near list (same code as the open-coded sub + LengthSq, kept). Left: the CSE of &d->pos (`lea ebx,[edi+0xa0]` + pos vector held in XMM6 across the FindDriverInBatch call) takes EBX so lod spills to [esp+0xc] and d2 sits in XMM7 where the game has XMM6 (the game's lea is just the ecx argument and dies at the call); frame slot order (lods/flowLods at 0x54/0x98 where the game has 0x60/0x120); the second glow loop's head loads g_glowVecs[0] into a stack temp early; earlier: w38 712, no change (re-measured: 913 game / 916 ours insns, mnemonic skeleton diff 93; the only structural block is the draw-list frame copy after the flow loop; the rest is register homes: the game pushes ESI/EBX after the eye copy (ours before it), eye is copied through ESI where ours uses EDX, i = ESI / zero = EBX swapped, near2/far2 operand order); w29b 765 -> 712: the stream-block visibility byte is assigned per branch (no `v = 1` pre-initialisation: it cost `mov dl,1` up front where the game has `mov al,1` only on the not-found exit and a shared out-of-line `test byte [..+0x58],3; setne al`): `if (!stream[0x44]) v = 1; else if (id == -1) v = 0; else { j = first match (while loop); v = j < 0x11 ? (flags & 3) != 0 : 1; }`; left: i/zero registers swapped in the first loops (game i = ESI, zero = EBX, lod = EBX later; ours i = EBX, zero = ESI, lod on the stack), the flow loop's `i = 0` is `xor ebx,ebx; cmp [n],ebx; mov [esp+0xc],ebx` in the game (ours folds to `test eax,eax; mov [esp+0xc],0`); tried w29b: near2/far2 as `g * scale` or `scale * g` (VC loads [view+0x90] first either way, the game loads the global first: 772), `extern inline` on the SphereInFrustum stand-in (810, 45 worse); w11b 798 -> 765: cam scale read twice through g_currentView (no camScale local: the game's mulss takes [view+0x90] as a memory operand), no `pos` reference, the stream pointer formed just before ForEachB (the game stores it after the count stores), the wheel result rows loaded into four locals before the destination address is formed (game: 4 loads, then 4 stores). Open: (1) the game reloads [d+0xB0] for the radius after the SphereInFrustum call and the byte store, ours keeps the model pointer in EBX; a stand-in that writes memory (`g_sR = 0;` in harness/world/trafficmodels.render.cpp SphereInFrustum) reloads it like the game and scores 10 lower, but the real body is call-free and read-only, so it was not kept; (2) lod is spilled to [esp+0xc] because the lea of &d->pos takes EBX; (3) spinA/steer matrix slot order, scalar slot order (racer / near2 / far2 / d2 at the game's 0x14 / 0x24 / 0x20 / 0x10), the glow loop's word/maskp slots. w8c 1424 -> 798: frame object SRenderFrame (lists + batch, the game's 0xE74 frame with every slot at the game's offset), PrepareTrafficView 0x314F0 called not inlined, wheel arms with own temporaries, DistSq4 = LengthSq, field-wise list appends, no model/fl locals. Left: lod and the model pointer compete for EBX (game: lod in EBX, model re-read after the sphere test), visibility byte in DL, scheduling. esc452 (1897 -> 1424): draw lists as {array; count} structs (the vip append loop was a rep movsd memcpy), wheel matrix memcpy -> CMatrix assignment. Older: whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
+// A traffic LOD distance, scaled for the current view and squared.
+static __forceinline float LodDist2(float lod)
+{
+    float d = lod * TF(float, g_currentView, 0x90);
+    return d * d;
+}
+
+// FUNCTION: 0x001a4710 (NONMATCHING h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
+// point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the
+// near list's matrix as one CMatrix copy, the effect loops' car pointer moved to the frame (+0x70 / +0x1360). About 700
+// climbed forms. Left: lod / model homes in the near list, the two glow loops (one shared vel / origin pair in the game),
+// DrawModelAtLod's lod loaded before the pushes. w52c 591 -> 585:`dsq` (the LengthSq result slot of DistSq4, now a by-reference scratch) and `lod` are function-level locals shared by the near-list and flow loops (591 -> 589 -> 585); the game's d2 temp and lod share ONE frame slot ([esp+0x10], d2 reloaded into XMM6 before lod is stored), ours keeps them in two (0x14 / 0x1c); tried no gain: `float far2, near2` declared far-first (589); the low-scalar area still differs (game S0 = 24 refs: sb walker / k / loop pointers share [esp+0xc], ours spreads them over three slots); w47b 712 -> 591: (1) the three "find the entry, then test it" scans are loops that LEAVE on a hit (helpers BatchShows / StreamBlockShows: `for (..) if (ids[i] == s) return vis[i]; return 0;`), so the game's exits are a found-id test and a not-found `continue` with no second `i < count` compare (712 -> 664, instruction counts 913/913); (2) `nf = flow.n` is read after the first copy loop (-> 627), not together with `n`; (3) the model's box pair through one pointer `const CVec4 *box = (const CVec4 *)(model + 0xE80); box[0], box[1]` (the game's `add eax,0xE80` then `[eax+0x10]`: -> 591). Tried, no gain: `stream` formed first thing (717: the imul moves up, the game loads `view` into EDX at entry and forms the stream later), `CVec4 lp; lp = TransformPoint(..)` (704), sphere xyz read through a typed struct view (642: the `lea ebx,[edi+0xa0]` CSE stays), `fx = car + 0x70` before the flag test (no change), DistSq4 for the near list (same code as the open-coded sub + LengthSq, kept). Left: the CSE of &d->pos (`lea ebx,[edi+0xa0]` + pos vector held in XMM6 across the FindDriverInBatch call) takes EBX so lod spills to [esp+0xc] and d2 sits in XMM7 where the game has XMM6 (the game's lea is just the ecx argument and dies at the call); frame slot order (lods/flowLods at 0x54/0x98 where the game has 0x60/0x120); the second glow loop's head loads g_glowVecs[0] into a stack temp early; earlier: w38 712, no change (re-measured: 913 game / 916 ours insns, mnemonic skeleton diff 93; the only structural block is the draw-list frame copy after the flow loop; the rest is register homes: the game pushes ESI/EBX after the eye copy (ours before it), eye is copied through ESI where ours uses EDX, i = ESI / zero = EBX swapped, near2/far2 operand order); w29b 765 -> 712: the stream-block visibility byte is assigned per branch (no `v = 1` pre-initialisation: it cost `mov dl,1` up front where the game has `mov al,1` only on the not-found exit and a shared out-of-line `test byte [..+0x58],3; setne al`): `if (!stream[0x44]) v = 1; else if (id == -1) v = 0; else { j = first match (while loop); v = j < 0x11 ? (flags & 3) != 0 : 1; }`; left: i/zero registers swapped in the first loops (game i = ESI, zero = EBX, lod = EBX later; ours i = EBX, zero = ESI, lod on the stack), the flow loop's `i = 0` is `xor ebx,ebx; cmp [n],ebx; mov [esp+0xc],ebx` in the game (ours folds to `test eax,eax; mov [esp+0xc],0`); tried w29b: near2/far2 as `g * scale` or `scale * g` (VC loads [view+0x90] first either way, the game loads the global first: 772), `extern inline` on the SphereInFrustum stand-in (810, 45 worse); w11b 798 -> 765: cam scale read twice through g_currentView (no camScale local: the game's mulss takes [view+0x90] as a memory operand), no `pos` reference, the stream pointer formed just before ForEachB (the game stores it after the count stores), the wheel result rows loaded into four locals before the destination address is formed (game: 4 loads, then 4 stores). Open: (1) the game reloads [d+0xB0] for the radius after the SphereInFrustum call and the byte store, ours keeps the model pointer in EBX; a stand-in that writes memory (`g_sR = 0;` in harness/world/trafficmodels.render.cpp SphereInFrustum) reloads it like the game and scores 10 lower, but the real body is call-free and read-only, so it was not kept; (2) lod is spilled to [esp+0xc] because the lea of &d->pos takes EBX; (3) spinA/steer matrix slot order, scalar slot order (racer / near2 / far2 / d2 at the game's 0x14 / 0x24 / 0x20 / 0x10), the glow loop's word/maskp slots. w8c 1424 -> 798: frame object SRenderFrame (lists + batch, the game's 0xE74 frame with every slot at the game's offset), PrepareTrafficView 0x314F0 called not inlined, wheel arms with own temporaries, DistSq4 = LengthSq, field-wise list appends, no model/fl locals. Left: lod and the model pointer compete for EBX (game: lod in EBX, model re-read after the sphere test), visibility byte in DL, scheduling. esc452 (1897 -> 1424): draw lists as {array; count} structs (the vip append loop was a rep movsd memcpy), wheel matrix memcpy -> CMatrix assignment. Older: whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
 void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 {
     char *tw = (char *)traffic;
@@ -3394,12 +3409,8 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     up.z = 0.0f;
     if (!*(int *)tw || !g_trafficDrawOn)
         return;
-    float near2 = g_trafficLodNear;
-    near2 *= TF(float, g_currentView, 0x90);
-    near2 *= near2;
-    float far2 = g_trafficLodFar;
-    far2 *= TF(float, g_currentView, 0x90);
-    far2 *= far2;
+    float near2 = LodDist2(g_trafficLodNear);
+    float far2 = LodDist2(g_trafficLodFar);
     int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
     float dsq;
     int lod;
@@ -3413,7 +3424,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     sb.count = 0;
     list.n = 0; vip.n = 0; flow.n = 0;
     CWorldStream *stream = &g_worldStreams[view];
-    stream->ForEachB((CWorldStream::BlockFn)AddDriverToBatch, batch);
+    stream->ForEachB((CWorldStream::BlockFn)AddDriverToBatch, &frame);
     for (int i = 0; i < sb.count; i++) {
         unsigned char v;
         int id = sb.ids[i];
@@ -3427,19 +3438,20 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         sb.vis[i] = v;
     }
 
-    for (int k = 0; k < *(unsigned char *)(tw + 0x36350 + racer); k++) {
-        char *d = tw + 0x127D0 + *(unsigned char *)(tw + 0x35C24 + racer * 0xFE + k) * 0x180;
+    for (int k = 0; k < traffic->m_36350[racer]; k++) {
+        char *d = (char *)traffic->m_drivers[traffic->m_racerFlag[racer][k]];
         unsigned char fl = TF(unsigned char, d, 0x174);
         if (!(fl & 1))
             continue;
-        float d2 = DistSq4(TF(CVec4, d, 0xA0), eye, dsq);
+        float d2 = DistSq4(((CB3TrafficVehicle *)d)->m_matrix.row[3], eye, dsq);
         if (d2 > g_trafficDrawDist2 && !(fl & 4))
             continue;
         lod = d2 > near2 ? 0 : (d2 > far2 ? 1 : 2);
+        const float *at = &TF(float, d, 0xA0);
         if (fl & 4) {
-            TF(signed char, d, 0xCA) = (signed char)FindDriverInBatch(&TF(float, d, 0xA0), batch);
+            TF(signed char, d, 0xCA) = (signed char)FindDriverInBatch(at, batch);
         } else {
-            signed char s = (signed char)FindDriverInBatch(&TF(float, d, 0xA0), batch);
+            signed char s = (signed char)FindDriverInBatch(at, batch);
             TF(signed char, d, 0xCA) = s;
             if (!BatchShows(sb, s))
                 continue;
@@ -3449,25 +3461,23 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         sphere.y = TF(float, d, 0xA4);
         sphere.z = TF(float, d, 0xA8);
         sphere.w = TF(float, TF(char *, d, 0xB0), 0x14);
-        unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
-        TF(unsigned char, d, 0xCB) = vis;
+        int inView = SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
+        unsigned char vis = (unsigned char)inView;
+        TF(unsigned char, d, 0xCB) = (unsigned char)inView;
         if (!vis)
             continue;
-        bool inside = false;
+        unsigned char inside = 0;
         if ((*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 4) && vis == 1) {
             float r = TF(float, TF(char *, d, 0xB0), 0x14);
             if (r * r > d2) {
                 CMatrix m;
-                m.row[0].v = TF(CVec4, d, 0x70).v;
-                m.row[1].v = TF(CVec4, d, 0x80).v;
-                m.row[2].v = TF(CVec4, d, 0x90).v;
-                m.row[3].v = TF(CVec4, d, 0xA0).v;
+                m = ((CB3TrafficVehicle *)d)->m_matrix;
                 NormaliseLook(&m);
-                CVec4 boxMax, boxMin;
+                CVec4 boxMax, boxMin, lp;
                 const CVec4 *box = (const CVec4 *)(TF(char *, d, 0xB0) + 0xE80);
                 boxMax.v = box[0].v;
                 boxMin.v = box[1].v;
-                CVec4 lp = TransformPoint(m, eye);
+                lp = TransformPoint(m, eye);
                 inside = lp.x >= boxMin.x && lp.y >= boxMin.y && lp.z >= boxMin.z
                     && boxMax.x >= lp.x && boxMax.y >= lp.y && boxMax.z >= lp.z;
             }
@@ -3534,20 +3544,21 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     int n = list.n;
 
     char *cars[32];
-    signed char lods[32];
     char *flowCars[32];
+    signed char lods[32];
     signed char flowLods[32];
     for (int i = 0; i < n; i++) {
         char *d = list.e[i].d;
-        lods[i] = list.e[i].lod;
         cars[i] = d;
+        lods[i] = list.e[i].lod;
         stream->SampleLight(TF(signed char, d, 0xCA), &TF(CVec4, d, 0xA0), (SLight *)(d + 0xCC),
                             TF(float, TF(char *, d, 0xB0), 0x14));
     }
     int nf = flow.n;
     for (int i = 0; i < nf; i++) {
-        flowCars[i] = flow.e[i].car;
+        char *car = flow.e[i].car;
         flowLods[i] = (signed char)flow.e[i].lod;
+        flowCars[i] = car;
     }
 
     SetupModelBlur((SModelBlurLights *)&g_modelBlurState);
@@ -3600,14 +3611,14 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     ResetBlurDeviceState();
 
     for (int i = 0; i < n; i++) {
-        char *car = cars[i];
-        if (TF(char, car, 0xC8))
-            RenderTraffic_CarFx(car + 0x70);
+        char *car = cars[i] + 0x70;             // the drawn frame; its effect flag is at +0x58
+        if (TF(char, car, 0x58))
+            RenderTraffic_CarFx(car);
     }
     for (int i = nf - 1; i >= 0; i--) {
-        char *car = flowCars[i];
-        if (TF(char, car, 0x13B8))
-            RenderTraffic_CarFx(car + 0x1360);
+        char *car = flowCars[i] + 0x1360;
+        if (TF(char, car, 0x58))
+            RenderTraffic_CarFx(car);
     }
 
     CGlowModelRef *glow = (CGlowModelRef *)tw;
@@ -3645,8 +3656,8 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             glow->Streak(idx, &origin, &vel, (const CTrafficRacer *)cam);
         }
     }
+    unsigned word = TF(unsigned, tw, 0x36320);
     unsigned *maskp = (unsigned *)(tw + 0x36320);
-    unsigned word = *maskp;
     CVec4 vel2, origin2;
     vel2 = g_glowVecs[2];
     origin2 = g_glowVecs[4];
@@ -3663,8 +3674,8 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             bit <<= 1;
         } else {
             maskp++;
-            word = *maskp;
             bit = 1;
+            word = *maskp;
         }
     }
 }
@@ -3851,7 +3862,7 @@ struct __declspec(align(16)) CRacerViewRec
 // h3d 0x1A20F0, 159 -> 148: progress[0] stored before leadLap, +0x363A0 read at both uses, the inactive racer's flags
 // stored after its position. About 270 forms: `pos` as a CVec4 local or a pointer 193-268 (it is an __m128), the
 // lane-car loop with its own count local, for loops or a bitmap pointer (all 148-160).
-// FUNCTION: 0x001a20f0 (NONMATCHING 148; h2d 192 -> 159: the racer views are a typed array (CRacerViewRec view[]), the two fields copied from the physics object are both loaded before they are stored, and the lane-car bitmap loop has its own n / word / pointer names. Left: slots [esp+0x14] / [esp+0x18] still swapped, n in EDI and bits in memory in the lane-car loop (ours the reverse), the one-racer branch's store order. The permuter (480 s) reached 146; its 151 needed a dummy local and an int bit counter, not used (the 146 variant was not read); w51l 257 -> 192, insns 467 -> 465: the car's physics pointer is one local per arm of the racer view loop (`char *phys = *(char **)(car + 0x50)`, then +0xE80 / +0xE88 read through it: the game reads [car+0x50] once, ours reloaded it between the two field copies because the stores to r may alias car); declared AFTER the byte store in arm 1 it is 268 (463 insns), so it stays first in both arms; left: the pair [esp+0x14]/[esp+0x18] is swapped everywhere (game: leadProgress/i at +0x14, the slot pointer at +0x18; ours the other way round; swapping the n/w declarations, a function-scope `i`, the slot/r declaration order: no change), the game schedules the pos store after the two field loads and takes phys in EAX (ours EDI, hoisted above the byte store), the lead stores before progress[0] in the one-racer branch; w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
+// FUNCTION: 0x001a20f0 (NONMATCHING h12c 148 -> 140: two declaration orders in the bitmap loops, 223 climbed forms;h2d 192 -> 159: the racer views are a typed array (CRacerViewRec view[]), the two fields copied from the physics object are both loaded before they are stored, and the lane-car bitmap loop has its own n / word / pointer names. Left: slots [esp+0x14] / [esp+0x18] still swapped, n in EDI and bits in memory in the lane-car loop (ours the reverse), the one-racer branch's store order. The permuter (480 s) reached 146; its 151 needed a dummy local and an int bit counter, not used (the 146 variant was not read); w51l 257 -> 192, insns 467 -> 465: the car's physics pointer is one local per arm of the racer view loop (`char *phys = *(char **)(car + 0x50)`, then +0xE80 / +0xE88 read through it: the game reads [car+0x50] once, ours reloaded it between the two field copies because the stores to r may alias car); declared AFTER the byte store in arm 1 it is 268 (463 insns), so it stays first in both arms; left: the pair [esp+0x14]/[esp+0x18] is swapped everywhere (game: leadProgress/i at +0x14, the slot pointer at +0x18; ours the other way round; swapping the n/w declarations, a function-scope `i`, the slot/r declaration order: no change), the game schedules the pos store after the two field loads and takes phys in EAX (ours EDI, hoisted above the byte store), the lead stores before progress[0] in the one-racer branch; w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
 // Callee stand-ins: harness/world/trafficmodels.update.cpp (Advance/driver Update this=EAX, UpdateTrailerPosition
 // and Junction::Update EDI, Light::Update ESI, CQuatPos::ToMatrix).
 void TrafficUpdate_1A20F0(void *traffic)
@@ -3950,8 +3961,8 @@ void TrafficUpdate_1A20F0(void *traffic)
     int word = 0;
     for (int base = 0; base < 0xFE; base += 0x20) {
         unsigned bits = TW_AT(unsigned, 0x36300 + (unsigned short)word * 4);
-        unsigned b = 1;
         unsigned char nb = 0x20;
+        unsigned b = 1;
         if (base >= 0xDE)
             nb = 0x1F;
         int j = nb;
@@ -3972,8 +3983,8 @@ void TrafficUpdate_1A20F0(void *traffic)
         if (list[i][0x4B] & 1)
             ((CTrafficCar *)list[i])->SettleOnLane();
     // Active drivers (bitmap +0x362E0 over the records at +0x127D0, +0x363AB of them).
-    int w = 0;
     char *rec = tw + 0x127D0;
+    int w = 0;
     n = 0;
     unsigned bits = TW_AT(unsigned, 0x362E0);
     for (int base = 0; base < TW_AT(unsigned char, 0x363AB); base += 0x20) {

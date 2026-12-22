@@ -648,7 +648,7 @@ static __forceinline void BlendCorner(float &a, const float &b, const float &c, 
     a += t * v;
 }
 
-// FUNCTION: 0x0019d400 ?SampleLight@CWorldStream@@ (NONMATCHING h8p 168 -> 134: the blend as an inlined helper over
+// FUNCTION: 0x0019d400 ?SampleLight@CWorldStream@@ (NONMATCHING h12c: 134 holds, 930 climbed forms; h8p 168 -> 134: the blend as an inlined helper over
 // references that steps `a` twice (BlendCorner). Left: the b and c slots are crossed against the game's. 1,000 climbed
 // forms (colour structs, member / pointer walks, slot declaration orders) stop at 134. Older notes: w49ai: every expression form builds the identical code (168): single expression with a.c[i] repeated, `s + base` vs `base + s`, t before s, u/v copied to locals before the loop; VC value-numbers them all, so the XMM numbering (game A=XMM3, B=XMM1, C=XMM2, adds A += s then t += A; ours A=XMM1, B=XMM2, C=XMM3, s += A) is not reachable from the expression form; the game's later elements load A, C, B (ours A, B, C) and keep v in XMM1 from the first element on; structure, prologue, calls and ReadyB inline match, structure, prologue, calls and ReadyB inline match; only the SSE schedule of the 9-element blend differs (game loads A,B,C into xmm3,xmm1,xmm2 and subtracts C-A first); tried: single expression, dc/db temps, base/s/t temps; esc409: `(c-a)*v + ((b-a)*u + a)` builds the same code as base/s/t (168): the game numbers B=XMM1, C=XMM2, A=XMM3 and adds s INTO A's register (`movaps xmm4,xmm1; addss xmm3,xmm4`), ours A=XMM1 and adds A into s; f13a: `t` first then `base += (b - base) * u; a = t + base` builds the same code (168), `a.c[i] += s * u; a.c[i] = t * v + a.c[i]` 169)
 void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float depth)

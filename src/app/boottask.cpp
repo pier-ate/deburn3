@@ -391,7 +391,10 @@ struct SBootPadBits
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
-// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING h9c 328 -> 196: matrix in EBX and body in EDI as in the
+// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING h12c 196 -> 103: the wheel spins and the fade table are indexed
+// from body / matrix in the loops (no walked pointers), which gives the game's loop registers. Left: body computed in place
+// (`add edi,0x90`) with matrix by lea in the game, ours the other way round; the slots of pos / dir / the quaternion axes.
+// 1,700 climbed forms. h9c 328 -> 196:matrix in EBX and body in EDI as in the
 // game: body declared before matrix, and fadeOut derived from matrix (one body use fewer: 321 -> 198); the 6 flag bytes
 // cleared by memset (the game's `add eax,0x101c`). Left: which of the two is computed in place (game `lea ebx,[edi+0x10];
 // add edi,0x90`), the game walks `out` and `ang` in the slot [esp+0x10] (`*out++`, `*ang++` flip the homes back: 240).
@@ -504,7 +507,6 @@ void CBootTask::Update()
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 0;
     {
-        float *out = (float *)(body + 0x4e8);
         CMatrix *wheel = (CMatrix *)body;
         for (int i = 0; i < *(signed char *)(*(char **)(matrix + 0x40) + 0xd); i++) {
             float ang = (i & 1) ? d->m_228 : -d->m_228;
@@ -515,23 +517,21 @@ void CBootTask::Update()
             CMatrix turned = wheel[i] * rot;
             wheel[i] = turned;
             wheel[i].row[3] = keep;
-            out[i] = d->m_228 * 6.0f;
+            *(float *)(body + 0x4e8 + i * 4) = d->m_228 * 6.0f;
         }
     }
     {
-        CMatrix rotX;
-        rotX = CMatrix::Rotation(g_bootAxisX, d->m_220);
+        CMatrix rot;
+        rot = CMatrix::Rotation(g_bootAxisX, d->m_220);
         CMatrix rotY;
         rotY = CMatrix::Rotation(g_bootAxisY, d->m_224);
         CMatrix both;
-        both = rotX * rotY;
+        both = rot * rotY;
         both.GetQuat(BtVecAt(this, 0x1f0));
         BtVecAt(this, 0x200) = both.row[2] * -d->m_22c;
     }
     m_sub.Slot4(g_frameTime);
     {
-        float *fadeOut = (float *)(matrix + 0xfe0);    // h9c: = body + 0xf60; the use count decides which of the two gets EBX
-        float *ang = &d->m_320[0];
         CMatrix *part = (CMatrix *)(body + 0x180);
         for (int j = 0; j < *(signed char *)(*(char **)(matrix + 0x40) + 0xc); j++) {
             int idx = *(unsigned char *)(model + 0xadc + j);
@@ -540,10 +540,10 @@ void CBootTask::Update()
             CVec4 keep;
             keep.v = part[j].row[3].v;
             CMatrix rot;
-            rot = CMatrix::Rotation(axis, d->m_320[j] - *fadeOut);
+            rot = CMatrix::Rotation(axis, d->m_320[j] - ((float *)(matrix + 0xfe0))[j]);
             part[j] *= rot;
             part[j].row[3] = keep;
-            d->m_320[j] = *fadeOut++;
+            d->m_320[j] = ((float *)(matrix + 0xfe0))[j];
         }
     }
     if (OnlinePadAxis12Latch((char *)this)) {
@@ -588,7 +588,9 @@ static __forceinline void BtBeginFrame()
     g_world.BeginFrame();
 }
 
-// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING h8p 242 -> 153: the instruction structure now agrees. head and
+// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING h12c 153 -> 79: the head sizes are plain `* 0.2f * 0.3f` factors
+// (the compiler splats them once in front of each loop, in the game's registers); one tail for both loops, and loop 1's
+// references taken after it. 700 climbed forms. Left: two splat slots, register rotations. h8p 242 -> 153:the instruction structure now agrees. head and
 // both barbs declared once above the two loops, the head-size splats declared and then assigned, Vec4Sub instead of open
 // subtractions, and in loop 2 an outer `pair` pointer copied to an inner cursor (`cursor = pair; pair += 2;`, the game's
 // [esp+0x28] += 0x180) plus a tail copy and row references. Left: the four splats' stack slots and XMM homes (game
@@ -625,37 +627,25 @@ void CBootTask::Render()
         } else {
             SBtVertex verts[120];
             CDebugArrow *arrows = (CDebugArrow *)verts;
-            CVec4 red, yellow;
+            CVec4 yellow, red;
             red.x = 255.0f;    red.y = 0.0f;      red.z = 0.0f; red.w = 255.0f;
             yellow.x = 255.0f; yellow.y = 255.0f; yellow.z = 0.0f; yellow.w = 255.0f;
-            // esc525: each loop splats its own head-size constants (the game rebuilds all four at 0x137D3).
-            CVec4 head, barb1, barb2;
+            CVec4 head, barb1, barb2, tail;
             {
-                CVec4 k02a, k03a, k02b, k03b;
-                k02a = BtSplat(0.2f);
-                k03a = BtSplat(0.3f);
-                k02b = BtSplat(0.2f);
-                k03b = BtSplat(0.3f);
                 CDebugArrow *cursor = arrows;
                 for (int i = 0; i < 8; i++) {
-                    float length = BtFloatAt(model, 0xa70 + i * 4);
-                    CVec4 tail;
                     tail.v = BtVecAt(owner, 0x730 + i * 0x40).v;
-                    CVec4 &axis = BtVecAt(owner, 0x720 + i * 0x40);
+                    float length = BtFloatAt(model, 0xa70 + i * 4);
                     CVec4 &side = BtVecAt(owner, 0x700 + i * 0x40);
-                    head = Vec4Add(tail, axis * length);
-                    barb1.v = _mm_add_ps(head.v, _mm_mul_ps(_mm_mul_ps(Vec4Sub(side, axis).v, k02a.v), k03a.v));
-                    barb2.v = _mm_add_ps(head.v, _mm_mul_ps(_mm_mul_ps(Vec4Sub(-side, axis).v, k02b.v), k03b.v));
+                    CVec4 &axis = BtVecAt(owner, 0x720 + i * 0x40);
+                    head.v = _mm_add_ps(tail.v, _mm_mul_ps(axis.v, _mm_load1_ps(&length)));
+                    barb1 = Vec4Add(head, Vec4Sub(side, axis) * 0.2f * 0.3f);
+                    barb2 = Vec4Add(head, Vec4Sub(-side, axis) * 0.2f * 0.3f);
                     cursor->Set(red, tail, head, barb1, barb2);
                     cursor++;
                 }
             }
             {
-                CVec4 k02a, k03a, k02b, k03b;
-                k02a = BtSplat(0.2f);
-                k03a = BtSplat(0.3f);
-                k02b = BtSplat(0.2f);
-                k03b = BtSplat(0.3f);
                 CDebugArrow *pair = &arrows[8];
                 for (int i = 0; i < 6; i++) {
                     CDebugArrow *cursor = pair;
@@ -666,13 +656,14 @@ void CBootTask::Render()
                         CMatrix wheel;
                         wheel = product;
                         float length = BtFloatAt(model, 0xa90 + j * 4);
-                        CVec4 tail;
-                        tail.v = wheel.row[3].v;
+                        tail = wheel.row[3];
                         const CVec4 &axis = wheel.row[2];
                         const CVec4 &side = wheel.row[0];
-                        head = Vec4Add(tail, axis * length);
-                        barb1.v = _mm_add_ps(head.v, _mm_mul_ps(_mm_mul_ps(Vec4Sub(side, axis).v, k02a.v), k03a.v));
-                        barb2.v = _mm_add_ps(head.v, _mm_mul_ps(_mm_mul_ps(Vec4Sub(-side, axis).v, k02b.v), k03b.v));
+                        CVec4 reach;
+                        reach.v = _mm_mul_ps(axis.v, BtSplat(length).v);
+                        head.v = _mm_add_ps(tail.v, reach.v);
+                        barb1 = Vec4Add(head, Vec4Sub(side, axis) * 0.2f * 0.3f);
+                        barb2 = Vec4Add(head, Vec4Sub(-side, axis) * 0.2f * 0.3f);
                         cursor->Set(yellow, tail, head, barb1, barb2);
                         cursor++;
                     }

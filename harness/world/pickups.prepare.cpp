@@ -24,13 +24,15 @@ CTexDict *g_hudTextures;                // 0x004D1FE0
 CSnapSession *g_session;                // 0x004D5370
 CB3TrafficSystem g_trafficSystem;           // 0x006137E0
 CTrafficPath g_trafficPaths[64];        // 0x0060EC2C
-CRoadSeg g_roadSegs[64];                // 0x0060EA2C
+// h12c: the road segments (+0x2C) and the pickup state (+0x12B764) are fields of the world object.
+class CB3World { public: char m_bytes[0x12B764 + 0x28]; };
+CB3World g_world;                       // 0x0060EA00
 const char *g_pickupNames[9] = { "a", "b", "c", "d", "e", "f", "g", "h", "i" };
 int g_pickupSplineCount;                // 0x0073A160
 // esc329: re-escaped g_pickupSplineCount (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_localOwnerId (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_prepare[] = { &g_lockA, &g_lockB, &g_fileDevice, &g_hudTextures,
-    &g_session, &g_trafficSystem, g_trafficPaths, g_roadSegs, g_pickupNames, &g_localOwnerId, &g_pickupSplineCount };
+    &g_session, &g_trafficSystem, g_trafficPaths, &g_world, g_pickupNames, &g_localOwnerId, &g_pickupSplineCount };
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)

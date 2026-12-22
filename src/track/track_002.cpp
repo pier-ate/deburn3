@@ -64,7 +64,13 @@ static __forceinline void RoadLinkEnds(const CRoadSeg *seg, int node, CVec4 &a, 
     b = points[link.m_b];
 }
 
-// FUNCTION: 0x0002c640 (NONMATCHING h11c 1036 -> 207: the picked link and the loop are two hand-written copies in the game;
+static __forceinline const SRoadDbgNode &LinkNode(const CRoadSeg *seg, int node)
+{
+    return ((const SRoadDbgNode *)seg->m_track->m_nodes)[node];
+}
+
+// FUNCTION: 0x0002c640 (NONMATCHING h12c 207 -> 162: one `dir` for the function, the link's node record read afresh for the
+// flags and the next link, and e / f exchanged in the picked link only. About 1,600 climbed forms. h11c 1036 -> 207: the picked link and the loop are two hand-written copies in the game;
 // they differ: the picked link's start ribbon begins in colour0, the loop's in colour1 (ours used colour0 in both, a visible
 // difference). DrawShadowConst5 expands in the loop only, as an inline at -inlT56 does; e / f are the green colours' vectors
 // reused. Left: the game re-reads seg->m_track in the loop where ours keeps it (frame 0x154, ours 0x174), dir's slot (game
@@ -76,14 +82,15 @@ void DrawTrafficDebug2C640()
         return;
 
     CVec4 e, f;
-    CRGBA colour1;
     CRGBA colour0;
+    CRGBA colour1;
     f.x = 0.0f; f.y = 0.5f; f.z = 0.0f; f.w = 0.0f;
     e.x = 0.0f; e.y = 0.5f; e.z = 0.0f; e.w = 0.5f;
     colour0.Set(f);
     colour1.Set(e);
     CVec4 p[4];                         // near / far end of the link, 5 below and 20 above it
     SRoadDbgVertex v[6];
+    CVec4 dir;
 
     BeginDebugDraw();
     BindShadowTexture(0);
@@ -115,8 +122,8 @@ void DrawTrafficDebug2C640()
             p[1].y -= 5.0f;
             p[2].y += 20.0f;
             p[3].y += 20.0f;
-            const SRoadDbgNode *n = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
-            if ((n->m_flags & 7) == 5) {
+            if ((LinkNode(seg, node).m_flags & 7) == 5) {
+                const SRoadDbgNode *n = &LinkNode(seg, node);
                 bool hasPrev = false;
                 bool hasNext = false;
                 if (n->m_seg[0] != 0xFF)
@@ -125,34 +132,34 @@ void DrawTrafficDebug2C640()
                     hasNext = true;
                 if (hasPrev) {
                     // Fade-out ribbon at the start of the link, pointing along it (at most 5 long).
-                    CVec4 dir = Vec4Sub(p[1], p[0]);
+                    dir = Vec4Sub(p[1], p[0]);
                     dir.y = 0.0f;
                     float len = dir.NormaliseLength();
                     if (len > 5.0f)
                         len = 5.0f;
-                    f = Vec4Add(p[0], dir * len);
-                    e = Vec4Add(p[2], dir * len);
+                    e = Vec4Add(p[0], dir * len);
+                    f = Vec4Add(p[2], dir * len);
                     SetDbgVertex(&v[0], p[0], colour0);
-                    SetDbgVertex(&v[1], f, colour0);
+                    SetDbgVertex(&v[1], e, colour0);
                     SetDbgVertex(&v[2], p[2], colour1);
                     SetDbgVertex(&v[3], p[2], colour1);
-                    SetDbgVertex(&v[4], f, colour0);
-                    SetDbgVertex(&v[5], e, colour0);
+                    SetDbgVertex(&v[4], e, colour0);
+                    SetDbgVertex(&v[5], f, colour0);
                     DrawRoadStrip((int)v, 6);
                 }
                 if (hasNext) {
                     // The same at the far end, pointing back along the link.
-                    CVec4 dir = Vec4Sub(p[0], p[1]);
+                    dir = Vec4Sub(p[0], p[1]);
                     dir.y = 0.0f;
                     float len = dir.NormaliseLength();
                     if (len > 5.0f)
                         len = 5.0f;
-                    f = Vec4Add(p[1], dir * len);
-                    e = Vec4Add(p[3], dir * len);
-                    SetDbgVertex(&v[0], f, colour0);
+                    e = Vec4Add(p[1], dir * len);
+                    f = Vec4Add(p[3], dir * len);
+                    SetDbgVertex(&v[0], e, colour0);
                     SetDbgVertex(&v[1], p[1], colour1);
-                    SetDbgVertex(&v[2], e, colour0);
-                    SetDbgVertex(&v[3], e, colour0);
+                    SetDbgVertex(&v[2], f, colour0);
+                    SetDbgVertex(&v[3], f, colour0);
                     SetDbgVertex(&v[4], p[1], colour1);
                     SetDbgVertex(&v[5], p[3], colour1);
                     DrawRoadStrip((int)v, 6);
@@ -169,9 +176,8 @@ void DrawTrafficDebug2C640()
         }
 
         // The rest of the road.
-        const SRoadDbgNode *n = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
-        unsigned char nextSeg = n->m_seg[1];
-        node = n->m_next[1];
+        unsigned char nextSeg = LinkNode(seg, node).m_seg[1];
+        node = LinkNode(seg, node).m_next[1];
         while (nextSeg != 0xFF) {
             seg = &g_roadSegs[nextSeg];
             {
@@ -182,8 +188,8 @@ void DrawTrafficDebug2C640()
                 p[1].y -= 5.0f;
                 p[2].y += 20.0f;
                 p[3].y += 20.0f;
-                const SRoadDbgNode *n = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
-                if ((n->m_flags & 7) == 5) {
+                const SRoadDbgNode *n = &LinkNode(seg, node);
+                if ((LinkNode(seg, node).m_flags & 7) == 5) {
                     bool hasPrev = false;
                     bool hasNext = false;
                     if (n->m_seg[0] != 0xFF)
@@ -191,7 +197,7 @@ void DrawTrafficDebug2C640()
                     if (n->m_seg[1] != 0xFF)
                         hasNext = true;
                     if (hasPrev) {
-                        CVec4 dir = Vec4Sub(p[1], p[0]);
+                        dir = Vec4Sub(p[1], p[0]);
                         dir.y = 0.0f;
                         float len = dir.NormaliseLength();
                         if (len > 5.0f)
@@ -207,7 +213,7 @@ void DrawTrafficDebug2C640()
                         DrawRoadStrip((int)v, 6);
                     }
                     if (hasNext) {
-                        CVec4 dir = Vec4Sub(p[0], p[1]);
+                        dir = Vec4Sub(p[0], p[1]);
                         dir.y = 0.0f;
                         float len = dir.NormaliseLength();
                         if (len > 5.0f)
@@ -232,9 +238,8 @@ void DrawTrafficDebug2C640()
                     DrawRoadStrip((int)v, 6);
                 }
             }
-            n = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
-            nextSeg = n->m_seg[1];
-            node = n->m_next[1];
+            nextSeg = LinkNode(seg, node).m_seg[1];
+            node = LinkNode(seg, node).m_next[1];
         }
     }
     ResetAlphaBlend();

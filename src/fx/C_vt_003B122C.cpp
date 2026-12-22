@@ -97,7 +97,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
     }
 
 
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h10c 190 -> 144: inline_depth(0) on the TransformPoint
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h12c: local names do not move the score (namesearch); h10c 190 -> 144: inline_depth(0) on the TransformPoint
 // call alone, its result's x, y, z copied through the returned pointer inside the same full expression (comma form):
 // the game's `movss xmm0,[eax]; movss [esp+28],xmm0` pairs. Left: cm in ECX with &row[3] spilled (game cm EAX, copy temp
 // ECX, `[eax+0x30]` read again), and sphere / carPos in each other's slots. ~200 forms of the car position copy, the

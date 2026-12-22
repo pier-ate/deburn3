@@ -780,6 +780,7 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 }
 
 // FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
+// h12c (40 holds): g_73B938 through the end block or the racer pool 40; the id read before the slot count 53, prog early 78.
 // h5h (40 holds, ~270 forms): FindSlotAmong's argument order, a flag local, prog before the search, score-move helpers.
 // h2k 85 -> 40: the slot search is an inlined helper that receives the peer id and the slot count (FindSlotAmong), both
 // read before the racer pointer. Left: count/ref registers (game count EDX, ref ECX), `add edi,0x16d0` ahead of the slot
