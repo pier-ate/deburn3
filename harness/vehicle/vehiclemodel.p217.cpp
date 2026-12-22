@@ -63,20 +63,26 @@ void CInput::SetLargeHold(char player, float level, unsigned mask)
 
 // 0xBFB50 (dir=EAX, up=ECX, hidden return slot in EBX) and 0x40AE0 (ret 4), for Func_18E3E0.
 #include "core/matrix.h"
-// esc691: the real LookBasis (a case file including src/frontend/widgets/carstats.cpp, VM_LOOKBASIS_REAL) was
-// tried and rejected: Func_18E3E0 153 -> 152 but Func_18DA00 19 -> 97 (carstats.cpp resolves another callee).
-#ifndef VM_LOOKBASIS_REAL
+// h2c: the real body, copied from src/frontend/widgets/carstats.cpp (MATCH): the old stand-in had dir=ECX, up=EAX.
+// Including the whole file is no good (esc691: Func_18DA00 19 -> 97, it resolves another callee).
+#pragma inline_depth(0)
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 {
     CMatrix m;
-    ALIGN_NEED();
-    g_sP = (int)&dir;
-    g_pP = (void *)&up;
-    g_fpP();
-    m.row[0] = up;
-    m.row[2] = dir;
-    m.row[1] = dir;
+    m.row[2].v = dir.v;
+    m.row[1].v = up.v;
+    __m128 a1 = _mm_shuffle_ps(up.v, up.v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(dir.v, dir.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[0].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    m.row[0].Normalise();
+    a1 = _mm_shuffle_ps(m.row[2].v, m.row[2].v, 0xC9);
+    b1 = _mm_shuffle_ps(m.row[0].v, m.row[0].v, 0xD2);
+    a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[1].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     return m;
 }
-#endif
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_pP = m; g_fpP(); }
+#pragma inline_depth()
+#include "../render/normaliselook_real.h"               // h2c: NormaliseLook 0x40AE0, the real body

@@ -4366,7 +4366,14 @@ static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
 static const float g_contactRestSpin = 0.09f;              // 0x005A3A94
 extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
 
-// FUNCTION: 0x00109ea0 ?Func_109EA0@CVehicleBaseView@@ (NONMATCHING esc626 176 -> 146: +0x212/+0x214/+0x190 through char/short slots in the SetupPairFromBody arm (they had sunk below the CVec4 copies); left: lea edi placement, frame offsets, xmm0 vs xmm6 after 0x1066A0; draft from the disassembly, harness-visible since p563; this=ECX; esc183: VelocityAt .v form 956 -> 949; esc466 888 -> 187: real SetupPairFromBody 0x10AAD0 linked (harness playercarrumble.setuppair.cpp; it returns the hit flag in AL) instead of the inlined copy, 0x4A52B2 a plain global (a `static const` 0 deleted the BoxContactTriangles branch), the 0x140-byte pair buffer of the game's 0x174 frame, the friction part as vector code (Vec4Add(v, g_gravity4), Vec4Sub(t, n * d) * mass * -0.6f, LengthSq per arm, xyz stores of `vel * k`, `w *= k` / `w.v = (w * k).v` where the game inlines), +0x215 re-read per test, out-of-line `n.Dot(row)` (game: row in EAX, n in ECX) with the matrix re-read per row and maths.h Abs (x87 fabs through the slot); left: the game re-reads v and spills j to [esp+0xc] across the Func_106720/ApplyForce calls where ours keeps them in XMM6/XMM4, the game parks the driven arm (t = v, al = 1) after the impulse code, imp/push slots 0x20/0x30 swapped, the SetupPairFromBody result copies scheduled later in ours (tried: `!=` chain inverted, imp declared first: no change))
+// FUNCTION: 0x00109ea0 ?Func_109EA0@CVehicleBaseView@@
+// h2c 139 -> MATCH: `driven` is one bool expression tested after it (139 -> 86; an if/else that sets it keeps the
+// driven arm in line), `v` is reused for gravity, friction impulse and scaled velocities, the first spin damping goes
+// through the object and not through `w` (86 -> 59), so does the speed +0xBC (59 -> 16), push + pair buffer are one
+// record accessed directly (16 -> 8; through a reference 46), and +0x170 is a struct assignment (8 -> 0).
+// esc466: real SetupPairFromBody 0x10AAD0 linked (harness playercarrumble.setuppair.cpp; hit flag in AL), 0x4A52B2 a
+// plain global, `n.Dot(row)` out of line with the matrix re-read per row, maths.h Abs. esc626: +0x212/+0x214/+0x190
+// are written through char/short slots, else they sink below the CVec4 copies.
 // Body contact of a car against its gathered triangle list (+0x200): SetupPairFromBody + BuildContactManifold
 // (0x10AAD0; its AL result is the hit flag +0x212) fill the contact point +0x160, normal +0x170, surface +0x190,
 // +0x140/+0x1A0/+0x1B0/+0x214 and the push-out. A hit applies the restitution impulse of 0x106720 (e = +0x1F8) at
@@ -4389,26 +4396,30 @@ __forceinline void CVtCar::BodyContactStep()
         CarAt<float>(c, 0x194) = 0.0f;
         return;
     }
-    CVec4 push;
+    // One record: the push-out sits directly below the pair buffer in the game's frame (two locals swap it with imp).
+    struct {
+        CVec4                      push;
+        __declspec(align(16)) char pair[0x140];     // esc466: the game's frame (0x174) holds only 0x140 bytes here
+    } contact;
     if (CarAt<char>(c, 0x20C) == 1 && g_4A52B2) {
         CarAt<char>(c, 0x212) = BoxContactTriangles(c + 0x1D0, CarAt<CMatrix *>(c, 0x204), c + 0x70,
                                                     CarAt<void *>(c, 0x200), &CarAt<CVec4>(c, 0x160),
                                                     &CarAt<CVec4>(c, 0x170), c + 0x190, &CarAt<CVec4>(c, 0x1A0),
-                                                    &CarAt<CVec4>(c, 0x1B0), &push);
+                                                    &CarAt<CVec4>(c, 0x1B0), &contact.push);
     } else {
-        __declspec(align(16)) char buf[0x140];      // esc466: the game's frame (0x174) holds only 0x140 bytes here
+        char *buf = contact.pair;
         char *hit = &CarAt<char>(c, 0x212);
         *hit = SetupPairFromBody((CCollisionPair *)buf, (CCollisionBody *)c);
         CarAt<CVec4>(c, 0x140).v = CarAt<CVec4>(buf, 0x100).v;
         char *b214 = &CarAt<char>(c, 0x214);
         *b214 = CarAt<char>(buf, 0x111);
         CarAt<CVec4>(c, 0x160).v = CarAt<CVec4>(buf, 0xB0).v;
-        CarAt<CVec4>(c, 0x170).v = CarAt<CVec4>(buf, 0xC0).v;
+        CarAt<CVec4>(c, 0x170) = CarAt<CVec4>(buf, 0xC0);
         short *s190 = &CarAt<short>(c, 0x190);
         *s190 = CarAt<short>(buf, 0xE0);
         CarAt<CVec4>(c, 0x1A0).v = CarAt<CVec4>(buf, 0x120).v;
         CarAt<CVec4>(c, 0x1B0).v = CarAt<CVec4>(buf, 0x130).v;
-        push.v = CarAt<CVec4>(buf, 0xD0).v;
+        contact.push.v = CarAt<CVec4>(buf, 0xD0).v;
     }
     if (!CarAt<char>(c, 0x212)) {
         CarAt<int>(c, 0x198) = 0;
@@ -4430,29 +4441,25 @@ __forceinline void CVtCar::BodyContactStep()
     }
     // esc466: vector code as the game's (addps gravity, operator*(float) splats, LengthSq 0x38BC0 per arm,
     // xyz-only stores of a scaled velocity, operator*= on the spin).
-    bool driven;
-    CVec4 t;
-    if (CarAt<char>(c, 0x215) == 1 || CarAt<char>(c, 0x215) == 2 || CarAt<char>(c, 0x215) == 3) {
-        t.v = v.v;
-        driven = true;
-    } else {
-        t = Vec4Add(v, g_gravity4);
-        driven = false;
-    }
-    float d = t.Dot(n);
-    CVec4 f = Vec4Sub(t, n * d) * CarAt<float>(c, 0x1F0) * -0.6f;
+    // h2c: `v` is the one work vector (friction impulse, then each scaled velocity); the speed +0xBC and the first
+    // spin damping go through the object, not through vel / w.
+    bool driven = CarAt<char>(c, 0x215) == 1 || CarAt<char>(c, 0x215) == 2 || CarAt<char>(c, 0x215) == 3;
+    if (!driven)
+        v = Vec4Add(v, g_gravity4);
+    float d = v.Dot(n);
+    v = Vec4Sub(v, n * d) * CarAt<float>(c, 0x1F0) * -0.6f;
     CVec4 &vel = CarAt<CVec4>(c, 0xB0);
     if (driven) {
-        if (LengthSq(f) > 1.0f) {
-            ((CCarEntity *)c)->ApplyImpulse(f, point);
+        if (LengthSq(v) > 1.0f) {
+            ((CCarEntity *)c)->ApplyImpulse(v, point);
         } else {
             float k = 0.95f;
-            CVec4 s = vel * k;
-            vel.x = s.x; vel.y = s.y; vel.z = s.z;
-            vel.w *= k;
+            v = vel * k;
+            vel.x = v.x; vel.y = v.y; vel.z = v.z;
+            CarAt<float>(c, 0xBC) *= k;
         }
-    } else if (LengthSq(f) > g_contactSlideImpulse) {
-        ((CCarEntity *)c)->ApplyImpulse(f, point);
+    } else if (LengthSq(v) > g_contactSlideImpulse) {
+        ((CCarEntity *)c)->ApplyImpulse(v, point);
     } else {
         float k;
         if (CarAt<char>(c, 0x215) == 6)
@@ -4461,17 +4468,17 @@ __forceinline void CVtCar::BodyContactStep()
             k = CarAt<char>(c, 0x2BA) == 2 ? 0.6f : 0.9f;
         else
             k = 0.875f;
-        CVec4 s = vel * k;
-        vel.x = s.x; vel.y = s.y; vel.z = s.z;
-        vel.w *= k;
+        v = vel * k;
+        vel.x = v.x; vel.y = v.y; vel.z = v.z;
+        CarAt<float>(c, 0xBC) *= k;
     }
     CVec4 &w = CarAt<CVec4>(c, 0xE0);
-    w *= 0.99f;
+    CarAt<CVec4>(c, 0xE0) *= 0.99f;
     if (CarAt<char>(c, 0x215) == 6 || CarAt<char>(c, 0x215) == 7) {
         float k = 0.95f;
         w.v = (w * k).v;
-        CVec4 s = vel * k;
-        vel.x = s.x; vel.y = s.y; vel.z = s.z;
+        v = vel * k;
+        vel.x = v.x; vel.y = v.y; vel.z = v.z;
     }
     if (1.0f > vel.w) {
         if (Abs(n.Dot(CarAt<CMatrix *>(c, 0x204)->row[1])) > 0.99f
@@ -4486,8 +4493,8 @@ __forceinline void CVtCar::BodyContactStep()
     }
     if (1.0f > vel.w)
         w *= 0.9f;
-    CarAt<CVec4>(c, 0x180).v = push.v;
-    CarAt<CVec4>(c, 0x130) += push;
+    CarAt<CVec4>(c, 0x180).v = contact.push.v;
+    CarAt<CVec4>(c, 0x130) += contact.push;
     CarAt<int>(c, 0x198) = 1;
 }
 
@@ -4751,13 +4758,6 @@ void CVehicle::CrashStep(float dt)
         if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4B2 + i) == 2)
             Func_126520(this, i, dt);
     }
-}
-
-// The old free-function name of CVehicle::CrashStep, still declared and called by src/traffic/traffic_001.cpp (0x120F30).
-// h1c merge item: call `((CVehicle *)car)->CrashStep(dt)` there and delete this forwarder.
-void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
-{
-    car->CrashStep(dt);
 }
 
 #ifdef B3_WHOLE_PROGRAM

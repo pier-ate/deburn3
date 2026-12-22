@@ -384,7 +384,7 @@ struct SStreamArena
     void *Alloc(unsigned size, unsigned al)
     {
         align = al;
-        unsigned p = (cur + al - 1) & ~(al - 1);
+        unsigned p = (cur + align - 1) & ~(align - 1);     // the member, not `al` (h2c: 160 -> 35)
         cur = p + size;
         if (cur > end) {
             result = 0;
@@ -433,7 +433,15 @@ struct SStreamIndexView
 };
 extern CLock g_lockOwner2;              // 0x003FA4D4 (its +8 word is the block size)
 extern CLock g_lockOther;               // 0x003FA014
-// FUNCTION: 0x0018cbc0 (NONMATCHING 181 (w49ag: Alloc as a single `result = p` store after `if (cur > end) p = 0` = 411, the early `result = 0; return 0` form stays; the lock size in a local before Init 182 -> 181; the size computed BEFORE the g_streamIndex load (the game loads g_localOwnerId and lockOwner2.pad first, then the index) = 240; the game's join re-reads `[esi]` (`cmp [esi],0` direct, `mov eax,[esi]` after the cmovne) where ours keeps base in EAX: no source form found) (esc653, was 676): the game's shape: `and esp,-16` from the CVec4 row copies (CVec4::operator= temporaries), Init/Alloc arena helpers (used=1 set once in Init; Alloc's early `result = 0; return 0` gives the game's jbe/xor where result stays live and sbb/not/and where it is dead), Release twice on the first three failures, one inlined-Release guard per late exit (lists / lists[j][i] failures share the success tail), run entries written through the full lists[j][i][k] chain; harness escapes g_streamIndex/g_localOwnerId (p289). Left: the lock path keeps self->base in EAX across the join (game re-reads it: `cmp [esi],0`), owner/size load order, end in EDI vs EBX and loop-counter homes; tried: Init with the size computed first, StreamLock/StreamLockSize inline helpers, a destructor calling Release (never inlined in the harness, 530))
+// FUNCTION: 0x0018cbc0 (NONMATCHING best 2, h2c, was 181: only the base / index of two leas differs, the byte requests' `cur = p + nbytes`: game [p + nbytes], ours [nbytes + p])
+// h2c levers: TryAcquire's result through one `held` local (self->base is then re-read after the join, 181 -> 160);
+// Alloc rounds with the member `align`, not its parameter (160 -> 35); size and Init before the index, count before
+// nbytes (35 -> 2). No effect on the leas: size + p, cur += size, char * members or p, int size, the argument order,
+// a named byte count (6), an AllocBytes helper (210), 12 forms of the lock / Init / failure tests.
+// esc653: `and esp,-16` comes from the CVec4 row copies (CVec4::operator= temporaries); Alloc's early `result = 0;
+// return 0` gives jbe/xor where result stays live and sbb/not/and where it is dead; Release twice on the first three
+// failures, one inlined-Release guard per late exit (lists / lists[j][i] failures share the success tail); harness
+// escapes g_streamIndex/g_localOwnerId (p289).
 bool Func_18CBC0(SStreamCopy *self)
 {
     SStreamArena a;
@@ -441,20 +449,22 @@ bool Func_18CBC0(SStreamCopy *self)
     a.used = 0;
     a.align = 4;
     if (self->base == 0) {
+        unsigned held;
         if (g_localOwnerId == 2)
-            self->base = g_lockOwner2.TryAcquire(g_localOwnerId);
+            held = g_lockOwner2.TryAcquire(g_localOwnerId);
         else
-            self->base = g_lockOther.TryAcquire(g_localOwnerId);
+            held = g_lockOther.TryAcquire(g_localOwnerId);
+        self->base = held;
         if (self->base == 0) {
             a.Release();
             return false;
         }
     }
-    SStreamIndexView *idx = (SStreamIndexView *)g_streamIndex;
-    unsigned char nbytes = idx->m_36;
     unsigned lockSize = g_localOwnerId == 2 ? g_lockOwner2.pad : g_lockOther.pad;
     a.Init(self->base, lockSize);
+    SStreamIndexView *idx = (SStreamIndexView *)g_streamIndex;
     unsigned short count = idx->m_40;
+    unsigned char nbytes = idx->m_36;
     self->matrices = (CMatrix *)a.Alloc(count * 0x40, 0x10);
     if (!self->matrices) { a.Release(); a.Release(); return true; }
     for (int i = 0; i < count; i++) {
@@ -1925,7 +1935,20 @@ struct CModelTrackView
 };
 struct SRoadPtPair2 { unsigned short m_a, m_b; };
 
-// FUNCTION: 0x0018e3e0 (NONMATCHING esc232: LookBasisCall (slot in EBX) 234 -> 211. Older: structure right (and esp,-16, type factor by flags>>6, two Lerps of four road points, Point+Normalise, LookBasis, matrix stores, NormaliseLook) but untuned: frame 0xE8 vs 0x104, the game loads the four points in a different order into other slots ([esp+0x50/0x60/0x70/0x80]) and keeps self in EBX loaded first; tried: CVec4 copy-construct vs .v assignment; esc422: pts/T read after the switch with the four indices as unsigned short locals 211 -> 153; left: the game reloads m_seg->m_track after the switch (ours keeps it in ECX across it), frame 0xE4 vs 0x104 (game: a 0x30, b 0x40, p2/p0/p1/p3 0x50-0x80, dir 0xB0, mat 0xD0, up in the shared temp 0x20; ours b/a swapped, dir/up below the points), register rotation of the index loads; best score 153. f12a: the game's frame has three 16-byte slots nothing reads or writes (0x90, 0xA0 above the points, 0xC0 between dir and mat), `up` is written straight into the shared Lerp temporary 0x20, and the third Lerp's result is read from that temporary as row 3 (mat's own row 3 at 0x100 is never stored); every volatile register dies at the switch (the m_seg / m_track / m_node reads are all repeated after it). Tried: `mat.row[3] = Lerp(a, b, progress)` without pos 161, up as the by-value result of a TU-local `Vec3(0, 1, 0)` helper 209 (frame 0xF4). f43c (153, same code): the lane factor through a forceinline helper writing `float *out` / `float &out` (a store through a pointer between the two m_seg reads) or returning it from a (seg, node) helper, `float *tp = &t` with `*tp = ..` in the arms: m_seg->m_track is still kept in ECX across the switch; the four index locals declared in three other orders 153-154 (the game reads b0, a0 (movzx), b1, then a1 through the `lea`; ours b0, b1, a1, then a0 through it))
+// The look-at basis of a direction with the world's up vector.
+static __forceinline CMatrix UprightBasis(const CVec4 &dir)
+{
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = 1.0f;
+    up.z = 0.0f;
+    return LookBasis(dir, up);
+}
+
+// FUNCTION: 0x0018e3e0
+// h2c 153 -> MATCH: no pointer locals for the pair table / point table (146 -> 107 -> 38: the m_seg->m_track reload
+// after the switch), `up` local to an inlined helper (its slot is the Lerp temporary's), the direction in row 2 of an
+// otherwise unused CMatrix (three dead 16-byte slots, 38 -> 26), the real LookBasis in the harness, the point names.
 void __stdcall Func_18E3E0(CB3PlayerCar *self)
 {
     CModelTrackView *m = (CModelTrackView *)self;
@@ -1941,36 +1964,37 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
         t = 0.5f;
         break;
     }
-    // esc422: the points table and T are read after the switch, the four indices first as 16-bit
-    // locals (the game's `mov cx,[..+2]` / `mov si,[..+6]` before any vector load)
-    const SRoadPtPair2 *pts = (const SRoadPtPair2 *)m->m_seg->m_track->m_points;
-    const SRoadPtPair2 *q = &pts[m->m_node];
-    unsigned short a0 = q[0].m_a, b0 = q[0].m_b, a1 = q[1].m_a, b1 = q[1].m_b;
+    // The road edge points of the node and the next one (the four 16-bit indices are read before any vector load;
+    // no local for the pair table or the point table: a named pointer keeps m_seg->m_track alive across the switch).
+#define PAIRS ((const SRoadPtPair2 *)m->m_seg->m_track->m_points)
+#define ROADPT(i) (((const CVec4 *)g_pickupState[4])[i])
+    unsigned short a0 = PAIRS[m->m_node].m_a, b0 = PAIRS[m->m_node].m_b;
+    unsigned short a1 = PAIRS[m->m_node + 1].m_a, b1 = PAIRS[m->m_node + 1].m_b;
     float progress = m->m_progress;
-    const CVec4 *T = (const CVec4 *)g_pickupState[4];
-    CVec4 p0;
-    p0.v = T[a0].v;
-    CVec4 p1;
-    p1.v = T[b0].v;
-    CVec4 p2;
-    p2.v = T[a1].v;
-    CVec4 p3;
-    p3.v = T[b1].v;
-    CVec4 a = Lerp(p2, p3, t);
-    CVec4 b = Lerp(p0, p1, t);
-    CVec4 dir;
-    m->m_seg->Point(m->m_node, &dir);
-    dir.Normalise();
-    m->m_18e0 = dir;
-    CVec4 up;
-    up.x = 0.0f;
-    up.y = 1.0f;
-    up.z = 0.0f;
-    CMatrix mat = LookBasisCall(dir, up);
-    CVec4 pos = Lerp(a, b, progress);
-    mat.row[3] = pos;
+    // The four names set the stack order (the compiler's symbol hash): keep them.
+    CVec4 fromA, fromB, toA, toB;
+    fromA.v = ROADPT(a0).v;
+    fromB.v = ROADPT(b0).v;
+    toA.v = ROADPT(a1).v;
+    toB.v = ROADPT(b1).v;
+#undef ROADPT
+#undef PAIRS
+    CVec4 a = Lerp(toA, toB, t);
+    CVec4 b = Lerp(fromA, fromB, t);
+    // Only the forward row of `road` is used (the game's frame has a whole CMatrix here).
+    CMatrix road;
+    m->m_seg->Point(m->m_node, &road.row[2]);
+    road.row[2].Normalise();
+    m->m_18e0 = road.row[2];
+    CMatrix mat = UprightBasis(road.row[2]);
+    mat.row[3] = Lerp(a, b, progress);
     CVtCar *car = (CVtCar *)g_slotCars[m->m_slot].car;
     *((CPlayerCar *)car)->m_matrix = mat;
-    car->m_70 = mat;
-    NormaliseLook(&car->m_70);
+    // Row by row through a pointer, as CEntityTable::InitRacerSlot (the push then follows the third store).
+    CMatrix *look = &car->m_70;
+    look->row[0] = mat.row[0];
+    look->row[1] = mat.row[1];
+    look->row[2] = mat.row[2];
+    look->row[3] = mat.row[3];
+    NormaliseLook(look);
 }

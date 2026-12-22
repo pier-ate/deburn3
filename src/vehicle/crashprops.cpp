@@ -465,7 +465,7 @@ void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 }
 
 // FUNCTION: 0x0010e580
-void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table)
+void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index)
 {
     owner->ResetSlot(index, 0);
     table->rec[index].f[2] = 1.0f;

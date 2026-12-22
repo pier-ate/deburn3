@@ -84,7 +84,8 @@ struct CRecordTable
     CFlowMark     marks[1];             // +0x278
 };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI): resets a record slot and starts a new flow mark with a random flag.
-void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table);
+// (h2c: the declaration order is the callers' set-up order, 0x114910 and 0x112E70.)
+void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index);
 
 // 0x0010ED30 (table=ECX, car=EDX): sometimes starts a breaking part's target at the car's position.
 void Func_10ED30(CRecordTable *table, CVehicle *car);

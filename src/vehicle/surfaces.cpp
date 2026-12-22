@@ -1112,7 +1112,7 @@ void RestartDriver(void *mgr, CB3TrafficVehicle *car)
     }
 }
 
-// FUNCTION: 0x00111750 (NONMATCHING g10 (37, nothing kept): the game's `mov ebp,[ebp+0xc]` sits between `test al,al` and `je` = the same load at the head of BOTH arms, merged at code generation (as the idx load between `test eax,eax` and `je`). Form `if (zero) { obj = otherSlot->obj; ..; return obj; } return otherSlot->obj;` reproduces the single hoisted load, `mov al,[esp+0x14]`, ret 8 and the found slot, but with obj in EAX (42; temps ecx/edx, `cmp byte [edx+0x2428],0`); a load placed BEFORE the `if` at source level (obj local 97, early-return 97, otherSlot reassigned in both arms 95 = hoisted by the optimiser, same code) moves mgr to the stack (ret 0xc); `res` set in both arms + one return 101 (obj EDX kept across the block, `mov eax,edx`, mgr on the stack); CONV_EXPOSE(found): no change. Open: what keeps the merged value out of the scratch rotation (the game: zero AL, obj EBP, m_2424 EAX, idx ECX, idx*12 EDX). f22a 44 -> 37: idx as `idx = n; if (..) idx -= 2; else idx -= 1;` with the m_6 store before the g_flowCars load (the game's `sub ecx,2` / `dec ecx` and store order). Left: mgr ESI / loop count EDI swapped (game regwebs: mgr w=5 gets ESI over the count w=9), and the game loads otherSlot->obj ONCE after the 114910 call into EBP (the slot's own register) before the `zero` branch and returns it, while ours re-reads it. Any single-load form (`obj` local, `otherSlot = otherSlot->obj` reuse, `other = ..` reuse, result variable with one return) puts obj in EAX and, with the plain slots[i] loop, moves mgr to the stack (97); with a `slots = table->slots` local mgr stays a register (49) but the lea is hoisted above the jle. No effect (37 each): parameter order (8 orders through a wrapper), a CEntityTable member (this=mgr; the game's call sites do set ESI last), no table/r copy locals, count local, do-while, row/col locals, direct [Category][Category]; worse: unsigned i 43, `!=` bound 43, slot pointer in the loop 73, `continue` form 67, count local at the top 99, found declared after the slot 114, positive if 80, inline find helper 201. Suspect: obj is a value the game's allocator sees as callee-saved (live across a call in the source, or the same variable as the slot in a form we have not found); mgr's ESI probably follows from it. esc537: an `obj = otherSlot->obj` local after the 114910 call (the game's EBP reuse) plus the m_6 store before the g_flowCars load: 108 (mgr goes back to the stack), reverted; esc500 93 -> 44: the aligned CarMgrCall 0x115130 now calls it through the inline BlastHitCar, so mgr is a register param again (ret 8); left: mgr and the loop count swap ESI/EDI against the game (register allocation only). Older: body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver; esc376: as a CEntityTable member (this=mgr, `this` declared last) the build is identical (93: racer still on the stack, table EDI); the game's tail order (g_slotPairs[idx].m_6 store before the g_flowCars[idx] load) 93 -> 100, plus an `obj = otherSlot->obj` local for the EBP reuse 112; all reverted; best score 93; f38ab: the count and the pair count as real members of a local view struct instead of `*(int *)((char *)table + K)` 37 (no effect), the same with an obj local 97; in the whole-program link racer is on the stack as well (ret 0xc) because of trafficmodels' aligned caller 0x19F560, so OnV21 0x26A70 needs that caller's call sites wrapped AND this function's ESI/EDI; docs/research/batches/f38ab.md)
+// FUNCTION: 0x00111750 (NONMATCHING h2c (37, nothing kept): the `zero` block as a forceinline helper returning the object or taking it (97), taking otherSlot->obj per use (37), early return on !zero (37 / 42), `obj` as a reference to otherSlot->obj (37). g10 (37, nothing kept): the game's `mov ebp,[ebp+0xc]` sits between `test al,al` and `je` = the same load at the head of BOTH arms, merged at code generation (as the idx load between `test eax,eax` and `je`). Form `if (zero) { obj = otherSlot->obj; ..; return obj; } return otherSlot->obj;` reproduces the single hoisted load, `mov al,[esp+0x14]`, ret 8 and the found slot, but with obj in EAX (42; temps ecx/edx, `cmp byte [edx+0x2428],0`); a load placed BEFORE the `if` at source level (obj local 97, early-return 97, otherSlot reassigned in both arms 95 = hoisted by the optimiser, same code) moves mgr to the stack (ret 0xc); `res` set in both arms + one return 101 (obj EDX kept across the block, `mov eax,edx`, mgr on the stack); CONV_EXPOSE(found): no change. Open: what keeps the merged value out of the scratch rotation (the game: zero AL, obj EBP, m_2424 EAX, idx ECX, idx*12 EDX). f22a 44 -> 37: idx as `idx = n; if (..) idx -= 2; else idx -= 1;` with the m_6 store before the g_flowCars load (the game's `sub ecx,2` / `dec ecx` and store order). Left: mgr ESI / loop count EDI swapped (game regwebs: mgr w=5 gets ESI over the count w=9), and the game loads otherSlot->obj ONCE after the 114910 call into EBP (the slot's own register) before the `zero` branch and returns it, while ours re-reads it. Any single-load form (`obj` local, `otherSlot = otherSlot->obj` reuse, `other = ..` reuse, result variable with one return) puts obj in EAX and, with the plain slots[i] loop, moves mgr to the stack (97); with a `slots = table->slots` local mgr stays a register (49) but the lea is hoisted above the jle. No effect (37 each): parameter order (8 orders through a wrapper), a CEntityTable member (this=mgr; the game's call sites do set ESI last), no table/r copy locals, count local, do-while, row/col locals, direct [Category][Category]; worse: unsigned i 43, `!=` bound 43, slot pointer in the loop 73, `continue` form 67, count local at the top 99, found declared after the slot 114, positive if 80, inline find helper 201. Suspect: obj is a value the game's allocator sees as callee-saved (live across a call in the source, or the same variable as the slot in a form we have not found); mgr's ESI probably follows from it. esc537: an `obj = otherSlot->obj` local after the 114910 call (the game's EBP reuse) plus the m_6 store before the g_flowCars load: 108 (mgr goes back to the stack), reverted; esc500 93 -> 44: the aligned CarMgrCall 0x115130 now calls it through the inline BlastHitCar, so mgr is a register param again (ret 8); left: mgr and the loop count swap ESI/EDI against the game (register allocation only). Older: body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver; esc376: as a CEntityTable member (this=mgr, `this` declared last) the build is identical (93: racer still on the stack, table EDI); the game's tail order (g_slotPairs[idx].m_6 store before the g_flowCars[idx] load) 93 -> 100, plus an `obj = otherSlot->obj` local for the EBP reuse 112; all reverted; best score 93; f38ab: the count and the pair count as real members of a local view struct instead of `*(int *)((char *)table + K)` 37 (no effect), the same with an obj local 97; in the whole-program link racer is on the stack as well (ret 0xc) because of trafficmodels' aligned caller 0x19F560, so OnV21 0x26A70 needs that caller's call sites wrapped AND this function's ESI/EDI; docs/research/batches/f38ab.md)
 CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
 {
     CEntityTable *table = (CEntityTable *) mgr;
@@ -1470,7 +1470,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
         CrashStartCall(g_64ACE8, (CSlotCar *)car, *(signed char *)(TrafAt<char *>(car, 0x13F4) + 0x19BC),
                     (int)pair, (int)&info);
     } else {
-        Func_10E580(TrafAt<signed char>(car, 0x218), (ICrashSlotOwner *)car, (CRecordTable *)g_64ACE8);
+        Func_10E580((CRecordTable *)g_64ACE8, (ICrashSlotOwner *)car, TrafAt<signed char>(car, 0x218));
     }
     ((CEntityTable *)world)->Func_114910(slotB, playerSlot, TrafAt<signed char>(car, 0x218), 1, 1, 1);
     TrafAt<char>((char *)objRef, 0x211) = 1;
@@ -2283,7 +2283,8 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
 // surfaces + trafficmodels); through the helper both keep the game's convention (this=ESI/car=EAX, car=EBX).
 static __forceinline void SlotReleaseCar(COldCarView *old) { g_trafficSystem.ReleaseCar((CB3TrafficVehicle *)old, true); }
 
-// FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z (NONMATCHING esc508 131 -> 97: ResetRouteFields is the matched CTrafficCar::Reset 0x1A0940 body (flags read into a local first, the game's `mov dl,[eax+0x4b]` early; 120) and the driver's Unlink/Clear stand-ins are call-free with the game's clobber sets (the game keeps -1.0f in XMM2 across both calls for stopDistance and m_11C; 97). The callee-saved homes now equal the game's (old note below is stale on that). Left: scratch rotation from the Func_10E580 call set-up (the game loads racerSlot between the count and the car pointer) and the recursive calls' argument load order; tried: a shared `float none = -1.0f` (no change). Older note: block layout, the 4x unrolled free-record scan and all callee calls match; differs: callee-saved homes (game this=EBP, other=EDI, old car=EBX, ours this=EDI, other=EBX, old=EBP), the game pushes `a` raw to BreakerAddTracked (ours setne from the bool conversion; the game's `a` is probably a bool param) and loads other->obj once less; tried: one build only (budget))
+// FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z
+// h2c 97 -> MATCH: Func_10E580 declared (table, owner, index); its `Left` notes below are superseded. (esc508 131 -> 97: ResetRouteFields is the matched CTrafficCar::Reset 0x1A0940 body (flags read into a local first, the game's `mov dl,[eax+0x4b]` early; 120) and the driver's Unlink/Clear stand-ins are call-free with the game's clobber sets (the game keeps -1.0f in XMM2 across both calls for stopDistance and m_11C; 97). The callee-saved homes now equal the game's (old note below is stale on that). Left: scratch rotation from the Func_10E580 call set-up (the game loads racerSlot between the count and the car pointer) and the recursive calls' argument load order; tried: a shared `float none = -1.0f` (no change). Older note: block layout, the 4x unrolled free-record scan and all callee calls match; differs: callee-saved homes (game this=EBP, other=EDI, old car=EBX, ours this=EDI, other=EBX, old=EBP), the game pushes `a` raw to BreakerAddTracked (ours setne from the bool conversion; the game's `a` is probably a bool param) and loads other->obj once less; tried: one build only (budget))
 void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
 {
     COldCarView *old = (COldCarView *)other->obj;
@@ -2297,7 +2298,7 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
     t->m_cars[t->m_numCars] = &t->m_pool[i];
     other->obj = (CCarObject *)t->m_cars[t->m_numCars];
     InitCrashRecord(t->m_cars[t->m_numCars], old, racerPoolSlot);
-    Func_10E580(racerSlot, (ICrashSlotOwner *)t->m_cars[t->m_numCars], (CRecordTable *)g_64ACE8);
+    Func_10E580((CRecordTable *)g_64ACE8, (ICrashSlotOwner *)t->m_cars[t->m_numCars], racerSlot);
     other->model = ((CSlotCarState *)t->m_cars[t->m_numCars])->m_matrix;
     ((CSlotBoundsView *)other)->m_box = (CVec4 *)((char *)t->m_cars[t->m_numCars] + 0x1D0);
     t->m_numCars++;
@@ -2993,8 +2994,21 @@ struct CBankObject
 };
 
 #define BK(T, off) (*(T *)(bank + (off)))
+#define BANK_SLOTS (((CEntityTable *)bank)->slots)
 
-// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING w49l 240 -> 182: (1) the sweep base is a view macro `((SSweep *)(bank + 0xE5F0))`, no cached local (a local keeps the base in ESI across the first loop and qsort: 303; the game re-forms the lea); (2) `SSweep entry = sweep[e]` dropped, the type test reads sweep[e].isMin (the copy was 5 extra insns and 2 slots: 249 -> 203); (3) the PreStep loop walks `s++` (an index loop makes VC pick the highest-offset field as the induction pointer, [esi - 0xC]; a walked struct pointer gives the game's [esi + 0xC] with esi = &slot[0]: 203 -> 182); left: the first sweep loop's induction pointer is &sweep[i].isMin (+6) in ours, the element base in the game (a walked `w++` gets the base but then CSEs `lea esi,[ebp+0xE5F0]` with the qsort argument above the loop test: 260), e / numActive / last / k / cur slots (game e 0x14, k 0x18, numActive 0x1c, last 0x20, cur 0x24; frame 0x224 vs 0x21c), the game keeps ia in EBX and ib in a slot where ours keeps a in EBX and reloads active[k]; tried: `ib, ia` declaration order (225), `last` at function scope (190); earlier w4b 315 -> 240: the sweep entry is copied (`SSweep entry = sweep[e]`), the overlap test is two nested ifs with the last x test written `a.0x84 < b.0x94` (the operand direction of the comparison changes the code, as in CarMgrCall); permuter 240 also hoisted `char t`/`racer` to function scope (not kept, no gain after the nesting); NONMATCHING score 315; esc438: the aligned-frame remark is stale, ours is frameless too (sub esp,0x21c vs the game's 0x224: one 8-byte slot short); the game re-forms `lea eax,[ebp+0xe5f0]` for each sweep loop and for qsort (ours keeps the sweep base in ESI), keeps `cur` in [esp+0x24] and loads *cur / active[k] as shorts before the movsx; tried: PIN_FUNC in driver, count reloads in the first loops, `short sa = *cur, sb = active[k]` locals (315))
+// The team index a car's debris is tagged with, from its racer's mode (+0x1920).
+static __forceinline int DebrisKind(int mode)
+{
+    switch (mode) {
+    case 0: return 2;
+    case 1: return 0;
+    case 2: return 1;
+    case 3: return 0;
+    default: return 0;
+    }
+}
+
+// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING h2c 182 -> 68: `last` was VC's own strength-reduced `numActive - 1` (175), the pair test uses `short ia, ib` and slots[ia] / slots[ib] per use (157), each bit loop has its own 64-bit bit shifted at the end of the body (99), IsCar() (93), DebrisKind as the call argument (84), `s++, i++` in loop 1 (78), `if (w->isMin)` with a store per arm (68). Left: 54 of the 68 rows are one dead dword at the bottom of the game's frame (0x224 vs ours 0x220); the rest is the last loop's set-up: with the switch written inline (77) every instruction agrees and racer / kind sit in EDX / ECX where the game has ECX / EDX, as if the game used one temp more before it (tried: HasContact helper, kind / spin by reference, call helper with either order, copies of kind / spin, def / owner / pos locals, bool reads). Older: w49l 240 -> 182: (1) the sweep base is a view macro `((SSweep *)(bank + 0xE5F0))`, no cached local (a local keeps the base in ESI across the first loop and qsort: 303; the game re-forms the lea); (2) `SSweep entry = sweep[e]` dropped, the type test reads sweep[e].isMin (the copy was 5 extra insns and 2 slots: 249 -> 203); (3) the PreStep loop walks `s++` (an index loop makes VC pick the highest-offset field as the induction pointer, [esi - 0xC]; a walked struct pointer gives the game's [esi + 0xC] with esi = &slot[0]: 203 -> 182); left: the first sweep loop's induction pointer is &sweep[i].isMin (+6) in ours, the element base in the game (a walked `w++` gets the base but then CSEs `lea esi,[ebp+0xE5F0]` with the qsort argument above the loop test: 260), e / numActive / last / k / cur slots (game e 0x14, k 0x18, numActive 0x1c, last 0x20, cur 0x24; frame 0x224 vs 0x21c), the game keeps ia in EBX and ib in a slot where ours keeps a in EBX and reloads active[k]; tried: `ib, ia` declaration order (225), `last` at function scope (190); earlier w4b 315 -> 240: the sweep entry is copied (`SSweep entry = sweep[e]`), the overlap test is two nested ifs with the last x test written `a.0x84 < b.0x94` (the operand direction of the comparison changes the code, as in CarMgrCall); permuter 240 also hoisted `char t`/`racer` to function scope (not kept, no gain after the nesting); NONMATCHING score 315; esc438: the aligned-frame remark is stale, ours is frameless too (sub esp,0x21c vs the game's 0x224: one 8-byte slot short); the game re-forms `lea eax,[ebp+0xe5f0]` for each sweep loop and for qsort (ours keeps the sweep base in ESI), keeps `cur` in [esp+0x24] and loads *cur / active[k] as shorts before the movsx; tried: PIN_FUNC in driver, count reloads in the first loops, `short sa = *cur, sb = active[k]` locals (315))
 // Promoted from the MVP draft (behaviour unchanged). Suspect: the ALIGN_NEED stand-in of SpawnDebrisPiece makes this an aligned provider.
 void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
 {
@@ -3002,55 +3016,55 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
     short active[256];
     int numActive = 0;
     CEntitySlot *s = (CEntitySlot *)(bank + 0x70);
-    for (int i = 0; i < BK(int, 0x1CB70); i++, s++) {
+    for (int i = 0; i < BK(int, 0x1CB70); s++, i++) {
         if (s->type != 5)
             InitCrashSlot(s);
     }
     struct SSweep { int xbits; short slot; char isMin; char pad; };       // xbits = the float's bits (the sort key)
 #define sweep ((SSweep *)(bank + 0xE5F0))      // w49l: a view of the bank, not a cached local (the game forms the base per use)
     for (int i = 0; i < BK(int, 0x1CB74); i++) {
-        CEntitySlot *s = &((CEntitySlot *)(bank + 0x70))[sweep[i].slot];
-        sweep[i].xbits = sweep[i].isMin ? *(int *)&s->x0 : *(int *)&s->x1;
+        SSweep *w = &sweep[i];
+        CEntitySlot *s = &BANK_SLOTS[w->slot];
+        if (w->isMin)
+            w->xbits = *(int *)&s->x0;
+        else
+            w->xbits = *(int *)&s->x1;
     }
     qsort(sweep, BK(int, 0x1CB74), 8, (int (__cdecl *)(const void *, const void *))CompareFloatsDescending);
     BK(int, 0xE9C90) = 0;
     CSlotContact *contacts = (CSlotContact *)(bank + 0xE6C90);
-    int last = -1;
     for (int e = 0; e < BK(int, 0x1CB74); e++) {
         short *cur = &sweep[e].slot;
         if (sweep[e].isMin) {
             for (int k = 0; k < numActive; k++) {
-                int ia = *cur, ib = active[k];
-                char *a = bank + ia * 0x30, *b = bank + ib * 0x30;
-                if (*(float *)(a + 0x98) > *(float *)(b + 0x88) && *(float *)(b + 0x98) > *(float *)(a + 0x88) &&
-                    CanSlotsInteract((CEntitySlot *)(a + 0x70), (CEntitySlot *)(b + 0x70)) &&
-                    *(float *)(a + 0x94) > *(float *)(b + 0x84)) {
-                    if (*(float *)(a + 0x84) < *(float *)(b + 0x94) && BK(int, 0xE9C90) < 0x100) {
-                        contacts[BK(int, 0xE9C90)].b = &((CEntitySlot *)(bank + 0x70))[Max(ia, ib)];
-                        contacts[BK(int, 0xE9C90)].a = &((CEntitySlot *)(bank + 0x70))[Min(ia, ib)];
+                short ia = *cur, ib = active[k];
+                if (BANK_SLOTS[ia].z1 > BANK_SLOTS[ib].z0 && BANK_SLOTS[ib].z1 > BANK_SLOTS[ia].z0 &&
+                    CanSlotsInteract(&BANK_SLOTS[ia], &BANK_SLOTS[ib]) &&
+                    BANK_SLOTS[ia].f24 > BANK_SLOTS[ib].f14 && BANK_SLOTS[ib].f24 > BANK_SLOTS[ia].f14) {
+                    if (BK(int, 0xE9C90) < 0x100) {
+                        contacts[BK(int, 0xE9C90)].b = &BANK_SLOTS[Max(ia, ib)];
+                        contacts[BK(int, 0xE9C90)].a = &BANK_SLOTS[Min(ia, ib)];
                         BK(int, 0xE9C90)++;
                     }
                 }
             }
             active[numActive] = *cur;
             numActive++;
-            last++;
         } else {
             int k = 0;
             for (; k < numActive; k++)
                 if (active[k] == *cur)
                     break;
-            for (; k < last; k++)
+            for (; k < numActive - 1; k++)
                 active[k] = active[k + 1];
             numActive--;
-            last--;
         }
     }
 #undef sweep
-    s = (CEntitySlot *)(bank + 0x70);
-    for (int i = 0; i < BK(int, 0x1CB70); i++, s++) {
+    for (int i = 0; i < BK(int, 0x1CB70); i++) {
+        CEntitySlot *s = &BANK_SLOTS[i];
         char t = s->type;
-        if (t == 2 || t == 0 || t == 1 || t == 4 || t == 6 || t == 7) {
+        if (s->IsCar()) {
             char *obj = (char *)s->obj;
             if ((!obj[0x20E] || t == 7) && !s->dirty)
                 ((CBankObject *)obj)->PreStep();
@@ -3078,34 +3092,31 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
     for (int i = 0; i < BK(int, 0xE6C8C); i++)
         BK(CBankObject *, 0xE6B80 + i * 4)->Update(dt);
     unsigned __int64 bit = 1;
-    for (int i = 0; i < 32; i++, bit <<= 1)
+    for (int i = 0; i < 32; i++) {
         if (BK(unsigned __int64, 0xE9CA0) & bit)
             ((CBankObject *)(bank + 0xC4380 + i * 0x780))->Update(dt);
-    bit = 1;
-    for (int i = 0; i < 64; i++, bit <<= 1)
-        if (BK(unsigned __int64, 0xE9C98) & bit)
+        bit <<= 1;
+    }
+    unsigned __int64 bitB = 1;
+    for (int i = 0; i < 64; i++) {
+        if (BK(unsigned __int64, 0xE9C98) & bitB)
             ((CBankObject *)(bank + 0xD3380 + i * 0x4E0))->Update(dt);
+        bitB <<= 1;
+    }
     for (int i = 0; i < g_raceState.numRacers; i++) {
         char *car = (char *)((CEntitySlot *)(bank + 0x70))[i].obj;
         if (car[0x212] && *(int *)(car + 0x198) == 1 && car[0x210]) {
             char *racer = *(char **)(car + 0x13F4);
             float spin = *(float *)(car + 0x194);
-            int kind;
-            switch (*(int *)(racer + 0x1920)) {
-            case 0: kind = 2; break;
-            case 1: kind = 0; break;
-            case 2: kind = 1; break;
-            case 3: kind = 0; break;
-            default: kind = 0; break;
-            }
             char *fx = *(char **)(car + 0xCC4);
             SpawnDebrisPiece((CCarDamageView *)fx, 0xC, fx + 0x300, (CCarView *)car, *(CCarDef **)(car + 0xCC0),
-                             *(CgsID *)(racer + 0x1970), kind, 1, (const CVec4 *)(car + 0x160),
-                             (const CVec4 *)(car + 0x170), spin, 0);
+                             *(CgsID *)(racer + 0x1970), DebrisKind(*(int *)(racer + 0x1920)), 1,
+                             (const CVec4 *)(car + 0x160), (const CVec4 *)(car + 0x170), spin, 0);
             (*(char **)(car + 0xCC4))[0x344] = 1;
         } else {
             (*(char **)(car + 0xCC4))[0x344] = 0;
         }
     }
 }
+#undef BANK_SLOTS
 #undef BK

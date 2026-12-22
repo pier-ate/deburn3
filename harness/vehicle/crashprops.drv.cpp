@@ -65,7 +65,7 @@ static __declspec(noinline) void BoxCall(CCrashRecords *recs)
 extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b, ICrashSlotOwner *owner, CRecordTable *tbl)
 {
     BoxCall(recs);
-    Func_10E580(idx, owner, tbl);
+    Func_10E580(tbl, owner, idx);
     VecCalls(p, recs, idx);
     Func_10DCA0(recs, g_car, idx, g_zeroB, g_zeroA);
     g_netSession.Func_10C5B0(b);

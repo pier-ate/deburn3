@@ -460,7 +460,7 @@ void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
 int g_hudCarCount;                          // 0x00731F9C
 void *volatile harness_escape_flow[] = { &g_hudCarCount };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
-void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table)
+void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index)
 {
     g_s *= index;
     owner->ResetSlot(index, 0);     // owner is the virtual call's this (ECX); only table lives across calls
