@@ -5488,7 +5488,7 @@ address,name,kind,convention,confidence,source,notes
 0x0056EB54,g_fe_56EB54,data,,low,p438_fe,float height passed to C_vt_003AB5D8::Init
 0x0056EB68,g_fe_56EB68,data,,low,p438_fe,CVec2 anchor passed to C_vt_003AB5D8::Init
 0x000ECE60,Func_ECE60,function,thiscall-stack-this+eax-list,low,p441_fe,CB3TableComponent text box over a string list; this + 5 stack args, list=EAX, ret 0x18
-0x000A9A90,OnlineAddGame,function,cdecl,medium,p442_fe,game-list callback: 14 dwords by value (SOnlineGameInfo) + screen
+0x000A9A90,OnlineAddGame,function,cdecl,medium,p442_fe,game-list callback: fourteen scalars + screen (CLobbyClient::ListCallback; i5o)
 0x00405E98,s_errPivot,data,,medium,p442_fe,CVec2(0.5;0.5)
 0x00405EA0,s_errSize,data,,medium,p442_fe,CVec2(64;112) panel size
 0x00405EA8,s_errAnchor,data,,medium,p442_fe,CVec2(513;225) panel anchor
