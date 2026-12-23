@@ -43,7 +43,7 @@ static __forceinline CVec2 ArrowSize(const CVec2 &s)
     return r;
 }
 
-// FUNCTION: 0x000fb900 ?DrawFeBar@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING w55d 495 -> 167, 187 insns both: levers that paid: scaled = `spr->size * *(const CVec2 *)ctx` (operator*, the result copied through two integer registers into a memory local: the game's `mulss [eax]` + `mov [esp+8],ecx`), arrow through a file-local forceinline helper with a named `r` (495 -> 406), uv rows per field and the three adjacent UV pairs (7/8, 9/10, 1/2) as `const CVec2 &` copies through GPRs (322 -> 224), pts[1] = pos + head and pts[2] = pts[1] - arrow as operator results, the other corners per field / Set() (direct movss stores), pts[3] = pts[0] + arrow, pts[5] = size + pos (operand order) with pts[4].x = pts[5].x, pts[4].y = pts[0].y; left: frame order. The game's slots are scaled/arrow 8, operator temps + head 0x10, +/- temps 0x18, origin 0x20, tail 0x28; ours puts tail lowest (0xC, the highest reference count: w6a) and shifts every set up by 8; tail as an expression twice (no local) = 260, origin/tail declaration order = 215, a `const CVec2 &` wrapper for scaled = 468, `scaled * g_barTip` with a CVec2 global at 0x409880 (12.5, g_barHeight at +4: the game's pair is adjacent .data) = 418, the UV row order and the Set() stores are the remaining scheduling rows; earlier p554: frame 0x28 and the g_2dCorners scratch layout are the game's; tried: the MVP draft's local arrays (frame 0xF4))
+// FUNCTION: 0x000fb900 ?DrawFeBar@@YAXPAUCFeSpriteDef@@PAX@Z (i5s 167 -> MATCH: `tail` is a CVec2 (distance, 0) added with += (an 8-byte object goes to the game's slot 0x28), pts[5] set before pts[2]. Older notes: w55d 495 -> 167, 187 insns both: levers that paid: scaled = `spr->size * *(const CVec2 *)ctx` (operator*, the result copied through two integer registers into a memory local: the game's `mulss [eax]` + `mov [esp+8],ecx`), arrow through a file-local forceinline helper with a named `r` (495 -> 406), uv rows per field and the three adjacent UV pairs (7/8, 9/10, 1/2) as `const CVec2 &` copies through GPRs (322 -> 224), pts[1] = pos + head and pts[2] = pts[1] - arrow as operator results, the other corners per field / Set() (direct movss stores), pts[3] = pts[0] + arrow, pts[5] = size + pos (operand order) with pts[4].x = pts[5].x, pts[4].y = pts[0].y; left: frame order. The game's slots are scaled/arrow 8, operator temps + head 0x10, +/- temps 0x18, origin 0x20, tail 0x28; ours puts tail lowest (0xC, the highest reference count: w6a) and shifts every set up by 8; tail as an expression twice (no local) = 260, origin/tail declaration order = 215, a `const CVec2 &` wrapper for scaled = 468, `scaled * g_barTip` with a CVec2 global at 0x409880 (12.5, g_barHeight at +4: the game's pair is adjacent .data) = 418, the UV row order and the Set() stores are the remaining scheduling rows; earlier p554: frame 0x28 and the g_2dCorners scratch layout are the game's; tried: the MVP draft's local arrays (frame 0xF4))
 // Draw callback of the bar sprite: a fading strip of the arrow texture along the bar, drawn twice
 // (the second time with the strip moved to the right edge).
 void DrawFeBar(CFeSpriteDef *spr, void *ctx)
@@ -52,7 +52,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
     CVec2 scaled = spr->size * *(const CVec2 *)c;
     CVec2 arrow = ArrowSize(scaled);
     CVec2 head(c[2] * scaled.x, spr->size.y);
-    float tail = c[3] * scaled.x;
+    CVec2 tail(c[3] * scaled.x, 0.0f);
     CVec2 origin(0.0f, 0.0f);
     Set2DTexture(g_feArrowTexture[0]);
     CVec4 *colours = (CVec4 *)g_2dCorners;
@@ -78,19 +78,17 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
     pts[1] = spr->pos + head;
     pts[0].x = pts[1].x;
     pts[0].y = pts[4].y;
+    pts[5].Set(pts[4].x, pts[1].y);
     pts[2] = pts[1] - arrow;
     pts[3].x = pts[2].x;
     pts[3].y = pts[1].y;
-    pts[5].x = pts[4].x;
-    pts[5].y = pts[1].y;
     Draw2DColouredVerts(&origin, pts, 6, uvs, colours);
-    pts[0].Set(pts[0].x + tail, pts[0].y);
-    pts[1].Set(pts[1].x + tail, pts[1].y);
-    pts[3] = pts[0] + arrow;
+    pts[0] += tail;
+    pts[1] += tail;
+    pts[3] = arrow + pts[0];
     pts[2].Set(pts[3].x, pts[0].y);
     pts[5] = spr->size + spr->pos;
-    pts[4].x = pts[5].x;
-    pts[4].y = pts[0].y;
+    pts[4].Set(pts[5].x, pts[0].y);
     Draw2DColouredVerts(&origin, pts, 6, uvs, colours);
 }
 #endif

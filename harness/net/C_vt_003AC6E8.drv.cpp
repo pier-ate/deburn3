@@ -84,7 +84,7 @@ void CNetPlayer::Reset(int owner)
 struct CNetRecQueue
 {
     char pad[0x2b]; unsigned char m_count; char pad2c[4]; char m_recs[0x18][0x16];
-    void Push(const SRec16 *d, const SRec16 *c, int a, int b);     // 0x103F50
+    void Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b);     // 0x103F50
 };
 // ExtractRotationBytes (0x102CA0) is now defined in src (p437_mix).
 float g_netAngleToByte;     // 0x5A3900
@@ -146,6 +146,7 @@ void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
 CB3Game g_game;
 void *volatile harness_escape_race197[] = {&g_game};
 int g_hudCarCount;
+int *volatile g_drvEscCarCount = &g_hudCarCount;    // i5s: written by game code outside this module (0x1020A0 keeps its count in a slot)
 CFlowCar *g_flowCars[64];
 bool CB3Game::IsShowingReplay() { g_escape = this; g_fp(); return g_sink != 0; }
 

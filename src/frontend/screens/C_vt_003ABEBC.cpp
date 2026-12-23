@@ -96,8 +96,9 @@ static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor
 {
     CVec2 size(width, g_barHeight);
     bar->invSize = CVec2(1.0f / size.x, 1.0f / size.y);
-    *(float *)&bar->m_28 = a;
-    bar->m_2C = b;
+    float *range = (float *)&bar->m_28;     // matching (i5s, 60 -> 37): both ends through one pointer
+    range[0] = a;
+    range[1] = b;
     bar->pos = *anchor - size * *pivot;
     bar->size = size;
     bar->colour = *colour;
