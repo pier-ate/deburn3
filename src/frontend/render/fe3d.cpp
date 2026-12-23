@@ -506,7 +506,7 @@ static inline void DrawGlobeQuad()
     RwXbDrawWithState(6, 4, (int)mesh->quad, 0x20);
 }
 
-// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING h8p 375 -> 130: the vertex helper reads the mesh
+// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING h18b: 130 holds: Rotation called in both arms 220, m copy-initialised 226, rows copied one by one 143, the angle as if or ternary 138 / 130, m at function level 130. h8p 375 -> 130: the vertex helper reads the mesh
 // once into a local and stores x, y and the colour through AssignRef (the quad address is no longer hoisted and the store
 // order is the game's); scale, size and uv are declared before they are assigned, t before p. One cause is left: the game
 // pops Rotation's pushed slot (`add esp,4`) before the first TransformPoint, ours at the end of the quad, which moves every

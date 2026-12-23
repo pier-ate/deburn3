@@ -17,28 +17,7 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     g_cfClob();
     g_cfSink[1] = (int)colour + mode;
 }
-// 0x35A80 CStreak::Update: this on the stack, colour=ECX, dir=EDX, ret 4.
-static void __fastcall CfFast(int a, int b) { g_cfSink[2] = a + b; g_cfClob(); }
-void *volatile g_cfPin = (void *)&CfFast;
-void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
-{
-    CONV_STACK_THIS();
-    CfFast((int)&colour, (int)&dir);    // colour=ECX, dir=EDX (recipe 3)
-    g_cfSink[5] = (int)this;
-}
-// 0x34130 CStreak::DrawList: this=EDI, list on the stack, ret 4.
-void CStreak::DrawList(CStreakList *list)
-{
-    CONV_STACK(list);
-    CStreak *s = this;
-    volatile int *out = &g_cfSink[g_cfSink[0] & 7];   // a later local with more uses takes ESI (recipe 5)
-    g_cfClob();
-    out[0] = (int)s;
-    g_cfClob();
-    out[1] = (int)s + (int)list;
-    out[2] = 1;
-    out[3] = 2;
-}
+// 0x35A80 CStreak::Update, 0x34130 CStreak::DrawList, BeginTrails and EndTrails: the real bodies, render_006.streak.cpp (h18b).
 // 0x188750 CScreenFade::Update: this=EAX.
 void CScreenFade::Update()
 {
@@ -52,8 +31,6 @@ void CScreenFade::Update()
 #include "render/glowpool.h"
 #include "render/sparkpool.h"
 void ResetEffectStates();
-void BeginTrails(bool passB, bool passA) { CONV_STACK(passB); CONV_STACK(passA); g_cfSink[0] = passB + 2 * passA; g_cfClob(); }
-void EndTrails()               { g_cfSink[1] = 11; g_cfClob(); }
 void ResetEffectStates()       { g_cfSink[2] = 12; g_cfClob(); }
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex) { CONV_STACK(pool); CONV_STACK(tex); g_cfSink[3] = (int)pool + (int)tex; g_cfClob(); }
 void BeginShapeParticles()     { g_cfSink[4] = 14; g_cfClob(); }
@@ -71,8 +48,8 @@ unsigned char g_4D61D4;                // 0x004D61D4
 extern unsigned char g_flowFlagsC20[];  // 0x004D0740 (render_006.drv.cpp)
 bool          g_hudHidden;              // 0x0073BACA
 CCarEntity   *g_playerCar;              // 0x0073C610
-bool          g_trailsPassB;           // 0x0045D190
-bool          g_trailsPassA;            // 0x0045D191
+extern bool   g_trailsPassB;           // 0x0045D190 (render_007.cpp)
+extern bool   g_trailsPassA;            // 0x0045D191 (render_007.cpp)
 bool g_752D81;                          // 0x00752D81
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_trailsPassB, g_trailsPassA
 // esc329: re-escaped g_752D81 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

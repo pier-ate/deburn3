@@ -193,17 +193,22 @@ static __forceinline float StreakMin3(float a, float b, float c)
 #endif
 }
 
-static __forceinline void StreakQuadVertex(CStreakVertex *vtx, const CVec4 &off, const CVec4 &pos, float z, float u, float v)
+// The uv pair is its own pointer argument, copied to a local before the store: written through `vtx` it
+// becomes the first induction variable of the segment loop instead of the last one (0x34130, h18b).
+static __forceinline void StreakQuadVertex(CStreakVertex *vtx, CStreakUV *uv, const CVec4 &off, const CVec4 &pos, float z, float u, float v)
 {
     vtx->x = off.x + pos.x;
     vtx->y = off.y + pos.y;
     vtx->z = z;
     vtx->w = 1.0f;
-    CVec2 t = CVec2(u, v);              // float stores, then a dword copy into the vertex (0x3F4..0x3F8)
-    *(CStreakUV *)&vtx->u = *(CStreakUV *)&t;
+    CStreakUV t;                        // float stores, then a dword copy into the vertex (0x3F4..0x3F8)
+    t.u = u;
+    t.v = v;
+    CStreakUV *dst = uv;
+    *dst = t;
 }
 
-// FUNCTION: 0x00034130 (NONMATCHING h11b 1061 -> 1020: `sn * 1.4142135f` is a named local in cases 3 and 4 (the game loads +1.41421 only and subtracts from 0; the one-expression form folded to -1.41421, the constset row), case 5's t is computed in t itself. Tried with it (~420 climber builds, annealed): look per case (the game has three slots, 0x90 / 0x70 / 0x80), a function-wide angle, corner orders, scopes of t and r, k as double: no better. w48f (no change, 1061; not edited): conv `this` EDI vs EBX is a weight tie-break (regwebs.py: game this
+// FUNCTION: 0x00034130 (NONMATCHING h18b 1020 -> 42, `this` now in EDI as in the game: (1) case 4's inner loop indexes g_streakVerts[n + k] (a separate colour pointer was an extra induction variable and moved every callee-saved register); (2) proj, world, q, pos, t, a at function scope; (3) an unnamed CVec4 per TransformDirection argument; (4) the vertex's uv pair through its own pointer; (5) SetVec3 for the corner vectors, each product right after its vector. Left: case 5's x87 `lobe` steps against the vector stores (scheduling, +0xa6e), and `colour.w * fade` at +0x12dc loads fade into a register first (12 forms, no effect). Older: h11b 1061 -> 1020: `sn * 1.4142135f` is a named local in cases 3 and 4 (the game loads +1.41421 only and subtracts from 0; the one-expression form folded to -1.41421, the constset row), case 5's t is computed in t itself. Tried with it (~420 climber builds, annealed): look per case (the game has three slots, 0x90 / 0x70 / 0x80), a function-wide angle, corner orders, scopes of t and r, k as double: no better. w48f (no change, 1061; not edited): conv `this` EDI vs EBX is a weight tie-break (regwebs.py: game this
 // w=10807 below seg/ESI 17872, ours this 391 above seg 344); the `L`-depth counts regwebs prints for the game (LLL, LLLL) come from the
 // backward `jmp T` of cases 5/2/3 (layout), not real loops; w46b (no change, 1061): the game's spin angle `a` (cases 1, 5, 3, 4: fstp/fld [esp+0xc], the loop's `a += 1.57`) is ONE function-wide variable at the lowest slot ([esp+0xc], 14 references); declaring `float a;` once beside `t` and assigning it in the four cases gives that slot (ours [esp+0xc] n=12) but scores 1132 (stack-slot rows 208 -> 314): the game's q CVec4 (cases 2/3: 8 `lea` + 2 stores + 1 load = 11 references, slot [esp+0x20]) outranks the float `t` (10), ours has q at 9 (7 lea + 2 st) and `t` above it, so t / q swap and the whole low frame shifts; the lead is two more references on q (none found that is not a dead store); conv: game `this` = EDI, ours EBX (allocation-order tie, w40a); tools: slotrefs.py tables of the game (xbedis dumps 4 KB per call: dump 0x35130 for the rest) vs `harness.py --dump`; older: w40a 1173 -> 1061(skeleton diff 423 -> 218): (1) cases 2/3 `q.y = pos.y / H * cam->viewWindowY` was reassociated to `viewWindowY / H * pos.y` (w39b): float locals qy = pos.y / H, qx = pos.x / W, then the multiplies (through the member q.y it was worse, 1176); (2) case 5 `sn * sn * cs * 2.0f` came out (cs*sn)*sn: `s2 = sn * sn; s2c = s2 * cs; u1.y = s2c * 2.0f`; (3) ONE function-wide `float t` is the third LerpCall argument of all five LerpCall sites (the two size arms, cases 5/2/3 and the burst loop): the game's six `movss [esp+0x30],xmm; mov ecx,[esp+0x30]; push` share one slot, ours made a high slot per site (1173 -> 1061, slot now 0x2c vs the game's 0x30); tried after it: case 5 `double t2 = cs*inner*sn; t = (float)(t2+t2+outer)` = the game's x87 chain (skeleton 218 -> 211) scores 1062 (kept the float form); left: the arm tails of 5/2/3 are still cross-jumped (game: T = the colour.w block sits after case 1's scale and cases 5/2/3 each have `lea ecx,[esp+0xe4]; call 0x328b0; jmp T`; ours merges the `lea ecx; call` into case 3's copy and T follows it), case 4's loop state lives in memory in the game ([esp+0x2c4] vertex, [0x2cc] count, [0x23c] rp) and in registers in ours; earlier w32d 1173 unchanged (skeleton diff 423 of 1989; case order 0,1,5,2,3,4 and the call sequence are the game's): case 5's k as the double expression `(float)(cs * inner * sn * 2.0 + outer)` (the game's x87 chain fld/fmul/fmul/fadd st,st/fadd/fstp) 1173 -> 1210 (skeleton 423 -> 414), reverted; the structural gap left is the arm tails: the game gives each of cases 5, 2, 3 its own `push eax; lea; lea; call operator*=; jmp 0x34A50`, ours cross-jumps the three into one shared tail (jmp to a block holding `lea ecx,[esp+0xe4]; call`), and the game's four ftol-free arms keep cs/sn in stack slots (fsin/fcos -> fstp [esp+0x2d0]/[0x2d8]); w13b 1645 -> 1173, frame now the game's 0x598, 996 insns vs 993: the three constant vectors are built in a block temp then assigned (`sq2 = t`: 4 movaps, not dword copies); near/far clip are CViewCamera fields (+0x84/+0x88: behaviour fix, they were read from the RwCamera) and the far clip re-reads g_currentView; gx/gy and the inv window pair are CVec2 copies; `i < (unsigned)count` head/tail; nearRange/farRange before W/H; each Lerp arm has its own LerpCall (the game cross-jumps the shared size tail: k0/k1 locals loaded per arm); the fade is one asm min(min(a,b),c) (StreakMin3) tested `!(fade > 0.005f)`; world assigned after the two off[].x stores; StreakPackColour inline with FloatToInt in alpha,r,g,b order (cvttss2si, 1372 -> 1258); the quad's u,v go through a CVec2 temp and a dword copy (1258 -> 1173); tried and reverted: case 5's k as `(float)(cs * inner * sn * 2.0 + outer)` reproduces the game's x87 sequence (fld cs; fmul inner; fmul sn; fadd st,st; fadd outer; fstp) but scored 1205 (slots) vs 1173; left: stack slot layout (253 `!s` rows: e.g. gx 0x2e8 vs 0x290, view 0x39c vs 0x3ac, t/k float-arg temp at [esp+0x30] vs a high slot), case 2/3 q.y load order (ours loads cam+0x6c first), 6-pointer vertex induction vs ours 5; esc470: conv verdict now agrees: the ??_H vector constructor iterator call took count/ptr in EAX/ECX (ret 8) until harness/render/render_007.vctor.nogl.cpp gave it a native caller (stdcall, 4 pushes, ret 0x10, as the game): 1636 -> 1645 (two more pushes, kept as the right form); tried esc470 and reverted: q/v/look as per-case locals (1712, no unmerge), case 5's k written in the LerpCall argument (1655; the game computes `cs * inner * sn`, `fadd st0,st0`, `+ outer` on x87, ours stays SSE either way); left: case 2's q.y loads (game pos.y / H * cam->viewWindowY from locals, ours starts from [cam+0x6c]), seg in ESI vs our EBX. esc452: proj/world matrices declared then assigned (game 4 movaps each, ours had rep movsd) 1754 -> 1636. Convention: the game takes this in EDI (ret 4, list on the stack), our build keeps both on the stack (ret 8) and the 926-instruction body then differs everywhere (frame 0x534 vs 0x598); structure is the game's: the 14 operator=, 10 operator-, 5 Lerp, 5 Normalise, 3 TransformDirection, 3 Dot out-of-line calls and the case order 0,1,5,2,3,4 are reproduced; tried: driver call from a noinline helper with no aligned locals, Update's CVec4 moved to its own helper, hand-inlined operator*=(float) at cases 0/1 (frame 0x524 -> 0x534))
 void CStreak::DrawList(CStreakList *list)
@@ -241,13 +246,14 @@ void CStreak::DrawList(CStreakList *list)
     RwXbFlushRenderStates();
 
     CMatrix proj;
-    proj = STREAK_GM(CMatrix, 0x620);   // game: 4 movaps (assignment), not rep movsd (esc452)
+    CMatrix world;
+    CVec4 q, pos;                       // function scope, as t and a: gives the game's low frame order (h18b)
+    float t, a;                         // t: third LerpCall argument of every arm; a: spin angle of the four spinning modes
     CStreakViewCameraView *view = (CStreakViewCameraView *)g_currentView;
     CStreakRwCameraView *cam = view->camera;
+    proj = STREAK_GM(CMatrix, 0x620);   // game: 4 movaps (assignment), not rep movsd (esc452)
     CVec2 g = *(const CVec2 *)&STREAK_GM(float, 0x9A0);
     CVec2 inv2 = *(const CVec2 *)&view->invWindowX;
-    float gx = g.x;
-    float gy = g.y;
     float invX = inv2.x;
     float zmin = MaxF(view->nearClip, s->fC8 * invX * 1.25f);
     float zmax = MinF(((CStreakViewCameraView *)g_currentView)->farClip, s->fCC * invX);
@@ -255,6 +261,8 @@ void CStreak::DrawList(CStreakList *list)
     float farRange = 1.0f / (s->fC4 * invX);
     float W = (float)STREAK_GM(int, 0x998);
     float H = (float)STREAK_GM(int, 0x99C);
+    float gx = g.x;
+    float gy = g.y;
     float half = s->fD0 * 0.5f;
     float halfX = half / (gx * W);
     float halfY = half / (gy * H);
@@ -279,8 +287,9 @@ void CStreak::DrawList(CStreakList *list)
             float age = s->time - seg->time;
             if (age >= s->life || age <= 0.0f)
                 continue;
-            CVec4 pos = Vec4Add(Vec4Add(*(const CVec4 *)seg->colour * age, *(const CVec4 *)seg->pos),
-                                s->accel * (age * age));
+            pos.v = (*(const CVec4 *)seg->colour * age).v;
+            pos.v = Vec4Add(pos, *(const CVec4 *)seg->pos).v;
+            pos.v = Vec4Add(pos, s->accel * (age * age)).v;
             pos.v = TransformPoint(proj, pos).v;
             if (pos.z <= zmin || pos.z >= zmax || pos.x <= 0.0f - halfX || pos.y <= 0.0f - halfY ||
                 pos.x >= pos.z + halfX || pos.y >= pos.z + halfY)
@@ -288,7 +297,6 @@ void CStreak::DrawList(CStreakList *list)
 
             float peak = s->peakFrac * s->life;
             float size;
-            float t;                            // the third LerpCall argument of every arm (the game's one [esp+0x30] temp)
             CVec4 colour;
             if (peak > age)
             {
@@ -323,27 +331,25 @@ void CStreak::DrawList(CStreakList *list)
             if (!(fade > 0.005f))
                 continue;
 
-            pos.v = ((pos * inv) * scr).v;
+            pos = pos * inv;
+            pos = pos * scr;
             pos.y = (float)view->rowObject->yOffset + pos.y;
             float zb = cam->zScale * inv + cam->zShift;
 
             CVec4 off[4];
-            float nx = 0.0f - sz.x;
-            CMatrix world;
-            off[0].x = nx;
-            off[1].x = nx;
-            world = STREAK_GM(CMatrix, 0x500);   // game: 4 movaps (esc452)
-            float ny = 0.0f - sz.y;
-            off[0].y = ny;
+            off[0].x = 0.0f - sz.x;
+            off[0].y = 0.0f - sz.y;
+            off[1].x = 0.0f - sz.x;
             off[1].y = sz.y;
             off[2].x = sz.x;
             off[2].y = sz.y;
             off[3].x = sz.x;
-            off[3].y = ny;
+            off[3].y = 0.0f - sz.y;
+            world = STREAK_GM(CMatrix, 0x500);   // game: 4 movaps (esc452)
 
             __m128 rot[4];                      // corner directions of case 4 / lobes of case 5
             CVec4 *r = (CVec4 *)rot;
-            CVec4 q, v, look;
+            CVec4 v;
             switch (s->mode)
             {
             case 0:
@@ -352,17 +358,13 @@ void CStreak::DrawList(CStreakList *list)
                 break;
             case 1:
             {
-                float a = seg->alpha * age * 6.2831855f;
+                a = seg->alpha * age * 6.2831855f;
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1;
-                u0.x = 0.0f - sn;
-                u0.y = cs;
-                u0.z = 0.0f;
-                u1.x = cs;
-                u1.y = sn;
-                u1.z = 0.0f;
+                SetVec3(&u0.x, 0.0f - sn, cs, 0.0f);
                 off[0].v = (sz * u0).v;
+                SetVec3(&u1.x, cs, sn, 0.0f);
                 off[1].v = (sz * u1).v;
                 off[2] = -off[0];
                 off[3] = -off[1];
@@ -372,29 +374,26 @@ void CStreak::DrawList(CStreakList *list)
             }
             case 5:
             {
-                float a = seg->alpha * age * 6.2831855f;
+                a = seg->alpha * age * 6.2831855f;
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1;
-                u0.x = 0.0f - sn;
-                u0.y = cs;
-                u0.z = 1.0f;
+                SetVec3(&u0.x, 0.0f - sn, cs, 1.0f);
                 r[0].v = u0.v;
-                u1.x = cs;
                 float s2 = sn * sn;
                 float s2c = s2 * cs;
-                u1.y = s2c * 2.0f;
-                u1.z = 1.0f;
+                SetVec3(&u1.x, cs, s2c * 2.0f, 1.0f);
                 r[1].v = u1.v;
                 r[2] = -r[0];
                 r[3] = -r[1];
                 sz *= sq2;
-                off[0].v = (r[0] * sz).v;
-                t = cs * seg->inner * sn;
-                t = t + t + seg->outer;
-                off[1].v = (r[1] * sz).v;
-                off[2].v = (r[2] * sz).v;
-                off[3].v = (r[3] * sz).v;
+                off[0] = r[0] * sz;
+                double lobe = cs * seg->inner * sn;     // x87 in the game (fld/fmul/fmul/fadd/fadd)
+                off[1] = r[1] * sz;
+                lobe = lobe * 2.0;
+                t = (float)(lobe + seg->outer);
+                off[2] = r[2] * sz;
+                off[3] = r[3] * sz;
                 colour *= LerpCall(s->one, s->zero, t);
                 colour.w = seg->v * colour.w;
                 break;
@@ -403,15 +402,13 @@ void CStreak::DrawList(CStreakList *list)
             {
                 float qy = pos.y / H;           // one statement per operation: VC reassociates `a / b * c` (w39b)
                 float qx = pos.x / W;
-                q.y = qy * cam->viewWindowY;
-                q.x = qx * cam->viewWindowX;
-                q.y = q.y * 2.0f - 1.0f;
-                q.x = q.x * 2.0f - 1.0f;
-                q.z = 1.0f;
+                qy = qy * cam->viewWindowY;
+                qx = qx * cam->viewWindowX;
+                qy = qy * 2.0f - 1.0f;
+                SetVec3(&q.x, qx * 2.0f - 1.0f, qy, 1.0f);
                 q.Normalise();
                 q = -q;
-                look.v = ((const CVec4 *)s->dir)->v;
-                v = TransformDirection(world, look);
+                v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
                 v.y = s->fE8 * v.y;
                 v.Normalise();
                 t = q.Dot(v) * seg->inner + seg->outer;
@@ -421,32 +418,26 @@ void CStreak::DrawList(CStreakList *list)
             }
             case 3:
             {
-                float a = seg->alpha * age * 6.2831855f;
+                a = seg->alpha * age * 6.2831855f;
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1;
                 float s14 = sn * 1.4142135f;    // named: `0.0f - sn * K` folds the sign into K
-                u0.x = 0.0f - s14;
-                u0.y = cs * 1.4142135f;
-                u0.z = 0.0f;
-                u1.x = cs * 1.4142135f;
-                u1.y = s14;
-                u1.z = 0.0f;
+                SetVec3(&u0.x, 0.0f - s14, cs * 1.4142135f, 0.0f);
                 off[0].v = (sz * u0).v;
+                SetVec3(&u1.x, cs * 1.4142135f, s14, 0.0f);
                 off[1].v = (sz * u1).v;
                 off[2] = -off[0];
                 off[3] = -off[1];
                 float qy = pos.y / H;
                 float qx = pos.x / W;
-                q.y = qy * cam->viewWindowY;
-                q.x = qx * cam->viewWindowX;
-                q.y = q.y * 2.0f - 1.0f;
-                q.x = q.x * 2.0f - 1.0f;
-                q.z = 1.0f;
+                qy = qy * cam->viewWindowY;
+                qx = qx * cam->viewWindowX;
+                qy = qy * 2.0f - 1.0f;
+                SetVec3(&q.x, qx * 2.0f - 1.0f, qy, 1.0f);
                 q.Normalise();
                 q = -q;
-                look.v = ((const CVec4 *)s->dir)->v;
-                v = TransformDirection(world, look);
+                v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
                 v.y = s->fE8 * v.y;
                 v.Normalise();
                 t = q.Dot(v) * seg->inner + seg->outer;
@@ -456,11 +447,10 @@ void CStreak::DrawList(CStreakList *list)
             }
             case 4:
             {
-                look.v = ((const CVec4 *)s->dir)->v;
-                v = TransformDirection(world, look);
+                v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
                 v.y = s->fE8 * v.y;
                 v.Normalise();
-                float a = seg->alpha * age * 6.2831855f;
+                a = seg->alpha * age * 6.2831855f;
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1, u2, u3;
@@ -472,23 +462,19 @@ void CStreak::DrawList(CStreakList *list)
                 u1.y = sn;
                 u1.z = 1.0f;
                 r[1].v = u1.v;
-                u3.x = 0.0f - cs;
-                u3.y = 0.0f - sn;
-                u3.z = 1.0f;
                 u2.x = sn;
                 u2.y = 0.0f - cs;
                 u2.z = 1.0f;
-                r[3].v = u3.v;
                 r[2].v = u2.v;
+                u3.x = 0.0f - cs;
+                u3.y = 0.0f - sn;
+                u3.z = 1.0f;
+                r[3].v = u3.v;
                 CVec4 d0, d1;
                 float s14 = sn * 1.4142135f;
-                d0.x = 0.0f - s14;
-                d0.y = cs * 1.4142135f;
-                d0.z = 0.0f;
-                d1.x = cs * 1.4142135f;
-                d1.y = s14;
-                d1.z = 0.0f;
+                SetVec3(&d0.x, 0.0f - s14, cs * 1.4142135f, 0.0f);
                 off[0].v = (sz * d0).v;
+                SetVec3(&d1.x, cs * 1.4142135f, s14, 0.0f);
                 off[1].v = (sz * d1).v;
                 off[2] = -off[0];
                 off[3] = -off[1];
@@ -496,20 +482,16 @@ void CStreak::DrawList(CStreakList *list)
                 sv.x = s->fE4;
                 sv.y = s->fE4;
                 sv.z = s->fE0;
-                CVec4 *rp = r;
-                CStreakVertex *cv = &g_streakVerts[n];
-                int cnt = 4;
-                do
+                for (int k = 0; k < 4; k++)
                 {
-                    CVec4 tv = *rp * sv;
+                    CVec4 tv = r[k] * sv;
                     t = tv.Dot(v) * seg->inner + seg->outer;
                     CVec4 lit = colour * LerpCall(s->one, s->zero, t);
-                    float al = lit.w * seg->v * 0.5f * fade;
-                    cv->colour = StreakPackColour(lit.x, al, lit.y, lit.z);
-                    cv++;
-                    rp++;
+                    float al = lit.w * seg->v * 0.5f;
+                    al *= fade;
+                    g_streakVerts[n + k].colour = StreakPackColour(lit.x, al, lit.y, lit.z);
                     a += 1.5707964f;
-                } while (--cnt != 0);
+                }
                 break;
             }
             default:
@@ -517,17 +499,17 @@ void CStreak::DrawList(CStreakList *list)
             }
             if (s->mode != 4)
             {
-                float al = colour.w * fade;
-                unsigned int c = StreakPackColour(colour.x, al, colour.y, colour.z);
-                g_streakVerts[n + 2].colour = c;
-                g_streakVerts[n].colour = c;
-                g_streakVerts[n + 1].colour = c;
-                g_streakVerts[n + 3].colour = c;
+                unsigned int c = StreakPackColour(colour.x, colour.w * fade, colour.y, colour.z);
+                g_streakVerts[n + 3].colour = g_streakVerts[n + 2].colour = g_streakVerts[n + 1].colour = g_streakVerts[n].colour = c;
             }
-            StreakQuadVertex(&g_streakVerts[n++], off[0], pos, zb, 0.0f, 0.0f);
-            StreakQuadVertex(&g_streakVerts[n++], off[1], pos, zb, 1.0f, 0.0f);
-            StreakQuadVertex(&g_streakVerts[n++], off[2], pos, zb, 1.0f, 1.0f);
-            StreakQuadVertex(&g_streakVerts[n++], off[3], pos, zb, 0.0f, 1.0f);
+            StreakQuadVertex(&g_streakVerts[n], (CStreakUV *)&g_streakVerts[n].u, off[0], pos, zb, 0.0f, 0.0f);
+            n++;
+            StreakQuadVertex(&g_streakVerts[n], (CStreakUV *)&g_streakVerts[n].u, off[1], pos, zb, 1.0f, 0.0f);
+            n++;
+            StreakQuadVertex(&g_streakVerts[n], (CStreakUV *)&g_streakVerts[n].u, off[2], pos, zb, 1.0f, 1.0f);
+            n++;
+            StreakQuadVertex(&g_streakVerts[n], (CStreakUV *)&g_streakVerts[n].u, off[3], pos, zb, 0.0f, 1.0f);
+            n++;
         } while (++i < (unsigned int)list->count);
         if (n > 0)
             RwXbDrawWithState(8, n, (int)g_streakVerts, 0x20);
@@ -630,33 +612,35 @@ void CStreak::Init(int defIndex)
 // declaration order, d in its own block, max's block inside; 22: the Dir stores as statements; ~250 climber builds.
 // h8b (~290 forms, 12 holds): 6 scopes of max / limit / d x copy through a reference, a pointer or `.v` x max set by a
 // helper: all 12; limit from a ternary of by-value helpers 50-103, assigned per arm 34; the Dir stores by const reference 22.
+// h18b 12 -> 4: `max` is a local of each arm, copied into `limit` there (all slot rows gone: max +0x30, limit +0x20).
+// Left: the game loads d.y again for Dir()[2] (+0x15c); 14 forms of the two stores (pointer, index, m128_f32, local) keep one load.
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CVec4 d;
     CVec4 limit;
-    CVec4 max;
     if (Style()->bright) {
+        CVec4 max;
         max.x = 1.99f;
         max.y = 1.99f;
         max.z = 1.99f;
         max.w = 1.0f;
+        limit = max;
     } else {
+        CVec4 max;
         max.x = 1.0f;
         max.y = 1.0f;
         max.z = 1.0f;
         max.w = 1.0f;
-    }
-    {
         limit = max;
-        ColourA() = colour * Style()->scaleA;
-        ColourB() = colour * Style()->scaleB;
-        ColourA().w = 1.0f;
-        ColourB().w = 1.0f;
-        ColourA() = Vec4Min(ColourA(), limit);
-        ColourB() = Vec4Min(ColourB(), limit);
     }
+    ColourA() = colour * Style()->scaleA;
+    ColourB() = colour * Style()->scaleB;
+    ColourA().w = 1.0f;
+    ColourB().w = 1.0f;
+    ColourA() = Vec4Min(ColourA(), limit);
+    ColourB() = Vec4Min(ColourB(), limit);
     d = dir;
     d.x = dir.x;
     d.y = Style()->dirY * dir.y;
