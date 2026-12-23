@@ -803,41 +803,42 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
 
 extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' colour)
 
-#define FLU_BAR(spr) ((CFeBarSprite *)(spr))->Setup(&anchor, &pivot, &size, &g_fePanelColourWide, 0.0f, &g_fePanelColourWide)
+#define FLU_BAR(slot, anchor, pivot, size) \
+    w->Raw<CFeBarSprite *>(slot)->Setup(&anchor, &pivot, &size, &g_fePanelColourWide, 0.0f, &g_fePanelColourWide)
 #define FLU_ALLOC(n)                                                    \
     w->Raw<int>(0x58) = (n);                                            \
     for (int k = 0; k < w->Raw<int>(0x58); k++)                         \
         (&w->Raw<CFeSpriteDef *>(0x4C))[k] = g_feTexDict.Alloc(root, w->m_layer);
-// The left bar of index 3 (third row C).
-#define FLU_LEFT_C()                                                                                \
+// The bar from the first row (+0x34) down to the row at +sel, on the panel's left edge.
+#define FLU_LEFT(sel, height)                                                                       \
     {                                                                                               \
         CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);                                            \
-        CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);                                            \
-        size.x = 1.9f;                                                                              \
-        size.y = c_->pos.y - b_->pos.y + 1.9f;                                                      \
-        pivot.x = 0.5f;                                                                             \
-        pivot.y = 0.0f;                                                                             \
-        anchor.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;                                             \
-        anchor.y = b_->pos.y;                                                                       \
-        FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));                                                      \
-    }
-// The side bar of the selected row `sel` (also the third row in mode 3).
-#define FLU_SIDE(spr, sel)                                                                          \
-    {                                                                                               \
-        CFeBarSprite *s_ = (CFeBarSprite *)(sel);                                                   \
+        CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(sel);                                             \
         CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);                                            \
-        const float gap_ = 1.9f;                                                                    \
-        float ay_ = a_->size.y + a_->pos.y;                                                         \
-        size.x = gap_;                                                                              \
-        size.y = ay_ - (s_->size.y + s_->pos.y) + 0.95f;                                            \
-        pivot.x = 0.5f;                                                                             \
-        pivot.y = 0.0f;                                                                             \
-        anchor.x = a_->pos.x;                                                                       \
-        anchor.y = (s_->size.y + s_->pos.y) - gap_;                                                 \
-        FLU_BAR(spr);                                                                               \
+        FLU_BAR(0x4C, CVec2(a_->pos.x, b_->pos.y), CVec2(0.5f, 0.0f), CVec2(1.9f, height));         \
+    }
+// The bar from the bottom of the row at +sel to the bottom of the panel. The row's bottom is added up in two
+// steps for the height: as one expression VC keeps it for the anchor too, the game works it out again there.
+#define FLU_SIDE(slot, sel)                                                                         \
+    {                                                                                               \
+        CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);                                            \
+        CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(sel);                                             \
+        float bottom_ = s_->size.y;                                                                 \
+        bottom_ += s_->pos.y;                                                                       \
+        FLU_BAR(slot, CVec2(a_->pos.x, (s_->size.y + s_->pos.y) - 1.9f), CVec2(0.5f, 0.0f),         \
+                CVec2(1.9f, a_->size.y + a_->pos.y - bottom_ + 0.95f));                             \
+    }
+// The bar from the row at +sel across to the panel's right edge.
+#define FLU_RIGHT(sel)                                                                              \
+    {                                                                                               \
+        CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);                                            \
+        CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(sel);                                             \
+        FLU_BAR(0x54, CVec2(s_->pos.x + 38.0f, s_->pos.y), CVec2(0.0f, 0.0f),                       \
+                CVec2((a_->size.x + a_->pos.x + 0.95f) - (s_->pos.x + 38.0f), 1.9f));               \
     }
 
-// FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z (NONMATCHING; 2026-11-25 222 -> 234: the bars' anchor and
+// FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z (MATCH, i1x 234 -> 0: each bar's anchor, pivot and size
+// as temporaries of its own block (194), the row bottom added up in two steps so that it is not reused (0). History, 2026-11-25 222 -> 234: the bars' anchor and
 // size were crossed (CFeBarSprite::Setup(anchor, pivot, size): the game passes the position [ebp-8] last at 0xEC411,
 // 0xEC5AF, 0xEC6B7, 0xEC733, 0xEC888 ..), which drew the Trophies page's connector line as a 68x111 box (found by the
 // PC port); re-tune with the right roles)
@@ -888,68 +889,32 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
         g_feTexDict.FreeInline(w->Raw<CFeSpriteDef *>(0x54), w->m_layer);
         w->Raw<CFeSpriteDef *>(0x54) = 0;
     }
-    CVec2 size, pivot, anchor;
     switch (w->Raw<int>(0x104)) {
     case 0:
     case 3:
     case 4:
         if (index == 0) {
             FLU_ALLOC(1);
-            {
-                CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
-                CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
-                size.x = 1.9f;
-                size.y = (a_->size.y + a_->pos.y) - (b_->size.y + b_->pos.y) + 0.95f;
-                pivot.x = 0.5f;
-                pivot.y = 0.0f;
-                anchor.x = a_->pos.x;
-                anchor.y = (b_->size.y + b_->pos.y) - 1.9f;
-                FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
-            }
+            FLU_SIDE(0x4C, 0x34);
             w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
-            {
-                CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
-                CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
-                size.x = (a_->size.x + a_->pos.x + 0.95f) - (b_->pos.x + 38.0f);
-                size.y = 1.9f;
-                anchor.x = b_->pos.x + 38.0f;
-                anchor.y = b_->pos.y;
-                pivot.x = 0.0f;
-                pivot.y = 0.0f;
-                FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
-            }
+            FLU_RIGHT(0x34);
         } else if (index == 1 || index == 2) {
             FLU_ALLOC(2);
-            {
-                CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
-                CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(0x34 + index * 4);
-                size.x = 1.9f;
-                size.y = s_->pos.y + 1.9f - b_->pos.y;
-                pivot.x = 0.5f;
-                pivot.y = 0.0f;
-                anchor.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;
-                anchor.y = b_->pos.y;
-                FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
-            }
-            FLU_SIDE(w->Raw<CFeSpriteDef *>(0x50), w->Raw<CFeSpriteDef *>(0x34 + index * 4));
+            FLU_LEFT(0x34 + index * 4, s_->pos.y + 1.9f - b_->pos.y);
+            FLU_SIDE(0x50, 0x34 + index * 4);
         } else if (index == 3) {
             if (w->Raw<int>(0x108) == 0) {
                 FLU_ALLOC(2);
-                FLU_LEFT_C();
-                FLU_SIDE(w->Raw<CFeSpriteDef *>(0x50), w->Raw<CFeSpriteDef *>(0x40));
+                FLU_LEFT(0x40, s_->pos.y - b_->pos.y + 1.9f);
+                FLU_SIDE(0x50, 0x40);
             } else {
                 FLU_ALLOC(1);
-                FLU_LEFT_C();
+                FLU_LEFT(0x40, s_->pos.y - b_->pos.y + 1.9f);
                 w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
                 CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
-                CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);
-                size.x = (a_->size.x + a_->pos.x - 16.0f) - (c_->pos.x + 38.0f);
-                size.y = 1.9f;
-                anchor.x = c_->pos.x + 38.0f;
-                pivot.x = 0.0f;
-                anchor.y = c_->size.y + c_->pos.y;
-                pivot.y = 1.0f;
-                FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
+                CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(0x40);
+                FLU_BAR(0x54, CVec2(s_->pos.x + 38.0f, s_->size.y + s_->pos.y), CVec2(0.0f, 1.0f),
+                        CVec2((a_->size.x + a_->pos.x - 16.0f) - (s_->pos.x + 38.0f), 1.9f));
             }
         }
         break;
@@ -957,19 +922,9 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
     case 2:
         w->Raw<int>(0x58) = 1;
         w->Raw<CFeSpriteDef *>(0x4C) = g_feTexDict.Alloc(root, w->m_layer);
-        FLU_SIDE(w->Raw<CFeSpriteDef *>(0x4C), w->Raw<CFeSpriteDef *>(0x34 + index * 4));
+        FLU_SIDE(0x4C, 0x34 + index * 4);
         w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
-        {
-            CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
-            CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(0x34 + index * 4);
-            size.x = (a_->size.x + a_->pos.x + 0.95f) - (s_->pos.x + 38.0f);
-            size.y = 1.9f;
-            anchor.x = s_->pos.x + 38.0f;
-            anchor.y = s_->pos.y;
-            pivot.x = 0.0f;
-            pivot.y = 0.0f;
-            FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
-        }
+        FLU_RIGHT(0x34 + index * 4);
         break;
     }
 }

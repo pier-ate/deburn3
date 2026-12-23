@@ -35,6 +35,15 @@ extern const float g_k3A7F34;  // 0x003A7F34
 }
 
 static inline void SetWhite(CVec4 &v) { v.x = 1.0f; v.y = 1.0f; v.z = 1.0f; v.w = 1.0f; }
+static __forceinline CVec4 White()
+{
+    CVec4 c;
+    SetWhite(c);
+    return c;
+}
+// The two header captions (+0xDA0, 0x50 apart; not a member yet: the last one's tail overlaps m_nameA).
+// A macro: a helper returning the reference costs 12 (i1x, 32 -> 44).
+#define HeaderText(w, k) (((SBuddyRowText *)((char *)(w) + 0xDA0))[k])
 // Resets a sprite node to the origin, unit size, white. Func_BAB00 resets the new root twice, once
 // through the local and once through m_root (the reload of m_root keeps the first copy's stores).
 static inline void ResetSprite(CFeSpriteDef *s)
@@ -88,16 +97,19 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 
 // h7w 178 -> 120 (template climb, 498 builds): the panel's data slots through one `inv` pointer (the game's 1/x, flags,
 // 1/y order), m_table.cells stored after cols, the three 10.0f widths as a chained assignment, header cell 2 before
-// cell 3. Left: the row loop only (points (2) and (3) below): the strength-reduction bases, one white slot, and
-// m_nameB[i] read once with a zero in EBX.
-// FUNCTION: 0x000bab00 ?Func_BAB00@CB3BuddyDisplayComponent@@QAE_NH@Z NONMATCHING
+// cell 3.
+// i1x (122 -> 0, ~150 builds): no reference locals for the row's records, every member by its full indexed path (67); each
+// white as the result of a helper (61); the header captions indexed instead of through a pointer (49); m_nameB[i] in a
+// local read after the state's colour (53 -> 38 with `name` at function scope); the column and row sizes entry by entry
+// (32); the cells as cell[j] inside the arms of j, m_states' m_2C before its pivot (0). The notes below are history.
+// FUNCTION: 0x000bab00 ?Func_BAB00@CB3BuddyDisplayComponent@@QAE_NH@Z MATCH
 // w50e (178, no change): the panel's invSize through a named `CVec2 *invSize = &panel->invSize` with x then y statements (the SetRowType esc610 form) 203: the game spills 1/x to [esp+0x18] and reloads it into EDX BEFORE dividing y, stores x, m_28, m_2C, then y through [esp+0x1c]/ECX (a CVec2 temporary copied with int moves, as the other 1/x,1/y pairs), so the pointer form that stores x directly is worse.
 // w19d (178, no change): the game has no call to CFeSpriteSetup::SetupPanelEx (0xFAD30) here, the panel fields are
 // written inline; calling the real body (a stand-in copy in the harness) stays an out-of-line call here (386), so the
 // game's panel block is hand-written source or inlined under another threshold; the m_28/m_2C stores before the
 // invSize assignment: 188. The game stores invSize.x, m_28, m_2C and only then invSize.y (spilled to [esp+0x1c] and
 // reloaded after them); ours stores y before x and both before m_28.
-// NONMATCHING (esc162: 691 -> 254). Fixed: returns bool (true), the list anchor is (0, 1) and the
+// esc162 (691 -> 254). Fixed: returns bool (true), the list anchor is (0, 1) and the
 // name/state pivots (0, 0.5) (were 0), name[0x10], the second root reset through m_root, a white
 // CVec4 local per icon (hoisted temporaries + movaps), the used-list link through a local, the panel
 // in SetupPanelEx's order. Left: (1) the panel's invSize temporary order (game: 1/x stored and
@@ -146,6 +158,7 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         }
         m_E68 = (unsigned short *)buf;
     }
+    char name[0x10];                        // function scope: a slot of its own above the two whites (0x70)
     int tex = g_feTexDict.m_textureId;
     m_scroll = 0;
     m_E84 = false;
@@ -208,19 +221,21 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     m_table.cells = &m_hdrRow;
     m_table.textEnd = m_E68;
     m_table.size = g_fe_406788;
-    m_colDims[0].a = 9.0f;
     // esc347: literals, not ddc03's g_k3A7F34 reads (219 -> 178): the game's movss loads of 9.0/10.0/155.0
     // from .rdata are ordinary literal-pool loads, and an opaque global changes the scheduling
-    m_colDims[3].a = m_colDims[2].a = m_colDims[1].a = 10.0f;
-    m_rowDims[0].a = 1.0f;
+    m_colDims[0].a = 9.0f;
     m_colDims[0].b = 24.0f;
     m_colDims[0].c = true;
+    m_colDims[1].a = 10.0f;
     m_colDims[1].b = 24.0f;
     m_colDims[1].c = true;
+    m_colDims[2].a = 10.0f;
     m_colDims[2].b = 155.0f;
     m_colDims[2].c = false;
+    m_colDims[3].a = 10.0f;
     m_colDims[3].b = 0.0f;
     m_colDims[3].c = true;
+    m_rowDims[0].a = 1.0f;
     m_rowDims[0].b = 24.0f;
     m_rowDims[0].c = false;
     int i;
@@ -230,19 +245,18 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         m_rowDims[i].c = false;
     }
 
-    SBuddyRowText *hdr = (SBuddyRowText *)((char *)this + 0xDA0);
-    hdr[0].colour = g_feColourHighlight;
-    hdr[0].height = 24.0f;
-    hdr[0].font = g_fontSmall;
-    hdr[0].m_2C = 0;
-    hdr[0].text = g_textBank->strings[0x26];
-    hdr[0].pivot = CVec2(0.0f, 0.5f);
-    hdr[1].colour = g_feColourHighlight;
-    hdr[1].height = 24.0f;
-    hdr[1].font = g_fontSmall;
-    hdr[1].m_2C = 0;
-    hdr[1].text = g_textBank->strings[0x27];
-    hdr[1].pivot = CVec2(0.0f, 0.5f);
+    HeaderText(this, 0).colour = g_feColourHighlight;
+    HeaderText(this, 0).height = 24.0f;
+    HeaderText(this, 0).font = g_fontSmall;
+    HeaderText(this, 0).m_2C = 0;
+    HeaderText(this, 0).text = g_textBank->strings[0x26];
+    HeaderText(this, 0).pivot = CVec2(0.0f, 0.5f);
+    HeaderText(this, 1).colour = g_feColourHighlight;
+    HeaderText(this, 1).height = 24.0f;
+    HeaderText(this, 1).font = g_fontSmall;
+    HeaderText(this, 1).m_2C = 0;
+    HeaderText(this, 1).text = g_textBank->strings[0x27];
+    HeaderText(this, 1).pivot = CVec2(0.0f, 0.5f);
     m_hdrRow.cell[2].draw = (void *)DrawFeCellFitB;
     m_hdrRow.cell[2].drawText = (void *)FeDrawCellText;
     m_hdrRow.cell[2].data = (char *)this + 0xD80;
@@ -254,61 +268,50 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     m_hdrRow.cell[0].data = 0;
 
     for (i = 0; i < 9; i++) {
-        SBuddyIcon &ic = m_icons[i];
-        ic.size = CVec2(24.0f, 24.0f);
-        {
-            CVec4 white;
-            SetWhite(white);
-            ic.colour = white;
-        }
-        ic.texture = CarSlotIcon(0x5FC);
-        ic.uv0 = g_feIconUVs[0].uv0;
-        ic.uv1 = g_feIconUVs[0].uv1;
-        ic.pivot = CVec2(0.5f, 0.5f);
-        SBuddyIcon &ic2 = m_icons2[i];
-        ic2.size = CVec2(21.0f, 14.0f);
-        {
-            CVec4 white;
-            SetWhite(white);
-            ic2.colour = white;
-        }
-        ic2.texture = (int)g_feTexture46469C;
-        ic2.uv0 = g_feIconUVs[4].uv0;
-        ic2.uv1 = g_feIconUVs[4].uv1;
-        ic2.pivot = CVec2(0.0f, 0.5f);
-        SBuddyRowText &nm = m_names[i];
-        nm.colour = g_feFade.colour;
-        nm.height = 24.0f;
-        nm.font = g_fontSmall;
-        nm.text = m_nameA[i];
-        nm.pivot = CVec2(0.0f, 0.5f);
-        nm.m_2C = 0;
-        SBuddyRowText &st = m_states[i];
-        st.colour = g_feFade.colour;
-        st.height = 24.0f;
-        st.font = g_fontSmall;
-        st.pivot = CVec2(0.0f, 0.5f);
-        st.text = m_nameB[i];
-        st.m_2C = 0;
-        *m_nameB[i] = (unsigned short)st.m_2C;
+        // i1x: every row member by its full path, no reference locals (122 -> 61 with the two whites as results)
+        m_icons[i].size = CVec2(24.0f, 24.0f);
+        m_icons[i].colour = White();
+        m_icons[i].texture = CarSlotIcon(0x5FC);
+        m_icons[i].uv0 = g_feIconUVs[0].uv0;
+        m_icons[i].uv1 = g_feIconUVs[0].uv1;
+        m_icons[i].pivot = CVec2(0.5f, 0.5f);
+        m_icons2[i].size = CVec2(21.0f, 14.0f);
+        m_icons2[i].colour = White();
+        m_icons2[i].texture = (int)g_feTexture46469C;
+        m_icons2[i].uv0 = g_feIconUVs[4].uv0;
+        m_icons2[i].uv1 = g_feIconUVs[4].uv1;
+        m_icons2[i].pivot = CVec2(0.0f, 0.5f);
+        m_names[i].colour = g_feFade.colour;
+        m_names[i].height = 24.0f;
+        m_names[i].font = g_fontSmall;
+        m_names[i].text = m_nameA[i];
+        m_names[i].pivot = CVec2(0.0f, 0.5f);
+        m_names[i].m_2C = 0;
+        m_states[i].colour = g_feFade.colour;
+        unsigned short *state = m_nameB[i];
+        m_states[i].height = 24.0f;
+        m_states[i].font = g_fontSmall;
+        m_states[i].m_2C = 0;
+        m_states[i].pivot = CVec2(0.0f, 0.5f);
+        m_states[i].text = state;
+        *state = 0;
         for (int j = 0; j < 4; j++) {
-            SBuddyRowSlot &r = m_rows[i];   // esc347: per j as before ddc03 (a hoisted row pointer is neutral)
             if (j == 3) {
-                r.cell[3].draw = (void *)DrawFeCellFitB;
-                r.cell[3].drawText = (void *)FeDrawCellText;
-                r.cell[3].data = (char *)&m_names[i] - 0x20;
+                m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
+                m_rows[i].cell[j].drawText = (void *)FeDrawCellText;
+                m_rows[i].cell[j].data = (char *)&m_names[i] - 0x20;
             } else if (j == 2) {
-                r.cell[2].draw = (void *)DrawFeCellFitB;
-                r.cell[2].drawText = (void *)FeDrawCellText;
-                r.cell[2].data = (char *)&m_states[i] - 0x20;
+                m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
+                m_rows[i].cell[j].drawText = (void *)FeDrawCellText;
+                m_rows[i].cell[j].data = (char *)&m_states[i] - 0x20;
             } else if (j == 0) {
-                r.cell[0].draw = 0;
-                r.cell[0].drawText = (void *)FeDrawIconTextAt;
-                r.cell[0].data = &m_icons[i];
+                m_rows[i].cell[j].draw = 0;
+                m_rows[i].cell[j].drawText = (void *)FeDrawIconTextAt;
+                m_rows[i].cell[j].data = &m_icons[i];
             } else if (j == 1) {
-                r.cell[1].draw = 0;
-                r.cell[1].drawText = (void *)FeDrawIconTextAt;
-                r.cell[1].data = &m_icons2[i];
+                m_rows[i].cell[j].draw = 0;
+                m_rows[i].cell[j].drawText = (void *)FeDrawIconTextAt;
+                m_rows[i].cell[j].data = &m_icons2[i];
             }
         }
     }
@@ -319,7 +322,6 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
         FeSpriteFunc_1C4A60(m_E6C);
     i = m_scroll;
     if (i < BuddyApiRosterCount(g_buddyClient.m_ref)) {
-        char name[0x10];
         do {
             if (i >= m_scroll + 9)
                 break;
