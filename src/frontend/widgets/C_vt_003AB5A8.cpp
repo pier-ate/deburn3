@@ -107,7 +107,7 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
         FeSpriteFunc_1C4A60(m_4C);
         CFeIdPair pageId = g_fePageIds[6];
         m_page = pageId;
-        Func_CF0D0(true, pageId.type, pageId.index);
+        Func_CF0D0(true, pageId);
         if (g_widgetMgr.m_w0D80.m_active) {
             Raw<int>(0x3210) = g_widgetMgr.m_w0D80.Raw<int>(0x10);
             Raw<int>(0x3214) = g_widgetMgr.m_w0D80.Raw<int>(0x14);
@@ -124,7 +124,7 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
             g_widgetMgr.m_w0D80.Func_D4700(0x40000104, 0xF);
         }
     } else {
-        Func_CF0D0(false, m_page.type, m_page.index);
+        Func_CF0D0(false, m_page);
         if (m_active)
             Release();
         if (g_feScreenPhase == 5) {
@@ -258,7 +258,7 @@ void CB3OnScreenKeyboardComponent::Func_CDF80()
 {
     Func_CF2E0(g_fePageIds[0].type, g_fePageIds[0].index);
     if (m_page.type != 1 || m_page.index != 1)
-        Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
+        Func_CF0D0(false, g_fePageIds[0]);
 }
 
 // FUNCTION: 0x000cdfc0
@@ -266,7 +266,7 @@ void CB3OnScreenKeyboardComponent::SelectPage2()
 {
     Func_CF2E0(g_fePageIds[1].type, g_fePageIds[1].index);
     if (m_page.type != 2 || m_page.index != 1)
-        Func_CF0D0(false, g_fePageIds[1].type, g_fePageIds[1].index);
+        Func_CF0D0(false, g_fePageIds[1]);
 }
 
 // FUNCTION: 0x000ce000
@@ -274,7 +274,7 @@ void CB3OnScreenKeyboardComponent::SelectPage3()
 {
     Func_CF2E0(g_fePageIds[2].type, g_fePageIds[2].index);
     if (m_page.type != 3 || m_page.index != 1)
-        Func_CF0D0(false, g_fePageIds[2].type, g_fePageIds[2].index);
+        Func_CF0D0(false, g_fePageIds[2]);
 }
 
 // FUNCTION: 0x000ce040
@@ -282,29 +282,34 @@ void CB3OnScreenKeyboardComponent::SelectPage4()
 {
     Func_CF2E0(g_fePageIds[3].type, g_fePageIds[3].index);
     if (m_page.type != 4 || m_page.index != 1)
-        Func_CF0D0(false, g_fePageIds[3].type, g_fePageIds[3].index);
+        Func_CF0D0(false, g_fePageIds[3]);
 }
 
-static __forceinline void ShowPage(CB3OnScreenKeyboardComponent *k, bool on, CFeIdPair page)
+// Shows (or hides) the key at (type, index): Func_CF0D0 with the id put together from its two words.
+static __forceinline void ShowAt(CB3OnScreenKeyboardComponent *k, bool on, int type, int index)
 {
-    k->Func_CF0D0(on, page.type, page.index);
+    CFeIdPair key;
+    key.type = type;
+    key.index = index;
+    k->Func_CF0D0(on, key);
 }
 
-// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING h1i 76 -> 73: the else arm's last call plain; ~90 forms (assignments as arguments, a struct copy, forced-inline GoTo / Set / SetIndex helpers, a pair pointer) never keep the constant 1 in EAX as the game does. f42d 83 -> 76: the else arm's skip test through a pointer local, as Func_CE200 (the type is re-read after the index store); `Func_CF0D0(true, m_page.type, m_page.index = 1)` in the third arm on top 77, without the pointer 84; esc537 96 -> 83: the per-arm calls take m_page BY VALUE through the forceinline ShowPage (the game stores the constant index, then reloads index AND type from memory for the pushes: a struct copy after the store); left: the game keeps the constant 1 in EAX from the top (mov eax,1 after cmp ecx,3) and uses it for AL, the arm-3 store and `cmp [esi+0x14],eax`, ours emits immediates and `mov al,1` per call; ShowPage in Func_CE140's single call: 80, same; older: same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page; esc376: the game's third arm forwards the 1 from EAX (`mov edx,eax`, the store sunk after the pushes) while arms 1/2 store the immediate and reload it, i.e. the forwarded value must be in a register; assignment-expression arguments `Func_CF0D0(yes, m_page.type, m_page.index = 8)` build identically (96); best score 96)
+// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i2x 73 -> 53: Func_CF0D0 takes the page id as ONE by-value CFeIdPair (the game copies m_page after the index store: `mov edx,[esi+0x14]` / `mov edx,eax`, push, push), the 8 through a pair pointer, `> 1`. Left: the game has the constant 1 in EAX from the first test on, ours from the third arm. `> 1` only stands for one more use of that 1 (the game compares with 2); ~200 climbed forms; h1i 76 -> 73: the else arm's last call plain; ~90 forms (assignments as arguments, a struct copy, forced-inline GoTo / Set / SetIndex helpers, a pair pointer) never keep the constant 1 in EAX as the game does. f42d 83 -> 76: the else arm's skip test through a pointer local, as Func_CE200 (the type is re-read after the index store); `Func_CF0D0(true, m_page.type, m_page.index = 1)` in the third arm on top 77, without the pointer 84; esc537 96 -> 83: the per-arm calls take m_page BY VALUE through the forceinline ShowPage (the game stores the constant index, then reloads index AND type from memory for the pushes: a struct copy after the store); left: the game keeps the constant 1 in EAX from the top (mov eax,1 after cmp ecx,3) and uses it for AL, the arm-3 store and `cmp [esi+0x14],eax`, ours emits immediates and `mov al,1` per call; ShowPage in Func_CE140's single call: 80, same; older: same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page; esc376: the game's third arm forwards the 1 from EAX (`mov edx,eax`, the store sunk after the pushes) while arms 1/2 store the immediate and reload it, i.e. the forwarded value must be in a register; assignment-expression arguments `Func_CF0D0(yes, m_page.type, m_page.index = 8)` build identically (96); best score 96)
 // Step the page back one: type 3 / 4 sub-pages jump to their group starts, otherwise the index
 // decrements (skipping 0xB on type 2) and wraps to 0xE.
 void CB3OnScreenKeyboardComponent::Func_CE080()
 {
-    Func_CF0D0(false, m_page.type, m_page.index);
+    Func_CF0D0(false, m_page);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
-        m_page.index = 8;
-        ShowPage(this, true, m_page);
+        CFeIdPair *q = &m_page;
+        q->index = 8;
+        Func_CF0D0(true, *q);
     } else if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
         m_page.index = 7;
-        ShowPage(this, true, m_page);
-    } else if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
+        Func_CF0D0(true, m_page);
+    } else if (m_page.type == 4 && m_page.index > 1 && m_page.index < 8) {
         m_page.index = 1;
-        ShowPage(this, true, m_page);
+        Func_CF0D0(true, m_page);
     } else {
         --m_page.index;
         CFeIdPair *p = &m_page;         // f42d 83 -> 76: the skip test through a pointer local, as Func_CE200
@@ -312,11 +317,11 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
             --m_page.index;
         if (m_page.index < 1)
             m_page.index = 0xE;
-        Func_CF0D0(true, m_page.type, m_page.index);
+        Func_CF0D0(true, m_page);
     }
 }
 
-// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING h1i 50, ~130 forms, no change: with a by-value pair copy in both 12 arms VC keeps the 12 in EDX and merges the arms, but into the second copy (70), the game into the first. Same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
+// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i2x 50 -> 48: Func_CF0D0 takes a by-value CFeIdPair, see Func_CE080; ~190 climbed forms; h1i 50, ~130 forms, no change: with a by-value pair copy in both 12 arms VC keeps the 12 in EDX and merges the arms, but into the second copy (70), the game into the first. Same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
 // f42d 80 -> 50: (1) a call in each arm; the 8 arm and the else arm pass m_page by value (ShowPage: both fields
 // re-read after the store), the two 12 arms pass the assignment's value (`Func_CF0D0(true, m_page.type,
 // m_page.index = 12)`): the 12 becomes a register value shared with the two `< 12` compares (the game's
@@ -332,14 +337,16 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
 // Step the page forward one: the counterpart of Func_CE080 (wraps modulo 15 to 1).
 void CB3OnScreenKeyboardComponent::Func_CE140()
 {
-    Func_CF0D0(false, m_page.type, m_page.index);
+    Func_CF0D0(false, m_page);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
-        Func_CF0D0(true, m_page.type, m_page.index = 12);
-    } else if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
-        Func_CF0D0(true, m_page.type, m_page.index = 12);
-    } else if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
+        m_page.index = 12;
+        Func_CF0D0(true, m_page);
+    } else if (m_page.type == 4 && m_page.index > 7 && m_page.index < 12) {
+        m_page.index = 12;
+        ShowAt(this, true, 4, m_page.index);
+    } else if (m_page.type == 4 && m_page.index > 1 && m_page.index < 8) {
         m_page.index = 8;
-        ShowPage(this, true, m_page);
+        ShowAt(this, true, 4, m_page.index);
     } else {
         m_page.index = (m_page.index + 1) % 15;
         CFeIdPair *p = &m_page;
@@ -347,7 +354,7 @@ void CB3OnScreenKeyboardComponent::Func_CE140()
             m_page.index = (m_page.index + 1) % 15;
         if (m_page.index == 0)
             m_page.index = 1;
-        ShowPage(this, true, m_page);
+        Func_CF0D0(true, m_page);
     }
 }
 
@@ -356,14 +363,14 @@ void CB3OnScreenKeyboardComponent::Func_CE140()
 // The skip test reads the pair through a pointer local: that keeps the compare on a copy.
 void CB3OnScreenKeyboardComponent::Func_CE200()
 {
-    Func_CF0D0(false, m_page.type, m_page.index);
+    Func_CF0D0(false, m_page);
     m_page.type--;
     CFeIdPair *p = &m_page;
     if (p->type == 2 && p->index == 0xb)
         m_page.type--;
     if (m_page.type < 1)
         m_page.type = 4;
-    Func_CF0D0(true, m_page.type, m_page.index);
+    Func_CF0D0(true, m_page);
 }
 
 // FUNCTION: 0x000ce250 ?Func_CE250@CB3OnScreenKeyboardComponent@@QAEXXZ
@@ -371,14 +378,14 @@ void CB3OnScreenKeyboardComponent::Func_CE200()
 // The skip test reads the pair through a pointer local (as in Func_CE200).
 void CB3OnScreenKeyboardComponent::Func_CE250()
 {
-    Func_CF0D0(false, m_page.type, m_page.index);
+    Func_CF0D0(false, m_page);
     m_page.type = (m_page.type + 1) % 5;
     CFeIdPair *p = &m_page;
     if (p->type == 2 && p->index == 0xb)
         m_page.type = (m_page.type + 1) % 5;
     if (m_page.type == 0)
         m_page.type = 1;
-    Func_CF0D0(true, m_page.type, m_page.index);
+    Func_CF0D0(true, m_page);
 }
 
 // FUNCTION: 0x000d0020
@@ -834,7 +841,7 @@ static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
     if (!kb->m_1A) {
         if (kb->m_18) {
             kb->m_18 = false;
-            kb->Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
+            kb->Func_CF0D0(false, g_fePageIds[0]);
         }
     }
 }
@@ -906,7 +913,7 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
     }
     if (shiftState != KbShifted(this) || altState != m_1A || symState != m_1B)
         Func_CED80B(KbShifted(this), m_1A, m_1B);
-    Func_CF0D0(true, type, index);
+    ShowAt(this, true, type, index);
 }
 
 #include "frontend/fetextrecord.h"
@@ -1049,60 +1056,60 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
     }
 }
 
-// FUNCTION: 0x000cf0d0 ?Func_CF0D0@CB3OnScreenKeyboardComponent@@QAEX_NHH@Z
-// Highlights (highlight) or un-highlights the key at (row, column): the key's background takes the
+// FUNCTION: 0x000cf0d0 ?Func_CF0D0@CB3OnScreenKeyboardComponent@@QAEX_NUCFeIdPair@@@Z
+// Highlights (highlight) or un-highlights the key at key.type / key.index (row, column): the key's background takes the
 // selected colour and its text the selected text colour. The wide keys map to their first cell; the
 // arrows (4,12)/(4,14) have their own cells; Shift/Caps Lock keep a faint highlight while latched
 // (m_18/m_19); keys that are greyed out (flag table +0x3080) keep a quarter alpha.
-void CB3OnScreenKeyboardComponent::Func_CF0D0(bool highlight, int row, int column)
+void CB3OnScreenKeyboardComponent::Func_CF0D0(bool highlight, CFeIdPair key)
 {
-    CONV_STACK(row);                    // the game keeps row/column on the stack (ret 8)
-    CONV_STACK(column);
-    if (row == 3) {
-        if (column >= 9 && column < 12)
-            column = 9;
-    } else if (row == 4) {
-        if (column >= 8 && column < 12)
-            column = 8;
-        else if (column >= 2 && column < 8)
-            column = 2;
+    // the pair's fields are used in place: local copies of them take registers (29 differences)
+    CONV_STACK(key);
+    if (key.type == 3) {
+        if (key.index >= 9 && key.index < 12)
+            key.index = 9;
+    } else if (key.type == 4) {
+        if (key.index >= 8 && key.index < 12)
+            key.index = 8;
+        else if (key.index >= 2 && key.index < 8)
+            key.index = 2;
     }
     if (highlight) {
-        if (row == 4 && column == 12) {
+        if (key.type == 4 && key.index == 12) {
             Raw<CFeArrowCell>(0x3000).colour = g_feKeyHighlight;
             Raw<CFeArrowCell>(0x3000).tint = g_feColourSelected;
-        } else if (row == 4 && column == 14) {
+        } else if (key.type == 4 && key.index == 14) {
             Raw<CFeArrowCell>(0x3040).colour = g_feKeyHighlight;
             Raw<CFeArrowCell>(0x3040).tint = g_feColourSelected;
         } else {
-            KeyCell(this, row * 15 + column).box.colour = g_feKeyHighlight;
-            KeyCell(this, row * 15 + column).text.m_20 = g_feColourSelected;
+            KeyCell(this, key.type * 15 + key.index).box.colour = g_feKeyHighlight;
+            KeyCell(this, key.type * 15 + key.index).text.m_20 = g_feColourSelected;
         }
-    } else if (row == 1 && column == 1 && m_18) {
+    } else if (key.type == 1 && key.index == 1 && m_18) {
         KeyCell(this, 16).box.colour = g_feKeyHighlight;
         KeyCell(this, 16).box.colour.w = 0.25f;
         KeyCell(this, 16).text.m_20 = g_feColourSelected;
         KeyCell(this, 16).text.m_20.w = 0.5f;
-    } else if (row == 2 && column == 1 && m_19) {
+    } else if (key.type == 2 && key.index == 1 && m_19) {
         KeyCell(this, 31).box.colour = g_feKeyHighlight;
         KeyCell(this, 31).box.colour.w = 0.25f;
         KeyCell(this, 31).text.m_20 = g_feColourSelected;
         KeyCell(this, 31).text.m_20.w = 0.5f;
-    } else if (row == 4 && column == 12) {
+    } else if (key.type == 4 && key.index == 12) {
         Raw<CFeArrowCell>(0x3000).colour = g_fe_4A33A0;
         Raw<CFeArrowCell>(0x3000).tint = g_feFade.colour;
-    } else if (row == 4 && column == 14) {
+    } else if (key.type == 4 && key.index == 14) {
         Raw<CFeArrowCell>(0x3040).colour = g_fe_4A33A0;
         Raw<CFeArrowCell>(0x3040).tint = g_feFade.colour;
     } else {
-        KeyCell(this, row * 15 + column).box.colour = g_fe_4A33A0;
-        KeyCell(this, row * 15 + column).text.m_20 = g_feFade.colour;
+        KeyCell(this, key.type * 15 + key.index).box.colour = g_fe_4A33A0;
+        KeyCell(this, key.type * 15 + key.index).text.m_20 = g_feFade.colour;
     }
-    if (!Raw<char>(0x3080 + row * 15 + column))
-        KeyCell(this, row * 15 + column).text.m_20.w = 0.25f;
+    if (!Raw<char>(0x3080 + key.type * 15 + key.index))
+        KeyCell(this, key.type * 15 + key.index).text.m_20.w = 0.25f;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING h18w 839 -> 759: the arrow-cell test named as a bool, its arm last; w48j 839 unchanged (conv lines agree; the driver has no pin on it; the game's column loop is not strength-reduced: offset via `lea ecx,[edi+c*12]` computed in each if/else arm, extent via `[edi + (c*3+0x24)*4]`, flexible via the arm's ecx: ours walks one pointer `add eax,0xc`; tried, both score-neutral (839, same code): the extent as `((float *)this)[0x24 + c * 3]`, and an `SFeKbMetric *m` assigned in each arm with `m->flexible` after the join); w47a 839 unchanged (skeleton diff 181 of 551): re-read the game's layout: the enabled chain is a tree on r (`test esi,esi` first, r==0 arm falls straight into the DEFAULT draw block at +0x19b, then r==3, r==4, r==2 arms, the column-0 icon arms each `jmp` into their own icon arm), the arrow tests (`cmp ecx,0xc; je` left arrow in place) come after the chain, the four icon arms, and the right-arrow arm + the shared tail last; `i` assigned per draw arm (declared `int i;`, each arm `i = r * 15 + c`) re-threads the chain but scores 1182 / skeleton 253 (default block placed before the chain, tail behind it); conv lines agree; the prologue differs only in store order (game: cells, maxSize, rowv, rows/cols, colv, arg; ours source order) and the hoisted 2.0 / 76.0 constant loads; w40b 927 -> 839 (551 game / 512 ours insns): rows 2..4 of the metric table written out (VC unrolls only a 2-trip loop; the game has no loop), the metrics through RowMetric/ColMetric(this, i) (the game addresses [edi+0x58..0xA0]; a `rowv`/`colv` pointer local made [eax+k] bases), the column offset as if/else with a store per arm, g_feTextures/g_hudTextures escaped in the driver (the game loads them into ESI after the icon stores; ours hoisted the load), the enabled=true arms of column 0 through a named `first = r * 15` (the game keeps the row base and folds only c: [ecx+edi+0x651]); tried and reverted: `i` assigned per draw arm (VC then jump-threads the enabled arms into the draw chain as the game does, jmp +0x3b3/+0x489/+0x56b/+0x641, but lays the shared tail right behind the default block: 919 -> 1121), `(r==4&&c==12)||(r==4&&c==14)` (same code). Left: the game threads the enabled chain into the draw chain (each enabled arm jumps to the first draw test it cannot decide; ours joins at one point) and has the default draw block at +0x19b and the right-arrow arm + tail at the end; the game's column loop is not strength-reduced (c*3+0x24 float index for the extent store); i/r*15/c homes (game i in EBX, r*15 in a slot, ours EBX = r*15). Older: esc604 1645 -> 1083, convention now the game's (this=EDI, caller-pop; Func_CDAD0 matches): decompiled from the game's shape: the enabled flag stored per arm with r*15+c written out in each (the game folds the known row/column into every address, e.g. [c*0x90+0x1FA1] for row 3), `int i` defined only AFTER the enabled chain (defined at the top it takes a callee-saved register and pushes `this` to EBX, which an aligned caller cannot pass: stack), the column-1 size stores indexed by KeyCell(this, 1) / r*15+1 (the game's folded [edi+0x6A0] / [r*0x870+0x6C8]), CVec2 temporaries for every pair store (each its own slot, hoisted invariants at [esp+0x18..0x2c]), `c > 9 && c < 12` range forms (cmp 9/jle, cmp 0xC/jge). Left: the game keeps i in EBX for the tail (a value every chain arm computes: `mov ebx,edx` in the icon arms) and homes r/c/r*15 in stack slots; ours keeps r*15 in a register and recomputes; block layout (tail after the right-arrow arm) and the per-row icon blocks' register use. Older: MVP draft (mvploop9); esc603:this draft takes `this` on the stack with ret 4 (game EDI, never written, caller-pop), and that is all that keeps Func_CDAD0 0xCDAD0 at 6: a knob copy with the body cut after the metric stores plus one Find call gave CE2B0 this=EDI and CDAD0 MATCH (build/agent_esc603/ab5a8_a.cpp). Ours loses `this` because the per-cell code keeps a cell pointer `k` and a merged icon tail live across the four Find calls (Find wants ESI); the game recomputes `this + i*0x90` per store and has one constant-offset block per icon row (switch on r, `[edi+0x500]`-style stores, separate "TButton"/"Buttons" literals). A per-row forceinline icon helper + `k`/`cells` as macros gave 1645 -> 1517 but still this on the stack)
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i2x 759 -> 688: full indexed paths for every cell store, no `first` / `k` / `t` locals (~230 builds: `i` per draw arm 920..1210, the arrow arms first or apart 1150..1174, cell references kept 793); h18w 839 -> 759: the arrow-cell test named as a bool, its arm last; w48j 839 unchanged (conv lines agree; the driver has no pin on it; the game's column loop is not strength-reduced: offset via `lea ecx,[edi+c*12]` computed in each if/else arm, extent via `[edi + (c*3+0x24)*4]`, flexible via the arm's ecx: ours walks one pointer `add eax,0xc`; tried, both score-neutral (839, same code): the extent as `((float *)this)[0x24 + c * 3]`, and an `SFeKbMetric *m` assigned in each arm with `m->flexible` after the join); w47a 839 unchanged (skeleton diff 181 of 551): re-read the game's layout: the enabled chain is a tree on r (`test esi,esi` first, r==0 arm falls straight into the DEFAULT draw block at +0x19b, then r==3, r==4, r==2 arms, the column-0 icon arms each `jmp` into their own icon arm), the arrow tests (`cmp ecx,0xc; je` left arrow in place) come after the chain, the four icon arms, and the right-arrow arm + the shared tail last; `i` assigned per draw arm (declared `int i;`, each arm `i = r * 15 + c`) re-threads the chain but scores 1182 / skeleton 253 (default block placed before the chain, tail behind it); conv lines agree; the prologue differs only in store order (game: cells, maxSize, rowv, rows/cols, colv, arg; ours source order) and the hoisted 2.0 / 76.0 constant loads; w40b 927 -> 839 (551 game / 512 ours insns): rows 2..4 of the metric table written out (VC unrolls only a 2-trip loop; the game has no loop), the metrics through RowMetric/ColMetric(this, i) (the game addresses [edi+0x58..0xA0]; a `rowv`/`colv` pointer local made [eax+k] bases), the column offset as if/else with a store per arm, g_feTextures/g_hudTextures escaped in the driver (the game loads them into ESI after the icon stores; ours hoisted the load), the enabled=true arms of column 0 through a named `first = r * 15` (the game keeps the row base and folds only c: [ecx+edi+0x651]); tried and reverted: `i` assigned per draw arm (VC then jump-threads the enabled arms into the draw chain as the game does, jmp +0x3b3/+0x489/+0x56b/+0x641, but lays the shared tail right behind the default block: 919 -> 1121), `(r==4&&c==12)||(r==4&&c==14)` (same code). Left: the game threads the enabled chain into the draw chain (each enabled arm jumps to the first draw test it cannot decide; ours joins at one point) and has the default draw block at +0x19b and the right-arrow arm + tail at the end; the game's column loop is not strength-reduced (c*3+0x24 float index for the extent store); i/r*15/c homes (game i in EBX, r*15 in a slot, ours EBX = r*15). Older: esc604 1645 -> 1083, convention now the game's (this=EDI, caller-pop; Func_CDAD0 matches): decompiled from the game's shape: the enabled flag stored per arm with r*15+c written out in each (the game folds the known row/column into every address, e.g. [c*0x90+0x1FA1] for row 3), `int i` defined only AFTER the enabled chain (defined at the top it takes a callee-saved register and pushes `this` to EBX, which an aligned caller cannot pass: stack), the column-1 size stores indexed by KeyCell(this, 1) / r*15+1 (the game's folded [edi+0x6A0] / [r*0x870+0x6C8]), CVec2 temporaries for every pair store (each its own slot, hoisted invariants at [esp+0x18..0x2c]), `c > 9 && c < 12` range forms (cmp 9/jle, cmp 0xC/jge). Left: the game keeps i in EBX for the tail (a value every chain arm computes: `mov ebx,edx` in the icon arms) and homes r/c/r*15 in stack slots; ours keeps r*15 in a register and recomputes; block layout (tail after the right-arrow arm) and the per-row icon blocks' register use. Older: MVP draft (mvploop9); esc603:this draft takes `this` on the stack with ret 4 (game EDI, never written, caller-pop), and that is all that keeps Func_CDAD0 0xCDAD0 at 6: a knob copy with the body cut after the metric stores plus one Find call gave CE2B0 this=EDI and CDAD0 MATCH (build/agent_esc603/ab5a8_a.cpp). Ours loses `this` because the per-cell code keeps a cell pointer `k` and a merged icon tail live across the four Find calls (Find wants ESI); the game recomputes `this + i*0x90` per store and has one constant-offset block per icon row (switch on r, `[edi+0x500]`-style stores, separate "TButton"/"Buttons" literals). A per-row forceinline icon helper + `k`/`cells` as macros gave 1645 -> 1517 but still this on the stack)
 // Lays the keyboard out: the 5 x 15 grid at +0x28 (row/column metrics, per-cell callbacks), the
 // four button-icon cells of column 0 (L / R / black / white), the arrow cells (4,12)/(4,14) and
 // every key cell's defaults; row 0 is the text field (cell (0,1), 516 wide, with the cursor).
@@ -1138,29 +1145,31 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
             // (4,9..11) (the wide keys' spare cells) and (2,11). The game stores per arm (the
             // row folded into each address), so each arm indexes the cell itself; the last test
             // (true for every cell of the grid) is what the game's c > 0 / per-row c == 0 tree reads.
-            int first = r * 15;     // the row's first cell
+            // The flag is KeyCell(this, r * 15 + c).enabled, written as one offset (i2x, part of 759 -> 688).
+#define CELL_ENABLED Raw<bool>(0x651 + (r * 15 + c) * 0x90)
             if (r == 0 && c != 1)
-                KeyCell(this, r * 15 + c).enabled = false;
+                CELL_ENABLED = false;
             else if (r == 3 && c > 9 && c < 12)
-                KeyCell(this, r * 15 + c).enabled = false;
+                CELL_ENABLED = false;
             else if (r == 4 && c > 2 && c < 8)
-                KeyCell(this, r * 15 + c).enabled = false;
+                CELL_ENABLED = false;
             else if (r == 4 && c > 8 && c < 12)
-                KeyCell(this, r * 15 + c).enabled = false;
+                CELL_ENABLED = false;
             else if (r == 2 && c == 11)
-                KeyCell(this, r * 15 + c).enabled = false;
+                CELL_ENABLED = false;
             else if (c > 0)
-                KeyCell(this, r * 15 + c).enabled = true;
+                CELL_ENABLED = true;
             else if (r == 1 && c == 0)
-                KeyCell(this, first).enabled = true;
+                CELL_ENABLED = true;
             else if (r == 2 && c == 0)
-                KeyCell(this, first).enabled = true;
+                CELL_ENABLED = true;
             else if (r == 3 && c == 0)
-                KeyCell(this, first).enabled = true;
+                CELL_ENABLED = true;
             else if (r == 4 && c == 0)
-                KeyCell(this, first).enabled = true;
+                CELL_ENABLED = true;
             else
-                KeyCell(this, r * 15 + c).enabled = false;
+                CELL_ENABLED = false;
+#undef CELL_ENABLED
             int i = r * 15 + c;
             bool isArrow = r == 4 && (c == 12 || c == 14);  // h18w: named and tested negated (839 -> 759)
             if (!isArrow) {
@@ -1192,42 +1201,41 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
                     FeKbInitArrow(0x3040, false);
                 }
             }
-            KbCell(this, i).measure = FeKeyCellMeasure;
-            SFeKeyCell &k = KeyCell(this, i);
-            k.cursorOffset = CVec2(-1.0f, -1.0f);
-            k.fixedSize = false;
-            k.offset = CVec2(0.0f, 0.0f);
-            k.box.colour = g_fe_4A33A0;
-            k.text.m_20 = g_feFade.colour;
-            *(CVec2 *)&k.text.m_30 = CVec2(0.5f, 0.5f);
-            *(float *)&k.text.m_40 = 25.0f;
-            k.text.m_44 = (int)g_fontSmall;
-            k.text.m_4c = 0;
-            k.text.m_text = (const char *)Raw<UTF16 *>(0x30DC + i * 4);
+            // i2x: every store through its full path, no reference local for the cell (759 -> 688)
+            KbCell(this, r * 15 + c).measure = FeKeyCellMeasure;
+            KeyCell(this, i).cursorOffset = CVec2(-1.0f, -1.0f);
+            KeyCell(this, i).fixedSize = false;
+            KeyCell(this, i).offset = CVec2(0.0f, 0.0f);
+            KeyCell(this, i).box.colour = g_fe_4A33A0;
+            KeyCell(this, i).text.m_20 = g_feFade.colour;
+            *(CVec2 *)&KeyCell(this, i).text.m_30 = CVec2(0.5f, 0.5f);
+            *(float *)&KeyCell(this, i).text.m_40 = 25.0f;
+            KeyCell(this, i).text.m_44 = (int)g_fontSmall;
+            KeyCell(this, i).text.m_4c = 0;
+            KeyCell(this, i).text.m_text = (const char *)Raw<UTF16 *>(0x30DC + (r * 15 + c) * 4);
             if (c == 1) {
                 if (r == 0) {
-                    // the text field (0,1); the game addresses the column-1 cells by index
-                    SFeKeyCell &t = KeyCell(this, 1);
-                    *(float *)&t.text.m_40 = 29.0f;
-                    *(CVec2 *)&t.text.m_30 = CVec2(0.0f, 0.5f);
-                    t.box.size = CVec2(516.0f, 29.0f);
-                    t.fixedSize = true;
-                    t.offset = CVec2(5.0f, -1.0f);
-                    t.text.m_text = (const char *)Raw<UTF16 *>(0x30D8);
+                    // the text field (0,1)
+                    *(float *)&KeyCell(this, i).text.m_40 = 29.0f;
+                    *(CVec2 *)&KeyCell(this, i).text.m_30 = CVec2(0.0f, 0.5f);
+                    KeyCell(this, i).box.size = CVec2(516.0f, 29.0f);
+                    KeyCell(this, i).fixedSize = true;
+                    KeyCell(this, i).offset = CVec2(5.0f, -1.0f);
+                    KeyCell(this, i).text.m_text = (const char *)Raw<UTF16 *>(0x30D8);
                 } else {
-                    KeyCell(this, r * 15 + 1).box.size = CVec2(76.0f, 29.0f);
+                    KeyCell(this, r * 15 + c).box.size = CVec2(76.0f, 29.0f);
                 }
             } else if (r == 4 && c == 2) {
-                k.box.size = CVec2(194.0f, 29.0f);
-                k.fixedSize = true;
+                KeyCell(this, i).box.size = CVec2(194.0f, 29.0f);
+                KeyCell(this, i).fixedSize = true;
             } else if (r == 4 && c == 8) {
-                k.box.size = CVec2(128.0f, 29.0f);
-                k.fixedSize = true;
+                KeyCell(this, i).box.size = CVec2(128.0f, 29.0f);
+                KeyCell(this, i).fixedSize = true;
             } else if (r == 3 && c == 9) {
-                k.box.size = CVec2(95.0f, 29.0f);
-                k.fixedSize = true;
+                KeyCell(this, i).box.size = CVec2(95.0f, 29.0f);
+                KeyCell(this, i).fixedSize = true;
             } else {
-                k.box.size = CVec2(29.0f, 29.0f);
+                KeyCell(this, i).box.size = CVec2(29.0f, 29.0f);
             }
         }
     }
