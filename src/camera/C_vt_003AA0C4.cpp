@@ -184,9 +184,10 @@ void CFlowTimer::Update(CCamOut *out, float dt)
             CVec4 pull = d * g_camFollowGain;
             const float &len = LengthCall(d);
             CVec4 *vel = (CVec4 *)((char *)this + 0x150);
-#if defined(_M_IX86)
+#if defined(_M_IX86) && _MSC_VER < 1400
             // The game reads operator-'s result through the returned pointer: a pointer to the temporary, whose
-            // slot VC leaves alone until the sum below has read it.
+            // slot VC 7.1 leaves alone until the sum below has read it. Other compilers (the PC port is x86 too) may
+            // reuse the slot, so they take the named copy.
 #pragma inline_depth(0)
             const CVec4 *back = &(-*vel);
 #pragma inline_depth()
