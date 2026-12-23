@@ -191,13 +191,14 @@ static __forceinline void FlashNumber(UTF16 *p, int n, int digits)
     FlashDigits(p, n, digits);
 }
 
-// FUNCTION: 0x000d77a0 ?FeDrawFlash@@YAXPAUCFeFlashSprite@@PAX@Z (NONMATCHING h13w 154 -> 109: the number through FlashNumber, one call per digit count, and `number` a signed char (`cmp al,9`), the number in its own block, the rotation through the three-axis constructor; left: slots and the rotation's temporaries; older: h11w 272 -> 154: colour copied first, the half extent as `half * CVec2(k, k)`, `scale * m_0c` for the icon; left: 62 stack-slot rows (the game overlaps `text` with the half pair) and the rotation's stores through temporaries; older: w51h, 319 unchanged: the 68 stack-slot rows are one slot permutation: game slots temp 0x18 / h 0x20 / half 0x28 / centre 0x10, ours temp 0x18 / half 0x20 / h 0x28 (one function-scope `CVec2 h` shared by both blocks puts h BELOW the temps: 330, in either declaration order; the order of centre / colour / half statements: 324); the head temp for size * 0.5 is at 0x20 in the game, 0x30 in ours; rest of the diff is the XMM register of that chain; frame 0xB4 and `and esp,-16` equal, logic follows the disassembly; differs in: spr/ctx homes (game spr=EBX, ctx=EDI; ours swapped), constants 0.5/1.0 hoisted into XMM5/XMM4 by the game, the rotation matrix is built once in the game and copied for the call; tried: CVec2 ctor vs operator forms for half/centre, per-field vs CVec2 stores for the uv corners)
+// FUNCTION: 0x000d77a0 ?FeDrawFlash@@YAXPAUCFeFlashSprite@@PAX@Z (NONMATCHING i6w 109 -> 82: one function-scope `h` and `text`, the rotation's origin named, the text scale stored in place; left: slots only; older: h13w 154 -> 109:the number through FlashNumber, one call per digit count, and `number` a signed char (`cmp al,9`), the number in its own block, the rotation through the three-axis constructor; left: slots and the rotation's temporaries; older: h11w 272 -> 154: colour copied first, the half extent as `half * CVec2(k, k)`, `scale * m_0c` for the icon; left: 62 stack-slot rows (the game overlaps `text` with the half pair) and the rotation's stores through temporaries; older: w51h, 319 unchanged: the 68 stack-slot rows are one slot permutation: game slots temp 0x18 / h 0x20 / half 0x28 / centre 0x10, ours temp 0x18 / half 0x20 / h 0x28 (one function-scope `CVec2 h` shared by both blocks puts h BELOW the temps: 330, in either declaration order; the order of centre / colour / half statements: 324); the head temp for size * 0.5 is at 0x20 in the game, 0x30 in ours; rest of the diff is the XMM register of that chain; frame 0xB4 and `and esp,-16` equal, logic follows the disassembly; differs in: spr/ctx homes (game spr=EBX, ctx=EDI; ours swapped), constants 0.5/1.0 hoisted into XMM5/XMM4 by the game, the rotation matrix is built once in the game and copied for the call; tried: CVec2 ctor vs operator forms for half/centre, per-field vs CVec2 stores for the uv corners)
 // Draws a flash sprite: an optional outline pass (fading with m_08), the icon, and its number. The
 // quad is spr's rectangle scaled about its centre, turned by the angle, as a textured strip.
 void FeDrawFlash(CFeFlashSprite *spr, void *context)
 {
     const SFlashDrawCtx *ctx = (const SFlashDrawCtx *)context;
     CVec4 colour = spr->colour;
+    CVec2 h;                            // i6w: one scaled half extent for both passes
     CVec2 half = spr->size * 0.5f;
     CVec2 centre = spr->pos + half;
     g_2dCorners[4].x = 0.0f;
@@ -211,7 +212,8 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     float angle = (0.0f - ctx->m_10) * g_k3A1248;
     float s = Sin(angle);
     float c = Cos(angle);
-    CMatrix2D rot(CVec2(c, 0.0f - s), CVec2(s, c), CVec2(0.0f, 0.0f));
+    CVec2 origin(0.0f, 0.0f);
+    CMatrix2D rot(CVec2(c, 0.0f - s), CVec2(s, c), origin);
     if (ctx->m_15 != 0x8F && ctx->m_14 != 0x31 && ctx->m_14 != 0x34) {
         float scale;
         if (0.0f > ctx->m_04)
@@ -219,7 +221,6 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         else
             scale = ctx->m_08 * 2.1f + g_k3A69C0;
         float k = ctx->m_0c * scale;
-        CVec2 h;
         h = half * k;
         float hy = h.y;
         g_2dCorners[0] = CVec2(-h.x, -hy);
@@ -233,6 +234,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         Set2DTextureOutOfLine(g_feIconTextures[(signed char)ctx->m_15]);
         Draw2DTexturedStrip(&colour, &centre, g_2dCorners, 4, &g_2dCorners[4]);
     }
+    UTF16 text[8];
     float scale;
     if (0.0f > ctx->m_04) {
         scale = 0.8f;
@@ -241,7 +243,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         scale = t + 1.3f;
     }
     float k = scale * ctx->m_0c;
-    CVec2 h = half * CVec2(k, k);
+    h = half * CVec2(k, k);
     float hy = h.y;                     // h10w: read once into a local for the first corner (284 -> 272)
     g_2dCorners[0] = CVec2(-h.x, -hy);
     g_2dCorners[1].x = h.x;
@@ -253,7 +255,6 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     Set2DTexture(g_feIconTextures[(signed char)ctx->m_14]);
     Draw2DTexturedStrip(&spr->colour, &centre, g_2dCorners, 4, &g_2dCorners[4]);
     if (ctx->m_16 != 0xFF && ctx->m_14 != 0x35) {
-        UTF16 text[8];
         signed char number = ctx->m_16;
         if (number > 9)
             FlashNumber(text, number, 2);
@@ -267,8 +268,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         CVec2 pivot(0.5f, 0.5f);
         CFeSpriteDef hs;
         hs.SetupFontText(17.0f, g_font, &spr->pos, &pivot, &textColour, text, (PFN_FeSpriteDraw)g_hudFontTextDraw);
-        CVec2 ts(0.8f / hs.size.x, 0.8f / hs.size.y);
-        hs.textScale = *(CFeTextScale *)&ts;
+        *(CVec2 *)&hs.textScale = CVec2(0.8f / hs.size.x, 0.8f / hs.size.y);
         CVec2 mid;
         mid = spr->pos + spr->size * 0.5f;
         CVec2 *hsSize = &hs.size;
@@ -1257,7 +1257,7 @@ static __forceinline void PickPlacePanel(CFeSpriteDef *box, const CVec2 &anchor,
     ((CFeSprite *)box)->Place(anchor, pivot, size, colour, (PFN_FeSpriteFn)DrawFePanelEx);
 }
 
-// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i5w 1154 -> 191, 1001 insns both: (1) the layout: the panel's
+// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i6w 191 -> 149: the title text read into a local before PickSetText; left: XMM3 / XMM4 swapped (kBarBase), +0x34's place in the fourth sprite; older: i5w 1154 -> 191,1001 insns both: (1) the layout: the panel's
 // +0x2C is an INTEGER 0; one more use of the zero in EBX joins the two zero webs, the edge from the event arm gets its own `xor ebx,ebx`
 // block and the join moves up behind that arm (888 -> 414); (2) one `found` for both arms, `pick` for the vehicle arm's second scan, both
 // status tests through PickStatus / IsEntryLocked on the indexed member (1154 -> 888); (3) colours declared, then assigned (frame 0x48);
@@ -1437,8 +1437,9 @@ void CB3SatNavComponent::Func_DC3E0()
                    *(CVec4 *)g_feCameraTarget, g_feTexture464658, CVec2(kPickUvLeft, 0.0f), CVec2(kPickUvRight, kPickUvBottom));
     PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x23C), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(kBarBase, kPickPanelH), g_fe557970,
                    g_fe464660, CVec2(kPickUvInset, kPickUvInset), CVec2(kPickUvEndX - kPickUvInset, kPickUvEndY - kPickUvInset));
-    PickSetText((CFeSprite *)Raw<CFeSpriteDef *>(0x244), CVec2(kBarBase * 0.5f, 78.0f), CVec2(0.5f, 0.0f), 24.0f,
-                g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_fe55A078)]]);
+    // i6w: the text in a local first (191 -> 149): the game stores the two points after its load
+    const unsigned short *title = g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_fe55A078)]];
+    PickSetText((CFeSprite *)Raw<CFeSpriteDef *>(0x244), CVec2(kBarBase * 0.5f, 78.0f), CVec2(0.5f, 0.0f), 24.0f, title);
     PickPlacePanel(Raw<CFeSpriteDef *>(0x240), CVec2(kBarBase, 75.0f), CVec2(1.0f, 0.0f), CVec2(kBarBase - 10.0f, 30.0f), *(CVec4 *)g_feCameraTarget);
     PlaceBar(1.0f);
 }
@@ -1480,7 +1481,7 @@ static __forceinline void PickRefreshStatus(CB3SatNavComponent *w)
     w->RefreshStatus();
 }
 
-// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (NONMATCHING i5w 688 -> 330: (1) driver: the real CRaceClock::Update, so SUiPanel::Init leaves XMM6 / XMM7 alone and 0.0f stays in XMM7 (688 -> 561); (2) the tiles' index as one `t = i * 3 + k` (561 -> 368); (3) the bars' sizes built in place, no named w / h (364 -> 352); (4) tint before scale before origin (-> 344); (5) `e = m_id; e += base` (-> 334). Left: slots (region / profile / the two bools 4 apart), register rotation in the rows' arms. Older: w50e 795 -> 783 (the bar loop is the tile loop's form: the walked pointer starts at +0x34 (`bar[-1]`, `bar[0]`, as the game's `lea ecx,[ebx+0x34]` / `mov [ecx-4],eax`) and `off = l7 * sizeof(CFeHeapLayer)` goes to PickAllocAtOffset; w49al: the tile loop's `off = l4 * 16` 816 -> 795; the rest is the cascade of the frame 0x78 vs 0x58 (every [esp+N] differs, ESI/EDI pushed at entry), the loop-head pads (game `jmp; lea esp,[esp]; jmp`, ours one `lea esp,[esp]`) and EAX/EDX homes of parent/layers) older w49p 904 -> 816 (the layer-sum locals are declared l5, l14, l6, l4, l7 then profile (the game's lea order +5,+0xE,+6,+4,+7; l7 before l4 / profile in the middle: 904 -> 832) and `m_active = true; m_0B = false;` are the first statements, before the declarations (832 -> 816: the game's two stores precede its g_profile load); left: frame 0x78 vs 0x58 (every [esp+N] differs), ESI/EDI pushed at entry where the game pushes them after the sums and first stores, the tile loop's `add edx,eax` where the game keeps `lea edx,[edx+eax+4]` (the +4 of &layers[layer].blocks is hoisted: the Release / Rebuild issue), IV &tile[2] vs the game's &tile[1]; tried w49p: a walked pointer `t[-1] t[0] t[1]` for the tile loop (867, worse), CVec4 tint/black at function scope (identical), the five-declaration neighbours of the new order (all >= 832)) older: w41b 971 -> 911 (skeleton diff 187 -> 119; insns 1190 game / 1191 ours): (a) the icon quad's +0x30/+0x34 floats were also written as `quad->tex = 0` first (a dead double store, removed: 971 -> 963); (b) every Place call takes its anchor / pivot / size as CVec2 TEMPORARIES in the argument list instead of named locals (`Place(CVec2(0, g), CVec2(0, 0), CVec2(g, g), ..)`): VC folds const * const pivot products (12.0f * 0 -> 0 like the game, the named locals kept `mulss` on constants): 963 -> 911 (bar loop alone 963 -> 956, the 0x188 / 0x180 / quad sprites 956 -> 911; the bar loop's 12.0f/6.0f products are still not folded in the loop, the game's pre-loop block keeps only h*0 / w*0); (c) PickAddChild now stores parent, pos, then `block++; n = block` and size/colour (hud_009's HudAddChild form, esc291/esc612) so the first store group has the game's order; tried, neutral/worse: tile loop as `CFeSpriteDef *(*tile)[3]` (identical code; the game's IV is &tile[1] with [esi-4]/[esi]/[esi+4], ours &tile[2]), pivot hoisted out of the bar loop (identical), `Raw<SUiItemList>(0x294).m_items = ..` instead of the `list` pointer local (the stores then match but a spill appears: 911 -> 1049, ours keeps the Draw2DImage constant in ESI across the tile loop where the game stores the immediate each time); left: ESI/EDI pushed after the first stores in the game, the tile loop's `i` as a stack slot (`cvtsi2ss xmm0,[esp+0x10]`), XMM0 vs XMM7 zero home, frame 0x78 vs 0x58. (older w38 1264 -> 971 (mnemonic skeleton diff 321 -> 187; insns 1190 game / 1195 ours): (1) a MISSING store group: the game stores the node's pos/size/colour (8 floats) twice, inside the inlined AddChild and again through the node after `this+0x228 = node`; written as explicit stores through the local `node` the compiler deletes the first group as dead, read back through `CGt2dFrame *active = Raw<CGt2dFrame *>(0x228)` both survive (1264 -> 1158; same in Func_DC3E0); (2) the 0x10/0x14 pair is one `Raw<CVec2>(0x10) = CVec2(0.41666666f, 0.40625f)` (the game bounces both floats through a stack CVec2 and int-copies them); (3) the uv rectangles `img->uv0 = *(CVec2 *)&g_fe56FDB0[0]; img->uv1 = *(CVec2 *)&g_fe56FDB0[2]` (the game's int copies; same for g_fe56FE08; the extern stays float[4], the harness defines it so) and the 0x188 sprite's `uv0 = CVec2(a, a)`, `uv1 = CVec2(b - a, c - a)` (1158 -> 1065); (4) `if (b != 2) { picker search } else { m_id = ... }`: the game's `cmp b,2; je` puts the small arm after the big one (1065 -> 1023); (5) the tile loop indexed `tile[i * 3 + k]` over `for (i < 2)` instead of a walked pointer (1023 -> 971; the game's [esi-4]/[esi]/[esi+4] bases); the same index form for the bar loop is WORSE (1038); left: the game pushes ESI/EDI after the first block's stores (ours at entry), the Place inline's pivot/size CVec2 temporaries and int copies (movss [esp+N]; mov ecx,[esp+N]), register pressure; older: w9c 1401 -> 1248: the tail is the game's (`if (kind == 0) { DA0B0 ..; switch (b) } else { DAED0 ..; switch (b) with three separate arms }`, no store missing: every this-field store of the game is present); left: the game pushes ESI/EDI after the first block's stores (ours at entry), PickAlloc inline expansions and the tile/bar loops' pointer homes (`[ecx-4]` bases) and register pressure, anyVeh/anyEvent byte slots; this=EBX, ret 0xC; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
+// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (NONMATCHING i6w 330 -> 205, 1190 insns both: the bars' layer offset as `l7 << 4` (249), the list's fields stored on `this` from a byte offset (205); left: slots 8 apart in the tile / sprite pairs, `mov eax,esi` before the region switch, the tile loop's pointer (game &tile[1]; walked: 212); older: i5w 688 -> 330:(1) driver: the real CRaceClock::Update, so SUiPanel::Init leaves XMM6 / XMM7 alone and 0.0f stays in XMM7 (688 -> 561); (2) the tiles' index as one `t = i * 3 + k` (561 -> 368); (3) the bars' sizes built in place, no named w / h (364 -> 352); (4) tint before scale before origin (-> 344); (5) `e = m_id; e += base` (-> 334). Left: slots (region / profile / the two bools 4 apart), register rotation in the rows' arms. Older: w50e 795 -> 783 (the bar loop is the tile loop's form: the walked pointer starts at +0x34 (`bar[-1]`, `bar[0]`, as the game's `lea ecx,[ebx+0x34]` / `mov [ecx-4],eax`) and `off = l7 * sizeof(CFeHeapLayer)` goes to PickAllocAtOffset; w49al: the tile loop's `off = l4 * 16` 816 -> 795; the rest is the cascade of the frame 0x78 vs 0x58 (every [esp+N] differs, ESI/EDI pushed at entry), the loop-head pads (game `jmp; lea esp,[esp]; jmp`, ours one `lea esp,[esp]`) and EAX/EDX homes of parent/layers) older w49p 904 -> 816 (the layer-sum locals are declared l5, l14, l6, l4, l7 then profile (the game's lea order +5,+0xE,+6,+4,+7; l7 before l4 / profile in the middle: 904 -> 832) and `m_active = true; m_0B = false;` are the first statements, before the declarations (832 -> 816: the game's two stores precede its g_profile load); left: frame 0x78 vs 0x58 (every [esp+N] differs), ESI/EDI pushed at entry where the game pushes them after the sums and first stores, the tile loop's `add edx,eax` where the game keeps `lea edx,[edx+eax+4]` (the +4 of &layers[layer].blocks is hoisted: the Release / Rebuild issue), IV &tile[2] vs the game's &tile[1]; tried w49p: a walked pointer `t[-1] t[0] t[1]` for the tile loop (867, worse), CVec4 tint/black at function scope (identical), the five-declaration neighbours of the new order (all >= 832)) older: w41b 971 -> 911 (skeleton diff 187 -> 119; insns 1190 game / 1191 ours): (a) the icon quad's +0x30/+0x34 floats were also written as `quad->tex = 0` first (a dead double store, removed: 971 -> 963); (b) every Place call takes its anchor / pivot / size as CVec2 TEMPORARIES in the argument list instead of named locals (`Place(CVec2(0, g), CVec2(0, 0), CVec2(g, g), ..)`): VC folds const * const pivot products (12.0f * 0 -> 0 like the game, the named locals kept `mulss` on constants): 963 -> 911 (bar loop alone 963 -> 956, the 0x188 / 0x180 / quad sprites 956 -> 911; the bar loop's 12.0f/6.0f products are still not folded in the loop, the game's pre-loop block keeps only h*0 / w*0); (c) PickAddChild now stores parent, pos, then `block++; n = block` and size/colour (hud_009's HudAddChild form, esc291/esc612) so the first store group has the game's order; tried, neutral/worse: tile loop as `CFeSpriteDef *(*tile)[3]` (identical code; the game's IV is &tile[1] with [esi-4]/[esi]/[esi+4], ours &tile[2]), pivot hoisted out of the bar loop (identical), `Raw<SUiItemList>(0x294).m_items = ..` instead of the `list` pointer local (the stores then match but a spill appears: 911 -> 1049, ours keeps the Draw2DImage constant in ESI across the tile loop where the game stores the immediate each time); left: ESI/EDI pushed after the first stores in the game, the tile loop's `i` as a stack slot (`cvtsi2ss xmm0,[esp+0x10]`), XMM0 vs XMM7 zero home, frame 0x78 vs 0x58. (older w38 1264 -> 971 (mnemonic skeleton diff 321 -> 187; insns 1190 game / 1195 ours): (1) a MISSING store group: the game stores the node's pos/size/colour (8 floats) twice, inside the inlined AddChild and again through the node after `this+0x228 = node`; written as explicit stores through the local `node` the compiler deletes the first group as dead, read back through `CGt2dFrame *active = Raw<CGt2dFrame *>(0x228)` both survive (1264 -> 1158; same in Func_DC3E0); (2) the 0x10/0x14 pair is one `Raw<CVec2>(0x10) = CVec2(0.41666666f, 0.40625f)` (the game bounces both floats through a stack CVec2 and int-copies them); (3) the uv rectangles `img->uv0 = *(CVec2 *)&g_fe56FDB0[0]; img->uv1 = *(CVec2 *)&g_fe56FDB0[2]` (the game's int copies; same for g_fe56FE08; the extern stays float[4], the harness defines it so) and the 0x188 sprite's `uv0 = CVec2(a, a)`, `uv1 = CVec2(b - a, c - a)` (1158 -> 1065); (4) `if (b != 2) { picker search } else { m_id = ... }`: the game's `cmp b,2; je` puts the small arm after the big one (1065 -> 1023); (5) the tile loop indexed `tile[i * 3 + k]` over `for (i < 2)` instead of a walked pointer (1023 -> 971; the game's [esi-4]/[esi]/[esi+4] bases); the same index form for the bar loop is WORSE (1038); left: the game pushes ESI/EDI after the first block's stores (ours at entry), the Place inline's pivot/size CVec2 temporaries and int copies (movss [esp+N]; mov ecx,[esp+N]), register pressure; older: w9c 1401 -> 1248: the tail is the game's (`if (kind == 0) { DA0B0 ..; switch (b) } else { DAED0 ..; switch (b) with three separate arms }`, no store missing: every this-field store of the game is present); left: the game pushes ESI/EDI after the first block's stores (ours at entry), PickAlloc inline expansions and the tile/bar loops' pointer homes (`[ecx-4]` bases) and register pressure, anyVeh/anyEvent byte slots; this=EBX, ret 0xC; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
 // Opens the picker for a page: resets the state, numbers the region's rows (events first from 0, vehicles
 // from the region's first vehicle), picks the starting row (the page's remembered one, else the first row
 // the profile allows), then builds the backdrop (black rect, six tiles, two panel images, crosshair bars),
@@ -1711,13 +1712,13 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x188), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(g_fe_571634, g_fe_57174C), g_fe557970,
                    g_fe464660, CVec2(g_fe_57157C, g_fe_57157C), CVec2(g_fe_5716FC - g_fe_57157C, g_fe_571774 - g_fe_57157C));
     {
-        SUiItemList *list = &Raw<SUiItemList>(0x294);
+        // i6w: the entry's byte offset, and the list's fields on `this` (the game's [ebx+0x294..0x2A0]): 249 -> 205
         int e = m_id;
-        e += PickRegionBase(m_region);
-        list->m_items = g_fe_41A360[e].items;
-        list->m_count = g_fe_41A360[e].count;
-        list->m_0c = 1.0f;
-        list->m_08 = 10.0f;
+        int off = (PickRegionBase(m_region) + e) * sizeof(g_fe_41A360[0]);
+        Raw<SUiItemList>(0x294).m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
+        Raw<SUiItemList>(0x294).m_count = ((SPickList2 *)((char *)g_fe_41A360 + off))->count;
+        Raw<SUiItemList>(0x294).m_0c = 1.0f;
+        Raw<SUiItemList>(0x294).m_08 = 10.0f;
         Raw<SUiPanel *>(0x22C) = (SUiPanel *)PickAlloc(Raw<int>(0x228), l5);
         CVec4 tint;
         tint.x = 1.0f;
@@ -1726,12 +1727,13 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         tint.w = 1.0f;
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
+        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC),
+                                     &Raw<SUiItemList>(0x294));
     }
     {
         CFeSpriteDef **bar = &Raw<CFeSpriteDef *>(0x34);
         for (int n = 2; n != 0; n--, bar += 2) {
-            int off = l7 * sizeof(CFeHeapLayer);
+            int off = l7 << 4;         // sizeof(CFeHeapLayer); i6w: a shift, else VC shares it with the first PickAlloc's index (330 -> 249)
             bar[-1] = PickAllocAtOffset(Raw<int>(0x228), off);
             bar[0] = PickAllocAtOffset(Raw<int>(0x228), off);
             ((CFeSprite *)bar[-1])->Place(CVec2(g_fe_57164C, 0.0f), CVec2(0.0f, 0.0f), CVec2(12.0f, g_fe_5715F4), g_feColourFade, Draw2DSprite);
@@ -3386,7 +3388,7 @@ extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry
 extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i5w 783 -> 527 (484 with g_fe4A1D50 escaped in the driver, not kept: it does not escape in the game and costs 0xDAED0): read again from the game: `anchor` / `size` are two function-level points, the vehicle's anchor is its point plus the layout box (BUG fixed: Init got the unit), the hold arm sits in its natural place, the stream wait is a flag loop, `sc` serves both arms, `box` and the colours are declared, then assigned. With a plain twin of GetLayoutBoxPos (as GetLayoutBoxEndAt; the game keeps XMM1 / XMM2 across the call, so it is no COMDAT) 392: a merge item for camera_003.cpp. Older: h18w 800 -> 783: the zoom chain's hold arm last; h12w 843 -> 800 (link 811 -> 753): both zoom chains test
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i6w 527 -> 363: the three box reads call the plain GetLayoutBoxPosAt (480), `sc = a * b; sc = sc / c;` in two statements, the event arm's flag store in its own break-out block, the real GetTrackInfo in the driver; behaviour: the event list panel's tint.w is 1.0f (0xDC1B8..0xDC1D0), ours was 0; left: the game gives every by-value call result its own slot (frame 0x74, ours 0x54); older: i5w 783 -> 527(484 with g_fe4A1D50 escaped in the driver, not kept: it does not escape in the game and costs 0xDAED0): read again from the game: `anchor` / `size` are two function-level points, the vehicle's anchor is its point plus the layout box (BUG fixed: Init got the unit), the hold arm sits in its natural place, the stream wait is a flag loop, `sc` serves both arms, `box` and the colours are declared, then assigned. With a plain twin of GetLayoutBoxPos (as GetLayoutBoxEndAt; the game keeps XMM1 / XMM2 across the call, so it is no COMDAT) 392: a merge item for camera_003.cpp. Older: h18w 800 -> 783: the zoom chain's hold arm last; h12w 843 -> 800 (link 811 -> 753): both zoom chains test
 // `tt >= 0.5f && tt < end` in their second arm (the game's extra jb at 0xDB790 / 0xDBB4D; the 409 misaligned rows of the
 // old diff came from that one missing branch), `sc` and `s8` are function-level locals, the box point is added in place.
 // Left: frame 0x54 / 0x74 (one slot per CVec2 temporary in the game), `mode` in ESI. Older: w49p 872 (unchanged): the game keeps the `anchor = box + pt` sum (7 + 5 instructions: pt bounced through two stack copies, the sum stored back, a dead local VC keeps only when its slot is referenced elsewhere) which ours deletes; tried w49p: all 15 positions of carCount / l8 / unit among the six leading locals (872-916, none better), `pt`/`anchor` as declare-then-assign (914 / 872); conv lines agree (GetTrackInfo / GetTrackValue show DIFF(stack?) only because the stand-ins read one of the two dwords of the 64-bit id); older: w12a 1392 -> 886: CVec2 operator forms (`unit = CVec2(a, b) / Raw<CVec2>(0x18)`: the scale at this+0x18 is a CVec2 read by reference, so the divisor is a memory operand; `sz = sc * K / Raw<CVec2>(0x18)`, `s8 = CVec2(a, b) * k`, event blink `sz = CVec2(..) * 0.6f / ext`), `half` built per call site, locals declared region/pos/id/unit/l8/carCount, `.colour.v = c.v` (the CVec4 operator= copy ran out of the inline budget), the g_fe57173C pairs stored as CVec2 copies, the cycle stores before the box call; behaviour fixes: locked entry -> movie 0x80 (was inverted) and the early return when g_fe4A1D50 is null. Left: frame 0x54 vs 0x74 (the game keeps `unit`'s operator temporary and the dead `anchor` sum, a2/pt2 CVec2 temporaries in more slots), the game keeps `mode` in ESI and reloads g_fe4A1D50 (escaping it in the driver drops the 0x158840 call: 1059), the dead `anchor = box + pt` is not kept; earlier: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
@@ -3412,7 +3414,7 @@ void CB3SatNavComponent::Func_DB4E0()
         float x = (float)((short *)pl)[0];
         float y = (float)((short *)pl)[1];
         anchor = CVec2(x, y);
-        anchor += GetLayoutBoxPos(region, pos);
+        anchor += GetLayoutBoxPosAt(region, pos);
         int mode;
         if (!IsLocked(entry))
             mode = pl->m_08;
@@ -3476,7 +3478,7 @@ void CB3SatNavComponent::Func_DB4E0()
                 g_fe4A1D5C = g_audioTime;
                 g_fe4A1D64 = 0.0f;
                 g_fe4A1D6C = false;
-                box = GetLayoutBoxPos(m_region, m_pos);
+                box = GetLayoutBoxPosAt(m_region, m_pos);
                 box += g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18);
                 g_fe57173C_14 = box;
                 g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
@@ -3488,7 +3490,7 @@ void CB3SatNavComponent::Func_DB4E0()
         }
         // steady state: the panel zooms in at the entry
         if (g_fe_4D4244 == 0x17) {
-            box = GetLayoutBoxPos(region, pos);
+            box = GetLayoutBoxPosAt(region, pos);
             tt = g_audioTime - g_fe4A1D5C;
             box += g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18);
             if (tt < 0.5f) {
@@ -3504,7 +3506,8 @@ void CB3SatNavComponent::Func_DB4E0()
                 // (0, 0), which made the preview vanish as soon as its zoom finished
                 sc = CVec2(1.0f, 1.0f);
             }
-            sc = sc * g_fe4131C0 / Raw<CVec2>(0x18);
+            sc = sc * g_fe4131C0;
+            sc = sc / Raw<CVec2>(0x18);
             CVec2 half(0.5f, 0.5f);
             SatNavSetupScaled(&box, &half, &sc);
         } else {
@@ -3569,45 +3572,48 @@ void CB3SatNavComponent::Func_DB4E0()
             CVec2 old = Raw<CVec2>(0x2D8);
             GetTrackInfo(track, (CTrackInfo *)&Raw<CVec2>(0x2D8));
             CVec2 &row0 = Raw<CVec2>(0x2D8);
+            do {                            // one flag store for "same point" and "freed", its own in the first arm
             if (!(old.x == row0.x && old.y == row0.y)) {
                 if (row0.x >= 0.0f) {
                     if (!Raw<void *>(0x1F0))
                         Raw<void *>(0x1F0) = g_feTexDict.Alloc(Raw<int>(0x228), l8);
                     float f30 = GetTrackValue(track) + 90.0f;
-                    CVec2 half(0.5f, 0.5f);
                     CVec2 zero(0.0f, 0.0f);
+                    CVec2 half(0.5f, 0.5f);
                     // anchor = the unit (EDI), size zero (ECX, 0xDC095: xmm6 = 0); was crossed
                     Raw<CFeFlashSprite *>(0x1F0)->Init(&anchor, &half, &zero, (const CVec4 *)g_feCameraTarget, f30, id,
                                                        0x37, 0x8F, -1);
                     Raw<CFeFlashSprite *>(0x1F0)->SetPhase(0.0f, 0.0f);
                     Raw<char>(0x290) = 1;
-                } else {
-                    if (Raw<void *>(0x1F0)) {
-                        g_feTexDict.Free(l8, Raw<void *>(0x1F0));
-                        Raw<void *>(0x1F0) = 0;
-                    }
-                    Raw<char>(0x290) = 1;
+                    break;
                 }
-            } else {
-                Raw<char>(0x290) = 1;
+                if (Raw<void *>(0x1F0)) {
+                    g_feTexDict.Free(l8, Raw<void *>(0x1F0));
+                    Raw<void *>(0x1F0) = 0;
+                }
             }
+            Raw<char>(0x290) = 1;
+            } while (0);
         }
     }
     if (Raw<char>(0x290)) {
         CgsID tr = GetEventTrack(EventFirstId(Raw<int>(0x300)));
-        int e = m_id;
-        e += PickRegionBase(m_region);
-        Raw<SUiItemList>(0x294).m_items = g_fe_41A360[e].items;
-        Raw<SUiItemList>(0x294).m_count = g_fe_41A360[e].count;
+        int index = m_id;
+        int off = (PickRegionBase(m_region) + index) * sizeof(SPickList2);      // Func_E1CA0's form
+        SUiItemList *list = &Raw<SUiItemList>(0x294);
+        list->m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
+        Raw<SUiItemList>(0x294).m_count = ((SPickList2 *)((char *)g_fe_41A360 + off))->count;
         Raw<SUiItemList>(0x294).m_08 = 10.0f;
         Raw<SUiItemList>(0x294).m_0c = 1.0f;
-        CVec2 origin(0.0f, 0.0f);
-        CVec2 scale(0.0f, 0.0f);
+        // the game stores 1.0 in all four components (0xDC1B8 .. 0xDC1D0, XMM7); w was 0 here until i6w, which made
+        // the event list's panel invisible
         CVec4 tint;
         tint.x = 1.0f;
         tint.y = 1.0f;
         tint.z = 1.0f;
-        tint.w = 0.0f;
+        tint.w = 1.0f;
+        CVec2 scale(0.0f, 0.0f);
+        CVec2 origin(0.0f, 0.0f);
         Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, g_fe_39F530[FindTrackIndex(tr)] * g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), &Raw<SUiItemList>(0x294));
         Raw<char>(0x290) = 0;
     }
@@ -3615,7 +3621,7 @@ void CB3SatNavComponent::Func_DB4E0()
     CFeFlashSprite **slot = &Raw<CFeFlashSprite *>(0x1F0);
     CVec2 *row = &Raw<CVec2>(0x2D8);
     if (t64 <= 0.5f) {
-        for (int n = 5; n != 0; n--, slot++, row++) {
+        for (int n = 5; n != 0; n--, row++, slot++) {
             if (*slot) {
                 CVec2 sz;
                 sz = CVec2(g_fe408128.x, g_fe408128.y) * 0.6f / sc;
@@ -3626,7 +3632,7 @@ void CB3SatNavComponent::Func_DB4E0()
             }
         }
     } else {
-        for (int n = 5; n != 0; n--, slot++, row++) {
+        for (int n = 5; n != 0; n--, row++, slot++) {
             if (*slot) {
                 CVec2 sz;
                 sz = CVec2(g_fe408128.x, g_fe408128.y) * 0.6f / sc;

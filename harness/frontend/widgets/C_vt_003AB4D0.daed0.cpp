@@ -22,14 +22,25 @@ int g_fe_4D4244;
 void *volatile g_drvEscapeDAED0b[] = { &g_feCamera, &g_audioTime, g_trackValuesStorage, &g_fe_4D4244 };
 
 // 0x1586F0: out=ESI (used twice after the call), id on the stack, caller-pop.
-// esc416: the real body (with FindTrackIndex = the e1ca0 leaf stand-in and g_trackInfo storage) changed no score
-// although the game keeps XMM6 across it in 0xDB4E0 (xmmclobber --gp MORE!): the opaque stand-in stays.
+// i6w: the real body (camera_002.cpp). 0xDB4E0 keeps its zero in XMM6 across it (480 -> 443); esc416 had found no
+// effect on the draft of that time.
+extern "C" int g_trackInfoStorage[NUM_TRACKS][10];
+int g_trackInfoStorage[NUM_TRACKS][10] = { { 1, 2 } };
+#pragma comment(linker, "/alternatename:?g_trackInfo@@3QBUCTrackInfo@@B=_g_trackInfoStorage")
+void *volatile g_daEscTrackInfo[] = { g_trackInfoStorage };
 void GetTrackInfo(CgsID id, CTrackInfo *out)
 {
-    g_daSink[0] = (int)id;
-    g_daClob();
-    out->data[0] = g_daSink[1];
-    out->data[1] = g_daSink[2];
+    int i = FindTrackIndex(id);
+    out->data[0] = g_trackInfo[i].data[0];
+    out->data[1] = g_trackInfo[i].data[1];
+    out->data[2] = g_trackInfo[i].data[2];
+    out->data[3] = g_trackInfo[i].data[3];
+    out->data[4] = g_trackInfo[i].data[4];
+    out->data[5] = g_trackInfo[i].data[5];
+    out->data[6] = g_trackInfo[i].data[6];
+    out->data[7] = g_trackInfo[i].data[7];
+    out->data[8] = g_trackInfo[i].data[8];
+    out->data[9] = g_trackInfo[i].data[9];
 }
 
 // 0x1C58A0: this=ESI, size=ECX, scale=EDI, pivot=EBX; out/anchor/colour on the stack, ret 0xC.

@@ -22,6 +22,15 @@ CVec2 GetLayoutPointAt(int layout, int index, bool vehicle)
 
 // FUNCTION: 0x00158840 ?GetLayoutBoxPos@@
 HEADER_INLINE(CVec2 GetLayoutBoxPos(int layout, int index))
+// i6w: its plain twin (R6e), called by 0xDB4E0, which keeps XMM1 / XMM2 across the calls.
+CVec2 GetLayoutBoxPosAt(int layout, int index)
+{
+    int i = LayoutBase(layout) + index;
+    CVec2 r;
+    r.x = (float)g_layoutBoxes[i].x;
+    r.y = (float)g_layoutBoxes[i].y;
+    return r;
+}
 
 // FUNCTION: 0x001588a0 ?GetLayoutBoxEndAt@@
 // The plain twin of the header inline GetLayoutBoxEnd (R6e): 0xE12D0 calls it out of line with

@@ -58,6 +58,10 @@ CVec2 GetLayoutPointAt(int layout, int index, bool vehicle);
 // needs a plain definition next to GetLayoutBoxEnd in camera_003.cpp.
 CVec2 GetLayoutBoxEndAt(int layout, int index);
 
+// Plain twin of GetLayoutBoxPos below, the out-of-line calls at 0x158840 (i6w: 0xDB4E0 keeps XMM1 / XMM2 across
+// them, so the callee is no COMDAT copy; layout=ECX, return slot=EAX, index on the stack). Defined in camera_003.cpp.
+CVec2 GetLayoutBoxPosAt(int layout, int index);
+
 // 0x00158840 (layout=ECX, return slot=EAX, index on the stack)
 inline CVec2 GetLayoutBoxPos(int layout, int index)
 {

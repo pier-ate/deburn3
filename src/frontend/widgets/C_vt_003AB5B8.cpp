@@ -196,27 +196,8 @@ void CB3ConnectionAnimationComponent::Slot0(int arg)
 #undef FE_B8_COL
 #undef FE_B8_TIMER
 
-// CFeTexDict::FreeInline with the null test (i4w): VC folds the test away, but the value is then no block-local
-// temporary, and every later copy of the free gets the game's ECX / EDX order.
-static __forceinline void FreeInLayer(void *mem, int layer)
-{
-    CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next ? block->next : 0;
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
-}
 
-// FUNCTION: 0x000c28b0 ?Release@CB3ConnectionAnimationComponent@@UAEXXZ (i4w 267 -> MATCH: FreeInLayer's null test in
+// FUNCTION: 0x000c28b0 ?Release@CB3ConnectionAnimationComponent@@UAEXXZ (i4w 267 -> MATCH: FreeInline's null test in
 // the unlink; the class "esc640" had called source-invariant. spr[0] is read before the m_active store.)
 // Slot 1: frees the sprites (the first through the out-of-line FeFree, the rest inlined): the
 // first group on the widget's layer and the second group of eight on the one above it.
@@ -226,20 +207,20 @@ void CB3ConnectionAnimationComponent::Release()
     void *first = spr[0];
     m_active = false;
     g_feTexDict.Free(m_layer, first);
-    FreeInLayer(spr[1], m_layer);
-    FreeInLayer(spr[2], m_layer);
-    FreeInLayer(spr[3], m_layer);
-    FreeInLayer(spr[4], m_layer);
-    FreeInLayer(spr[5], m_layer);
-    FreeInLayer(spr[6], m_layer);
-    FreeInLayer(spr[7], m_layer);
-    FreeInLayer(spr[8], m_layer);
-    FreeInLayer(spr[9], m_layer + 1);
-    FreeInLayer(spr[10], m_layer + 1);
-    FreeInLayer(spr[11], m_layer + 1);
-    FreeInLayer(spr[12], m_layer + 1);
-    FreeInLayer(spr[13], m_layer + 1);
-    FreeInLayer(spr[14], m_layer + 1);
-    FreeInLayer(spr[15], m_layer + 1);
-    FreeInLayer(spr[16], 1 + m_layer);
+    g_feTexDict.FreeInline(spr[1], m_layer);
+    g_feTexDict.FreeInline(spr[2], m_layer);
+    g_feTexDict.FreeInline(spr[3], m_layer);
+    g_feTexDict.FreeInline(spr[4], m_layer);
+    g_feTexDict.FreeInline(spr[5], m_layer);
+    g_feTexDict.FreeInline(spr[6], m_layer);
+    g_feTexDict.FreeInline(spr[7], m_layer);
+    g_feTexDict.FreeInline(spr[8], m_layer);
+    g_feTexDict.FreeInline(spr[9], m_layer + 1);
+    g_feTexDict.FreeInline(spr[10], m_layer + 1);
+    g_feTexDict.FreeInline(spr[11], m_layer + 1);
+    g_feTexDict.FreeInline(spr[12], m_layer + 1);
+    g_feTexDict.FreeInline(spr[13], m_layer + 1);
+    g_feTexDict.FreeInline(spr[14], m_layer + 1);
+    g_feTexDict.FreeInline(spr[15], m_layer + 1);
+    g_feTexDict.FreeInline(spr[16], 1 + m_layer);
 }
