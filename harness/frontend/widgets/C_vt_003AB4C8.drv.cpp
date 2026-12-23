@@ -34,6 +34,11 @@ char  g_feCameraTarget[16];
 CFeFade g_feFade;
 int        g_feNextLayer;
 CFeWidget *g_feWidgets;
+// h14w: storage of their own (undefined globals share one address): 0xEFF90 88 -> 78, 0xEF600 341 -> 339, the link's
+// scores. Not escaped: escaping them gives 144.
+float g_fe_5720A4, g_fe_5720D0, g_fe_5720FC, g_fe_572060, g_fe_572090, g_fe_557A60;
+float g_fe_408A30[2], g_fe_408A38[2];       // 0xEF600 339 -> 335
+CTexDict *g_hudTextures;                    // 0xEF600 335 -> 333
 void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCameraTarget, &g_feFade,
                               &g_feNextLayer, &g_feWidgets, &g_font, &g_fontSmall, &g_fe_408A28 };
 

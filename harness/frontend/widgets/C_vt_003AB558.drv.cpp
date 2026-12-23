@@ -28,6 +28,10 @@ float g_fe_572148;
 float g_fe_572168;
 char  g_feCameraTarget[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_572148, g_fe_572168
+// h14w: storage of their own: undefined, these all shared one address and VC merged their loads (0xF1410 44 -> 30, as
+// in the link). Not escaped: escaping them gives 285.
+float g_feMenuAnimTime, g_feMenuStagger, g_feMenuStaggerInv, g_feMenuGlowRate, g_feMenuFlashRate, g_fe_557A60;
+int   g_feScreenPhase;
 void *volatile g_esc558[] = { g_feCameraTarget };
 
 // 0xF0EA0 Setup is the real body now (src/frontend/widgets/C_vt_003AB558.cpp, p552).

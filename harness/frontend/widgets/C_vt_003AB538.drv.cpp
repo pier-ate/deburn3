@@ -157,6 +157,7 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 // esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc567 (tools/escprune.py): &g_saveSpaceNeeded no longer escaped: 0xD19F0 382 -> 380, no MATCH lost.
+CVec4 g_feWhite;                            // h14w: undefined it shared an address with SetupPanelEx (0xD2020 40 -> 38, the link's)
 void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_feCurrentScreen };
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)

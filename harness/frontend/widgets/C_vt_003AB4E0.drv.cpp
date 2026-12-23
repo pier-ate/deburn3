@@ -93,6 +93,10 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 }
 CFeLobby g_feLobby;                     // 0x005560F0
 CFeShowCar g_feShowCars[5];             // 0x0073F190
+// h14w: Func_BE250 reads both; undefined they shared one address (/FORCE:UNRESOLVED) and the function could not match.
+#include "game/savegame.h"
+SProfileRecord *g_profile;                  // 0x44CFBC
+unsigned char g_fe_44D0FA[10];              // 0x44D0FA
 void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked, &g_feLobby, &g_widgetMgr.m_w60C0.m_slotB, g_feShowCars };
 
 int g_feScreenPhase;

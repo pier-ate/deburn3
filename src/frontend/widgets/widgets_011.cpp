@@ -39,7 +39,7 @@ static SPair s_layout[16] = {
 };
 static inline const CVec2 *V(const SPair &p) { return (const CVec2 *)&p; }
 
-// FUNCTION: 0x000eddc0 (NONMATCHING h12w 451 -> 346: (1) `(float)i` at each use instead of a `float f` local gives the
+// FUNCTION: 0x000eddc0 (NONMATCHING h14w 346 -> 275: `line` is a reference to the stored slot, re-read at each use; as the text local 362, through an array pointer 382-490; one-step edits below 275 gain 1-5 each, not kept; older: h12w 451 -> 346: (1) `(float)i` at each use instead of a `float f` local gives the
 // game's `movaps xmm0,xmm4; movaps xmm1,xmm0` copies; (2) the text and pair slots are indexed by i, no walked pointers
 // in the source; (3) `textLayer` is a local beside `layer`; (4) no CONV_STACK pin. Left: the game reads the layout
 // step as mulss's memory operand and adds the base from memory (ours loads both first; `step * i + base`, a scalar on
@@ -103,7 +103,7 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
                       V(s_layout[14]), V(s_layout[15]), 0);
 
         // The line may not run past the panel's right edge: shrink it to fit and place it again.
-        CFeSpriteDef *line = (CFeSpriteDef *)((void **)&w->m_18)[i];
+        CFeSpriteDef *&line = ((CFeSpriteDef **)&w->m_18)[i];   // h14w: a reference, re-read at each use (346 -> 275)
         CVec2 sz = line->size;
         CVec2 at = line->pos;
         if (sz.x + at.x > g_fe_571E20) {

@@ -712,9 +712,13 @@ static __forceinline bool VehicleInDb(CgsID id)
         CVehicleGroup *grp = &g_vehicleDb->groups[g];
         for (int c = 0; c < grp->numClasses; c++) {
             CVehicleClass *cls = &grp->classes[c];
-            for (int v = 0; v < cls->numVehicles; v++) {
-                if (cls->vehicles[v].info->id == id)
-                    return true;
+            // h14w: the guarded do-while reads the count twice, so the walked pointer is based at it (165 -> 158)
+            int v = 0;
+            if (cls->numVehicles > 0) {
+                do {
+                    if (cls->vehicles[v].info->id == id)
+                        return true;
+                } while (++v < cls->numVehicles);
             }
         }
     }
@@ -764,7 +768,7 @@ static __forceinline void ReleaseEntrySlot(int &slot, int layer)
     }
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
+// FUNCTION: 0x000d6d20 (NONMATCHING h14w 180 -> 158: VehicleInDb's inner loop as a guarded do-while (165), the entry index as an unsigned address difference; left: the colour's slot (game 0x60, ours 0x70), entryPtr reloaded after the arms, a register copy of the +0x8DC counter, the id / numClasses reload order; no change from the entry pointer's spelling, inlined status / icon helpers, the counter's forms and a 172-build climb; colour scopes 228-261; older: h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
 // frees after it, `show` set in each successful arm: that alone puts the frees' first part after the event loop and the
 // rest at the end (1091 -> 454 -> 340); (2) the driver uses the real assets_011.cpp (IsEventOnCourse / GetEventType:
 // numGroups is hoisted over the event loop, 258 -> 188); (3) one free helper per slot with entryPtr re-read; (4) the page
@@ -778,7 +782,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
 {
     CB3SatNavComponent &w = g_widgetMgr.m_w0070;
     int *e = (int *)entryPtr;                       // [0] label, [1] icon, [2] badge, [3] event / vehicle index
-    int idx = (int)(((unsigned)entryPtr - (unsigned)w.EntryRaw(0)) >> 4);
+    int idx = (int)(((unsigned)entryPtr - (unsigned)&PickerRaw<char>(0xA4)) >> 4);
     SProfileRecord *profile = g_profile;
     float y = (float)idx * kBarSpacing + g_k397EE0;
     CVec2 pivot(0.0f, 0.5f);

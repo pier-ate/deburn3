@@ -205,7 +205,7 @@ struct SLogTable
 typedef char CheckSize_SLogTable[sizeof(SLogTable) == 0x1A0 ? 1 : -1];
 #define CELL_CB(n) (Raw<SLogTable>(0x10).cellData[n])
 
-// FUNCTION: 0x000c1bd0 (NONMATCHING 22; h6w: 16 store orders, 26-58, none better)
+// FUNCTION: 0x000c1bd0 (NONMATCHING h14w 22 -> 20, the link's score: the driver's two draw callbacks no longer fold; 577 store orders: one point better at most, not kept; h6w: 16 store orders, 26-58, none better)
 // h5w 38 -> 22: the cell callbacks indexed as cellData[i * 2 + k] (26: the row loop matches), the table header as one
 // typed struct (22 in this store order; a 420 s hill-climb over 14 store positions: 21, not kept). Left: the header
 // block only: the game computes &colData, &cellData, &rowData in ECX / EDX / EAX first and loads extent between the

@@ -118,7 +118,8 @@ static void (*volatile g_cbClob540)();
 // 0x1C3750 / 0x1C4750: draw callbacks, only their addresses are stored.
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_cbClob540(); }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_cbClob540(); }
+static void (*volatile g_cbClob540b)();     // h14w: a second sink, else the linker folds the two callbacks (0xC1BD0 22 -> 20)
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_cbClob540b(); }
 
 #include "common/align.h"
 #include "core/conv.h"
