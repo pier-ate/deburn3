@@ -234,7 +234,7 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
     FormatScoreLine(buf, size, index, msg);
 }
 
-// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING h17d 42 unchanged, 41 forms: the corner loop with its own count test (inlined helper 44, a `short` index 77, a pointer end 62, int for loops unroll: 525), the stack pop, at.x. h7d: 42 with FormatScoreLine 0x4ED40 as (buf, size, index, msg) (merge item),
+// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING i2d 42 unchanged, 18 loop forms (for / while are unrolled by four: 471-974). h17d 42 unchanged, 41 forms: the corner loop with its own count test (inlined helper 44, a `short` index 77, a pointer end 62, int for loops unroll: 525), the stack pop, at.x. h7d: 42 with FormatScoreLine 0x4ED40 as (buf, size, index, msg) (merge item),
 // 57 without. The harness was at fault: with the real render2d_006 bodies (.r2d6.cpp) and without the
 // call-free SetPalette stand-in the slots agree. Then: the line width in its own variable before `slide`, the midpoint in two
 // floats, idx-- after the colour. Left: `add esp, 8` right after FormatScoreLine (ours defers it), the corner loop's own

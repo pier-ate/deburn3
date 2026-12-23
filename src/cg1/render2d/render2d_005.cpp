@@ -1547,7 +1547,7 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c3020 (NONMATCHING h14d (57 unchanged): ~900 more forms, 56 at best. h6d (57 unchanged): a climb over 465 prologue orders, none below 57. h3g 169 -> 57: the two offsets as CVec2 sums, `off + base` and `base - off`, declared in the
+// FUNCTION: 0x001c3020 (NONMATCHING i2d 57 -> 43: font, size, scale2, tex in that order, as in 0x1C2BC0 (~30 hand forms, ~106 climbed). h14d (57 unchanged): ~900 more forms, 56 at best. h6d (57 unchanged): a climb over 465 prologue orders, none below 57. h3g 169 -> 57: the two offsets as CVec2 sums, `off + base` and `base - off`, declared in the
 // loop instead of components with y sums hoisted by hand (-> 140; y / lineH now sit in the game's XMM7 / XMM6), lineH
 // before tex (-> 73), tex read right after font (-> 57). Left: the scale2 copy goes through EAX in the game, which makes it
 // reload ctx->params; ours copies through ECX and keeps the pointer (about 60 prologue orders tried, CONV_EXPOSE(scale2)
@@ -1559,12 +1559,11 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
     const unsigned short *text = ctx->text;
-    const CFeTextBoxLayout *p = ctx->params;
-    CFont *font = p->font;
-    C2DTexture *tex = font->texture;
-    float size = p->size;
+    CFont *font = ctx->params->font;            // i2d 57 -> 43: font, size, scale2, tex, as in 0x1C2BC0
+    float size = ctx->params->size;
     CVec2 scale2;
     scale2 = spr->size * ctx->invSize;
+    C2DTexture *tex = font->texture;
     float align = g_2dTextAlign[ctx->flags & 3];
     float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
     CVec2 off;

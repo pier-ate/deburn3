@@ -157,7 +157,7 @@ static __forceinline CVec2 MinOne(const CVec2 &src, const CVec2 &w)
     return CVec2(x, y);
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING h15d 147, whole-program link 261 -> 149: the backdrop's corners in a struct and the minimum
+// FUNCTION: 0x001c59a0 (NONMATCHING i2d 147 unchanged, 45 forms of the minimum + a climb (152): no gain; the game stores 1.0f to two slots from one register. h15d 147, whole-program link 261 -> 149: the backdrop's corners in a struct and the minimum
 // through MinOne. Left: frame 0x64, the game 0x74 (its 16 bytes lie below the lowest temporary), so most rows are stack
 // slots; no gain from 40 more forms of the minimum (limits as floats, exposed, by reference, swapped). h13d 157 -> 142: the vector of ones is copied to a local in the minimum too, the origin and colour
 // pointer before ratio (~400 forms climbed). h6d 193 -> 157, a climb over 1,200 forms: the minimum against a CVec2 of ones with both
