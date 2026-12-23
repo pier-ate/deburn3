@@ -680,7 +680,10 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 // no-aligned-object wrapper so the callee keeps its convention.
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
-// FUNCTION: 0x001a2b20 (NONMATCHING h12c 355 -> 29: early returns instead of nested blocks and the whole-matrix copy of the
+// FUNCTION: 0x001a2b20 (NONMATCHING h13c 29 holds, 44 forms. The first search's shape is the second one's: with its count
+// read through g_trafficSystem instead of `this` everything but that address and the last m_0C sum is equal (4; not kept,
+// the game reads [esi+0x34450]). So only the number of `this` uses is wrong: read through `this`, ESI goes to another value
+// (297; 145 with the Setup / Place failure tails shared by a goto). h12c 355 -> 29: early returns instead of nested blocks and the whole-matrix copy of the
 // second vehicle give the game's shared failure tails, D and ROUTE registers. Left: the first model search (the game walks
 // `add ecx,8` and reloads the count, as the second search does; written like the second one: 296, `this` leaves ESI) and the
 // two addends of the last m_0C sum (a second climb and 19 hand forms from here: 29). h11c 375 -> 355:the random byte as `Next() & 0xFF`, the lift vector named. Its three failure
@@ -1626,7 +1629,9 @@ static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 static __forceinline float DotCall(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
 #pragma inline_depth()
 
-// FUNCTION: 0x0019f560 (NONMATCHING h12c 505 -> 371: one `d` for the function, the racer count kept in numFlow, the lateral
+// FUNCTION: 0x0019f560 (NONMATCHING h13c 371 holds: the BrakeForRacer wrapper on this form 472, with the racer loop's length
+// called out of line as in the game 414 (the call alone 400), 396 after a climb of about 100 builds; c still takes EBX there,
+// the game keeps drv in EBX and c in ESI. h12c 505 -> 371: one `d` for the function, the racer count kept in numFlow, the lateral
 // Dot calls out of line, and the car behind read as g_trafficFrames[behind] (0x19FA31: the frame of that index, not of its
 // m_49). Three climbs ended at 371. w49y: wrapping BOTH Func_111750 calls in `static __forceinline void BrakeForRacer(CRacer *, CB3TrafficVehicle *)` (esc568) gives the stand-in the game's convention (racer=EBX, mgr=ESI, ret 8; one wrapped site alone changes nothing), but the score goes 505 -> 599: c then coalesces with the precoloured EBX (game: c in ESI + `mov ebx,esi`, drv kept in EBX through the loop, i and fr in stack slots, frame 0x58 vs 0x48). `inline __declspec(noinline) float LengthOf(const CVec4 &)` on the racer loop's d.Length() (the game calls 0x13C10 out of line there, expands it in the flow loop) takes the wrapped form 599 -> 531 (557 insns, game 531) but is still 26 worse than this 505 (LengthOf alone on the direct calls: 518); tsweep -inlT 40..64: only T40 moves it (521) and loses 3 MATCHes. Reverted to the direct calls; variants in build/agent_w49y/tm_wrap_lenof.cpp. esc435: 0.153846160f (2/13, pool 0x3B1E38; was the rounded 0.153846f) and `mps = m_00 * 0.44704f` named before the * 0.55 / * 1.45 (ours folded the two constants into one): 524 -> 510; instruction stream, branches and constants follow the original, but registers differ: game keeps this=EDI, driver=EBX, loop car=ESI and the frame pointer in a stack slot reloaded at each use (mine this=EBX, frame=ESI, driver spilled), has a 0x58 frame (two CVec4 temporaries) vs mine 0x48, and inlines CVec4::Length only in the flow-car loop and the behind-car block (out of line 0x13C10 in the racer loop and the owner block) while inlining Dot(forward) in both loops; tried: plain, volatile frame pointer (stack layout closer, registers still differ), fixed racer view offset)
 void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)

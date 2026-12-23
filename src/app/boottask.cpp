@@ -391,7 +391,10 @@ struct SBootPadBits
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
-// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING h12c 196 -> 103: the wheel spins and the fade table are indexed
+// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING h13c 103 -> 53: the orientation is copied from the
+// product into a second matrix (`orient = both`, assigned, not initialised: 396). Left: CVec4 slots (game pos 0x20, dir and
+// keep 0x30, the quaternion results and axis 0x50; ours shares the results' slot with pos) and the two homes below; 30,000
+// climbed forms. h12c 196 -> 103: the wheel spins and the fade table are indexed
 // from body / matrix in the loops (no walked pointers), which gives the game's loop registers. Left: body computed in place
 // (`add edi,0x90`) with matrix by lea in the game, ours the other way round; the slots of pos / dir / the quaternion axes.
 // 1,700 climbed forms. h9c 328 -> 196:matrix in EBX and body in EDI as in the
@@ -525,9 +528,10 @@ void CBootTask::Update()
         rot = CMatrix::Rotation(g_bootAxisX, d->m_220);
         CMatrix rotY;
         rotY = CMatrix::Rotation(g_bootAxisY, d->m_224);
-        CMatrix both;
-        both = rot * rotY;
-        both.GetQuat(BtVecAt(this, 0x1f0));
+        CMatrix both = rot * rotY;
+        CMatrix orient;
+        orient = both;
+        orient.GetQuat(BtVecAt(this, 0x1f0));
         BtVecAt(this, 0x200) = both.row[2] * -d->m_22c;
     }
     m_sub.Slot4(g_frameTime);
@@ -588,7 +592,9 @@ static __forceinline void BtBeginFrame()
     g_world.BeginFrame();
 }
 
-// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING h12c 153 -> 79: the head sizes are plain `* 0.2f * 0.3f` factors
+// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING h13c 79 -> 56: loop 1 reads the two rows in place,
+// loop 2 takes `side` after the first barb. Left: EAX/ECX/EDX rotation in loop 2 and the order of the pointer set-ups in
+// front of both loops; about 700 more climbed forms. h12c 153 -> 79: the head sizes are plain `* 0.2f * 0.3f` factors
 // (the compiler splats them once in front of each loop, in the game's registers); one tail for both loops, and loop 1's
 // references taken after it. 700 climbed forms. Left: two splat slots, register rotations. h8p 242 -> 153:the instruction structure now agrees. head and
 // both barbs declared once above the two loops, the head-size splats declared and then assigned, Vec4Sub instead of open
@@ -636,11 +642,10 @@ void CBootTask::Render()
                 for (int i = 0; i < 8; i++) {
                     tail.v = BtVecAt(owner, 0x730 + i * 0x40).v;
                     float length = BtFloatAt(model, 0xa70 + i * 4);
-                    CVec4 &side = BtVecAt(owner, 0x700 + i * 0x40);
-                    CVec4 &axis = BtVecAt(owner, 0x720 + i * 0x40);
-                    head.v = _mm_add_ps(tail.v, _mm_mul_ps(axis.v, _mm_load1_ps(&length)));
-                    barb1 = Vec4Add(head, Vec4Sub(side, axis) * 0.2f * 0.3f);
-                    barb2 = Vec4Add(head, Vec4Sub(-side, axis) * 0.2f * 0.3f);
+                    // side row (+0x700) and axis row (+0x720) are read in place at each use
+                    head.v = _mm_add_ps(tail.v, _mm_mul_ps(BtVecAt(owner, 0x720 + i * 0x40).v, _mm_load1_ps(&length)));
+                    barb1 = Vec4Add(head, Vec4Sub(BtVecAt(owner, 0x700 + i * 0x40), BtVecAt(owner, 0x720 + i * 0x40)) * 0.2f * 0.3f);
+                    barb2 = Vec4Add(head, Vec4Sub(-BtVecAt(owner, 0x700 + i * 0x40), BtVecAt(owner, 0x720 + i * 0x40)) * 0.2f * 0.3f);
                     cursor->Set(red, tail, head, barb1, barb2);
                     cursor++;
                 }
@@ -655,14 +660,14 @@ void CBootTask::Render()
                         CMatrix product = BtMatAt(owner, 0xc00 + j * 0x40) * BtMatAt(owner, 0x180 + i * 0x40);
                         CMatrix wheel;
                         wheel = product;
-                        float length = BtFloatAt(model, 0xa90 + j * 4);
                         tail = wheel.row[3];
+                        float length = BtFloatAt(model, 0xa90 + j * 4);
                         const CVec4 &axis = wheel.row[2];
-                        const CVec4 &side = wheel.row[0];
                         CVec4 reach;
                         reach.v = _mm_mul_ps(axis.v, BtSplat(length).v);
                         head.v = _mm_add_ps(tail.v, reach.v);
-                        barb1 = Vec4Add(head, Vec4Sub(side, axis) * 0.2f * 0.3f);
+                        barb1 = Vec4Add(head, Vec4Sub(wheel.row[0], axis) * 0.2f * 0.3f);
+                        const CVec4 &side = wheel.row[0];       // after the first barb: its address is hoisted behind that barb's constants
                         barb2 = Vec4Add(head, Vec4Sub(-side, axis) * 0.2f * 0.3f);
                         cursor->Set(yellow, tail, head, barb1, barb2);
                         cursor++;

@@ -218,11 +218,23 @@ struct SWorldPickupView
 // An accessor, not a local pointer or reference: with those the segment loop does not match (136 against 47).
 static __forceinline SWorldPickupView *WorldPickups() { return (SWorldPickupView *)&g_world; }
 
-// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING h12c 140 -> 47: case 15 writes the road segments and the pickup
-// state through g_world (SWorldPickupView): the segment loop and the eight stores above it are equal now. Left: only the
-// last block (0x18BB1B on): the game keeps the 0xFF of `m_0A = -1` in DL over the loop (`or dl,0xff`), which moves the
-// counters and record pointer one register along; a local, a const reference, an inlined setter and a 0xFF literal are
-// all stored as an immediate. h9c 140 unchanged:`e->trackData = e->splines; e->trackData += size;`
+// Takes the next free slot for a pickup record. Called in each arm of the test below: VC merges the three copies, but only
+// after it has counted the three -1 stores, so the constant gets a register over the loop (`or dl,0xff`, 0x18BB2B).
+static __forceinline void AddSlot(CEnvRaw *e, char *rec)
+{
+    CEnvRaw::Slot *s = &e->slots[e->numSlots];
+    s->rec = rec;
+    s->m_08 = 0;
+    s->m_09 = 0;
+    s->m_0A = -1;
+    s->tex = e->names[(unsigned char)rec[0x10]];
+    e->numSlots++;
+}
+
+// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (h13c 47 -> MATCH: AddSlot called once per arm of an if / else-if chain, its stores
+// in ascending order (the merge turns them round). h12c 140 -> 47: case 15 writes the road segments and the pickup
+// state through g_world (SWorldPickupView): the segment loop and the eight stores above it are equal now.
+// h9c 140 unchanged:`e->trackData = e->splines; e->trackData += size;`
 // scores 127 but stores twice where the game stores once, so it is not used; 26 forms of the road-segment loop (inline setters,
 // pointer walks, g_pickupState escaped) and of the slot block change nothing. w16c 208 -> 140: case 11's end pointer: `char *end = g_trafficSystem; if (b58B) end += A; else end += B; e->splines = end;` (the game loads the traffic pointer before the branch and stores once after it: 208 -> 155); one function-scope `int i` for the three case-0x17 table loops (the game's loop counter and offset slots [esp+0x10]/[esp+0x14] are shared by all three: 155 -> 140, stack-slot rows 13 -> 0); left: the road-segment loop re-reads g_pickupState[1] in the game (an int-typed store, escaping: no change) and that shifts the register choices of the eight g_pickupState stores above it (game eax/ecx/edx rotation); the last loop keeps `or dl,0xff` (m_0A = -1) and plain in BL in the game, ESI = byte offset, EBP = counter (a `signed char none = -1` local is propagated; stmtsweep: 138 by moving `s->rec = rec`, not kept); esc662 254 -> 208: case 5's loop bound written `((int *)e->lock)[0x98]` (re-read through e each pass; the id is then hoisted by the compiler); an `__int64 id` local 257, with the new bound 307, compare reversed 266, `ids` pointer 271; esc523 377 -> 254: id compared as __int64 (offset now in the game's
 // slot), ptrs[] filled by an unrolled loop (e->data re-read per store), one whole Seek/Read call per b58B arm (common
@@ -448,14 +460,12 @@ bool CB3GameData::Prepare()
                 e->names[i] = g_hudTextures->Find(g_pickupNames[i]);
             for (int i = 0; i < *(int *)(e->data + 0x3F8); i++) {
                 char *rec = *(char **)(e->data + 0x3E0) + i * 0x20;
-                if ((plain && (rec[0x11] & 1)) || (flagA && (rec[0x11] & 4)) || (flagB && (rec[0x11] & 2))) {
-                    CEnvRaw::Slot *s = &e->slots[e->numSlots];
-                    s->m_0A = -1;
-                    s->m_09 = 0;
-                    s->m_08 = 0;
-                    s->rec = rec;
-                    s->tex = e->names[(unsigned char)rec[0x10]];
-                    e->numSlots++;
+                if (plain && (rec[0x11] & 1)) {
+                    AddSlot(e, rec);
+                } else if (flagA && (rec[0x11] & 4)) {
+                    AddSlot(e, rec);
+                } else if (flagB && (rec[0x11] & 2)) {
+                    AddSlot(e, rec);
                 }
             }
             e->f454 = g_hudTextures->Find("ramp");

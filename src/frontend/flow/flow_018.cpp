@@ -540,7 +540,8 @@ struct SHintFlags
     bool seenA;     // +0x1A the "983" hint was shown
 };
 
-// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING h9c 93 unchanged, about 165 forms: AssignRef on the g_flowMessage
+// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING h13c 93 holds, about 580 climbed forms (sum order and
+// grouping x compare x show re-read x message setter). h9c 93 unchanged, about 165 forms: AssignRef on the g_flowMessage
 // stores gives the game's jump target but turns EAX / EDX around in the sum (113). h1l 113 -> 93: the three flags as fields of one struct
 // instead of three `bool &` locals (the counter sum gets the game's EAX / EDX). Still 93: the sum as statements, per row,
 // forward, through inline getters / adders, as unsigned, as a named total or bool before or after the message stores; the

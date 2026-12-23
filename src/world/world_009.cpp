@@ -81,7 +81,8 @@ bool CTrafficAxle::Advance()
     return false;
 }
 
-// FUNCTION: 0x0019ddf0 (NONMATCHING h10c: 25 at best after 118 forms (the two probe ends through inlines x the edge sums); h5p 39 -> 25: seg, hit, pos declared in that order, corners loaded d,a,c,b, two edges named, the whole position written back from p. History; tried: pos/p/seg/normal/offset declaration orders, pointer order d,a,b,c and d,c,b,a, seg[1] first, in-place normal, p-copy removed, seg as two CVec4s, float t/u/v hoisted; suspect: XMM allocation of pos (game XMM3, ours XMM2) and the scalar operator*(float) temp slot 0xC vs ours 0x10; best score 74)
+// FUNCTION: 0x0019ddf0 (NONMATCHING h13c 25 -> 17: the upward offset bound to a const reference first. Left: the edge sums'
+// XMM homes and load order (1,384 climbed forms unchanged). h10c: 25 at best after 118 forms (the two probe ends through inlines x the edge sums); h5p 39 -> 25: seg, hit, pos declared in that order, corners loaded d,a,c,b, two edges named, the whole position written back from p. History; tried: pos/p/seg/normal/offset declaration orders, pointer order d,a,b,c and d,c,b,a, seg[1] first, in-place normal, p-copy removed, seg as two CVec4s, float t/u/v hoisted; suspect: XMM allocation of pos (game XMM3, ours XMM2) and the scalar operator*(float) temp slot 0xC vs ours 0x10; best score 74)
 // Intersects a vertical probe, 10 up to 10 down along m_dir, with the two triangles of the current
 // quad; on a hit, snaps the height and takes the quad's normal.
 bool CTrafficAxle::Probe()
@@ -95,7 +96,8 @@ bool CTrafficAxle::Probe()
     bool hit;
     CVec4 pos;
     pos.v = m_pos.v;
-    seg[0] = Vec4Add(pos, m_dir * 10.0f);
+    const CVec4 &up = m_dir * 10.0f;
+    seg[0] = Vec4Add(pos, up);
     seg[1] = Vec4Add(pos, m_dir * -10.0f);
     {
         float u, v;

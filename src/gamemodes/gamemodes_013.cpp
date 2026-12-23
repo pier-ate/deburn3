@@ -2144,7 +2144,10 @@ void C_vt_003AA240::V02()
     }
 }
 
-// FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z (NONMATCHING h5h: 129 holds; g_netClock escaped in the driver 163+ and three
+// FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z (NONMATCHING h13c 129 -> 116: the payload is
+// CNetPlayer::m_peers, sent from a local SPeerList whose ids are filled by one loop and copied by another; everything up to
+// the send loop is equal now. Left: the game makes the four -1 copies (ECX, EDI, EBX, EBP) once in front of the loop and
+// keeps self / clock / index in scratch registers. About 1,000 climbed forms. h5h: 129 holds; g_netClock escaped in the driver 163+ and three
 // MATCHes of this file lost; the payload in two loops 150, as a struct copy 167. Older: f43k 157 -> 129: CONV_EXPOSE(numPlayers), the game's [esp+0x10] (stored 0x2A235, reloaded 0x2A32E); logic and convention (stack arg) match; the game keeps 3 locals in a 0xC frame, loads the clock with movzx before the Reply push (ours drops it), lays Reply before the host test with Update after it, and unrolls the ten payload stores through four -1 registers (ebx/edi/ebp/ecx); ours: 8-byte frame, Update block at the end, -1 via edx; tried: reply bool + if/else, goto-shared Reply/Update blocks, volatile mode param, int clock with ushort cast, unrolled payload stores; esc407: plain (non-volatile) mode param 166 (mode in ESI as in the game, but the frame drops to 8 and the four -1 registers vanish), `for (k = 2; k < 10; k++) payload[k] = -1` 197 (fully unrolled through one register). The game's -1 in ECX copied to EDI/EBX/EBP and EDX (stores 2..9) looks like copies of one variable, not a constant: esc543 tried `int none = -1, n3 = none, n4 = none, n5 = none;` before the loop for stores 2..9 (155, same: propagated as constants))
 // Per-frame lobby step of an online group C mode: the host answers the clients' clock requests and a
 // client syncs to the host, the player list is checked, and once everyone said hello (or the wait
@@ -2212,21 +2215,21 @@ waiting :
         }
     }
     mode->m_58 = mode->Slot44() ? (g_5A3718 + (10.0f)) : (g_5A3718 + (5.0f));
-    for (int i = 0; numPlayers > i; i++) {
+    for (int i = 0; i < numPlayers; i++) {
+        SPeerList start;                // an empty id list: filled by one loop, copied member by member
+        for (int k = 0; k < 8; k++)
+            start.ids[k] = -1;
         CNetPlayer *player = g_netSession.m_players[i];
         if (!player) {
             continue;
         }
-        int *payload = (int *)((char *) player + 0xBE0);
-        payload[0] = self;
-        *(float *) & payload[1] = mode->m_58;
-        payload[3] = payload[2] = -1;
-        payload[4] = -1;
-        payload[5] = -1;
-        payload[6] = -1;
-        payload[7] = -1;
-        payload[8] = -1;
-        payload[9] = -1;
+        SPeerList *peers = &player->m_peers;
+        start.id = self;
+        start.time = mode->m_58;
+        peers->id = start.id;
+        peers->time = start.time;
+        for (int k = 0; k < 8; k++)
+            peers->ids[k] = start.ids[k];
         unsigned short clock = g_netClock;
         if (clock == 0xFFFF) {
             clock = 0;
@@ -2235,13 +2238,13 @@ waiting :
         if (msg->flags & NETMSG_STALE) {
             msg->flags &= ~NETMSG_STALE;
         }
-        msg->stamp = clock;
         msg->flags |= NETMSG_PENDING;
+        msg->stamp = clock;
         msg->type = 0x0B;
         msg->reliable = 1;
     }
-    g_5A3768 = self;
     g_5A3764 = mode->m_58;
+    g_5A3768 = self;
     g_5A376C = true;
     return true;
 }

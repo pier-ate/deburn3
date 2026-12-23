@@ -14,8 +14,9 @@
 #include "rw/rwcore.h"
 #include "physics/physicsdebug.h"
 
-// A 0x20-byte vertex of the debug strips (DrawShadowConst5 draws mode 5 with stride 0x20).
-struct SRoadDbgVertex
+// A 0x20-byte vertex of the debug strips (DrawShadowConst5 draws mode 5 with stride 0x20). 16-byte aligned: the array
+// sits at [esp+0x90] in the game, directly behind `dir`, with the 8 spare bytes of the frame above it.
+struct __declspec(align(16)) SRoadDbgVertex
 {
     float x, y, z;
     float pad0C[3];
@@ -69,25 +70,25 @@ static __forceinline const SRoadDbgNode &LinkNode(const CRoadSeg *seg, int node)
     return ((const SRoadDbgNode *)seg->m_track->m_nodes)[node];
 }
 
-// FUNCTION: 0x0002c640 (NONMATCHING h12c 207 -> 162: one `dir` for the function, the link's node record read afresh for the
-// flags and the next link, and e / f exchanged in the picked link only. About 1,600 climbed forms. h11c 1036 -> 207: the picked link and the loop are two hand-written copies in the game;
+// FUNCTION: 0x0002c640 (NONMATCHING h13c 162 -> 4: 16-byte aligned vertices, and one array for the two green colours, reused for
+// the ribbon's ends. Left: only the slots of the two scaled-`dir` temporaries in the loop's last arm (0x158 / 0x15c) are
+// exchanged; about 240 forms. h12c 207 -> 162: one `dir` for the function, the link's node record read afresh for the
+// flags and the next link. h11c 1036 -> 207: the picked link and the loop are two hand-written copies in the game;
 // they differ: the picked link's start ribbon begins in colour0, the loop's in colour1 (ours used colour0 in both, a visible
-// difference). DrawShadowConst5 expands in the loop only, as an inline at -inlT56 does; e / f are the green colours' vectors
-// reused. Left: the game re-reads seg->m_track in the loop where ours keeps it (frame 0x154, ours 0x174), dir's slot (game
-// 0x80 in both arms). About 30 loop forms changed nothing.)
+// difference). DrawShadowConst5 expands in the loop only, as an inline at -inlT56 does.)
 // Called from CAppState::DrawDebug (0x13FB0) when the app's debug flag at +0x25F1 is set.
 void DrawTrafficDebug2C640()
 {
     if (!g_trafficSystem.m_data || g_trafficFrozen)
         return;
 
-    CVec4 e, f;
+    CVec4 ends[2];                      // the two greens, then the upper [0] / lower [1] end of a fade-out ribbon
     CRGBA colour0;
     CRGBA colour1;
-    f.x = 0.0f; f.y = 0.5f; f.z = 0.0f; f.w = 0.0f;
-    e.x = 0.0f; e.y = 0.5f; e.z = 0.0f; e.w = 0.5f;
-    colour0.Set(f);
-    colour1.Set(e);
+    ends[0].x = 0.0f; ends[0].y = 0.5f; ends[0].z = 0.0f; ends[0].w = 0.0f;
+    ends[1].x = 0.0f; ends[1].y = 0.5f; ends[1].z = 0.0f; ends[1].w = 0.5f;
+    colour0.Set(ends[0]);
+    colour1.Set(ends[1]);
     CVec4 p[4];                         // near / far end of the link, 5 below and 20 above it
     SRoadDbgVertex v[6];
     CVec4 dir;
@@ -137,14 +138,14 @@ void DrawTrafficDebug2C640()
                     float len = dir.NormaliseLength();
                     if (len > 5.0f)
                         len = 5.0f;
-                    e = Vec4Add(p[0], dir * len);
-                    f = Vec4Add(p[2], dir * len);
+                    ends[1] = Vec4Add(p[0], dir * len);
+                    ends[0] = Vec4Add(p[2], dir * len);
                     SetDbgVertex(&v[0], p[0], colour0);
-                    SetDbgVertex(&v[1], e, colour0);
+                    SetDbgVertex(&v[1], ends[1], colour0);
                     SetDbgVertex(&v[2], p[2], colour1);
                     SetDbgVertex(&v[3], p[2], colour1);
-                    SetDbgVertex(&v[4], e, colour0);
-                    SetDbgVertex(&v[5], f, colour0);
+                    SetDbgVertex(&v[4], ends[1], colour0);
+                    SetDbgVertex(&v[5], ends[0], colour0);
                     DrawRoadStrip((int)v, 6);
                 }
                 if (hasNext) {
@@ -154,12 +155,12 @@ void DrawTrafficDebug2C640()
                     float len = dir.NormaliseLength();
                     if (len > 5.0f)
                         len = 5.0f;
-                    e = Vec4Add(p[1], dir * len);
-                    f = Vec4Add(p[3], dir * len);
-                    SetDbgVertex(&v[0], e, colour0);
+                    ends[1] = Vec4Add(p[1], dir * len);
+                    ends[0] = Vec4Add(p[3], dir * len);
+                    SetDbgVertex(&v[0], ends[1], colour0);
                     SetDbgVertex(&v[1], p[1], colour1);
-                    SetDbgVertex(&v[2], f, colour0);
-                    SetDbgVertex(&v[3], f, colour0);
+                    SetDbgVertex(&v[2], ends[0], colour0);
+                    SetDbgVertex(&v[3], ends[0], colour0);
                     SetDbgVertex(&v[4], p[1], colour1);
                     SetDbgVertex(&v[5], p[3], colour1);
                     DrawRoadStrip((int)v, 6);
@@ -202,14 +203,14 @@ void DrawTrafficDebug2C640()
                         float len = dir.NormaliseLength();
                         if (len > 5.0f)
                             len = 5.0f;
-                        f = Vec4Add(p[0], dir * len);
-                        e = Vec4Add(p[2], dir * len);
+                        ends[1] = Vec4Add(p[0], dir * len);
+                        ends[0] = Vec4Add(p[2], dir * len);
                         SetDbgVertex(&v[0], p[0], colour1);     // colour0 for the picked link
-                        SetDbgVertex(&v[1], f, colour0);
+                        SetDbgVertex(&v[1], ends[1], colour0);
                         SetDbgVertex(&v[2], p[2], colour1);
                         SetDbgVertex(&v[3], p[2], colour1);
-                        SetDbgVertex(&v[4], f, colour0);
-                        SetDbgVertex(&v[5], e, colour0);
+                        SetDbgVertex(&v[4], ends[1], colour0);
+                        SetDbgVertex(&v[5], ends[0], colour0);
                         DrawRoadStrip((int)v, 6);
                     }
                     if (hasNext) {
@@ -218,12 +219,12 @@ void DrawTrafficDebug2C640()
                         float len = dir.NormaliseLength();
                         if (len > 5.0f)
                             len = 5.0f;
-                        f = Vec4Add(p[1], dir * len);
-                        e = Vec4Add(p[3], dir * len);
-                        SetDbgVertex(&v[0], f, colour0);
+                        ends[1] = Vec4Add(p[1], dir * len);
+                        ends[0] = Vec4Add(p[3], dir * len);
+                        SetDbgVertex(&v[0], ends[1], colour0);
                         SetDbgVertex(&v[1], p[1], colour1);
-                        SetDbgVertex(&v[2], e, colour0);
-                        SetDbgVertex(&v[3], e, colour0);
+                        SetDbgVertex(&v[2], ends[0], colour0);
+                        SetDbgVertex(&v[3], ends[0], colour0);
                         SetDbgVertex(&v[4], p[1], colour1);
                         SetDbgVertex(&v[5], p[3], colour1);
                         DrawRoadStrip((int)v, 6);
