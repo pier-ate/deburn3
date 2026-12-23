@@ -32,17 +32,7 @@ void __stdcall SetViewTransforms(SWaterView *view)
 }
 PIN_FUNC(SetViewTransforms);
 
-// 0x34F840 (reg=ECX, data=EDX): a leaf that copies four dwords into the constant cache.
-static DWORD g_wConst[96 * 4];
-void D3DFASTCALL D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data)
-{
-    DWORD *dst = &g_wConst[(reg & 0x7F) * 4];
-    const DWORD *src = (const DWORD *)data;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-}
+// 0x34F840 (reg=ECX, data=EDX): the library's body.
 PIN_FUNC(D3DDevice_SetVertexShaderConstant1);   // keep the real ECX/EDX fastcall (esc253, from ddc)
 
 // 0x3A840 (stdcall, ret 0x10) and 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8).

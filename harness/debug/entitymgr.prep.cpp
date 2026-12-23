@@ -43,12 +43,14 @@ PIN_FUNC(RenderEnvCube);
 void CGraphicsManager::RenderWater(int pass)
 {
     ALIGN_NEED();
+    g_pB = pass;                // h13v: this order gives this=ESI, pass=EDI (was swapped)
     g_pFp();
     g_pA = (int)this;
-    g_pB = pass;
     g_pFp();
-    g_pA += (int)this;
-    g_pB += pass;
+    g_pB = pass;
+    g_pA = (int)this;
+    g_pFp();
+    g_pA = (int)this;
 }
 // 0x17F770: this=ESI, view pushed, ret 4.
 void CB3EffectsManager::Render(int view)
@@ -93,13 +95,13 @@ void CVehicleModelSet::UpdateLights(int player)
     ALIGN_NEED();
     CONV_STACK(player);
     // esc358: the game body opens with IsShowingReplay (esc355) and only READS this (ESI is never written, so it
-    // is not saved): member reads after the calls, no `this + k` arithmetic in a register.
-    // This form gives this=EDI (game ESI): 0x1AE340 242 -> 233. Storing player after the calls instead gives the
-    // game's this=ESI (SAME) but 249; a player*0x27E0 local kept across the call: still EDI.
-    bool replay = g_game.IsShowingReplay();
-    g_pA = *(int *)((char *)this + 0x560) + player * 0x27E0 + replay;
+    // is not saved). h13v: the player stored after the calls gives the game's this=ESI.
+    static volatile int s_this, s_player;
+    g_game.IsShowingReplay();
+    s_this = (int)this;
     g_pFp();
-    g_pB = *(int *)((char *)this + 0x56C);     // esc330: not CB3EffectsManager::Render's body (folded)
+    s_this = (int)this;
+    s_player = player;
 }
 // 0x17E100: this pushed, ret 4.
 void CRacerTags::Render() { CONV_STACK_THIS(); ALIGN_NEED(); g_pA = (int)this + 5; g_pFp(); }   // esc330: != DrawHudCarTags
@@ -142,6 +144,6 @@ bool BlurSetup(int player, SBlurParams *p)
 // esc330: + 6 / + 7 keep them apart from FeViewDrawPasses / CWorldStream::Link (folded before).
 void DrawScreenBlur(const float *p) { ALIGN_NEED(); g_pA = (int)p + 6; g_pFp(); }
 // esc358 (reverted, neutral 233): reading p only (`p[0]`, `p[7]`) gives p=ESI, not the game's EDI.
-void DrawScreenBlur2(const float *p) { ALIGN_NEED(); g_pFp(); g_pA = (int)p; g_pFp(); g_pB = (int)p + 7; }
+void DrawScreenBlur2(const float *p) { ALIGN_NEED(); int v = g_pC; g_pFp(); g_pA = (int)p; g_pC = v; g_pFp(); g_pB = (int)p; g_pC = v; }   // EDI (h13v)
 // 0x42AD0: record=EAX.
 void FeViewDrawPasses(CFeViewRecord *rec) { g_pA = (int)rec; g_pFp(); }

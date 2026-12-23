@@ -45,15 +45,8 @@ void CGraphicsManager::CompositeView(const float *view)
     g_lA = (int)this + (int)view;
     g_lFp();
 }
-// 0x34D530 D3DDevice_SetViewport (ret 4) and 0x34C2E0 D3DDevice_Clear (ret 0x18): plain stdcall library functions.
-void WINAPI D3DDevice_SetViewport(CONST D3DVIEWPORT8 *vp) { g_lA = (int)vp; g_lFp(); }
+// 0x34D530 D3DDevice_SetViewport (ret 4) and 0x34C2E0 D3DDevice_Clear (ret 0x18): the library's bodies.
 PIN_FUNC(D3DDevice_SetViewport);
-void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)
-{
-    g_lA = count + (int)rects + flags + color + stencil;
-    g_lB = (int)z;
-    g_lFp();
-}
 PIN_FUNC(D3DDevice_Clear);
 // 0x17F670: this=EDI. 0x17F6E0: this=EAX.
 void CB3EffectsManager::ResetAnchor()

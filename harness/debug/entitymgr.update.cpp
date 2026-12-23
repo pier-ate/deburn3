@@ -33,20 +33,20 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
 }
 
 // 0x188D70 (this=EBX, dt on the stack, ret 4).
-// this=EBX: two volatile-loaded values stay live across the calls so ESI/EDI are taken (RULES match_m7).
-// Our build gives this=ESI. esc358 (reverted): a copy of the src/world/environment.cpp body with UpdateRacerTint
-// as a noinline helper gives the game's this=EBX (SAME), but 0x1AA720 181 -> 205 (the caller then keeps the world
-// pointer in ESI where the game has EBP; fix the caller's src structure first: unrolled pad loop, block order).
-static volatile int g_uA, g_uB;
+// this=EBX: two volatile-loaded values stay live across the calls so ESI/EDI are taken; `this` is used in front of
+// them and after the last one (h13v; with uses only between the calls it gets ESI).
+static volatile int g_uA, g_uB, g_uEnv;
 void CEnvironment::Update(float dt)
 {
     CONV_STACK(dt);
+    g_uEnv = (int)this;
     int a = g_uA;
     int b = g_uB;
     g_uFp();
-    m_130 = (int)dt + a;
+    g_uA = a + b;
+    g_uB = a - (int)dt;
     g_uFp();
-    m_13C = m_130 != b;
+    g_uEnv = (int)this;
     g_uA = a;
     g_uB = b;
 }

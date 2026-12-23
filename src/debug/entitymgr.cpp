@@ -457,7 +457,7 @@ static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
     r->RenderGroup(g);
 }
 
-// FUNCTION: 0x001ad120 (NONMATCHING score 12 (esc253, was 83): ddc's form - one function-scope `int i` for all four loops, part read before ty, a SetVertexShaderConstant1 call per arm - plus the driver pinning the D3D stand-in's ECX/EDX fastcall. Left: the game tests [ecx+eax*8+0x25] before the lea ebx,ty (ours lea first; 1 moved + branch offsets, ddc 12 too); tried: ty only inside the scroll arm (49); w54d: the flag test through its own base + idx * 0x28 + 0x25 expression while ty stays (25), ty declared before part (31))
+// FUNCTION: 0x001ad120 (NONMATCHING score 12 (h13v: 52 forms of the water-group block, idx / part order, type pointer or full path, scroll forms: 12 at best; esc253, was 83): ddc's form - one function-scope `int i` for all four loops, part read before ty, a SetVertexShaderConstant1 call per arm - plus the driver pinning the D3D stand-in's ECX/EDX fastcall. Left: the game tests [ecx+eax*8+0x25] before the lea ebx,ty (ours lea first; 1 moved + branch offsets, ddc 12 too); tried: ty only inside the scroll arm (49); w54d: the flag test through its own base + idx * 0x28 + 0x25 expression while ty stays (25), ty declared before part (31))
 // The stream's water: frustum-tests the water groups (one bit each), draws the visible ones with the
 // blur-pass states, the reflected groups through ReflectView(fov)/SetViewTransforms, then the visible
 // water again with the trail-pass states and the type's UV scroll in VS constant 0x63.
@@ -985,49 +985,54 @@ static __forceinline void DrawCrashProp(const CMatrix *mat)
         LightVolumeDrawInstancesLit(1, (const float *)mat, &g_lightVolume, 0);
 }
 
-// FUNCTION: 0x001ace00 (NONMATCHING register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CB3GameMode::Slot44 thiscall, CONV_ALIGN16_OBJ; esc554 223 -> 192: the game loads rec+0x68, rec+0x64 and computes the SetType pointer BEFORE the g_lightVolume stores (esc540: loads above stores stay in source order), so they are locals read first (farR, nearR, type); left: the squares (game `mulss x,x` in place, ours `movaps` copy then mulss; `x *= x` identical), index in EBX vs ours reloaded from [esp+0x10] each pass)
+// CLightVolume::Setup (0x3A740) without the spin, as the game expands it here.
+static __forceinline void SetupVolume(CLightVolume &lv, void *vb, int mode, float nearSq, float farSq, bool rotate,
+                                      const CLightBox &box, int *type)
+{
+    lv.vertexBuffer = vb;
+    lv.rangeMode = mode;
+    lv.nearSq = nearSq;
+    lv.farSq = farSq;
+    lv.hasMatrix = rotate;
+    lv.SetBox(box);
+    lv.SetType(type);
+}
+
+// FUNCTION: 0x001ace00 (NONMATCHING h13v 192 -> 3: the light-volume set-up through an inline helper with full member paths as arguments, one `short sec` reused, lists[sec][t][e] written out, the session read before g_streamIndex. Left: three SIB forms, game `[eax+esi]` (list + sec*4), ours `[esi+eax]`; 25 forms of the two reads all 3. Before: register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CB3GameMode::Slot44 thiscall, CONV_ALIGN16_OBJ; esc554 223 -> 192: the game loads rec+0x68, rec+0x64 and computes the SetType pointer BEFORE the g_lightVolume stores (esc540: loads above stores stay in source order), so they are locals read first (farR, nearR, type); left: the squares (game `mulss x,x` in place, ours `movaps` copy then mulss; `x *= x` identical), index in EBX vs ours reloaded from [esp+0x10] each pass)
 // The crash props (gm+0x5B): per light-volume type of the stream, the props still standing in the 17 linked
 // sections (state 2 = knocked loose, drawn as an object) and the loose ones. Skipped while the session's
 // mode object (slot 44) says so. this = the table (EDI); numLinks, the base section and the link offsets.
 void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 {
     CONV_ALIGN16_OBJ();
-    SStreamIndex *index = g_streamIndex;
     CB3GameMode *obj = Field<CB3GameMode *>(g_session, 0x1B8);
+    SStreamIndex *index = g_streamIndex;
     if (obj && obj->Slot44())
         return;
     for (int t = 0; t < typeCount; t++) {
-        char *rec = Field<char *>(index, 0x3C) + t * 0x70;
-        float farR = Field<float>(rec, 0x68);
-        float nearR = Field<float>(rec, 0x64);
-        int *type = (int *)(Field<char *>(index, 8) + Field<short>(rec, 0x5C) * 0x28);
-        g_lightVolume.vertexBuffer = rec + 0x20;
-        g_lightVolume.rangeMode = 0;
-        g_lightVolume.nearSq = nearR * nearR;
-        g_lightVolume.farSq = farR * farR;
-        g_lightVolume.hasMatrix = false;
-        g_lightVolume.SetBox(*(const CLightBox *)rec);
-        g_lightVolume.SetType(type);
+#define PROP_REC (Field<char *>(index, 0x3C) + t * 0x70)    // written out at each use
+        SetupVolume(g_lightVolume, PROP_REC + 0x20, 0, Field<float>(PROP_REC, 0x64) * Field<float>(PROP_REC, 0x64),
+                    Field<float>(PROP_REC, 0x68) * Field<float>(PROP_REC, 0x68), false, *(const CLightBox *)PROP_REC,
+                    (int *)(Field<char *>(index, 8) + Field<short>(PROP_REC, 0x5C) * 0x28));
+#undef PROP_REC
         if (*g_lightVolume.type == 9)
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_lightVolume.vertexBuffer, 0x18);
         else
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_lightVolume.vertexBuffer, 0x14);
         for (int k = 0; k < numLinks; k++) {
-            short s = (short)(offs[k] + base);
-            if (s < 0)
-                s += index->m_numSections;
-            short sec = (short)(s % index->m_numSections);
-            if (counts[sec][t] != 0) {
-                SCrashProp *list = lists[sec][t];
-                for (short e = 0; e < counts[sec][t]; e++) {
-                    if (list[e].state != 2)
-                        DrawCrashProp(&mats[list[e].matrix]);
-                }
+            short sec = (short)(offs[k] + base);
+            if (sec < 0)
+                sec += index->m_numSections;
+            sec %= index->m_numSections;
+            for (short e = 0; e < counts[sec][t]; e++) {
+                if (lists[sec][t][e].state != 2)
+                    DrawCrashProp(&mats[lists[sec][t][e].matrix]);
             }
         }
         for (short e = 0; e < looseCount; e++) {
-            if (loose[e].type == t && loose[e].state != 2)
-                DrawCrashProp(&mats[loose[e].matrix]);
+            if (loose[e].type != t || loose[e].state == 2)
+                continue;
+            DrawCrashProp(&mats[loose[e].matrix]);
         }
     }
 }
@@ -1047,10 +1052,12 @@ void EntityMgr_ResetEffects(CB3World *mgr)
     Field<char>(mgr, 0x126B4B) = 0;
     g_unk3F9D24 = 2;
     Field<int>(&g_environment, 0x140) = 0x19;
+#pragma inline_depth(0)     // the game calls the library's function here (0x1AABD0 159 -> 0 with d3d8ltcg.lib linked)
     if (g_effectTarget)
         D3DResource_Release((D3DResource *)g_effectTarget);
     if (g_effectSavedTarget)
         D3DResource_Release((D3DResource *)g_effectSavedTarget);
+#pragma inline_depth()
     Field<char>(mgr, 0x129D59) = 0;
     Field<char>(mgr, 0x12ADA9) = 0;
     Field<int>(mgr, 0x12ADB8) = 0x19;
@@ -1174,20 +1181,24 @@ static __forceinline void DrawInstanceBlock(char count, const float *m, bool all
         LightVolumeDrawInstancesLit(count, m, &g_lightVolume, all);
 }
 
+// A row-2 block of the stream (+0x10C): the instance count and the matrices of each light-volume type. Always read
+// through the full expression: the game loads the block pointer and the count again for the call's arguments.
+struct SInstanceBlock { char *counts; float **mats; };
+struct SInstanceRow   { char pad[0x10C]; SInstanceBlock *blocks[17]; };
+#define INST_BLOCK(k) (((SInstanceRow *)stream)->blocks[k])
+
 // The instances of type `type` in the visible row-2 blocks within two sections of the current one, block 16 down to 0.
 static __forceinline void DrawCubeBlocks(CWorldStream *stream, int type)
 {
     for (int k = 16; k >= 0; k--) {
         int link = Field<signed char>(Field<char *>(stream, 0x1C4), 0x12A + k * 0xA9);
         int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
-        if (link >= -2 && link <= 2 && vis && Field<char *>(Field<void *>(stream, 0x10C + k * 4), 0)[type] != 0) {
-            char *blk = Field<char *>(stream, 0x10C + k * 4);
-            DrawInstanceBlock(Field<char *>(blk, 0)[type], Field<float **>(blk, 4)[type], vis == 2);
-        }
+        if (link >= -2 && link <= 2 && vis && INST_BLOCK(k)->counts[type] != 0)
+            DrawInstanceBlock(INST_BLOCK(k)->counts[type], INST_BLOCK(k)->mats[type], vis == 2);
     }
 }
 
-// FUNCTION: 0x001ada40 ?RenderStreamCube@@YGXPAVCWorldStream@@@Z (NONMATCHING score 101 (esc379): stream in EBP and both outer loops now match; what is left is DrawCubeBlocks' inner loop: after the `counts[type] != 0` test the game reloads the block pointer and counts (`mov eax,[esi]` again; all four inner loops of 0x1ADD60 do the same), ours CSEs counts into EBX and spills the block-pointer induction variable (frame 0x18 vs 0x14, every slot 4 off); tried esc379: unsigned char test (101), `bool all` local first (101), `m` local (115), a forceinline helper taking blk/type/all with blk as a local or passed directly (101); earlier: open-coded 17-block loop vs forceinline DrawCubeBlocks)
+// FUNCTION: 0x001ada40 ?RenderStreamCube@@YGXPAVCWorldStream@@@Z (h13v 101 -> MATCH: the block and its count written as full member paths at each use (INST_BLOCK), 101 -> 20; `rotate` set before `spin`, the block pointer loaded and tested after the visibility test, 20 -> 0. History: 101 (esc379): stream in EBP and both outer loops now match; what is left is DrawCubeBlocks' inner loop: after the `counts[type] != 0` test the game reloads the block pointer and counts (`mov eax,[esi]` again; all four inner loops of 0x1ADD60 do the same), ours CSEs counts into EBX and spills the block-pointer induction variable (frame 0x18 vs 0x14, every slot 4 off); tried esc379: unsigned char test (101), `bool all` local first (101), `m` local (115), a forceinline helper taking blk/type/all with blk as a local or passed directly (101); earlier: open-coded 17-block loop vs forceinline DrawCubeBlocks)
 void __stdcall RenderStreamCube(CWorldStream *stream)
 {
     SStreamIndex *index = g_streamIndex;
@@ -1202,8 +1213,10 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
     if (Field<char>(&g_graphicsManager, 0x58)) {
         for (int j = 0; j < 17; j++) {
             int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+            if (!vis)
+                continue;
             char *block = Field<char *>(stream, 0xC4 + j * 4);
-            if (!vis || !block)
+            if (!block)
                 continue;
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(block + 0x50), 0x1C);
             for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
@@ -1216,8 +1229,8 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
             bool rotate = false;
             float spin = 0.0f;
             if (Field<unsigned short>(CUBE_REC, 0x62) & 4) {
-                spin = Field<float>(CUBE_REC, 0x6C);
                 rotate = true;
+                spin = Field<float>(CUBE_REC, 0x6C);
             }
             if (Field<unsigned short>(CUBE_REC, 0x62) & 2) {
                 g_lightVolume.Setup(CUBE_REC + 0x48, 0, *(const CLightBox *)CUBE_REC,
@@ -1244,23 +1257,19 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStream
     if (Field<unsigned char>(Field<char *>(index, 8) + matOff, 0x24) & 0x10) {
         for (int k = 0; k < 17; k++) {
             int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
-            if (vis && Field<char *>(Field<void *>(stream, 0x10C + k * 4), 0)[type] != 0) {
-                char *blk = Field<char *>(stream, 0x10C + k * 4);
-                DrawInstanceBlock(Field<char *>(blk, 0)[type], Field<float **>(blk, 4)[type], vis == 2);
-            }
+            if (vis && INST_BLOCK(k)->counts[type] != 0)
+                DrawInstanceBlock(INST_BLOCK(k)->counts[type], INST_BLOCK(k)->mats[type], vis == 2);
         }
     } else {
         for (int k = 16; k >= 0; k--) {
             int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
-            if (vis && Field<char *>(Field<void *>(stream, 0x10C + k * 4), 0)[type] != 0) {
-                char *blk = Field<char *>(stream, 0x10C + k * 4);
-                DrawInstanceBlock(Field<char *>(blk, 0)[type], Field<float **>(blk, 4)[type], vis == 2);
-            }
+            if (vis && INST_BLOCK(k)->counts[type] != 0)
+                DrawInstanceBlock(INST_BLOCK(k)->counts[type], INST_BLOCK(k)->mats[type], vis == 2);
         }
     }
 }
 
-// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (NONMATCHING register allocation and frame: the game keeps stream in EBP and g_streamIndex only in a stack slot (reloaded per type), the loop counter in EBX and the type index in ESI; ours takes EBX for g_streamIndex, EDI for stream, EBP for the counter and a 0x38 frame (game 0x44); control flow, callees and all stores match; tried: hoisted rec pointer vs re-read table pointer per use (re-read is closer), material offset int vs pointer)
+// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (NONMATCHING h13v 294 -> 160: full member paths in the block loops (INST_BLOCK), 189; the material index read first, `rotate` set before `spin`, 160; 148 forms tried. Left: stream in EBP, the counter in EBX, the index in EDI with a slot, `vis == 2` in a slot, frame 0x44. Before: register allocation and frame: the game keeps stream in EBP and g_streamIndex only in a stack slot (reloaded per type), the loop counter in EBX and the type index in ESI; ours takes EBX for g_streamIndex, EDI for stream, EBP for the counter and a 0x38 frame (game 0x44); control flow, callees and all stores match; tried: hoisted rec pointer vs re-read table pointer per use (re-read is closer), material offset int vs pointer)
 // Light chains, instanced scenery and crash props of the stream's second pass; see the notes above.
 void __stdcall RenderStreamDecals(CWorldStream *stream)
 {
@@ -1280,13 +1289,14 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
     if (Field<char>(&g_graphicsManager, 0x59)) {
         for (int i = 0; i < index->m_34; i++) {
 #define DECAL_REC (Field<char *>(index, 0x38) + i * 0x70)   // re-read: the game reloads the table pointer each use
+            short material = Field<short>(DECAL_REC, 0x5C);
             bool rotate = false;
             float spin = 0.0f;
             if (Field<unsigned char>(DECAL_REC, 0x62) & 4) {
-                spin = Field<float>(DECAL_REC, 0x6C);
                 rotate = true;
+                spin = Field<float>(DECAL_REC, 0x6C);
             }
-            int matOff = Field<short>(DECAL_REC, 0x5C) * 0x28;
+            int matOff = material * 0x28;
             g_lightVolume.Setup(DECAL_REC + 0x20, Field<signed char>(DECAL_REC, 0x62) & 1,
                                 *(const CLightBox *)DECAL_REC, (int *)(Field<char *>(index, 8) + matOff),
                                 Field<float>(DECAL_REC, 0x64) * Field<float>(DECAL_REC, 0x64),
@@ -1598,17 +1608,18 @@ extern int   g_45D120;                                  // 0x0045D120 (placehold
 extern int   g_45D124;                                  // 0x0045D124 (placeholder)
 struct IEntReset { virtual void Reset() = 0; };         // the object at +0x12B260, slot 0
 
-// FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ (NONMATCHING frame 0x24 vs ours 0x14 and zero-register homes: the game keeps two zero registers (ESI before the ResetAll call, EDI after it, the loop counters on the stack) where ours reuses ESI/EDI and keeps the counters in registers; ours also schedules the 0x12b258/0x12b25c zero stores before the 0x12b164/0x12b250 stores; the game inlines D3DDevice_CreateVertexBuffer2 (XMemAlloc at 0x1A9F98) where the harness stands it in as a call; tried: 1 compile only, written from the disassembly)
+// FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ (NONMATCHING h13v 203 -> 17: the harness links the real d3d8ltcg.lib (203 -> 81); `late`, `track` and `snap` are named sub-object pointers, which keeps their stores in source order. Left: the game keeps the ResetAIDriver loop counters although nothing reads them: ResetAIDriver takes the index as an argument it ignores (score 0 in a scratch build with that parameter; it needs src/ai/ai_014.cpp and include/ai/aiavoidance.h, a merge item of h13v). Before: frame 0x24 vs ours 0x14 and zero-register homes: the game keeps two zero registers (ESI before the ResetAll call, EDI after it, the loop counters on the stack) where ours reuses ESI/EDI and keeps the counters in registers; ours also schedules the 0x12b258/0x12b25c zero stores before the 0x12b164/0x12b250 stores; the game inlines D3DDevice_CreateVertexBuffer2 (XMemAlloc at 0x1A9F98) where the harness stands it in as a call; tried: 1 compile only, written from the disassembly)
 void CB3World::Construct()
 {
     CONV_STACK_THIS();
     char *m = (char *)this;
-    Field<int>(m, 0x12B790) = 0;
-    Field<int>(m, 0x12B794) = 0;
-    Field<char>(m, 0x12B798) = 0;
-    Field<char>(m, 0x12B799) = 0;
-    Field<int>(m, 0x12B79C) = 0;
-    Field<int>(m, 0x12B7A4) = 0;
+    char *track = m + 0x12B790;             // the loaded track's id and the car counts
+    Field<int>(track, 0x00) = 0;
+    Field<int>(track, 0x04) = 0;
+    Field<char>(track, 0x08) = 0;
+    Field<char>(track, 0x09) = 0;
+    Field<int>(track, 0x0C) = 0;
+    Field<int>(track, 0x14) = 0;
     Field<char>(m, 0x12ADB0) = 0;
     Field<int>(m, 0x12ADB4) = 0;
     Field<int>(m, 0x12ADBC) = 0;
@@ -1617,10 +1628,11 @@ void CB3World::Construct()
     ((CWorldStream *)(m + 0x12AF94))->Reset();
     memset(m + 0x12B170, 0, 0x13 * 4);
     memset(m + 0x12B1BC, 0, 0x23 * 4);
+    int *late = &Field<int>(m, 0x12B258);
     Field<char>(m, 0x12B164) = 1;
     Field<int>(m, 0x12B250) = 1;
-    Field<int>(m, 0x12B258) = 0;
-    Field<int>(m, 0x12B25C) = 0;
+    late[0] = 0;
+    late[1] = 0;
     ((CB3TrafficSystem *)(m + 0x4DE0))->ResetAll();
     Field<float>(m, 0x3C864) = 0.25f;
     Field<float>(m, 0x3C868) = 0.6f;
@@ -1633,15 +1645,16 @@ void CB3World::Construct()
     Field<int>(m, 0x3C880) = 0;
     Field<char>(m, 0x3C2F4) = 0;
     Field<int>(m, 0x3C2F0) = 0;
+    char *snap = m + 0x3C8E8;               // the snapshot buffer
     int lock = g_snapBufferLock.TryAcquire(g_localOwnerId);
-    int pad = g_snapBufferLock.pad;
     Field<int>(m, 0x3C900) = lock;
+    int pad = g_snapBufferLock.pad;
     Field<int>(m, 0x3C8EC) = lock;
     Field<int>(m, 0x3C8F0) = lock;
     Field<int>(m, 0x3C8F4) = lock;
-    Field<int>(m, 0x3C8E8) = 0;
-    Field<int>(m, 0x3C8F8) = pad;
-    Field<int>(m, 0x3C8FC) = 0;
+    Field<int>(snap, 0x00) = 0;
+    Field<int>(snap, 0x10) = pad;
+    Field<int>(snap, 0x14) = 0;
     Field<int>(m, 0x3C904) = 0;
     Field<int>(m, 0x3C908) = 0;
     Field<char>(m, 0x3C90C) = 0;
@@ -1796,22 +1809,31 @@ struct IViewPrepare { virtual bool Prepare() = 0; };
 struct IEntResetB { virtual void S0(); virtual void Finish() = 0; };
 struct IViewOwner { virtual void S0(); virtual void S1(); virtual const char *Name() = 0; };
 
-static void SetViewName(char *view, const char *utf8)
+static __forceinline void SetViewName(char *view, const char *utf8)
 {
     Utf8ToUnicode(utf8, (UTF16 *)(view + 0x1984), 0x10);
 }
 
+struct SLoadCounter                     // CB3World +0x3C8E8 (placeholder names)
+{
+    int      m_0;
+    unsigned m_4;                       // current
+    unsigned m_8;                       // last
+    unsigned m_C;                       // peak
+    int      m_10[3];
+    int      m_1C, m_20;
+    char     m_24;
+};
+
 // FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z (NONMATCHING)
-// Promoted from the MVP draft (behaviour unchanged). Differs: the game keeps the constant 2 in ESI from the switch
-// head (state=2 stores, g_numLocalRacers == 2 compares) and a zero register (EDI/EBX) only in the finish block,
-// with `push 0`/`mov [..],0` immediates before it; ours hoists zero into EBX at entry (push ebx, cmp eax,ebx) and
-// leaves 2 as an immediate; the case-8 entry pointer is also 1 byte lower (e = m+0x273 vs 0x274). Callee
-// stand-ins: harness/debug/entitymgr.prepare.cpp. esc163: entry pushes now as the game's (all four before the
+// h13v 368 -> 6: the track test (0x12B790) written out at each use, not a bool local; Start(true) / Start(false) in
+// two arms; the five -1 -> 0 fields one by one; SetViewName expanded; the peak and busy fields of the 0x3C8E8 counter
+// through pointers. Left: the last-value store (0x3C8F0) one row early (41 orders tried) and address-only rows.
+// Callee stand-ins: harness/debug/entitymgr.prepare.cpp. esc163: entry pushes now as the game's (all four before the
 // g_feFlag test) with both alignment halves: CONV_ALIGN_NEED() here AND the aligned driver caller FrameStepAligned
 // (game caller 0x165F0 is ALIGNED); either alone stays 377. EntityMgr_ComputeBounds is realign16, not W, so it does
 // not make this NEED. The two 0x12B790 tests as one CgsID (64-bit) compare give the game's `mov [790]; or [794]`
-// order: 377 -> 368. Left: the hoisted zero register (ours EBX at entry, the game immediates until the finish block)
-// and the constant 2 in ESI; best score 368.
+// order: 377 -> 368.
 bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
 {
     CONV_ALIGN_NEED();
@@ -1871,13 +1893,13 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
     case 8: {
         int sum = 0;
         for (int i = 0; i < Field<int>(m, 0x12B760); i++) {
-            char *e = m + 0x274 + i * 0x4C;
-            char *src = Field<char *>(e, -0x48);
-            Field<short>(e, -0x44) = (short)sum;
-            e[-1] = (char)i;
-            e[0] = 0;
-            e[1] = 0;
-            e[-2] = (char)0xFF;
+            char *e = m + 0x22C + i * 0x4C;
+            char *src = Field<char *>(e, 0);
+            Field<short>(e, 4) = (short)sum;
+            Field<unsigned char>(e, 0x48) = 0;
+            Field<unsigned char>(e, 0x49) = 0;
+            Field<unsigned char>(e, 0x46) = 0xFF;
+            Field<unsigned char>(e, 0x47) = (unsigned char)i;
             sum += Field<int>(src, 0x10);
         }
         state = 9;
@@ -1907,8 +1929,13 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
             return false;
         state = 0x10;
     case 0x10:
-        if (!((CWorldStream *)(m + 0x12ADC8))->Start(g_numLocalRacers == 2, 0))
-            return false;
+        if (g_numLocalRacers == 2) {
+            if (!((CWorldStream *)(m + 0x12ADC8))->Start(true, 0))
+                return false;
+        } else {
+            if (!((CWorldStream *)(m + 0x12ADC8))->Start(false, 0))
+                return false;
+        }
         state = 0x11;
     case 0x11:
         if (g_numLocalRacers == 2 && !((CWorldStream *)(m + 0x12AF94))->Start(true, 1))
@@ -1924,17 +1951,19 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
     }
 finish:
     {
+        SLoadCounter *c = (SLoadCounter *)(m + 0x3C8E8);
+        unsigned *peak = &c->m_C;
         char flag = Field<char>(m, 0x144332);
-        Field<int>(m, 0x3C904) = 0;
-        unsigned v = Field<unsigned>(m, 0x3C8EC);
-        Field<unsigned>(m, 0x3C8F0) = v;
-        if (v > Field<unsigned>(m, 0x3C8F4))
-            Field<unsigned>(m, 0x3C8F4) = v;
+        int *busy = &c->m_1C;
+        *busy = 0;
+        c->m_8 = c->m_4;
+        if (c->m_4 > *peak)
+            *peak = c->m_4;
         if (!flag) {
-            Field<unsigned>(m, 0x3C8F4) = Field<unsigned>(m, 0x3C8EC);
-            Field<int>(m, 0x3C908) = 0;
+            *peak = c->m_4;
+            c->m_20 = 0;
         }
-        Field<char>(m, 0x3C90C) = flag;
+        c->m_24 = flag;
     }
     ((IEntResetB *)(m + 0x12B260))->Finish();
     Field<char>(m, 0x144333) = Field<char>(m, 0x144332);
@@ -1951,7 +1980,7 @@ finish:
         case 1: {
             // text ids 0x2FC.. (the bank's string table at +0x0C, 0xBF0 bytes in)
             EntityMgr_SetName((CB3World *)view,
-                              (const short *)g_textBank->strings[0x2FC + (i - Field<int>(m, 0x12B7C0))]);
+                              (const short *)g_textBank->strings[i - Field<int>(m, 0x12B7C0) + 0x2FC]);
             break;
         }
         case 2:
@@ -1962,25 +1991,31 @@ finish:
             break;
         }
     }
-    bool track = Field<CgsID>(m, 0x12B790) != 0;
-    if (track) {
+    if (Field<CgsID>(m, 0x12B790) != 0) {           // a track is loaded
         ResetEntityTable((CVehicleBank *)(m + 0x3C910));
         g_hudManager.Setup();
     }
     for (int i = 0; i < g_netNumPlayers; i++)
         if (g_netPlayers572988[i])
             g_netPlayers572988[i][0x5D5] = 0;
-    if (track) {
+    if (Field<CgsID>(m, 0x12B790) != 0) {
         int a = 0;
         if (Field<int>(m, 0x126B20))
             a = Field<int>(Field<char *>(m, 0x126B2C), 0x3EC);
         UpdateTrafficSections((CTrafficWorldView *)(m + 0x4DE0), (int)(m + 0x126948), a);
     }
     FxInit17EE00(&g_effectsManager);
-    for (int i = 0x144334; i <= 0x144344; i += 4)
-        if (Field<int>(m, i) == -1)
-            Field<int>(m, i) = 0;
-    if (track)
+    if (Field<int>(m, 0x144334) == -1)
+        Field<int>(m, 0x144334) = 0;
+    if (Field<int>(m, 0x144338) == -1)
+        Field<int>(m, 0x144338) = 0;
+    if (Field<int>(m, 0x14433C) == -1)
+        Field<int>(m, 0x14433C) = 0;
+    if (Field<int>(m, 0x144340) == -1)
+        Field<int>(m, 0x144340) = 0;
+    if (Field<int>(m, 0x144344) == -1)
+        Field<int>(m, 0x144344) = 0;
+    if (Field<CgsID>(m, 0x12B790) != 0)
         for (int i = 0; i < Field<int>(m, 0x12B7C0); i++)
             EntityMgr_ResetPlayerFlow(g_flow4CFB20 + i * 0xC50);
     Field<int>(m, 0x12B7A4) = 0;
@@ -2082,7 +2117,7 @@ void EntityMgr_Release(CB3World *mgr)
 }
 
 // ---- 0x1AB1A0: the world bounds (mgr=EAX) ----
-// FUNCTION: 0x001ab1a0 (NONMATCHING register allocation only (229 diff lines): the frame (ebp, and esp -16, push ecx, [esp+0xc] spill), movaps min/max copy and signed top now match (CONV_ALIGN16_OBJ, int top, CVec4 .v copies); the game keeps mgr in EAX with nseg in ECX and top in EBX, ours mgr in EDX, nseg in EAX, top in ECX; tried: unsigned top, scalar copies, n != 0)
+// FUNCTION: 0x001ab1a0
 // Bounds of the track's AI points: the highest index used by the 0x12B778 segments (16 bytes each, a list of
 // ushort pairs at +0 and a count-1 at +0xC) bounds the points at +0x12B774 (16 bytes each). Min at +0x144360, max
 // at +0x144370, centre at +0x144350.
@@ -2090,33 +2125,43 @@ void EntityMgr_ComputeBounds(CB3World *mgr)
 {
     CONV_ALIGN16_OBJ();
     char *m = (char *)mgr;
-    float *mn = &Field<float>(m, 0x144360);
-    float *mx = &Field<float>(m, 0x144370);
-    int nseg = Field<int>(m, 0x12B778);
-    if (nseg > 0) {
+#define BOUNDS_MIN Field<CVec4>(m, 0x144360)       // written out at each use, as the game reads them
+#define BOUNDS_MAX Field<CVec4>(m, 0x144370)
+    if (Field<int>(m, 0x12B778) > 0) {
         int top = 0;
-        char *seg = Field<char *>(m, 0x12B768);
-        for (int k = 0; k < nseg; k++, seg += 0x10) {
-            unsigned short *pr = Field<unsigned short *>(seg, 0);
-            for (int n = Field<unsigned short>(seg, 0xC) + 1; n > 0; n--, pr += 2) {
-                if (top < pr[0]) top = pr[0];
-                if (top < pr[1]) top = pr[1];
+        for (int k = 0; k < Field<int>(m, 0x12B778); k++) {
+            char *seg = Field<char *>(m, 0x12B768) + k * 0x10;
+            for (int n = 0; n < Field<unsigned short>(seg, 0xC) + 1; n++) {
+                top = Field<unsigned short *>(seg, 0)[n * 2] > top ? Field<unsigned short *>(seg, 0)[n * 2] : top;
+                top = Field<unsigned short *>(seg, 0)[n * 2 + 1] > top ? Field<unsigned short *>(seg, 0)[n * 2 + 1] : top;
             }
         }
-        float *pts = Field<float *>(m, 0x12B774);
-        ((CVec4 *)mn)->v = ((const CVec4 *)pts)->v;
-        ((CVec4 *)mx)->v = ((const CVec4 *)pts)->v;
-        for (int i = 1; i <= top; i++) {
-            const float *p = pts + i * 4;
-            for (int c = 0; c < 3; c++) {
-                if (mx[c] < p[c]) mx[c] = p[c];
-                if (p[c] < mn[c]) mn[c] = p[c];
-            }
+        const CVec4 &first = Field<CVec4 *>(m, 0x12B774)[0];
+        CVec4 *lo = &BOUNDS_MIN;
+        CVec4 *hi = &BOUNDS_MAX;
+        lo->v = first.v;
+        hi->v = first.v;
+        for (int i = 1; i <= top; i++) {            // the compiler unrolls this by four
+            const CVec4 *p = &Field<CVec4 *>(m, 0x12B774)[i];
+            if (p->x > BOUNDS_MAX.x)
+                BOUNDS_MAX.x = p->x;
+            if (p->y > BOUNDS_MAX.y)
+                BOUNDS_MAX.y = p->y;
+            if (p->z > BOUNDS_MAX.z)
+                BOUNDS_MAX.z = p->z;
+            if (p->x < BOUNDS_MIN.x)
+                BOUNDS_MIN.x = p->x;
+            if (p->y < BOUNDS_MIN.y)
+                BOUNDS_MIN.y = p->y;
+            if (p->z < BOUNDS_MIN.z)
+                BOUNDS_MIN.z = p->z;
         }
     }
-    float *centre = &Field<float>(m, 0x144350);
-    for (int c = 0; c < 4; c++)
-        centre[c] = (mn[c] + mx[c]) / 2.0f;
+    float two = 2.0f;
+    __m128 div = _mm_load_ps1(&two);
+    Field<CVec4>(m, 0x144350).v = _mm_div_ps(_mm_add_ps(BOUNDS_MIN.v, BOUNDS_MAX.v), div);
+#undef BOUNDS_MIN
+#undef BOUNDS_MAX
 }
 
 // ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
@@ -2192,7 +2237,7 @@ void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (b
 struct IEntUpdate { virtual void v0(); virtual void Update(); };   // the entities at +0x12B7A8, slot 1
 
 // Paused: keeps one player's pads' timestamps current (the game expands it once per player, AL = 0 then 1).
-static inline void EntityMgr_TouchPads(char player)
+static __forceinline void EntityMgr_TouchPads(char player)
 {
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, player);
@@ -2202,19 +2247,20 @@ static inline void EntityMgr_TouchPads(char player)
             Field<float>(*p, 0x184) = g_timeNow;
 }
 
-// FUNCTION: 0x001aa720 ?Update@CB3World@@ (NONMATCHING p561 promoted draft from the disassembly; esc163: CONV_ALIGN_NEED() here + the aligned driver caller UpdateCurrentAligned (game caller 0x17060 pads) = the game's entry pushes (235 -> 224; either half alone 235); GetPads / CEnvironment::Update / CTexAnimator::Update stand-ins (harness/debug/entitymgr.update.cpp, were undefined externals) 224 -> 203; pointer-walk pad loop 183; 64-bit `!Field<__int64>(0x12B790)` test gives the game's `mov edx,[790]; or edx,[794]` (an int `a | b` loads 794 first in either order) 181. Left: this in EBX (game EBP) because the CEnvironment::Update stand-in takes ESI (game EBX: two live volatiles did not move it); the game unrolls the 2-player pad loop (AL = 0 then 1; an inline helper called twice gives that shape but scores 191) and lays the paused block first (an inverted `if` compiles the same); best score 181)
+// FUNCTION: 0x001aa720 ?Update@CB3World@@ (h13v 181 -> MATCH: `bool paused = a || b; if (paused) .. else ..` lays the paused block first, where `if (a || b)` and its inverse both lay it second; TouchPads expanded twice; the callee stand-ins have the game's conventions (entitymgr.updcallees.cpp), CEnvironment::Update this=EBX. History: p561 promoted draft from the disassembly; esc163: CONV_ALIGN_NEED() here + the aligned driver caller UpdateCurrentAligned (game caller 0x17060 pads) = the game's entry pushes (235 -> 224; either half alone 235); GetPads / CEnvironment::Update / CTexAnimator::Update stand-ins (harness/debug/entitymgr.update.cpp, were undefined externals) 224 -> 203; pointer-walk pad loop 183; 64-bit `!Field<__int64>(0x12B790)` test gives the game's `mov edx,[790]; or edx,[794]` (an int `a | b` loads 794 first in either order) 181. Left: this in EBX (game EBP) because the CEnvironment::Update stand-in takes ESI (game EBX: two live volatiles did not move it); the game unrolls the 2-player pad loop (AL = 0 then 1; an inline helper called twice gives that shape but scores 191) and lays the paused block first (an inverted `if` compiles the same); best score 181)
 void CB3World::Update()
 {
     CONV_STACK_THIS();
     CONV_ALIGN_NEED();
     char *m = (char *)this;
-    if (!Field<char>(m, 0x144331) && !Field<char>(m, 0x144330)) {
+    bool paused = Field<char>(m, 0x144331) || Field<char>(m, 0x144330);
+    if (paused) {
+        // Keep the pads' timestamps current.
+        EntityMgr_TouchPads(0);
+        EntityMgr_TouchPads(1);
+    } else {
         g_environment.Update(Field<float>(m, 0x1C));
         ((CTexAnimator *)0)->Update((CTexAnimOwner *)(m + 0x12ADB0));
-    } else {
-        // Paused: keep the pads' timestamps current.
-        for (char player = 0; player < 2; player++)
-            EntityMgr_TouchPads(player);
     }
     if (!Field<CgsID>(m, 0x12B790))
         return;
@@ -2319,24 +2365,35 @@ static __forceinline void EnvDrawEffect()
     g_environment.DrawEffect();
 }
 
+static __forceinline float StreamFov(CWorldStream *stream)
+{
+    void *cam = Field<void *>(stream, 0x1C4);
+    if (!cam)
+        return 0.0f;
+    return Field<float>(cam, 0x80);
+}
+
 // The deleted aligned object of Prepare (the game's frame is `and esp,-8`: ebp is the frame pointer, so only
 // EBX/ESI/EDI hold values) lives in the helper that does real work, so it realigns the caller but not its callees (esc73).
 static __forceinline void PrepareReflect(CWorldStream *stream)
 {
     CONV_ALIGN_OBJ();
-    void *cam = Field<void *>(stream, 0x1C4);
-    float fov = cam ? Field<float>(cam, 0x80) : 0.0f;
-    g_graphicsManager.ReflectView(fov);
+    g_graphicsManager.ReflectView(StreamFov(stream));
 }
 
-// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
+static __forceinline bool IsCrashSetup2P(CSnapSession *session)
+{
+    return session && (void *)session == (void *)&g_game.crashSetup2P;
+}
+
+// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING h13v 233 -> 130: the view base as its own pointer, the mode calls as CB3GameMode virtuals, the blur tail as one negated condition (no goto), and three callee stand-ins with the game's registers (RenderWater, UpdateLights this=ESI, DrawScreenBlur2 EDI). Left: the game has `and esp,-8`; reaching Prepare through an unknown-alignment call gives it (72-98) but costs 0x1AE2A0 its match. Before: p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 {
     char *base = (char *)mgr;
     char *racer = base + flag * 0x27E0;
-    CWorldStream *stream = (CWorldStream *)(base + flag * 0x1CC + 0x12ADC8);
+    char *view = base + flag * 0x1CC;
+    CWorldStream *stream = (CWorldStream *)(view + 0x12ADC8);
     char *gm = (char *)&g_graphicsManager;
-    typedef bool (__fastcall *PFN)(void *, int);     // __thiscall: this=ECX
 
     stream->Link();
     g_environment.m_130 = flag;
@@ -2365,14 +2422,15 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     PrepareDrawStreamLit(stream);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
-    if (Field<bool>(stream, 0x12AE0C - 0x12ADC8))
+    if (Field<bool>(view, 0x12AE0C))
         RenderTraffic((CB3TrafficSystem *)(base + 0x4DE0), flag);
     EntityMgr_RenderRaceCars(mgr, flag, flag);
     g_effectsManager.ClearLists();
     RenderStreamDecals((CWorldStream *)stream);
     DrawBlobShadows((CScoreShadowView *)((char *)&g_environment + 0x640), flag);
-    g_effectsManager.Render(flag);
-    CoronaFxDraw(&g_effectsManager, flag);
+    CB3EffectsManager *fx = &g_effectsManager;
+    fx->Render(flag);
+    CoronaFxDraw(fx, flag);
     ((CVehicleModelSet *)(base + 0x1265C0))->UpdateLights(flag);
     EntityMgr_RenderStream(stream);
     if (g_fe_5A3759) {
@@ -2393,8 +2451,8 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
         else
             DrawResultTags((CRaceResults *)(base + 0x126B50), flag);
     }
-    void *obj = Field<void *>(g_session, 0x1B8);
-    if (obj && ((PFN)(*(void ***)obj)[47])(obj, 0))
+    CB3GameMode *mode = Field<CB3GameMode *>(g_session, 0x1B8);
+    if (mode && mode->V47())
         DrawHudCarTags(base + 0x126B50);
     if (flag < g_localCountA) {
         CLocalSlot *slot = &g_localSlotA + flag;
@@ -2417,24 +2475,17 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     if (BlurSetup(flag, (SBlurParams *)((char *)g_currentView2 + 0x60))) {
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
-        CSnapSession *sess = g_session;
-        if (sess && (void *)sess == (void *)&g_game.crashSetup2P) {
-            if (g_game.IsShowingReplay()) {
-                if (!((PFN)(*(void ***)Field<void *>(g_session, 0x1B8))[41])(Field<void *>(g_session, 0x1B8), 0)) {
-                    if ((void *)g_session == (void *)&g_tracker)
-                        goto done;
-                }
+        if (!(IsCrashSetup2P(g_session) && g_game.IsShowingReplay() && !Field<CB3GameMode *>(g_session, 0x1B8)->V41() &&
+              (void *)g_session == (void *)&g_tracker)) {
+            const float *blur = (const float *)((char *)g_currentView2 + 0x60);
+            if (g_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {
+                DrawScreenBlur(blur);
+                DrawScreenBlur2(blur);
             }
-            sess = g_session;
-        }
-        if (g_feViewPasses && (void *)sess != (void *)&g_game.crashSetup2P) {
-            DrawScreenBlur((const float *)((char *)g_currentView2 + 0x60));
-            DrawScreenBlur2((const float *)((char *)g_currentView2 + 0x60));
         }
     } else if (!Field<bool>(racer, 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
         FeViewDrawPasses((CFeViewRecord *)g_currentView2);
     }
-done:
     RwCameraEndUpdate(Field<RwCamera *>(g_currentView, 0x58));
     g_currentView = 0;
     g_currentView2 = 0;

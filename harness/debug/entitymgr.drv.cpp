@@ -1,5 +1,8 @@
 // Harness driver for src/debug/entitymgr.cpp.
-// HARNESS-LINK: /FORCE:UNRESOLVED
+// h13v: the real d3d8ltcg.lib, as in the whole-program link (0x1A9C50 203 -> 81: CreateVertexBuffer2 expands).
+// The game's own inliner thresholds; T56 and T60 score the same in every function (tsweep.py).
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 extern const float g_k3A5FF0 = 1800.0f;     // 0x003A5FF0 (rdataconst.h)
 extern const float g_k3A5FF4 = 2400.0f;     // 0x003A5FF4 (rdataconst.h)
 #include "debug/entitymgr.h"

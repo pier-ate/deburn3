@@ -88,28 +88,22 @@ void CBoxCorners::Build(const CBoxBasis *box)
 }
 typedef void (CBoxCorners::*PFN_Build)(const CBoxBasis *);
 PIN_METHOD(CBoxCorners, Build, PFN_Build);
-// 0x34F8F0: reg in ECX, data in EDX (LTCG library code).
-static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
-PIN_FUNC(ConstSink);
-static void SetVSConstant4(int reg, const void *data)  // esc230: the body of the D3DDevice_ stand-in below
-{
-    ConstSink(reg, data);
-    g_fp();
-}
-// shadow.cpp calls the real d3d8ltcg/xgraphicsltcg APIs (this TU does not link them): stand-ins.
+// h13v: the D3D and XGMatrix functions come from d3d8ltcg.lib / xgraphicsltcg.lib (HARNESS-LINK in the driver).
+// Address-taken so that they keep their declared conventions, as in the full program.
 #include <xgmath.h>
-void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { SetVSConstant4(reg, data); }
-XGMATRIX *WINAPI XGMatrixTranspose(XGMATRIX *out, CONST XGMATRIX *in) { g_sink = (int)out + (int)in; g_fp(); return out; }
-void WINAPI D3DDevice_SetPixelShaderConstant(DWORD reg, CONST void *data, DWORD count) { g_sink = reg + (int)data + count; g_fp(); }
-XGMATRIX *WINAPI XGMatrixMultiply(XGMATRIX *out, CONST XGMATRIX *a, CONST XGMATRIX *b) { g_sink = (int)out + (int)a + (int)b; g_fp(); return out; }
+void *volatile g_keepD3D[] = {
+    (void *)D3DDevice_CreateSurface2, (void *)D3DDevice_SetRenderTarget, (void *)D3DDevice_SetStreamSource,
+    (void *)D3DDevice_SetVertexShader, (void *)D3DDevice_SetPixelShader, (void *)D3DDevice_SetVertexShaderConstant4,
+    (void *)D3DDevice_SetTexture, (void *)D3DDevice_SetTransform,
+};
+extern "C" DWORD D3D__DirtyFlags;
+void *volatile g_pinDirtyFlags = (void *)&D3D__DirtyFlags;
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {
     g_sink = mode + b + a + size;
     g_fp();
 }
 PIN_FUNC(RwXbDrawWithState);
-// 0x34C8A0 D3DResource_Release (stdcall, opaque).
-ULONG WINAPI D3DResource_Release(D3DResource *res) { g_sink = (int)res; g_fp(); return 0; }
 PIN_FUNC(D3DResource_Release);
 extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b) { g_sink = (int)out + (int)a + (int)b; g_fp(); }
 PIN_FUNC(RwMatrixMul);
@@ -122,5 +116,4 @@ unsigned char g_texturedFlag;
 int g_blendMode;
 float g_shadowMatrix[16], g_shadowConst[4];
 void *g_rwBoundTexture;
-#include "../render/d3d.standins.cpp"
 #include "../physics/physics_003.render.cpp"

@@ -65,13 +65,6 @@ void ResetModelState(CB3AICar *self) { g_wdA = (int)self; g_wdFp(); }
 // 0x32020 (cdecl).
 void BuildEffectDome(int pass) { g_wdA = pass; g_wdFp(); }
 PIN_FUNC(BuildEffectDome);
-// 0x34FAF0 (library).
-D3DSurface *WINAPI D3DDevice_CreateSurface2(DWORD Width, DWORD Height, DWORD Usage, D3DFORMAT Format)
-{
-    g_wdA = Width + Height + Usage + Format;
-    g_wdFp();
-    return (D3DSurface *)g_wdA;
-}
 // 0x32CA0.
 void InitFlareQuad() { g_wdFp(); g_wdB = 1; }
 // 0x17E8A0: this=EBX.

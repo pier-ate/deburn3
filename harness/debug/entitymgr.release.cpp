@@ -20,6 +20,7 @@ static volatile int g_rs2;
 int   g_lock3F9D14, g_lock3FA4D4, g_lock3FA014, g_raceCamStep;
 char *g_raceCamData47A134;
 int   g_localOwnerId;
+void *volatile g_escOwnerId[] = { &g_localOwnerId };    // h13v: escapes in the whole program (0x1A9C50 47 -> 32)
 int   g_5B93A4, g_5C74F4, g_5D5644, g_5E3794, g_5E38BC;
 int   g_5E39AC, g_5E3A9C, g_5E3B8C, g_5E3C7C, g_5E3D6C;
 char  g_flow4CFB20[2 * 0xC50];
