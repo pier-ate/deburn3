@@ -458,7 +458,10 @@ static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
     r->RenderGroup(g);
 }
 
-// FUNCTION: 0x001ad120 (NONMATCHING score 12 (h13v: 52 forms of the water-group block, idx / part order, type pointer or full path, scroll forms: 12 at best; esc253, was 83): ddc's form - one function-scope `int i` for all four loops, part read before ty, a SetVertexShaderConstant1 call per arm - plus the driver pinning the D3D stand-in's ECX/EDX fastcall. Left: the game tests [ecx+eax*8+0x25] before the lea ebx,ty (ours lea first; 1 moved + branch offsets, ddc 12 too); tried: ty only inside the scroll arm (49); w54d: the flag test through its own base + idx * 0x28 + 0x25 expression while ty stays (25), ty declared before part (31))
+// i8v (12 -> MATCH): the material type's flags at +0x24 are a 16-bit word tested with 0x200, not a byte at +0x25 tested with 2.
+// VC narrows the test to `test byte [ty+0x25],2` late, and then folds the address and puts the test before the `lea`.
+// FUNCTION: 0x001ad120
+// Older notes: (score 12 (h13v: 52 forms of the water-group block, idx / part order, type pointer or full path, scroll forms: 12 at best; esc253, was 83): ddc's form - one function-scope `int i` for all four loops, part read before ty, a SetVertexShaderConstant1 call per arm - plus the driver pinning the D3D stand-in's ECX/EDX fastcall. Left: the game tests [ecx+eax*8+0x25] before the lea ebx,ty (ours lea first; 1 moved + branch offsets, ddc 12 too); tried: ty only inside the scroll arm (49); w54d: the flag test through its own base + idx * 0x28 + 0x25 expression while ty stays (25), ty declared before part (31))
 // The stream's water: frustum-tests the water groups (one bit each), draws the visible ones with the
 // blur-pass states, the reflected groups through ReflectView(fov)/SetViewTransforms, then the visible
 // water again with the trail-pass states and the type's UV scroll in VS constant 0x63.
@@ -496,7 +499,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
             int idx = *(short *)g->data;
             CMeshPart *part = g->batch.parts;
             char *ty = Field<char *>(Field<void *>(this, 4), 8) + idx * 0x28;
-            if (Field<unsigned char>(ty, 0x25) & 2) {
+            if (Field<unsigned short>(ty, 0x24) & 0x200) {
                 CVec4 scroll;
                 scroll.x = 1.0f - (Field<float>(ty, 0x1C) - (float)floor(Field<float>(ty, 0x1C)));
                 scroll.y = 0.0f;
@@ -2416,7 +2419,9 @@ static __forceinline bool IsCrashSetup2P(CSnapSession *session)
     return session && (void *)session == (void *)&g_game.crashSetup2P;
 }
 
-// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING h13v 233 -> 130: the view base as its own pointer, the mode calls as CB3GameMode virtuals, the blur tail as one negated condition (no goto), and three callee stand-ins with the game's registers (RenderWater, UpdateLights this=ESI, DrawScreenBlur2 EDI). Left: the game has `and esp,-8`; reaching Prepare through an unknown-alignment call gives it (72-98) but costs 0x1AE2A0 its match. Before: p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
+// i8v 120 -> 89, harness only (BlurSetup's stand-in takes player=EAX, p=EDI as in the game). All that is left follows from the
+// missing `and esp,-8`: the function is entered from an aligned caller here. 13 places for the aligned object do not change it.
+// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING 89, h13v 233 -> 130: the view base as its own pointer, the mode calls as CB3GameMode virtuals, the blur tail as one negated condition (no goto), and three callee stand-ins with the game's registers (RenderWater, UpdateLights this=ESI, DrawScreenBlur2 EDI). Left: the game has `and esp,-8`; reaching Prepare through an unknown-alignment call gives it (72-98) but costs 0x1AE2A0 its match. Before: p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 {
     char *base = (char *)mgr;

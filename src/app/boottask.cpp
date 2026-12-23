@@ -391,8 +391,10 @@ struct SBootPadBits
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
-// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING h18c 53 -> 52: pos / dir assigned, not initialised, in both
-// spawn blocks; matrix before body, both from a `racer` local, or the quaternion result initialised / by reference:
+// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (i8v 52 -> MATCH: the fade table read from `body` (+0xf60, the game's lea
+// ebx,[edi+0xf60]) instead of `matrix` (+0xfe0, the same address), one `pos` for both spawn blocks at function scope, the part
+// list read through `matrix` (which is therefore set first), the six flag bytes cleared in a loop. Older notes:
+// h18c 53 -> 52: pos / dir assigned, not initialised, in both spawn blocks; matrix before body, both from a `racer` local, or the quaternion result initialised / by reference:
 // 109-238. h13c 103 -> 53:the orientation is copied from the
 // product into a second matrix (`orient = both`, assigned, not initialised: 396). Left: CVec4 slots (game pos 0x20, dir and
 // keep 0x30, the quaternion results and axis 0x50; ours shares the results' slot with pos) and the two homes below; 30,000
@@ -413,14 +415,15 @@ struct SBootPadBits
 #define BtMatAt(base, off) (*(CMatrix *)((char *)(base) + (off)))
 void CBootTask::Update()
 {
+    CVec4 pos;                          // the spawn point of both blocks (one variable, `dir` is one per block)
     SBootState *d = (SBootState *)this;
     if (mode)
         ((SBootModeView *)mode)->Update();
     if (owner)
         ((SBootOwnerView *)owner)->Stop();
-    char *list = *(char **)(*(char **)((char *)g_raceState.racers[0] + 0x50) + 0x16c0);
-    char *body = (char *)g_raceState.racers[0] + 0x90;
     char *matrix = (char *)g_raceState.racers[0] + 0x10;
+    char *list = *(char **)(*(char **)(matrix + 0x40) + 0x16c0);
+    char *body = (char *)g_raceState.racers[0] + 0x90;
     if (list)
         *(char **)(body + 0x1024) = list + d->m_238 * 12;
     char *model = *(char **)(matrix + 0x40);
@@ -447,7 +450,7 @@ void CBootTask::Update()
     if (OnlinePadAxis1Latch((char *)this)) {
         CVec4 right;
         right.v = QuatRight(BtVecAt(this, 0x1f0)).v;
-        CVec4 pos, dir;
+        CVec4 dir;
         pos = right * 3.0f;
         dir = right * -1.5f;
         dir.y = -0.5f;
@@ -462,7 +465,7 @@ void CBootTask::Update()
     if (OnlinePadAxis15Latch((char *)this)) {
         CVec4 up;
         up.v = QuatUp(BtVecAt(this, 0x1f0)).v;
-        CVec4 pos, dir;
+        CVec4 dir;
         pos = up * 2.0f;
         dir = up * -1.0f;
         SpawnDebrisPiece((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
@@ -548,10 +551,10 @@ void CBootTask::Update()
             CVec4 keep;
             keep.v = part[j].row[3].v;
             CMatrix rot;
-            rot = CMatrix::Rotation(axis, d->m_320[j] - ((float *)(matrix + 0xfe0))[j]);
+            rot = CMatrix::Rotation(axis, d->m_320[j] - ((float *)(body + 0xf60))[j]);
             part[j] *= rot;
             part[j].row[3] = keep;
-            d->m_320[j] = ((float *)(matrix + 0xfe0))[j];
+            d->m_320[j] = ((float *)(body + 0xf60))[j];
         }
     }
     if (OnlinePadAxis12Latch((char *)this)) {
@@ -566,7 +569,8 @@ void CBootTask::Update()
         if (d->m_248 != 2) {
             char *r = (char *)g_raceState.racers[0] + 0x90;
             r[0x101b] = 0;
-            memset(r + 0x101c, 0, 6);
+            for (int k = 0; k < 6; k++)     // the part flags (SCarDamage::partFlags)
+                r[0x101c + k] = 0;
         }
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;

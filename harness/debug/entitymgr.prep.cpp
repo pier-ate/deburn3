@@ -130,14 +130,14 @@ void CAppState::DrawDebug()
 // 0x459C0: player=EAX, params=EDI.
 bool BlurSetup(int player, SBlurParams *p)
 {
-    // esc358 (reverted): read-only uses of p and player give player=EDI, p=ESI (233 -> 234); a modified player
-    // copy sends player to the stack. The game reads params (EDI) at entry and moves player EAX -> ESI.
+    // i8v: player is read once, before the first call, so only p stays live over it: player=EAX, p=EDI as in the game
+    // (0x1AE340 120 -> 89). With both live over the call it was player=ESI, p in EAX.
     ALIGN_NEED();
-    g_pFp();
     g_pA = player;
+    g_pFp();
     g_pB = (int)p;
     g_pFp();
-    g_pC = (int)p + player;
+    g_pC = (int)p + 4;
     return g_pC != 0;
 }
 // 0x461C0: params=EAX. 0x474D0: params=EDI.
