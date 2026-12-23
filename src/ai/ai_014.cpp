@@ -69,7 +69,7 @@ void CB3AIAvoidance::Update()
 // p432: replacing the inline GetFreeSpace/GetCoverValue uses after the min scan with the out-of-line
 // FreeSpaceAt/CoverValueAt (18 call sites like the game) made the harness score worse (909 -> 1087:
 // frame 0x48 vs the game's 0x68, game spills more); reverted.
-// FUNCTION: 0x0016c4b0 (NONMATCHING w51r 281 re-measured, no change (conv lines all SAME, 810 vs 805 insns, 70 stack-slot / 59 regalloc rows); w49m 281 unchanged (re-measured): the last `CVec4 pos` (the game's slot 0x30, shared with a dword; ours 0x50 above the 0x38/0x40 MMX Clamp qword temps, the game has them at 0x48/0x50) hoisted to function scope and assigned at the end (`CVec4 pos; ... pos = ..`) scores 313 and drops 9 instructions (796 vs the game's 810): not a slot lever here; the second-last diff rows: ours puts minC at 0x1c and mc at 0x24 where the game shares slot 8 for both; f26a 455 -> 281: the risk loop indexes m_a off the member at each use, no `idx` local (VC then walks a pointer over m_a and rebuilds the index, the game's `lea edi,[edi+esi+0x40]` / `lea ecx,[ebx+edi]`, count in a stack slot: 422 -> 294); L and R take the midpoint first and are clamped in place (`L = (i + j) / 2; L = Clamp(L, 1, 0xFF);`: the game's final L/R copies sit in the Clamp inputs' slots 0x48/0x50: 455 -> 422); `i = lo; prev = minFree` above the `t1 < 0` clamp and `if (i > lo)` (294 -> 281); neutral: minC reused for mc (alone 0, with the clamp form +21), `wl = m_490 * inv`, no `first` local in the min scan, `0.0f > t1`, a `risk` byte local (426), an idx counter stepped in the for header (430); left: the scale constants xmm3/xmm4 swap and its register rows, the else branch's &m_owner->m_car in EDI, the R copy two instructions early, slots. w29a 455 (no change): the call set equals the game's (16 FreeSpaceAt, 2 CoverValueAt, both out of line by the inline budget); the scale constants take xmm4/xmm3 (free/cover) vs the game's xmm3/xmm4 whatever the order of the first minFree/minC statements (swapped: 461, same registers); the game's L/R copies (read as bytes at the end) sit at its qword slots 0x48/0x50 (the Clamp `a` temps' slots), ours at 0x30/0x34 beside the Clamp results; minC shares the game's lowest slot with `mc`, ours with an int; stmtsweep (24 moves): none better; the else-branch `for (i = m_441; i >= m_441 + 4; i++)` is the game's dead loop (lea eax,[ebx+4]; cmp ebx,eax; jl skip), keep it; w9d 836 -> 455, frame 0x68 = the game's: the four scan loops are plain loops (`i--; break;` for the exit that steps back, the d <= hi8 arm as `else if (t > f) { if (!(f >= minFree)) break; continue; }` = the game's layout, the `!(f >= minFree)` form gives its comiss/jb), the m_490/m_494 averages and the two side sums are locals (wl, wr, leftSum before rightSum) computed before the risk loop like the game, the L arm is the fall-through (`if (!(R-conditions)) {L} else {R}`), the mc chain is one else-if chain in both branches (no guard, no goto), `lo` is re-read after the min scan, the done tail re-reads m_owner->m_car (no `car` local); remaining: the scale constants take xmm4/xmm3 where the game has xmm3/xmm4 (free/cover swapped; swapping the min-loop statements made it worse, 502), the spill slots sit 8 higher than the game's (qword Clamp temps are separate slots at 0x48/0x50 in the game), the risk loop is an index loop (a pointer walk with `risk - m_a` gives a second induction variable, 544/603), the else branch holds m_owner->m_car in EBX where the game keeps &m_owner->m_car in EDI and reloads it after the operator* call; tried: owner/p4a0 locals vs reloads, bool common flag vs goto-into-arm, ge flag vs f>=prev, goto exit tails, Lout/Rout copies (copy-propagated, no change), opaque GetSpeed stand-in (514); permuter candidate)
+// FUNCTION: 0x0016c4b0 (NONMATCHING 281; h11a no change, 122 climbed forms; w51r 281 re-measured, no change (conv lines all SAME, 810 vs 805 insns, 70 stack-slot / 59 regalloc rows); w49m 281 unchanged (re-measured): the last `CVec4 pos` (the game's slot 0x30, shared with a dword; ours 0x50 above the 0x38/0x40 MMX Clamp qword temps, the game has them at 0x48/0x50) hoisted to function scope and assigned at the end (`CVec4 pos; ... pos = ..`) scores 313 and drops 9 instructions (796 vs the game's 810): not a slot lever here; the second-last diff rows: ours puts minC at 0x1c and mc at 0x24 where the game shares slot 8 for both; f26a 455 -> 281: the risk loop indexes m_a off the member at each use, no `idx` local (VC then walks a pointer over m_a and rebuilds the index, the game's `lea edi,[edi+esi+0x40]` / `lea ecx,[ebx+edi]`, count in a stack slot: 422 -> 294); L and R take the midpoint first and are clamped in place (`L = (i + j) / 2; L = Clamp(L, 1, 0xFF);`: the game's final L/R copies sit in the Clamp inputs' slots 0x48/0x50: 455 -> 422); `i = lo; prev = minFree` above the `t1 < 0` clamp and `if (i > lo)` (294 -> 281); neutral: minC reused for mc (alone 0, with the clamp form +21), `wl = m_490 * inv`, no `first` local in the min scan, `0.0f > t1`, a `risk` byte local (426), an idx counter stepped in the for header (430); left: the scale constants xmm3/xmm4 swap and its register rows, the else branch's &m_owner->m_car in EDI, the R copy two instructions early, slots. w29a 455 (no change): the call set equals the game's (16 FreeSpaceAt, 2 CoverValueAt, both out of line by the inline budget); the scale constants take xmm4/xmm3 (free/cover) vs the game's xmm3/xmm4 whatever the order of the first minFree/minC statements (swapped: 461, same registers); the game's L/R copies (read as bytes at the end) sit at its qword slots 0x48/0x50 (the Clamp `a` temps' slots), ours at 0x30/0x34 beside the Clamp results; minC shares the game's lowest slot with `mc`, ours with an int; stmtsweep (24 moves): none better; the else-branch `for (i = m_441; i >= m_441 + 4; i++)` is the game's dead loop (lea eax,[ebx+4]; cmp ebx,eax; jl skip), keep it; w9d 836 -> 455, frame 0x68 = the game's: the four scan loops are plain loops (`i--; break;` for the exit that steps back, the d <= hi8 arm as `else if (t > f) { if (!(f >= minFree)) break; continue; }` = the game's layout, the `!(f >= minFree)` form gives its comiss/jb), the m_490/m_494 averages and the two side sums are locals (wl, wr, leftSum before rightSum) computed before the risk loop like the game, the L arm is the fall-through (`if (!(R-conditions)) {L} else {R}`), the mc chain is one else-if chain in both branches (no guard, no goto), `lo` is re-read after the min scan, the done tail re-reads m_owner->m_car (no `car` local); remaining: the scale constants take xmm4/xmm3 where the game has xmm3/xmm4 (free/cover swapped; swapping the min-loop statements made it worse, 502), the spill slots sit 8 higher than the game's (qword Clamp temps are separate slots at 0x48/0x50 in the game), the risk loop is an index loop (a pointer walk with `risk - m_a` gives a second induction variable, 544/603), the else branch holds m_owner->m_car in EBX where the game keeps &m_owner->m_car in EDI and reloads it after the operator* call; tried: owner/p4a0 locals vs reloads, bool common flag vs goto-into-arm, ge flag vs f>=prev, goto exit tails, Lout/Rout copies (copy-propagated, no change), opaque GetSpeed stand-in (514); permuter candidate)
 // Picks the point the AI aims at from the map: finds how clear the channels around the racer are
 // (m_b = free space, m_c = cover value), then either heads for the best channel (clear road) or steers
 // to the wider side of the gap it is in (m_4ac 1 = left, 2 = right, 0x10 = none); m_460 is the target,
@@ -440,7 +440,9 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING w48d 1252 unchanged, nothing edited (re-measured, orig 1174 insns / ours 1156): the first rows show a register-home difference rather than a structure one: the game keeps `map` in EDI from the prologue (`mov edi,[ebp+8]`) and reloads map->m_racer ([edi+0x454]) three separate times (for seg, in the side > 0 arm after the ftol2 call, and in the else arm), while ours loads it once into ESI (CSE'd) and keeps map in memory until later; the else arm's reload is not killed by any store or call in the game, so the original's source reached it in a form the optimiser did not CSE (not found; a `racer` local or a repeated `map->m_racer->` chain both fold to one load here); t10 1267 -> 1252 (harness/ai/ai_014.sweep.cpp: the CRoadSeg::Point stand-in took node in ECX where the game has EAX, and the Func1746F0 stand-in then had `this` on the stack instead of ECX; the first use `g_sinkSweep2 = (int)node / g_sinkSweep` (idiv wants the dividend in EAX) puts node in EAX: both stand-ins conv SAME); w32d 1267 unchanged, nothing edited: the structure already agrees (same call sequence of 33 calls in the same order: 0x174050/0x173c60 walks, 0x1746f0, Normalise, 0x1748d0 SegLength x2/x3, 0x174740, 0x174880, 0x175390 AILanePoint, 0x1742f0 AILaneLength x4; the three SweepFill loop copies: the game has the same two ftol2 copies (0x16E3D0 / 0x16E510) in its A > B / else arms plus the first (int) at 0x16D463, 1174 vs 1156 insns); the skeleton diff of 588 is local differences inside blocks (the walk loops' g_roadSegs[id] indexing `movzx edi,al; shl edi,3` vs ours lea-based, the Common path's Dot/Abs rows scheduled after the SegLength calls); w14a 1294 -> 1267 (the tail's Point output goes through `d` (dead there) before the cross into cr; the sqrt scratch stays unshared, frame 0x74: see docs/research/batches/w14a.md); w13d 1431 -> 1294 (frame 0x74 vs the game's 0x64: the sqrtss temp of the three inline Normalise/Length sites has its own slot where the game puts it in the dead b/c slot): (1) the first two chain walks read `id` as `unsigned` (the game zero-extends it in a register: 1382 -> 1327 for the first walk, -33 for the second; the Common walk and the StepLink / step-loop ids stay `unsigned char`, `unsigned` there cost +70..+170); (2) node is `unsigned` and the f&1 / f&2 arms are CRoadSeg::StepLink expanded in place on `(unsigned short *)&node` (SweepStepLink: node lives in [esp+0xC] like the game; with the next change 1431 -> 1457, frame 0x84); (3) the non-common tail keeps the normalised b/c in __m128 locals (NormalisedV/DotV, no store back to b/c) 1457 -> 1381; (4) the Fill arms are `if (A > B) {E0+A, B-E1} else {E1+B, A-E0}` (1382 -> 1373); (5) the second chain walk re-reads `rl2->m_track->m_nodes[map->m_racer->m_seg]` for id; (6) `if (f == 0) break; if (++iter == 0x80) break;` and `side -= node == 0 ? ..` (permuter, neutral-better); the Common block now precedes the non-common one in the source (neutral); tried and worse: b/c copies (`CVec4 bn = b`: frame 0x84, 1528), per-path b/c locals (0x84), `NormalisedV` taking the CVec4 and using n.v as the sqrt scratch (1413), a bool SweepStepLink(&seg, &node) (1488), NormalisedV in the Common path (1589: the game calls 0x11640 there); w7d 1719 -> 1431: (1) the s-vs-half test is `if (s > m_444 * 0.5f) {else-arm} else {..}`: the game lays the s > half arm (AILanePoint side 1) out as the fall-through, ours had the two arms swapped (1719 -> 1493); (2) the Common path computes A = (acc + t0) - m_44c right after the acc loop, before the Point/AILaneRight calls (1493 -> 1431); (3) `s = d.Dot(cr)` straight on cr (the __m128 dirA copy changed nothing); harness: AILanePoint stand-in clobbers XMM0 only (game, tools/xmmclobber.py), no score change. Evidence the game's node/seg/rn are address-taken memory objects (node [esp+0xC], seg [esp+0x10], rn [esp+0x14], 32-bit stores, a reload right after each store, `cmp word [esp+0xC],0`): the f&1/f&2 arms are probably CRoadSeg::StepLink (0x175020: `s = seg->StepLink(link, &node)`, null = break, *node written only after ClearAhead succeeds) expanded in place and the walk is KeyLookupSeg 0x1756E0's body: a static __forceinline StepLink copy taking (unsigned short *)&node with `unsigned node` puts node in [esp+0xC] like the game but scored 1463 (kept out: 1431 is better; also tried &seg through a bool helper 1481, node as plain unsigned 1755, escape store of &node 1830). Earlier: esc231: the span clamps in the game's form (`hi = (int)(..) + 0x80; if (hi >= 0)`, `lo = (int)(..) + 0x80; if (lo < 0x100) { lo--; hi++; .. if (hi >= 0x100) hi = 0xFF; }`; fieldcheck IMM rows cmp 0x100 / add 0x80) 1789 -> 1745; a shift-pinned KeyNodeFlags stand-in (node as the shift count) put node on the stack (1753), reverted; best score 1745. Earlier: semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit; esc171: they are done-flag loops (`bool done = false; while (!done) { if (id == 0xFF) done = true; else {..} }`) with &g_roadSegs[id] taken after the ClearAhead test: 1945 -> 1789 (done-flag alone 1837, late address alone 1953))
+// FUNCTION: 0x0016d420 (NONMATCHING h11a 1252 -> 1092 (~310 climbed forms): each half (Common / NonCommon) has its own five
+// vectors, declaration order, Vec4Sub for the first difference; the Normalise of `cr` in the second half expanded (whole-program
+// link 1397 -> 1267 by itself); w48d 1252 unchanged, nothing edited (re-measured, orig 1174 insns / ours 1156): the first rows show a register-home difference rather than a structure one: the game keeps `map` in EDI from the prologue (`mov edi,[ebp+8]`) and reloads map->m_racer ([edi+0x454]) three separate times (for seg, in the side > 0 arm after the ftol2 call, and in the else arm), while ours loads it once into ESI (CSE'd) and keeps map in memory until later; the else arm's reload is not killed by any store or call in the game, so the original's source reached it in a form the optimiser did not CSE (not found; a `racer` local or a repeated `map->m_racer->` chain both fold to one load here); t10 1267 -> 1252 (harness/ai/ai_014.sweep.cpp: the CRoadSeg::Point stand-in took node in ECX where the game has EAX, and the Func1746F0 stand-in then had `this` on the stack instead of ECX; the first use `g_sinkSweep2 = (int)node / g_sinkSweep` (idiv wants the dividend in EAX) puts node in EAX: both stand-ins conv SAME); w32d 1267 unchanged, nothing edited: the structure already agrees (same call sequence of 33 calls in the same order: 0x174050/0x173c60 walks, 0x1746f0, Normalise, 0x1748d0 SegLength x2/x3, 0x174740, 0x174880, 0x175390 AILanePoint, 0x1742f0 AILaneLength x4; the three SweepFill loop copies: the game has the same two ftol2 copies (0x16E3D0 / 0x16E510) in its A > B / else arms plus the first (int) at 0x16D463, 1174 vs 1156 insns); the skeleton diff of 588 is local differences inside blocks (the walk loops' g_roadSegs[id] indexing `movzx edi,al; shl edi,3` vs ours lea-based, the Common path's Dot/Abs rows scheduled after the SegLength calls); w14a 1294 -> 1267 (the tail's Point output goes through `d` (dead there) before the cross into cr; the sqrt scratch stays unshared, frame 0x74: see docs/research/batches/w14a.md); w13d 1431 -> 1294 (frame 0x74 vs the game's 0x64: the sqrtss temp of the three inline Normalise/Length sites has its own slot where the game puts it in the dead b/c slot): (1) the first two chain walks read `id` as `unsigned` (the game zero-extends it in a register: 1382 -> 1327 for the first walk, -33 for the second; the Common walk and the StepLink / step-loop ids stay `unsigned char`, `unsigned` there cost +70..+170); (2) node is `unsigned` and the f&1 / f&2 arms are CRoadSeg::StepLink expanded in place on `(unsigned short *)&node` (SweepStepLink: node lives in [esp+0xC] like the game; with the next change 1431 -> 1457, frame 0x84); (3) the non-common tail keeps the normalised b/c in __m128 locals (NormalisedV/DotV, no store back to b/c) 1457 -> 1381; (4) the Fill arms are `if (A > B) {E0+A, B-E1} else {E1+B, A-E0}` (1382 -> 1373); (5) the second chain walk re-reads `rl2->m_track->m_nodes[map->m_racer->m_seg]` for id; (6) `if (f == 0) break; if (++iter == 0x80) break;` and `side -= node == 0 ? ..` (permuter, neutral-better); the Common block now precedes the non-common one in the source (neutral); tried and worse: b/c copies (`CVec4 bn = b`: frame 0x84, 1528), per-path b/c locals (0x84), `NormalisedV` taking the CVec4 and using n.v as the sqrt scratch (1413), a bool SweepStepLink(&seg, &node) (1488), NormalisedV in the Common path (1589: the game calls 0x11640 there); w7d 1719 -> 1431: (1) the s-vs-half test is `if (s > m_444 * 0.5f) {else-arm} else {..}`: the game lays the s > half arm (AILanePoint side 1) out as the fall-through, ours had the two arms swapped (1719 -> 1493); (2) the Common path computes A = (acc + t0) - m_44c right after the acc loop, before the Point/AILaneRight calls (1493 -> 1431); (3) `s = d.Dot(cr)` straight on cr (the __m128 dirA copy changed nothing); harness: AILanePoint stand-in clobbers XMM0 only (game, tools/xmmclobber.py), no score change. Evidence the game's node/seg/rn are address-taken memory objects (node [esp+0xC], seg [esp+0x10], rn [esp+0x14], 32-bit stores, a reload right after each store, `cmp word [esp+0xC],0`): the f&1/f&2 arms are probably CRoadSeg::StepLink (0x175020: `s = seg->StepLink(link, &node)`, null = break, *node written only after ClearAhead succeeds) expanded in place and the walk is KeyLookupSeg 0x1756E0's body: a static __forceinline StepLink copy taking (unsigned short *)&node with `unsigned node` puts node in [esp+0xC] like the game but scored 1463 (kept out: 1431 is better; also tried &seg through a bool helper 1481, node as plain unsigned 1755, escape store of &node 1830). Earlier: esc231: the span clamps in the game's form (`hi = (int)(..) + 0x80; if (hi >= 0)`, `lo = (int)(..) + 0x80; if (lo < 0x100) { lo--; hi++; .. if (hi >= 0x100) hi = 0xFF; }`; fieldcheck IMM rows cmp 0x100 / add 0x80) 1789 -> 1745; a shift-pinned KeyNodeFlags stand-in (node as the shift count) put node on the stack (1753), reverted; best score 1745. Earlier: semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit; esc171: they are done-flag loops (`bool done = false; while (!done) { if (id == 0xFF) done = true; else {..} }`) with &g_roadSegs[id] taken after the ClearAhead test: 1945 -> 1789 (done-flag alone 1837, late address alone 1953))
 // Adds the box swept by a car (the two world rows p0/p1, at0/at1 the matching directions, `box` its two corner
 // rows) to the map's channels: finds the road node holding p0 (walking the lanes from the racer node), turns
 // p0/p1 into offsets along the road, and lowers the free-space (m_b, with its kind in m_a) and cover (m_c)
@@ -449,14 +451,13 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
                              CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box)
 {
     CKeyCtx *ctx = (CKeyCtx *)p0;
-    CRoadSeg *seg = (CRoadSeg *)map->m_racer->m_lane;
     int dir = 0x10;
-    int iter = 0;
-    unsigned node;                      // the walk's step helpers write it through an unsigned short pointer
     unsigned short rn;
-    CVec4 pt, b, c, d, cr;
+    int iter = 0;
+    CRoadSeg *seg = (CRoadSeg *)map->m_racer->m_lane;
     __m128 bn, cn;
-    float t0, t1, acc, s, lenL, lenR, A, B, E0, E1, bDot1, xd, zd;
+    unsigned node;                      // the walk's step helpers write it through an unsigned short pointer
+    float A, B, E0, E1, t0, t1, acc, s, lenL, lenR, bDot1, xd, zd;
 
     if (side > 0.0f)
         node = (unsigned short)(map->m_racer->m_seg - (short)(int)(side * (-1.0f / 6.0f)));
@@ -508,8 +509,8 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             CRoadSeg *next = SweepStepLink(seg, 0, (unsigned short *)&node);
             if (!next)
                 break;
-            dir = 1;
             seg = next;
+            dir = 1;
         } else if (f & 2) {
             if (dir == 1)
                 break;
@@ -552,9 +553,9 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         {
             CRoadSeg *rl2 = (CRoadSeg *)map->m_racer->m_lane;
             const CRoadNode *nd = &rl2->m_track->m_nodes[map->m_racer->m_seg];
-            unsigned id = rl2->m_track->m_nodes[map->m_racer->m_seg].m_seg[1];
-            unsigned short n = nd->m_next[1];
             bool done = false;
+            unsigned short n = nd->m_next[1];
+            unsigned id = rl2->m_track->m_nodes[map->m_racer->m_seg].m_seg[1];
             while (!done) {
                 if (id == 0xFF) {
                     done = true;
@@ -577,13 +578,19 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
 
 Common:
     {
+    CVec4 pt;                           // h11a: each half has its own vectors (harness 1252 -> 1092, with the declaration order)
+    CVec4 b;
+    CVec4 cr;
+    CVec4 c;
+    CVec4 d;
+    {
         const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;
         pt.v = ((const CVec4 *)g_pickupState[4])[lk[node].m_b].v;
     }
     seg->Func1746F0(node, &cr);
     cr.y = 0.0f;
     cr.Normalise();
-    d.v = _mm_sub_ps((*p0).v, pt.v);
+    d = Vec4Sub(*p0, pt);
     d.y = 0.0f;
     s = d.Dot(cr);
     lenL = ((CAILaneView *)seg)->SegLength(node);
@@ -607,8 +614,8 @@ Common:
                 CRoadSeg *s2 = &g_roadSegs[id];
                 acc = ((CAILaneView *)s2)->SegLength(n) + acc;
                 nd = &s2->m_track->m_nodes[n];
-                n = nd->m_next[1];
                 id = nd->m_seg[1];
+                n = nd->m_next[1];
             }
         }
     }
@@ -616,8 +623,8 @@ Common:
     {
         seg->Point(node, &b);
         AILaneRight((CAISegHolder *)seg, node, &c);
-        b.y = 0.0f;
         c.y = 0.0f;
+        b.y = 0.0f;
         b.Normalise();
         c.Normalise();
         E0 = (box[0].z - box[1].z) * Abs(c.Dot(*at0)) * 0.3f + (box[0].x - box[1].x) * Abs(b.Dot(*at0)) * 0.5f;
@@ -630,15 +637,22 @@ Common:
             t1 = 0.0f;
         else
             t1 = (s / lenL) * lenR;
+        xd = box[0].x - box[1].x;
+        zd = (box[0].z - box[1].z) * Abs(c.Dot(*at1)) * 0.3f;
         B = (acc + t1) - map->m_44c;
         bDot1 = b.Dot(*at1);
-        zd = (box[0].z - box[1].z) * Abs(c.Dot(*at1)) * 0.3f;
-        xd = box[0].x - box[1].x;
         E1 = zd + xd * Abs(bDot1) * 0.5f;
+    }
     }
     goto Fill;
 
 NonCommon:
+    {
+    CVec4 b;
+    CVec4 pt;
+    CVec4 d;
+    CVec4 cr;
+    CVec4 c;
     // The racer's lane does not reach the node: step along the road by `side` metres.
     if (!seg->m_track->ClearAhead(node, 1)) {
         int n = 0;
@@ -674,8 +688,8 @@ NonCommon:
     seg->Point(node, &d);               // d is not live yet: the Point output goes through it, as the game's does through a dead row
     cr.v = Vec4Cross(g_vecUp, d).v;
     cr.y = 0.0f;
-    cr.Normalise();
-    d.v = _mm_sub_ps((*p0).v, pt.v);
+    cr.v = NormalisedV(cr.v);           // h11a: expanded in the game (0x16DD57..), the other four are calls; the whole-program link called it
+    d = Vec4Sub(*p0, pt);
     d.y = 0.0f;
     s = d.Dot(cr);
     if (s > map->m_444 * 0.5f) {
@@ -711,9 +725,9 @@ NonCommon:
     seg->Point(node, &c);
     c.v = Vec4Cross(c, g_vecUp).v;
     b.y = 0.0f;
-    bn = NormalisedV(b.v);
     c.y = 0.0f;
     cn = NormalisedV(c.v);
+    bn = NormalisedV(b.v);
     E0 = (box[0].z - box[1].z) * Abs(DotV(cn, *at0)) * 0.3f + (box[0].x - box[1].x) * Abs(DotV(bn, *at0)) * 0.5f;
     d.v = _mm_sub_ps((*p1).v, pt.v);
     d.y = 0.0f;
@@ -726,10 +740,11 @@ NonCommon:
         t1 = lenR * (s / lenL);
     }
     B = t1 - map->m_44c;
-    bDot1 = DotV(bn, *at1);
     zd = (box[0].z - box[1].z) * Abs(DotV(cn, *at1)) * 0.3f;
     xd = box[0].x - box[1].x;
+    bDot1 = DotV(bn, *at1);
     E1 = zd + xd * Abs(bDot1) * 0.5f;
+    }
 
 Fill:
     cover = (8.0f - cover) * map->m_450 + cover;

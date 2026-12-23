@@ -1003,7 +1003,7 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
     return false;
 }
 
-// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING h10a 624 -> 370: ClearAhead 0x173C60 now counts as writing memory
+// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING 370; h11a no change, 94 climbed forms; h10a 624 -> 370: ClearAhead 0x173C60 now counts as writing memory
 // (the game reads the driver's segment and node again after it), the planner through the SPlannerRoad view, FindClosest
 // called in each arm, the lane centre as by-value Vec4Add / Vec4Sub, the hop's slot an int read through a row pointer, the
 // end-of-track rows read again for link 1. Left: the game keeps pl in EBX through both hop loops with the slot as a dword in
@@ -1222,7 +1222,8 @@ static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoad
     return false;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING h10a 304 -> 167: ClearAhead 0x173C60 steps its node
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 167; h11a no change, 15 hand forms (the free walk's node stored through
+// a pointer / reference or by a step helper 167-224, the compare reversed 167) and 70 climbed ones; h10a 304 -> 167: ClearAhead 0x173C60 steps its node
 // through a pointer, so its callers re-read the planner after it (the walks below need it: 420 with the old body); the free
 // walk reads the node before the segment, the clear walk keeps the row in a pointer. Left: the game reads the node again
 // for link 1 of the free walk (ours keeps it in DX, which rotates EDX / EDI / ECX there), loads +0x1D4 before the
@@ -3924,7 +3925,7 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 static const float kAISteerRateUp = 2.4f;       // 0x3895AC
 static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 72; h7a 96 -> 72: every rate arm stores its own m_9c0 and
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 72; h11a no change, 62 climbed forms; h7a 96 -> 72: every rate arm stores its own m_9c0 and
 // the first clamp test reads it into a local (racer EDI / car EBX as the game now). Left: the copy of the car pointer for the speed test
 // (~160 predicate forms: helper on racer or car, early returns, mode local keep it), what follows from it, the zero in XMM5 (game XMM4). 96, 388 of 388 instructions; h6a 134 -> 96: the slide test in an
 // inline predicate and one `own` car pointer for the velocity and the matrix (106 with the chain re-read), the mode test a
@@ -4060,7 +4061,8 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_9cc = d->m_9c0;
 }
 
-// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING h10a 658 -> 441 (~1700
+// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING h11a 441 -> 426: the track read before `n`, `cur`
+// set before *outNode (78 climbed forms); h10a 658 -> 441 (~1700
 // climbed forms): node, link and count locals are dwords, the rows are indexed at each use (no row pointer), one segment
 // variable curSeg (no `seg`), the end point as Vec4Add. h2a 658 unchanged: both node tests now SegNodeClearInline, the inlined RoadRangeClear, same code. w48d 659 -> 658, insns 380 -> 387 of 420 (`cur` declared before `curSeg`; tried and worse: the `node216 + 8` end node as one `unsigned short top` shared by the two first lane tests (665: the game does `add ebx,8` in place and reloads node216 from [ebp+0xc] for the later uses, ours keeps ebx and does `lea eax,[ebx+8]` twice), lane/other computed before seg (677), `cur` declared after the lane if/else (669); the remaining gap is spill homes, not structure: the game keeps curSeg in [esp+0x14] and cur in [esp+0x1c] and frees EDI for the ClearAhead counter (`mov edi,1 .. add edi,0xffff`) because it reloads curSeg from [esp+0x14] on the blocked exit, ours keeps curSeg live in EDI through both walks so the counter spills to [esp+0x24]; game slots curSeg 0x14 / lane 0x18 / cur 0x1c / other 0x20, ours cur 0x14 / curSeg 0x18 / lane 0x1c / other 0x20; the third walk's region is 743 bytes in the game vs 635 in ours with the same shape (the NearLaneCheck expansion and its 0x173C60 call agree)); w45a 857 -> 659 (harness MATCHes of the TU unchanged); (1) EdgeNodeClear is `static __forceinline` and calls ClearAheadInline(track, node, 1): the game expands the whole ClearAhead loop (`mov edi,1 .. add edi,0xffff .. test di,di`) at both lane walks; as `static inline` it stayed an out-of-line call (insns 365 -> 420 = the game's count); (2) both lane walks are `do { .. if (ns == 0xFF || !EdgeNodeClear(ns, nn)) break; ..; curSeg = &g_roadSegs[ns]; } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0)` with the pre-test `if (LanesAreSideBySide(cur) != 0)` before it (the game jumps into the loop body from the pre-test and back-edges to a `mov esi,[esp+0x18]` lane reload): the first walk's body is now the game's instruction sequence (loop 1 +0xe2..+0x18b rows all agree up to registers), the for(;;)/break form was 858; (3) `cur` declared right after curSeg (the game initialises it before the side test); the `(unsigned short)(x + 8)` casts on the first two lane tests are neutral; left: our insn count is 380 (game 420: the second walk's and the final walk's expansions are still compressed: ours emits `xor eax,eax; mov ax,[..]` zero-extending loads of the next node where the game keeps `mov ax,..` and one more LanesAreSideBySide re-push; skeleton diff 254 -> 318 although the score fell 858 -> 659, so judge with both); register homes unchanged: game node216=EBX/seg=EDI/lane=ESI, cur/curSeg in [esp+0x1c]/[esp+0x14]; earlier: MVP draft promoted, RoadLaneCheck call for the first lane test + inlined NearLaneCheck in the walk loop)
 // CAIPlanner::CalculateEdgePosition (this on the stack, ret 0x1C), from the disassembly.
@@ -4097,13 +4099,13 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         lane = 1;
         other = 0;
     }
-    int n;
     short negB = (short)-(short)node214;
+    int n;
     if (negB == 0) {
         n = node216;
     } else {
-        n = negB + node216;
         CRoadTrack *t = curSeg->m_track;
+        n = negB + node216;
         if (t->m_loops)
             n = (n + t->m_count) % t->m_count;
         else
@@ -4163,8 +4165,8 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                         break;
                     next = walkSeg->m_track->m_nodes[node].m_next[lane];
                     *outSeg = ns;
-                    *outNode = next;
                     cur = next;
+                    *outNode = next;
                     curSeg = &g_roadSegs[ns];
                     walkSeg = curSeg;
                 } else {

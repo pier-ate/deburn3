@@ -3035,6 +3035,14 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
 }
 
 // ---- the part skin blend (0x12B390) ---------------------------------------------------------------------------
+static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
+{
+    d.row[0] += s.row[0] * w;
+    d.row[1] += s.row[1] * w;
+    d.row[2] += s.row[2] * w;
+    d.row[3] += s.row[3] * w;
+}
+
 // After a hit has moved the part matrices (damage partResult[], +0x500), every part blends its rest basis through
 // up to two of them (bone indices at model +0xAE2 + 2i, weights at +0xB14 + 8i; the remainder weight keeps the
 // rest axes) and moves the part's position in the damage block (partBase[i].row[3], +0x1B0). Parts whose type is
@@ -3044,69 +3052,75 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING w48a 862 -> 842: the part loop is counted against the field (`i < fx->def->model->numParts`, re-read at the bottom with movsx; the entry test `mov al,[..+0xc]; test al,al; jle` is the rotated guard) and the type is re-read at `== 6` and the kind tests (no `type`/`kind` locals there); tried, not kept: `wt = (float*)(model+0xB14+i*8)` / `bone = model+0xAE2+i*2` locals before the j loop (the game's reload of fx->model after the mirror block, `lea edi,[eax+edi*8+0xb14]; add eax,ecx` then appears and the skeleton falls 289 -> 256, but fx moves to EDX, two pointers spill and the score rises 853 -> 876; `*wt++` 875; bone alone 880); left: the game keeps only A.row[0..1] in XMM6/7 (rows 2,3 and all of B read-modify-write through memory, R rows loaded up front) where ours keeps four A rows + B.row[3] in registers; frame 0x294 vs ours 0x2a4. w36c 1296 -> 862 (skeleton 375 -> 294, insns 660 -> 599 of 597): no `m` / `d` locals, the game re-reads fx->model and fx->damage at every use (1164 -> 862); the four basis constants and the pos / mp / p rows are loaded with `.v =` (movaps) instead of CVec4 copies (dword moves: 1296 -> 1164); left: regalloc / slot order of the blend rows, the MakeBasis / LookBasis arms' temp slots; esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING h11a 842 -> 389 (~900 climbed forms): the bone matrix copied into one
+// local R for both sides (593 -> 494), the rest basis as one array, `sum` shared by both loops, the transformed point as a local
+// (403 -> 388), the damage pointer kept from the direction to the stores; `CMatrix R = ..` 922. Left: fx in EDX (game EBX), slots; w48a 862 -> 842: the part loop is counted against the field (`i < fx->def->model->numParts`, re-read at the bottom with movsx; the entry test `mov al,[..+0xc]; test al,al; jle` is the rotated guard) and the type is re-read at `== 6` and the kind tests (no `type`/`kind` locals there); tried, not kept: `wt = (float*)(model+0xB14+i*8)` / `bone = model+0xAE2+i*2` locals before the j loop (the game's reload of fx->model after the mirror block, `lea edi,[eax+edi*8+0xb14]; add eax,ecx` then appears and the skeleton falls 289 -> 256, but fx moves to EDX, two pointers spill and the score rises 853 -> 876; `*wt++` 875; bone alone 880); left: the game keeps only A.row[0..1] in XMM6/7 (rows 2,3 and all of B read-modify-write through memory, R rows loaded up front) where ours keeps four A rows + B.row[3] in registers; frame 0x294 vs ours 0x2a4. w36c 1296 -> 862 (skeleton 375 -> 294, insns 660 -> 599 of 597): no `m` / `d` locals, the game re-reads fx->model and fx->damage at every use (1164 -> 862); the four basis constants and the pos / mp / p rows are loaded with `.v =` (movaps) instead of CVec4 copies (dword moves: 1296 -> 1164); left: regalloc / slot order of the blend rows, the MakeBasis / LookBasis arms' temp slots; esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
 void __stdcall Func_12B390(void *record)
 {
     SCarPartFx *fx = (SCarPartFx *)record;
     if (!fx->model || !*(int *)((char *)fx->model + 0xAC0))
         return;
-    CVec4 vX, vY, vZ, vO;                       // w36c: the game loads the four basis constants with movaps (not dword copies)
-    vX.v = g_vecX.v;
-    vY.v = g_vecY.v;
-    vZ.v = g_vecZ.v;
-    vO.v = g_vecOrigin.v;
+    CVec4 axes[4];                              // h11a: the rest basis is one array (four slots in a row, 0x130-0x160 in the game)
+    float sum;
+    axes[0].v = g_vecX.v;                       // w36c: the game loads the four basis constants with movaps (not dword copies)
+    axes[1].v = g_vecY.v;
+    axes[2].v = g_vecZ.v;
+    axes[3].v = g_vecOrigin.v;
     for (int i = 0; i < ((SCarPartModel *)fx->def->model)->numParts; i++) {   // w48a: the game re-reads def->model->numParts at the bottom
         if (fx->damage->partState[i] == 3)
             continue;
         CMatrix A, B;
-        A.row[0].v = A.row[1].v = A.row[2].v = A.row[3].v = _mm_setzero_ps();
         bool mirror = false;
+        A.row[0].v = _mm_setzero_ps();
+        A.row[1].v = _mm_setzero_ps();
+        A.row[2].v = _mm_setzero_ps();
+        A.row[3].v = _mm_setzero_ps();
         int type = *(int *)((char *)fx->model + 0xAC4 + i * 4);
         if ((type == 2 || type == 3 || type == 6) && *(float *)((char *)fx->model + 0xD30 + i * 0x40) > 0.1f) {
-            B.row[0].v = B.row[1].v = B.row[2].v = B.row[3].v = _mm_setzero_ps();
+            B.row[0].v = _mm_setzero_ps();
+            B.row[1].v = _mm_setzero_ps();
+            B.row[2].v = _mm_setzero_ps();
+            B.row[3].v = _mm_setzero_ps();
             mirror = true;
         }
-        float sum = 0.0f;
+        sum = 0.0f;
         for (int j = 0; j < 2; j++) {
             float w = *(float *)((char *)fx->model + 0xB14 + i * 8 + j * 4);
+            int idx = *(unsigned char *)((char *)fx->model + 0xAE2 + i * 2 + j);
             if (w == 0.0f)
                 break;
-            int idx = *(unsigned char *)((char *)fx->model + 0xAE2 + i * 2 + j);
-            sum = w + sum;
-            const CMatrix &R = fx->damage->partResult[idx];
-            A.row[0] = Vec4Add(A.row[0], R.row[0] * w);
-            A.row[1] = Vec4Add(A.row[1], R.row[1] * w);
-            A.row[2] = Vec4Add(A.row[2], R.row[2] * w);
-            A.row[3] = Vec4Add(A.row[3], R.row[3] * w);
+            sum += w;
+            CMatrix R;                          // h11a: the bone matrix is copied whole, one local for both sides
+            R = fx->damage->partResult[idx];
+            AddScaled(A, R, w);
             if (mirror) {
-                const CMatrix &R2 = fx->damage->partResult[g_partPairTable[idx]];
-                B.row[0] = Vec4Add(B.row[0], R2.row[0] * w);
-                B.row[1] = Vec4Add(B.row[1], R2.row[1] * w);
-                B.row[2] = Vec4Add(B.row[2], R2.row[2] * w);
-                B.row[3] = Vec4Add(B.row[3], R2.row[3] * w);
+                R = fx->damage->partResult[g_partPairTable[idx]];
+                AddScaled(B, R, w);
             }
         }
         float rest = 1.0f - sum;
-        A.row[0] = Vec4Add(A.row[0], vX * rest);
-        A.row[1] = Vec4Add(A.row[1], vY * rest);
-        A.row[2] = Vec4Add(A.row[2], vZ * rest);
-        A.row[3] = Vec4Add(A.row[3], vO * rest);
+        A.row[0] = Vec4Add(A.row[0], axes[0] * rest);
+        A.row[1] = Vec4Add(A.row[1], axes[1] * rest);
+        A.row[2] = Vec4Add(A.row[2], axes[2] * rest);
+        A.row[3] = Vec4Add(A.row[3], axes[3] * rest);
         if (mirror) {
-            B.row[0] = Vec4Add(B.row[0], vX * rest);
-            B.row[1] = Vec4Add(B.row[1], vY * rest);
-            B.row[2] = Vec4Add(B.row[2], vZ * rest);
-            B.row[3] = Vec4Add(B.row[3], vO * rest);
+            B.row[0] += axes[0] * rest;
+            B.row[1] += axes[1] * rest;
+            B.row[2] += axes[2] * rest;
+            B.row[3] += axes[3] * rest;
         }
         CVec4 pos;
         pos.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
-        fx->damage->partBase[i].row[3] = TransformPoint(A, pos);
+        CVec4 moved = TransformPoint(A, pos);
+        fx->damage->partBase[i].row[3] = moved;
         if (!mirror)
             continue;
         CVec4 mp;
         mp.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
-        mp.x = 0.0f - mp.x;
-        CVec4 q = TransformPoint(B, mp);
-        CVec4 dir = Vec4Sub(fx->damage->partBase[i].row[3], q);
+        mp.x = -mp.x;
+        SCarDamage *dmg = fx->damage;           // h11a: the game keeps this one for the stores below, the calls re-read it
+        CVec4 dir;
+        dir = Vec4Sub(dmg->partBase[i].row[3], TransformPoint(B, mp));
         if (2.3283064e-10f > LengthSq(dir)) {
             dir.x = 1.0f;
             dir.y = 0.0f;
@@ -3119,16 +3133,17 @@ void __stdcall Func_12B390(void *record)
             CMatrix r = MakeBasisCall(dir, fx->damage->partBase[i].row[1]);
             r.row[3] = fx->damage->partBase[i].row[3];
             CMatrix rc = r;            // game: rep movsd copy-construct, then 4 movaps (esc452)
-            fx->damage->partBase[i] = rc;
+            dmg->partBase[i] = rc;
         } else {
             if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 2)
                 continue;
-            CVec4 c = Vec4Cross(dir, fx->damage->partBase[i].row[1]);
+            CVec4 c;
+            c = Vec4Cross(dir, dmg->partBase[i].row[1]);
             c.Normalise();
             CMatrix r = LookBasisCall(c, fx->damage->partBase[i].row[1]);
             r.row[3] = fx->damage->partBase[i].row[3];
             CMatrix rc = r;
-            fx->damage->partBase[i] = rc;
+            dmg->partBase[i] = rc;
         }
     }
     if (fx->m_047)
@@ -3137,31 +3152,33 @@ void __stdcall Func_12B390(void *record)
         if (fx->damage->wheelState[k] == 3)
             continue;
         CMatrix A;
-        A.row[0].v = A.row[1].v = A.row[2].v = A.row[3].v = _mm_setzero_ps();
-        float sum = 0.0f;
+        sum = 0.0f;
+        A.row[0].v = _mm_setzero_ps();
+        A.row[1].v = _mm_setzero_ps();
+        A.row[2].v = _mm_setzero_ps();
+        A.row[3].v = _mm_setzero_ps();
         for (int j = 0; j < 2; j++) {
             float w = *(float *)((char *)fx->model + 0xB44 + k * 8 + j * 4);
+            int idx = *(unsigned char *)((char *)fx->model + 0xAEE + k * 2 + j);
             if (w == 0.0f)
                 break;
-            int idx = *(unsigned char *)((char *)fx->model + 0xAEE + k * 2 + j);
-            sum = w + sum;
-            const CMatrix &R = fx->damage->partResult[idx];
-            A.row[0] = Vec4Add(A.row[0], R.row[0] * w);
-            A.row[1] = Vec4Add(A.row[1], R.row[1] * w);
-            A.row[2] = Vec4Add(A.row[2], R.row[2] * w);
-            A.row[3] = Vec4Add(A.row[3], R.row[3] * w);
+            sum += w;
+            CMatrix R;
+            R = fx->damage->partResult[idx];
+            AddScaled(A, R, w);
         }
         float rest = 1.0f - sum;
-        A.row[0] = Vec4Add(A.row[0], vX * rest);
-        A.row[1] = Vec4Add(A.row[1], vY * rest);
-        A.row[2] = Vec4Add(A.row[2], vZ * rest);
-        A.row[3] = Vec4Add(A.row[3], vO * rest);
-        CVec4 p;
-        p.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
+        A.row[0] = Vec4Add(A.row[0], axes[0] * rest);
+        A.row[1] = Vec4Add(A.row[1], axes[1] * rest);
+        A.row[2] = Vec4Add(A.row[2], axes[2] * rest);
+        A.row[3] = Vec4Add(A.row[3], axes[3] * rest);
+        CVec4 pos;
+        pos.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
         float oldY = fx->damage->body[k].row[3].y;
-        fx->damage->body[k].row[3] = TransformPoint(A, p);
-        float delta = fx->damage->body[k].row[3].y - p.y;
-        fx->damage->body[k].row[3].y = oldY;
+        fx->damage->body[k].row[3] = TransformPoint(A, pos);
+        CVec4 &at = fx->damage->body[k].row[3];
+        float delta = at.y - pos.y;
+        at.y = oldY;
         char *car = (char *)fx->m_01c;
         if (car) {
             float base = k < 2 ? *(float *)(car + 0xCA0) : *(float *)(car + 0xCB0);
@@ -3210,7 +3227,8 @@ static __forceinline void HingeApply(SCarPartFx *fx, int link, const CMatrix &ma
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING h10a 1021 -> 513 (383 with fx in EBX as in the
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING h11a 513 -> 508: posA1 declared at the top, anchorA initialised (90 climbed
+// forms); h10a 1021 -> 513 (383 with fx in EBX as in the
 // game: here the aligned caller 0x12E4D0 puts fx on the stack; a __forceinline wrapper around that call restores EBX but
 // loses 0x12F820 (4) and 0x12FA40 (11) and takes 0x12E4D0 241 -> 327): PartMatrix 0x128860 changes its x
 // through a reference, so its unused calls stay (862); switch arms 0, 4, 1, 5, one d1 / d2 / posA1 for all measurements,
@@ -3222,6 +3240,7 @@ void Func_12D640(SCarPartFx *fx)
     CPartFx *pf = (CPartFx *)fx;
     CPartFxEnd *pe = (CPartFxEnd *)fx;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
+    CVec4 posA1;
     // w36c: c / s / t / wide / posA0 are set only by the switch arms (the game does not initialise them; the default arm
     // jumps straight past the pose reads), pairA and damage are re-read at every use
     bool wide;
@@ -3258,11 +3277,9 @@ void Func_12D640(SCarPartFx *fx)
         pf->MovePartClamped(pairB, (const CVec4 *)fx->m_150, (1.0f - fx->m_178) * r * fx->m_17c * 1.2f, &box1.min);
     }
     // esc182: every PartMatrix/EdgeAnchor result here is read through EAX in the game (assigned, not initialised)
-    CVec4 anchorA;
-    anchorA = pe->EdgeAnchor(fx->pairA);
+    CVec4 anchorA = pe->EdgeAnchor(fx->pairA);
     CVec4 anchorB;
     anchorB = pe->EdgeAnchor(c);                       // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
-    CVec4 posA1;
     posA1 = pf->PartMatrix(fx->pairA).row[3];
     pf->PartMatrix(c);                                  // the result is not used (0x12D8DE)
     CVec4 d1 = Vec4Sub(posA0, anchorA);
@@ -3464,7 +3481,7 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 {
     EdgeDots(a, b, c, o, n);
 }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 241; h9a 248 -> 241: the skinned model read through fx->def at
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 235; h11a 241 -> 235: no named anchor pointer for the two HitEdgeDots calls (125 climbed forms); h9a 248 -> 241: the skinned model read through fx->def at
 // each use, no `m` local (the best of 165 one-step edits); h3e no change, 13 forms: the hinge call through a wrapper with fx or this, with or without a fx local: Func_12D640 gets EBX but `this` goes to the stack (329-333, and 0x12F820 / 0x12FA40 lose their MATCH); no fx local at all 244 (casts everywhere, not kept); CONV_EXPOSE(ka) 327, (kb) 248; the pair pointers named 248; h2e no change, 18 forms (248-350): named centre / along / across / pivot, one reused mid, one- and two-element local arrays, the perpendicular in its own scope. Frame 0x124 in the game, 0x114 ours: kb is spilled at esp+0x7c inside a 16-byte hole at 0x70, and p shares its slot (0x50) with down / perp (ours with d); ka is ESI, ours EBX. w49l 248 (no change): the game keeps ka in memory (one store at [esp+0x2c], four reloads) and kb as a spill in EBX at the end (stored once at [esp+0x7c], loaded once into EBX for PosePart(kb) and pair[kb]); ours keeps ka in EBX and reloads kb twice: the register pick follows NearestParts' &pairA/&pairB address registers (game ESI/EBX, ours EBX/ESI); a `static __forceinline SolveHinge(fx)` wrapper around Func_12D640 gives it fx=EBX like the game (conv SAME) but turns THIS function's `this` into a stack param (ret 4, score 333): not kept; esc449 654 -> 248: the hinge block in the game's vector-operator form (Vec4Add/Vec4Sub/operator*(float) expanded; operator=, operator+=, unary - and Normalise as out-of-line calls under statement-scoped inline_depth(0)), CMatrix rot assigned (Rotation temp + 4 movaps copy), fx->damage / fx->model re-read at each use, wide/r1/r2 uninitialised on the s == 8 path, `!(0.0f >= len)`; left: the game's frame is 0x10 bigger (kb spilled at esp+0x7c inside a 16-byte hole, every vector slot above v 0x10 higher), ka in EBX vs the game's ESI (NearestParts' pairA/pairB address registers swapped), Func_12D640 stand-in is stack cdecl vs the game's EBX. Earlier: MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
@@ -3509,10 +3526,9 @@ void CPartDyn::Func_12E4D0()
                 p = ((CPartFxEnd *)fx)->PartAnchor(wide, 1);
 #pragma inline_depth()
                 SCarPartModel *model = fx->model;
-                const CVec4 *c = &model->anchors[s].b;
                 float o1, n1, o2, n2;
-                HitEdgeDots(&model->anchors[ka].b, &p, c, &o1, &n1);
-                HitEdgeDots(&model->anchors[g_partPairTable[ka]].b, &p, c, &o2, &n2);
+                HitEdgeDots(&model->anchors[ka].b, &p, &model->anchors[s].b, &o1, &n1);
+                HitEdgeDots(&model->anchors[g_partPairTable[ka]].b, &p, &model->anchors[s].b, &o2, &n2);
                 r1 = (o2 + o1) * 0.5f;
                 r2 = (n2 + n1) * 0.5f;
             }

@@ -134,7 +134,7 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
     return v;
 }
 
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 226; h9a 315 -> 226 (~2400 climbed forms): the shaft and barb vectors
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 226; h11a no change, 369 climbed forms; h9a 315 -> 226 (~2400 climbed forms): the shaft and barb vectors
 // are declared once for both loops, the barbs are bound to const references, the first loop counts i < 8, and the tick
 // reuses its direction vector for the point (237 with a second one); `p = m.row[3]` in the second loop 244, `CVec4 L =`
 // in the tick 377. Left: the slot order (game red/a/b 0x20, tick d / green 0x30; ours 0x20 / 0x60), q through a register in

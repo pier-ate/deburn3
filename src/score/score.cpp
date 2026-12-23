@@ -1181,7 +1181,7 @@ struct CAwardTracker
     void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
 };
 
-// FUNCTION: 0x00198e60 (NONMATCHING esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
+// FUNCTION: 0x00198e60 (NONMATCHING 14; h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
 // f7a: 11 more forms of the five statements, none better: +0x500 store first with levels before/after the increment
 // (61 / 51: the head is then the game's except the +0x68/+0x80 load order, but the Credit argument set-up turns into
 // movzx + another push order), post-increment and re-read (61, 68), `hits = old + 1` stored after the levels load
@@ -2541,10 +2541,15 @@ struct SNearVec2
     SNearVec2(float ax, float ay) : x(ax), y(ay) {}
     SNearVec2 operator+(const SNearVec2 &o) const { SNearVec2 r; r.x = x + o.x; r.y = y + o.y; return r; }
     SNearVec2 operator-(const SNearVec2 &o) const { SNearVec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
-    SNearVec2 operator*(float s) const { SNearVec2 r; r.x = x * s; r.y = y * s; return r; }
+    SNearVec2 operator*(const float &s) const { SNearVec2 r; r.x = x * s; r.y = y * s; return r; }
+    SNearVec2 &operator*=(float s) { x *= s; y *= s; return *this; }
+    float Dot(const SNearVec2 &o) const { return x * o.x + y * o.y; }
+    float DotYX(const SNearVec2 &o) const { return y * o.y + x * o.x; }     // the squared distances add y first
 };
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al;
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING h11a 707 -> 563 (~3000 climbed forms, h10a's body): the four
+// half axes are read whole into A / B / C / D and scaled in place, the transforms use them; one dot product member.
+// Before: harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al;
 // esc467 1165 -> 707: rewritten in the game's forms: the height test on a CVec4 difference (subps, .y from the
 // stack), every box half/centre/axis/corner/edge vector a SNearVec2 operator temporary (copied out through integer
 // registers), the margin re-read for the final test, the edge-test arms in the game's order. Left: the game copies
@@ -2565,58 +2570,75 @@ bool DetectNormalNearMiss(char *p, char *tc)
     if (d4.y > 4.0f || -4.0f > d4.y)
         return false;
     const char *mb = *(char **)(r + 0x50);                     // the racer's model: box max +0xE80, min +0xE90
-    SNearVec2 half = (SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - SNearVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98))) * 0.5f;
-    SNearVec2 centre = half + SNearVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98));
-    SNearVec2 own(centre.x * NM_F(r, 0x10) + centre.y * NM_F(r, 0x30) + NM_F(r, 0x40),
-              centre.y * NM_F(r, 0x38) + NM_F(r, 0x18) * centre.x + NM_F(r, 0x48));
-    SNearVec2 B(half.y * NM_F(r, 0x30), NM_F(r, 0x38) * half.y);  // own half axes (row 2, row 0)
-    SNearVec2 A(NM_F(r, 0x10) * half.x, NM_F(r, 0x18) * half.x);
+    SNearVec2 boxMin = SNearVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98));
+    SNearVec2 half = SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - boxMin;
+    half = half * 0.5f;
+    SNearVec2 centre = boxMin + half;
+    SNearVec2 A(NM_F(r, 0x10), NM_F(r, 0x18));                 // own axes (row 0, row 2), scaled to half axes below
+    SNearVec2 B;
+    B.x = NM_F(r, 0x30);
+    B.y = NM_F(r, 0x38);
+    SNearVec2 own;
+    own.x = centre.y * B.x + A.x * centre.x + NM_F(r, 0x40);
+    own.y = centre.x * A.y + centre.y * B.y + NM_F(r, 0x48);
+    B.x = half.y * B.x;
+    B.y = B.y * half.y;
+    A *= half.x;
     const char *tb = *(char **)(tc + 0xB0);
-    SNearVec2 thalf = (SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - SNearVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98))) * 0.5f;
-    SNearVec2 tcentre = thalf + SNearVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98));
-    SNearVec2 C(NM_F(tc, 0x70) * thalf.x, NM_F(tc, 0x78) * thalf.x);   // traffic half axes
-    SNearVec2 D(thalf.y * NM_F(tc, 0x90), NM_F(tc, 0x98) * thalf.y);
-    SNearVec2 tw(NM_F(tc, 0x70) * tcentre.x + tcentre.y * NM_F(tc, 0x90) + NM_F(tc, 0xA0),
-             NM_F(tc, 0x98) * tcentre.y + NM_F(tc, 0x78) * tcentre.x + NM_F(tc, 0xA8));
-    SNearVec2 d = tw - own;
-    if (Sqrt(thalf.x * thalf.x + thalf.y * thalf.y) + Sqrt(half.x * half.x + half.y * half.y) + g_nearTrafficMargin <
-        Sqrt(d.x * d.x + d.y * d.y))
+    SNearVec2 tboxMax = SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88));
+    SNearVec2 tboxMin = SNearVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98));
+    SNearVec2 thalf = tboxMax - tboxMin;
+    thalf = thalf * 0.5f;
+    SNearVec2 tcentre = thalf + tboxMin;
+    SNearVec2 D(NM_F(tc, 0x90), NM_F(tc, 0x98));               // the traffic car's axes
+    SNearVec2 C(NM_F(tc, 0x70), NM_F(tc, 0x78));
+    SNearVec2 tw;
+    tw.x = tcentre.x * C.x + tcentre.y * D.x + NM_F(tc, 0xA0);
+    tw.y = tcentre.x * C.y + D.y * tcentre.y + NM_F(tc, 0xA8);
+    C *= thalf.x;
+    D.x *= thalf.y;
+    D.y *= thalf.y;
+    SNearVec2 d;
+    d = tw - own;
+    float reach = Sqrt(half.x * half.x + half.y * half.y) + Sqrt(thalf.x * thalf.x + thalf.y * thalf.y) + g_nearTrafficMargin;
+    if (reach < Sqrt(d.x * d.x + d.y * d.y))
         return false;
-    if (0.0f > d.x * A.x + d.y * A.y) { A.x *= -1.0f; A.y *= -1.0f; }    // own axes towards the traffic car
-    if (0.0f > d.x * B.x + d.y * B.y) { B.x *= -1.0f; B.y *= -1.0f; }
-    if (d.x * C.x + d.y * C.y >= 0.0f) { C.y *= -1.0f; C.x *= -1.0f; }   // its axes towards us
-    if (d.x * D.x + d.y * D.y >= 0.0f) { D.x *= -1.0f; D.y *= -1.0f; }
-    SNearVec2 v = ((D + C) - (B + A)) + d;                         // nearest corner to nearest corner
-    float best = v.x * v.x + v.y * v.y;
-    float e = v.x * D.x + v.y * D.y;
+    if (0.0f > d.Dot(A)) { A *= -1.0f; }                       // own axes towards the traffic car
+    if (0.0f > d.Dot(B)) { B *= -1.0f; }
+    if (d.Dot(C) >= 0.0f) { C *= -1.0f; }                      // its axes towards us
+    if (d.Dot(D) >= 0.0f) { D *= -1.0f; }
+    SNearVec2 v;
+    v = ((D + C) - (B + A)) + d;                               // nearest corner to nearest corner
+    float best = v.Dot(v);
+    float e = v.Dot(D);
     if (e >= 0.0f) {
-        e = e / (D.x * D.x + D.y * D.y);
+        e /= D.Dot(D);
         SNearVec2 w = v - D * e;
-        float d2 = w.y * w.y + w.x * w.x;
+        float d2 = w.DotYX(w);
         if (best > d2) best = d2;
     } else {
-        float f = v.x * C.x + v.y * C.y;
+        float f = v.Dot(C);
         if (f >= 0.0f) {
-            f = f / (C.x * C.x + C.y * C.y);
+            f /= C.Dot(C);
             SNearVec2 w = v - C * f;
-            float d2 = w.y * w.y + w.x * w.x;
+            float d2 = w.DotYX(w);
             if (best > d2) best = d2;
         }
     }
     {
         SNearVec2 w;
-        float g = v.x * B.x + v.y * B.y;
+        float g = v.Dot(B);
         if (0.0f > g) {
-            g = g / (B.x * B.x + B.y * B.y);
+            g /= B.Dot(B);
             w = v - B * g;
         } else {
-            float h = v.x * A.x + v.y * A.y;
+            float h = v.Dot(A);
             if (!(0.0f > h))
                 goto done;
-            h = h / (A.x * A.x + A.y * A.y);
+            h /= A.Dot(A);
             w = v - A * h;
         }
-        float d2 = w.y * w.y + w.x * w.x;
+        float d2 = w.DotYX(w);
         if (best > d2) best = d2;
     }
 done:
@@ -2786,7 +2808,8 @@ extern unsigned char g_mvpProx64B310[]; // 0x0064B310 per-slot near lists (16 id
 extern char  g_mvpSlotCars64B380[];     // 0x0064B380 racer slot records (0x30 each), car at +0xC
 extern char *g_mvpFlowCars731E90[];     // 0x00731E90 flow (traffic) cars by id
 
-static inline bool MvpModePaysBoost()
+// h11a: __forceinline: the game has no copy of it, and the whole-program link called it out of line (0x194A80).
+static __forceinline bool MvpModePaysBoost()
 {
     if (g_session) {
         CMvpScoreMode *m = ScoreMode();
@@ -3184,7 +3207,8 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 101; h9a: 81 with a `char **` to racer + 0x2440 used for the mode test only, not
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING h11a 101 -> 96: the air-time tracker through ThresholdUpdateInl; 80 forms of
+// the reset block (ids as int / __int64 / char loop, clears as loop / bytes, statement order) no lower; h9a: 81 with a `char **` to racer + 0x2440 used for the mode test only, not
 // kept: the test itself gets worse and the two extra bytes only realign the jump targets; both uses through it 101, a named car
 // 117, +0x3C8..+0x3CA as three stores 130; h6a 226 -> 101: g_worldTime and g_scoreRacerCount73A188 escaped in the
 // driver (the game reloads them after pointer stores; g_worldTime alone 210 = the whole-program score), the split cursors
@@ -3374,24 +3398,8 @@ void ScoreUpdate(CRaceProgress *progress)
     } else {
         char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
         if (*(float *)(obj + 0xBC) * g_k38994C > 120.0f) {            // faster than 120 mph
-            float v = P_(float, 0x3AC) + g_frameTime;
-            P_(int, 0x3B4) = P_(int, 0x3AC);
-            P_(float, 0x3AC) = v;
-            P_(int, 0x3B0) = *(int *)(*(char **)(p + 0x3C4) + 0xC);
-            int n = (signed char)p[0x3BF];
-            signed char lvl = (signed char)p[0x3BD];
-            if (lvl < n - 1 && n != 0) {
-                const float *th = *(const float **)(p + 0x3B8) + n;
-                do {
-                    th--;
-                    n--;
-                    if (v >= *th) {
-                        p[0x3BE] = lvl;
-                        p[0x3BD] = (char)n;
-                        break;
-                    }
-                } while (n);
-            }
+            // h11a: the air-time tracker through ThresholdUpdate's inline copy (101 -> 95)
+            ThresholdUpdateInl((CThresholdTracker *)(p + 0x3AC), g_frameTime + P_(float, 0x3AC));
             p[0x3BC] = 1;
             trackAir = true;
         }
