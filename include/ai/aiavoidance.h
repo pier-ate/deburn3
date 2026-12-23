@@ -165,8 +165,9 @@ struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
     void GenerateTarget();                              // 0x16C4B0 (this=ESI; not decompiled)
 };
 
-// 0x1705F0 (this=ESI): resets one AI driver (callers 0x1A9EC0 and 0x1A9F00).
+// 0x1705F0 (this=ESI): resets one AI driver (callers 0x1A9EC0 and 0x1A9F00). `index` is unused: LTCG drops the argument,
+// but the callers' loops still count it up in a stack slot nothing reads (h13v: 0x1A9C50 17 -> 0).
 class CB3AICar;
-void ResetAIDriver(CB3AICar *self);
+void ResetAIDriver(CB3AICar *self, int index);
 
 #endif

@@ -143,7 +143,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar 
     if (k == 1)
         g_sink = AIFindBestChannel(av);              // 0x16CDAF: push esi
     if (k == 0)
-        ResetAIDriver(drv);                         // 0x1A9EC0 (esi = driver)
+        ResetAIDriver(drv, k);                       // 0x1A9EC0 (esi = driver)
     if (!av->Prepare())                             // 0x16AAA8: ecx = avoidance
         return;
     av->Update();                                   // 0x16AADD: eax = avoidance

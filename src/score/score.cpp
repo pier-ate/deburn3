@@ -2111,7 +2111,7 @@ static __forceinline void ScoreTrackerClose(char *t)
 
 #define TG_(T, off) (*(T *)((char *)p + (off)))
 
-// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING 25; h9a: every one-step edit, 24 with `p + 0x598` in a local, not
+// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING 25; h12a unchanged, 16 forms; h9a: every one-step edit, 24 with `p + 0x598` in a local, not
 // kept; h6a unchanged: ~100 climbed forms of the kind switch and the tracker
 // close helper. esc622 53 -> 47: the flash time +0x1BC0 stored before
 // the pattern +0x1BC4 (as SlamImpl 0x1989A0 writes them); a slot on +0x1BC4 no effect. History: the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)), dist declared in the loop (no change), `dist = 0.0f` re-set inside the switch branch (LTCG deletes it as dead, no change); suspect: the game's dist slot escapes or is read later, which LTCG keeps; best score 53)

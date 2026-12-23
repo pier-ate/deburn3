@@ -1338,7 +1338,7 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     return true;
 }
 
-// FUNCTION: 0x0015f270 (NONMATCHING h1g 137 -> 35; h8a unchanged, ~85 forms; 23 in the whole-program link: here the
+// FUNCTION: 0x0015f270 (NONMATCHING h12a 35 unchanged, 26 forms; h1g 137 -> 35; h8a unchanged, ~85 forms; 23 in the whole-program link: here the
 // WorldSectionAt stand-in pins `pos`; without the pin 25, but 0x1630D0 / 0x1631E0 / 0x162A90 lose their match. Left: the
 // `eye.y + h` sum loaded in front of the row copy and `add esp,0xc` one row early)
 // h3g (35 unchanged, about 50 forms): the snap result named or bound to a const reference 68-70, one variable shared by

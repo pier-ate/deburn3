@@ -716,7 +716,7 @@ void CAudioGame1A90::Init()
         g_trafficInit290 = 0;
 }
 
-// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING score 32; h9a 34 -> 32: no `raw` pointer local, the count
+// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING score 32; h12a unchanged, 69 forms (FindFree helper as for / do-while, one index variable for both searches): 32; h9a 34 -> 32: no `raw` pointer local, the count
 // loop casts r->slots in place (every other one-step edit is neutral or worse); h2h: 34 holds over 42 forms (build/agent_h2h/fs.py); h1h 40 -> 34: the racer's fade level through one `level` pointer (the lea ebp / mov edi order at the loop head). Neutral h1h: driver / slot locals before AssignAmbientSlot, continue instead of nested ifs, `r->slots + freeIdx`; the id list in a named pointer 147; f10c 65 -> 40: FindAmbientSlot takes `r->slots` (CAmbientSlot *) and casts per element, so the walk pointer is one `lea ebp,[this+0x21c]` (53); `found` exposed by a byte read, CONV_EXPOSE_BYTE, sits at [esp+0x13] (46; `volatile` puts it there too); `found` declared before `r->m_e0 = 0` gets the immediate 0 store (40). Left: the free-slot search's index/pointer in EAX/EDX where the game has EDX/EAX (one index variable for both searches: same code; a FindFree helper with a pointer walk: 254), two scheduling swaps (lea ebp / mov edi at the racer loop head, the j reload after AssignAmbientSlot). esc675: 142 -> 65 by the harness alone: the FindBankSound 0x1C99D0 stand-in carried an ALIGN_NEED the game's function does not have, which made AssignAmbientSlot NEED (its 0x1c frame) and this function pad to 0x20 and push EBX/EBP at entry; the frame, the late pushes and the early-out now agree. Left: `found` at [esp+0x13] set with an immediate 0 (ours [esp+0x10] from AL), the id search's slot pointer as `lea ebp,[this+0x21c]` (ours add edx,0xf0 first), index/pointer in EDX/EAX in the free-slot search (ours EAX/EDX). Tried esc675: `(const SAmbientSlotRaw *)r->slots` at the FindAmbientSlot calls 251, no CONV_EXPOSE 160, raw after found 251. Older notes, partly against the old harness: structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8; esc437 318 -> 291: CONV_EXPOSE(found) (the dead `found |= active` byte at [esp+0x13] is back, 309), active read as a bool (no setne, 304), `break` after `found = true` in the retire scan (291); tried esc437: CONV_EXPOSE(this) 371; left: the game's `this` is EDX reloaded from the arg slot after each call with EBX/EBP pushed only after the m_d0 early-out, ours homes this in EDI and pushes all four at entry; esc558 291 -> 142: the retire scan reads carId/racer and calls Retire through ONE `slot = &r->slots[s]` pointer (with `raw[s]` + `r->slots[s]` VC strength-reduced two pointers and spilled one; this is EDX now, every register agrees), `raw` defined after the m_d0 early-out (144 -> 142); left: frame 0x20 vs 0x1c (a dead dword at [esp+0x10], found at 0x14 where the game packs it at byte 0x13), all four pushes at entry where the game pushes EBX/EBP after the early-out and pops them after the retire scan, `found = false` stored from AL; tried esc558: numLocal read into a local at the top of the s loop (no change), FindAmbientSlot on `(const SAmbientSlotRaw *)r->slots` (272), m_c8 count through r->slots (269), CONV_STACK(found) instead of CONV_EXPOSE (142, same), CONV_STACK_THIS removed (142, conv still SAME))
 // Per-frame update of the ambient traffic sounds (this on the stack, ret 4): fades the per-racer levels
 // (+0xD8) towards 1 while the racer is active and towards 0 otherwise, gives every near traffic car of
@@ -1546,7 +1546,8 @@ void CVehicleSoundBank::Update()
     r->m_38 = 0;
 }
 
-// FUNCTION: 0x00149b30(NONMATCHING 52; h8a: with `r->set->entries[i]` written at each use every row but the counter's agrees; the
+// FUNCTION: 0x00149b30(NONMATCHING h12a 52 -> 49: the entries are read through the set at each use and the volatile counter is gone. Left:
+// the game keeps a counter of the filter entries on the stack (`mov [slot],0`, `inc [slot]` at 0x149C47) that nothing reads; h8a: with `r->set->entries[i]` written at each use every row but the counter's agrees; the
 // game's counter (`mov [slot],0`, `inc [slot]`, never read) is deleted by VC when it is a plain int (49, ~35 forms: returned,
 // by reference, pinned, tested) and costs a register when volatile (59), so nothing was landed;h2h: 52 holds over 38 forms (build/agent_h2h/st.py); h1h (no gain, 5 forms): the stream counter exposed with CONV_EXPOSE gives the game's plain `inc [mem]` but moves the zero register to EBX (166-172); esc214 161 -> 60 once FindSound 0x1C9E50 got its EBX id back (UpdateVoice/0x146530/0x146FA0 fixes), -> 54 with m_looped assigned before m_priority; left: the streams/filters walker spill slots swapped ([esp+0x10]/[esp+0x14]; case order 0,1,2 no change; plain or CONV_STACK counter 110), the entry pointer and the counter (below); frame size, switch, calls and spills match; the game has a dead per-entry counter kept in memory with a plain `inc dword [mem]` (no volatile) and computes the entry pointer once (lea eax,[edx+edi]); ours needs volatile for the counter (load/inc/store) and folds the entry address; tried: plain int counter (deleted), volatile counter, entry pointer local; esc340: counter at frame +8 just below params (+0xC); an inline helper taking the counter by reference (deleted, 104), the counter and params in one local struct (175); score 52)
 // Starts every entry of the set: kind 0 plays its sound on the entry's stream channel, kind 1 sets the
@@ -1560,22 +1561,19 @@ void CVehicleSoundBank::Stop()
     CSoundParams params;
     params.m_looped = true;
     params.m_priority = 4;
-    MATCH_VOLATILE int dspCount = 0;   // MATCH_VOLATILE: plain/CONV_STACK-pinned score 110, volatile 60 (esc214)
     for (unsigned i = 0; i < r->set->count; i++) {
-        Entry *e = &r->set->entries[i];
-        switch (e->type & 0xF) {
+        switch (r->set->entries[i].type & 0xF) {
         case 2:
-            params.m_sound = FindBankSound(&e->id, r->bank, 0);
+            params.m_sound = FindBankSound(&r->set->entries[i].id, r->bank, 0);
             if (!params.m_sound)
                 params.m_sound = g_soundMgr.m_banks.FindSound(&kFallbackSound, 0);
             StartVoice(r->voice, &params);
             break;
         case 1:
-            dspCount++;
-            *(int *)&g_engineDsp.m_filters[i] = e->type >> 4;
+            *(int *)&g_engineDsp.m_filters[i] = r->set->entries[i].type >> 4;
             break;
         case 0:
-            params.m_sound = FindBankSound(&e->id, r->bank, 0);
+            params.m_sound = FindBankSound(&r->set->entries[i].id, r->bank, 0);
             StartChannel(r->streams[i], &params);
             break;
         }

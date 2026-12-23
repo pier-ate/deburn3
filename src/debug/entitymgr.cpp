@@ -1608,7 +1608,7 @@ extern int   g_45D120;                                  // 0x0045D120 (placehold
 extern int   g_45D124;                                  // 0x0045D124 (placeholder)
 struct IEntReset { virtual void Reset() = 0; };         // the object at +0x12B260, slot 0
 
-// FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ (NONMATCHING h13v 203 -> 17: the harness links the real d3d8ltcg.lib (203 -> 81); `late`, `track` and `snap` are named sub-object pointers, which keeps their stores in source order. Left: the game keeps the ResetAIDriver loop counters although nothing reads them: ResetAIDriver takes the index as an argument it ignores (score 0 in a scratch build with that parameter; it needs src/ai/ai_014.cpp and include/ai/aiavoidance.h, a merge item of h13v). Before: frame 0x24 vs ours 0x14 and zero-register homes: the game keeps two zero registers (ESI before the ResetAll call, EDI after it, the loop counters on the stack) where ours reuses ESI/EDI and keeps the counters in registers; ours also schedules the 0x12b258/0x12b25c zero stores before the 0x12b164/0x12b250 stores; the game inlines D3DDevice_CreateVertexBuffer2 (XMemAlloc at 0x1A9F98) where the harness stands it in as a call; tried: 1 compile only, written from the disassembly)
+// FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ (h13v 203 -> 0: the harness links the real d3d8ltcg.lib (203 -> 81); `late`, `track` and `snap` are named sub-object pointers, which keeps their stores in source order; ResetAIDriver takes the car's index and ignores it, which keeps the loop counters the game counts up although nothing reads them (17 -> 0). Before:frame 0x24 vs ours 0x14 and zero-register homes: the game keeps two zero registers (ESI before the ResetAll call, EDI after it, the loop counters on the stack) where ours reuses ESI/EDI and keeps the counters in registers; ours also schedules the 0x12b258/0x12b25c zero stores before the 0x12b164/0x12b250 stores; the game inlines D3DDevice_CreateVertexBuffer2 (XMemAlloc at 0x1A9F98) where the harness stands it in as a call; tried: 1 compile only, written from the disassembly)
 void CB3World::Construct()
 {
     CONV_STACK_THIS();
@@ -1690,14 +1690,14 @@ void CB3World::Construct()
     for (int i = 0; i < 2; i++) {
         char *r = m + 0x12B7D0 + i * 0x27E0;
         Field<int>(r, 0x27D0) = i;
-        ResetAIDriver((CB3AICar *)r);
+        ResetAIDriver((CB3AICar *)r, i);
         Field<int>(r, 0x1920) = 0;
         Field<char>(r, 0x27D9) = 0;
         Field<char *>(r, 0x1348) = r + 0x2480;
     }
     for (int i = 0; i < 5; i++) {
         char *a = m + 0x130790 + i * 0x2470;
-        ResetAIDriver((CB3AICar *)a);
+        ResetAIDriver((CB3AICar *)a, i);
     }
     for (int i = 0; i < 5; i++) {
         char *d = m + 0x13BDC0 + i * 0x1AB0;

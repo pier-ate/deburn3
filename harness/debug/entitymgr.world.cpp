@@ -59,7 +59,7 @@ void CB3GameData::Reset() { m_560 = 0; g_wdFp(); }
 // 0x163E70: this=ECX.
 void CFlowRecord::Setup() { g_wdA <<= (int)this; g_wdFp(); }
 // 0x1705F0: self=ESI.
-void ResetAIDriver(CB3AICar *self) { g_wdFp(); g_wdA = (int)self; g_wdFp(); g_wdE = (int)self; }
+void ResetAIDriver(CB3AICar *self, int) { g_wdFp(); g_wdA = (int)self; g_wdFp(); g_wdE = (int)self; }
 // 0x18D020: self=EAX.
 void ResetModelState(CB3AICar *self) { g_wdA = (int)self; g_wdFp(); }
 // 0x32020 (cdecl).
