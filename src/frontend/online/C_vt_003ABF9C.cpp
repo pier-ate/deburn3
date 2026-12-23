@@ -526,10 +526,10 @@ void COnlineScreen3ABF9C::Func_B08A0()
 }
 
 // FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
-// NONMATCHING: same instruction sequence and call args; the game homes this in EBP (loaded from the stack
-// at entry, before the status call) and ours in EDI (loaded after it), which shifts the names cursor and
-// loop registers. Tried: board reread through this (as the game; removed the stack spill), names cursor
-// as a walking pointer, a this=EBX loop-shaped Func_B1A70 stand-in (fixed EBX as zero register).
+// i1o 137 -> 32: the real lobby / buddy bodies in the harness, the buddy arm tests its own result, page > 2 shows
+// the prompt too (the old source returned there). Left: count is EDI and the names cursor EBX in ours, the game has
+// them the other way round (`mov edi, ebx` before the request). No effect on that: 8 forms of the loop body, a
+// walking cursor, an inline gather helper (count returned, by reference, by pointer), count as unsigned / a copy.
 // Phase 2 (waiting for the lobby): when the request has finished, asks for the leaderboard rows
 // of the current board (phases 5/6 key it by track, 7/8 by vehicle): the top, a range, or (page 2
 // with a buddy list) the buddies with a pending invite; moves on to phase 3, or shows the result
@@ -541,43 +541,44 @@ void COnlineScreen3ABF9C::Func_B0AC0()
     switch (lobby->GetRequestStatus()) {
     case 2: {
         Func_B1A70();
-        char board = *((char *)this + 0xF04);
+        char board = m_board;
         if (board == 5 || board == 6)
-            index = FindTrackIndex(*(CgsID *)((char *)this + 0xEE8));
+            index = FindTrackIndex(m_key);
         else if (board == 7 || board == 8)
-            index = FindVehicleIndex(*(CgsID *)((char *)this + 0xEE8));
-        unsigned short page = *(unsigned short *)((char *)this + 0xF06);
-        int result;
-        if (page == 0) {
+            index = FindVehicleIndex(m_key);
+        int result = 1;
+        if (m_page == 0) {
             result = g_netSession.m_lobby.RequestRankTop(0, g_rankBoardIds[board], index, -1);
-        } else if (page == 1 || !g_buddyClient.m_connected) {
+        } else if (m_page == 1 || !g_buddyClient.m_connected) {
             result = g_netSession.m_lobby.RequestRankRange(1, g_rankBoardIds[board], index, 0, -1);
-        } else {
-            if (page != 2)
-                return;
+        } else if (m_page == 2) {
             char names[100][16];
             const char *list[100];
             int count = 0;
-            char *slot = &names[0][0];
             for (int i = 0; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
                 char name[16];
                 bool pending;
                 g_buddyClient.GetBuddyName(i, name);
                 g_buddyClient.IsPending(name, &pending);
                 if (pending) {
-                    strncpy(slot, name, 16);
-                    list[count] = slot;
+                    strncpy(names[count], name, 16);
+                    list[count] = names[count];
                     count++;
-                    slot += 16;
                 }
             }
-            result = g_netSession.m_lobby.RequestRankUsers(2, g_rankBoardIds[*((char *)this + 0xF04)], index, 0, list, count);
-        }
-        if (result != 1)
+            if (g_netSession.m_lobby.RequestRankUsers(2, g_rankBoardIds[m_board], index, 0, list, count) == 1) {
+                ShowResultPrompt(0);
+                break;
+            }
             m_phase = 3;
-        else
-            ShowResultPrompt(0);
-        break;
+            break;
+        }
+        if (result != 1) {
+            m_phase = 3;
+            return;
+        }
+        ShowResultPrompt(0);
+        return;
     }
     case 1:
         m_phase = 5;
@@ -740,23 +741,25 @@ static __forceinline bool FeListPrev(CFeListPos *p)
     return true;
 }
 
+static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
+{
+    list->pos = pos;
+    list->count = count;
+}
 
-// FUNCTION: 0x000b1190 ?Func_B1190@COnlineScreen3ABF9C@@ (NONMATCHING w34b: the game's reload tail is a duplicated call sequence merged by cross-jumping (each branch `push eax` = the new first, then jmp to the shared `push edi; call B1EA0`); a forceinline ReloadRankRows(this) at the four goto sites does not cross-jump (insns 262, 187); FeListPrev with a `moved` flag: no change; 128 at HEAD. Older: structure/branches/callee conventions match; the list-row store tails differ: the game re-reads view->pos from memory after the inlined Prev decrement (add dx,[edc]) and loads w[f00] as a dword between the adds, ours forwards the stored pos and loads a word; the Down branch keeps &view in EBX not ESI; esc398 tried: the real out-of-line Prev 0xCBDA0 (ONL_LIST_PREV in the driver + view->Prev(): the harness calls it instead of inlining, 171), `int count = total;` before the Up store (re-reads view->pos as the game but adds pos first and stores count first, 129; the sum as `(start + first) + pos`, a short/ushort partial-sum local and `pos + (start + first)` all 129); tried: view pointer local vs macro, FeListPrev forceinline, total int/short, rows local before pos)
+// FUNCTION: 0x000b1190 ?Func_B1190@COnlineScreen3ABF9C@@
+// i1o 128 -> MATCH: real members, both list positions set through one inline SetListPos (it makes the count an int
+// read), the reload + list + sound tail written whole in every arm (no goto), the row counts of the last key in
+// locals. (History: w34b: the game's reload tail is a duplicated call sequence merged by cross-jumping (each branch `push eax` = the new first, then jmp to the shared `push edi; call B1EA0`); a forceinline ReloadRankRows(this) at the four goto sites does not cross-jump (insns 262, 187); FeListPrev with a `moved` flag: no change; 128 at HEAD. Older: structure/branches/callee conventions match; the list-row store tails differ: the game re-reads view->pos from memory after the inlined Prev decrement (add dx,[edc]) and loads w[f00] as a dword between the adds, ours forwards the stored pos and loads a word; the Down branch keeps &view in EBX not ESI; esc398 tried: the real out-of-line Prev 0xCBDA0 (ONL_LIST_PREV in the driver + view->Prev(): the harness calls it instead of inlining, 171), `int count = total;` before the Up store (re-reads view->pos as the game but adds pos first and stores count first, 129; the sum as `(start + first) + pos`, a short/ushort partial-sum local and `pos + (start + first)` all 129); tried: view pointer local vs macro, FeListPrev forceinline, total int/short, rows local before pos)
 // Phase 4 (browsing the rank list): accept stores the highlighted entry and leaves, back returns
 // to the start phase, the 0x10 button leaves with a sound, up/down/page keys move the view and
 // refill the rows (Func_B1EA0) when it scrolls past the first or last row.
 void COnlineScreen3ABF9C::Func_B1190()
 {
-    char *self = (char *)this;
-    #define view ((CFeListPos *)(self + 0xEDC))
-    CFeListPos *list = (CFeListPos *)(self + 0xEE0);
-    int *first = (int *)(self + 0xEF0);
-    short *start = (short *)(self + 0xEF8);
-    #define total (*(int *)(self + 0xF00))
     if (g_game.input.MenuAccept(0)) {
-        int entry = view->pos + *first;
+        int entry = m_view.pos + m_first;
         if (entry >= 0 && entry < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
-            RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 1, entry, self + 4, 0x10);
+            RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 1, entry, m_name, 0x10);
         g_fe_557A68 = 0x2C;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -789,76 +792,73 @@ void COnlineScreen3ABF9C::Func_B1190()
         return;
     }
     if (g_game.input.MenuUp(0)) {
-        if (FeListPrev(view)) {
-            list->pos = *start + *first + view->pos;
-            list->count = total;
+        if (FeListPrev(&m_view)) {
+            SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
             g_sfx.Func_141400();
             return;
         }
-        if (*first <= 0)
+        if (m_first <= 0)
             return;
-        (*first)--;
-        goto reload;
+        m_first--;
+        Func_B1EA0(this, m_first);
+        SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
+        g_sfx.Func_141400();
+        return;
     }
     if (g_game.input.MenuDown(0)) {
-        if (view->Next()) {
-            int count = total;
-            list->pos = *start + *first + view->pos;
-            list->count = count;
+        if (m_view.Next()) {
+            SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
             g_sfx.Func_141400();
             return;
         }
-        unsigned short pos = view->pos;
         int rows = RankQueryCount(g_netSession.m_lobby.m_rankQuery);
-        if (*first + pos < rows - 1) {
-            ++*first;
-            Func_B1EA0(this, *first);
-            view->pos = pos;
-            view->count = view->count;
-            list->pos = *start + *first + pos;
-            list->count = total;
+        int pos = m_view.pos;
+        if (m_first + pos < rows - 1) {
+            m_first++;
+            Func_B1EA0(this, m_first);
+            SetListPos(&m_view, pos, m_view.count);
+            SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
             g_sfx.Func_141400();
         }
         return;
     }
     if (g_game.input.MenuPressed16(0)) {
-        if (*first >= 5) {
-            *first -= 5;
-            Func_B1EA0(this, *first);
-            list->pos = *start + view->pos + *first;
-            list->count = total;
+        if (m_first >= 5) {
+            m_first -= 5;
+            Func_B1EA0(this, m_first);
+            SetListPos(&m_list, m_start + m_view.pos + m_first, m_total);
             g_sfx.Func_141400();
             return;
         }
-        if (*first == 0)
+        if (m_first == 0)
             return;
-        unsigned short count = view->count;
-        *first = 0;
-        view->pos = 0;
-        view->count = count;
-        goto reload;
+        m_first = 0;
+        SetListPos(&m_view, 0, m_view.count);
+        Func_B1EA0(this, m_first);
+        SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
+        g_sfx.Func_141400();
+        return;
     }
     if (g_game.input.MenuPressed17(0)) {
-        if (view->pos + *first + 5 <= RankQueryCount(g_netSession.m_lobby.m_rankQuery) - 5) {
-            *first += 5;
-            goto reload;
+        int last = RankQueryCount(g_netSession.m_lobby.m_rankQuery);
+        if (m_view.pos + m_first + 5 <= last - 5) {
+            m_first += 5;
+            Func_B1EA0(this, m_first);
+            SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
+            g_sfx.Func_141400();
+            return;
         }
-        if (view->pos + *first < RankQueryCount(g_netSession.m_lobby.m_rankQuery) - 1) {
-            unsigned count = view->count;
-            view->count = (unsigned short)count;
-            view->pos = (unsigned short)(count - 1);
-            goto reload;
+        int rows = RankQueryCount(g_netSession.m_lobby.m_rankQuery);
+        int entry = m_view.pos + m_first;
+        if (entry < rows - 1) {
+            SetListPos(&m_view, m_view.count - 1, m_view.count);
+            Func_B1EA0(this, m_first);
+            SetListPos(&m_list, m_start + m_first + m_view.pos, m_total);
+            g_sfx.Func_141400();
+            return;
         }
     }
-    return;
-reload:
-    Func_B1EA0(this, *first);
-    list->pos = *start + *first + view->pos;
-    list->count = total;
-    g_sfx.Func_141400();
 }
-#undef view
-#undef total
 
 // The settings table of the screen (0x7 rows of 5 cells), laid out from the member offsets of
 // Func_B1660 (0xB1660): the cells at +0x20, their text pointers at +0xB10, the per-row records at

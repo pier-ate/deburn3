@@ -24,9 +24,21 @@ public:
     void Func_B1660();                  // 0xB1660 (this EAX; not decompiled; p371_fron)
     void PollBack();                    // 0xB15A0 (this ESI): waits for the back prompt
 
-    char m_pad04[0xf05 - 0x04];
+    char m_name[0x10];                  // +0x004 the picked entry's name
+    char m_pad14[0xedc - 0x14];
+    CFeListPos m_view;                  // +0xEDC the cursor in the visible rows
+    CFeListPos m_list;                  // +0xEE0 the position in the whole list (the scroll bar's)
+    char m_padee4[0xee8 - 0xee4];
+    CgsID m_key;                        // +0xEE8 the track or vehicle the board is about
+    int  m_first;                       // +0xEF0 the first visible entry
+    char m_padef4[0xef8 - 0xef4];
+    int  m_start;                       // +0xEF8 the list position of entry 0
+    char m_padefc[0xf00 - 0xefc];
+    int  m_total;                       // +0xF00 the number of entries
+    char m_board;                       // +0xF04
     char m_phase;                       // +0xF05
-    char m_pad0f6[0xf30 - 0xf06];
+    unsigned short m_page;              // +0xF06 0 the top, 1 around the player, 2 the buddies
+    char m_padf08[0xf30 - 0xf08];
 };
 typedef char CheckSize_COnlineScreen3ABF9C[sizeof(COnlineScreen3ABF9C) == 0xf30 ? 1 : -1];
 

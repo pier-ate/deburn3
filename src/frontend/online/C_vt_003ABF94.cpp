@@ -143,7 +143,9 @@ static __forceinline void LeaveWithBackCue()
     PlayFeBackSound();
 }
 
-// FUNCTION: 0x000923f0 ?Slot0@COnlineScreen3ABF94@@ (NONMATCHING 226 (w34a: unchanged, re-measured; skeleton diff 46 = layout only: the game's top copy of the back cue ends in its own `Play(chanA)` + epilogue block (0x9247F..0x924A6) that the later copies jump BACK to, and the `push ebx; Play(chanB)` block follows the case-0/1 copy at 0x926DA; ours puts the first copy's tail forward in a merged block (`mov ebx,1; jmp`); 43 operand rows are all branch displacements). Earlier: prologue (and esp,-8, frame 0x118), this=ECX, the reconnect block, roster block, jump table and every case body follow the disassembly; differs in block layout only: the game keeps the first copy of the back cue (phase-4 stores + Play) at the top, with its enabled path jumping to the copy in case 1, ours merges all three copies at the end (esc33: earlier-copy tail merge); so every later branch displacement differs; tried: one forceinline LeaveWithBackCue helper only)
+// FUNCTION: 0x000923f0 ?Slot0@COnlineScreen3ABF94@@
+// i1o 226 -> MATCH: `break` (not `return`) after the back cue of cases 0 and 1 keeps the top copy of the cue where the
+// game has it; case 19 calls a twin of PollDialog4.
 // The screen's per-frame update: the lobby kick-out, the buddy-server reconnect and the roster
 // list size, then the per-state input polling (a jump table over m_state).
 void COnlineScreen3ABF94::Slot0()
@@ -208,12 +210,12 @@ void COnlineScreen3ABF94::Slot0()
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 1)
             return;
         LeaveWithBackCue();
-        return;
+        break;
     case 1:
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
             return;
         LeaveWithBackCue();
-        return;
+        break;
     case 5:
         {
             CLobbyClient *lobby = &g_netSession.m_lobby;    // `call [eax+0xc]`: through the vtable
@@ -322,7 +324,7 @@ void COnlineScreen3ABF94::Slot0()
         PollBuddyPrompt();
         return;
     case 19:
-        PollDialog4();
+        PollDialog19();
         return;
     case 12:
         PollMarkPrompt();
@@ -355,7 +357,9 @@ void COnlineScreen3ABF94::Slot0()
     }
 }
 
-// FUNCTION: 0x00092b30 ?PollNameEntry@COnlineScreen3ABF94@@ (NONMATCHING block layout + one compare: the game keeps the EARLIER `call CloseBusyDialog` copy (right after the AddBuddy arm; the state-7 len test jumps back to it) and puts the shared FeSetPrompt(2) tail LAST (after state 7's error arm), ours is the reverse; also `test eax,eax` after _stricmp where ours has `cmp eax,ebx` (the direct `if (_stricmp(..) == 0)` form gives test but stores m_state before the call); everything else identical; tried: if(!same), swapped AddBuddy arms (fixed that one), goto label in the else of state 9 / break layouts, direct _stricmp compare, bool temp)
+// FUNCTION: 0x00092b30 ?PollNameEntry@COnlineScreen3ABF94@@
+// (`return` after state 9 and `break` after state 7 decide which CloseBusyDialog copy survives; both arms of the
+// name test start with the same two stores.)
 // States 9, 7 and 6: the name typed into the 0xF40 widget is added as a buddy (9), sent as a message (7)
 // or copied into the entry (6).
 void COnlineScreen3ABF94::PollNameEntry()
@@ -366,10 +370,9 @@ void COnlineScreen3ABF94::PollNameEntry()
         if (WStrLen(name) > 0) {
             char *buddy = (char *)this + 4;
             UnicodeToUtf8(name, buddy, 0x10);
-            int same = _stricmp(buddy, (const char *)&g_netSession + 0x9704);
-            m_state = 10;
-            g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
-            if (same == 0) {
+            if (_stricmp(buddy, (const char *)&g_netSession + 0x9704) == 0) {
+                m_state = 10;
+                g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
                 if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
                     g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
                     g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
@@ -379,6 +382,8 @@ void COnlineScreen3ABF94::PollNameEntry()
                     g_widgetMgr.m_w0E70.Func_CCC90();
                 FeSetPrompt(2, g_textBank->strings[0x54], 0, false);
             } else {
+                m_state = 10;
+                g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
                 if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
                     g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
                     g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
@@ -395,15 +400,14 @@ void COnlineScreen3ABF94::PollNameEntry()
             }
         } else
             CloseBusyDialog();
-        break;
+        return;
     }
     case 7: {
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
-        if (WStrLen(name) > 0) {
+        if (WStrLen(g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4)) > 0) {
             char text[200];
             m_state = 8;
-            UnicodeToUtf8(name, text, 200);
+            UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4), text, 200);
             g_buddyClient.m_110Done = OnlineShowPrompt;
             g_buddyClient.m_110User = this;
             int error = BuddyTranslateError(
@@ -543,6 +547,15 @@ void COnlineScreen3ABF94::PollRosterList()
 
 // FUNCTION: 0x00093890 ?PollDialog4@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollDialog4()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        EnterBrowse();
+    }
+}
+
+// State 0x13. The game's Slot0 keeps two separate arms that both call 0x93890: two equal functions the linker folded.
+void COnlineScreen3ABF94::PollDialog19()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -1101,21 +1114,13 @@ void LobbyPromptCb5(bool ok, void *user)
     }
 }
 
-// The wrong-video-mode message of the lobby (0xB28 for a 60 Hz-only game on a PAL50 box, 0xB27 the reverse).
-static __forceinline const unsigned short *LobbyRegionText(bool alt)
-{
-    const unsigned short **strings = g_textBank->strings;
-    return alt ? strings[0xB28] : strings[0xB27];
-}
-
-// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (NONMATCHING esc421 202 -> 117: the region test is ONE shared block reached from both alt arms (`if (alt) { if (pal) goto regionOk; } else if (!pal) goto regionOk;` then CCC90 + `text = alt ? B28 : B27`): the game re-tests alt (bl) after CCC90, so alt is not constant in that block, and alt is computed into EBX at entry again; tried `alt ? !pal : pal` (172, sete), `(alt && !pal) || (!alt && pal)` and goto-into-else-if (225), the block written per arm with an inline text helper (229: alt folds per arm), FeSetPrompt called in the region block (165); left: the game's region block also carries the prompt tail's first loads (strings, button id, two zero registers) and jumps into the shared tail after them (cross-jump), the B27 load at the function end; earlier: the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; hk2_04: alt as bool/unsigned char/int (int 223 worse, bool 202), alt declared inside the userId arm, text=0 init, int 0 stores for the bool fields: all 202; suspect: the game keeps flags (alt) in EBX from entry and uses immediate zeros, ours CSEs a zero into EBX and sinks alt into the userId arm; best score 202)
+// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (NONMATCHING i1o 117 -> 39: one whole FeSetPrompt call per region text, the start sound's first arm returns itself, the timer read into a local before the stores; left: the 0xB27 load stands at the function's end in the game, ours after the userId block, and EAX/ECX/EDX one step off from the first bank load; block at the end / inline test / early exits: 39 to 399; esc421 202 -> 117: the region test is ONE shared block reached from both alt arms (`if (alt) { if (pal) goto regionOk; } else if (!pal) goto regionOk;` then CCC90 + `text = alt ? B28 : B27`): the game re-tests alt (bl) after CCC90, so alt is not constant in that block, and alt is computed into EBX at entry again; tried `alt ? !pal : pal` (172, sete), `(alt && !pal) || (!alt && pal)` and goto-into-else-if (225), the block written per arm with an inline text helper (229: alt folds per arm), FeSetPrompt called in the region block (165); left: the game's region block also carries the prompt tail's first loads (strings, button id, two zero registers) and jumps into the shared tail after them (cross-jump), the B27 load at the function end; earlier: the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; hk2_04: alt as bool/unsigned char/int (int 223 worse, bool 202), alt declared inside the userId arm, text=0 init, int 0 stores for the bool fields: all 202; suspect: the game keeps flags (alt) in EBX from entry and uses immediate zeros, ours CSEs a zero into EBX and sinks alt into the userId arm; best score 202)
 // The lobby's answer for a game lookup: shows an error prompt, or stores the host and session ids in
 // the screen and moves it to its next state.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
                      unsigned flags, COnlineScreen3ABF94 *screen)
 {
-    const unsigned short *text = 0;
-    bool alt = (flags >> 4) & 1;
+    bool alt = (flags >> 4) & 1;                // the message: 0xB28 = a 60 Hz-only game on a PAL50 box, 0xB27 the reverse
     if (!ok) {
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
@@ -1130,8 +1135,12 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             goto regionOk;
         }
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = LobbyRegionText(alt);
-        goto prompt;
+        const unsigned short **strings = g_textBank->strings;
+        if (alt)
+            FeSetPrompt(2, strings[0xB28], 0, false);
+        else
+            FeSetPrompt(2, strings[0xB27], 0, false);
+        return true;
     regionOk:
         if (userId > 0) {
             strncpy(screen->m_hostName, name, 0x20);
@@ -1164,20 +1173,26 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
     }
     if (sessionId > 0) {
         strncpy(screen->m_hostName, g_lobbyRequestData, 0x20);
+        float timer = g_fe_557838;
         screen->m_sessionId = sessionId;
         screen->m_34 = false;
         g_fe_557A68 = 0x1F;
         g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
+        g_feScreenTimer = timer;
         g_feScreenPhase = 3;
-        PlayFeStartSound();
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled) {
+                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                return true;
+            }
+            g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+        }
         return true;
     }
 errorPrompt:
     g_widgetMgr.m_w0E70.Func_CCC90();
-    text = g_textBank->strings[0x2B];
-prompt:
-    FeSetPrompt(2, text, 0, false);
+    FeSetPrompt(2, g_textBank->strings[0x2B], 0, false);
     return true;
 }
 

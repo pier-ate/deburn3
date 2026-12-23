@@ -90,5 +90,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_screen.Func_B0D20();
     g_screen.Func_B06F0();
     static UTF16 s_rankText[64];
-    FormatRankField(g_screen.m_phase, s_rankText, g_screen.m_pad04[0]);
+    FormatRankField(g_screen.m_phase, s_rankText, g_screen.m_name[0]);
 }

@@ -368,6 +368,35 @@ extern CVec2 g_fe_4A2F90;               // 0x004A2F90 (0, 0) the panel pivot (es
 static CVec2 s_panelAnchor = CVec2(64.0f, 304.0f);      // 0x405300
 static CVec2 s_panelSize  = CVec2(512.0f, 96.0f);       // 0x405308
 
+struct SMenuRange                       // a number item's range: its value goes from min to max
+{
+    char min, step, max;
+};
+
+// COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. C_vt_003ABF1C).
+static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char disabled, int choices)
+{
+    b->title = title;
+    b->items = items;
+    b->style = style;
+    b->kind = 4;
+    b->m_0e = disabled;
+    b->m_10 = choices;
+    b->m_04 = 0;
+}
+
+// COption::InitRange (0x78D90) inlined: a range entry over min..max.
+static __forceinline void InitBodyRange(SMenuBody *b, const SMenuRange *range, const unsigned short *title, unsigned char disabled, int choices)
+{
+    b->title = title;
+    b->items = (void *)range;
+    b->style = (unsigned char)(range->max - range->min);
+    b->kind = 5;
+    b->m_0e = disabled;
+    b->m_10 = choices;
+    b->m_04 = 0;
+}
+
 static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
 {
     if (b->m_10 && mode >= 0 && mode <= b->style)
@@ -688,7 +717,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
 }
 
-// FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@ (NONMATCHING esc414 184 -> 114: body3's then-arm calls BodyDisabled FIRST (`char d3 = ..` before the title store; with it first in both arms' shared statements ours hoisted title/style above the branch, 136), and each body's style source (+0x11C, +0x210) read into a local before the title store, as the game schedules it (121, 114); same score: `if (n < 5) count = n; else count = 4`. Left: ours drops the `count = n` store as redundant (the game keeps `jb; mov [edi],4; jmp; mov [edi],ax`), the first BodyDisabled forwards the stored 5 (the game re-reads [ebx+0xc]), and the register homes that follow (5 in EDX vs ECX))
+// FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@ (NONMATCHING i1o 114 -> 76: every body through the inlined InitChoice / InitRange, one whole call per arm for body3. Left: the header keeps 5 in ECX and still stores the unchanged row in the else arm, the first style store does not forward 5 to BodyDisabled, m_count is read as a dword; tried: a SetColumns helper with 4 parameter types, style int / ushort, header->columns read back, 3 other BodyDisabled forms. esc414 184 -> 114: body3's then-arm calls BodyDisabled FIRST (`char d3 = ..` before the title store; with it first in both arms' shared statements ours hoisted title/style above the branch, 136), and each body's style source (+0x11C, +0x210) read into a local before the title store, as the game schedules it (121, 114); same score: `if (n < 5) count = n; else count = 4`. Left: ours drops the `count = n` store as redundant (the game keeps `jb; mov [edi],4; jmp; mov [edi],ax`), the first BodyDisabled forwards the stored 5 (the game re-reads [ebx+0xc]), and the register homes that follow (5 in EDX vs ECX))
 // Rebuilds the five-column option menu of the track page (mode 0 of the first column): the region list
 // (one entry per region that has an open track, at +0xFC / +0x10C, count +0x11C), the header and the five
 // bodies, then redraws the item values and sets the hint. Called from 0x995F0, 0x9A8D0 and 0x9AA39.
@@ -749,59 +778,15 @@ void COnlineScreen3ABECC::Func_9AFE0()
     else
         header->count = n;
     SMenuBody *body = (SMenuBody *)(p + 8);
-    body->title = g_textBank->strings[0x2b9];
-    body->items = (void *)g_fe_393758;
-    body->style = 5;
-    body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = (int)(p + 0x98);
-    body->m_04 = 0;
-    SMenuBody *body2 = (SMenuBody *)(p + 0x1c);
-    char d2 = BodyDisabled(body, m_mode);
-    unsigned char n2 = (unsigned char)*(int *)(p + 0x11c);    // esc414: read before the title store, as the game
-    body2->title = g_textBank->strings[0x2ad];
-    body2->items = p + 0x10c;
-    body2->style = n2;
-    body2->kind = 4;
-    body2->m_0e = d2;
-    body2->m_10 = 0;
-    body2->m_04 = 0;
-    SMenuBody *body3 = (SMenuBody *)(p + 0x30);
-    if (*(int *)(p + 0x210) > 1) {
-        char d3 = BodyDisabled(body, m_mode);
-        unsigned char n3 = (unsigned char)*(int *)(p + 0x210);
-        body3->title = g_textBank->strings[0x2ba];
-        body3->style = n3;
-        body3->m_0e = d3;
-    } else {
-        unsigned char n3 = (unsigned char)*(int *)(p + 0x210);
-        body3->title = g_textBank->strings[0x2ba];
-        body3->style = n3;
-        body3->m_0e = 1;
-    }
-    body3->items = p + 0x1c0;
-    body3->kind = 4;
-    body3->m_10 = 0;
-    body3->m_04 = 0;
-    SMenuBody *body4 = (SMenuBody *)(p + 0x44);
-    char d4 = BodyDisabled(body, m_mode);
-    body4->title = g_textBank->strings[0x2bc];
-    body4->items = p + 0x94;
-    body4->style = (unsigned char)(p[0x96] - p[0x94]);
-    body4->kind = 5;
-    body4->m_0e = d4;
-    body4->m_10 = 0;
-    body4->m_04 = 0;
+    InitBodyChoice(body, g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
+    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2ad], p + 0x10c, *(int *)(p + 0x11c), BodyDisabled(body, m_mode), 0);
+    if (*(int *)(p + 0x210) > 1)
+        InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), BodyDisabled(body, m_mode), 0);
+    else
+        InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), 1, 0);
+    InitBodyRange((SMenuBody *)(p + 0x44), (const SMenuRange *)(p + 0x94), g_textBank->strings[0x2bc], BodyDisabled(body, m_mode), 0);
     BuildOptionList();
-    SMenuBody *body5 = (SMenuBody *)(p + 0x58);
-    char d5 = BodyDisabled(body, m_mode);
-    body5->title = g_textBank->strings[0x2be];
-    body5->items = p + 0xa0;
-    body5->style = (unsigned char)m_count;
-    body5->kind = 4;
-    body5->m_0e = d5;
-    body5->m_10 = 0;
-    body5->m_04 = 0;
+    InitBodyChoice((SMenuBody *)(p + 0x58), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
     if (g_widgetMgr.m_w0B9C.m_active)
         g_widgetMgr.m_w0B9C.Release();
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
@@ -848,7 +833,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
     }
 }
 
-// FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@ (NONMATCHING esc414 322 -> 283 with 0x9afe0's body fixes: BodyDisabled first in body3's then-arm, style sources read before the title stores)
+// FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@ (NONMATCHING i1o 283 -> 131 with 0x9AFE0's inlined InitChoice / InitRange calls. esc414 322 -> 283 with 0x9afe0's body fixes: BodyDisabled first in body3's then-arm, style sources read before the title stores)
 // NONMATCHING: the game holds the constant 0 in ESI from entry (cmp eax,esi in the region loops, so
 // g_game.trackList.count is reloaded each pass; ours hoists it into ESI), re-reads the body style byte from
 // [ebx+0xc] in BodyDisabled where ours folds the constant 5, and computes the disabled byte before the
@@ -916,68 +901,16 @@ void COnlineScreen3ABECC::Func_9B530()
     else
         header->count = n;
     SMenuBody *body = (SMenuBody *)(p + 8);
-    body->title = g_textBank->strings[0x2b9];
-    body->items = (void *)g_fe_393758;
-    body->style = 5;
-    body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = (int)(p + 0x98);
-    body->m_04 = 0;
-    SMenuBody *body2 = (SMenuBody *)(p + 0x1c);
-    char d2 = BodyDisabled(body, m_mode);
-    unsigned char n2 = (unsigned char)*(int *)(p + 0x11c);    // esc414: read before the title store, as the game
-    body2->title = g_textBank->strings[0x2ad];
-    body2->items = p + 0x10c;
-    body2->style = n2;
-    body2->kind = 4;
-    body2->m_0e = d2;
-    body2->m_10 = 0;
-    body2->m_04 = 0;
-    SMenuBody *body3 = (SMenuBody *)(p + 0x30);
-    if (*(int *)(p + 0x210) > 1) {
-        char d3 = BodyDisabled(body, m_mode);
-        unsigned char n3 = (unsigned char)*(int *)(p + 0x210);
-        body3->title = g_textBank->strings[0x2ba];
-        body3->style = n3;
-        body3->m_0e = d3;
-    } else {
-        unsigned char n3 = (unsigned char)*(int *)(p + 0x210);
-        body3->title = g_textBank->strings[0x2ba];
-        body3->style = n3;
-        body3->m_0e = 1;
-    }
-    body3->items = p + 0x1c0;
-    body3->kind = 4;
-    body3->m_10 = 0;
-    body3->m_04 = 0;
-    SMenuBody *body4 = (SMenuBody *)(p + 0x44);
-    char d4 = BodyDisabled(body, m_mode);
-    body4->title = g_textBank->strings[0x2bc];
-    body4->items = p + 0x94;
-    body4->style = (unsigned char)(p[0x96] - p[0x94]);
-    body4->kind = 5;
-    body4->m_0e = d4;
-    body4->m_10 = 0;
-    body4->m_04 = 0;
+    InitBodyChoice(body, g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
+    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2ad], p + 0x10c, *(int *)(p + 0x11c), BodyDisabled(body, m_mode), 0);
+    if (*(int *)(p + 0x210) > 1)
+        InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), BodyDisabled(body, m_mode), 0);
+    else
+        InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), 1, 0);
+    InitBodyRange((SMenuBody *)(p + 0x44), (const SMenuRange *)(p + 0x94), g_textBank->strings[0x2bc], BodyDisabled(body, m_mode), 0);
     BuildOptionList();
-    SMenuBody *body5 = (SMenuBody *)(p + 0x58);
-    char d5 = BodyDisabled(body, m_mode);
-    body5->title = g_textBank->strings[0x2bf];
-    body5->items = p + 0xa0;
-    body5->style = (unsigned char)m_count;
-    body5->kind = 4;
-    body5->m_0e = d5;
-    body5->m_10 = 0;
-    body5->m_04 = 0;
-    SMenuBody *body6 = (SMenuBody *)(p + 0x6c);
-    char d6 = BodyDisabled(body, m_mode);
-    body6->title = g_textBank->strings[0x2c0];
-    body6->items = p + 0xa0;
-    body6->style = (unsigned char)m_count;
-    body6->kind = 4;
-    body6->m_0e = d6;
-    body6->m_10 = 0;
-    body6->m_04 = 0;
+    InitBodyChoice((SMenuBody *)(p + 0x58), g_textBank->strings[0x2bf], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
+    InitBodyChoice((SMenuBody *)(p + 0x6c), g_textBank->strings[0x2c0], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
     SMenuBody *body7 = (SMenuBody *)(p + 0x80);
     char d7 = BodyDisabled(body, m_mode);
     body7->title = g_textBank->strings[0x2c3];
@@ -1046,7 +979,7 @@ void COnlineScreen3ABECC::Func_9B530()
     }
 }
 
-// FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@ (NONMATCHING block structure matches; game keeps 0 in EBX (cmp [mem],bl) and re-reads the body style byte from [ebp+0xc] where ours forwards the constant 5 and uses ESI/DL, header pointer in ESI vs direct [edi+4] stores, IsLocked loop temps (bl/test) differ; tried: do-while loop (rolled like the game), IsLocked helper, char-valued BodyDisabled, mode2 store-0-then-1)
+// FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@ (NONMATCHING i1o 342 -> 121 with 0x9AFE0's inlined InitChoice / InitRange calls. Older: block structure matches; game keeps 0 in EBX (cmp [mem],bl) and re-reads the body style byte from [ebp+0xc] where ours forwards the constant 5 and uses ESI/DL, header pointer in ESI vs direct [edi+4] stores, IsLocked loop temps (bl/test) differ; tried: do-while loop (rolled like the game), IsLocked helper, char-valued BodyDisabled, mode2 store-0-then-1)
 // w55b (342 unchanged): conv of every callee is SAME (PickRandomUnlocked's 7-byte stand-in vs the real 0x8D630 is not
 // the cause: the real body, harness/flow/flow_019.drv.cpp's, was not linked). The game's IsLocked loop is
 // `cmp byte [eax+0x44D068],bl; sete cl; cmp cl,bl` with the zero in EBX from entry (`xor ebx,ebx` before the mode
@@ -1091,14 +1024,7 @@ void COnlineScreen3ABECC::Func_9BBA0()
     body->m_0e = 0;
     body->m_10 = (int)(p + 0x98);
     body->m_04 = 0;
-    SMenuBody *body2 = (SMenuBody *)(p + 0x1c);
-    body2->m_0e = BodyDisabled(body, m_mode);
-    body2->title = g_textBank->strings[0x2bb];
-    body2->items = p + 0x548;
-    body2->style = (unsigned char)*(int *)(p + 0x6e0);
-    body2->kind = 4;
-    body2->m_10 = 0;
-    body2->m_04 = 0;
+    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2bb], p + 0x548, *(int *)(p + 0x6e0), BodyDisabled(body, m_mode), 0);
     SMenuBody *body3 = (SMenuBody *)(p + 0x30);
     if (mode2) {
         body3->title = g_textBank->strings[0x2bd];
@@ -1106,24 +1032,13 @@ void COnlineScreen3ABECC::Func_9BBA0()
         body3->style = 1;
         body3->kind = 1;
         body3->m_0e = 1;
+        body3->m_10 = 0;
+        body3->m_04 = 0;
     } else {
-        body3->title = g_textBank->strings[0x2bd];
-        body3->items = p + 0x94;
-        body3->style = (unsigned char)(p[0x96] - p[0x94]);
-        body3->kind = 5;
-        body3->m_0e = BodyDisabled(body, m_mode);
+        InitBodyRange(body3, (const SMenuRange *)(p + 0x94), g_textBank->strings[0x2bd], BodyDisabled(body, m_mode), 0);
     }
-    body3->m_10 = 0;
-    body3->m_04 = 0;
     BuildOptionList();
-    SMenuBody *body4 = (SMenuBody *)(p + 0x44);
-    body4->title = g_textBank->strings[0x2be];
-    body4->items = p + 0xa0;
-    body4->style = (unsigned char)m_count;
-    body4->kind = 4;
-    body4->m_0e = BodyDisabled(body, m_mode);
-    body4->m_10 = 0;
-    body4->m_04 = 0;
+    InitBodyChoice((SMenuBody *)(p + 0x44), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
     if (g_widgetMgr.m_w0B9C.m_active)
         g_widgetMgr.m_w0B9C.Release();
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);

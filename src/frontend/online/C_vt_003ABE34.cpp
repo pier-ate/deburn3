@@ -396,7 +396,8 @@ void COnlineScreen3ABE34::PollExitPrompt()
     }
 }
 
-// FUNCTION: 0x000b3340 ?Func_B3340@COnlineScreen3ABE34@@ (NONMATCHING w56b: named walking pointers `t++, it++` in the user loop (the game's loop adds 4 / 8 to esi / edi) 148 -> 162 (121 insns vs the game's 116), reverted; structure/callees/order right; register homes differ: the game keeps this=ESI (reloaded once from the stack), users count via EBX, EBP=1 hoisted at entry and shared by m_110 and list->count, and walks texts/items by pointer (esi/edi) in the user loop with the item[0]/[1] stores after the branch; ours this=EBX/users=EBP and index loops; tried: one build only, structure from the disassembly; esc404 (ours now this=EBP, the game ESI with the constant 1 hoisted into EBP for m_110 and the else arm's list->count): `int n = users->m_count` + list pointer assigned per arm + texts[i] read at both uses + text-then-enabled item stores (157), item[0]/[1] stores in game order text/enabled/text/enabled alone (151); kept the original (148))
+// FUNCTION: 0x000b3340 ?Func_B3340@COnlineScreen3ABE34@@
+// i1o 148 -> MATCH: real members instead of byte-offset locals, the list pointer set in each arm after the count. (History: w56b: named walking pointers `t++, it++` in the user loop (the game's loop adds 4 / 8 to esi / edi) 148 -> 162 (121 insns vs the game's 116), reverted; structure/callees/order right; register homes differ: the game keeps this=ESI (reloaded once from the stack), users count via EBX, EBP=1 hoisted at entry and shared by m_110 and list->count, and walks texts/items by pointer (esi/edi) in the user loop with the item[0]/[1] stores after the branch; ours this=EBX/users=EBP and index loops; tried: one build only, structure from the disassembly; esc404 (ours now this=EBP, the game ESI with the constant 1 hoisted into EBP for m_110 and the else arm's list->count): `int n = users->m_count` + list pointer assigned per arm + texts[i] read at both uses + text-then-enabled item stores (157), item[0]/[1] stores in game order text/enabled/text/enabled alone (151); kept the original (148))
 // Starts the sign-in list: closes the open widgets, makes sure the Live user is in state 2 (not 3),
 // fetches the signed-in users into +0x6C and builds the menu (two fixed entries then one per user,
 // texts at +0x2D0, items at +0x17C, the list position at +0x2CC) before showing it.
@@ -420,28 +421,30 @@ void COnlineScreen3ABE34::Func_B3340()
     if (XlUserGetState(ref) != 3) {
         XlUserSetState(ref, 2);
     }
-    SXlUserList *users = (SXlUserList *)(0x6C + (char *) this);
-    unsigned short **texts = (unsigned short * *)((char *) this + 0x2D0);
-    CMenuItem *items = (CMenuItem *)((char *) this + 0x17C);
-    CFeListPos *list = (CFeListPos *)((char *) this + 0x2CC);
-    users->m_count = 0;
-    g_xnetLink.UpdateUsers(users);
-    if (users->m_count > 0) {
+    m_userCount = 0;
+    g_xnetLink.UpdateUsers((SXlUserList *)&m_userCount);
+    CFeListPos *list;
+    if (m_userCount > 0) {
+        int count = m_userCount + 2;
+        list = &m_list;
         list->pos = 2;
-        list->count = (users->m_count + 2);
-        for (int i = 0; i < users->m_count; i++) {
-            unsigned short *c0 = texts[i];
-            Utf8ToUnicode(users->m_names[i], c0, 0x32);
-            items[2 + i].enabled = false;
-            items[2 + i].text = c0;
+        list->count = count;
+        for (int i = 0; i < m_userCount; i++) {
+            Utf8ToUnicode(m_userNames[i], m_texts[i], 0x32);
+            CMenuItem *item = &m_items[i + 2];
+            item->text = m_texts[i];
+            item->enabled = false;
         }
     } else {
+        list = &m_list;
         list->pos = 0;
         list->count = 1;
     }
-    items[0].text = g_textBank->strings[0x57];
-    items[0].enabled = items[1].enabled = false;
-    items[1].text = g_textBank->strings[0x8D];
+    CMenuItem *items = m_items;
+    items->text = g_textBank->strings[0x57];
+    items->enabled = false;
+    m_items[1].text = g_textBank->strings[0x8D];
+    m_items[1].enabled = false;
     g_widgetMgr.m_w0C8C.Setup(list, items);
     g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x76], false, false, 80.0f);
 }

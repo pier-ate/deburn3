@@ -24,10 +24,15 @@ public:
     void Func_B3C40();                  // 0xB3C40 (this ESI; not decompiled)
     void Func_B4350();                  // 0xB4350 (this EDI; not decompiled)
 
-    char m_pad04[0x110 - 0x04];
+    char m_pad04[0x6C - 0x04];
+    int  m_userCount;                   // +0x06C the signed-in users: an SXlUserList (cg1/xnetlink.h)
+    const char *m_userNames[40];        // +0x070
     int  m_110;                         // +0x110
     int  m_114;                         // +0x114 the message group (OnlineMessageGroup)
-    char m_pad118[0x378 - 0x118];
+    char m_pad118[0x17C - 0x118];
+    CMenuItem m_items[42];              // +0x17C the sign-in menu: two fixed entries, then one per user
+    CFeListPos m_list;                  // +0x2CC
+    unsigned short *m_texts[42];        // +0x2D0 the users' names as UTF-16
     int  m_378;                         // +0x378 retry count
     int  m_37c;                         // +0x37C the screen result to leave with
     int  m_380;                         // +0x380 the exit action (0/1: launch the dashboard, 2: log off)

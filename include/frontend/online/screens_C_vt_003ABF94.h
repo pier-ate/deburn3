@@ -17,6 +17,7 @@ public:
     void EnterBrowse();                 // 0x95430 (this EAX): state 2, re-opens the list widgets
     void CloseBusyDialog();             // 0x92E70 (this ESI): states 7 and 9
     void PollDialog4();                 // 0x93890 (this on the stack, ret 4): state 4
+    void PollDialog19();                // state 0x13: the same body, folded onto 0x93890 by the linker (/OPT:ICF)
     void PollPageInput();               // 0x938C0 (this on the stack, ret 4): page list navigation
     void PollDialog8();                 // 0x93AF0 (this on the stack, ret 4): state 8
     void PollDialog10();                // 0x93B60 (this on the stack, ret 4): state 0xA, the typed-name check and the page keys (p410_fron)
