@@ -22,14 +22,44 @@ static CVec2 s_panelSize  = CVec2(513.0f, 113.0f);      // 0x406108
 CFeHelpText g_feHelp;                                   // 0x0046889C (one help line)
 extern CVec2 g_fe_4A3140;                               // 0x004A3140 (pivot (0, 0))
 
-// esc188: the textScale CVec2 temporary sits in an inlined helper: in the function's own body the 8-aligned
-// object re-homes SetHelp's help=EBX onto the stack (esc57/esc73), which costs the game's split EBX zero web.
-static __forceinline void FeSetInverseTextScale(CFeSpriteDef *sprite)
+// CFeSpriteDef::SetupStyledTextB (0x1C4EE0) as the game expands it here: the text, then textScale = scale / size.
+static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float height, int style, const unsigned short *text,
+                                                const CVec2 &scale, const CVec2 *anchor, const CVec2 *pivot,
+                                                const CVec4 *colour, CFont *font)
 {
-    *(CVec2 *)&sprite->textScale = CVec2(2.0f / sprite->size.x, 2.0f / sprite->size.y);
+    sprite->SetupFontText(height, font, anchor, pivot, colour, text, g_2dTextDrawB[style]);
+    CVec2 ts(scale.x / sprite->size.x, scale.y / sprite->size.y);
+    sprite->textScale = *(CFeTextScale *)&ts;
 }
 
-// FUNCTION: 0x000b4770 (NONMATCHING w56c 45 -> 36: the driver now has a plain `HarnessPanelAligned` caller of SetupPanelEx (another game caller writes a CVec2 in its own body, so the game's SetupPanelEx takes `this` on the stack: the missing `push eax` before the call, as C_vt_003ABE54.help.cpp / C_vt_003ABE7C.enter.cpp); left as below (caption in ESI + EDI copy and texture spilled to [ebp-0xC]: caption re-read through the stored field 44, worse); esc351 70 -> 45: the driver's SetupFontText stand-in took text in EBX (game: stack +0x10), fixed with CONV_STACK(text); left: the game keeps caption in EDI across SetupFontText (`mov edi,esi` before the call) and spills texture to [ebp-0xC] (frame 0x10, ours 8; ours texture=EDI, caption=ESI) and the epilogue store order; esc188 76 -> 70: the CVec2 temporary moved into the __forceinline FeSetInverseTextScale above, so SetHelp gets help=EBX and the head's split EBX zero web is the game's; left: text/texture spilled to [ebp-4]/[ebp-0xC] in the game (frame 0x10, ours 8, ours EBX/EDI); a 4-aligned CFeTextScale temporary lost the EBP frame (133), +CONV_ALIGN_NEED the same. esc143 118 -> 76: the textScale store is a CVec2 temporary (the game's [ebp-8]/[ebp-4] float-to-int copies; frame now 8 of the game's 0x10), the help text read into a local before the pos store (esc141), SS_CA090_HELPEBX stand-in; left: SetHelp still takes help on the stack in this harness (game: EBX direct, so the game re-zeroes EBX after the call and per entry arm), the texture id spilled to [ebp-0xC] in the game (ours EDI); tried: HarnessEntry without ALIGN_PROVIDER 98, no SS_R7B 76, a second plain SetHelp caller 76; hk4_20: help text stored first 75, no texture local 71, both 90; textScale constant corrected to 2.0f (game 0xb4770 reads 0x3b1688 = 2.0), score unchanged since the masked literal; the caption/panel Alloc parent is g_feRootNode = g_feTexDict.m_textureId (same address 0x557A34))
+// The caption arm (mode and a10 false) of C_vt_003AB550::BuildText and ShowTextPanel (frontend/textpanel.h): a line of
+// text over a panel sprite. The two levels each read the texture id: that puts it in a stack slot, as in the game.
+static __forceinline void BuildCaption(C_vt_003AB550 *w, const CVec2 *textPos, const CVec2 *textPivot,
+                                       const unsigned short *text, float height)
+{
+    w->m_active = true;
+    w->m_0B = false;
+    int root = g_feTexDict.m_textureId;
+    w->Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, w->m_layer + 1);
+    SetupStyledTextInline(w->Raw<CFeSpriteDef *>(0x30), height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
+                          &g_feFade.colour, g_font);
+    w->Raw<void *>(0x34) = 0;
+}
+
+static __forceinline void ShowCaptionPanel(C_vt_003AB550 *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
+                                           const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                                           const unsigned short *text, float height)
+{
+    int root = g_feTexDict.m_textureId;
+    BuildCaption(w, textPos, textPivot, text, height);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, w->m_layer);
+    w->Raw<CFeSpriteSetup *>(0x34) = panel;
+    panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
+}
+
+// FUNCTION: 0x000b4770
+// (i9s 36 -> MATCH, also in the whole-program link: the text and its panel are the caption arm of the inline ShowTextPanel,
+// text sprite re-read from its member for the scale; the last 8 were the driver's Alloc stand-in, now the real body)
 // Makes the stats screen current: the title, one help line and the caption text sprite over a panel.
 bool __stdcall FeStatsScreenStart(void *screen)
 {
@@ -49,18 +79,8 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_feHelp.text = help;
     g_feHelp.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_feHelp, 80.0f, &g_feHelp.list, 1);
-    const unsigned short *text = g_textBank->strings[0x4DB];
-    int texture = g_feTexDict.m_textureId;
-    g_widgetMgr.m_w4A30.m_active = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *caption = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = caption;
-    caption->SetupFontText(32.0f, g_font, &s_textAnchor, &s_textPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
-    FeSetInverseTextScale(caption);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-    panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3140, &s_panelSize, 0x1B, 0);
+    ShowCaptionPanel(&g_widgetMgr.m_w4A30, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_fe_4A3140, &s_panelSize,
+                     g_textBank->strings[0x4DB], 32.0f);
     *((bool *)&g_menuFlow + 0x6B1) = false;
     *(int *)((char *)screen + 0xCC) = 0;
     return true;

@@ -6,7 +6,6 @@
 #define SS_REFRESH
 #define SS_CA090
 #define SS_CA090_HELPEBX        // esc143: this=EAX, help=EBX as the game
-#define SS_ALLOC
 #include "../frontend/screens/screen_standins.h"
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
@@ -70,6 +69,32 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
     this->draw = draw;
     __asm xorps xmm3, xmm3
 }
+
+// 0x1C6850 CFeTexDict::Alloc: the real body (render2d_006.cpp). i9s: with the sink stand-in (SS_ALLOC) the caller's
+// store of the texture id into its stack slot came after `push ecx` (8 left; the whole-program link had 0).
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+{
+    CONV_STACK(parent);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
 #include "../../src/net/net_004.cpp"
 
