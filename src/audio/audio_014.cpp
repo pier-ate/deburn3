@@ -1546,7 +1546,9 @@ void CVehicleSoundBank::Update()
     r->m_38 = 0;
 }
 
-// FUNCTION: 0x00149b30(NONMATCHING h15a 49 unchanged: 22 forms with an exposed counter 151-175. h12a 52 -> 49: the entries are read through the set at each use and the volatile counter is gone. Left:
+// FUNCTION: 0x00149b30(NONMATCHING i1a 49 unchanged, but 6 with a changed callee: a counter `n` passed by value to a parameter
+// that FindBankSound 0x1C99D0 ignores gives the game's stack counter and every row except the order of the two entry stores
+// (45 more forms of those: 6 or worse). Needs FindBankSound's declaration (soundparams.h) changed: merge item. h15a 49 unchanged:22 forms with an exposed counter 151-175. h12a 52 -> 49: the entries are read through the set at each use and the volatile counter is gone. Left:
 // the game keeps a counter of the filter entries on the stack (`mov [slot],0`, `inc [slot]` at 0x149C47) that nothing reads; h8a: with `r->set->entries[i]` written at each use every row but the counter's agrees; the
 // game's counter (`mov [slot],0`, `inc [slot]`, never read) is deleted by VC when it is a plain int (49, ~35 forms: returned,
 // by reference, pinned, tested) and costs a register when volatile (59), so nothing was landed;h2h: 52 holds over 38 forms (build/agent_h2h/st.py); h1h (no gain, 5 forms): the stream counter exposed with CONV_EXPOSE gives the game's plain `inc [mem]` but moves the zero register to EBX (166-172); esc214 161 -> 60 once FindSound 0x1C9E50 got its EBX id back (UpdateVoice/0x146530/0x146FA0 fixes), -> 54 with m_looped assigned before m_priority; left: the streams/filters walker spill slots swapped ([esp+0x10]/[esp+0x14]; case order 0,1,2 no change; plain or CONV_STACK counter 110), the entry pointer and the counter (below); frame size, switch, calls and spills match; the game has a dead per-entry counter kept in memory with a plain `inc dword [mem]` (no volatile) and computes the entry pointer once (lea eax,[edx+edi]); ours needs volatile for the counter (load/inc/store) and folds the entry address; tried: plain int counter (deleted), volatile counter, entry pointer local; esc340: counter at frame +8 just below params (+0xC); an inline helper taking the counter by reference (deleted, 104), the counter and params in one local struct (175); score 52)
@@ -1726,6 +1728,8 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// i1a 69 unchanged (17 forms): the raw offset first and its normalised copy second 68; the owner's direction in a vector of
+// its own (also in a block) 119; base not exposed 92, t not exposed 111; the distance volume as an ignored argument of a call 93-150.
 // h7a 90 -> 69: the "dead" lerp(+0x15C, +0x160, c) at [esp+0x14] is `base`, the variable the volume choice below assigns
 // (same slot): computed in the measuring block and exposed with t (base alone 92, its store deleted). ~250 climbed forms: 68.
 // h4h 107 -> 90: the distance range in a named local (`range`) before the clamp. No effect: dropping any or all of the

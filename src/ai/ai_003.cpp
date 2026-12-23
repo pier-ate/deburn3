@@ -75,7 +75,8 @@ static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
     return false;
 }
 
-// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING 424; h9a, ~2200 climbed forms, nothing kept: an inlined
+// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING 424; i1a unchanged: the state switch in an inlined member that
+// returns whether the car is flagged 440, the local-racer test as an inlined bool helper 573-680 (8 forms); h9a, ~2200 climbed forms, nothing kept: an inlined
 // SetState(b, state, dur) everywhere, a HitByLocalRacer helper and block-local `dur`s give the game's XMM0 for dur and 417 with
 // one shared `waitAgain` block, but ~70 of its rows are the post-switch block, which the game lays behind case 2's StartPass
 // call; only a second copy of that block puts it there (411, rejected as a duplicated block). w60d 511 -> 424 (insns 405 of 406, frame 0x84 = the game's): the function-wide inline_depth(0) is gone; the steer-out step is the file-local `static __forceinline` SteerOutGoesToSlam called in case 1's `if (m_40)` and both m_40 arms of case 2 (VC merges the three expansions as the game does at 0x169687) and the cool-down chunk is BeginCoolDown(b, dur) called in cases 2, 4 and 6 (the game's copies at 0x1697BF / 0x169988 tail-merge at 0x1697EC; the top-of-function copy stays inline: its operand order differs); cases 3 and 6 write the offset as `(row[0] * dist) * sign` (two operator* calls, no named CVec4 B: frame 0xA4 -> 0x84), case 3 reads the rows through `CVec4 *row = ow->m_row` (the game's EBX = owner / EDI = &m_row[0]; the same in case 6 scored 464 against 444, so case 6 keeps ow->m_row); left: the post-switch numLocal block follows case 2's StartPass call in the game (0x169715), ours lays it after the last arm; `dur` in XMM0 in the game's cool-down compare (ours XMM1); the game stores `sign` to [esp+0xc] again after m_34 (the shared sign slot: MATCH_VOLATILE union in the siblings 0x169E80 / 0x16A4E0); previously w49x 561 -> 511: case 2 as `if (!flag) {..} else {..}` (the game's jne to the flag arm); w49x reached 482 with one source copy of the steer-out step as a `static __forceinline` helper (SteerOutGoesToSlam) called in case 1's `if (m_40)` and both m_40 arms of case 2, VC merging the three expansions as the game does at 0x169687, but only with `#pragma inline_depth(1)` / `(0)` around each call (the function-wide inline_depth(0) blocks __forceinline; lifting it lets another callee inline, 516): not kept, a per-call-site inlining switch (coordinator); the variant is saved in build/coord/ai_003_w49x.cpp; next: a form that lets the helper expand without per-call pragmas, or the per-arm SetTimer lead (the game duplicates the cool-down chunk in cases 2 and 4); older: w49b reached 482 by writing the steer-out block out three times (case 1's `if (m_40)` and both m_40 arms of case 2, the dur load after the `m_38 > 2.5f` compare) so VC tail-merges the copies the way the game's 0x169687 is reached from 0x16970A and 0x16977C, plus case 2 as `if (!flag) {..} else {..}`; rejected by the coordinator (identical duplicated blocks only to steer merging; docs/research/batches/w49b.md): find a single-copy form (a per-arm forceinline helper) that gets the merge; w22b 561, no change (reviewed only): frame 0x84 vs 0x64 and 406 vs 368 insns; the game inlines the steer-out block into case 1's `if (m_40)` and puts the numLocal post-switch block right after case 2's StartPass (its other arms jump back to it), ours lays the post-switch block after the last arm; the case 1/2 `m_40` tests are the first diff rows; prologue, early-out, expiry test, target clear block and the switch dispatch match; the per-case code follows the original's structure but the callees' conventions differ because their real bodies in this TU are themselves NONMATCHING (PickTarget arrives with this on the stack instead of EDI, StartPass/Steer/AimAtTarget likewise), and the case layout/shared tails (state 5 reset block, setTimer) then differ; tried: owner cached local (wrong: game keeps zero in EDI and re-reads +0x44), per-use owner reads, g_worldTime escaped in the driver, one shared goto-label per tail; permuter candidate once the sibling bodies match; esc526 616 -> 561: case 5 written last (jump table 0x169BB0 lays the arms out 0,1,2,3,4,6,7,5; the conv "DIFF" on 0x169E80 was a call-pairing artefact of the arm order), cool-down resets in the game's m_20-first order; tried and reverted: case 2's own cool-down copy (the game's 0x1697BF, 588) and steerOut inside case 1's `if (m_40)` (the game's 0x169687, 576): ours then lays out the if-true blocks out of line; left: the post-switch code follows case 2's StartPass call in the game (0x169715))
@@ -398,7 +399,8 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
     return true;
 }
 
-// FUNCTION: 0x00169e80 (NONMATCHING 29, h1a unchanged: `t` instead of b->m_target in the wait test 44, the aim rows through b->m_target 44, car re-read at its use 98, t exposed 56; f38z 31 -> 29: the offset through the by-value Vec4Sub (also as one expression `Vec4Sub(..).Dot(..)`) loads t+0x40, o+0x40, then the Dot operand o+0x10 as the game; an _mm_sub_ps into `d.v` loads o+0x10 before o+0x40. Left: only the car EBX / target EDI / zero EDX homes (ours car EDI, zero EBX, target EDX) and the late `push edi` that follows from them. f38z same code (29): t / car / dur declared first, between or after the others (8 orders), a slot local; worse: Dot with the operands swapped 49 / 32, a copy of o+0x10 102; a reference local for o+0x10 or t+0x40: no change. Older: regalloc only after esc345 (71 -> 31: both unit signs through ONE MATCH_VOLATILE union, the game's shared [esp+8] slot): the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX; ours car EDI, zero EBX, target EDX (a colouring tie: the zero needs a byte register), plus o+0x40/o+0x10 load order swapped; tried: != arm order, dur assigned per arm, dur loaded at top, dead arg = owner or 0 (same), non-volatile shared union (75), target position in a local (same); f9b: `b->m_target` re-read instead of t for the m_1920 test (same code); AIBehaviour_CanOvertake takes b in EDX, so EDX must be free at the end: the game's zero dies before that block, our target is still read in it; best score 31)
+// FUNCTION: 0x00169e80 (NONMATCHING 29, i1a unchanged: 462 climbed forms (inlined helpers for the cool-down, wait and timer,
+// car / target / owner by expression or local, arm orders); h1a unchanged: `t` instead of b->m_target in the wait test 44, the aim rows through b->m_target 44, car re-read at its use 98, t exposed 56; f38z 31 -> 29: the offset through the by-value Vec4Sub (also as one expression `Vec4Sub(..).Dot(..)`) loads t+0x40, o+0x40, then the Dot operand o+0x10 as the game; an _mm_sub_ps into `d.v` loads o+0x10 before o+0x40. Left: only the car EBX / target EDI / zero EDX homes (ours car EDI, zero EBX, target EDX) and the late `push edi` that follows from them. f38z same code (29): t / car / dur declared first, between or after the others (8 orders), a slot local; worse: Dot with the operands swapped 49 / 32, a copy of o+0x10 102; a reference local for o+0x10 or t+0x40: no change. Older: regalloc only after esc345 (71 -> 31: both unit signs through ONE MATCH_VOLATILE union, the game's shared [esp+8] slot): the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX; ours car EDI, zero EBX, target EDX (a colouring tie: the zero needs a byte register), plus o+0x40/o+0x10 load order swapped; tried: != arm order, dur assigned per arm, dur loaded at top, dead arg = owner or 0 (same), non-volatile shared union (75), target position in a local (same); f9b: `b->m_target` re-read instead of t for the m_1920 test (same code); AIBehaviour_CanOvertake takes b in EDX, so EDX must be free at the end: the game's zero dies before that block, our target is still read in it; best score 31)
 // The attack's steering decision (this=ESI, no result; caller 0x1699BF): flips to the cool-down state 6
 // when flagged, otherwise chases (aim vector) / backs off (state 2) / ends the task (state 5).
 void AIBehaviour_Steer(CAIBehaviour *b)
@@ -590,36 +592,44 @@ bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b)
     }
 }
 
-// The owner is on a track segment flagged 0xFF (an inlined helper: owner in ESI in the game).
-static __forceinline bool OnEnd(CAIRacerView *o)
+static __forceinline float SpeedMph(const CSlotCar *car)
 {
-    if (o->m_18c4->m_array->m_recs[o->m_18c8].m_2 == 0xFF)
-        return true;
-    return false;
+    return car->velocity.w * g_k38994C;
 }
 
-// FUNCTION: 0x0016a3e0 (NONMATCHING 73; h8a unchanged: 57 forms (speed / progress inlines, pointers re-read after Abs) 101-109;
+// The target is behind the owner by less than the blocking distance and the owner is on a track segment flagged 0xFF.
+// The owner is read through the behaviour at each use (that keeps `b` alive over the LapDistance calls, as in the game).
+#define OWNER ((CAIRacerView *)b->m_owner)
+static __forceinline bool JustBehind(CAIBehaviour *b)
+{
+    float d = 0.0f - (((CRacer *)b->m_target)->progress.LapDistance() - ((CRacer *)b->m_owner)->progress.LapDistance());
+    if (OWNER->m_2448 + 0.0001f > d)
+        return false;
+    if (!(d > OWNER->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters))
+        return OWNER->m_18c4->m_array->m_recs[OWNER->m_18c8].m_2 == 0xFF;
+    return false;
+}
+#undef OWNER
+
+// FUNCTION: 0x0016a3e0 (NONMATCHING i1a 73 -> 9: the speed as an inline taking the car POINTER (61), no owner local after the speed
+// test and the rest in an inlined helper (41), the last test nested (9). Left: the game multiplies the node index (`lea edx,[eax+eax*4]`)
+// before it loads the segment into EAX, ours after two loads (the segment in EDX); ~60 forms of that access (helpers, index
+// locals, record pointer, byte arithmetic) all give 9, and no other function of the game has that order. Older, all from the
+// form with owner / target locals: h8a unchanged: 57 forms (speed / progress inlines, pointers re-read after Abs) 101-109;
 //h6a unchanged: 9 re-read forms 109-110 (this=ECX, and 0x16A4E0 / 0x16A7D0 lose their match),
 // OnEnd(b->m_owner) 78. h5a 73 unchanged: 11 more forms, every reload after the Abs moves the parameter to ECX (109-111). h2a 73 unchanged: the speed test and the distance test as inline predicates, taking the two racers or the behaviour, 80-107 (18 forms). h1a 73 unchanged: target / owner re-read after the speed test 109-111, nested ifs with one exit 94; register allocation: the game keeps the behaviour in ESI (mov esi,eax at entry) and the owner in EDI, reloading both pointers after the Abs asm block, with the segment test inlined taking the owner in ESI; this build keeps the pointers in ECX/ESI and does not reload; tried: cached locals, uncached b->m_* reads, forceinline OnEnd helper, separate lap-distance local, if/return true vs return compare; esc345: re-reading m_target/m_owner after the Abs (also with the fld/fabs/fstp spelled in the function) flips our convention to this=ECX (111-116) and costs 0x16A4E0/0x16A7D0 their MATCH; best score 73; f42b (11 variants, all 111-112 with this=ECX kept across the asm block): second locals t2/o2 loaded after the Abs, the tail through b->m_owner, the parameter variable reused for the tail (`b = o2`: the game's `mov esi,edi` is not that), an int slot local + early owner local, the speed terms as named floats, forceinline RacerSpeed / SimilarSpeed helpers. The game has EAX, ECX and EDX all busy in the speed term (slot, car, owner loaded BEFORE the first car load) which is what sends b to ESI; ours loads the owner late into EAX)
 // Is the target at a similar speed and just behind or level (this=EAX, result AL)? Callers
 // 0x1696B7, 0x16A4ED, 0x16A803.
 bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
 {
-    if (b->m_target) {
-        CAIRacerView *t = (CAIRacerView *)b->m_target;
-        CAIRacerView *o = (CAIRacerView *)b->m_owner;
-        float dv = g_slotCars[t->m_slot].car->velocity.w * g_k38994C
-                 - g_slotCars[o->m_slot].car->velocity.w * g_k38994C;
-        if (Abs(dv) > g_k3A7950)
-            return false;
-        float d = 0.0f - (((CRacer *)t)->progress.LapDistance() - ((CRacer *)o)->progress.LapDistance());
-        if (o->m_2448 + 0.0001f > d)
-            return false;
-        if (d > o->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters)
-            return false;
-        return OnEnd(o);
-    }
-    return false;
+    if (!b->m_target)
+        return false;
+    CAIRacerView *t = (CAIRacerView *)b->m_target;
+    CAIRacerView *o = (CAIRacerView *)b->m_owner;
+    float dv = SpeedMph(g_slotCars[t->m_slot].car) - SpeedMph(g_slotCars[o->m_slot].car);
+    if (Abs(dv) > g_k3A7950)
+        return false;
+    return JustBehind(b);
 }
 
 // FUNCTION: 0x0016a4e0
