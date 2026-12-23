@@ -838,7 +838,7 @@ void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const
     }
 }
 
-// FUNCTION: 0x00181780 ?DoVehicleFire@SFxCrashCarEx@@ (NONMATCHING h9b: 54 holds, 143 climber builds. h2b: 54, no gain from the flame as a forceinline helper 54, p in its own block 54, one vector for both 57, for loop 59 (byte bit 72), byte bit with pt / n / bit declared elsewhere 76-91. Older: score 191 (was 201): heat check uses g_k3B03EC (1.8f, now defined in harness/physics/corona.rdata.nogl.cpp), heat kept in a local, guarded do-while loop; remaining: regalloc (game keeps heat in XMM0 and the matrix copy in XMM1, we load row3.y into XMM0), pts pointer in ECX/ESI vs EBX, mask/bit spill slots; tried: heat inline vs local, y before/after mask, pts-first, for vs do-while vs guarded do-while, int vs unsigned char counter; suspect: the game's statement order around the pts/count loads and the bit/mask spill; esc417: driver T60 expands TransformPoint like the game (191 -> 76), `int bit` 54 (game keeps bit in BL and spills pts/mask; int mask 80, bit first 76, indexed pts 77))
+// FUNCTION: 0x00181780 ?DoVehicleFire@SFxCrashCarEx@@ (MATCH h15b 54 -> 0: y, pt, mask, count, bit declared in that order, a for loop, `bit += bit` on an unsigned char (`bit <<= 1` 76), and the real SFxFireSys::Spawn in the harness (corona.fire.cpp; the stand-in kept &pos: 21). Older: h9b: 54 holds, 143 climber builds. h2b: 54, no gain from the flame as a forceinline helper 54, p in its own block 54, one vector for both 57, for loop 59 (byte bit 72), byte bit with pt / n / bit declared elsewhere 76-91. Older: score 191 (was 201): heat check uses g_k3B03EC (1.8f, now defined in harness/physics/corona.rdata.nogl.cpp), heat kept in a local, guarded do-while loop; remaining: regalloc (game keeps heat in XMM0 and the matrix copy in XMM1, we load row3.y into XMM0), pts pointer in ECX/ESI vs EBX, mask/bit spill slots; tried: heat inline vs local, y before/after mask, pts-first, for vs do-while vs guarded do-while, int vs unsigned char counter; suspect: the game's statement order around the pts/count loads and the bit/mask spill; esc417: driver T60 expands TransformPoint like the game (191 -> 76), `int bit` 54 (game keeps bit in BL and spills pts/mask; int mask 80, bit first 76, indexed pts 77))
 // g11 (root of FxUpdatePoints 0x181900 in the whole-program link, with 0x184BE0): TransformPoint through the
 // forceinline copy above (whole-program 196 -> 60, the harness body; harness 54 unchanged). Still open there:
 // `this` arrives in EAX, the game has ECX (plain thiscall shape: ECX + stack, like 0x184BE0 / 0x1871E0 / 0x181610 /
@@ -857,24 +857,19 @@ void SFxCrashCarEx::DoVehicleFire(CB3EffectsManager *fx, float intensity)
     CMatrix m;
     m = ((const SFxFireDef *)def)->m;
     const SFxFirePts *f = ((const SFxFireDef *)def)->fire;
-    const SFxGlowPoint *pt = f->pts;
-    unsigned char count = f->count;
     float y = m.row[3].y - heat;
+    const SFxGlowPoint *pt = f->pts;
     unsigned char mask = dmg->mask;
-    int bit = 0x10;
-    if (count) {
-        int n = count;
-        do {
-            if (mask & bit) {
-                CVec4 p;
-                p = pt->pos;
-                CVec4 pos = FxTransformPointExpand(m, p);
-                pos.y = y;
-                g_fxFireSys.Spawn(&pos, intensity, *(float *)((char *)fx + 0x6457C));
-            }
-            bit <<= 1;
-            pt++;
-        } while (--n);
+    unsigned char count = f->count;
+    unsigned char bit = 0x10;
+    for (; count; count--, bit += bit, pt++) {      // h15b: `bit <<= 1` works on a promoted int and costs BL (76)
+        if (mask & bit) {
+            CVec4 p;
+            p = pt->pos;
+            CVec4 pos = FxTransformPointExpand(m, p);
+            pos.y = y;
+            g_fxFireSys.Spawn(&pos, intensity, *(float *)((char *)fx + 0x6457C));
+        }
     }
 }
 
@@ -1328,6 +1323,9 @@ struct SFxWobbleView
 };
 
 // h2b: a by-value setter ending with z: the last field stored is where VC anchors the loop's walk pointer.
+// A car body's box, as the car record holds it (+0x1D0 / +0x1E0).
+struct SFxBodyBox { CVec4 lo, hi; };
+
 static __forceinline void FxSetRange(SFxRandRange &r, const CVec4 &lo, const CVec4 &hi)
 {
     r.base = lo;
@@ -1346,7 +1344,7 @@ static __forceinline void FxSetXYZ(CVec4 *out, float x, float y, float z)
     out->z = z;
 }
 
-// FUNCTION: 0x0017f360 (NONMATCHING h9b: 56 holds, 118 climber builds over 3 x 8 nested loops, walking / indexed / referenced slots, a def or scale local. h6b 75 -> 56: written out in the loop with the slot indexed (`s[i].`) and x / z computed straight into `old`: base, stores and head pad are the game's. Left: the two factors of mulss crossed in some of the eight unrolled copies (scale first / wobble first differs per copy) and one movaps a row early; ~250 climber builds over statement order, operand order, two-statement products and helpers give nothing lower. h3b: 18 more forms (references, parentheses, scaled helpers), 74 at best with a split product, not applied. h2b 163 -> 75: the slot pointer walks (`s++`), x and z go into `old` first and are stored back x, y, z by a by-value setter: walk pointer base and store order now the game's. Left: z's mulss operands crossed (game loads wobbleB, multiplies by def->scale) and the loop-head pad behind it; with z passed directly instead of through old.z the operands are right but x's cross and the registers swap (101 / 130); manual 8x unrolling 152-334. Older: w51f 172 -> 163 (the generator tail is CRandom::Int on a CRandom * at +0x64558, then `rng->a` copied to +0x64550: the game's `sar/shl/add edx,ecx/add eax,edx; store a; add eax,ecx; store b; reload a` tail now matches; the old local-copy form (`a = (a << 16) + ((a >> 16) + b)` in registers) gave the right sums but kept b in ECX and no reload: 172 -> 170 only); w49ah 181 -> 172: stores in the order z, x, y (`s->v.z = z; s->v.x = x; s->v.y = old.y`, x computed before the copy; the stores come out x, y, z in the emitted code, the game has x, z, y); the induction anchor follows the statement order, not a field: with time first it is slot1.def (+0x10C), with time last slot1.v (+0x170), the game's is slot0.v.z (+0x78); `unsigned i`, `i != 24` (no unroll: 385), nested 3x8 with `s += 8`: same loop layout; ours enters the loop with `jmp head; pad` (a jmp over the head pad: the game has no pad, its head sits at +0x35 unaligned); older: convention, frame (0x10, one shared CVec4 temp), call and tail match; the loop differs: the game walks slot 0 of each block (eax=this+0x138, +0x100 steps, z-store before the y-store, wobbleB loaded first) while ours rebases the induction pointer mid-block, pads the loop head and orders the x/z loads differently; tried: nested for, do-while 3x8 forceinline helper, per-element local CVec4 (0x80 frame), shared CVec4 reference param, z computed first, int-copy of the vector; esc422: a plain `for (i < 24)` loop is unrolled 8x by the compiler into the same 3x8 shape (200 either way); with it, z as a float local computed BEFORE the vector copy loads wobbleB first as in the game: 200 -> 181 (z after the copy 181, stores x,z,y 217, block-local CVec4 181); left: the induction base (game eax = slot0+0x78, ours slot1+0xC) shifts every displacement, the loop head gets an 11-byte pad (`jmp; lea esp,[esp]; mov edi,edi`; game none at the same +0x35 offset), XMM0/XMM1 swapped between the copy and z; best score 181)
+// FUNCTION: 0x0017f360 (NONMATCHING h15b 56 -> 8: written as 3 x 8 loops with a def local, each wobble in a named float (`def->scale * wx`) and the generator step in place (rng->Int() 26): every crossed mulss is the game's. Left: one movaps of the first unrolled copy a few rows early. h9b: 56 holds, 118 climber builds over 3 x 8 nested loops, walking / indexed / referenced slots, a def or scale local. h6b 75 -> 56: written out in the loop with the slot indexed (`s[i].`) and x / z computed straight into `old`: base, stores and head pad are the game's. Left: the two factors of mulss crossed in some of the eight unrolled copies (scale first / wobble first differs per copy) and one movaps a row early; ~250 climber builds over statement order, operand order, two-statement products and helpers give nothing lower. h3b: 18 more forms (references, parentheses, scaled helpers), 74 at best with a split product, not applied. h2b 163 -> 75: the slot pointer walks (`s++`), x and z go into `old` first and are stored back x, y, z by a by-value setter: walk pointer base and store order now the game's. Left: z's mulss operands crossed (game loads wobbleB, multiplies by def->scale) and the loop-head pad behind it; with z passed directly instead of through old.z the operands are right but x's cross and the registers swap (101 / 130); manual 8x unrolling 152-334. Older: w51f 172 -> 163 (the generator tail is CRandom::Int on a CRandom * at +0x64558, then `rng->a` copied to +0x64550: the game's `sar/shl/add edx,ecx/add eax,edx; store a; add eax,ecx; store b; reload a` tail now matches; the old local-copy form (`a = (a << 16) + ((a >> 16) + b)` in registers) gave the right sums but kept b in ECX and no reload: 172 -> 170 only); w49ah 181 -> 172: stores in the order z, x, y (`s->v.z = z; s->v.x = x; s->v.y = old.y`, x computed before the copy; the stores come out x, y, z in the emitted code, the game has x, z, y); the induction anchor follows the statement order, not a field: with time first it is slot1.def (+0x10C), with time last slot1.v (+0x170), the game's is slot0.v.z (+0x78); `unsigned i`, `i != 24` (no unroll: 385), nested 3x8 with `s += 8`: same loop layout; ours enters the loop with `jmp head; pad` (a jmp over the head pad: the game has no pad, its head sits at +0x35 unaligned); older: convention, frame (0x10, one shared CVec4 temp), call and tail match; the loop differs: the game walks slot 0 of each block (eax=this+0x138, +0x100 steps, z-store before the y-store, wobbleB loaded first) while ours rebases the induction pointer mid-block, pads the loop head and orders the x/z loads differently; tried: nested for, do-while 3x8 forceinline helper, per-element local CVec4 (0x80 frame), shared CVec4 reference param, z computed first, int-copy of the vector; esc422: a plain `for (i < 24)` loop is unrolled 8x by the compiler into the same 3x8 shape (200 either way); with it, z as a float local computed BEFORE the vector copy loads wobbleB first as in the game: 200 -> 181 (z after the copy 181, stores x,z,y 217, block-local CVec4 181); left: the induction base (game eax = slot0+0x78, ours slot1+0xC) shifts every displacement, the loop head gets an 11-byte pad (`jmp; lea esp,[esp]; mov edi,edi`; game none at the same +0x35 offset), XMM0/XMM1 swapped between the copy and z; best score 181)
 // CB3EffectsManager::Update: steps the sparks, latches the world time and stamps it on 3x8 slots whose
 // x/z get the wobble scaled by their def; then advances the additive generator.
 void CB3EffectsManager::Func_17F360()
@@ -1355,19 +1353,23 @@ void CB3EffectsManager::Func_17F360()
     UpdateSparks((SSparkParticle *)&g_fxFireSys, w->m_dt);
     w->m_time = g_worldTime;
     SFxWobbleSlot *s = (SFxWobbleSlot *)((char *)this + 0xC0);
-    // esc422: one plain 24-slot loop; the compiler unrolls it 8x itself (the game's `mov edx,3` 3x8 shape)
-    CVec4 old;
-    for (int i = 0; i < 24; i++) {
-        s[i].time = w->m_time;
-        old = s[i].v;
-        old.x = s[i].def->scale * w->m_wobbleA;
-        old.z = s[i].def->scale * w->m_wobbleB;
-        FxSetXYZ(&s[i].v, old.x, old.y, old.z);
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 8; j++) {
+            s[i * 8 + j].time = w->m_time;
+            CVec4 old;
+            old = s[i * 8 + j].v;
+            SFxWobbleDef *def = s[i * 8 + j].def;
+            float wobbleA = w->m_wobbleA;
+            old.x = def->scale * wobbleA;
+            float wobbleB = w->m_wobbleB;
+            old.z = def->scale * wobbleB;
+            FxSetXYZ(&s[i * 8 + j].v, old.x, old.y, old.z);
+        }
     }
-    // w51f: the generator step as CRandom::Int (in-memory three statements: the game stores a, b and
-    // re-reads a for the copy at +0x64550)
+    // The CRandom::Int step in place: the game stores a, b and re-reads a for the copy at +0x64550
     CRandom *rng = (CRandom *)((char *)this + 0x64558);
-    rng->Int();
+    rng->a = (rng->a << 16) + (rng->a >> 16) + rng->b;
+    rng->b += rng->a;
     *(int *)((char *)this + 0x64550) = rng->a;
 }
 
@@ -1804,7 +1806,7 @@ static __forceinline bool StreakAddSegment(CStreak *streak, const CVec4 &pos, co
     return true;
 }
 
-// FUNCTION: 0x00184be0 ?DoVehicleSub184BE0@SFxCrashCarEx@@QAEXPAUCB3EffectsManager@@USFxPoints@@@Z (NONMATCHING h6b 210 -> 99: the first block and the loop are the game's (car->damage read at every use, z clamped into a local, `up.v =`, the spans through FxSetRange / FxRandInRange, the z term's product in a named `dz`). Left: frame 0x124 vs 0x134 (the game gives `a` its own slot 0x60, shared with RandVec4InRange's result; ours puts it in p's and the result in one of its own), which moves every slot and the loop's pad; 1.0f loaded after v2 in the game, before it in ours. ~1,200 climber builds; p / up at the top 193, p reused as lo 213, a / b constructed 111. h1b 608 -> 210: three {base, scale} ranges (hi product before lo), center summed in two statements around r0/r2, the segment write is CStreak::AddSegment inlined (force = false), the generator through `fx->rng` and not a CRandom * local (302 -> 216: the game reloads both words per step), r.x copied before the third step, streak set before the count test, p built in place. Left: frame/slot order, `lea` register rotation from the first block (game ECX, ours EAX for car->damage), the first-block temporaries. w51f 615 -> 608 (the three per-particle generator steps through SparkRngStep (hi + b first, locals) instead of rng->Int(): the game's `mov ecx,[b]; sar; shl; add edx,ecx; add eax,edx` order; left: ours spills the step's value to [esp+0x14] before the fild, the game does `fild [esi]` straight from the stored word (SparkRngMem, Advance + `rng->a`: 615 / 608); the same row as SpawnSparksAlongLine's); esc179: RandVec4InRange called directly and assigned (game reads the result through EAX), 650->649; first half transcribed and this=ECX/pts/0x180650 call match; differs: frame 0x134 vs ours 0xd4 (the game spills the b0/v60/c0/v40/d0/v20 vectors to stack slots 0x80-0x130), the 0x18ab50 stand-in takes this on the stack/ESI instead of EAX (so its call-site differs), and the loop body is not compared past the emit-count split; tried: movaps copies via assign, PIN_METHOD for this=ECX, stand-in this-first/after/shift-busy-ECX)
+// FUNCTION: 0x00184be0 ?DoVehicleSub184BE0@SFxCrashCarEx@@QAEXPAUCB3EffectsManager@@USFxPoints@@@Z (NONMATCHING h15b 99 -> 38: the body corners are one {lo, hi} box (the game's frame and slots), the width is clamped in place in r.z, a while loop. Left: the count's second accumulator is added from a register in ours, dx / center.x registers, the loop's pad. 1,100 climber builds and 20 written forms of the counts, dx / dz and the centre give no less. h6b 210 -> 99: the first block and the loop are the game's (car->damage read at every use, z clamped into a local, `up.v =`, the spans through FxSetRange / FxRandInRange, the z term's product in a named `dz`). Left: frame 0x124 vs 0x134 (the game gives `a` its own slot 0x60, shared with RandVec4InRange's result; ours puts it in p's and the result in one of its own), which moves every slot and the loop's pad; 1.0f loaded after v2 in the game, before it in ours. ~1,200 climber builds; p / up at the top 193, p reused as lo 213, a / b constructed 111. h1b 608 -> 210: three {base, scale} ranges (hi product before lo), center summed in two statements around r0/r2, the segment write is CStreak::AddSegment inlined (force = false), the generator through `fx->rng` and not a CRandom * local (302 -> 216: the game reloads both words per step), r.x copied before the third step, streak set before the count test, p built in place. Left: frame/slot order, `lea` register rotation from the first block (game ECX, ours EAX for car->damage), the first-block temporaries. w51f 615 -> 608 (the three per-particle generator steps through SparkRngStep (hi + b first, locals) instead of rng->Int(): the game's `mov ecx,[b]; sar; shl; add edx,ecx; add eax,edx` order; left: ours spills the step's value to [esp+0x14] before the fild, the game does `fild [esi]` straight from the stored word (SparkRngMem, Advance + `rng->a`: 615 / 608); the same row as SpawnSparksAlongLine's); esc179: RandVec4InRange called directly and assigned (game reads the result through EAX), 650->649; first half transcribed and this=ECX/pts/0x180650 call match; differs: frame 0x134 vs ours 0xd4 (the game spills the b0/v60/c0/v40/d0/v20 vectors to stack slots 0x80-0x130), the 0x18ab50 stand-in takes this on the stack/ESI instead of EAX (so its call-site differs), and the loop body is not compared past the emit-count split; tried: movaps copies via assign, PIN_METHOD for this=ECX, stand-in this-first/after/shift-busy-ECX)
 // A burning car's flame sparks: once the burn flag is set the flame object is placed at the car's
 // damage point, then for the rest of the burn (fading with its age) streak particles are emitted
 // across the car's body box into the two streak rings, trailing the car's own velocity.
@@ -1813,7 +1815,6 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CB3EffectsManager *fxArg, SFxPoints pts)
     SFxBurnCar *car = (SFxBurnCar *)this;
     SFxBurnFx *fx = (SFxBurnFx *)fxArg;
     CVec4 vel;
-    CVec4 a, b;
     vel = car->vel;
     float age = fx->time - ((float *)car->damage)[0xFFC / 4];
     const CMatrix *m = car->m_204;
@@ -1855,12 +1856,13 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CB3EffectsManager *fxArg, SFxPoints pts)
     CStreak *streak = (CStreak *)&fx->pool;
     if (count <= 0)
         return;
-    a = car->m_1d0;
-    b = car->m_1e0;
-    CVec4 center = Vec4Add(Vec4Add(m->row[3], m->row[0] * b.x), m->row[2] * b.z);
+    SFxBodyBox box;                     // h15b: one struct (99 -> 60, the game's frame and slots)
+    box.lo = car->m_1d0;
+    box.hi = car->m_1e0;
+    CVec4 center = Vec4Add(Vec4Add(m->row[3], m->row[0] * box.hi.x), m->row[2] * box.hi.z);
     CVec4 r0, r2;
-    r0 = m->row[0] * (a.x - b.x);
-    r2 = m->row[2] * (a.z - b.z);
+    r0 = m->row[0] * (box.lo.x - box.hi.x);
+    r2 = m->row[2] * (box.lo.z - box.hi.z);
     center += Vec4Add(r0, r2) * 0.5f;
     r0 = r0 * life;
     r2 = r2 * life;
@@ -1879,7 +1881,7 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CB3EffectsManager *fxArg, SFxPoints pts)
     lo.z = pts.b * 0.5f;
     lo.w = pts.a * 0.1f;
     FxSetRange(range, lo, hi);
-    do {
+    while (count != 0) {
         CVec4 r;
         r = RandVec4InRange(&fx->rng, &range);
         CVec4 dz;
@@ -1890,19 +1892,18 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CB3EffectsManager *fxArg, SFxPoints pts)
         float spread = r.x;
         CVec4 v2;
         v2.v = _mm_add_ps(_mm_mul_ps(off.v, _mm_load1_ps(&spread)), FxRandInRange(rangeV, fx->rng).v);
-        float u = r.z;
-        float v;
-        if (u >= 1.0f) {
-            u = 1.0f;
-            v = 0.0f;
+        float inner;
+        if (r.z >= 1.0f) {              // h15b: the width clamped in place in r.z, no local for it (60 -> 38)
+            r.z = 1.0f;
+            inner = 0.0f;
         } else {
-            v = r.w;
-            if (u + v > 1.0f)
-                v = 1.0f - u;
+            inner = r.w;
+            if (r.z + inner > 1.0f)
+                inner = 1.0f - r.z;
         }
-        StreakAddSegment(streak, pos, v2, fx->time, v, u, 1.0f, life, r.y, false, count > ib);
+        StreakAddSegment(streak, pos, v2, fx->time, inner, r.z, 1.0f, life, r.y, false, count > ib);
         count--;
-    } while (count != 0);
+    }
 }
 
 // FxImpact's spray (kinds 3, 5, 6, 8). vel2 comes in by value: as an expanded parameter it is a compiler
@@ -2126,7 +2127,7 @@ struct SFxSparkKind
     float m20, m24, m28, m2c, m30, m34; // +0x20
 };
 extern float g_fxSparkRange[4];         // 0x0041A538 (0.5, 0.75, 0.1, 0.9)
-// FUNCTION: 0x00181a80 SpawnSparksAlongLine (NONMATCHING h9b 36 -> 29: the start point is newPos + a named product, with r2 declared before j (one without the other 130). Left: the clamp of wd / inner as below, and q / col in each other's slot. h5b 301 -> 36: BEHAVIOUR: with `b` set the byte stored to *flag is the fraction left after n1 as well (+0xfb jumps into the shared cvtsi2ss/subss; ours kept the whole part); the counts clamped in place (`n0 = Min(n0, 8)`), the four ranges declared together and one block per range so hi/lo, c/d, e/f, g0/g1 share slots, g1.x/g1.y before g0's stores, step/p/q/col declared then assigned. Left: the game loads the 1.0 of the wd clamp after r2.y and sums in XMM4, ours before it and in place (eight forms of the clamp tried), and `*newPos + step * r` is added in the other operand order (eleven forms); h1b 484 -> 301: BEHAVIOUR: the inner loop stops when AddSegment refuses a segment (`test al,al; je` past the loop at +0x5F7; ours ignored the result); vh's and q's factors copied to locals before the products (_mm_load1_ps), up zeroed whole then y stored, `f = -e`, CRandom::Int for both generator steps, the wd clamp tested `>= 1` first with r2.x read in its else arm, `b = false`. Left: frame 0x1a4 vs 0x194 (e has a slot of its own at 0x70, the game shares 0x20 with g0/v1), the n0/n1 store after the if, the rcol set-up order (g_fxSparkRange[1] in a local first and g1.x before g0.y: 341), the generator step (game stores the shifted sum without the reload, `fild [edi]`; a word-local form 323). w52e 521 -> 484: `vh = *vel * m0c * 0.5f * 0.5f` is declared right before `rpos` (after the c/d stores), as the game's mulps chain sits there (the earlier "vh first" below was the older, worse placement); left: the game stores the three operator scalars (m0c and both 0.5s) to their slots ahead of the dt/up set-up while the loads and mulps stay late, ours emits scalar copies and chain together; dt is loaded first in ours (the game: after the scalar stores); w22d 585 -> 521:the loop's vector maths and the range set-up use the CVec4 header forms like FxSpawnSteam (`Vec4Sub(*oldPos, *newPos) * inv`, `Vec4Add(*newPos, step * r)`, `q = Vec4Sub(Vec4Add(Vec4Add(o, vh * r2.z), up * r2.w), j * 0.5f)`, `rpos.base = Vec4Add(c, vh)`: the game's per-scalar slot + `lea ecx,[slot]; movss xmm,[ecx]; shufps` pattern, 572 -> 521 with the rpos pair alone 544 -> 521), and vh / up are computed first (the game stores m0c and 0.5 to slots, then `up` at [esp+0x90], before the hi/lo stores; 585 -> 565); left: the game defers vh's `mulps` chain past the hi/lo and c/d scalar stores (ours multiplies at the statement), the temporaries' slots (game: three distinct slots 0x44/0x2c/0x28, ours one), frame 0x194 vs 0x184, AddSegment's raw a/b dwords; esc179: Rand*InRange called directly, v1/r2/j assigned (game reads EAX), o initialised (game reads the slot), 656->637;convention (kind=EAX, eleven stack dwords, ret 0x2c) and the first third (table lookup, x87 k, count split, frac byte, both Min calls) match; differs: the generator step stores a to the stack before the fild (game: fild straight from [edi], then the b store), the three range vectors are built in a different order/frame (0x154 vs 0x194), the CVec4 loop body is in intrinsics, and AddSegment gets a/b as bools where the game pushes the raw dwords; tried: CONV_STACK on all params, inline_depth(0) (kills Int inlining), scaled-first x87 order, SparkRngStep single-expression with/without local copies)
+// FUNCTION: 0x00181a80 SpawnSparksAlongLine (NONMATCHING h15b 29 -> 27, BEHAVIOUR: AddSegment's point and velocity were crossed (the game passes the point `at` in EDX, 0x18206A, and pushes &q last, 0x182058; ours passed q as the point), which was the `q / col in each other's slot` below. Left: the clamp only; 25 forms of it 27-155 (clamped in place in r2.y 62), 3,200 climber builds. h9b 36 -> 29: the start point is newPos + a named product, with r2 declared before j (one without the other 130). Left: the clamp of wd / inner as below, and q / col in each other's slot. h5b 301 -> 36: BEHAVIOUR: with `b` set the byte stored to *flag is the fraction left after n1 as well (+0xfb jumps into the shared cvtsi2ss/subss; ours kept the whole part); the counts clamped in place (`n0 = Min(n0, 8)`), the four ranges declared together and one block per range so hi/lo, c/d, e/f, g0/g1 share slots, g1.x/g1.y before g0's stores, step/p/q/col declared then assigned. Left: the game loads the 1.0 of the wd clamp after r2.y and sums in XMM4, ours before it and in place (eight forms of the clamp tried), and `*newPos + step * r` is added in the other operand order (eleven forms); h1b 484 -> 301: BEHAVIOUR: the inner loop stops when AddSegment refuses a segment (`test al,al; je` past the loop at +0x5F7; ours ignored the result); vh's and q's factors copied to locals before the products (_mm_load1_ps), up zeroed whole then y stored, `f = -e`, CRandom::Int for both generator steps, the wd clamp tested `>= 1` first with r2.x read in its else arm, `b = false`. Left: frame 0x1a4 vs 0x194 (e has a slot of its own at 0x70, the game shares 0x20 with g0/v1), the n0/n1 store after the if, the rcol set-up order (g_fxSparkRange[1] in a local first and g1.x before g0.y: 341), the generator step (game stores the shifted sum without the reload, `fild [edi]`; a word-local form 323). w52e 521 -> 484: `vh = *vel * m0c * 0.5f * 0.5f` is declared right before `rpos` (after the c/d stores), as the game's mulps chain sits there (the earlier "vh first" below was the older, worse placement); left: the game stores the three operator scalars (m0c and both 0.5s) to their slots ahead of the dt/up set-up while the loads and mulps stay late, ours emits scalar copies and chain together; dt is loaded first in ours (the game: after the scalar stores); w22d 585 -> 521:the loop's vector maths and the range set-up use the CVec4 header forms like FxSpawnSteam (`Vec4Sub(*oldPos, *newPos) * inv`, `Vec4Add(*newPos, step * r)`, `q = Vec4Sub(Vec4Add(Vec4Add(o, vh * r2.z), up * r2.w), j * 0.5f)`, `rpos.base = Vec4Add(c, vh)`: the game's per-scalar slot + `lea ecx,[slot]; movss xmm,[ecx]; shufps` pattern, 572 -> 521 with the rpos pair alone 544 -> 521), and vh / up are computed first (the game stores m0c and 0.5 to slots, then `up` at [esp+0x90], before the hi/lo stores; 585 -> 565); left: the game defers vh's `mulps` chain past the hi/lo and c/d scalar stores (ours multiplies at the statement), the temporaries' slots (game: three distinct slots 0x44/0x2c/0x28, ours one), frame 0x194 vs 0x184, AddSegment's raw a/b dwords; esc179: Rand*InRange called directly, v1/r2/j assigned (game reads EAX), o initialised (game reads the slot), 656->637;convention (kind=EAX, eleven stack dwords, ret 0x2c) and the first third (table lookup, x87 k, count split, frac byte, both Min calls) match; differs: the generator step stores a to the stack before the fild (game: fild straight from [edi], then the b store), the three range vectors are built in a different order/frame (0x154 vs 0x194), the CVec4 loop body is in intrinsics, and AddSegment gets a/b as bools where the game pushes the raw dwords; tried: CONV_STACK on all params, inline_depth(0) (kills Int inlining), scaled-first x87 order, SparkRngStep single-expression with/without local copies)
 // Spawns streak segments for a spark moving from oldPos to newPos: the number of segments comes from
 // the length, fade and kind density (jittered by the effects generator, the fraction carried in
 // *flag as a byte); with `second` set the work is done twice, once for each of the two counts.
@@ -2236,7 +2237,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
                     CVec4 o;
                     o = RandPointInRange(&fx->rng, &rpos);
                     float velWeight = r2.z, upWeight = r2.w, jitWeight = 0.5f;
-                    CVec4 q, col;
+                    CVec4 q, at;
                     q.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(o.v, _mm_mul_ps(vh.v, _mm_load1_ps(&velWeight))),
                                                 _mm_mul_ps(up.v, _mm_load1_ps(&upWeight))),
                                      _mm_mul_ps(j.v, _mm_load1_ps(&jitWeight)));
@@ -2251,9 +2252,11 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
                         if (x + wd > 1.0f)
                             inner = 1.0f - wd;
                     }
-                    col = Vec4Add(p, j);
+                    at = Vec4Add(p, j);
                     // A refused segment (too soon after the last one) ends this pass (game: test al,al; je at +0x5F7).
-                    if (!streak->AddSegment(q, col, time, inner, wd, v1.z, v1.x, v1.y, a, b))   // (a and b raw in the game)
+                    // h15b (behaviour fix): the point is `at`, the segment's velocity `q`; they were passed the other way round
+                    // (game: `at` in EDX = AddSegment's pos, stored at 0x18206A; q's address is the last push, 0x182058).
+                    if (!streak->AddSegment(at, q, time, inner, wd, v1.z, v1.x, v1.y, a, b))   // (a and b raw in the game)
                         break;
                 }
                 p = Vec4Add(p, step);
@@ -3456,8 +3459,6 @@ static __forceinline CVec4 FxNegate(const CVec4 &v)
 {
     return -v;
 }
-// A car body's box, as the car record holds it (+0x1D0 / +0x1E0).
-struct SFxBodyBox { CVec4 lo, hi; };
 // The distances of a point from the box's six planes (fx+0x644D0). h8b: a __forceinline of its own: written out in
 // 0x187E40 the whole-program link (and the harness at the game's -inlT56) calls CVec4::Dot six times, 356 there and
 // 444 in the link; plane 1 comes before plane 0, as in the game (0x188009). A loop is not unrolled the same way.
@@ -3487,7 +3488,7 @@ static __forceinline void FxPlaneDots(float *d, const CVec4 &p, const CVec4 *pla
 // __forceinline wrapper; the game reads through EAX, as a real out-of-line TransformPoint copy gives (compare 0x126D40, which
 // calls core/matrix.h TransformPoint directly and matches); (2) the game's amount is stored into 0x9c, the slot of
 // CVec4::Length's address-taken `r` (speed), and hh gets a new slot 0xdc; ours gives 0x9c to hh.
-// FUNCTION: 0x00187e40 (NONMATCHING h8b 54 -> 40, and 444 -> 40 in the whole-program link (FxPlaneDots, FxNegate): the box is one struct, which gives the game's box slots. Left: stack slots of the amount (game 0x9c, the slot of Length's temporary) and hh (game 0xdc) and with them the frame, 16 bytes short; 8 forms of the amount x 6 of hh (helpers, out parameter, ternary, speed reused) 40-162. h6b 149 -> 54: TransformPoint / TransformDirection used directly, not through the FxTransform*Call wrappers (the wrappers' result was read from its slot instead of through EAX), B0 loaded first, `amt = rate * amt`. All 413 instructions are the game's; left are stack slots only: B0 0xb0 / B1 0xc0 crossed, amt 0x9c / hh 0xdc crossed, the frame one 16-byte slot short. Tried: a box[2] array 95, amt / hh / speed shared or renamed 54-77, case 4 written after case 5 52 (not landed). h5b 160 -> 149: Ul assigned, B1 loaded before B0, the pull towards the centre as `S1 += Vec4Sub(Pm, S1) * 0.2f` (no t1 / t2), `dir *= k`; 139 only with the six E[] stores in the order 0, 5, 3, 2, 1, 4 (~250 climber builds), not landed: no reading of the game's code asks for it; f34a 167 -> 160: `CVec4 L; L = FxTransformPointCall(inv, A);` (assigned: the game's return slot for
+// FUNCTION: 0x00187e40 (MATCH h15b 40 -> 0: `rate` multiplied inside each arm of the amount, not after the join, and `face` set between the box's two corners. Older: h8b 54 -> 40, and 444 -> 40 in the whole-program link (FxPlaneDots, FxNegate): the box is one struct, which gives the game's box slots. Left: stack slots of the amount (game 0x9c, the slot of Length's temporary) and hh (game 0xdc) and with them the frame, 16 bytes short; 8 forms of the amount x 6 of hh (helpers, out parameter, ternary, speed reused) 40-162. h6b 149 -> 54: TransformPoint / TransformDirection used directly, not through the FxTransform*Call wrappers (the wrappers' result was read from its slot instead of through EAX), B0 loaded first, `amt = rate * amt`. All 413 instructions are the game's; left are stack slots only: B0 0xb0 / B1 0xc0 crossed, amt 0x9c / hh 0xdc crossed, the frame one 16-byte slot short. Tried: a box[2] array 95, amt / hh / speed shared or renamed 54-77, case 4 written after case 5 52 (not landed). h5b 160 -> 149: Ul assigned, B1 loaded before B0, the pull towards the centre as `S1 += Vec4Sub(Pm, S1) * 0.2f` (no t1 / t2), `dir *= k`; 139 only with the six E[] stores in the order 0, 5, 3, 2, 1, 4 (~250 climber builds), not landed: no reading of the game's code asks for it; f34a 167 -> 160: `CVec4 L; L = FxTransformPointCall(inv, A);` (assigned: the game's return slot for
 // the call is a temporary at 0xe0 that the D[] array then reuses, it reads the result through EAX and stores L at 0xa0 after five of the
 // six dots; ours still reads the wrapper's result by its slot, `movaps xmm0,[esp+0xa8]`, because the __forceinline call wrapper's
 // return value is the named temporary: `L.v = ..v` is the same 160). Tried f34a: `float x0 = B0.x` read first in arms 4/5 so that B1
@@ -3539,11 +3540,10 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     if (tbl[0] >= speed)
         return;
     float amt;
-    if (speed >= tbl[1])
-        amt = tbl[3];
+    if (speed >= tbl[1])                // h15b: the rate multiplied in each arm (amt then takes the game's slot 0x9c)
+        amt = rate * tbl[3];
     else
-        amt = (speed - tbl[0]) / (tbl[1] - tbl[0]) * (tbl[3] - tbl[2]) + tbl[2];
-    amt = rate * amt;
+        amt = rate * ((speed - tbl[0]) / (tbl[1] - tbl[0]) * (tbl[3] - tbl[2]) + tbl[2]);
     if (0.0f >= amt)
         return;
     int ct = (signed char)car[0x215];
@@ -3555,8 +3555,8 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     float best = 1000.0f;
     SFxBodyBox box;                     // h8b: one struct, not two vectors (the slot order: 54 -> 40)
     box.lo.v = ((const CVec4 *)(car + 0x1D0))->v;
-    box.hi.v = ((const CVec4 *)(car + 0x1E0))->v;
     int face = 0;
+    box.hi.v = ((const CVec4 *)(car + 0x1E0))->v;
     const CMatrix &inv = *(const CMatrix *)(car + 0x70);
     CVec4 L;
     L = TransformPoint(inv, A);         // assigned, not constructed; the inline itself, no call wrapper (h6b)

@@ -861,6 +861,18 @@ void ResetBlurDeviceState()
 extern "C" void LightDraw(int a, int b, int c);                                 // 0x1D7D10 (RW draw, cdecl)
 void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     // 0x15750 (state=EAX, value=EDX; game/gameobj.cpp)
 
+// RwXbSetRenderState (rw/rwcore.h) expanded where the game expands it: that body is over the compiler's inline
+// budget, which left the later sites of DrawPart and 0x303D0 as calls (in the whole-program link at least).
+static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
+{
+    if (!g_rwXbRenderStateDirty[state]) {
+        g_rwXbRenderStateDirty[state] = 1;
+        g_rwXbRenderStateList[g_rwXbRenderStateNumDirty] = state;
+        g_rwXbRenderStateNumDirty++;
+    }
+    g_rwXbRenderState[state] = value;
+}
+
 // The tuning block the graphics manager points to at +0x370 (placeholder names).
 struct SBlurTuneTab
 {
@@ -930,7 +942,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
             g.y = 0.0f;
             g.z = 0.0f;
             g.w = part->f4;
-            RwXbSetRenderState(0x3B, 1);
+            SetRenderStateInline(0x3B, 1);
             BlurSlotSet(0, 0xB, 4);
             RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3D8));
             D3DDevice_SetPixelShaderConstant(0xD, &g, 1);
@@ -1142,18 +1154,6 @@ struct SPartPoolMgr
 };
 struct CCarMgr;
 extern CCarMgr g_carMgr;                // 0x0064B310
-
-// RwXbSetRenderState (rw/rwcore.h) expanded where the game expands it: this body is too big for the compiler's
-// inline budget, which left the second and third sites as calls.
-static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
-{
-    if (!g_rwXbRenderStateDirty[state]) {
-        g_rwXbRenderStateDirty[state] = 1;
-        g_rwXbRenderStateList[g_rwXbRenderStateNumDirty] = state;
-        g_rwXbRenderStateNumDirty++;
-    }
-    g_rwXbRenderState[state] = value;
-}
 
 // The game reads every product's result from its return slot (never through EAX): a forwarder (esc179).
 static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)

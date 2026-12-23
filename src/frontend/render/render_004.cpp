@@ -8,7 +8,8 @@
 #include "core/conv.h"
 #include "vehicle/collisionhull.h"          // Vec4Min
 
-// FUNCTION: 0x000f67b0 (NONMATCHING esc455: had drifted to 52 (lost `and esp,-8`: the driver's HarnessEntry became an alignment provider after esc440/esc453), back to 15 with SetText/MeasureFeText called through pointer-reached driver helpers; esc302 29 -> 15: the first glyph's flag in its own `first` local copied into `visible` (the game's CL -> BL); left: only the tail, ext in XMM0 where the game uses XMM2 and loads ts.x into XMM0 (`mulss xmm0, xmm2`); no better on the new base: result = ts.x; result *= w, (ext + sum) * ts.x, early return 0, ext = 0 init, float w local, a const float & to ts.x, sx local (all 15), CVec2 ts * w (27); earlier: the first visible flag is built in CL and copied to BL (ours BL directly), and the tail loads ts.x into xmm0 then mulss xmm0,(ext+sum in xmm2) where ours adds into xmm0 and mulss with memory; tried: sum before Find in the loop (62->30), if(!visible&&..) visible=true (29), result var vs early return, float r=ts.x; r*=w, CVec2 operator* (93, worse); esc144: tail forms `w = ext + sum; result = ts.x; result = result * w`, `ext += sum`, `size.x = ts.x; size.x *= ..` and an if/else visible all 29 (unchanged), `visible = false` + if 73, a `noOffset` bool local 96, the multiply per arm 68; the game keeps the 0.0f zero in XMM0 as the not-visible result, so ext goes to XMM2; suspect: an inline bool helper `IsVisible(g)` with return true/false for the first flag, tail shape; best score 29)
+// FUNCTION: 0x000f67b0 (MATCH h15b 15 -> 0: both arms add into `sum`, the product is returned inside the arm with `return 0.0f`
+// after it, and the flag is `visible = visible || ..`; any one of the three alone leaves 14-16. Older notes: esc455: had drifted to 52 (lost `and esp,-8`: the driver's HarnessEntry became an alignment provider after esc440/esc453), back to 15 with SetText/MeasureFeText called through pointer-reached driver helpers; esc302 29 -> 15: the first glyph's flag in its own `first` local copied into `visible` (the game's CL -> BL); left: only the tail, ext in XMM0 where the game uses XMM2 and loads ts.x into XMM0 (`mulss xmm0, xmm2`); no better on the new base: result = ts.x; result *= w, (ext + sum) * ts.x, early return 0, ext = 0 init, float w local, a const float & to ts.x, sx local (all 15), CVec2 ts * w (27); earlier: the first visible flag is built in CL and copied to BL (ours BL directly), and the tail loads ts.x into xmm0 then mulss xmm0,(ext+sum in xmm2) where ours adds into xmm0 and mulss with memory; tried: sum before Find in the loop (62->30), if(!visible&&..) visible=true (29), result var vs early return, float r=ts.x; r*=w, CVec2 operator* (93, worse); esc144: tail forms `w = ext + sum; result = ts.x; result = result * w`, `ext += sum`, `size.x = ts.x; size.x *= ..` and an if/else visible all 29 (unchanged), `visible = false` + if 73, a `noOffset` bool local 96, the multiply per arm 68; the game keeps the 0.0f zero in XMM0 as the not-visible result, so ext goes to XMM2; suspect: an inline bool helper `IsVisible(g)` with return true/false for the first flag, tail shape; best score 29)
 // w20b (twin 0xF8480, score unchanged 15): the tail as the twin's `CVec2(font->texSize).x * (ext + sum)` temporary is neutral (15);
 // no change with `result = ts.x; result *= ext + sum`, `float result = 0.0f` at the top, the zero compares written against
 // `result` (folded), ext as a ternary (25, worse). The game keeps the hoisted zero in XMM0 up to the return (ext goes to XMM2,
@@ -33,20 +34,17 @@ float MeasureFeText(const unsigned short *text, unsigned char flags)
     while (*text) {
         sum = g->advance + sum + kern;
         g = font->Find(*text);
-        if (!visible && g->uv.x >= 0.0f)
-            visible = true;
+        visible = visible || g->uv.x >= 0.0f;
         text++;
     }
-    float result = 0.0f;
     if (visible) {
-        float ext;
         if (!(flags & 0x40))
-            ext = g->offset.x + g->uvSize.x;
+            sum = g->offset.x + g->uvSize.x + sum;
         else
-            ext = g->advance;
-        result = CVec2(font->texSize).x * (ext + sum);
+            sum = g->advance + sum;
+        return CVec2(font->texSize).x * sum;
     }
-    return result;
+    return 0.0f;
 }
 
 // The text-sprite fields SetText fills after the common ones (+0x20 .. +0x37).

@@ -680,7 +680,7 @@ static __forceinline void SetQuadBand(CGlobeMesh *const mesh, const float &x0, c
     SetQuadVertex(mesh, 3, x1, y1, z, colour);
 }
 
-// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING h14b 134 -> 54: one mesh pointer per strip, the two bands through
+// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING h15b 54 -> 31: `where->z` in a local and the third strip's x products before its y products. Left: 1.0f / top (XMM2 / XMM1) and size.x / size.y (XMM4 / XMM3) crossed in the first strip, and the shared z load (two loads as in the game: 69). h14b 134 -> 54: one mesh pointer per strip, the two bands through
 // SetQuadBand, the third strip through SetQuadVertexAt, the draw's helper reads the mesh again. h8p 234 -> 134: each vertex's colour is stored through AssignRef, which
 // keeps the vertex's four stores together, `size` is assigned after its declaration, CONV_STACK(where) dropped (`where`
 // still arrives on the stack). The mesh is in ESI from the second strip on; left: the first strip still hoists
@@ -708,12 +708,13 @@ void DrawGlobeQuads(const CVec4 *where)
     float ny = -size.y;
     SetQuadBand(mesh, size.x, bottom, nx, ny, 1.0f, *(unsigned *)&black);
     DrawGlobeQuad();
-    float sx = where->z * size.x;
-    float sy = size.y * where->z;
+    float z = where->z;
+    float sx = z * size.x;
+    float sy = size.y * z;
+    float x1 = sx * -0.8125f;           // h15b: x before y, the negative one first (54 -> 31 with the z local)
+    float x0 = sx * 0.8125f;
     float y0 = sy * 1.08333337f;
     float y1 = sy * -1.08333337f;
-    float x1 = sx * -0.8125f;
-    float x0 = sx * 0.8125f;
     mesh = g_globeMesh;
     SetQuadVertexAt(mesh, 0, x0, y0, *where, *(unsigned *)&black);
     SetQuadVertexAt(mesh, 1, x1, y0, *where, *(unsigned *)&black);

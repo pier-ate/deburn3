@@ -184,14 +184,7 @@ PIN_METHOD(SFxCrashCarEx, DoVehicleFire, PFN_181780);   // 0x181780: this=ECX
 // 0x189D50: this=EAX (g_fxFireSys), three stack dwords, ret 0xC; realigns the stack.
 SFxFireSys g_fxFireSys;                     // 0x0060E200
 void *volatile harness_escape_fire[] = {&g_fxFireSys};
-void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
-{
-    CONV_STACK(pos); CONV_STACK(intensity); CONV_STACK(dt);
-    ALIGN_NEED();
-    g_s1 = (int)pos + (int)this;
-    g_fp();
-    g_s2 = (int)(intensity + dt);
-}
+// h15b: SFxFireSys::Spawn (0x189D50) and SFxCarRows::Func18A170 (0x18A170) are the real bodies (corona.fire.cpp)
 // 0x184BE0 is the real body in src/physics/corona.cpp (p379_phys).
 typedef void (SFxCrashCarEx::*PFN_184BE0)(CB3EffectsManager *, SFxPoints);
 PIN_METHOD(SFxCrashCarEx, DoVehicleSub184BE0, PFN_184BE0);   // 0x184BE0: this=ECX
@@ -202,18 +195,6 @@ void *volatile harness_escape_emit[] = {&g_fxEmitFracA, &g_fxEmitFracB};
 SFxFlameTune g_fxFlameTune = { 0x16, 0x10, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f,
                                0.06f, 0.0f, 1.0f, true, {0, 0, 0}, 1 };   // 0x0041A570
 float g_fxEpoch = 0.0f;                     // 0x0060DF78
-// 0x18A170: this=ECX, three stack dwords, ret 0xC; realigns the stack.
-void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
-{
-    CONV_STACK(sys); CONV_STACK(vecs); CONV_STACK(v);
-    ALIGN_NEED();
-    // esc219: this read only before the call, first as a shift count, so it arrives in ECX as in the
-    // game (it was ESI: 0x181900 130 -> 25, 0x1803C0 35 -> 27).
-    g_s4 = g_s4 << (int)this;
-    g_s2 = (int)(a.x + b.x);
-    g_s1 = (int)sys + (int)vecs + (int)v;
-    g_fp();
-}
 // FxGlassSpray183140 (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
 // 0x14D2C0: this=ECX, car=EAX (used before the call, so it stays in the caller-saved register).
 void CTrackAudio::Func_14D2C0(CCarEntity *car)
