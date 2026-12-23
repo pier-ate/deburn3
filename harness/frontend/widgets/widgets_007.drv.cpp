@@ -4,28 +4,7 @@
 #define SS_ALIGNED_CALLEE
 #include "../screens/screen_standins.h"
 #include "widgets_007.febar.inc"      // w52b: 0xB52A0 CFeBarSprite::Setup, the real body, linked before the TU
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body, a leaf that
-// clobbers ECX/EDX (0xE9DA0 reloads `this` before each call). (dds1: from ddc, replaces the SS_ALLOC sink stand-in)
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
-{
-    CONV_STACK(parent);
-    CFeHeap *heap = m_layers[layer].blocks.heap;
-    CFeBlockList *list = &m_layers[layer].blocks;
-    CFeBlock *block = heap->freeList;
-    if (block) {
-        heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        CFeBlock *used = list->used;
-        block->next = used;
-        if (used)
-            used->prev = block;
-        list->used = block;
-    }
-    CFeSpriteDef *s = (CFeSpriteDef *)(block + 1);
-    *(int *)((char *)s + 0x38) = parent;
-    return s;
-}
+// CFeTexDict::Alloc 0x1C6850, Free 0x1C68C0 and SetupGradientRect 0x1C5F40: widgets_007.r2d6.cpp (j1x: the real render2d_006.cpp).
 #include "frontend/fetextfit.h"
 #include "frontend/febar.h"
 #include "cg1/fenode.h"
@@ -42,12 +21,6 @@ CVec4 g_feListColour;
 // g_feTextLimit: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 // g_feTextLimitNarrow: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 int g_feSelectSink;
-// 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-void CFeTexDict::Free(int layer, void *mem)
-{
-    CONV_STACK_THIS();
-    FreeInline(mem, layer);
-}
 void *volatile g_wEscape[] = { &g_feTexDict.m_textureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feListColour };
 C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
 // Globals of 0xEA220 C_vt_003AB520::Slot0 (the goal list's per-frame update) and its callee.
@@ -63,24 +36,8 @@ CTexture *g_feArrowTexture[32];
 void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_feScreenPhase, &g_fe_557A60 };
 // 0x142480 CSfxPlayer::Func_142480: this=EAX, calls out.
 void CSfxPlayer::Func_142480() { g_ssSink[21] = (int)this; g_ssClob(); }
-// 0x1C1740 CGt2dFrame::FreeChildren (real body, out of line as in the link; the level the game expands
-// into 0xEA640 is written out in FreeRootNodeInline, i5x).
-void CGt2dFrame::FreeChildren()
-{
-    for (CFeBlock *k = kids.used; k; k = k->next)
-        ((CGt2dFrame *)(k + 1))->FreeChildren();
-    CFeBlock *head = kids.used;
-    if (head) {
-        CFeBlock *last = head;
-        while (last->next)
-            last = last->next;
-        last->next = kids.heap->freeList;
-        if (last->next)
-            last->next->prev = last;
-        kids.heap->freeList = head;
-        kids.used = 0;
-    }
-}
+// 0x1C1740 CGt2dFrame::FreeChildren: the real render2d_005.cpp, out of line as in the link; the level the game
+// expands into 0xEA640 is written out in FreeRootNodeInline, i5x.
 typedef void (CGt2dFrame::*PFN_FreeKids7)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids7);
 void CB3TableComponent::Slot0(int arg) {}
@@ -122,54 +79,14 @@ int FindTrackIndex(CgsID id) { g_lsSink[2] = (int)id + (int)(id >> 32); g_ssClob
 // 0x63FD0 (seconds=XMM0, out on the stack), 0x640B0 (out=EAX, metres on the stack).
 void FormatTime(UTF16 *out, float seconds) { CONV_STACK(out); g_lsSink[4] = (int)out; g_lsF = seconds; g_ssClob(); }
 void FormatDistance(UTF16 *out, float metres) { CONV_STACK(metres); g_lsSink[5] = (int)out; g_lsF = metres; g_ssClob(); }
-// 0x1C5F40: c0=ECX, six on the stack (ret 0x18), `and esp,-16` frame.
-void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
-                                  const CVec2 *size, const CVec4 *c1, int style)
-{
-    CONV_STACK(spr);
-    CONV_STACK(anchor);
-    CONV_STACK(pivot);
-    CONV_STACK(size);
-    CONV_STACK(c1);
-    CONV_STACK(style);
-    ALIGN_NEED();
-    g_lsSink[6] <<= (int)c0;
-    g_lsSink[7] = (int)spr + (int)anchor + (int)pivot + (int)size + (int)c1 + style;
-    g_ssClob();
-}
 // 0xB52A0 CFeBarSprite::Setup (this=ESI, outer=EDI, five on the stack, ret 0x14; callee of FeListUpdate 0xEC2E0): w52b
 // the real matched body (widgets_007.febar.cpp) replaces the stand-in, which left ESI/EDI untouched, so the caller kept
 // `edi = 0x5579D0` across the calls where the game reloads it before every one.
 CVec4 g_fePanelColourWide;                 // 0x005579D0
 void *volatile g_flEscape[] = { &g_fePanelColourWide };
 
-// 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).
-__declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
-{
-    const CFontGlyph *g = font->Find(*text);
-    float w = -g->offset.x;
-    while (*++text) {
-        w = g->advance + w;
-        g = font->Find(*text);
-    }
-    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
-}
-
-// 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(data);
-    CONV_STACK(anchor);
-    CONV_STACK(colour);
-    g_ssSink[3] = (int)size;
-    g_ssSink[15] = (int)pivot;
-    SS_ALIGNED_FRAME();
-    g_ssSink[4] = (int)data;
-    g_ssSink[5] = (int)anchor;
-    g_ssSink[6] = (int)colour;
-    g_ssSink[7] = (int)this;
-}
+// HudFontTextWidth 0x1C0F50, SetupAnchoredRect 0x1C32C0, FeTextCharPos 0x1C3380, FeTextCharSize 0x1C34A0 and the image
+// and text draws: widgets_007.r2d5.cpp (j1x: the real render2d_005.cpp).
 
 // esc512: XMM0-7 clobbers at the end of the real IntToWStr cost 0xEAC60 437 -> 478 here; esc514's `extern inline`
 // IntToWStr (src, a COMDAT: clobber-all) leaves it at 437.
@@ -177,20 +94,6 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[11] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
-
-// 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out (8-aligned frame in the game).
-#include "fetextcharpos_real.h"     // esc186: the real leaf body (was a g_ssClob stand-in)
-// 0x1C34A0: out=EAX, index=EDX, text on the stack, ret 4; returns out.
-CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
-{
-    CONV_STACK(text);
-    ALIGN_NEED();
-    g_ssSink[28] <<= g_ssSink[29];      // busy ECX: index takes EDX
-    g_ssSink[30] = index;
-    out->x = (float)index;
-    out->y = (float)g_ssSink[31] + *(const float *)((const char *)text + 0x10);
-    return out;
-}
 
 static unsigned short g_table[40][9];
 static const unsigned short g_text[] = { 'a', 'b', 0 };
@@ -222,9 +125,7 @@ __declspec(noinline) void EcaCaller()
 }
 
 // 0xECE60: the original caller (0xAE800) holds CVec2 locals (aligned frame), list in EAX.
-float g_hudGridRight, g_hudGridLeft;    // 0x54F374, 0x54F394
-struct CHudSprite;
-void DrawSplitBar(CHudSprite *spr, void *ctx) { g_ssSink[18] = (int)spr; }    // 0x48430 (address only)
+// DrawSplitBar 0x48430 (address only) and g_hudGridLeft / Right: widgets_007.splitbar.cpp (the real render_026.cpp)
 static CFeSpriteDef *g_eceSprites[8];
 static const void *volatile g_eceList = g_table;
 __declspec(noinline) void EceCaller(int a, int b)
@@ -236,18 +137,8 @@ __declspec(noinline) void EceCaller(int a, int b)
     g_widgetMgr.m_w49D0.Func_ECE60(g_eceList, &anchor, &pivot, &size, a, g_eceSprites);
 }
 
-void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ssSink[26] = (int)spr; }
-#include "frontend/widgets/fe_setimage.h"
 CTexDict *g_feTextures;
-// 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
-CTexture *CTexDict::Find(const char *name)
-{
-    CONV_STACK(name);
-    g_ssSink[12] = (int)name;
-    g_ssClob();
-    g_ssSink[13] = count;
-    return entries[g_ssSink[13]].tex;
-}
+// 0x2DDF0 CTexDict::Find: widgets_007.texdict.cpp (the real track_006.cpp).
 void *volatile g_iconBoxEscape[] = { &g_feTextures };
 // DrawFeIconBox (0xED280) is a draw callback: five stack arguments, reached through a pointer.
 static void (*volatile g_iconBoxFn)(const CVec2 *, const CVec2 *, int, int, CFeIconBox *) = DrawFeIconBox;
@@ -262,8 +153,8 @@ static __declspec(noinline) void CallIconBox()
 // 0xECB60 (p449_mix): callers hold CVec2 locals (aligned frame); a=EAX (0: no arrows), size=ECX.
 int g_feArrowsEnabled;                                    // 0x4A1D70
 CVec2 g_fe_4A34C0, g_fe_4A34C8, g_fe_4085A0, g_fe_4085A8, g_fe_4085B0, g_fe_4085B8, g_fe_4085C0;
-// esc336: g_feArrowsEnabled escaped again (esc305 had removed it as DIRECT-RW; 0xECB60 went 80 -> 93 without it).
-void *volatile g_ecbEscape[] = { &g_feArrowsEnabled, &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
+// j1x: g_feArrowsEnabled is not escaped (nor is it in the link): with the real render2d bodies 0xECB60 matches without it.
+void *volatile g_ecbEscape[] = { &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
                                  &g_fe_4085B0, &g_fe_4085B8, &g_fe_4085C0 };
 static CFeSpriteDef *g_ecbSprites[8];
 __declspec(noinline) void EcbCaller(int a, int flag)
@@ -295,7 +186,7 @@ CVec2 g_fe_4084C0, g_fe_4084C8;
 float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;     // 0xEB5E0
 CVec4 g_fe_4084F0;
 CFont *g_fontSmall;
-void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_ssSink[24] = (int)spr + (int)ctx; }static const unsigned short *g_ebeTexts[5];
+static const unsigned short *g_ebeTexts[5];
 // 0xEAC60 calls it as (page=ECX, w, 5, texts) with the text array in its own frame.
 static __declspec(noinline) void EbeCaller(int page)
 {

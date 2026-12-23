@@ -4,7 +4,6 @@
 // (link order did not matter: drv-first and src-first scored the same).
 #include "../../../src/frontend/widgets/widgets_001.cpp"
 
-// The quad draws of the file's other functions (never called from this TU's targets).
+// The quad draws of the file's other functions (never called from this TU's targets); DrawFeColouredQuad: widgets_007.r2d6.cpp.
 static void (*volatile g_fbClob)();
-void DrawFeColouredQuad(const CVec2 *, const CVec2 *, int, const CVec4 *) { g_fbClob(); }
 void DrawFeSolidQuad(const CVec4 *, const CVec2 *, const CVec2 *, int) { g_fbClob(); }

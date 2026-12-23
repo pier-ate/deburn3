@@ -1262,6 +1262,7 @@ static __forceinline int RacerPlace(int racer)
     return 0;
 }
 
+// j1x (115, no change): as a member function (this on the stack) 113; ~100 forms of the head (node, layer, anchor, invSize).
 // h10w 202 -> 115: the head is SetRowType inlined (SetRowTypeSplit); the place search is an inlined function with
 // its own returns; the mode pointer is read before the player test; the score's three stores go through one local.
 // Left: the parent / row homes in the node block (game EDI / EDX), the anchor's 0.0 (the game subtracts in place, ours

@@ -805,7 +805,8 @@ static __forceinline void ReleaseEntrySlot(int &slot, int layer)
     }
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING h18w 152 -> 111: the known-entry vehicle arm in front of the event arm; h14w 180 -> 158: VehicleInDb's inner loop as a guarded do-while (165), the entry index as an unsigned address difference; left: the colour's slot (game 0x60, ours 0x70), entryPtr reloaded after the arms, a register copy of the +0x8DC counter, the id / numClasses reload order; no change from the entry pointer's spelling, inlined status / icon helpers, the counter's forms and a 172-build climb; colour scopes 228-261; older: h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
+// FUNCTION: 0x000d6d20 (NONMATCHING j1x 111 -> 8: the known-entry event arm sets `show`, then clears it for a zero text,
+// and stands in front of the vehicle arm. Left: two reloads one row early / late (profile, entryPtr). h18w 152 -> 111: the known-entry vehicle arm in front of the event arm; h14w 180 -> 158: VehicleInDb's inner loop as a guarded do-while (165), the entry index as an unsigned address difference; left: the colour's slot (game 0x60, ours 0x70), entryPtr reloaded after the arms, a register copy of the +0x8DC counter, the id / numClasses reload order; no change from the entry pointer's spelling, inlined status / icon helpers, the counter's forms and a 172-build climb; colour scopes 228-261; older: h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
 // frees after it, `show` set in each successful arm: that alone puts the frees' first part after the event loop and the
 // rest at the end (1091 -> 454 -> 340); (2) the driver uses the real assets_011.cpp (IsEventOnCourse / GetEventType:
 // numGroups is hoisted over the event loop, 258 -> 188); (3) one free helper per slot with entryPtr re-read; (4) the page
@@ -901,14 +902,17 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
             w.Field700() = v;
             w.ScrollFocus() = v;
         }
-    } else if (w.m_isVehicle) {         // h18w: the vehicle arm first (152 -> 111)
-        show = true;
-        textId = (e[3] >= 0) ? e[3] + 0x549 : 0x47B;
-    } else {
+    } else if (!w.m_isVehicle) {
+        // `show` set first and cleared again (j1x): both exits of the test then leave the arm as in the game
+        // (0xD7202); `if (textId != 0) show = true` sends the found case the wrong way round (152).
         GetEventType(e[3]);
         textId = PickerRaw<int>(0x6CC + idx * 4);
-        if (textId != 0)
-            show = true;
+        show = true;
+        if (textId == 0)
+            show = false;
+    } else {
+        show = true;
+        textId = (e[3] >= 0) ? e[3] + 0x549 : 0x47B;
     }
 end:
     if (show) {
@@ -3413,7 +3417,8 @@ extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry
 extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i8w 314 unchanged: the 0x20 missing frame bytes are four Lerp / box result slots (0x24, 0x30, 0x64, 0x68, 0x70 in the game, all 0x58 in ours); the zoom chains as `?:`, as inlines with one return per arm, named results: 314-743; i7w 363 -> 314: the first layout box position is a named local; left: the game gives most by-value results a slot of their own (frame 0x74, ours 0x54); ~55 forms, among them unbraced arms, const references, wrappers and one `half` for the arm; i6w 527 -> 363:the three box reads call the plain GetLayoutBoxPosAt (480), `sc = a * b; sc = sc / c;` in two statements, the event arm's flag store in its own break-out block, the real GetTrackInfo in the driver; behaviour: the event list panel's tint.w is 1.0f (0xDC1B8..0xDC1D0), ours was 0; left: the game gives every by-value call result its own slot (frame 0x74, ours 0x54); older: i5w 783 -> 527(484 with g_fe4A1D50 escaped in the driver, not kept: it does not escape in the game and costs 0xDAED0): read again from the game: `anchor` / `size` are two function-level points, the vehicle's anchor is its point plus the layout box (BUG fixed: Init got the unit), the hold arm sits in its natural place, the stream wait is a flag loop, `sc` serves both arms, `box` and the colours are declared, then assigned. With a plain twin of GetLayoutBoxPos (as GetLayoutBoxEndAt; the game keeps XMM1 / XMM2 across the call, so it is no COMDAT) 392: a merge item for camera_003.cpp. Older: h18w 800 -> 783: the zoom chain's hold arm last; h12w 843 -> 800 (link 811 -> 753): both zoom chains test
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING j1x 314 -> 282: `tt >= 0.5f` in every arm of both zoom
+// chains (the game's jb leaves for the last else); ~290 forms of the box point, Lerp results, mode and wait loop: no gain; i8w 314: the 0x20 missing frame bytes are four Lerp / box result slots (0x24, 0x30, 0x64, 0x68, 0x70 in the game, all 0x58 in ours); the zoom chains as `?:`, as inlines with one return per arm, named results: 314-743; i7w 363 -> 314: the first layout box position is a named local; left: the game gives most by-value results a slot of their own (frame 0x74, ours 0x54); ~55 forms, among them unbraced arms, const references, wrappers and one `half` for the arm; i6w 527 -> 363:the three box reads call the plain GetLayoutBoxPosAt (480), `sc = a * b; sc = sc / c;` in two statements, the event arm's flag store in its own break-out block, the real GetTrackInfo in the driver; behaviour: the event list panel's tint.w is 1.0f (0xDC1B8..0xDC1D0), ours was 0; left: the game gives every by-value call result its own slot (frame 0x74, ours 0x54); older: i5w 783 -> 527(484 with g_fe4A1D50 escaped in the driver, not kept: it does not escape in the game and costs 0xDAED0): read again from the game: `anchor` / `size` are two function-level points, the vehicle's anchor is its point plus the layout box (BUG fixed: Init got the unit), the hold arm sits in its natural place, the stream wait is a flag loop, `sc` serves both arms, `box` and the colours are declared, then assigned. With a plain twin of GetLayoutBoxPos (as GetLayoutBoxEndAt; the game keeps XMM1 / XMM2 across the call, so it is no COMDAT) 392: a merge item for camera_003.cpp. Older: h18w 800 -> 783: the zoom chain's hold arm last; h12w 843 -> 800 (link 811 -> 753): both zoom chains test
 // `tt >= 0.5f && tt < end` in their second arm (the game's extra jb at 0xDB790 / 0xDBB4D; the 409 misaligned rows of the
 // old diff came from that one missing branch), `sc` and `s8` are function-level locals, the box point is added in place.
 // Left: frame 0x54 / 0x74 (one slot per CVec2 temporary in the game), `mode` in ESI. Older: w49p 872 (unchanged): the game keeps the `anchor = box + pt` sum (7 + 5 instructions: pt bounced through two stack copies, the sum stored back, a dead local VC keeps only when its slot is referenced elsewhere) which ours deletes; tried w49p: all 15 positions of carCount / l8 / unit among the six leading locals (872-916, none better), `pt`/`anchor` as declare-then-assign (914 / 872); conv lines agree (GetTrackInfo / GetTrackValue show DIFF(stack?) only because the stand-ins read one of the two dwords of the 64-bit id); older: w12a 1392 -> 886: CVec2 operator forms (`unit = CVec2(a, b) / Raw<CVec2>(0x18)`: the scale at this+0x18 is a CVec2 read by reference, so the divisor is a memory operand; `sz = sc * K / Raw<CVec2>(0x18)`, `s8 = CVec2(a, b) * k`, event blink `sz = CVec2(..) * 0.6f / ext`), `half` built per call site, locals declared region/pos/id/unit/l8/carCount, `.colour.v = c.v` (the CVec4 operator= copy ran out of the inline budget), the g_fe57173C pairs stored as CVec2 copies, the cycle stores before the box call; behaviour fixes: locked entry -> movie 0x80 (was inverted) and the early return when g_fe4A1D50 is null. Left: frame 0x54 vs 0x74 (the game keeps `unit`'s operator temporary and the dead `anchor` sum, a2/pt2 CVec2 temporaries in more slots), the game keeps `mode` in ESI and reloads g_fe4A1D50 (escaping it in the driver drops the 0x158840 call: 1059), the dead `anchor = box + pt` is not kept; earlier: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
@@ -3478,9 +3483,9 @@ void CB3SatNavComponent::Func_DB4E0()
                 sc = CVec2(1.0f, 1.0f);
             } else if (tt >= 0.5f && tt < g_fe_5715C0) {
                 sc = Lerp(g_fe4080E0, g_fe5715C8, (tt - 0.5f) / (g_fe_5715C0 - 0.5f));
-            } else if (tt < g_fe_5715EC) {
+            } else if (tt >= 0.5f && tt < g_fe_5715EC) {    // j1x: the lower bound in every arm (0xDB790 -> 0xDB853)
                 sc = g_fe5715C8;
-            } else if (tt < T) {
+            } else if (tt >= 0.5f && tt < T) {
                 sc = Lerp(g_fe4080D8, g_fe4080D0, (tt - g_fe_5715EC) / (T - g_fe_5715EC));
             } else {
                 sc = CVec2(0.0f, 0.0f);
@@ -3523,9 +3528,9 @@ void CB3SatNavComponent::Func_DB4E0()
                 sc = CVec2(0.0f, 0.0f);
             } else if (tt >= 0.5f && tt < g_fe_5715DC) {
                 sc = Lerp(g_fe4080D0, g_fe4080D8, (tt - 0.5f) / (g_fe_5715DC - 0.5f));
-            } else if (tt < g_fe_5715D0) {
+            } else if (tt >= 0.5f && tt < g_fe_5715D0) {
                 sc = g_fe4080D8;
-            } else if (tt < g_fe_571688) {
+            } else if (tt >= 0.5f && tt < g_fe_571688) {
                 sc = Lerp(g_fe5715C8, g_fe4080E0, (tt - g_fe_5715D0) / (g_fe_571688 - g_fe_5715D0));
             } else {
                 // the preview stays at full size: the game stores 1.0 (0x3B168C) here (0xDBC2E); an earlier draft had

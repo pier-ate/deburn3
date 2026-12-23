@@ -2,17 +2,7 @@
 // (0x1C51A0, only its address is taken) and the g_fontSmall escape (the game loads it after stores through pointers).
 #include "frontend/fesprite.h"
 
-static void (*volatile g_eb5Clob)();
-static const void *volatile g_eb5Sink;
-static volatile int g_eb5Ret;
-
-// _stricmp: widgets_007.stricmp.nogl.cpp (esc359)
-
-void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx)
-{
-    g_eb5Sink = spr;
-    g_eb5Sink = ctx;
-}
+// _stricmp: widgets_007.stricmp.nogl.cpp (esc359); Draw2DTextB: widgets_007.r2d5.cpp (j1x)
 
 struct CFont;
 extern CFont *g_fontSmall;

@@ -122,10 +122,32 @@ void CB3VSelectComponent::MoveBar(float t)
     d.bar->SetupBar(&anchor, &pivot, width, d.width, t, (const CVec4 *)g_feCameraTarget);
 }
 
-// h7w (78, no change): 285 builds over nine loop forms, three free-helper bodies and the layer locals: always dec/jne.
-// FUNCTION: 0x000f1db0 (NONMATCHING i7x 63 -> 53, ~1,900 forms: left: ECX / EDX rotated in the second and third free; h18w 78 -> 67: m_active cleared before the layer sums; the game counts the loop up in a slot, ours down: 300 loop / free forms; esc539 129 -> 78: the bar sprite is freed without a null test (behaviour, 0xF1EE8);
-// left: the loop counter still dec/jne (esc539 also tried: for with p++, while, `&d.sprites[i]` per iteration, per-element
-// references, `layer + 3` inline, counter declared first: all keep the down-counter); older: loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter; esc397: indexed `for (i < 9)` with d.sprites[i]/[i + 9] (222: still dec/jne, more code), the second free as FeFree's own (layer, mem) order forceinline copy (129, no change))
+// Frees a node's children, then the node itself from its parent's list: FeFreeRootSprite 0x1C1610's body. A copy, because
+// the whole-program link calls FeFreeRootSprite from Release and the game expands it (as in C_vt_003AB4C8.cpp).
+static __forceinline void FreeRootInline(CGt2dFrame *node)
+{
+    node->FreeChildren();
+    CFeBlock *block = (CFeBlock *)node - 1;
+    CFeBlockList *list = &node->parent->kids;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000f1db0
+// j1x MATCH (53 -> 0): the loop stops at the first item without a sprite; the game's `je 0xf1e99` leaves the loop, which
+// the diff hides because it masks branch targets. With two exits the counter counts up in its slot as in the game.
+// Earlier drafts skipped the item instead (~2,000 loop / free forms). h18w: m_active cleared before the layer sums;
+// esc539: the bar sprite is freed without a null test (behaviour, 0xF1EE8).
 // Slot 1: free the item sprites (two rows of nine), the bar sprites and the root node.
 void CB3VSelectComponent::Release()
 {
@@ -141,12 +163,10 @@ void CB3VSelectComponent::Release()
             g_feTexDict.FreeInline(d.sprites[i + 9], l3);
             d.sprites[i + 9] = 0;
         }
-        if (d.sprites[i]) {
-            // matching (i7x): a test of i that VC folds away keeps the counter counting up, as in the game; the
-            // sprites indexed (63 -> 53; the same test on the layer argument with a walking pointer: 63)
-            g_feTexDict.FreeInline(i < 9 ? d.sprites[i] : d.sprites[i], l2);
-            d.sprites[i] = 0;
-        }
+        if (!d.sprites[i])
+            break;                      // the list ends at the first item without a sprite (0xF1E31 -> 0xF1E99)
+        g_feTexDict.FreeInline(d.sprites[i], l2);
+        d.sprites[i] = 0;
         i++;
     } while (i < 9);
     if (d.m_60) {
@@ -156,7 +176,7 @@ void CB3VSelectComponent::Release()
     // esc539: no null test here (0xF1EE8 frees d.bar unconditionally).
     g_feTexDict.FreeInline(d.bar, textLayer);
     d.bar = 0;
-    FeFreeRootSprite(d.root);
+    FreeRootInline((CGt2dFrame *)d.root);
     d.root = 0;
 }
 

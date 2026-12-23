@@ -299,42 +299,34 @@ static __forceinline void ShowAt(CB3OnScreenKeyboardComponent *k, bool on, int t
     k->Func_CF0D0(on, key);
 }
 
-// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i2x 73 -> 53: Func_CF0D0 takes the page id as ONE by-value CFeIdPair (the game copies m_page after the index store: `mov edx,[esi+0x14]` / `mov edx,eax`, push, push), the 8 through a pair pointer, `> 1`. Left: the game has the constant 1 in EAX from the first test on, ours from the third arm. `> 1` only stands for one more use of that 1 (the game compares with 2); ~200 climbed forms; h1i 76 -> 73: the else arm's last call plain; ~90 forms (assignments as arguments, a struct copy, forced-inline GoTo / Set / SetIndex helpers, a pair pointer) never keep the constant 1 in EAX as the game does. f42d 83 -> 76: the else arm's skip test through a pointer local, as Func_CE200 (the type is re-read after the index store); `Func_CF0D0(true, m_page.type, m_page.index = 1)` in the third arm on top 77, without the pointer 84; esc537 96 -> 83: the per-arm calls take m_page BY VALUE through the forceinline ShowPage (the game stores the constant index, then reloads index AND type from memory for the pushes: a struct copy after the store); left: the game keeps the constant 1 in EAX from the top (mov eax,1 after cmp ecx,3) and uses it for AL, the arm-3 store and `cmp [esi+0x14],eax`, ours emits immediates and `mov al,1` per call; ShowPage in Func_CE140's single call: 80, same; older: same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page; esc376: the game's third arm forwards the 1 from EAX (`mov edx,eax`, the store sunk after the pushes) while arms 1/2 store the immediate and reload it, i.e. the forwarded value must be in a register; assignment-expression arguments `Func_CF0D0(yes, m_page.type, m_page.index = 8)` build identically (96); best score 96)
+// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ
+// j1x MATCH (53 -> 0): the arms only set the index and share ONE call at the end; VC copies that short tail into every
+// arm (so each arm of the game has its own call) and shares the constants 1 / 12 over all of them. A call written in
+// each arm never gives this. History: (i2x 73 -> 53: Func_CF0D0 takes the page id as ONE by-value CFeIdPair (the game copies m_page after the index store: `mov edx,[esi+0x14]` / `mov edx,eax`, push, push), the 8 through a pair pointer, `> 1`. Left: the game has the constant 1 in EAX from the first test on, ours from the third arm. `> 1` only stands for one more use of that 1 (the game compares with 2); ~200 climbed forms; h1i 76 -> 73: the else arm's last call plain; ~90 forms (assignments as arguments, a struct copy, forced-inline GoTo / Set / SetIndex helpers, a pair pointer) never keep the constant 1 in EAX as the game does. f42d 83 -> 76: the else arm's skip test through a pointer local, as Func_CE200 (the type is re-read after the index store); `Func_CF0D0(true, m_page.type, m_page.index = 1)` in the third arm on top 77, without the pointer 84; esc537 96 -> 83: the per-arm calls take m_page BY VALUE through the forceinline ShowPage (the game stores the constant index, then reloads index AND type from memory for the pushes: a struct copy after the store); left: the game keeps the constant 1 in EAX from the top (mov eax,1 after cmp ecx,3) and uses it for AL, the arm-3 store and `cmp [esi+0x14],eax`, ours emits immediates and `mov al,1` per call; ShowPage in Func_CE140's single call: 80, same; older: same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page; esc376: the game's third arm forwards the 1 from EAX (`mov edx,eax`, the store sunk after the pushes) while arms 1/2 store the immediate and reload it, i.e. the forwarded value must be in a register; assignment-expression arguments `Func_CF0D0(yes, m_page.type, m_page.index = 8)` build identically (96); best score 96)
 // Step the page back one: type 3 / 4 sub-pages jump to their group starts, otherwise the index
 // decrements (skipping 0xB on type 2) and wraps to 0xE.
 void CB3OnScreenKeyboardComponent::Func_CE080()
 {
     Func_CF0D0(false, m_page);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
-        CFeIdPair *q = &m_page;
-        q->index = 8;
-        Func_CF0D0(true, *q);
+        m_page.index = 8;
     } else if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
         m_page.index = 7;
-        Func_CF0D0(true, m_page);
-    } else if (m_page.type == 4 && m_page.index > 1 && m_page.index < 8) {
+    } else if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
         m_page.index = 1;
-        Func_CF0D0(true, m_page);
     } else {
+        CFeIdPair *p = &m_page;         // the skip test through a pointer local, as Func_CE200
         --m_page.index;
-        CFeIdPair *p = &m_page;         // f42d 83 -> 76: the skip test through a pointer local, as Func_CE200
         if (p->type == 2 && p->index == 0xB)
             --m_page.index;
         if (m_page.index < 1)
             m_page.index = 0xE;
-        Func_CF0D0(true, m_page);
     }
+    Func_CF0D0(true, m_page);
 }
 
-static __forceinline CFeIdPair MakePage(int type, int index)
-{
-    CFeIdPair page;
-    page.type = type;
-    page.index = index;
-    return page;
-}
-
-// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i4x/i5x 48 -> 34: the 12 arms pass a pair built by MakePage, the first two type tests share a local, the 8 arm and the last arm go through the page pointer. Left: the game keeps the 12 in EDX for both `< 12` tests and re-reads the type in the merged 12 body; ours has two half-shared copies. `<= 11` in the first test is a stand-in: `< 12` there scores 68, `>= 2` for `> 1` in the 8 arm 46 (the game has both). 30 forms of one `||` test 78 and up; i2x 50 -> 48: Func_CF0D0 takes a by-value CFeIdPair, see Func_CE080; ~190 climbed forms; h1i 50, ~130 forms, no change: with a by-value pair copy in both 12 arms VC keeps the 12 in EDX and merges the arms, but into the second copy (70), the game into the first. Same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
+// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ
+// j1x MATCH (34 -> 0): one shared call at the end, as Func_CE080. History: (i4x/i5x 48 -> 34: the 12 arms pass a pair built by MakePage, the first two type tests share a local, the 8 arm and the last arm go through the page pointer. Left: the game keeps the 12 in EDX for both `< 12` tests and re-reads the type in the merged 12 body; ours has two half-shared copies. `<= 11` in the first test is a stand-in: `< 12` there scores 68, `>= 2` for `> 1` in the 8 arm 46 (the game has both). 30 forms of one `||` test 78 and up; i2x 50 -> 48: Func_CF0D0 takes a by-value CFeIdPair, see Func_CE080; ~190 climbed forms; h1i 50, ~130 forms, no change: with a by-value pair copy in both 12 arms VC keeps the 12 in EDX and merges the arms, but into the second copy (70), the game into the first. Same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
 // f42d 80 -> 50: (1) a call in each arm; the 8 arm and the else arm pass m_page by value (ShowPage: both fields
 // re-read after the store), the two 12 arms pass the assignment's value (`Func_CF0D0(true, m_page.type,
 // m_page.index = 12)`): the 12 becomes a register value shared with the two `< 12` compares (the game's
@@ -350,26 +342,22 @@ static __forceinline CFeIdPair MakePage(int type, int index)
 // Step the page forward one: the counterpart of Func_CE080 (wraps modulo 15 to 1).
 void CB3OnScreenKeyboardComponent::Func_CE140()
 {
-    CFeIdPair *p = &m_page;
     Func_CF0D0(false, m_page);
-    int type = m_page.type;
-    if (type == 3 && m_page.index >= 9 && m_page.index <= 11) {
+    if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
         m_page.index = 12;
-        Func_CF0D0(true, MakePage(m_page.type, 12));
-    } else if (type == 4 && m_page.index >= 8 && m_page.index < 12) {
+    } else if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
         m_page.index = 12;
-        Func_CF0D0(true, MakePage(m_page.type, 12));
-    } else if (m_page.type == 4 && m_page.index > 1 && m_page.index < 8) {
-        p->index = 8;
-        Func_CF0D0(true, *p);
+    } else if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
+        m_page.index = 8;
     } else {
+        CFeIdPair *p = &m_page;         // the skip test through a pointer local, as Func_CE200
         m_page.index = (m_page.index + 1) % 15;
         if (p->type == 2 && p->index == 0xB)
             m_page.index = (m_page.index + 1) % 15;
-        if (p->index == 0)
-            p->index = 1;
-        Func_CF0D0(true, *p);
+        if (m_page.index == 0)
+            m_page.index = 1;
     }
+    Func_CF0D0(true, m_page);
 }
 
 // FUNCTION: 0x000ce200 ?Func_CE200@CB3OnScreenKeyboardComponent@@QAEXXZ
@@ -870,7 +858,8 @@ static __forceinline bool KbShifted(const CB3OnScreenKeyboardComponent *kb)
     return (kb->m_18 ^ kb->m_19) != 0;
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING h13w 136 -> 133: CFeIdPair::Is returns bool as `return a && b;`; h1i 140 -> 136: the shift state through KbShifted() at all three places. Reading the key's index through the pair as well gives 134 and the game's slots for the three saved flags ([esp+0xd..0xf]), but LTCG then sees no use of the `index` parameter and drops it from the callers (0xCDF80..0xCE040 lost): the real parameter is one by-value CFeIdPair, a header change with 25 call sites. Left: the game stores the xor byte itself (`mov [esp+0xf],dl`) where ours adds a setne, and every scratch register after it is one step on in the rotation (game EDX,EAX, ours EAX,ECX); Is() returning bool gives 3 more (header change, see build/reports/h1i.txt). Tried, no gain: the xor stored without `!= 0` as bool / char / unsigned char / int / one-element array / struct member (264-293: the zero register is lost), `^=`, the toggles as `!x`, `? :`, `^ 1`, `< 1`, the enable test as an outer if, the flags read in the other order. Older: w58d: 286 -> 141, insns 202 -> 191 (game 189): the zero register was lost to the saved shift flag: `bool shiftState = m_18 ^ m_19` was allocated to EBX (xor result kept in BL, reloaded after the two EBX-this calls) so no zero constant formed; `(m_18 ^ m_19) != 0` leaves the xor in DL, the flags go to the stack and the zero takes EBX (`m_18 != m_19` gives 156); left: the game stores the xor byte straight (`mov [esp+0xf],dl`) where ours has `setne [esp+0x13]` later, ours puts altState into the dead `index` param slot, Is() tested as AL, sete register choice. Older, w51h: ours has 5 zero stores (m_1B, m_1A, three m_18 in DropOneShotShift) and no zero register although EBX is free (BL is only a short-lived temp for the shift xor); the game's EBX zero turns every `x == false` / `> 0` / WStrLen test into `cmp x,bl` and keeps the three flag bytes straight in [esp+0xd..0xf]; `Func_CF0D0(m_18 = false, ..)` (store after the argument set-up, as the game's `xor al,al; mov [esi+0x18],bl; call` tail) gives the same 286; structure, calls and arms otherwise equal; NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING j1x 133: one shared type + drop-shift tail 279 (too
+// long for VC to copy into the arms, unlike Func_CE080's); one by-value CFeIdPair parameter 130; ~100 forms. h13w 136 -> 133: CFeIdPair::Is returns bool as `return a && b;`; h1i 140 -> 136: the shift state through KbShifted() at all three places. Reading the key's index through the pair as well gives 134 and the game's slots for the three saved flags ([esp+0xd..0xf]), but LTCG then sees no use of the `index` parameter and drops it from the callers (0xCDF80..0xCE040 lost): the real parameter is one by-value CFeIdPair, a header change with 25 call sites. Left: the game stores the xor byte itself (`mov [esp+0xf],dl`) where ours adds a setne, and every scratch register after it is one step on in the rotation (game EDX,EAX, ours EAX,ECX); Is() returning bool gives 3 more (header change, see build/reports/h1i.txt). Tried, no gain: the xor stored without `!= 0` as bool / char / unsigned char / int / one-element array / struct member (264-293: the zero register is lost), `^=`, the toggles as `!x`, `? :`, `^ 1`, `< 1`, the enable test as an outer if, the flags read in the other order. Older: w58d: 286 -> 141, insns 202 -> 191 (game 189): the zero register was lost to the saved shift flag: `bool shiftState = m_18 ^ m_19` was allocated to EBX (xor result kept in BL, reloaded after the two EBX-this calls) so no zero constant formed; `(m_18 ^ m_19) != 0` leaves the xor in DL, the flags go to the stack and the zero takes EBX (`m_18 != m_19` gives 156); left: the game stores the xor byte straight (`mov [esp+0xf],dl`) where ours has `setne [esp+0x13]` later, ours puts altState into the dead `index` param slot, Is() tested as AL, sete register choice. Older, w51h: ours has 5 zero stores (m_1B, m_1A, three m_18 in DropOneShotShift) and no zero register although EBX is free (BL is only a short-lived temp for the shift xor); the game's EBX zero turns every `x == false` / `> 0` / WStrLen test into `cmp x,bl` and keeps the three flag bytes straight in [esp+0xd..0xf]; `Func_CF0D0(m_18 = false, ..)` (store after the argument set-up, as the game's `xor al,al; mov [esi+0x18],bl; call` tail) gives the same 286; structure, calls and arms otherwise equal; NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
 // esc472: behaviour fix: the game calls CFA90 (types the key) FIRST and only then drops a one-shot shift (one call +
 // shift test per key arm, the 0x20 arm cross-jumping into the default arm's call); the draft dropped the shift before
 // typing. Score 243 -> 286 with the fix (the single-call form scored better only because it was wrong). Left: the game's
