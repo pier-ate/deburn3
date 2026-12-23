@@ -138,7 +138,28 @@ static __forceinline void SetState8FInline(bool enable)
     }
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING h13d 157 -> 142: the vector of ones is copied to a local in the minimum too, the origin and colour
+// A rectangle's two corners (a struct: in the whole-program link a local `CVec2 rect[2]` is constructed through the
+// vector constructor iterator 0x11000, which DrawFeCameraSprite does not call in the game).
+struct SRectCorners
+{
+    CVec2 lo, hi;
+};
+
+// The component minimum of two vectors, both copied first.
+static __forceinline CVec2 MinOne(const CVec2 &src, const CVec2 &w)
+{
+    CONV_ALIGN16_OBJ();
+    CVec2 m = w;
+    CVec2 v;
+    v = CVec2(src.x, src.y);
+    float x = MinF(v.x, m.x);
+    float y = MinF(v.y, m.y);
+    return CVec2(x, y);
+}
+
+// FUNCTION: 0x001c59a0 (NONMATCHING h15d 147, whole-program link 261 -> 149: the backdrop's corners in a struct and the minimum
+// through MinOne. Left: frame 0x64, the game 0x74 (its 16 bytes lie below the lowest temporary), so most rows are stack
+// slots; no gain from 40 more forms of the minimum (limits as floats, exposed, by reference, swapped). h13d 157 -> 142: the vector of ones is copied to a local in the minimum too, the origin and colour
 // pointer before ratio (~400 forms climbed). h6d 193 -> 157, a climb over 1,200 forms: the minimum against a CVec2 of ones with both
 // results in floats before the stores (the game has 1.0f in two slots), ratio and mn declared then assigned, `corners[0] + ratio *
 // mn`. Left: the frame and the slots of the minimum's temporaries. History: esc555 253 -> 193: a named `col` (&spr->colour) declared after the second origin
@@ -171,17 +192,17 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     SetState8FInline(true);
     if (ctx->backdrop) {
         CVec2 off = ctx->pivot * spr->size;
-        CVec2 rect[2];
-        rect[0] = spr->pos - off;
-        rect[1] = spr->size + spr->pos + off;
+        SRectCorners rect;
+        rect.lo = spr->pos - off;
+        rect.hi = spr->size + spr->pos + off;
         CVec2 origin(0.0f, 0.0f);
-        Draw2DFlatRects(&spr->colour, &origin, rect, 1);
+        Draw2DFlatRects(&spr->colour, &origin, &rect.lo, 1);
     }
     CVec2 origin(0.0f, 0.0f);
     const C2DColour *col = (const C2DColour *)&spr->colour;
     CVec2 ratio;
     ratio = spr->size / ctx->invSize;
-    CVec2 mn = Vec2MinS(ctx->invSize, CVec2(1.0f, 1.0f));
+    CVec2 mn = MinOne(ctx->invSize, CVec2(1.0f, 1.0f));
     CVec2 corners[2];
     corners[0] = spr->pos + ratio * uvs[0];
     corners[1] = corners[0] + mn * ratio;
@@ -336,7 +357,7 @@ static inline CFeBlock *FeMoveBlock(CFeBlockList *list)
     return b;
 }
 
-// FUNCTION: 0x001c6850 ?Alloc@CFeTexDict@@QAEPAUCFeSpriteDef@@HH@Z (NONMATCHING esc69: 2 lines, only the SIB order of the two entry loads ([edx+eax+4], game [eax+edx+4]); tried for it: int address arithmetic, a layers local, (m_layers+layer), the helper taking (layer, layers) or (heap, list), CONV_STACK last or absent: all 2. Before esc69: the original puts the empty-free-list return first and keeps the heap in ECX, the list in EDX; tried: null early return, if(block) wrapper with/without else on used, spr computed early/late, heap/list declaration order; esc33: `if (!block) {} else`, swapped inner arms, `block->next = list->used; if (list->used) ..` link form, list/heap order: all 32 lines (canonicalised); an early `if (!block) return ..` gets the null path first but folds the store to [0x40]: the game tail-duplicated the spr tail into 3 copies after address folding; esc68: `CFeBlock *used = list->used; block->next = used; if (used) used->prev = block;` gets the game's entry loads and link stores (31 lines, SIB order [edx+eax] vs [eax+edx] left), but not the null-path-first layout; goto, if(!block){}else, local-class Pop/Push helpers (not inlined), (m_layers+layer), no CONV_STACK (same convention) all 31-33; sv39_03: `&m_layers->blocks + layer*16` char arithmetic, a `CFeHeapLayer *l` local, `(unsigned)layer` index: all still 2; the helper written out in the body with an if(b) wrapper: 69; sv63_04: `layer*16 + 4 + (char *)m_layers`, `(char *)(layer*16) + (int)m_layers`, `layer[m_layers]`, a `CFeHeapLayer &` local, an `off` local, int (*)[4] cast: all 2 (canonicalised). Suspect: the declaration order, as for Free 0x1C68C0 (esc46_sib: (mem, layer) gave the swapped lea, (layer, mem) the game's): the call sites push parent before setting EAX=layer, which by R9 fits `Alloc(int layer, int parent)`; untested, needs the declaration and ~384 call sites changed; esc156: two driver sites like the game's (constant this + layer 0, pointer this + `*lay + 1`): unchanged; 2026-10-18 attempt log (build/attempts/0x1c6850 attempts 15/16): `Alloc(int layer, int parent)` with a `list` local scored MATCH in this harness (a definition-only swap: the same mangled name, the driver unchanged, so not behaviour-faithful as it stands), so the declaration order is the cause: tree-wide merge item; esc237: CONV_STACK_ASM(parent) 2; esc561 (all 2): offsets/stride/shift/index zero/the m_layers field offset through int locals (the 0xED960 lever), esc560's always-true `&list` / `&l` tests (return, both arms, `layer >= 0 &&`), 600 s permuter --gen mix; esc621: esc270's AllocNode(layer, parent) + forceinline wrapper again MATCH here but 0xEE710/0xE3F20 stay lost with every wrapper/direct mix (reverted); an inline impl taking (layer, parent) inside this (parent, layer) body, layer/parent locals, CONV_STACK inner/absent: all 2 (ltcg-matching.md "esc621"); f2d (all 2): in-place `l = m_layers; l += layer`, `(&m_layers->blocks)[layer * 2]`, a list pointer advanced by `layer * 16` bytes, an `index` copy declared first, `layer <<= 4` / `layer *= 16; layer += (int)m_layers` in place; best score 2)
+// FUNCTION: 0x001c6850 ?Alloc@CFeTexDict@@QAEPAUCFeSpriteDef@@HH@Z (NONMATCHING h15d 2 unchanged, 12 more forms of the index. esc69: 2 lines, only the SIB order of the two entry loads ([edx+eax+4], game [eax+edx+4]); tried for it: int address arithmetic, a layers local, (m_layers+layer), the helper taking (layer, layers) or (heap, list), CONV_STACK last or absent: all 2. Before esc69: the original puts the empty-free-list return first and keeps the heap in ECX, the list in EDX; tried: null early return, if(block) wrapper with/without else on used, spr computed early/late, heap/list declaration order; esc33: `if (!block) {} else`, swapped inner arms, `block->next = list->used; if (list->used) ..` link form, list/heap order: all 32 lines (canonicalised); an early `if (!block) return ..` gets the null path first but folds the store to [0x40]: the game tail-duplicated the spr tail into 3 copies after address folding; esc68: `CFeBlock *used = list->used; block->next = used; if (used) used->prev = block;` gets the game's entry loads and link stores (31 lines, SIB order [edx+eax] vs [eax+edx] left), but not the null-path-first layout; goto, if(!block){}else, local-class Pop/Push helpers (not inlined), (m_layers+layer), no CONV_STACK (same convention) all 31-33; sv39_03: `&m_layers->blocks + layer*16` char arithmetic, a `CFeHeapLayer *l` local, `(unsigned)layer` index: all still 2; the helper written out in the body with an if(b) wrapper: 69; sv63_04: `layer*16 + 4 + (char *)m_layers`, `(char *)(layer*16) + (int)m_layers`, `layer[m_layers]`, a `CFeHeapLayer &` local, an `off` local, int (*)[4] cast: all 2 (canonicalised). Suspect: the declaration order, as for Free 0x1C68C0 (esc46_sib: (mem, layer) gave the swapped lea, (layer, mem) the game's): the call sites push parent before setting EAX=layer, which by R9 fits `Alloc(int layer, int parent)`; untested, needs the declaration and ~384 call sites changed; esc156: two driver sites like the game's (constant this + layer 0, pointer this + `*lay + 1`): unchanged; 2026-10-18 attempt log (build/attempts/0x1c6850 attempts 15/16): `Alloc(int layer, int parent)` with a `list` local scored MATCH in this harness (a definition-only swap: the same mangled name, the driver unchanged, so not behaviour-faithful as it stands), so the declaration order is the cause: tree-wide merge item; esc237: CONV_STACK_ASM(parent) 2; esc561 (all 2): offsets/stride/shift/index zero/the m_layers field offset through int locals (the 0xED960 lever), esc560's always-true `&list` / `&l` tests (return, both arms, `layer >= 0 &&`), 600 s permuter --gen mix; esc621: esc270's AllocNode(layer, parent) + forceinline wrapper again MATCH here but 0xEE710/0xE3F20 stay lost with every wrapper/direct mix (reverted); an inline impl taking (layer, parent) inside this (parent, layer) body, layer/parent locals, CONV_STACK inner/absent: all 2 (ltcg-matching.md "esc621"); f2d (all 2): in-place `l = m_layers; l += layer`, `(&m_layers->blocks)[layer * 2]`, a list pointer advanced by `layer * 16` bytes, an `index` copy declared first, `layer <<= 4` / `layer *= 16; layer += (int)m_layers` in place; best score 2)
 // Takes a free node from the layer's heap, puts it on the layer's used list and tags it with
 // `parent` (+0x38 of the payload).
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
@@ -1234,7 +1255,13 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
 
 // Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
 // off-screen rectangle disables drawing (mode 2). hi=EAX, lo=ECX.
-// FUNCTION: 0x001c8510 (NONMATCHING h13d 88 -> 78: the order of the edges and clamps climbed, ~470 forms (the mode store stays after
+static __forceinline int MinIR(const int &a, const int &b)
+{
+    return a > b ? b : a;
+}
+
+// FUNCTION: 0x001c8510 (NONMATCHING h15d 78 -> 71: the clamps against `top` / `left`, the bottom through MinIR, x1 before y is read
+// (~300 forms climbed). Left: eight values live, the game spills y0, y1 and left's zero. h13d 88 -> 78: the order of the edges and clamps climbed, ~470 forms (the mode store stays after
 // SetScissors as in the game, 0x1C8602). h6d (88 kept): a climb over 500 forms gives 84 at best, by dropping CONV_ALIGN_NEED(), which the
 // game's aligned entry contradicts: not kept. h3g (88 unchanged): 9 Min / Max / ternary spellings of the clamps 109-148. esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); esc237: the game's frame is exactly y0, y1, a zero and the D3DRECT (0x1C bytes) and it sets up `xor edi,edi` (top) and the memory zero before the first test: `zero`/`top` declared before the if 108-113, `left = x0 < zero ? zero : x0` 140; esc385: rect stores in the game's x1, x2, y1, y2 order 115, `volatile int zero` 123; best score 108; f12c 108 -> 88: the four clipped edges declared BEFORE the visibility test as the viewport's own edges (`bottom = Height, right = Width, left = 0, top = 0`) and each replaced by the corner inside its own `if`: right/top/bottom are then cmov'd in place on the viewport / zero registers as in the game (`cmovle ecx,edx`, `cmovge edi,eax`, `cmovle esi,ebp`). Left: the game keeps y0, y1 and left's zero in MEMORY ([esp+0x10/0x14/0x18]) while EBX/EBP are still free, and clamps left as `mov ebx,eax; cmovl ebx,[esp+0x18]`; ours keeps them in registers (two `xor`s). Tried f12c: `left = x0; if (x0 < 0) left = zero` with a zero local (109), `left = x0 < 0 ? left : x0` (88), rect stores x1, x2, y1, y2 (99), X/Y operands swapped (88), vpW/vpH locals beside right/bottom (98), in-place clamps of x0..y1 (138), const-reference MaxRef/MinRef helpers again (152-160, frame 0x34))
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
@@ -1252,21 +1279,20 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
     int bottom = g_2dViewport.Height;
     int top = 0;
     if (x0 < right && x1 > 0 && y0 < bottom && y1 > 0) {
-        if (y0 >= 0)
+        if (y0 >= top)
             top = y0;
         if (x1 <= right)
             right = x1;
-        if (x0 >= 0)
+        if (x0 >= left)
             left = x0;
-        if (y1 <= bottom)
-            bottom = y1;
+        bottom = MinIR(y1, bottom);
         if (left != right && top != bottom) {
             D3DRECT r;
             int x = g_2dViewport.X;
+            r.x1 = left + x;
             int y = g_2dViewport.Y;
             r.x2 = right + x;
             r.y1 = top + y;
-            r.x1 = left + x;
             r.y2 = bottom + y;
             D3DDevice_SetScissors(1, FALSE, &r);
             g_2dModeB = 1;

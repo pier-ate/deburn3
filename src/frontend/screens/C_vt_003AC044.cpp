@@ -37,7 +37,8 @@ extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_game+0x28934), 0x24 byt
 void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);   // 0x72290 (below)
 // esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0x71AF0 and OpenCarShow 0x717B0,
 // FeVehicleIndexInClass 0xBCA70's callee CIdList::CountOfClass 0x1574A0 lost EBX in the final link.
-static __forceinline int CarShowIndexInClass(CgsID id)
+// h15d: the id by const reference (both words read next to the call as in the game; by value OpenCarShow scored 32, not 8).
+static __forceinline int CarShowIndexInClass(const CgsID &id)
 {
     return FeVehicleIndexInClass(id, false);
 }
@@ -399,7 +400,10 @@ static __forceinline void CarShowSetCar(CgsID id, int slot)
     g_widgetMgr.m_w60C0.m_e8 = 0;
 }
 
-// FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING h13d 80 -> 37: the page base and the shown car set by two inlined helpers, the fader's
+// FUNCTION: 0x000717b0 OpenCarShow
+// h15d 32 -> MATCH: the id passed to CarShowIndexInClass by const reference (32 -> 8), the class stored through one chained
+// assignment (8 -> 6), CB3CarViewComponent::Open called whole in each arm instead of once with a flag local (-> 0).
+// History (the "Left" lists below are all solved): h13d 80 -> 37: the page base and the shown car set by two inlined helpers, the fader's
 // layer indices read before its stores, the shown class stored first, the list's index read back from the member (~870 forms
 // climbed). w49z 90; w49w 371 -> 118, 237 insns = the game's: the harness conventions are the game's now (w49t), so the
 // body was re-tuned: CarShowFillList gets isTeam / flag plain (the `!= 0` made setne/test pairs the game does not have: 371 -> 318);
@@ -446,15 +450,11 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0D08.Func_C9F50();
-    bool notOwner;
     if (s->m_owner != 0) {
-        int c = GetVehicleClass(s->m_owner);
-        s->m_shownClass = c;
-        s->m_class = c;
-        int idx = CarShowIndexInClass(s->m_owner);
-        s->m_shownIndex = idx;
-        CarShowFillList(s->m_shownClass, s->m_class, idx, s->m_shownIndex, isTeam, flag, colour);
-        notOwner = false;
+        s->m_shownClass = s->m_class = GetVehicleClass(s->m_owner);
+        s->m_shownIndex = CarShowIndexInClass(s->m_owner);
+        CarShowFillList(s->m_shownClass, s->m_class, s->m_shownIndex, s->m_shownIndex, isTeam, flag, colour);
+        g_widgetMgr.m_w60C0.Func_BFCB0(false, false);
     } else if (s->m_class != 9) {
         helpMode = 3;
         if (s->m_shownClass != s->m_class) {
@@ -462,7 +462,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
             s->m_shownIndex = 0;
         }
         CarShowFillList(s->m_shownClass, s->m_class, -1, s->m_shownIndex, isTeam, flag, colour);
-        notOwner = true;
+        g_widgetMgr.m_w60C0.Func_BFCB0(false, true);
     } else {
         helpMode = 0xF;
         if (car != 0) {
@@ -470,9 +470,8 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
             s->m_shownIndex = CarShowIndexInClass(car);
         }
         CarShowFillList(s->m_shownClass, 9, -1, s->m_shownIndex, isTeam, flag, colour);
-        notOwner = true;
+        g_widgetMgr.m_w60C0.Func_BFCB0(false, true);
     }
-    g_widgetMgr.m_w60C0.Func_BFCB0(false, notOwner);
     g_widgetMgr.m_w6428.Open(s->m_owner != 0);
     s->m_pageBase = CarShowPageBase();
     int sel = g_feLobby.m_selected;

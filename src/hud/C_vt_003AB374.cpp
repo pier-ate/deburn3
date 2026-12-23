@@ -149,13 +149,16 @@ void CLetterboxWidget::Rebuild(int mode)
     }
 }
 
-static __forceinline void MoveBack(CVec2 &p, float dx, float dy)
+// A line's position: the x of its bar's anchor, `dy` below the bar.
+static __forceinline CVec2 LineAt(const CVec2 &anchor, const CVec2 &bar, float dy)
 {
-    p.x -= dx;
-    p.y -= dy;
+    return CVec2(anchor.x, bar.y + dy);
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING h13d 61 -> 55: the shift through an inlined helper, both line positions as named vectors. h10d 79 -> 61: `t * 0.0f` written at each use, the top line's x read before the bar's store,
+// FUNCTION: 0x00050f60  (NONMATCHING h15d 55 -> 17: one vector `at` updated in place for both bars, the two line positions through an inlined
+// LineAt helper (`addss y,[size]`; written out, the operands cross), bottomMove.y loaded before x and then scaled, the prompt read
+// into a local for the position store. Left: only t in XMM4 and at.x / bottomMove.y in XMM3, the game's the other way round (~2,900
+// more forms climbed; `float k = fadeIn ? 1.0f - t : t` puts them right (12) but drops the game's store of t at 0x50FE2). h13d 61 -> 55: the shift through an inlined helper, both line positions as named vectors. h10d 79 -> 61: `t * 0.0f` written at each use, the top line's x read before the bar's store,
 // the prompt's position stored before its alpha. h8d 82 -> 79: the top bar's shift in two floats, colour set one component at a time;
 // about 570 forms climbed, none lower. h5h 132 -> 82: the prompt's position is one vector updated in place (pos += move; pos -= size) and
 // bottomMove.y is loaded, then scaled. Left: one shared `at` for the three positions gives every slot of the game
@@ -174,35 +177,32 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
     if (fadeIn)
         t = 1.0f - t;
 
-    float drop = s_topSize.y * t;
-    CVec2 topAt = s_topPos;
-    MoveBack(topAt, t * 0.0f, drop);
-    CVec2 topLine;
-    topLine.x = s_topPos.x;
-    topLine.y = topAt.y + s_topSize.y;
-    m_topBar->pos = topAt;
-    m_topLine->pos = topLine;
+    CVec2 topMove(t * 0.0f, s_topSize.y * t);
+    CVec2 at = s_topPos;
+    at -= topMove;
+    m_topBar->pos = at;
+    m_topLine->pos = LineAt(s_topPos, at, s_topSize.y);
 
     CVec2 bottomMove;
-    bottomMove.x = t * 0.0f;
     bottomMove.y = s_bottomSize.y;
+    bottomMove.x = t * 0.0f;
     bottomMove.y *= t;
-    CVec2 bottomAt = s_bottomPos;
-    bottomAt += bottomMove;     // in place: the game stores x before it computes y
-    m_bottomBar->pos = bottomAt;
-    CVec2 bottomLine(s_bottomPos.x, bottomAt.y - 2.0f);
-    m_bottomLine->pos = bottomLine;
-    m_bottomBar->pos = bottomAt + bottomMove;
+    at = s_bottomPos;
+    at += bottomMove;
+    m_bottomBar->pos = at;
+    m_bottomLine->pos = LineAt(s_bottomPos, at, -2.0f);
+    m_bottomBar->pos = at + bottomMove;
 
     if (!(view->pools[pool].flags & 1)) {
         CVec2 pos = s_promptPos;
         pos += CVec2(t * 0.0f, (kScreenHeight - s_promptPos.y) * t);
         pos -= m_prompt->size;
+        CHudSprite *prompt = m_prompt;
+        prompt->pos = pos;
         CVec4 colour;
         colour.x = 1.0f;
         colour.y = 1.0f;
         colour.z = 1.0f;
-        m_prompt->pos = pos;
         colour.w = 1.0f - t;
         m_prompt->colour = colour;
     }

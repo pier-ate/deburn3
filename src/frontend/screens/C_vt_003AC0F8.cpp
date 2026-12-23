@@ -528,7 +528,7 @@ static __forceinline bool TrackListEnabled(CgsID id)
 // (esc251: decompdecomp's form).
 static __forceinline bool TrackAvailableInl(CgsID id)
 {
-    char name[16];
+    char name[13];                      // 12 characters and the terminator
     CgsIDToString(id, name);
     if (name[3] == 'M')
         return false;
@@ -538,6 +538,20 @@ static __forceinline bool TrackAvailableInl(CgsID id)
         return false;
     int variant = TrackIndexOf(id);
     return variant == -1 || g_trackOpen[variant];
+}
+
+// TrackIdRegion (assets/trackregion.h) with the 13-byte name buffer: the header's name[16] makes 0x78DD0's frame 8 bigger.
+static __forceinline int TrackIdRegion13(CgsID id)
+{
+    char name[13];
+    CgsIDToString(id, name);
+    switch (name[0]) {
+    case 'A':
+        return REGION_AS;
+    case 'E':
+        return REGION_EU;
+    }
+    return name[0] == 'U' ? REGION_US : REGION_NONE;
 }
 
 // The track filter both loops of 0x78DD0 share: skip names with an 'M' in the fourth character, tracks
@@ -556,7 +570,10 @@ static __forceinline bool TrackAvailable(CgsID id)
     return t == -1 || g_trackOpen[t];
 }
 
-// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z (NONMATCHING esc629: the unused frame dword comes from the
+// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z
+// h15d 17 -> 0: both inlined name buffers are 13 bytes (15; one alone changes nothing), and each track loop has its own
+// counter (0). The older notes' "8 bytes that follow the convention" were the buffers' rounding.
+// (Older history: esc629: the unused frame dword comes from the
 // first (vehicle) do-while: without the loop the frame is the game's 0x28, and dropping only the `text` store (one register
 // less in the loop) also gives 0x28, while every text form (ternary, if/else, inline Txt helper, no i<0 arm) and a
 // two-dword CgsID copy keep 0x30: a spill home reserved under register pressure and never used, so the source differs in
@@ -619,13 +636,12 @@ bool CScreenView2A08::Func_78DD0(int value)
     F(int, 0xDC) = 0x2CB;
     F(int, 0xEC) = 1;
     int region;
-    int t;
     for (region = 0; region < 3; region++) {
-        for (t = 0; t < g_game.trackList.count; t++) {
+        for (int t = 0; t < g_game.trackList.count; t++) {
             CgsID id = g_game.trackList.ids[t];
             if (!TrackAvailableInl(id))
                 continue;
-            if (TrackIdRegion(id) == region) {
+            if (TrackIdRegion13(id) == region) {
                 F(int, 0xCC + F(int, 0xEC) * 4) = region;
                 int text;
                 switch (region) {
@@ -650,11 +666,11 @@ bool CScreenView2A08::Func_78DD0(int value)
         region = F(int, 0xCC + F(int, 0x6B4) * 4);
         F(CgsID, 0xF0) = PickRandomTrackAInRegion(region);
         F(int, 0x1E0) = 1;
-        for (t = 0; t < g_game.trackList.count; t++) {
+        for (int t = 0; t < g_game.trackList.count; t++) {
             CgsID id = g_game.trackList.ids[t];
             if (!TrackAvailableInl(id))
                 continue;
-            if (TrackIdRegion(id) == region) {
+            if (TrackIdRegion13(id) == region) {
                 F(CgsID, 0xF0 + F(int, 0x1E0) * 8) = id;
                 int v = -1;
                 for (int j = 0; j < kNumTrackVariants; j++) {
