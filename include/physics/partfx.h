@@ -322,6 +322,6 @@ struct SPartRefitHull                   // the mesh block 0x1314D0 rebuilds (col
     unsigned char        numTris;       // +0x19
 };
 // 0x1314D0 (hull=ESI, probe and src on the stack, ret 8; caller 0x12E4D0).
-void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const CVec4 *src);
+void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const CVec4 *src);
 
 #endif

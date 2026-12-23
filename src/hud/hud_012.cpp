@@ -130,14 +130,6 @@ static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float
     return false;
 }
 
-// What is left of the race for a racer, in the units of the track data.
-static __forceinline float BarDistance(CRaceProgress *rp)
-{
-    if (g_raceState.pointToPoint)
-        return RaceLength(rp->numLaps) - rp->LapDistance() - rp->distanceOffset;
-    return RaceLength(rp->numLaps) - rp->LapProgress();
-}
-
 // A distance in miles, or in kilometres where the language uses them.
 static __forceinline float BarUnits(float d)
 {
@@ -179,9 +171,13 @@ static __forceinline float SplitPos(CRaceProgress *p)
 // canonicalises the operand order). The game re-reads 2E0 and `lap` for the first RingAt (`inc; imul [esi+0x14]`) while
 // keeping 2DC in ECX; ours CSEs the whole `end` into EBP. Zero web ranking: game = [0x73A188] ESI, [0x73A184] EDI, zero EBX,
 // g_language EBP; ours = zero ESI, then EDI / EBX / EBP.
-// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING i4p 429 -> 304, about 26 rows once offsets are masked: LapDistance's whole body expanded in the kind 2 loop,
-// both arrays there walked by pointers, one sound call per case 10-12, distance and units as inlines (~1,500 forms). Left: the zero in ESI (game EBX, which also
-// turns the ten flag stores into `mov [..],bl`; types, chains, a zero loop variable at every place and a `none` flag do not move it), a copy of `left`. h18d 564 -> 429: one loop variable for the whole function, the flags in the order the game clears
+// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING i7p 304 -> 272, ~230 forms: from 0x571F0 to the end only jump
+// distances differ now, everything left is in the first 0x190 bytes. (1) The zero: the game has i and the constant 0 in one register, EBX,
+// so the flags are `mov [..],bl`; ours has them in ESI. A dword zero store inside the first loop (before or after its call) gives EBX and
+// all eleven bl stores, two extra ones behind the loop give ECX / cl, so the game's source has more dword zero stores in reach; byte or
+// float zeros, compares with 0, `(bool)i`, exposed flags, one `i` for all loops do not. (2) `movaps` copy of `left` before the unit factor.
+// i4p 429 -> 304: LapDistance's whole body expanded in the kind 2 loop,
+// one sound call per case 10-12, distance and units as inlines (~1,500 forms). h18d 564 -> 429: one loop variable for the whole function, the flags in the order the game clears
 // them, the distance built in one variable, distMsg set before the text is formatted, the second test of diff (~430 forms). Left: the zero in ESI (game EBX, ESI saved after it),
 // the kind 2 loop walks racers[] through the gap pointer in the game. h11d 1006 -> 564; an unused `int i = 0;` before the ring loops gives 524: not kept)
 // h11d: BarWindow tests the CBarEntry (+0x88), the combo is re-read from widget->m_progress at each Post, the messages are one
@@ -234,8 +230,13 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *r = g_raceState.racers[i];
             if (!r->progress.finished) {
+                float left = RaceLength(r->progress.numLaps);
                 CRaceProgress *rp = &r->progress;
-                float left = BarDistance(rp);
+                if (g_raceState.pointToPoint) {
+                    left -= rp->LapDistance();
+                    left -= rp->distanceOffset;
+                } else
+                    left -= rp->LapProgress();
                 left = BarUnits(left);
                 if (left < best)
                     best = left;
@@ -392,9 +393,10 @@ afterRank:
             front = false;
             rear = false;
         }
-        const float *gap = (const float *)((char *)&g_raceState + 0x18F0);     // each racer's distance to the local player
-        CRacer **racer = g_raceState.racers;
-        for (int i = 0; i < g_raceState.numRacers; i++, racer++, gap++) {      // i4p: one biased pointer walks both arrays in the game
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            // matching: both arrays reached from one element pointer, which the compiler turns into the game's walked pointer
+            CRacer *const *racer = &g_raceState.racers[i];
+            const float *gap = (const float *)((char *)racer + (0x18F0 - 0x24));     // each racer's distance to the local player
             CRacer *r = *racer;
             if (!r->progress.finished && -300.0f < *gap)
                 front = false;
@@ -473,8 +475,8 @@ afterRank:
 #pragma inline_depth(0)
         int secs = Max((int)(widget->m_118 + 0.9f), 0);
 #pragma inline_depth()
-        arg.heap = 0;
         const UTF16 *fmt = BarText(0xC42);
+        arg.heap = 0;
         sprintf(num, "%d", secs);
         Utf8ToUnicode(num, arg.text, 30);
         WStrFormat(buf, fmt, arg.heap ? arg.heap : arg.text, 0, 0, 0);

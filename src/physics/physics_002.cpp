@@ -2342,7 +2342,8 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
     }
 }
 
-// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUSPartRefitHull@@PAUCPartBoxProbe@@PBUCVec4@@@Z
+// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUCPartBoxProbe@@PAUSPartRefitHull@@PBUCVec4@@@Z
+// i7p: probe is the first parameter: the caller 0x12E4D0 completes the hull address before it pushes the probe.
 // esc249: the call tail matched with PartBoxFit declared (ref, box, scale) and PartBoxFromVerts (src, box): the
 // game sets box (EAX) before ref/src (ECX/EDX), i.e. the box is the later-declared argument (R9); both callees
 // keep box=EAX from their bodies. Also needed 0x130C80's this=EDX (no `b = m_box` local there).
@@ -2351,7 +2352,7 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
 // the mesh (0x130C80), then derives the part box and the twelve-point hull from them (the sixteen records
 // are the vertex array the shared global 0x478A48 points at while the box is fitted).
 // Xbox: `hull` arrives in ESI (LTCG), two stack dwords, callee-pop.
-void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const CVec4 *src)
+void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const CVec4 *src)
 {
     for (int i = 0; i < hull->numVerts; i++)
         hull->verts[i] = src[i];
@@ -2770,10 +2771,11 @@ void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v)
 // x87 step of the effects' random generator (the state is the first two dwords of the object).
 static __forceinline float PartFxRand(SCarPartFx *fx)
 {
-    fx->rngSeed = fx->rngSeed * 0x10000 + (fx->rngSeed >> 16) + fx->rngStep;
-    float r = (float)(unsigned)fx->rngSeed;
-    fx->rngStep += fx->rngSeed;
-    return r * g_breakerRandScale;
+    int seed = fx->rngSeed;                             // i7p: the sign test after the fild is on the register, not on the field
+    seed = seed * 0x10000 + (seed >> 16) + fx->rngStep;
+    fx->rngSeed = seed;
+    fx->rngStep = fx->rngStep + seed;
+    return (float)(unsigned)seed * g_breakerRandScale;
 }
 static __forceinline void PartSetIdentity(CMatrix *m)
 {
@@ -3064,7 +3066,9 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 336; i4p 349 -> 336 (11 rows once stack offsets are
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 336; i7p: 508 in the whole-program link, which calls the
+// vector constructor iterator for `CVec4 axes[4]` (the game does not); four named vectors `ax, ay, az, ao` assigned from the constants
+// score 376 there but 372 here (a struct or a CMatrix 375, declaration order nothing): not applied. i4p 349 -> 336 (11 rows once stack offsets are
 // masked, 26 before; ~700 forms): B at the top, the part position stored straight from TransformPoint, the wheel loop walks its weight
 // pointer and adds to sum before it reads the bone, `float &y` for the wheel height. Left: frame 0x294 against 0x2a4, fx->damage is loaded
 // just before the direction's subtraction in the game (before the TransformPoint set-up here), `sum` is added in place. i2p 372 -> 349: mp / dir / c declared at the top AND mp's x through GetX / SetX (either alone 372); h16a 389 -> 372: MakeBasis's real body in the driver, the old stand-in kept both argument pointers; h12a 389 unchanged, 13 forms: the basis as a CMatrix 427 (it removes the `??_H`
@@ -3251,7 +3255,10 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 257; i4p 508 -> 257 (28 rows once stack offsets are
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 217; i7p 257 -> 217, ~70 forms: PartFxRand steps a local seed (it
+// tests the register's sign, the fmul comes at once), posA0 is assigned again for the second measurement (esp+0xc0 for both in the
+// game), box0 is function-scope (frame 0x538, the game 0x558). Left: d1 / d2 still crossed (declaration order does nothing), HingeApply's
+// second box apart (two locals: 363 to 424), the matrix block 0x20 low. A by-value measuring helper owning d1 / d2 411. i4p 508 -> 257 (28 rows once stack offsets are
 // masked): AxisAngleBetween returns its axis by value (its result then shares the slot of the other hidden return values, esp+0x20 in the
 // game), called through a wrapper so that fx is in EBX, anchorA assigned instead of initialised, the first box in a block of its own, one box
 // for both halves of HingeApply, the wheel loop steps `first`, the last loop's FindListedPart reads types[k] first. ~1,300 forms. Left: frame
@@ -3292,11 +3299,9 @@ void Func_12D640(SCarPartFx *fx)
         ma = pf->PartMatrix(fx->pairA);
         mc = pf->PartMatrix(c);
     }
-    {
-        CDebugBox box0;                                 // i4p: a scope of its own (it shares its slot with HingeApply's box)
-        dbg->GetBox(fx->pairA, &box0);
-        pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
-    }
+    CDebugBox box0;
+    dbg->GetBox(fx->pairA, &box0);
+    pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
     fx->m_150[1] = PartFxRand(fx) * fx->m_150[1] * 0.3f;
     CDebugBox box1;
     dbg->GetBox(fx->pairB, &box1);
@@ -3326,8 +3331,7 @@ void Func_12D640(SCarPartFx *fx)
     CVec4 axis;
     axis = AxisAngleBetween(&d1, &angle, &d2);
     // The pose of the pair and its link before the swing.
-    CVec4 posA2;
-    posA2 = pf->PartMatrix(fx->pairA).row[3];
+    posA0 = pf->PartMatrix(fx->pairA).row[3];           // i7p: the first measurement's variable again (esp+0xc0 for both in the game)
     CVec4 posC1;
     posC1 = pf->PartMatrix(c).row[3];
     ma = pf->PartMatrix(fx->pairA);
@@ -3343,7 +3347,7 @@ void Func_12D640(SCarPartFx *fx)
     posA1 = pf->PartMatrix(fx->pairA).row[3];
     CVec4 posC3;
     posC3 = pf->PartMatrix(c).row[3];
-    d1 = Vec4Sub(posA2, anchorA);
+    d1 = Vec4Sub(posA0, anchorA);
     d2 = Vec4Sub(posA1, anchorA);
     if (fx->m_038) {
         d1.y = d1.y * 0.75f;
@@ -3525,9 +3529,11 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 }
 // i6p: the same for CSkinData::Skin 0x156AB0 (this=EBX in the game, pushed when called straight from this body).
 static __forceinline void SkinPoints(CSkinData *skin, const CMatrix *bones) { skin->Skin(g_partSkinPoints, bones); }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 26; i6p 315 -> 26, all registers and the frame are the game's
-// now: SkinPoints gives Skin its EBX parameter, which moves `this` to EDI, s to EBX and ka to ESI (the harness links Skin's real body;
-// no stand-in took EBX). Left: the slots of sa / sb and of n1 / n2, base / index order of five partInput accesses.
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ
+// i7p 26 -> MATCH: the first HitEdgeDots writes r1 / r2 themselves (26 -> 12, also fixes the slots of sa / sb), no local copy of
+// `this` (12 -> 6), PartMeshRefit takes (probe, hull, src) (6 -> 0).
+// i6p 315 -> 26: SkinPoints gives Skin its EBX parameter, which moves `this` to EDI, s to EBX and ka to ESI (the harness links
+// Skin's real body; no stand-in took EBX).
 // Older notes: i4p 235 -> 315, taken on purpose: the
 // SolveHitHinge / RunHitStep wrappers give 0x12D640 its EBX parameter (508 -> 257) and put `this` in EBX here, where the game has EDI (s is
 // EBX and ka ESI in the game; ours ESI and EDI: nearly every row left is this rotation). h18a lead: a __forceinline wrapper round the
@@ -3544,9 +3550,10 @@ static __forceinline void SkinPoints(CSkinData *skin, const CMatrix *bones) { sk
 // (PosePart), 0x12B390 and the part-load accumulation 0x12BEB0 (damage +0xF90, the part state 2 test of
 // 0x123000). Skinned models re-skin their point set and refit the hull; always the flag latch 0x12C5F0, the
 // part marks 0x12C860 and the wear level 0x12EBA0.
+// matching: `this` read through the cast at every use; a local pointer swaps base and index of five partInput accesses.
+#define fx ((SCarPartFx *)this)
 void CPartDyn::Func_12E4D0()
 {
-    SCarPartFx *fx = (SCarPartFx *)this;
     if (0.0002f > fx->m_17c)
         return;
     if (!*(int *)((char *)fx->model + 0xAC0)) {
@@ -3578,11 +3585,11 @@ void CPartDyn::Func_12E4D0()
                 p = ((CPartFxEnd *)fx)->PartAnchor(wide, 1);
 #pragma inline_depth()
                 SCarPartModel *model = fx->model;
-                float o1, n1, o2, n2;
-                HitEdgeDots(&model->anchors[ka].b, &p, &model->anchors[s].b, &o1, &n1);
+                float o2, n2;
+                HitEdgeDots(&model->anchors[ka].b, &p, &model->anchors[s].b, &r1, &r2);
                 HitEdgeDots(&model->anchors[g_partPairTable[ka]].b, &p, &model->anchors[s].b, &o2, &n2);
-                r1 = (o2 + o1) * 0.5f;
-                r2 = (n2 + n1) * 0.5f;
+                r1 = (o2 + r1) * 0.5f;
+                r2 = (n2 + r2) * 0.5f;
             }
             SolveHitHinge(fx);
             if (fx->m_046 && s != 8) {
@@ -3664,11 +3671,12 @@ void CPartDyn::Func_12E4D0()
             char *owner = (char *)fx->m_01c + 0x220;
             CopyTrailState((CTrailState *)owner, (const CTrailState *)((char *)fx->def->model + 0x1060));
             ((CVehicleTables *)((char *)fx->m_01c + 0x220))->Init();
-            PartMeshRefit((SPartRefitHull *)((char *)fx->m_01c + 0x220), (CPartBoxProbe *)fx, g_partSkinPoints);
+            PartMeshRefit((CPartBoxProbe *)fx, (SPartRefitHull *)((char *)fx->m_01c + 0x220), g_partSkinPoints);
         }
     }
     Func_12C5F0();
     MarkParts(this);
     Func_12EBA0(fx);
 }
+#undef fx
 #endif // B3_MVP

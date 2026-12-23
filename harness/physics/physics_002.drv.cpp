@@ -216,7 +216,7 @@ static __declspec(noinline) void CallSpawn(CPartFx *fx, CVec4 *pa, CVec4 *pb, fl
 // 0x12eb75 (in 0x12e4d0): esi = hull, push 0x5a8120 (source vertices), push edi (probe)
 static __declspec(noinline) void CallRefit(SPartRefitHull *hull, CPartBoxProbe *pr)
 {
-    PartMeshRefit(hull, pr, g_meshVerts);
+    PartMeshRefit(pr, hull, g_meshVerts);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
