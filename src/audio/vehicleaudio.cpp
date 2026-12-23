@@ -263,7 +263,8 @@ static __forceinline float CurveAt(const SLayerCurve *c, int k, float level)
     return c[k].pt[j].y;
 }
 
-// FUNCTION: 0x0013de10 (NONMATCHING h11a 569 -> 552, and the MATCH_VOLATILE on noKind is gone: the clamps, the slip limit and the
+// FUNCTION: 0x0013de10 (NONMATCHING 545; i2a 552 -> 545: `level` before the sign; about 500 forms in a micro harness
+// (build/agent_i2a/m13de.py) moved it by 2% only, so its loop structure is what is wrong. h11a 569 -> 552, and the MATCH_VOLATILE on noKind is gone: the clamps, the slip limit and the
 // position copy as inlined helpers, the priority as if / else, the row index in an int, a pointer to the layer's voice; w60d (no change, 569; tried: the config table as an overlay `struct { CgsID id; SLayerCurve c[4]; }` walked with `cfg++` and `p = cfg->c` (the IV base stays at p + 0x28, ours EBX; code identical to the m_cfg char-array form); the game's EBP base is exactly &cfg[i].m_cfg with unbiased [ebp + k*8] offsets, EBX = layers loaded in the prologue); w52h (no change, 569; tried: `v *= K; v *= sign` (identical code), the +0xB3 test through a bool member of CEngineWheelSurface (ours still `mov bl,[ecx+0xb3]; test bl,bl` where the game has `cmp byte ptr [ecx+0xb3],0`: the game's EBX is taken by `layers`, ours has it free), `params.m_pos = *(const CVec3f *)pos` (576); the game's EBX = layers / EBP = p / ESI = voices / pos in memory is the web-weight order, see w49e); w49e (no change, 569): regwebs.py shows the game's p web (EBP, the config pointer) at w=672 = 42 refs against ours 336 = 28 (the row-indexed curves: the game addresses `[edx+ebp+0x10]` / `[ebp+esi*8+0x18]` with the row index kept, ours folds `lea ecx,[ebx+edx*8-0x18]` into a pointer) and layers' web (EBX, w=57, loaded at entry) loses the 4th callee-saved register to `pos` in ours; the game never enregisters pos (one `mov eax,[esp+0xa0]` per iteration), the loop counter is [esp+0x28]=3 and `side + i` a memory induction ([esp+0x1c]++). Tried: index-based `p = (char *)g_engineLayerCfg + i * 0x48 + 8` 623; CurveAt over a flat point array (`pt[k + j]`, k = 2 * row) 581; both reverted. Also: RwSoundSetCallback's stand-in conv line is DIFF(stack?) (game reads two stack args, ours one): not the cause of the register homes; the game keeps layers in EBX and the config pointer in EBP with the zero constant in XMM4, ours has layers in memory, cfg in EBX and zero in XMM2, so every XMM/GPR home differs; tried: separate turn/radian products, volatile noKind (reloads it in the loop like the game))
 // w19c 587 -> 569: the pitch curves are CurveAt(p + 1, row) / CurveAt(p + 3, row) (the game folds the +1/+3 curve into the
 // displacement, `[edx+ebp+0x10]`; `1 + row` indexed gave `inc; shl` first: 587 -> 579), the switch reads the byte through
@@ -282,8 +283,8 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
                                 const CVec4 *pos, unsigned char side, float *state, bool human,
                                 bool noKind, bool grounded)
 {
-    float sign = grounded ? 0.0f - speed : speed;
     float level = 0.0f;
+    float sign = grounded ? 0.0f - speed : speed;
     for (int w = 0; w < 2; w++) {
         const unsigned char *wh = (const unsigned char *)wheels[w];
         float v;

@@ -128,7 +128,9 @@ void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status)
     stream->m_packetsDone++;
 }
 
-// FUNCTION: 0x001ce290  (NONMATCHING the available update after the first wrap memcpy: game loads m_wrap before sub/store of m_available, ECX vs EDI; tried: if/else instead of early return 60->8, dst local, Consume-helper shape, statement reorders; esc274: dst local after the memcpy, int first/rest, readPos before available (11), one copy helper for both chunks (89), dead `wrap` local removed; esc324 (all 8, identical code): `BYTE *dst = m_wrap + first` right after the first memcpy, avail/pos/wrap read into locals before the stores, dst += first after the stores; class: regalloc tie (game gives the m_available temp ECX, the freed rep count; ours EDI, so the m_wrap reload waits); esc574: permuter 600 s mix 8; esc664: one function-wide `int avail` (assigned in the range test, reused in the skip block and after the first memcpy: 9; in the range test and the arm only: 8), the `m_readOffset + size` end local reused for the available temp (8), `m_available = m_available - first` / `+= -(int)first` (8), readPos updated before available (23); f7c (24 forms, none below 8): 8 = rest as `size; rest -= first` with a dst local, m_readOffset = 0 right after the memcpy, a dst local assigned twice, `&m_wrap[first]`, the second source as m_ring + m_readOffset after the zero, a dead `m_readOffset += first`, the range test's sum swapped, an unsigned available subtract, a `wrap` local for the second copy, driver object first; worse: rest before the first memcpy 63, rest right after it 24, rest between the two updates 19, `size - first` spelled out three times 63, size reduced in place 69, dst from STREAM_RING_SIZE - m_readOffset 29, *data stored before the first copy 42, `first` hoisted with `size > first` as the test 40, a return in the wrap arm 60; f38i (build/agent_f38i/p9.py): the second destination from the first memcpy's return value 34 (`+ first` at the call) / 51 (`+ first` on the result), `&stream->m_wrap[first]` with `&stream->m_ring[stream->m_readOffset]` 8; best score 8)
+// FUNCTION: 0x001ce290
+// i2a (8 -> MATCH): both ends of the second copy are locals read before the counter updates, with the read
+// position updated before m_available; the updates in front of the locals give 8.
 // WMA decoder input: hands out `size` bytes at `offset` from the ring (copying a wrapping request
 // into the scratch area after the ring); 0 if the data isn't buffered.
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data)
@@ -147,11 +149,14 @@ DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *
     if (stream->m_readOffset + size > STREAM_RING_SIZE) {
         DWORD first = STREAM_RING_SIZE - stream->m_readOffset;
         memcpy(stream->m_wrap, stream->m_ring + stream->m_readOffset, first);
-        stream->m_available -= first;
-        stream->m_readPos += first;
-        DWORD rest = size - first;
         stream->m_readOffset = 0;
-        memcpy(stream->m_wrap + first, stream->m_ring, rest);
+        DWORD rest = size - first;
+        const BYTE *ring = stream->m_ring;
+        BYTE *dst = stream->m_wrap;
+        dst += first;
+        stream->m_readPos += first;
+        stream->m_available -= first;
+        memcpy(dst, ring, rest);
         stream->m_readOffset += rest;
         stream->m_readPos += rest;
         stream->m_available -= rest;

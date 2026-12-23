@@ -317,7 +317,8 @@ CVec4Raw CAIPathState::GetDirection()
 
 struct CRoadDist { float m_d; float m_pad; };       // 8-byte entries at CRoadTrack+0x04
 
-// FUNCTION: 0x00175190 (NONMATCHING h5a 17 unchanged, 21 more forms. h2a 17 unchanged: SegNodeClearInline as the whole test 85 (4 loop forms). h1a 17 unchanged: next = EDI / count = ESI (game the reverse); AILaneLength's recipe (id/next at the latch, dead asm in the body) 33-64, ClearAheadInline 85, `from` before `count` 21, `n = &nodes[next]` 17; the permuter's 9 only adds a dead second use of `next`, which shows its use count decides the register; w21b (twin 0x1750C0 FollowLink, MATCH): its `while (seg)` outer loop with a pre-loop id check and the bottom reload of id/next through g_roadSegs[id].m_track->m_nodes[next] = 85 here (worse than the done-flag loop); a static inline recursive walk helper under `#pragma inline_recursion(on)` + inline_depth(2) (pragmas also around RoadStepFind) stays an out-of-line call = 214, so the recursion hypothesis cannot be tested with source-level inlining; the twin's inner ClearAhead loop is the same count/from form as ours; esc259: 91 -> 17 with ddc's body (n = &nodes[nd] row pointer, ClearAhead written out as a count/from loop with a CRoadSeg *c0 copy); left: next ESI vs count EDI swapped and a 3-byte loop-head pad before the unrotated walk (tried: from before count 21, int count 27, next loaded first 81, no n 60, do-while 17; esc291: goto top / for(;;) / goto in the if arm 74 (rotated); a tail-recursive static helper walk(n, nodes, nd, link, outSeg, outNode) stays out of line but gets the game's next=ESI/count=EDI and no outer pad: the game's outer loop may be a tail call turned jump; a __forceinline helper holding the loop did not build in tryfn --variants); earlier: original reloads g_roadSegs[id].m_track in the ClearAhead loop (keeps id*8 in EDX) and keeps next in ESI, ours keeps the track in EBP and spills id; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params; r3b: no tn local (g_roadSegs[id].m_track-> at each use) and a CRoadSeg *s local: 66/67 diff lines vs 58 now; esc171: the outer walk as a done-flag loop is unrotated like the game, 123 -> 91 (esc164 do-while same 91; ClearAhead as a call 140; failure as done=true 91; tn local 93; no CONV_STACK 93-103); esc580: a recursive walk helper (forceinline or inline) 110, a goto loop 74, count/next declared at function scope 17, `unsigned count` 27, from before count 21, permuter 600 s 17)
+// FUNCTION: 0x00175190 (NONMATCHING 17; i2a: 17 is the floor of about 10,000 forms in a micro harness
+// (build/agent_i2a/m175.py). h5a 17 unchanged, 21 more forms. h2a 17 unchanged: SegNodeClearInline as the whole test 85 (4 loop forms). h1a 17 unchanged: next = EDI / count = ESI (game the reverse); AILaneLength's recipe (id/next at the latch, dead asm in the body) 33-64, ClearAheadInline 85, `from` before `count` 21, `n = &nodes[next]` 17; the permuter's 9 only adds a dead second use of `next`, which shows its use count decides the register; w21b (twin 0x1750C0 FollowLink, MATCH): its `while (seg)` outer loop with a pre-loop id check and the bottom reload of id/next through g_roadSegs[id].m_track->m_nodes[next] = 85 here (worse than the done-flag loop); a static inline recursive walk helper under `#pragma inline_recursion(on)` + inline_depth(2) (pragmas also around RoadStepFind) stays an out-of-line call = 214, so the recursion hypothesis cannot be tested with source-level inlining; the twin's inner ClearAhead loop is the same count/from form as ours; esc259: 91 -> 17 with ddc's body (n = &nodes[nd] row pointer, ClearAhead written out as a count/from loop with a CRoadSeg *c0 copy); left: next ESI vs count EDI swapped and a 3-byte loop-head pad before the unrotated walk (tried: from before count 21, int count 27, next loaded first 81, no n 60, do-while 17; esc291: goto top / for(;;) / goto in the if arm 74 (rotated); a tail-recursive static helper walk(n, nodes, nd, link, outSeg, outNode) stays out of line but gets the game's next=ESI/count=EDI and no outer pad: the game's outer loop may be a tail call turned jump; a __forceinline helper holding the loop did not build in tryfn --variants); earlier: original reloads g_roadSegs[id].m_track in the ClearAhead loop (keeps id*8 in EDX) and keeps next in ESI, ours keeps the track in EBP and spills id; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params; r3b: no tn local (g_roadSegs[id].m_track-> at each use) and a CRoadSeg *s local: 66/67 diff lines vs 58 now; esc171: the outer walk as a done-flag loop is unrotated like the game, 123 -> 91 (esc164 do-while same 91; ClearAhead as a call 140; failure as done=true 91; tn local 93; no CONV_STACK 93-103); esc580: a recursive walk helper (forceinline or inline) 110, a goto loop 74, count/next declared at function scope 17, `unsigned count` 27, from before count 21, permuter 600 s 17)
 // Follows `link` from `node` of `seg` through successive segments while the node reached is
 // clear (CRoadTrack::ClearAhead(next, 1)); outSeg/outNode get the last clear segment and node
 // (0xFF / 0xFFFF when there is none).
@@ -988,9 +989,8 @@ struct SPlannerRoad
 // segment whose node range is not clear ahead (or at the end of the track), hop to the first one whose lane check fails.
 static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoadSeg *s, unsigned short n, int link)
 {
-    const CRoadNode *nd = &s->m_track->m_nodes[n];
-    unsigned next = nd->m_next[link];
-    int slot = nd->m_seg[link];
+    int next = s->m_track->m_nodes[n].m_next[link];
+    int slot = s->m_track->m_nodes[n].m_seg[link];
     while (SegNodeClearInline(slot, next)) {
         if (!RoadLaneCheck(slot, (int)pl, next, next + 8)) {
             road.m_seg = &g_roadSegs[slot];
@@ -999,15 +999,15 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
             pl->ResetLanes();
             return true;
         }
-        const CRoadNode *nodes = g_roadSegs[slot].m_track->m_nodes;
-        unsigned i = next;
-        next = nodes[i].m_next[link];
-        slot = nodes[i].m_seg[link];
+        const CRoadNode &nx = g_roadSegs[slot].m_track->m_nodes[next];
+        slot = nx.m_seg[link];
+        next = nx.m_next[link];
     }
     return false;
 }
 
-// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING 370; h11a no change, 94 climbed forms; h10a 624 -> 370: ClearAhead 0x173C60 now counts as writing memory
+// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING 331; i2a 370 -> 331 (176 climbed forms): the hop helper reads
+// next before slot, both through the full path, and the latch through a node reference; c.Dot(right). Older: h11a no change, 94 climbed forms; h10a 624 -> 370: ClearAhead 0x173C60 now counts as writing memory
 // (the game reads the driver's segment and node again after it), the planner through the SPlannerRoad view, FindClosest
 // called in each arm, the lane centre as by-value Vec4Add / Vec4Sub, the hop's slot an int read through a row pointer, the
 // end-of-track rows read again for link 1. Left: the game keeps pl in EBX through both hop loops with the slot as a dword in
@@ -1063,7 +1063,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                         c = Vec4Sub(*(const CVec4 *)(drv + 0x40), c);
                         CVec4 right;
                         dseg->Func1746F0(dnode, &right);
-                        if (right.Dot(c) > 0.0f) {
+                        if (c.Dot(right) > 0.0f) {
                             road.m_seg = &g_roadSegs[slot0];
                             road.m_node = next0;
                         } else {
@@ -2980,7 +2980,9 @@ static __forceinline bool LaneClearAhead(CRoadTrack *t, unsigned short from, uns
     return true;
 }
 
-// FUNCTION: 0x00178630 (NONMATCHING h12a 30 unchanged, 113 forms; h5a 30 unchanged, hill climb of 308 variants. h2a 30 unchanged: 19 more forms (the link reads as full paths or through a Node() accessor 49, the second walk carrying a node pointer 65, a byte offset 46, a start-node local or SegNodeClearInline in either walk 30). h1a 65 -> 30: link-1 id/n read in front of the loop and again at the latch (36), each latch through a named index taken before the node array (30); left: the game forms the index before it loads the track (`movzx; lea; mov eax,[ecx+4]; mov ecx,[eax+8]`), ours after, the link-1 start's seg/track/nodes temps EDX/EAX/EDX, `[edx+ecx+4]` operand order; tried ~60 forms: AILaneLength's recipe (CONV_EXPOSE(n) in the walk 85, no index local 49), node exposed 53, a Node() accessor 49, link-0 as for/while 85, a permuter 21 uses a sign-extended `char` index (wrong); f43g 120 -> 65: CONV_EXPOSE(count) instead of the dead CONV_STACK(count) pin: a really exposed variable's store in the loop (`--count`) kills every indirect load, so seg->m_track is no longer hoisted / shared: the game's re-reads through seg at the link-1 start and at the step, nodes in [esp+0x14], the node offset in [esp+0x10] and the split latch (`jbe exit; mov edx,[esp+0x14]; jmp head`) all come out (72); the link-0 step reads the id indexed through a `ns` nodes local before the pointer is formed (65). Left: the walker `&g_roadSegs[id]` is built in ESI in place (game: `lea ecx,[esi+..]`, a new register) in both walks, the link-1 walk keeps nd in EAX / id in BL / n spilled (game ECX / AL / BX), `[ecx+edx+4]` operand order at the link-0 start. Tried with count exposed: one walker variable for both walks set from seg (73), node exposed too (82), target exposed (65, same code), the walker assigned before the ClearAhead test in either walk (80-104), no `s` local (66), n read after the 0xFF test (82), `nodes + node`, declaration orders (65). Without any pin seg arrives in EAX (ret 0xc: wrong convention, 74). Older: right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args; esc171: both walks as done-flag loops with &g_roadSegs[id] after the ClearAhead test, found = goto step: 193 -> 157, the link-0 walk now has the game's shape; the link-1 walk keeps its flag in a stack byte (a separate flag 157, esc164 do-while 302, id/n loaded at the latch 316); esc408 157 -> 125: the link-0 walk as a plain `while (id != 0xFF)` with break, the link-1 walk as for(;;) returning false on 0xFF/blocked, `nodes = seg->m_track->m_nodes` hoisted above the loop (the game's [esp+0x14], reloaded at the latch); left: ours loads nodes before the count test and CSEs link-1's seg->m_track->m_nodes into it (the game re-reads it through seg); tried esc408: if + do-while(--count) with nodes inside the if (149, differs 62 lines in variants.py), same without nodes (66 lines); esc541 125 -> 120: the link-0 walk as an esc164 do-while (`if (id == 0xFF) break;` first, `while (s0 != target)` decided by the goto: unrotated like the game), then the outer `if (count > 0) { nodes = ..; do { } while (--count > 0); }` (jbe tests; alone it was 149, with the unrotated walk 122/120); left: ours CSEs seg->m_track into a second slot and the link-1 start reuses `nodes` (the game re-reads seg->m_track->m_nodes there and at the step), and loads nodes at the loop head instead of before the back jump; `nd = &seg->m_track->m_nodes[node]` in the body instead of `nodes` 151; f13b: the game's latch (`jbe exit; mov edx,[esp+0x14]; jmp head`) is the rotated loop's back edge split for a reload of `nodes` (live in EDX at the head), not another loop form; the step through a __forceinline helper taking `&node` (to make node's stores kill the hoisted seg->m_track) changed nothing (120))
+// FUNCTION: 0x00178630 (NONMATCHING 14; i2a 30 -> 14 (about 17,000 forms in a micro harness, build/agent_i2a/m178.py): the
+// link-0 start through a byte offset, the link-1 walk with its own node index and link 0's walker. Left: the order of
+// `movzx; lea` and the two loads in the link-0 step, one scratch register at the link-1 start. Older: h12a 30, 113 forms; h5a 30 unchanged, hill climb of 308 variants. h2a 30 unchanged: 19 more forms (the link reads as full paths or through a Node() accessor 49, the second walk carrying a node pointer 65, a byte offset 46, a start-node local or SegNodeClearInline in either walk 30). h1a 65 -> 30: link-1 id/n read in front of the loop and again at the latch (36), each latch through a named index taken before the node array (30); left: the game forms the index before it loads the track (`movzx; lea; mov eax,[ecx+4]; mov ecx,[eax+8]`), ours after, the link-1 start's seg/track/nodes temps EDX/EAX/EDX, `[edx+ecx+4]` operand order; tried ~60 forms: AILaneLength's recipe (CONV_EXPOSE(n) in the walk 85, no index local 49), node exposed 53, a Node() accessor 49, link-0 as for/while 85, a permuter 21 uses a sign-extended `char` index (wrong); f43g 120 -> 65: CONV_EXPOSE(count) instead of the dead CONV_STACK(count) pin: a really exposed variable's store in the loop (`--count`) kills every indirect load, so seg->m_track is no longer hoisted / shared: the game's re-reads through seg at the link-1 start and at the step, nodes in [esp+0x14], the node offset in [esp+0x10] and the split latch (`jbe exit; mov edx,[esp+0x14]; jmp head`) all come out (72); the link-0 step reads the id indexed through a `ns` nodes local before the pointer is formed (65). Left: the walker `&g_roadSegs[id]` is built in ESI in place (game: `lea ecx,[esi+..]`, a new register) in both walks, the link-1 walk keeps nd in EAX / id in BL / n spilled (game ECX / AL / BX), `[ecx+edx+4]` operand order at the link-0 start. Tried with count exposed: one walker variable for both walks set from seg (73), node exposed too (82), target exposed (65, same code), the walker assigned before the ClearAhead test in either walk (80-104), no `s` local (66), n read after the 0xFF test (82), `nodes + node`, declaration orders (65). Without any pin seg arrives in EAX (ret 0xc: wrong convention, 74). Older: right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args; esc171: both walks as done-flag loops with &g_roadSegs[id] after the ClearAhead test, found = goto step: 193 -> 157, the link-0 walk now has the game's shape; the link-1 walk keeps its flag in a stack byte (a separate flag 157, esc164 do-while 302, id/n loaded at the latch 316); esc408 157 -> 125: the link-0 walk as a plain `while (id != 0xFF)` with break, the link-1 walk as for(;;) returning false on 0xFF/blocked, `nodes = seg->m_track->m_nodes` hoisted above the loop (the game's [esp+0x14], reloaded at the latch); left: ours loads nodes before the count test and CSEs link-1's seg->m_track->m_nodes into it (the game re-reads it through seg); tried esc408: if + do-while(--count) with nodes inside the if (149, differs 62 lines in variants.py), same without nodes (66 lines); esc541 125 -> 120: the link-0 walk as an esc164 do-while (`if (id == 0xFF) break;` first, `while (s0 != target)` decided by the goto: unrotated like the game), then the outer `if (count > 0) { nodes = ..; do { } while (--count > 0); }` (jbe tests; alone it was 149, with the unrotated walk 122/120); left: ours CSEs seg->m_track into a second slot and the link-1 start reuses `nodes` (the game re-reads seg->m_track->m_nodes there and at the step), and loads nodes at the loop head instead of before the back jump; `nd = &seg->m_track->m_nodes[node]` in the body instead of `nodes` 151; f13b: the game's latch (`jbe exit; mov edx,[esp+0x14]; jmp head`) is the rotated loop's back edge split for a reload of `nodes` (live in EDX at the head), not another loop form; the step through a __forceinline helper taking `&node` (to make node's stores kill the hoisted seg->m_track) changed nothing (120))
 // For each of `count` nodes starting at `node` (wrapping on a looped track), the lane has to reach `target`:
 // walk from the node along link 0 (stopping when the next node is of kind 5), else along link 1.
 bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count)
@@ -2992,9 +2994,9 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
     // and only this explicit local stays hoisted
     CRoadNode *nodes = seg->m_track->m_nodes;   // the game's [esp+0x14], reloaded at the latch (esc408)
     do {
-        CRoadNode *nd = &nodes[node];
-        unsigned char id = nd->m_seg[0];
-        unsigned short n = nd->m_next[0];
+        unsigned off = node * sizeof(CRoadNode);    // i2a: the byte offset is the base (game: [edx+ecx+4])
+        unsigned char id = ((CRoadNode *)((char *)nodes + off))->m_seg[0];
+        unsigned short n = ((CRoadNode *)((char *)nodes + off))->m_next[0];
         CRoadSeg *s0;
         do {
             if (id == 0xFF)
@@ -3010,20 +3012,23 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
             n = ns[i].m_next[0];
         } while (s0 != target);
         // link 1 starts again from the node, re-read through seg (game: add ecx,[seg->m_track+8])
-        id = seg->m_track->m_nodes[node].m_seg[1];
-        n = seg->m_track->m_nodes[node].m_next[1];
+        unsigned short n1;              // i2a: a node index of its own, the walker shared with link 0
+        {
+            CRoadTrack *t = seg->m_track;
+            id = t->m_nodes[node].m_seg[1];
+            n1 = t->m_nodes[node].m_next[1];
+        }
         for (;;) {
             if (id == 0xFF)
                 return false;
-            if (!LaneClearAhead(g_roadSegs[id].m_track, n, 1))
+            if (!LaneClearAhead(g_roadSegs[id].m_track, n1, 1))
                 return false;
-            CRoadSeg *s = &g_roadSegs[id];
-            if (s == target)
+            s0 = &g_roadSegs[id];
+            if (s0 == target)
                 break;
-            unsigned i = n;
-            CRoadNode *ns = s->m_track->m_nodes;
-            id = ns[i].m_seg[1];
-            n = ns[i].m_next[1];
+            CRoadNode *ns = s0->m_track->m_nodes + n1;
+            id = ns->m_seg[1];
+            n1 = ns->m_next[1];
         }
     step:
         node++;
@@ -4088,7 +4093,8 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_9cc = d->m_9c0;
 }
 
-// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING h11a 441 -> 426: the track read before `n`, `cur`
+// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING 377; i2a 426 -> 377 (191 climbed forms): curSeg set before the
+// three out stores in both walks, `if (cur > 0) cur--; else cur++;`. h11a 441 -> 426: the track read before `n`, `cur`
 // set before *outNode (78 climbed forms); h10a 658 -> 441 (~1700
 // climbed forms): node, link and count locals are dwords, the rows are indexed at each use (no row pointer), one segment
 // variable curSeg (no `seg`), the end point as Vec4Add. h2a 658 unchanged: both node tests now SegNodeClearInline, the inlined RoadRangeClear, same code. w48d 659 -> 658, insns 380 -> 387 of 420 (`cur` declared before `curSeg`; tried and worse: the `node216 + 8` end node as one `unsigned short top` shared by the two first lane tests (665: the game does `add ebx,8` in place and reloads node216 from [ebp+0xc] for the later uses, ours keeps ebx and does `lea eax,[ebx+8]` twice), lane/other computed before seg (677), `cur` declared after the lane if/else (669); the remaining gap is spill homes, not structure: the game keeps curSeg in [esp+0x14] and cur in [esp+0x1c] and frees EDI for the ClearAhead counter (`mov edi,1 .. add edi,0xffff`) because it reloads curSeg from [esp+0x14] on the blocked exit, ours keeps curSeg live in EDI through both walks so the counter spills to [esp+0x24]; game slots curSeg 0x14 / lane 0x18 / cur 0x1c / other 0x20, ours cur 0x14 / curSeg 0x18 / lane 0x1c / other 0x20; the third walk's region is 743 bytes in the game vs 635 in ours with the same shape (the NearLaneCheck expansion and its 0x173C60 call agree)); w45a 857 -> 659 (harness MATCHes of the TU unchanged); (1) EdgeNodeClear is `static __forceinline` and calls ClearAheadInline(track, node, 1): the game expands the whole ClearAhead loop (`mov edi,1 .. add edi,0xffff .. test di,di`) at both lane walks; as `static inline` it stayed an out-of-line call (insns 365 -> 420 = the game's count); (2) both lane walks are `do { .. if (ns == 0xFF || !EdgeNodeClear(ns, nn)) break; ..; curSeg = &g_roadSegs[ns]; } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0)` with the pre-test `if (LanesAreSideBySide(cur) != 0)` before it (the game jumps into the loop body from the pre-test and back-edges to a `mov esi,[esp+0x18]` lane reload): the first walk's body is now the game's instruction sequence (loop 1 +0xe2..+0x18b rows all agree up to registers), the for(;;)/break form was 858; (3) `cur` declared right after curSeg (the game initialises it before the side test); the `(unsigned short)(x + 8)` casts on the first two lane tests are neutral; left: our insn count is 380 (game 420: the second walk's and the final walk's expansions are still compressed: ours emits `xor eax,eax; mov ax,[..]` zero-extending loads of the next node where the game keeps `mov ax,..` and one more LanesAreSideBySide re-push; skeleton diff 254 -> 318 although the score fell 858 -> 659, so judge with both); register homes unchanged: game node216=EBX/seg=EDI/lane=ESI, cur/curSeg in [esp+0x1c]/[esp+0x14]; earlier: MVP draft promoted, RoadLaneCheck call for the first lane test + inlined NearLaneCheck in the walk loop)
@@ -4149,10 +4155,10 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 nn = curSeg->m_track->m_nodes[cur].m_next[lane];
                 if (!SegNodeClearInline(ns, nn))
                     break;
+                curSeg = &g_roadSegs[ns];
                 *outSeg = ns;
                 *outNode = nn;
                 cur = nn;
-                curSeg = &g_roadSegs[ns];
             } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
         }
         edgeSeg = curSeg;
@@ -4165,10 +4171,10 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 nn = curSeg->m_track->m_nodes[cur].m_next[other];
                 if (!SegNodeClearInline(ns, nn))
                     break;
+                curSeg = &g_roadSegs[ns];
                 *outSeg = ns;
                 *outNode = nn;
                 cur = nn;
-                curSeg = &g_roadSegs[ns];
             } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
             edgeSeg = curSeg;
         }
@@ -4217,10 +4223,10 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         dist = g_aiTuning.m_farAwayFromTrueApexMove + dist;
 #define PP ((const SRoadPtPair *)curSeg->m_track->m_points)
     if (PP[cur].m_b == PP[cur].m_a) {
-        if (cur == 0)
-            cur++;
-        else
+        if (cur > 0)
             cur--;
+        else
+            cur++;
     }
 #define P ((const CVec4 *)g_pickupState[4])
     CVec4 base, dir;

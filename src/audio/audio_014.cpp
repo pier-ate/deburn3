@@ -1546,6 +1546,7 @@ void CVehicleSoundBank::Update()
     r->m_38 = 0;
 }
 
+// i2a: the same 6 comes with that parameter on StartChannel 0x1CAE30 (2 call sites, against FindBankSound's 56): the likelier place.
 // FUNCTION: 0x00149b30(NONMATCHING i1a 49 unchanged, but 6 with a changed callee: a counter `n` passed by value to a parameter
 // that FindBankSound 0x1C99D0 ignores gives the game's stack counter and every row except the order of the two entry stores
 // (45 more forms of those: 6 or worse). Needs FindBankSound's declaration (soundparams.h) changed: merge item. h15a 49 unchanged:22 forms with an exposed counter 151-175. h12a 52 -> 49: the entries are read through the set at each use and the volatile counter is gone. Left:
