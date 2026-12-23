@@ -215,7 +215,7 @@ struct CMat3
 // matrix to both products and read it back through the returned pointer (0x121EB0 6 -> 2: the game's
 // single shared result slot; a by-value return gives each call its own temporary slot).
 void Mat3Transpose(CMat3 *m);
-CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &a, const CMat3 &b);
+CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &b, const CMat3 &a);
 
 // Inertia tensor: diagonal rows at +0x00, the world-space tensor R*I*R^T at +0x30, the body
 // matrix pointer at +0xB8 (CBodyView's layout).

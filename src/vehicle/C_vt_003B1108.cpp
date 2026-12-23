@@ -509,7 +509,7 @@ bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, cons
 inline __declspec(noinline)
 // Multiplies two 3x3 matrices (rows stored as SSE vectors): each result row is the sum of lhs rows
 // scaled by the components of the matching rhs row.
-CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &lhs, const CMat3 &rhs)
+CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &rhs, const CMat3 &lhs)
 {
     CONV_STACK_ASM(rhs);
     CMat3 result;
@@ -597,7 +597,7 @@ static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
 // game's slot 0x30, a function-scope matrix never does) and one `rxn` for both arms (99), then the order of the two
 // crosses and of the j sum by a hill climb over the statement orders (25). Left: r and tmp hold each other's slots (game
 // r 0x90, tmp 0xC0; declaration order, `rt = r = ..`, `res` for the second product too: no change) and two movaps copies
-// at the final ca + cb (as Vec4Add or with a second copy of ca: 98-115). Earlier, 133: h2e no gain worth keeping, 45 forms: one CMat3 w for d / t / w with a single result temp, the rotation in an inline RotateInertia(CMat3 *w, m), gives the game's frame, r and tmp slots (190) but w at 0x20 under rxn (game rxn 0x20, w 0x30); computing both M (r x n) products before the two crosses with r, the game's order, on top 175; a block for d / r / rt / t 132; box tensor + rotation as one inline (253), returned by value (306), row * float operators (265-287). Next: what puts rxn below w. w14d no change (133): game slots d/t/w 0x30 (one object), rxn 0x20 (gap filler below it), rt 0x60, r 0x90, tmp 0xC0; ours with d reused (196) puts d at 0x20, rxn 0x50, tmp 0x90, r 0xC0; separate tmp1/tmp2 (191), reuse into a `t` while d stays (151), a `CMat3 &w = d` alias (196) and stmtsweep over the d zero stores (no gain), permuter 130 (not applicable); esc398: the game's d, t and w share one slot (esp+0x30; rt 0x60, r 0x90, the Mat3Mul result tmp 0xC0): reusing d for both products (`d = *Mat3Mul(&tmp, d, rt); d = *Mat3Mul(&tmp, r, d);`) gives the game's 0xEC frame but scores 196 (r/tmp slots swapped, d at 0x20, the MaxF x/y/z slots shifted; declaration order of tmp/r/rt/d and `CMat3 &t = d` references change nothing); a d-only block (142) or everything in a block (135) did not share; next: why r and tmp swap with the reused d. esc368: 135 -> 133 with the out-pointer Mat3Mul and one shared tmp result (t = *Mat3Mul(&tmp, ..)); writing straight into t/w was 199; esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
+// at the final ca + cb (as Vec4Add or with a second copy of ca: 98-115). Earlier, 133: h2e no gain worth keeping, 45 forms: one CMat3 w for d / t / w with a single result temp, the rotation in an inline RotateInertia(CMat3 *w, m), gives the game's frame, r and tmp slots (190) but w at 0x20 under rxn (game rxn 0x20, w 0x30); computing both M (r x n) products before the two crosses with r, the game's order, on top 175; a block for d / r / rt / t 132; box tensor + rotation as one inline (253), returned by value (306), row * float operators (265-287). Next: what puts rxn below w. w14d no change (133): game slots d/t/w 0x30 (one object), rxn 0x20 (gap filler below it), rt 0x60, r 0x90, tmp 0xC0; ours with d reused (196) puts d at 0x20, rxn 0x50, tmp 0x90, r 0xC0; separate tmp1/tmp2 (191), reuse into a `t` while d stays (151), a `CMat3 &w = d` alias (196) and stmtsweep over the d zero stores (no gain), permuter 130 (not applicable); esc398: the game's d, t and w share one slot (esp+0x30; rt 0x60, r 0x90, the Mat3Mul result tmp 0xC0): reusing d for both products (`d = *Mat3Mul(&tmp, rt, d); d = *Mat3Mul(&tmp, d, r);`) gives the game's 0xEC frame but scores 196 (r/tmp slots swapped, d at 0x20, the MaxF x/y/z slots shifted; declaration order of tmp/r/rt/d and `CMat3 &t = d` references change nothing); a d-only block (142) or everything in a block (135) did not share; next: why r and tmp swap with the reused d. esc368: 135 -> 133 with the out-pointer Mat3Mul and one shared tmp result (t = *Mat3Mul(&tmp, ..)); writing straight into t/w was 199; esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
 // The two-body impulse of 0x10F8D0 with the second body's inverse inertia built here from its box extents
 // (R * diag * R^T, mass of the first car) instead of read: returns j and writes n * -|j| to force. The game passes the
 // restitution in the `stamp` slot (a float's bits).
@@ -619,14 +619,14 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
         r = *(CMat3 *)m;
         rt = r;
         Mat3Transpose(&rt);
-        res = Mat3Mul(&tmp, d, rt);
+        res = Mat3Mul(&tmp, rt, d);
     }
     float vn;
     CVec4 ca, cb;                       // each body's angular part of the denominator
     {
         CMat3 w;                       // and in the world
         w = *res;
-        w = *Mat3Mul(&tmp, r, w);
+        w = *Mat3Mul(&tmp, w, r);
         vn = normal->Dot(*vel);
         CVec4 ra = Vec4Sub(*point, m->row[3]);
         CVec4 rb = Vec4Sub(*point, b->m_a0);
@@ -668,8 +668,8 @@ void CVehicle::Func_109190(float a, float b, float c)
     rt = r = *v->m_basis;
     Mat3Transpose(&rt);
     CMat3 t;
-    v->m_world = *Mat3Mul(&t, v->m_local, rt);
-    v->m_world = *Mat3Mul(&t, r, v->m_world);
+    v->m_world = *Mat3Mul(&t, rt, v->m_local);
+    v->m_world = *Mat3Mul(&t, v->m_world, r);
 }
 
 // ---- 0x1068A0: resets one 0x4E0-byte slot record (the 0x40-entry array walked by 0x110280) ----
@@ -1243,7 +1243,10 @@ struct CRigidBody
 extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
 // 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; this=ESI; src/net/C_vt_003AC6E8.cpp)
 
-// FUNCTION: 0x00109560 ?Func_109560@CVehicleBaseView@@UAEXM@Z (NONMATCHING esc579 SKIP CLASS (scheduler latency fill, RULES.md esc579): forceinline wrappers with (out,rhs,lhs)/(lhs,out,rhs)/(rhs,lhs,out) params, comma lhs, this-based lhs, const CMat3 * lhs, rt written in place from `CMat3 c(rt)`, `true && this`, by-value result read: all 6 (71 for the read); permuter 525 variants 6; body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left); f2c: the transpose is now the Mat3Transposed(r) helper's by-value result (same 6, no hand-built rt + CMat3(rt) copy); an out-pointer helper `*Mat3TransposeTo(&rt, r)` as the argument changes the whole allocation (170: this in EDI, a zero register in EBX); the game's order is `lea ecx,[tmp]; lea edx,[ebx+0x10]; push ecx`, so its lhs address is computed between taking the copy's address and pushing it)
+// FUNCTION: 0x00109560 ?Func_109560@CVehicleBaseView@@UAEXM@Z
+// i4v 6 -> MATCH: Mat3Mul's parameter order is (out, rhs, lhs): with the right-hand matrix before the left one the
+// copy's address is taken first and pushed after the lhs address (`lea ecx; lea edx; push ecx`).
+// (older notes, superseded: esc579 SKIP CLASS (scheduler latency fill, RULES.md esc579): forceinline wrappers with (out,rhs,lhs)/(lhs,out,rhs)/(rhs,lhs,out) params, comma lhs, this-based lhs, const CMat3 * lhs, rt written in place from `CMat3 c(rt)`, `true && this`, by-value result read: all 6 (71 for the read); permuter 525 variants 6; body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left); f2c: the transpose is now the Mat3Transposed(r) helper's by-value result (same 6, no hand-built rt + CMat3(rt) copy); an out-pointer helper `*Mat3TransposeTo(&rt, r)` as the argument changes the whole allocation (170: this in EDI, a zero register in EBX); the game's order is `lea ecx,[tmp]; lea edx,[ebx+0x10]; push ecx`, so its lhs address is computed between taking the copy's address and pushing it)
 // One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
 // the velocity (clamped to 120 m/s) and the angular velocity move the position and rotate the matrix rows,
 // the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are re-published.
@@ -1353,10 +1356,10 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
     rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
     rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
-    Mat3Mul(&t, b->m_local, CMat3(rt));
+    Mat3Mul(&t, CMat3(rt), b->m_local);
     b->m_invInertia = t;
     CMat3 t2;
-    Mat3Mul(&t2, r, b->m_invInertia);
+    Mat3Mul(&t2, b->m_invInertia, r);
     b->m_invInertia = t2;
     b->m_70 = *b->m_matrix;
     NormaliseLook(&b->m_70);
@@ -1501,10 +1504,10 @@ bool __stdcall Func_109270(CRumbleSlot *slot)
     r.row[2].x = 0.0f; r.row[2].y = 0.0f; r.row[2].z = 1.0f;
     CMat3 rt(id);
     CMat3 t;
-    Mat3Mul(&t, s->m_local, rt);
+    Mat3Mul(&t, rt, s->m_local);
     s->m_world = t;
     CMat3 t2;
-    Mat3Mul(&t2, r, s->m_world);
+    Mat3Mul(&t2, s->m_world, r);
     s->m_world = t2;
     s->m_200->m_0 = 0;
     s->m_70 = g_vecX;

@@ -94,7 +94,7 @@ void Mat3Transpose(CMat3 *m)
 // esc225: a COMDAT copy of the real body (inline __declspec(noinline)) cost 0x121D70 MATCH (48) and
 // 0x121EB0 16 -> 42 here, although the src copy is a COMDAT now; this plain stand-in stays.
 // esc368: out-pointer form (out=EAX, a=EDX, b on the stack, returns out), like the src definition.
-CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &a, const CMat3 &b)
+CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &b, const CMat3 &a)
 {
     CONV_STACK(b);
     g_s3 <<= g_sh;                    // busy ECX at entry so a lands in EDX

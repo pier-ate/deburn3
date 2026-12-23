@@ -377,8 +377,8 @@ void CInertiaView::Init(float a, float b, float c)
     rt = r = *m_basis;
     Mat3Transpose(&rt);
     CMat3 t;
-    m_world = *Mat3Mul(&t, m_local, rt);
-    m_world = *Mat3Mul(&t, r, m_world);
+    m_world = *Mat3Mul(&t, rt, m_local);
+    m_world = *Mat3Mul(&t, m_world, r);
 }
 
 // FUNCTION: 0x00121c90
@@ -501,10 +501,10 @@ int __stdcall ResetPartRecord(CInertiaView *rec)
     Mat3SetIdentity(b);
     CMat3 at = a;
     CMat3 t;
-    Mat3Mul(&t, rec->m_local, at);
+    Mat3Mul(&t, at, rec->m_local);
     rec->m_world = t;
     CMat3 t2;
-    Mat3Mul(&t2, b, rec->m_world);
+    Mat3Mul(&t2, rec->m_world, b);
     rec->m_world = t2;
     char *r = (char *)rec;
     CVec4 *v = (CVec4 *)(r + 0x60);
@@ -678,7 +678,7 @@ static __forceinline void ZeroVec3(float *v)
 
 // h3d (18 holds, 15 more forms): other spellings of the record / slot / basis addresses and of the +0x1CC load: 18;
 // the basis through the re-read +0xCC4 81, the wheel source pointer named after Reset 24, +0x20C after ZeroVec3 31.
-// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING f5a 39 -> 18: ZeroVec3 for +0x1C0..+0x1C8 (above) fixes all 18
+// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING 12; i4v 18 -> 12: the part record indexed at every use instead of a `rec` pointer; left: two loads / stores one step early (`[esp+0x18]` at +0x55, `[ebp+8]` at +0xFB). f5a 39 -> 18: ZeroVec3 for +0x1C0..+0x1C8 (above) fixes all 18
 // register rows and the tail xorps position, and the +0x20C store no longer needs its slot; left, 6 moved rows:
 // `mov ecx,[ebp+8]` (def, for the +0x1CC store) sits before the xorps in ours, after it in the game, and in both
 // loop pre-headers the game's `lea edi,[..]` comes before the last spill store, ours after. Tried, all 18: the
@@ -740,12 +740,12 @@ bool CVehicle::Func_122830(const void *defp, const void *damagep)
     CarField<char>(c, 0x20C) = 2;
     memset(c + 0xCE0, 0, 0x120 * 4);
     for (int k = 0; k < CarField<char>(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40), 0xC); k++) {
-        CInertiaView *rec = (CInertiaView *)(c + 0xCE0 + k * 0xC0);
-        ResetPartRecord(rec);
-        CarField<int>(rec, 0xB0) = CarField<int>(CarField<char *>(def, 0x40), 0xAFC + k * 4);
-        rec->m_basis = (CMat3 *)(dmg + 0x180 + k * 0x40);
-        CarField<int>(rec, 0xBC) = 0;
-        SetPartInertia(rec, (const float *)(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40) + 0xEA0 + k * 0x20));
+        struct SPartRec { char b[0xC0]; };      // the part records at +0xCE0, indexed at every use (i4v: 18 -> 12)
+        ResetPartRecord((CInertiaView *)&((SPartRec *)(c + 0xCE0))[k]);
+        CarField<int>(&((SPartRec *)(c + 0xCE0))[k], 0xB0) = CarField<int>(CarField<char *>(def, 0x40), 0xAFC + k * 4);
+        ((CInertiaView *)&((SPartRec *)(c + 0xCE0))[k])->m_basis = (CMat3 *)(dmg + 0x180 + k * 0x40);
+        CarField<int>(&((SPartRec *)(c + 0xCE0))[k], 0xBC) = 0;
+        SetPartInertia((CInertiaView *)&((SPartRec *)(c + 0xCE0))[k], (const float *)(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40) + 0xEA0 + k * 0x20));
     }
     CarField<char>(c, 0x116A) = CarField<char>(c, 0x1169);
     CarField<char *>(c, 0xCC4)[0x1014] = 0;
@@ -1292,12 +1292,12 @@ void __stdcall PartIntegrate(char *rec, float dt)
     CMat3 rtb = RT;
     {
         CMat3 t;
-        Mat3Mul(&t, iv->m_local, rtb);
+        Mat3Mul(&t, rtb, iv->m_local);
         iv->m_world = t;
     }
     {
         CMat3 t;
-        Mat3Mul(&t, R, iv->m_world);
+        Mat3Mul(&t, iv->m_world, R);
         iv->m_world = t;
     }
     CarField<CVec4>(rec, 0x70).v = _mm_setzero_ps();
