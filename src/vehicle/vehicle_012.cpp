@@ -381,7 +381,13 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 // after the call, z then read from the copy at [esp+0x40]) where ours uses the return slot as vp (copy elided); `vp.v = ..` /
 // a second named copy are the forms that cost frame (w9b 1125) or are tmp copies; open. Other rows: the game keeps
 // `mov ebx,[ebp+8]` (tags) after the window/invWindow loads, and the cw / sx / bar products are scheduled with 1/z in XMM3.
-// FUNCTION: 0x0018f060 (NONMATCHING h13v 539 -> 519: half the bar height kept in window.x (the aspect's slot, as the game), the marker width computed after the screen position, tags read through its parameter; 350 forms, no gain from the window copies before viewM, the vp copy forms, `mine` through an int, tri / rr at outer scopes. h11v 798 -> 539: the game reuses its vectors: one function-scope `pivot` (also the zero origin of the triangle and the bump bar) and one `anchor` for all four sprites, set component by component; the screen position written over vp.x / vp.y (sx, sy are references to them), vp a copy of the TransformPoint result, the name line's anchor in two arms. Left: tri and rr sit high in the game's frame (0x120..), ours low, frame 0x20 short; tags EBX / b ESI. w47b 811, no change: conv lines read first (all SAME, DrawTagSprite edx + 9 stack, callees real bodies); head order window, invWindow, viewM (the game's) scores 814 (skeleton diff 171 -> 169) because VC sinks the viewM `rep movsd` below the cvtsi2ss pair and the window.x product where the game keeps it right after the window copy; case 4 `bool met = EitherMet(..)` before `if (met)` is the same code as before (811): `mine` stays sunk past EitherMet because c is in EBX there (the game loads c into EDX and uses BL for `mine`); w12b 931 -> 811: frame now the game's 0x1b4 (one function-scope SFeIconRect `out` shared by the four TagDrawSprite expansions instead of one per expansion: -16 bytes, and it takes the game's low slot; the bump bar's rr[] written member by member as the game, not via CVec2 temporaries: -14 insns); `w` reused as the bump bar's unit (850), case 1 `name` before `box` (811). Tried, no gain: `&zero` for the Draw2DFlatRects origins (875; the game stores a fresh CVec2(0,0) temporary before each call), viewM copied first, early-return shape, int/bool `mine`, k as if/else, `(1.0f / z)` in cw, `kTagDim * textColour`, a dead `pad0[2]` copy of scale (permuter, frame +16), stmtsweep (0 of 15 better). Left: the game's top group is p, clip, tri(24 B), clipM, viewM (ours has rr there and tri low), tags in EBX / b in ESI (ours reversed; `mine` is then sunk past EitherMet for lack of a free register), viewM copy before the cvtsi2ss pair. w9b 1196 -> 931: harness repaired (vehicle_012.r2d5.cpp = the real SetupStyledText/B + SetupFontText bodies, vehicle_012.vctor.nogl.cpp = 0x11000's stdcall convention, tag.cpp = the real EitherMet / CurrentEvent bodies: conv verdict now "agree"); source: aspect computed in place in window.x as `window.x * (invWindow.y / w) * h` (the game's load order), switch cases in the game's physical order 1,2,4,5,3 (-78). Tried, not kept: sx/sy/z as references into vp (the game stores them in vp.x/vp.y: 960), `CVec4 vp; vp.v = ...` (copy of the TransformPoint result: frame +16, 1125), a local copy of b (no change), alpha assigned after the switch (989 with real callees; 1047 with stand-ins). Left: frame 0x1C4 vs 0x1B4, tags in EBX / b in ESI (ours b EBX), the game's matrix copies before the w/h conversion, w/h/inv kept in XMM6/XMM5/XMM3 where ours spills; w8c: the bump bar's `static float s_scale` is now initialised by a call (guard bit 1 + movss of the pool literal 16.5f, as the game), was a folded constant (no guard, no store: the game's `movss [0x754BB0],xmm1` was missing). esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
+// i1v 519 -> 458: window copied before the view matrix, name declared before chevron (509); `mine` set in two arms, so its
+// call is not sunk below EitherMet; with that, tri at function scope and halfBar a local of its own (both were worse
+// before). tri[4] gives 444, but the game's array is 24 bytes ([esp+0x128] up to clipM at 0x140). About 480 builds.
+// Left: scl in the game sits in invWindow's slot (0x18), pivot at 0x50, the rectangle's pivot in window's slot (0x40):
+// writing those reuses out gives 443-444 at best; 1.0f / inv exchange XMM1 / XMM3; the screen size is converted
+// after the view-matrix copy; TransformPoint's result is read through EAX.
+// FUNCTION: 0x0018f060 (NONMATCHING 458; h13v 539 -> 519: half the bar height kept in window.x (the aspect's slot, as the game), the marker width computed after the screen position, tags read through its parameter; 350 forms, no gain from the window copies before viewM, the vp copy forms, `mine` through an int, tri / rr at outer scopes. h11v 798 -> 539: the game reuses its vectors: one function-scope `pivot` (also the zero origin of the triangle and the bump bar) and one `anchor` for all four sprites, set component by component; the screen position written over vp.x / vp.y (sx, sy are references to them), vp a copy of the TransformPoint result, the name line's anchor in two arms. Left: tri and rr sit high in the game's frame (0x120..), ours low, frame 0x20 short; tags EBX / b ESI. w47b 811, no change: conv lines read first (all SAME, DrawTagSprite edx + 9 stack, callees real bodies); head order window, invWindow, viewM (the game's) scores 814 (skeleton diff 171 -> 169) because VC sinks the viewM `rep movsd` below the cvtsi2ss pair and the window.x product where the game keeps it right after the window copy; case 4 `bool met = EitherMet(..)` before `if (met)` is the same code as before (811): `mine` stays sunk past EitherMet because c is in EBX there (the game loads c into EDX and uses BL for `mine`); w12b 931 -> 811: frame now the game's 0x1b4 (one function-scope SFeIconRect `out` shared by the four TagDrawSprite expansions instead of one per expansion: -16 bytes, and it takes the game's low slot; the bump bar's rr[] written member by member as the game, not via CVec2 temporaries: -14 insns); `w` reused as the bump bar's unit (850), case 1 `name` before `box` (811). Tried, no gain: `&zero` for the Draw2DFlatRects origins (875; the game stores a fresh CVec2(0,0) temporary before each call), viewM copied first, early-return shape, int/bool `mine`, k as if/else, `(1.0f / z)` in cw, `kTagDim * textColour`, a dead `pad0[2]` copy of scale (permuter, frame +16), stmtsweep (0 of 15 better). Left: the game's top group is p, clip, tri(24 B), clipM, viewM (ours has rr there and tri low), tags in EBX / b in ESI (ours reversed; `mine` is then sunk past EitherMet for lack of a free register), viewM copy before the cvtsi2ss pair. w9b 1196 -> 931: harness repaired (vehicle_012.r2d5.cpp = the real SetupStyledText/B + SetupFontText bodies, vehicle_012.vctor.nogl.cpp = 0x11000's stdcall convention, tag.cpp = the real EitherMet / CurrentEvent bodies: conv verdict now "agree"); source: aspect computed in place in window.x as `window.x * (invWindow.y / w) * h` (the game's load order), switch cases in the game's physical order 1,2,4,5,3 (-78). Tried, not kept: sx/sy/z as references into vp (the game stores them in vp.x/vp.y: 960), `CVec4 vp; vp.v = ...` (copy of the TransformPoint result: frame +16, 1125), a local copy of b (no change), alpha assigned after the switch (989 with real callees; 1047 with stand-ins). Left: frame 0x1C4 vs 0x1B4, tags in EBX / b in ESI (ours b EBX), the game's matrix copies before the w/h conversion, w/h/inv kept in XMM6/XMM5/XMM3 where ours spills; w8c: the bump bar's `static float s_scale` is now initialised by a call (guard bit 1 + movss of the pool literal 16.5f, as the game), was a folded constant (no guard, no store: the game's `movss [0x754BB0],xmm1` was missing). esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
 // game calls TransformPoint 0x13CA0 out of line on *pos, and an inlined copy of it made pos a late memory use (stack
 // param); TransformPoint and CVec4::operator= 0x116A0 are kept calls by inline_depth(0) helpers; one function-scope
 // CFeSpriteDef for all four sprites; guarded statics (s_scale from a const, s_black member-stored by a ctor). Left:
@@ -396,20 +402,21 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                              float scale, int money, bool moneyTag, float flagScale)
 {
     CTagView *view = (CTagView *)g_currentView;
-    CMatrix viewM = view->matrix;
     CVec2 window = view->viewWindow;
+    CMatrix viewM = view->matrix;
     CVec2 invWindow = view->invWindow;
     float w = (float)view->width;
     float h = (float)view->height;
     window.x = window.x * (invWindow.y / w) * h;      // the bar-height scale (aspect)
     CVec2 pivot(0.0f, 0.0f);    // every sprite's pivot; also the origin of the triangle and of the bump bar
     CVec2 anchor;               // the text position
+    CVec2 tri[3];               // the triangle marker (a slot of its own, [esp+0x128] in the game)
     float nearZ = view->nearZ;
     float farZ = view->farZ;
     CMatrix clipM = TAG_CLIP_MATRIX;
     CTagV3 p = *(CTagV3 *)pos;
-    bool chevron = false;       // draw the bump bar
     bool name = false;          // draw the racer's name line
+    bool chevron = false;       // draw the bump bar
     CTagV4 clip;
     TagTransformPoint(&clip, &p, &clipM);
 
@@ -461,7 +468,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         return;
     if (cw * 0.5f + w < sx)
         return;
-    float &halfBar = window.x;      // the game reuses the aspect's slot
+    float halfBar;
     halfBar = bar * 0.5f;
     if (halfBar + h < sy)
         return;
@@ -515,7 +522,11 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         case 4: {
             if (TAG_STATE((void *)b) == 3)
                 box = true;
-            bool mine = b == TAG_COMBO((void *)c)->CurrentEvent();
+            bool mine;          // set in two arms: keeps the CurrentEvent call in front of EitherMet, as the game
+            if (b == TAG_COMBO((void *)c)->CurrentEvent())
+                mine = true;
+            else
+                mine = false;
             if (TAG_PROGRESS((void *)c)->EitherMet(TAG_PROGRESS((void *)b)))
                 col1 = kTagRed;
             else if (mine)
@@ -568,11 +579,12 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 
     if (box) {
         // The triangle marker.
-        CVec2 tri[3] = {
-            CVec2(sx - cw * 0.3f, sy - halfBar),
-            CVec2(sx + cw * 0.3f, sy - halfBar),
-            CVec2(sx, sy + halfBar),
-        };
+        tri[0].x = sx - cw * 0.3f;
+        tri[0].y = sy - halfBar;
+        tri[1].x = sx + cw * 0.3f;
+        tri[1].y = sy - halfBar;
+        tri[2].x = sx;
+        tri[2].y = sy + halfBar;
         Draw2DStrip(&col1, &pivot, tri, 3);
     } else {
         // The tag text (the money amount for a money tag).

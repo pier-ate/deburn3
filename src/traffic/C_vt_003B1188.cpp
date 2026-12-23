@@ -877,6 +877,7 @@ void CSlotCar::Func_125100(int flags, float scale, void *dirp)
 extern float g_frameTime;                              // 0x0060EA1C
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
+// i1v (141, no change): 498 climb builds over local scopes, declaration order, named products, the clamps and the impulse forms.
 // FUNCTION: 0x00125e20 (NONMATCHING 141)
 // h3d (141 holds, 476 toggle combinations): vR / slip / G / len / mag stepped through `float &` locals, const-reference
 // Dot results, MinF in one statement, both row pairs through the car's pointer, cone order: none under 141.
