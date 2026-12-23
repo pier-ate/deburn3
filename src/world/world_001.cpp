@@ -198,9 +198,11 @@ static __forceinline CVec4 SinCosPair(float yaw, float pitch)
 // w48i: the direction is written into the caller's vector, which is then scaled in place and (streak loop) turned
 // into the world position in the same vector: the game has one 16-byte local there.
 // h18c: d.z in two steps gives the game's order of the three products (0x18A605-0x18A636, 0x18AA6B-0x18AA78).
-static __forceinline void SphereDirInto(CVec4 &d, float yaw, float pitch, const float &ySquash)
+// j1v: t is the caller's: with a local per expansion the two loops of 0x18A170 gave t and the by-value result each
+// other's slots.
+static __forceinline void SphereDirInto(CVec4 &d, CVec4 &t, float yaw, float pitch, const float &ySquash)
 {
-    CVec4 t = SinCosPair(yaw, pitch);
+    t = SinCosPair(yaw, pitch);
     d.z = t.y;
     d.x = t.x * t.w;
     d.y = t.z * ySquash;
@@ -229,7 +231,9 @@ static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVe
     return r;
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h19c 295 -> 87:
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z
+// (j1v 87 -> 0: the sin / cos vector is one variable of the function, handed to both SphereDirInto expansions (8), and the spark
+// slot's life read into a local inside the `best` test (0). Older notes: h19c 295 -> 87:
 // frame 0x214 as in the game with three separate weight vectors (row a, row b, the skew; one shared `wgt` had cost 32 bytes)
 // and `p` at function scope; CombineAxes takes the weights as a vector (x copied first, 0x18A6E0). Left: the slots of the
 // trig vector and its copy (game 0x70 -> 0x50, ours 0x50 -> 0x70) and of the loop counters, two jumps to padded loop
@@ -313,6 +317,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     hi2.y = 1.0f;
     CVec4 p;                            // a segment's direction, then its world position
     CVec4 q1, q2;
+    CVec4 trig;                         // both loops' sin / cos vector (j1v)
     for (int r = 0; r < 5; r++) {
         const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
         int count = rec->count;
@@ -335,7 +340,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             float dh = rec->radHi - rec->radLo;
             float time = (w * rec->timeScale + g_fxEpoch) + rec->timeBase;
             float rad = dh * w + rec->radLo;
-            SphereDirInto(p, q1.x, q1.y, rec->ySquash);
+            SphereDirInto(p, trig, q1.x, q1.y, rec->ySquash);
             p *= rad;
             out = p * rec->velScale;
             p = TransformPoint(box, p);
@@ -382,15 +387,16 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     range1.scale.v = _mm_sub_ps(hi3.v, lo3.v);
     for (unsigned k = 0; k < n; k++) {
         q1 = RandPointInRange(FireRng(sys), &range1);
-        SphereDirInto(out, q1.x, q1.y, 1.0f);
+        SphereDirInto(out, trig, q1.x, q1.y, 1.0f);
         out *= q1.z;
         float best = 3.40282347e+38f;   // FLT_MAX (0x7F7FFFFF at 0x3B172C; esc208: was 3.40282e+38f)
         SFxFireSlot *pick = 0;
         SFxFireSlot *slot = (SFxFireSlot *)sys;
         for (int j = 0; j < 5; slot++, j++) {
             if (slot->life > 0.0f) {
-                if (best > slot->life) {
-                    best = slot->life;
+                float life = slot->life;    // j1v: read again here (VC merges the loads): the game's XMM1 / XMM2
+                if (best > life) {
+                    best = life;
                     pick = slot;
                 }
             } else {

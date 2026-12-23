@@ -682,7 +682,8 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
 // h16c (29, 25 forms): the model searches as an inline helper 73 (second) / 339 (first), nine orders of the m_0C sum 29-67.
-// FUNCTION: 0x001a2b20 (NONMATCHING h13c 29 holds, 44 forms. The first search's shape is the second one's: with its count
+// FUNCTION: 0x001a2b20 (NONMATCHING j1v 29 -> 27: the trailer's m_0C sum with m_138 as the outer term; only the first model
+// search is left. h13c 29 holds, 44 forms. The first search's shape is the second one's: with its count
 // read through g_trafficSystem instead of `this` everything but that address and the last m_0C sum is equal (4; not kept,
 // the game reads [esi+0x34450]). So only the number of `this` uses is wrong: read through `this`, ESI goes to another value
 // (297; 145 with the Setup / Place failure tails shared by a goto). h12c 355 -> 29: early returns instead of nested blocks and the whole-matrix copy of the
@@ -781,7 +782,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             t->m_speed = cur->m_speed;
             t->m_c9 = a0;
             if (t->m_body != 0)
-                route->m_0C = t->m_body->boxMax.z + cur->m_134 + t->m_138;
+                route->m_0C = t->m_138 + (t->m_body->boxMax.z + cur->m_134);
             t->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);
             t->m_17a |= 1;
             t->m_matrix = cur->m_matrix;
@@ -3435,7 +3436,7 @@ static __forceinline float LodDist2(float lod)
 // matrix rows, light loop, sort keys).
 // h18c (396 holds, 23 forms): lod / dsq per loop 400-405, the +0x373E4 store in two arms 400, the flow copy storing the car
 // first (the game's order, 0x1A4F20) 399, one vel / origin pair for both glow loops 567, `word` read through maskp 452.
-// FUNCTION: 0x001a4710 (NONMATCHING i9v 152; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
+// FUNCTION: 0x001a4710 (NONMATCHING j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
 // switch, for the pointer to a by-value result; a store in each arm 604-671. h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the
 // near list's matrix as one CMatrix copy, the effect loops' car pointer moved to the frame (+0x70 / +0x1360). About 700
@@ -3593,8 +3594,8 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
     int nf = flow.n;
     for (int i = 0; i < nf; i++) {
-        flowCars[i] = flow.e[i].car;
         flowLods[i] = (signed char)flow.e[i].lod;
+        flowCars[i] = flow.e[i].car;
     }
 
     SetupModelBlur((SModelBlurLights *)&g_modelBlurState);

@@ -233,7 +233,10 @@ void CCarView::ReleaseTowed()
 
 // h5v (27 holds, 21 forms): plain `for` over the wheels 35, a volatile read of y with the for 46-50, the last arm as an
 // else 28.
-// FUNCTION: 0x00121b50 (NONMATCHING)
+// FUNCTION: 0x00121b50
+// j1v 27 -> MATCH: y volatile but read once through a plain pointer (divss [esp+4], and still a slot load on the else path), a
+// plain `for` over m_ratio[i - 1] inside the count guard, and k as the outer factor (the loop loads m_ratio first). The
+// notes below are the history.
 // Convention here: this=ECX, x=XMM2, y on stack, ret 4. Ours: this=EDX (loop pointer takes ECX), y loaded to a register before the divss instead of used as a memory operand.
 // Game body: count read first (cmp edx,eax before push esi), count RELOADED in each loop iteration (esi), pointer walks in EDX, loop entered by jmp.
 // tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while, for(;i<m_count;) with indexed m_ratio (this->EAX, worse)
@@ -262,18 +265,15 @@ void CCarView::ReleaseTowed()
 int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: y stays in its stack slot and is re-read on the else path, as the game
 {
     float limit = m_limit * 0.10471976f;
-    float k = x / y;
+    float k = x / *(const float *)&y;       // a plain read of the slot: the division takes it as its memory operand
     int i = 1;
     float v;
     if (m_count > 1) {
-        const float *p = &m_ratio[0];
-        do {
-            v = *p * m_final * k;
+        for (; i < m_count; i++) {
+            v = k * (m_ratio[i - 1] * m_final);
             if (!(limit < v))
                 break;
-            i++;
-            p++;
-        } while (i < *(MATCH_VOLATILE int *)&m_count);      // MATCH_VOLATILE: the game re-reads the count each pass
+        }
     } else {
         v = y;
     }

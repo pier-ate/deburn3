@@ -2196,7 +2196,7 @@ address,name,kind,convention,confidence,source,notes
 0x00120800,CCarView::Func_120800,function,thiscall,low,p1_trf,virtual slot 8 of C_vt_003B1138/C_vt_003B1240; calls 1270D0 then 1253C0 then CarMgrCall; NONMATCHING
 0x001213C0,ResetForces,function,custom(edx),medium,p1_trf,zeroes the five force accumulators +0xF0..+0x13F then tail-calls 0x104840
 0x00121400,CCarView::ReleaseTowed,function,custom(eax),medium,p1_trf,drops the towed-car link at +0x2424 and bleeds speed
-0x00121B50,CGearbox::Select,function,custom(ecx;xmm2;stack),low,p1_trf,picks the gear ratio value into +0x54; NONMATCHING
+0x00121B50,CGearbox::Select,function,custom(ecx;xmm2;stack),low,p1_trf,picks the gear ratio value into +0x54
 0x00120EC0,CopySnapshot,function,custom(eax=dst;ecx=src),medium,p1_trf,copies the 0x80-byte block at car+0x1360
 0x00121BC0,MakeMatrix,function,cdecl+ecx,medium,p1_trf,CMatrix from LookAt(0x11A720) plus a position row
 0x00121C00,MakeBasis,function,custom(eax;ecx;ebx slot),low,p1_trf,right/up/forward basis from two vectors; NONMATCHING
