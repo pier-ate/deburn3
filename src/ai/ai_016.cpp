@@ -1195,7 +1195,8 @@ struct SDriverRoad
 // reached, false at the end of the track. `end` is the last segment passed.
 static __forceinline bool WalkToDriver(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
 {
-    unsigned short n = *(unsigned short *)((char *)pl + 0x1D8);
+    // MATCH_VOLATILE (i8a): the game's own load of the node at 0x175BBD, in front of the segment's.
+    unsigned short n = *(unsigned short MATCH_VOLATILE *)((char *)pl + 0x1D8);
     end = *(CRoadSeg **)((char *)pl + 0x1D4);
     while (end->Node(n)->m_seg[link] != 0xFF) {
         unsigned char slot = end->Node(n)->m_seg[link];
@@ -1207,12 +1208,13 @@ static __forceinline bool WalkToDriver(CAIPlanner *pl, int link, CRoadSeg *dseg,
     return false;
 }
 
-// The second try (link 1). MATCH_VOLATILE: only form found; the game loads the planner's segment and node again here
-// (0x175C1E), as CalculateNearEdgePosition 0x1778C0 does; with plain reads the node stays in DX from the first walk (202).
+// The second try (link 1). MATCH_VOLATILE: only form found; the game loads the planner's segment again here (0x175C1E), as
+// CalculateNearEdgePosition 0x1778C0 does; with plain reads the node stays in DX from the first walk (202). i8a: the
+// node's own read is plain again (the first walk's is the volatile one: 100 -> 94).
 static __forceinline bool WalkToDriverAgain(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
 {
     end = *(CRoadSeg *MATCH_VOLATILE *)((char *)pl + 0x1D4);
-    unsigned short n = *(unsigned short MATCH_VOLATILE *)((char *)pl + 0x1D8);
+    unsigned short n = *(unsigned short *)((char *)pl + 0x1D8);
     while (end->Node(n)->m_seg[link] != 0xFF) {
         unsigned char slot = end->Node(n)->m_seg[link];
         n = end->Node(n)->m_next[link];
@@ -1228,7 +1230,7 @@ static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoad
 {
     end = *(CRoadSeg **)((char *)pl + 0x1D4);
     unsigned char slot = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_seg[link];
-    unsigned short next = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_next[link];
+    unsigned next = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_next[link];
     while (SegNodeClear(slot, next)) {
         end = &g_roadSegs[slot];
         if (end == dseg)
@@ -1240,13 +1242,32 @@ static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoad
     return false;
 }
 
+// Its second try (link 1): the step reads the next node before the segment slot (i8a: 94 -> 83).
+static __forceinline bool WalkToDriverWhileClearAgain(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
+{
+    end = *(CRoadSeg **)((char *)pl + 0x1D4);
+    unsigned char slot = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_seg[link];
+    unsigned short next = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_next[link];
+    while (SegNodeClear(slot, next)) {
+        end = &g_roadSegs[slot];
+        if (end == dseg)
+            return true;
+        const CRoadNode &nd = *end->Node(next);
+        next = nd.m_next[link];
+        slot = nd.m_seg[link];
+    }
+    return false;
+}
+
 // True if x lies strictly between -k and k.
 static __forceinline bool WithinRange(float x, float k)
 {
     return k > x && x > -k;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 100; i5a 154 -> 100 (~1,300 climbed forms): the link-1 free walk
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 82; i8a 100 -> 82 (~1,650 climbed forms): the forms of the
+// four walk helpers above (see their comments); the slots of dseg / next and the load before the compare are unchanged.
+// i5a 154 -> 100 (~1,300 climbed forms): the link-1 free walk
 // reads the planner again, segment first; the clear walk reads the row through the full path. Left: dseg in [esp+0x14] /
 // next in [esp+0x10] (ours the reverse, 13 rows), +0x1D4 loaded before the compare with dseg, the free walk's node loaded
 // before its segment (in front of the ClearAhead branch). i3a 167 -> 154, ~1,100 climbed forms: the range test through an
@@ -1296,7 +1317,7 @@ void CAIPlanner::UpdateTarget()
                 if (WalkToDriver(this, 0, dseg, last) || WalkToDriverAgain(this, 1, dseg, last))
                     goto located;
             } else {
-                if (WalkToDriverWhileClear(this, 0, dseg, last) || WalkToDriverWhileClear(this, 1, dseg, last))
+                if (WalkToDriverWhileClear(this, 0, dseg, last) || WalkToDriverWhileClearAgain(this, 1, dseg, last))
                     goto located;
             }
             if (dseg->m_track->ClearAhead(here, 1)) {
@@ -3954,11 +3975,18 @@ static __forceinline float AISteerDot(const CVec4 &a, const CVec4 &b)
 {
     return a.Dot(b);
 }
+static __forceinline float AISteerMph(const CAISteerCar &c) { return c.m_speed * 2.2369363f; }
 // The car is in a powerslide it can still steer in: slow enough, or in drive state 1 / 2.
 static __forceinline bool AISteerSliding(const CAISteerRacer *r)
 {
-    return r->m_car && r->m_car->m_1550 &&
-           (r->m_car->m_speed * 2.2369363f <= r->m_car->m_13AC || r->m_car->m_1524 == 2 || r->m_car->m_1524 == 1);
+    const CAISteerCar *c = r->m_car;
+    if (c && c->m_1550) {
+        if (c->m_13AC >= AISteerMph(*c))
+            return true;
+        if (c->m_1524 == 2 || c->m_1524 == 1)
+            return true;
+    }
+    return false;
 }
 static __forceinline float AISteerLenSq(const CVec4 &a)
 {
@@ -3980,7 +4008,9 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 static const float kAISteerRateUp = 2.4f;       // 0x3895AC
 static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 72; h11a no change, 62 climbed forms; h7a 96 -> 72: every rate arm stores its own m_9c0 and
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 60; i8a 72 -> 60, ~600 climbed forms: the car is
+// loaded again for the velocity, and the slide test returns early on one car pointer; the same two rows are left (the car
+// pointer's copy for the speed test, the zero's register); h11a no change, 62 climbed forms; h7a 96 -> 72: every rate arm stores its own m_9c0 and
 // the first clamp test reads it into a local (racer EDI / car EBX as the game now). Left: the copy of the car pointer for the speed test
 // (~160 predicate forms: helper on racer or car, early returns, mode local keep it), what follows from it, the zero in XMM5 (game XMM4). 96, 388 of 388 instructions; h6a 134 -> 96: the slide test in an
 // inline predicate and one `own` car pointer for the velocity and the matrix (106 with the chain re-read), the mode test a
@@ -4000,10 +4030,11 @@ void CB3AIDriver::CalculateSteerAngle()
     CAISteerDriver *d = (CAISteerDriver *)this;
     d->m_9d4 = 0.0f;
     if (AISteerSliding(d->m_racer)) {
-        CAISteerCar *own = d->m_racer->m_car;
+        // MATCH_VOLATILE (i8a): the game loads the racer's car again here (0x171E99).
+        CAISteerCar *own = *(CAISteerCar *MATCH_VOLATILE *)&d->m_racer->m_car;
         const CVec4 &moving = own->m_vel;
         CVec4 fwd;
-        fwd.v = own->m_matrix->row[2].v;
+        fwd.v = d->m_racer->m_car->m_matrix->row[2].v;
         CVec4 h = moving;
         switch (d->m_1f8) {                     // `dec eax; je`: a switch, not `!= 1` (h6a)
         case 1:

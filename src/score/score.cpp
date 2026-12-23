@@ -3241,7 +3241,9 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 41; i7a 92 -> 41: a dead test on the tailgated racer's pointer lets the reset block be plain stores; left: our -1 lives in EBX across the function, the game's in EAX for two stores; i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 3; i8a 41 -> 3, ~900 forms: a dead conditional keeps the test in EBX (so -1 is
+// not hoisted there), the ids are cleared as eight 0xFF bytes, i7a's dead test is gone. Left: `lea esi,[eax+edx]` in the
+// reset loop, ours [edx+eax] (~500 loop forms). i7a 92 -> 41: a dead test on the tailgated racer's pointer lets the reset block be plain stores; left: our -1 lives in EBX across the function, the game's in EAX for two stores; i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
 // stepped pointer, +0x5B4 read once; 90 with a volatile read of g_frameTime, not used. h15a 96 unchanged, ~70 forms of the reset block (the only part left): an 8-step byte loop
 // of 0xFF over +0x3E8 gives the game's `or eax,-1` and two dword stores, but the int zero is then hoisted into EBX (190); memset 108,
 // __int64 124. h11a 101 -> 96: the air-time tracker through ThresholdUpdateInl; 80 forms of
@@ -3355,12 +3357,14 @@ void ScoreUpdate(CRaceProgress *progress)
         ScoreRetire((CRacer *)P_(char *, 0xC8), 2);
 
     char *racer = P_(char *, 0xC8);
-    if (*(int *)(racer + 0x179C) != 0) {
+    // i8a: canRetire decides nothing here (both arms are the same value, no instruction is left), but it keeps the flag's EBX
+    // busy up to this test, so neither the reset block's 0 nor its -1 is hoisted into EBX (190 -> 3).
+    if ((canRetire ? *(int *)(racer + 0x179C) : *(int *)(racer + 0x179C)) != 0) {
         CVec4 d = Vec4Sub(P_(CVec4, 0x2B0), P_(CVec4, 0x2A0));  // moved this frame
         if (racer[0x18FA] || racer[0x18FB]) {
             CalculateScoreForTakedowns(progress);
-            P_(int, 0x3E8) = -1;
-            P_(int, 0x3EC) = -1;
+            for (int k = 0; k < 8; k++)                 // the ids of the eight near-miss cars, one byte each
+                p[0x3E8 + k] = (char)0xFF;
             P_(int, 0x3D0) = 0;
             P_(int, 0x590) = 0;
             p[0x3C8] = 0;                               // the air / oncoming / drift trackers' flags
@@ -3369,9 +3373,7 @@ void ScoreUpdate(CRaceProgress *progress)
             p[0x5B8] = 0;
             int who = P_(int, 0x5B4);
             if (who != -1) {
-                // i7a: the dead test (same value, no instruction left) takes the pointer out of the block's scratch-register
-                // order; the plain stores above then agree with the game (92 -> 41).
-                char *was = *(char **)(g_racerSlots73A1A8 + who * 4) ? *(char **)(g_racerSlots73A1A8 + who * 4) : 0;
+                char *was = *(char **)(g_racerSlots73A1A8 + who * 4);
                 was[0x1688] = 0;
                 P_(int, 0x5B4) = -1;
             }
@@ -3409,7 +3411,7 @@ void ScoreUpdate(CRaceProgress *progress)
         }
         racer = P_(char *, 0xC8);
         if (!racer[0x18FB])
-            P_(float, 0x10) += d.Length();                  // distance driven
+            P_(float, 0x10) = d.Length() + P_(float, 0x10); // distance driven
         p[0x2C0] = 0;
         if (*(int *)(racer + 0x18C4)) {
             const CVec4 *a = (const CVec4 *)(racer + 0x18E0), *b = (const CVec4 *)(racer + 0x30);
@@ -3441,7 +3443,8 @@ void ScoreUpdate(CRaceProgress *progress)
         char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
         if (*(float *)(obj + 0xBC) * g_k38994C > 120.0f) {            // faster than 120 mph
             // h11a: the air-time tracker through ThresholdUpdate's inline copy (101 -> 95)
-            ThresholdUpdateInl((CThresholdTracker *)(p + 0x3AC), g_frameTime + P_(float, 0x3AC));
+            // MATCH_VOLATILE: the game loads the frame time first, as in 0x1959A0; every plain form loads +0x3AC first
+            ThresholdUpdateInl((CThresholdTracker *)(p + 0x3AC), *(MATCH_VOLATILE float *)&g_frameTime + P_(float, 0x3AC));
             p[0x3BC] = 1;
             trackAir = true;
         }
