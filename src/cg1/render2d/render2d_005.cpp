@@ -555,28 +555,70 @@ float HudFontTextWidth(const CFont *font, const unsigned short *text)
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
 
+// A CVec2 without its 8-byte alignment, for DrawFontString only. i9t: as long as DrawFontString holds a CVec2, every
+// caller that keeps an aligned stack gives up merging its `add esp` (ShowDiscError 0x214B0: 63 in the whole-program
+// link, 0 with this type). The aligned CVec2 is also what gives the function its EBP frame, so the frame pointer has
+// to be asked for. A matching aid, not a claim about the original source; other compilers use CVec2.
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+struct SPackedVec2
+{
+    float x, y;
+
+    SPackedVec2() {}
+    SPackedVec2(float ax, float ay) : x(ax), y(ay) {}
+    SPackedVec2 operator+(const SPackedVec2 &o) const
+    {
+        SPackedVec2 r;
+        r.x = x + o.x;
+        r.y = y + o.y;
+        return r;
+    }
+    SPackedVec2 operator*(float s) const
+    {
+        SPackedVec2 r;
+        r.x = x * s;
+        r.y = y * s;
+        return r;
+    }
+};
+static inline SPackedVec2 operator*(const SPackedVec2 &a, const SPackedVec2 &b)
+{
+    SPackedVec2 r;
+    r.x = a.x * b.x;
+    r.y = a.y * b.y;
+    return r;
+}
+#define FONT_FRAME_POINTER 1
+#else
+typedef CVec2 SPackedVec2;
+#endif
+static __forceinline const SPackedVec2 &Packed(const CVec2 &v) { return *(const SPackedVec2 *)&v; }
+
+#ifdef FONT_FRAME_POINTER
+#pragma optimize("y", off)
+#endif
 // FUNCTION: 0x001c1250
-// esc252 (ddc's form; was 108): the pen is a CVec2 (x, y), corners/uvs declared together and filled
-// with CVec2 operator expressions in the order corners[0], uvs[0], corners[1], uvs[1] = uv + uvSize.
+// esc252 (ddc's form; was 108): the pen is a vector (x, y), corners/uvs declared together and filled
+// with vector operator expressions in the order corners[0], uvs[0], corners[1], uvs[1] = uv + uvSize.
 // Draws a zero-terminated wide string at (x, y): one textured rectangle per glyph, the pen advancing by each
 // glyph's advance. The first glyph's offset is taken off the pen so it lands on x.
 void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y, float size, const float *colour)
 {
     const CFontGlyph *g = font->Find(*text);
-    CVec2 texSize = font->texSize;
-    CVec2 scale = texSize * size;
-    CVec2 pen(x - g->offset.x * scale.x, y);
-    CVec2 origin(0.0f, 0.0f);
+    SPackedVec2 texSize = Packed(font->texSize);
+    SPackedVec2 scale = texSize * size;
+    SPackedVec2 pen(x - g->offset.x * scale.x, y);
+    SPackedVec2 origin(0.0f, 0.0f);
     for (;;) {
         if (g->uv.x >= 0.0f) {
-            CVec2 corners[2];
-            CVec2 uvs[2];
-            corners[0] = (g->offset * scale) + pen;
-            uvs[0] = g->uv;
-            corners[1] = corners[0] + g->uvSize * scale;
-            uvs[1] = g->uv + g->uvSize;
+            SPackedVec2 corners[2];
+            SPackedVec2 uvs[2];
+            corners[0] = (Packed(g->offset) * scale) + pen;
+            uvs[0] = Packed(g->uv);
+            corners[1] = corners[0] + Packed(g->uvSize) * scale;
+            uvs[1] = Packed(g->uv) + Packed(g->uvSize);
             Set2DTexture(font->texture);
-            Draw2DRects((const C2DColour *)colour, &origin, corners, 1, uvs);
+            Draw2DRects((const C2DColour *)colour, (const CVec2 *)&origin, (const CVec2 *)corners, 1, (const CVec2 *)uvs);
         }
         text++;
         if (!*text)
@@ -585,6 +627,10 @@ void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y
         g = font->Find(*text);
     }
 }
+#ifdef FONT_FRAME_POINTER
+#pragma optimize("", on)
+#undef FONT_FRAME_POINTER
+#endif
 
 // FUNCTION: 0x001c1480
 // Makes the digit glyphs '0'-'9' equally wide: the widest advance wins and the narrower digits are

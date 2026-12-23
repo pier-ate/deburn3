@@ -365,8 +365,9 @@ bool CB3BackgroundComponent::Open(int mode)
     switch (mode) {
     case 3:
     case 6: {
-        m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        int handle = (int)g_feTexDict.Alloc(texId, layer);
         CVec2 size(g_fe_56FD58, g_fe_56FDE8);
+        m_handle = handle;              // i9t: stored after the size, else the link stores it one place early (8)
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
         ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);

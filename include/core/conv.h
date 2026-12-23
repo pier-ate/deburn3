@@ -35,6 +35,11 @@
 //                       R11 / esc43 restriction on its callees (EBX-direct callee params stay in EBX); in the
 //                       caller's own body it re-homes them on the stack (0x86F70 C_vt_003AC06C::Show, match_m22).
 //                       Needs core/vec4.h at the use site.
+//   CONV_DECLARED(fn)   `fn` keeps its DECLARED calling convention, as if its address were taken, with no code and no
+//                       data: a dead `__asm mov eax, offset fn`. For a function the game calls with the plain
+//                       convention (this=ECX, arguments pushed) where our register allocation picks another one
+//                       (i9t: SDebugWallBuffer::GatherWalls 0x1AB820, this in EAX in our link; its caller 0x117870
+//                       matches there with it). Works from the function's own body.
 //
 // None of them emits an instruction. Put them at the top of the function body.
 #ifndef CONV_H
@@ -51,6 +56,11 @@
 #define CONV_STACK_ASM(x)
 #define CONV_EXPOSE(x)
 #define CONV_EXPOSE_BYTE(x)
+#endif
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+#define CONV_DECLARED(fn)  if (0) { __asm mov eax, offset fn }
+#else
+#define CONV_DECLARED(fn)
 #endif
 // MATCH_VOLATILE: `volatile` used only where it is the only form found that reproduces the game's code
 // (docs/RULES.md POLICY 2026-10-17: a documented exception like hand asm; each use carries a comment saying

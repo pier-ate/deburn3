@@ -261,7 +261,13 @@ def main():
             # from a generated first object, so LTCG's alignment walk visits them before our address-ordered roots
             root = root_order_obj([s for s, _ in objs], OUT)
             # (second on the line, as relink.apply_root_order: in front of everything it flipped 0x1B64E0, f42o_r1)
-            link(objs[:1] + ([(None, root)] if root else []) + objs[1:] + extra_objs, exports)
+            # (i9t) the symbol pad behind the first object decides the load-order ties (tools/linkpad.py)
+            import linkpad
+            pad = linkpad.build(OUT, linkpad.setting(), shlex.split(FLAGS), xdk.run)
+            if pad:
+                print(f"  symbol pad: {linkpad.setting()}", flush=True)
+            front = [(None, o) for o in (pad, root) if o]
+            link(objs[:1] + front + objs[1:] + extra_objs, exports)
     compare_all(a, objs, failed)
 
 
@@ -651,7 +657,8 @@ def compare_all(a, objs, failed):
             order = json.load(open(jpath)).get("order", order)
         except ValueError:
             pass
-    json.dump(dict(files=per_file, matched=matched, total=total, order=order,
+    import linkpad
+    json.dump(dict(files=per_file, matched=matched, total=total, order=order, pad=linkpad.setting(),
                    icf=os.environ.get("B3_LTCGFULL_ICF") != "0",     # relink.py follows the snapshot's setting
                    root_order=os.environ.get("B3_LTCGFULL_ROOT_ORDER", "0")), open(jpath, "w"), indent=1)
 

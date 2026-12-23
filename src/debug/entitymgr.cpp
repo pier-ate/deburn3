@@ -806,6 +806,7 @@ static __forceinline int SplitsAhead(int c, int idx)
 void SDebugWallBuffer::GatherWalls(int player)
 {
     CONV_STACK(player);
+    CONV_DECLARED(SDebugWallBuffer::GatherWalls);   // i9t: this in ECX in the link too (its caller 0x117870 matches there)
     SWallColour fade(0.5f, 0.0f, 0.0f, 0.0f);
     static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
     struct { CVec4 p0, p1, p2, p3; } q;

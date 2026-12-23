@@ -240,6 +240,8 @@ def main(argv=None):
     ap.add_argument("--dir", help="finished ltcgfull output (default $B3_LTCGFULL_OUT, else build/ltcgfull)")
     ap.add_argument("--replace", action="append", default=[], metavar="SRC=OBJ")
     ap.add_argument("--add", action="append", default=[], metavar="SRC@AFTER_OBJ")
+    ap.add_argument("--pad", type=int, metavar="N", help="symbol pad of N data symbols (0-63) instead of the snapshot's; "
+                    "decides the load-order ties (tools/linkpad.py)")
     ap.add_argument("--score", action="store_true", help="score the relinked DLL and compare with the snapshot")
     ap.add_argument("--base", help="ltcgfull.json to compare against with --score (default: the snapshot's)")
     ap.add_argument("--list", action="store_true", help="print the snapshot's object order and exit")
@@ -299,6 +301,11 @@ def main(argv=None):
         root = ltcgfull.root_order_obj([s for s in snap_srcs if os.path.exists(s)], os.path.join(out, "obj"),
                                        os.path.join(snap, "game.map"))
         lines = apply_root_order(lines, root)
+    if a.pad is not None:               # (i9t) another symbol pad than the snapshot's (tools/linkpad.py)
+        import linkpad
+        import shlex as _shlex
+        pad = linkpad.build(os.path.join(out, "obj"), a.pad % 64, _shlex.split(ltcgfull.FLAGS), xdk.run)
+        lines = linkpad.apply_pad(lines, pad)
     rsp = os.path.join(out, "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(lines) + "\n")
