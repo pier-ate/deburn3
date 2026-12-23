@@ -2124,7 +2124,7 @@ static __forceinline void ScoreTrackerClose(char *t)
 
 #define TG_(T, off) (*(T *)((char *)p + (off)))
 
-// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING 25; h12a unchanged, 16 forms; h9a: every one-step edit, 24 with `p + 0x598` in a local, not
+// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (i7a MATCH, 25 -> 0: a dead test on the old target's pointer, the frame time read first; h12a unchanged, 16 forms; h9a: every one-step edit, 24 with `p + 0x598` in a local, not
 // kept; h6a unchanged: ~100 climbed forms of the kind switch and the tracker
 // close helper. esc622 53 -> 47: the flash time +0x1BC0 stored before
 // the pattern +0x1BC4 (as SlamImpl 0x1989A0 writes them); a slot on +0x1BC4 no effect. History: the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)), dist declared in the loop (no change), `dist = 0.0f` re-set inside the switch branch (LTCG deletes it as dead, no change); suspect: the game's dist slot escapes or is read later, which LTCG keeps; best score 53)
@@ -2173,8 +2173,12 @@ void DetectAndScoreTailgating(CRaceProgress *p)
             // float `dist = 0` with dist exposed 50: `xorps; movss`).
             int unusedZero = 0;
             CONV_EXPOSE(unusedZero);
-            if (cur != -1)
-                (((char **)g_racerSlots73A1A8)[cur])[0x1688] = 0;
+            if (cur != -1) {
+                // i7a: the dead test (same value, no instruction left) lets the pointer take EAX; the scratch registers
+                // of the whole function follow it (25 -> 0).
+                char *was = ((char **)g_racerSlots73A1A8)[cur] ? ((char **)g_racerSlots73A1A8)[cur] : 0;
+                was[0x1688] = 0;
+            }
             if (TG_(bool, 0x5A8))
                 ScoreTailgateAward((CScoreCombo *)((char *)p + 0x124), (char *)p + 0x598);
             ScoreTrackerClose((char *)p + 0x598);
@@ -2184,7 +2188,9 @@ void DetectAndScoreTailgating(CRaceProgress *p)
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)((char *)p + 0x598), TG_(float, 0x598) + g_frameTime);
         if (t->value >= g_score3F75C4) {
             if (TG_(bool, 0x5A8)) {
-                p->boostBar.Add(g_frameTime * g_score3F75C0);
+                // MATCH_VOLATILE: the game loads the frame time first; VC orders the two globals itself in every plain form
+                // (ten forms, i7a), as in 0x197260.
+                p->boostBar.Add(*(MATCH_VOLATILE float *)&g_frameTime * g_score3F75C0);
                 if (found) {
                     char *ahead = ((char **)g_racerSlots73A1A8)[TG_(int, 0x5B4)];
                     if (*(int *)(ahead + 0x1920) != 0) {
@@ -2255,7 +2261,16 @@ static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, u
     e[0x12] = (char)0xFF;
 }
 
-// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 42; h18a: KeyFind's stand-in without its idx pin, 43 -> 42; h9a unchanged: 18 forms; the real ai_016 callees linked in front of the
+// The split a road node belongs to and the distance of a split along the course, read through typed records (i7a: with
+// a `splits` pointer local VC loads it before the node index).
+struct SSplitNode { short split; short rest[4]; };                          // CRoadNode's first word
+struct SSplitTrack { char pad0[8]; const SSplitNode *nodes; };              // CRoadTrack
+struct SSplitSeg { int id; const SSplitTrack *track; };                     // CRoadSeg
+struct SSplitDist { float dist; float rest; };                              // g_raceState.splits
+static __forceinline int NodeSplitOf(const SSplitSeg *seg, unsigned short node) { return seg->track->nodes[node].split; }
+static __forceinline float SplitDist(int i) { return ((const SSplitDist *)g_raceState.splits)[i].dist; }
+
+// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 7, link 7; i7a 42 -> 7: a dead test on the racer pointer, typed records for the split distances, the real ai_016 bodies in the harness (KeyLookup never reads its ECX argument: a pinned stand-in shifts the stack slots). Left: the scratch register of the last split read, ~40 forms; h18a: KeyFind's stand-in without its idx pin, 43 -> 42; h9a unchanged: 18 forms; the real ai_016 callees linked in front of the
 // harness give 42, KeyFind's stand-in without its four CONV_STACK pins 42 too: the link's 30 is not one callee; h3e no change, 17 forms: the key lookup as an inline helper (segment and index
 // through out pointers 50, returned 104, a {segment, index} struct 80, &idx as the output 54), the racer through `slot`, a
 // slots pointer or a g_world view 43. Left: racer in ESI first, `node` in found's slot, one register rotation; h1e 97 -> 43: InitScoreEvt's
@@ -2269,7 +2284,9 @@ static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, u
 bool CB3Score::Prepare(int slot)
 {
     ((CB3FinishedScore *)this)->Prepare((short)slot);
-    S_(CRacer *, 0xC8) = g_raceState.racers[slot];
+    // i7a: the dead test (same value, no instruction left) makes the pointer more than a block-local temporary: it takes
+    // slot's ESI as in the game, and the scratch registers behind it follow (42 -> 24).
+    S_(CRacer *, 0xC8) = g_raceState.racers[slot] ? g_raceState.racers[slot] : 0;
     S_(CBoostBar, 0xCC).Reset();
     ScoreComboAttach(&S_(CScoreCombo, 0x124), S_(CRacer *, 0xC8));
     int notRestartable = !g_game.current->mode->CanRestart();
@@ -2420,10 +2437,8 @@ bool CB3Score::Prepare(int slot)
     }
     // The game has no `if (seg)` here: with no start key found it reads through the null segment (low memory,
     // harmless on the Xbox). Kept as the game's code; a port must guard it (seg == 0 skips the store).
-    const short *keys = *(const short **)(*(char **)((char *)seg + 4) + 8);
-    int split = keys[found * 5];
-    const float *splits = (const float *)g_raceState.splits;
-    S_(float, 0x5FC) = splits[(g_raceState.numSplits - 1) * 2] - splits[split * 2];
+    int split = NodeSplitOf((const SSplitSeg *)seg, found);
+    S_(float, 0x5FC) = SplitDist(g_raceState.numSplits - 1) - SplitDist(split);
     *((char *)g_game.current->mode + 6) = 0;
     return true;
 }
@@ -3226,7 +3241,7 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 41; i7a 92 -> 41: a dead test on the tailgated racer's pointer lets the reset block be plain stores; left: our -1 lives in EBX across the function, the game's in EAX for two stores; i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
 // stepped pointer, +0x5B4 read once; 90 with a volatile read of g_frameTime, not used. h15a 96 unchanged, ~70 forms of the reset block (the only part left): an 8-step byte loop
 // of 0xFF over +0x3E8 gives the game's `or eax,-1` and two dword stores, but the int zero is then hoisted into EBX (190); memset 108,
 // __int64 124. h11a 101 -> 96: the air-time tracker through ThresholdUpdateInl; 80 forms of
@@ -3346,16 +3361,18 @@ void ScoreUpdate(CRaceProgress *progress)
             CalculateScoreForTakedowns(progress);
             P_(int, 0x3E8) = -1;
             P_(int, 0x3EC) = -1;
-            int &nearMissCount = P_(int, 0x3D0);        // named: scheduling only
-            nearMissCount = 0;
+            P_(int, 0x3D0) = 0;
             P_(int, 0x590) = 0;
-            char *flag = p + 0x3C8;                     // the air / oncoming / drift trackers' flags
-            for (int i = 0; i < 3; i++)
-                *flag++ = 0;
+            p[0x3C8] = 0;                               // the air / oncoming / drift trackers' flags
+            p[0x3C9] = 0;
+            p[0x3CA] = 0;
             p[0x5B8] = 0;
             int who = P_(int, 0x5B4);
             if (who != -1) {
-                (*(char **)(g_racerSlots73A1A8 + who * 4))[0x1688] = 0;
+                // i7a: the dead test (same value, no instruction left) takes the pointer out of the block's scratch-register
+                // order; the plain stores above then agree with the game (92 -> 41).
+                char *was = *(char **)(g_racerSlots73A1A8 + who * 4) ? *(char **)(g_racerSlots73A1A8 + who * 4) : 0;
+                was[0x1688] = 0;
                 P_(int, 0x5B4) = -1;
             }
             for (int i = 0; i < g_scoreRacerCount73A19C; i++) {

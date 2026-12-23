@@ -414,10 +414,11 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
     int iter = 0;
     unsigned short node;
     CRoadSeg *seg = (CRoadSeg *)map->m_racer->m_lane;
+    // MATCH_VOLATILE (i7a): the game reads map->m_racer again here (0x16D468, 0x16D47A); VC keeps the first read otherwise.
     if (side > 0.0f)
-        node = map->m_racer->m_seg - (int)(side * (-1.0f / 6.0f));
+        node = (*(CAIAvoidRacer *MATCH_VOLATILE *)&map->m_racer)->m_seg - (int)(side * (-1.0f / 6.0f));
     else
-        node = map->m_racer->m_seg;
+        node = (*(CAIAvoidRacer *MATCH_VOLATILE *)&map->m_racer)->m_seg;
     if (node >= seg->m_track->m_count) {
         if (seg->m_track->m_loops)
             node -= seg->m_track->m_count;
@@ -425,7 +426,7 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
             node = seg->m_track->m_count - 1;
     }
     unsigned f;
-    while ((f = seg->KeyNodeFlags(node, ctx)) != 0) {
+    for (f = seg->KeyNodeFlags(node, ctx); f; f = seg->KeyNodeFlags(node, ctx)) {
         if (++iter == 0x80)
             break;
         if (f & 4) {
@@ -498,12 +499,6 @@ static __forceinline int SweepFind(CRoadSeg *from, unsigned short start, const C
         at = nd->m_next[link];
     } while (nd);
     return 0;
-}
-
-// A distance along the lane as an offset from the map's own lane position.
-static __forceinline float SweepOffset(const CB3AIAvoidanceMap *map, float along)
-{
-    return along - map->m_44c;
 }
 
 // Steps the pair along the road by `side` metres, at most 0x10 nodes, unless the node itself is not clear.
@@ -584,7 +579,7 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING 817; i6a 960 -> 817, link 1014 -> 894 at the 825 form (about 1,100 generated forms): the walk, the two lane searches and the step loop as
+// FUNCTION: 0x0016d420 (NONMATCHING 640; i7a 817 -> 640: SweepKey's walk as a `for` with the flags call in the increment, m_racer re-read as in the game, `map` read from its parameter slot at A and B; a flags call per arm (the game's shape) 1023+; i6a 960 -> 817, link 1014 -> 894 at the 825 form (about 1,100 generated forms): the walk, the two lane searches and the step loop as
 // inlined helpers on their own copies of (segment, node), handed out through pointers (rule in ltcg-matching.md: KeyLookup's shape); if / else
 // halves with their own vectors, short scopes for b and c, whose slots the square-root scratch then shares. The rows now align from end to end
 // (28 missing, 16 extra of 1174); most of the score is one displacement: frame 0x74 for 0x64, because ours needs a sixth scalar slot. Left: the
@@ -669,7 +664,9 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             }
         }
     }
-    A = SweepOffset(map, acc + t0);
+    // MATCH_VOLATILE (i7a, twice): the game reads `map` from its stack parameter from here on ([ebp+8]), which leaves the
+    // callee-saved registers to node, seg and box.
+    A = (acc + t0) - (*(CB3AIAvoidanceMap *MATCH_VOLATILE *)&map)->m_44c;
     {
         seg->Point(node, &b);
         AILaneRight((CAISegHolder *)seg, node, &c);
@@ -694,7 +691,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             t1 = 0.0f;
         else
             t1 = (s / lenL) * lenR;
-        B = SweepOffset(map, acc + t1);
+        B = (acc + t1) - (*(CB3AIAvoidanceMap *MATCH_VOLATILE *)&map)->m_44c;
         {
             float ax = Abs(DotV(bn, *at1));
             float az = Abs(DotV(cn, *at1));

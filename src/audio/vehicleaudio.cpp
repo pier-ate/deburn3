@@ -298,7 +298,9 @@ static __forceinline int LayerRandStep(SLayerRand *r)
     return r->a;
 }
 
-// FUNCTION: 0x0013de10 (NONMATCHING 76; i5a 545 -> 76, all registers now the game's: the harness links the real IsPlaying (a leaf
+// FUNCTION: 0x0013de10 (NONMATCHING 66; i7a 76 -> 66: the sample rate is added to the pitch in each arm (rate's slot). The row byte:
+// 45 forms (char / bit-field / struct / full path / reference parameters) all 66; the 2^-16 constant before the call only with a
+// volatile read, which moves the level's reload after SetParams (same count), so not used; an index-based table 363. i5a 545 -> 76, all registers now the game's: the harness links the real IsPlaying (a leaf
 // that keeps XMM), the result of each inlined curve helper goes through its own local, the slip scale is a helper with two
 // returns, the generator steps in an inlined helper, and the side pointer itself walks the table. Left: the row byte is
 // `mov al,[m]; movsx ecx,al` (ours one movsx; 24 forms; `(short)(signed char)` gives two loads, 66, but not the game's), the
@@ -373,15 +375,14 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
             float v = SideVolume(&p[0], level);     // i5a: the helper's result in its own local, then the variable
             vol = v;
             float f = SidePitch(&p[0], layers->m_row[u], level);
-            pitch = f;
+            pitch = f + rate;                       // i7a: added in each arm (once after the if: 76, rate's stack slot)
         } else {
             level = 0.0f - level;
             float v = SideVolume(&p[1], level);
             vol = v;
             float f = SidePitch(&p[1], layers->m_row[u], level);
-            pitch = f;
+            pitch = f + rate;
         }
-        pitch += rate;
         float freq = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + pitch;
         if (human)
             vol = g_humanLayerScale * vol;
