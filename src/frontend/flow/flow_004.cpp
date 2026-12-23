@@ -129,8 +129,9 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
             int n = *(int *)(db + 8);
             int i, k, j;                        // k, j unset when the list is empty (the game reads i's slot)
             for (i = 0; i < n; i++) {
-                int ngroups = *(int *)(*(char **)(db + 4) + i * 8 + 4);
-                for (k = 0; k < ngroups; k++) {
+                // matching (i3s): the bound in the condition, no local: the outer latch's two reloads then keep the
+                // game's order in the whole-program link too (`mov edi,[esp+0x14]; mov edx,[esp+0x38]` 0x66D38)
+                for (k = 0; k < *(int *)(*(char **)(db + 4) + i * 8 + 4); k++) {
                     char *grp = *(char **)(*(char **)(db + 4) + i * 8) + 0x10 + k * 0x18;
                     int nitems = *(int *)(grp + 4);
                     for (j = 0; j < nitems; j++) {

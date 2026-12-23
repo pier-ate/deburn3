@@ -37,6 +37,8 @@ PIN_FUNC(SbUtf8Sink);
 // (the real leaf, and PIN_FUNC(sprintf) as in screens_019's driver: the caller still merges the pops).
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
+    // i3s: the callee needs an aligned entry: Start then pops sprintf's arguments before this call, as the game (127 -> 116)
+    double align_need_ = 0.0; (void)align_need_;
     CONV_STACK(size);
     g_sbU8Dst = dst;
     SbUtf8Sink(1, src);

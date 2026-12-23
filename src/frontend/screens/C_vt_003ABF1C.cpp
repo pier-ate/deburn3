@@ -157,6 +157,36 @@ void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
     }
 }
 
+// The menu for mode 2: the same body. Start keeps two separate arms that both call 0x8D490, as it has two equal mode
+// tables (kStateMode1 / kStateMode2 below): two equal functions the linker folded (/OPT:ICF).
+void C_vt_003ABF1C::ShowMenuMode2(unsigned short count)
+{
+    CONV_STACK(count);
+    char *p = (char *)this;
+    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
+    header->count = count;
+    header->columns = 2;
+    SMenuBody *body = (SMenuBody *)(p + 0x28);
+    InitBodyChoice(body, g_textBank->strings[685], p + 0xdc, (unsigned char)p[0xec], 0, 0);
+    SMenuBody *body2 = (SMenuBody *)(p + 0x3c);
+    int style2 = *(int *)(p + 0x1e0);
+    if (style2 > 1)
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
+    else
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6b4);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+    }
+    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6b8);
+        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
+    }
+}
+
 extern bool g_trackOpen[];              // 0x0044D0CC per track
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 CgsID PickRandomTrackB();               // 0x9AC40 (C_vt_003ABECC)
@@ -379,7 +409,7 @@ static __forceinline int TrackIdRegion8(CgsID id)
     return name[0] == 'U' ? REGION_US : REGION_NONE;
 }
 
-// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING h6d 85 -> 77, a climb over 700 forms: the screen pointer stored after flag, timer and phase, the first
+// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING i3s 77 -> 68: mode 2 calls an equal twin of ShowMenuTwo. Third loop: 380 climbed forms (loop kinds, scopes, find / region locals, text store) none below 68. h6d 85 -> 77, a climb over 700 forms: the screen pointer stored after flag, timer and phase, the first
 // count stored through the member and `countA` bound after it. Left: the third loop (1) and the unmerged arm (3) below. f43b 101 -> 85: TrackIdRegion8's name buffer is char[13] (frame 0x18 as the game; [16] / [20] give 0x20 with the counter and region one slot up). Left, three things: (1) the game's third loop re-reads g_game.trackList.count at the loop top (`mov ecx,[0x4D3004]` at 0x8CBE2) where ours carries it in ECX from the guard and the bottom test (for / while / do-while / nested ifs / a list pointer / function-scope counters: same code or worse); (2) `mov edi,0x2cb` and the first id's low store one row early (the +0x518 store or countA moved: 85-132); (3) the game calls 0x8D490 from two unmerged arms (case 1 and case 2: a linker-folded twin of ShowMenuTwo, f42l's rejected duplicate-function form). Before: port fix 2026-11-24: 89 -> 101 with TrackIdRegion8's name buffer at 16 bytes (8 overran it by 5 bytes: CgsIDToString writes 13); was w28c 571 -> 93 (298 insns = the game's): the IsLocked loop as a do/while (the `for` form is unrolled by 2 by VC 7.1: 571 -> 251), `cursor >= count` clamps, the region text as a 4-arm switch on r, case 1 and case 2 as separate arms (dec-chain, not a ladder), screen stored first, `i >= 0 ? i + 0x5AD : 0x47B`, an 8-byte name buffer in the TU-local TrackIdRegion8 (frame 0x18 as the game); left: the game stores the screen pointer after xorps and `mov edi,0x2cb` later (ours hoists it), the 0 store to 55927D uses EBX there, two name-buffer slots in ours vs one at esp+0x1c, Start returns bool in the game (`mov al,1`; screenmgr.h declares void: merge item), the second ShowMenuTwo arm is the game's fall-in; was esc567 579 -> 571: the driver no longer escapes &g_feScreenPhase (tools/escprune.py);MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10); esc165: the game expands CIdList::Find, FindTrackIndex and CIdList::GetRegion here (Func_8D020 calls them), so the track loops use the assets/trackregion.h twins: 778 -> 613, best score 613; esc423: the switch reads the stored m_20, not the mode param (the game reloads [esi+0x20] at 0x8CD27): mode now arrives in EAX as in the game (conv SAME), 585 -> 579; a plain driver call site did not move mode (body cause, not R7d); left:the IsLocked loop is unrolled in ours)
 // Opens the event set-up screen (this=ESI, mode=EAX; returns true in AL in the game): three pick lists, each
 // with a random entry (text 0x2CB) first: the cars/unlockables (+0x1E8 ids, +0x518 texts, +0x6B0 count,
@@ -488,7 +518,7 @@ bool C_vt_003ABF1C::Start(int mode)
         ShowMenuTwo(0);
         break;
     case 2:
-        ShowMenuTwo(0);
+        ShowMenuMode2(0);
         break;
     case 3:
         ShowMenu(0);

@@ -291,7 +291,11 @@ void C_vt_003AC1A4::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x0006c410 ?OnMessage@C_vt_003AC1D4@@UAEXHHHH@Z (NONMATCHING block layout, best 17 (esc254 from ddc: `if (c != 3) {..} else ..` ENTER form + `case 0x19: return` 45 -> 23, real-shaped ReleasePlayer stand-in in flow_018.drv.cpp 23 -> 17): the game keeps a separate FlowStepD copy for result 3 m_18 0/2 (result 0 jumps to it); ours cross-jumps it into the ENTER path's FlowStepD tail; tried before: return-per-arm vs break-per-arm, case orders, per-branch 463C3C stores, CONV_ALIGN_NEED, esc44 forceinline wrapper on ReleasePlayer; esc291: the game's ENTER arm (`cmp c,3; je` to the shared FlowStepC block) is the last block with its own FlowStepD + epilogue, the result-0/result-3 FlowStepD share one block at 0x6C5EE; ours tail-merges all three: ENTER with `return` after FlowStepD, FlowStepD((CFlowSel1D4 *)this) in ENTER, result-3 case 0/2 `return` (all 17), `if (c == 3) { FlowStepC; break; }` first (39))
+void FlowStepDEnter(CFlowSel1D4 *self);   // FlowStepD's twin, below
+
+// FUNCTION: 0x0006c410 ?OnMessage@C_vt_003AC1D4@@UAEXHHHH@Z
+// i3s 17 -> MATCH: f38l's / f42l's twin form applied (ENTER calls an equal second function, folded by the linker).
+// Older notes: block layout, best 17 (esc254 from ddc: `if (c != 3) {..} else ..` ENTER form + `case 0x19: return` 45 -> 23, real-shaped ReleasePlayer stand-in in flow_018.drv.cpp 23 -> 17): the game keeps a separate FlowStepD copy for result 3 m_18 0/2 (result 0 jumps to it); ours cross-jumps it into the ENTER path's FlowStepD tail; tried before: return-per-arm vs break-per-arm, case orders, per-branch 463C3C stores, CONV_ALIGN_NEED, esc44 forceinline wrapper on ReleasePlayer; esc291: the game's ENTER arm (`cmp c,3; je` to the shared FlowStepC block) is the last block with its own FlowStepD + epilogue, the result-0/result-3 FlowStepD share one block at 0x6C5EE; ours tail-merges all three: ENTER with `return` after FlowStepD, FlowStepD((CFlowSel1D4 *)this) in ENTER, result-3 case 0/2 `return` (all 17), `if (c == 3) { FlowStepC; break; }` first (39))
 // f7d (17, unchanged): the three FlowStepD tails are all cross-jumped in ours (one copy, in the ENTER block); the game
 // merges only result 0 / result 3 (copy at 0x6C5EE) and keeps ENTER's. Also 17: ENTER through a `static __forceinline`
 // helper, a second `me` pointer for ENTER's FlowStepD, result 3's case 1 before cases 0/2, `return` in every result-0/3
@@ -322,7 +326,7 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         if (c != 3) {
             g_game.input.ReleasePlayer(1);
-            FlowStepD(self);
+            FlowStepDEnter(self);
         } else {
             FlowStepC(self);
         }
@@ -333,7 +337,7 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
             switch (self->m_18) {
             case 0:
                 FlowStepD(self);
-                break;
+                return;
             case 2:
                 if (g_fe_463AFC == 2 || g_fe_463AFC == 3) {
                     CgsID event = GetPickedVehicle((const SVehiclePick *)&g_screenMgr.m_s3304);
@@ -426,6 +430,69 @@ void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self)
 // Clears the tour pick and refills the five-item screen C_vt_003ABE2C (g_screenMgr+0x30D0) for the
 // current front-end mode, then opens it (self=EAX; the call to Activate is a tail jump).
 void FlowStepD(CFlowSel1D4 *self)
+{
+    self->m_18 = 1;
+    g_tourSetup.index = 0;
+    g_tourTrack = 0;
+    g_tourEvent = 0;
+    g_fe_463B08 = 4;
+    g_fe_463C3C = 0;
+    g_fe_55C44C[0] = 0;
+    g_fe_55C44C[1] = 0;
+    g_fe_55C44C[2] = 0;
+    g_fe_55C44C[3] = 4;
+    C_vt_003ABE2C *s = &g_screenMgr.m_s30D0;
+    s->Reset();
+    g_fe_559F70[0] = 0;
+    g_fe_559F70[1] = 0;
+    g_fe_559F70[2] = 2;
+    g_fe_559F70[3] = 1;
+    g_fe_559F70[4] = 0;
+    g_fe_559F88 = true;
+    s->m_count = 5;
+    s->m_titleId = 0x149;
+    s->m_textIds[0] = 0x14A;
+    s->m_alwaysEnabled[0] = false;
+    s->m_multiOnly[0] = true;
+    s->m_textIds[1] = 0x14B;
+    s->m_alwaysEnabled[1] = false;
+    s->m_multiOnly[1] = true;
+    s->m_textIds[2] = 0x14D;
+    s->m_alwaysEnabled[2] = false;
+    s->m_multiOnly[2] = true;
+    s->m_textIds[3] = 0x14E;
+    s->m_alwaysEnabled[3] = false;
+    s->m_multiOnly[3] = true;
+    s->m_textIds[4] = 0x14F;
+    s->m_alwaysEnabled[4] = false;
+    s->m_multiOnly[4] = false;
+    switch (g_fe_463AFC) {
+    case 1:
+        s->m_cursor = 1;
+        s->Activate();
+        break;
+    case 2:
+        s->m_cursor = 2;
+        s->Activate();
+        break;
+    case 3:
+        s->m_cursor = 3;
+        s->Activate();
+        break;
+    case 4:
+        s->m_cursor = 4;
+        s->Activate();
+        break;
+    default:
+        s->m_cursor = 0;
+        s->Activate();
+        break;
+    }
+}
+
+// The same body as FlowStepD, called on FLOW_MSG_ENTER only: the linker's identical-COMDAT folding gives both the
+// address 0x6C720 (as FlowState130_PromptResult2 0x6F0C0 and FlowState164_Mode4 0x6EBA0). Keep the two bodies identical.
+void FlowStepDEnter(CFlowSel1D4 *self)
 {
     self->m_18 = 1;
     g_tourSetup.index = 0;

@@ -643,6 +643,7 @@ public:
     void Func_8D020();                  // 0x8D020 (this on the stack, ret 4; p13_fe, not decompiled)
     void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4; p13_fe)
     void ShowMenuTwo(unsigned short count); // 0x8D490 (this=EDI, count on the stack, ret 4): two bodies, columns 2
+    void ShowMenuMode2(unsigned short count);   // the same body for mode 2, folded onto 0x8D490 by the linker (/OPT:ICF)
     void ShowMenuThree(unsigned short count);   // 0x8D330 (this=EDI, count on the stack, ret 4): three bodies, columns 3; p213_fe
 private:
     char m_data[0x6c4];

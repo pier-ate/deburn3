@@ -40,14 +40,16 @@ extern float g_fe_571950;               // 0x00571950
 extern float g_fe_5718C8;               // 0x005718C8
 extern float g_fe_5718AC;               // 0x005718AC the row pitch
 
-static __forceinline CFeBlock *StartTakeBlock(CFeBlockList *list)
+static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
 {
-    CFeBlock *block = list->heap->freeList;
+    // matching (i3s): the heap through the layer, the used list through its own pointer
+    CFeBlock *block = l->blocks.heap->freeList;
     if (!block)
         return 0;
-    list->heap->freeList = block->next;
+    l->blocks.heap->freeList = block->next;
     if (block->next)
         block->next->prev = 0;
+    CFeBlockList *list = &l->blocks;
     CFeBlock *u = list->used;
     if (!u)
         block->next = 0;
@@ -61,7 +63,7 @@ static __forceinline CFeBlock *StartTakeBlock(CFeBlockList *list)
 
 static __forceinline CFeSpriteDef *StartNewSprite(int parent, int layer)
 {
-    CFeBlock *block = StartTakeBlock(&g_feTexDict.m_layers[layer].blocks);
+    CFeBlock *block = StartTakeBlock(&g_feTexDict.m_layers[layer]);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -96,7 +98,7 @@ static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor
     bar->invSize = CVec2(1.0f / size.x, 1.0f / size.y);
     *(float *)&bar->m_28 = a;
     bar->m_2C = b;
-    bar->pos = *anchor - *pivot * size;
+    bar->pos = *anchor - size * *pivot;
     bar->size = size;
     bar->colour = *colour;
     bar->draw = DrawFeBar;
@@ -106,17 +108,17 @@ static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor
 static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
 {
     int idx = w->Raw<signed char>(0x59);
-    float rowTop = w->Raw<CFeSpriteDef *>(0x14 + idx * 4)->size.x;
+    CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    float rowTop = row->size.x;
     float top = g_fe_571950 + rowTop;
     float base = g_fe_5718C8;
-    t = (top - base) * t + base;
-    float diff = t - top;
+    float slid = (top - base) * t + base;
+    float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
-    const float *place = &w->Raw<float>(0x40);
-    float gain = place[3];
-    float a = place[1] - gain * rowTop;
-    StartSetupBar(((CFeSpriteSetup *)w->Raw<void *>(0x38)), &anchor, &pivot, diff + 640.0f, a, t, (const CVec4 *)g_feCameraTarget);
+    float gain = w->Raw<float>(0x4C);
+    float a = w->Raw<float>(0x44) - gain * rowTop;
+    StartSetupBar(((CFeSpriteSetup *)w->Raw<void *>(0x38)), &anchor, &pivot, 640.0f + diff, a, slid, (const CVec4 *)g_feCameraTarget);
 }
 
 static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int tex)
@@ -166,7 +168,17 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     StartSlideBar(w, 0.0f);
 }
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING i2d 127 unchanged, 33 forms: the game pops sprintf's arguments at once, no form of the call does that here. h15d 127 unchanged, 12 forms (gain / a products, index order, locked / text order): the game cleans the stack right after sprintf here and in 0x57040 only, cause unknown. h11d 326 -> 127: the menu set-up in the form of the matched Setup 0xE2D80 (SetImage takes its vectors by const reference, MoveBar as its own inline), the list through StartSetList, items by index, driver escapes &g_feArrowTexture. Left: `add esp,0xc` right after sprintf, the bar tail's XMM homes. Older: w52i: returns bool true as the game (`mov al,1` at 0x74441 before the epilogue; callers 0x6A11C / 0x6B3EC / 0x6B469 / 0x6B557 / 0x6C8F5 ignore AL, 0x6A11C is `call; pop esi; ret`), return type in the decorated name; w52d 571 -> 456 (insns 460 vs 466): StartSetImage takes pivot and size as FOUR FLOATS (CVec2 is align(8): by-value C2719) and builds its CVec2s inside, instead of const CVec2 * to the caller's locals: the pointer form kept both locals in stack memory (+0x28/+0x2c temps) where the game folds the (17,9)/(0.5,0.5) constants into XMM; scalar `pos` gave the same code (left as a pointer). Left: sprintf pop (`add esp,0xc` before push 0x1e), the zero register EDI/EBX in the Alloc compares (`cmp ecx,edi` vs ours `test`), index slot [esp+0x14] (game) vs [esp+0x10], XMM numbering/scheduling in the bar tail. w49u 602 -> 571: the `t.empty[0] = 0` store dropped (the game stores only t.str = 0 before sprintf; Utf8ToUnicode writes the terminator); no effect: the real Utf8ToUnicode leaf in the driver, PIN_FUNC(sprintf) as screens_019's driver, a named `nil` pointer for the Alloc compares (const-folded), count stored before pos (597, worse); left: the game pops sprintf's 12 bytes at once (`add esp,0xc` before `push 0x1e`) while ours defers it to one `add esp,0x10` after Utf8ToUnicode (lea offsets +0xC), the zero register EDI in the Alloc compares (ours keeps (layer+1)*16 in EDI, the game in [esp+0x18]). w23d: returning bool (header screenmgr.h `bool Start(..)` + 3 driver stand-ins in flow_014/flow_018/C_vt_003AC1F0) 602 -> 598 only; an uninitialised first argument for FormatVehicleSlotText(dummy, i) loads ECX from a slot (607); the zero register: the game uses EDI (xor edi,edi) for the Alloc compares after `this` is spilled; older: esc483 1476 -> 603: Setup 0xE2D80 expanded through the TU-local StartScrollSetup copy (Allocs, SetImage, MoveBar(0), SetupBar all inline, Func_E3140 the only call; conv now SAME), one SetText per title arm with g_textBank in a local (the game tail-merges the calls), IsLocked, `index` is the one counter from the start, the id compared as two dwords; left: the ECX the game leaves unset for FormatVehicleSlotText's dummy (ours xor ecx), tex spilled/layer in EBX vs ours swapped, the game's 0 register (EDI) in the Alloc compares, SetImage size stores +0xC before +8, MoveBar's t=0 read from .rdata while slide is XMM4; the trailing `mov al, 1` suggests Start returns bool (0x6A121 caller tail); id (b, c) is really one CgsID param (callers push a 64-bit pair))
+static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, bool locked)
+{
+    item->text = text;
+    item->locked = locked;
+}
+
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING i3s 127 -> 60: the early pop after sprintf is the
+// NEXT callee's aligned entry (Utf8ToUnicode holds an 8-aligned object: ALIGN_NEED in the driver, 116; the whole-program
+// link scored 116 already); the row entry through SetItem, the taken block's heap / used list through two pointers, the
+// bar's vectors in MoveBar's order (60). Left: [edx+eax+4] index order in the four block takes (9 address forms, no
+// change) and the bar tail (gain kept in a register, 21 forms no change). i2d 127 unchanged, 33 forms: the game pops sprintf's arguments at once, no form of the call does that here. h15d 127 unchanged, 12 forms (gain / a products, index order, locked / text order): the game cleans the stack right after sprintf here and in 0x57040 only, cause unknown. h11d 326 -> 127: the menu set-up in the form of the matched Setup 0xE2D80 (SetImage takes its vectors by const reference, MoveBar as its own inline), the list through StartSetList, items by index, driver escapes &g_feArrowTexture. Left: `add esp,0xc` right after sprintf, the bar tail's XMM homes. Older: w52i: returns bool true as the game (`mov al,1` at 0x74441 before the epilogue; callers 0x6A11C / 0x6B3EC / 0x6B469 / 0x6B557 / 0x6C8F5 ignore AL, 0x6A11C is `call; pop esi; ret`), return type in the decorated name; w52d 571 -> 456 (insns 460 vs 466): StartSetImage takes pivot and size as FOUR FLOATS (CVec2 is align(8): by-value C2719) and builds its CVec2s inside, instead of const CVec2 * to the caller's locals: the pointer form kept both locals in stack memory (+0x28/+0x2c temps) where the game folds the (17,9)/(0.5,0.5) constants into XMM; scalar `pos` gave the same code (left as a pointer). Left: sprintf pop (`add esp,0xc` before push 0x1e), the zero register EDI/EBX in the Alloc compares (`cmp ecx,edi` vs ours `test`), index slot [esp+0x14] (game) vs [esp+0x10], XMM numbering/scheduling in the bar tail. w49u 602 -> 571: the `t.empty[0] = 0` store dropped (the game stores only t.str = 0 before sprintf; Utf8ToUnicode writes the terminator); no effect: the real Utf8ToUnicode leaf in the driver, PIN_FUNC(sprintf) as screens_019's driver, a named `nil` pointer for the Alloc compares (const-folded), count stored before pos (597, worse); left: the game pops sprintf's 12 bytes at once (`add esp,0xc` before `push 0x1e`) while ours defers it to one `add esp,0x10` after Utf8ToUnicode (lea offsets +0xC), the zero register EDI in the Alloc compares (ours keeps (layer+1)*16 in EDI, the game in [esp+0x18]). w23d: returning bool (header screenmgr.h `bool Start(..)` + 3 driver stand-ins in flow_014/flow_018/C_vt_003AC1F0) 602 -> 598 only; an uninitialised first argument for FormatVehicleSlotText(dummy, i) loads ECX from a slot (607); the zero register: the game uses EDI (xor edi,edi) for the Alloc compares after `this` is spilled; older: esc483 1476 -> 603: Setup 0xE2D80 expanded through the TU-local StartScrollSetup copy (Allocs, SetImage, MoveBar(0), SetupBar all inline, Func_E3140 the only call; conv now SAME), one SetText per title arm with g_textBank in a local (the game tail-merges the calls), IsLocked, `index` is the one counter from the start, the id compared as two dwords; left: the ECX the game leaves unset for FormatVehicleSlotText's dummy (ours xor ecx), tex spilled/layer in EBX vs ours swapped, the game's 0 register (EDI) in the Alloc compares, SetImage size stores +0xC before +8, MoveBar's t=0 read from .rdata while slide is XMM4; the trailing `mov al, 1` suggests Start returns bool (0x6A121 caller tail); id (b, c) is really one CgsID param (callers push a 64-bit pair))
 // w61b 452 -> 397 (insns 467 vs 466): (1) StartScrollSetup keeps `int layer1 = layer + 1` as its own local for the row
 // Allocs: VC otherwise folds (layer + 1) * 16 into layer * 16 + 16 and holds layer * 16 in EDI, which pushed the zero
 // register into EBX across the whole function (the game keeps `layer` in EBX, shifts layer1 per use and re-zeroes EDI
@@ -195,16 +207,15 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     int index = 0;
     if (flag) {
         const UTF16 *any = g_textBank->strings[0xB2C / 4];
-        index = 1;
-        m_texts[0] = any;
+        m_texts[index] = any;
+        index++;
         m_items[0].locked = false;
         m_items[0].text = any;
     }
     for (int i = 0; i < 100; i++) {
         UTF16 *text = FormatVehicleSlotText(0, i);
         m_texts[index] = text;
-        m_items[index].locked = IsLocked(i);
-        m_items[index].text = text;
+        SetItem(&m_items[index], text, IsLocked(i));
         const int *idw = (const int *)&g_vehicleIds[i];
         if (b == idw[0] && c == idw[1])
             m_04 = index;
