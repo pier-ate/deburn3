@@ -185,7 +185,12 @@ bool GenerateContacts(CCollisionPair *pair)
 // the hull's head keeps the struct in memory (215-299).
 // i1v 132 -> 115: both plane indices named (nearA, nearB) and hull B's count read in the call; either index alone is worse
 // (156 / 128). Loading the hulls' first dword into pinned locals changes nothing (the loads are deleted).
-// FUNCTION: 0x0010ac20 (NONMATCHING 213 with the real TransformPointsSSE in the driver (i5v), the same as in the whole-program link;
+// i7v 213 -> 48 (425 -> 426 insns, the game's frame): TransformPointsSSE as a COMDAT in the driver (213 -> 115: the caller spills across
+// it; needs `extern inline` in render_008.cpp for the link), the two unused first dwords read into volatile locals (in this
+// order), matB formed after the first product, the first world direction in a vector of its own. Left: stack slots only (the
+// unused pair + planesB, vertsB against planesA, tmpA / tmpB / centre) and one `lea esi` a row early. Tried there without
+// effect: about 1,700 builds of declaration order, names, scopes, copy-init, operand forms.
+// FUNCTION: 0x0010ac20 (NONMATCHING 48; 213 with the real TransformPointsSSE in the driver (i5v), the same as in the whole-program link;
 // the 115 below was measured against a stand-in. Climbed from 213 for 1,800 s: 200 at best, noise edits, not kept; h10v 186 -> 132: the first world direction is named, matrix A has no pointer local; older: h7v 414 -> 257: declaration order of the hull / matrix pointers (vertsA, prevA, planesB, vertsB, matB, matA, planesA, prevB), of the point buffers and of the asm operands (count, dst, matrix), both products through the matrix pointers, tmpA / tmpB in blocks of their own with the plane index not named, `> 0` tests. Left: stack slots and register homes; about 740 climb builds. Older: structure and ops agree (4 asm-named locals, out-of-line CMatrix*, TransformPoint, Normalise, ClipSegmentsToPlanes, 2x TransformPointsSSE, ClipRayToPlanes x2) but our frame is 0xfd8 vs 0xff8, the hull/matrix pointer locals are loaded in a different order and CMatrix products land directly in relA/relB where the game builds a temp at [ebp-0x130] and copies it with 4 movaps; tried: inline_depth(0) (calls CVec4 ctor/operator= out of line, wrong), copy-init vs assign for matrices, raw float buffers for the arrays, asm loops as __forceinline helper (not inlined) vs in-body asm; esc444 487 -> 473: each product through a block-scoped named `CMatrix t = a * b; relA = t;` gives the game's temp + 4-movaps copy (plain `relA = a * b` assignment 488, same with `{}`); but the frame is now 0x1018 (+__chkstk) vs the game's 0xff8: every array sits 0x20 lower, so two more CVec4 locals than the game somewhere in the small-local area (game uses -0x10..-0x1b0); the game also loads both hulls' +0x00 (tris) into a dead slot [ebp-0x2c] (unused `int trisA = hullA->pad00` locals are deleted in ours); w22c: tmpA/tmpB are real in the game (copies at [ebp-0x70]/[ebp-0xa0] before FindClosestPlane, then the plane copy; passing &r1/&r2 and the plane directly gives frame 0xfe8 = 0x10 short, score unchanged 473), so the 0x20 excess is not there; the game's arrays are edges -0xff0, clipped -0x870, xvA -0x470, xvB -0x310, ours sit 0x20 lower)
 // w49c: 473 -> 414: the hull pointers are no longer locals (`pair->hullA->numPlanes` at each use; the game keeps only
 // the planes/verts pointers in slots, loads verts before planes for hull A: 427 insns vs 426). Left: frame 0x1018 vs
@@ -204,15 +209,17 @@ bool CollideHulls(CCollisionPair *pair)
 {
     CVec4 *vertsA = pair->hullA->verts;
     CVec4 *planesA = pair->hullA->planes;
+    MATCH_VOLATILE int headA = pair->hullA->pad00;   // read and stored, never used (0x10AC57 / 0x10AC70)
     CVec4 *vertsB = pair->hullB->verts;
     CVec4 *planesB = pair->hullB->planes;
-    CMatrix *matB = &pair->matrixB;
+    MATCH_VOLATILE int headB = pair->hullB->pad00;
     CMatrix relA;
     CMatrix relB;
     {
         CMatrix t = pair->matrixA * pair->prevMatrixB;
         relA = t;
     }
+    CMatrix *matB = &pair->matrixB;
     {
         CMatrix t = *matB * pair->prevMatrixA;
         relB = t;
@@ -271,15 +278,15 @@ bool CollideHulls(CCollisionPair *pair)
     CVec4 tmpB;
     CVec4 tmpA;
     CVec4 dirA;
+    CVec4 worldDirA;
     tmpA = axis;
     int nearA = FindClosestPlane(planesA, &tmpA, pair->hullA->numPlanes);
     tmpA = planesA[nearA];
-    const CVec4 &worldDirA = TransformDirection(pair->matrixA, tmpA);
-    dirA = worldDirA;
+    worldDirA = TransformDirection(pair->matrixA, tmpA);
     tmpB = r2;
     int nearB = FindClosestPlane(planesB, &tmpB, pair->hullB->numPlanes);
     tmpB = planesB[nearB];
-    dirA = Vec4Sub(dirA, TransformDirection(*matB, tmpB));
+    dirA = Vec4Sub(worldDirA, TransformDirection(*matB, tmpB));
     float lenSq = LengthSq(dirA);
     if (lenSq < 2.3283064e-10f)
         return false;

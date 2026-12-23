@@ -13,8 +13,9 @@ static volatile int g_sink;
 
 // 0x38C00: matrix, dst, src and count on the stack, caller-pop. i5v: the real body (src/render/render_008.cpp). The stand-in
 // that was here stored its pointers and called out: CollideHulls 0x10AC20 then scored 115 here and 213 in the whole-program
-// link; with this body it is 213 here too.
-void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
+// link; with this body it is 213 here too. i7v: `extern inline` (COMDAT): CollideHulls reloads its spilled count across the
+// call, as callers of a COMDAT do (213 -> 115). render_008.cpp needs the same for the whole-program link.
+extern inline __declspec(noinline) void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
     __asm {
         mov     esi, m

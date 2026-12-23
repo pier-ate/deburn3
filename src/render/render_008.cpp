@@ -41,7 +41,8 @@ HEADER_INLINE(float LengthSq(const CVec4 &v))
 // stack, since the asm names the parameters.
 // HAND-ASM: 0x38C00 has an EBP frame with no locals, the matrix pinned in XMM4-XMM7 and a
 // `dec ecx; jnz` loop over ESI/EDI (VC 7.1 counts up and compares).
-void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
+// MATCHING: a COMDAT (`extern inline`): CollideHulls 0x10AC20 reloads its spilled values after the call (i7v).
+extern inline __declspec(noinline) void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
 #if defined(_M_IX86)
     __asm {
