@@ -47,7 +47,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next;
+        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
     }
     block->next = list->heap->freeList;
     if (block->next)
@@ -55,7 +55,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000f0910 (NONMATCHING esc409 164 -> 4: one local per layer offset (layer1..layer4; the allocator
+// FUNCTION: 0x000f0910 (i4w 4 -> MATCH: the null test in FeFreeNodeInline's unlink. Older: esc409 164 -> 4: one local per layer offset (layer1..layer4; the allocator
 // rematerialises the unspilled ones as `lea ecx,[ebp+k]` before the shl instead of folding +k into the displacement),
 // m_active stored right after reading m_layer, and g_feScreenPhase address-escaped in the driver (the game loads it
 // after the store). Left: the last FeFreeNodeInline (m_D8) takes EDX/ECX where the game takes ECX/EDX; permuter.

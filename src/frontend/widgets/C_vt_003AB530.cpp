@@ -50,33 +50,38 @@ static CFeUVRect kUvHalf  = { CVec2(0.5f, 0.5f), CVec2(1.0f, 1.0f) };        // 
 #define FLD(T, off) (*(T *)((char *)this + (off)))
 
 // Places an image sprite at anchor - pivot * size (an image of `texture`, uv rectangle uv, drawn by Draw2DImage).
-static __forceinline void FeIconSprite(CFeSpriteDef *spr, struct CTexture *texture, const CFeUVRect &uv,
-                                       const CVec2 &anchor, const CVec2 &size)
+static __forceinline void FeIconSprite(CFeSpriteDef *spr, struct CTexture *texture, const CVec2 &uv0,
+                                       const CVec2 &uv1, const CVec2 &anchor, const CVec2 &size)
 {
     CFeImageCtx *ctx = (CFeImageCtx *)((char *)spr + 0x20);   // TODO(merge): image sprites overlay CFeImageCtx on CFeSpriteDef from +0x20 (invSize..); needs a union member in include/frontend/feicons.h
     ctx->texture = texture;
-    ctx->uv0 = uv.uv0;
-    ctx->uv1 = uv.uv1;
     ctx->palette = 0;
-    spr->pos = anchor - size * 0.5f;
-    spr->size = size;
+    ctx->uv0 = uv0;
+    ctx->uv1 = uv1;
     CVec4 white;
-    white.x = white.y = white.z = white.w = 1.0f;
+    white.w = white.z = white.y = white.x = 1.0f;
+    CVec2 off = size * 0.5f;
+    spr->pos = anchor - off;
+    spr->size = size;
     spr->colour = white;
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
 // Lays out the number text `n` ("%d/" or "%d") in the font at (ax, 343), scaled 0.8 / size.
-static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt, CB3GlobeComponent *self, int dstOff,
+// The sprite is read from its slot again after the text conversion, as in the game (0xC6193).
+static __forceinline void FeCountText(CFeSpriteDef *&slot, int n, const char *fmt, CB3GlobeComponent *self, int dstOff,
                                       const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, float height,
                                       float scaleY)
 {
-    char text[16];
+    char text[8];
     sprintf(text, fmt, n);
     unsigned short *dst = (unsigned short *)((char *)self + dstOff);   // the game forms the address after sprintf
     Utf8ToUnicodeChecked(text, dst, 6);
+    CFeSpriteDef *spr = slot;
     spr->SetupFontText(height, g_font, anchor, pivot, colour, dst, (PFN_FeSpriteDraw)g_hudFontTextDraw);
-    CVec2 scale(0.8f / spr->size.x, scaleY / spr->size.y);
+    CVec2 scale;
+    scale.x = 0.8f / spr->size.x;
+    scale.y = scaleY / spr->size.y;
     spr->textScale = *(CFeTextScale *)&scale;
 }
 
@@ -87,21 +92,7 @@ static __forceinline int ProfileLevelAt(const SProfileRecord *profile, int base,
     return idx == -1 ? 3 : ((const signed char *)profile)[idx + base];
 }
 
-// Whether a vehicle ID (region letter at [6]) is outside region 0 (US), 1 (EU) or 2 (AS).
-static __forceinline bool VehicleOutOfRegion(CgsID id, int region)
-{
-    char name[13];
-    CgsIDToString(id, name);
-    bool out = true;
-    switch (region) {
-    case 0: if (name[6] == 'U') out = false; break;
-    case 1: if (name[6] == 'E') out = false; break;
-    case 2: if (name[6] == 'A') out = false; break;
-    }
-    return out;
-}
-
-// FUNCTION: 0x000c5b20?Func_C5B20@CB3GlobeComponent@@QAE_NH@Z (NONMATCHING score 309 (w51h: FeCountText's buffer char text[16], was [24]: the frame is the game's 0x48 now (the 24-byte buffer straddled two 16-byte slots, 0x58); left: the game's uv (the blk[1] switch copy) sits at [esp+0x10] sharing with profile/i/temps and its white CVec4 at [esp+0x40] sharing with the TrackIdRegion name, ours uv + white share [esp+0x20] and the temps/text sit at 0x28/0x44 (uv as four scalars 587, FeIconSprite with scalar uv 577); the game lays the vehicle in-region block out of line after the uv switch (ours inline; direct-return / `out = x != 'A'` / early-return forms of VehicleOutOfRegion 311-412, if-arms swapped 399); earlier 316 (w6c: was 567: FeCountText sets textScale through a CVec2 temp (the game stores both halves through stack slots), the count-text dst address is formed after sprintf (this + offset, not a pointer argument), the vehicle region test is `VehicleOutOfRegion` with the not-in arm first: 567 -> 316); left: frame 0x58 vs 0x48 (an 8-byte slot between the event key buffer and the vehicle name buffer that the game lacks), the vehicle in-region block sits inline (game: out of line after the uv switch), SSE registers in the icon anchors) older notes: convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause; esc480: this=EBX solved by calling it from a plain export (HarnessEntry2) instead of the FE_ALIGNED_FRAME HarnessEntry (R7d, conv SAME), counts written as if/else on the region test with the m88 increment in both arms, ProfileLevelAt (int-returning: `movsx eax; cmp eax,3`), VehicleInRegion with `if (..) in = true` arms, parent read once at the top, m_layer re-read per Alloc, the uv switch before Alloc, icon/label anchors as the game's CVec2 statics (pos - size * 0.5f): 1150 -> 591; left: frame 0x58 vs 0x48 (name buffers 8 higher), the vehicle-region case blocks laid out in line (game: out of line after the uv switch), slot/regalloc in the sprite blocks; best score 591)
+// FUNCTION: 0x000c5b20?Func_C5B20@CB3GlobeComponent@@QAE_NH@Z (NONMATCHING score 109 (i4w 315 -> 109: the vehicle's in-region block reached by gotos from the letter switch (65), the white colour built before the position (22), FeCountText takes the slot by reference and reads the sprite again after the text conversion (34), text[8], FeIconSprite with two CVec2 uvs and the palette before them, the block slots as member accesses. Left: blk[6] stores its second uv and the white colour before the first uv, x before y in the last two scales). Older: 309 (w51h: FeCountText's buffer char text[16], was [24]: the frame is the game's 0x48 now (the 24-byte buffer straddled two 16-byte slots, 0x58); left: the game's uv (the blk[1] switch copy) sits at [esp+0x10] sharing with profile/i/temps and its white CVec4 at [esp+0x40] sharing with the TrackIdRegion name, ours uv + white share [esp+0x20] and the temps/text sit at 0x28/0x44 (uv as four scalars 587, FeIconSprite with scalar uv 577); the game lays the vehicle in-region block out of line after the uv switch (ours inline; direct-return / `out = x != 'A'` / early-return forms of VehicleOutOfRegion 311-412, if-arms swapped 399); earlier 316 (w6c: was 567: FeCountText sets textScale through a CVec2 temp (the game stores both halves through stack slots), the count-text dst address is formed after sprintf (this + offset, not a pointer argument), the vehicle region test is `VehicleOutOfRegion` with the not-in arm first: 567 -> 316); left: frame 0x58 vs 0x48 (an 8-byte slot between the event key buffer and the vehicle name buffer that the game lacks), the vehicle in-region block sits inline (game: out of line after the uv switch), SSE registers in the icon anchors) older notes: convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause; esc480: this=EBX solved by calling it from a plain export (HarnessEntry2) instead of the FE_ALIGNED_FRAME HarnessEntry (R7d, conv SAME), counts written as if/else on the region test with the m88 increment in both arms, ProfileLevelAt (int-returning: `movsx eax; cmp eax,3`), VehicleInRegion with `if (..) in = true` arms, parent read once at the top, m_layer re-read per Alloc, the uv switch before Alloc, icon/label anchors as the game's CVec2 statics (pos - size * 0.5f): 1150 -> 591; left: frame 0x58 vs 0x48 (name buffers 8 higher), the vehicle-region case blocks laid out in line (game: out of line after the uv switch), slot/regalloc in the sprite blocks; best score 591)
 // Builds the globe screen's statistics strip for region `sel`: counts, per region, the events and vehicles of
 // the profile that are finished (state 3), then creates the nine strip sprites (globe plate, two icons with
 // "n/" and "m" counts, and the same for the totals).
@@ -149,91 +140,97 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
         }
         for (int j = 0; j < 100; j++) {
             FLD(int, 0x8c)++;
-            if (VehicleOutOfRegion(g_vehicleIds[j], i)) {
-                if (ProfileLevelAt(profile, 0x3cf, j) == 3)
-                    FLD(int, 0x88)++;
-            } else {
-                FLD(int, 0x7c + i * 4)++;
-                if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
-                    FLD(int, 0x70 + i * 4)++;
-                    FLD(int, 0x88)++;
-                }
+            // Region letter of the vehicle ID: U (US), E (EU) or A (AS).
+            // i4w: gotos to one shared block, which the game lays out after the uv switch (231 -> 166).
+            char name[13];
+            CgsIDToString(g_vehicleIds[j], name);
+            switch (i) {
+            case 0: if (name[6] == 'U') goto inRegion; break;
+            case 1: if (name[6] == 'E') goto inRegion; break;
+            case 2: if (name[6] == 'A') goto inRegion; break;
+            }
+            if (ProfileLevelAt(profile, 0x3cf, j) == 3)
+                FLD(int, 0x88)++;
+            continue;
+        inRegion:
+            FLD(int, 0x7c + i * 4)++;
+            if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
+                FLD(int, 0x70 + i * 4)++;
+                FLD(int, 0x88)++;
             }
         }
     }
 
-    CFeSpriteDef **blk = (CFeSpriteDef **)m_blk;
-    if (!blk[0]) {
+#define BLK ((CFeSpriteDef **)m_blk)    // i4w: member accesses, not a kept block pointer (125 -> 109)
+    if (!BLK[0]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 1);
         CVec2 size(500.0f, 64.0f);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(320.0f, 345.0f);
-        blk[0] = spr;
-        *(int *)((char *)spr + 0x20) = 7;
+        BLK[0] = spr;
+        int *kind = (int *)((char *)spr + 0x20);
+        *kind = 7;
         spr->pos = anchor - pivot * size;
         spr->size = size;
         spr->colour = *(CVec4 *)g_feCameraTarget;
         spr->draw = (PFN_FeSpriteDraw)FeDrawListBar;
     }
-    if (!blk[1]) {
-        CFeUVRect uv;
+    if (!BLK[1]) {
+        CVec2 uv0, uv1;
         switch (sel) {
-        case 0: uv = kUvSel[0]; break;
-        case 1: uv = kUvSel[1]; break;
-        case 2: uv = kUvSel[2]; break;
+        case 0: uv0 = kUvSel[0].uv0; uv1 = kUvSel[0].uv1; break;
+        case 1: uv0 = kUvSel[1].uv0; uv1 = kUvSel[1].uv1; break;
+        case 2: uv0 = kUvSel[2].uv0; uv1 = kUvSel[2].uv1; break;
         }
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
-        blk[1] = spr;
-        FeIconSprite(spr, g_feTexture4645C8, uv, kIcon1Pos, kIcon1Sz);
+        BLK[1] = spr;
+        FeIconSprite(spr, g_feTexture4645C8, uv0, uv1, kIcon1Pos, kIcon1Sz);
     }
-    if (!blk[2]) {
+    if (!BLK[2]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
-        blk[2] = spr;
-        CFeUVRect uv = { CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f) };
-        FeIconSprite(spr, g_feTexture464504, uv, kIcon2Pos, kIcon2Sz);
+        BLK[2] = spr;
+        FeIconSprite(spr, g_feTexture464504, CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f), kIcon2Pos, kIcon2Sz);
     }
-    if (!blk[3]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
-        blk[3] = spr;
-        FeCountText(spr, FLD(int, 0x70 + sel * 4), "%d/", this, 0x90, &kLabel1Pos, &kPivotRight,
+    if (!BLK[3]) {
+        BLK[3] = g_feTexDict.Alloc(parent, m_layer + 2);
+        FeCountText(BLK[3], FLD(int, 0x70 + sel * 4), "%d/", this, 0x90, &kLabel1Pos, &kPivotRight,
                     (const CVec4 *)g_feCameraTarget, 36.0f, 0.8f);
     }
-    if (!blk[4]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
-        blk[4] = spr;
-        FeCountText(spr, FLD(int, 0x7c + sel * 4), "%d", this, 0x9c, &kLabel1Pos, &kPivotLeft,
+    if (!BLK[4]) {
+        BLK[4] = g_feTexDict.Alloc(parent, m_layer + 2);
+        FeCountText(BLK[4], FLD(int, 0x7c + sel * 4), "%d", this, 0x9c, &kLabel1Pos, &kPivotLeft,
                     &g_feFade.colour, 25.0f, 0.5f);
     }
-    if (!blk[5]) {
+    if (!BLK[5]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
-        blk[5] = spr;
-        FeIconSprite(spr, g_feTexture4645C8, kUvHalf, kIcon5Pos, kIcon5Sz);
+        BLK[5] = spr;
+        FeIconSprite(spr, g_feTexture4645C8, kUvHalf.uv0, kUvHalf.uv1, kIcon5Pos, kIcon5Sz);
     }
-    if (!blk[6]) {
+    if (!BLK[6]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
-        blk[6] = spr;
-        CFeUVRect uv = { CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f) };
-        FeIconSprite(spr, g_feTexture464504, uv, kIcon6Pos, kIcon6Sz);
+        BLK[6] = spr;
+        FeIconSprite(spr, g_feTexture464504, CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f), kIcon6Pos, kIcon6Sz);
     }
-    if (!blk[7]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
-        blk[7] = spr;
-        FeCountText(spr, FLD(int, 0x88), "%d/", this, 0xa8, &kLabel2Pos, &kPivotRight,
+    if (!BLK[7]) {
+        BLK[7] = g_feTexDict.Alloc(parent, m_layer + 2);
+        FeCountText(BLK[7], FLD(int, 0x88), "%d/", this, 0xa8, &kLabel2Pos, &kPivotRight,
                     (const CVec4 *)g_feCameraTarget, 36.0f, 0.8f);
     }
-    if (!blk[8]) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
-        blk[8] = spr;
-        FeCountText(spr, FLD(int, 0x8c), "%d", this, 0xb4, &kLabel2Pos, &kPivotLeft,
+    if (!BLK[8]) {
+        BLK[8] = g_feTexDict.Alloc(parent, m_layer + 2);
+        FeCountText(BLK[8], FLD(int, 0x8c), "%d", this, 0xb4, &kLabel2Pos, &kPivotLeft,
                     &g_feFade.colour, 25.0f, 0.5f);
     }
     CVec4 faded;
-    faded.x = faded.y = faded.z = 1.0f;
+    faded.x = 1.0f;
+    faded.y = 1.0f;
+    faded.z = 1.0f;
     faded.w = 0.0f;
     for (int k = 0; k < 9; k++)
-        blk[k]->colour = faded;
+        BLK[k]->colour = faded;
     return true;
 }
+#undef BLK
 
 // FUNCTION: 0x000c6690
 // Allocates the globe's sprite; when the globe mesh can't be built, frees it again.

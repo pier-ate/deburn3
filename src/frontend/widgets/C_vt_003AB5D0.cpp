@@ -62,7 +62,7 @@ static __forceinline void FreeSpriteAtOffset(void *mem, int off)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next;
+        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
     }
     block->next = list->heap->freeList;
     if (block->next)
@@ -710,7 +710,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
     return true;
 }
 
-// FUNCTION: 0x000d5ad0 ?Release@CB3PromptsComponent@@UAEXXZ (NONMATCHING i1w 123 -> 121: no offset local for the first pair
+// FUNCTION: 0x000d5ad0 ?Release@CB3PromptsComponent@@UAEXXZ (NONMATCHING i4w 121 -> 2: the null test in FreeSpriteAtOffset's unlink, `layer * sizeof` at the first free of each loop; left: base / index order of the second free's lea, 150 forms. i1w 123 -> 121: no offset local for the first pair
 // (420 forms of the two loops and the free: none better); w49ai 179 -> 123: the layer is turned into a byte offset (`off = layer * sizeof(CFeHeapLayer)`, once per iteration inside the `if (a[i])`) and handed to FreeSpriteAtOffset, which adds it to g_feTexDict.m_layers + offsetof(blocks): the shift is shared by both frees and the +4 folds into each lea, size 0x2C2 = the game's, 249 insns both; left: a pure EBP/EDI swap (game layer=EDI, i=EBP; ours layer=EBP, i=EDI), the lea operand order ([off+base+4] vs [base+off+4]) and the entry pushes (all four at once in the game); tried w49ai: for-loop form (179), declaration order of i/layer (same), `unsigned __int64 i = 0` (132), `off + (char *)m_layers` operand order (same); older: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load; esc413 (all 179 or worse): list as
 // &m_layers[layer].blocks or &((CFeHeapLayer *)(base + layer*16))->blocks in FreeSpriteLayer (179: ours still CSEs
 // layer*16+4 where the game CSEs layer<<4 in EDX and folds +4 per free with `lea esi,[edx+esi+4]`), FreeSpriteInLayer
@@ -728,7 +728,7 @@ void CB3PromptsComponent::Release()
     for (i = 0; i < 11; i++) {
         if (a[i]) {
             int off = layer * sizeof(CFeHeapLayer);
-            FreeSpriteAtOffset(a[i], off);
+            FreeSpriteAtOffset(a[i], layer * sizeof(CFeHeapLayer));     // i4w: not `off` (SIB order of the lea)
             a[i] = 0;
             FreeSpriteAtOffset(a[i + 11], off);
             a[i + 11] = 0;
@@ -739,7 +739,7 @@ void CB3PromptsComponent::Release()
         do {
             if (b[i]) {
                 int off = layer * sizeof(CFeHeapLayer);
-                FreeSpriteAtOffset(b[i], off);
+                FreeSpriteAtOffset(b[i], layer * sizeof(CFeHeapLayer));
                 b[i] = 0;
                 FreeSpriteAtOffset(b[i + 5], off);
                 b[i + 5] = 0;

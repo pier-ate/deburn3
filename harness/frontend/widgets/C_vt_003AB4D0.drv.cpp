@@ -196,19 +196,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_feClob();
     g_sink[7] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
-// 0x1C0520 SUiPanel::Init: this=ESI, list=EDI, five stack arguments, ret 0x14 (a header inline called out of line).
-void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color, float f, int count, SUiItemList *list)
-{
-    CONV_STACK(origin); CONV_STACK(scale); CONV_STACK(color); CONV_STACK(f); CONV_STACK(count);
-    // f32a: `this` needs more uses than `list` (w16a: most uses -> ESI); the stand-in had list=ESI, this=EDI, so every
-    // caller built the two registers crossed (0xDAED0 96 -> 86).
-    g_sink[1] = (int)this;
-    g_sink[5] = (int)this;
-    g_feClob();   // esc418 tried: game set xmm0-5/ecx/edx + a store through an unknown pointer: TU 11696 -> 11773 (0xE1CA0 50 -> 91)
-    g_sink[2] += (int)list + (int)this;
-    g_sink[3] = (int)list;
-    g_sink[4] += (int)this;
-}
+// 0x1C0520 SUiPanel::Init: the real body, C_vt_003AB4D0.uipanel.cpp (i4w).
 SPickList5 g_fe_419B90[4];
 SPickList2 g_fe_41A360[32];
 float g_fe_39F530[8];

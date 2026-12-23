@@ -82,7 +82,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next;
+        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
     }
     block->next = list->heap->freeList;
     if (block->next)
@@ -177,7 +177,7 @@ void C_vt_003AB488::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000b5ae0 ?Release@C_vt_003AB488@@UAEXXZ (NONMATCHING only register choice: game keeps the heap pointer chain in ECX/EDX swapped in the node unlink and in the row sprites' [layers + layer*16 + 4] address (ecx=layer<<4, edx=layers); structure, `sub eax,8` header step and the loop all match; tried: FreeBlockAt/FreeInline/(int)mem-8 row helpers, block-before-list order, integer SIB arithmetic, sv48_10: FreeRows' matched FreeBlockAt row form (same 11), freeList head local (same), list-before-block in the node free (31), indexed node read (29), row pointer local (42); suspect: whole-function ECX/EDX colouring tie, not a source shape; best score 11)
+// FUNCTION: 0x000b5ae0 ?Release@C_vt_003AB488@@UAEXXZ (i4w 11 -> MATCH: the null test in FeFreeNodeInline's unlink, `nodes++, row++`. Older: only register choice: game keeps the heap pointer chain in ECX/EDX swapped in the node unlink and in the row sprites' [layers + layer*16 + 4] address (ecx=layer<<4, edx=layers); structure, `sub eax,8` header step and the loop all match; tried: FreeBlockAt/FreeInline/(int)mem-8 row helpers, block-before-list order, integer SIB arithmetic, sv48_10: FreeRows' matched FreeBlockAt row form (same 11), freeList head local (same), list-before-block in the node free (31), indexed node read (29), row pointer local (42); suspect: whole-function ECX/EDX colouring tie, not a source shape; best score 11)
 // Widget slot 1: frees the root node, the two marker nodes, both rows of sprites and the tally.
 // esc326 class: register tie (ECX/EDX swapped across the list unlinks, one SIB order); skip class.
 // w20c (still 11): twin 0xB69E0 FreeRows is already ported (sv48_10); the two diff blocks are the same list->heap
@@ -188,7 +188,7 @@ void C_vt_003AB488::Release()
     int layer = m_layer;
     FeFreeRootSprite(*(CFeSpriteDef **)(self + 0x70));
     CGt2dFrame **nodes = (CGt2dFrame **)(self + 0x74);
-    for (int row = 0; row < 2; row++, nodes++) {
+    for (int row = 0; row < 2; nodes++, row++) {
         FeFreeNodeInline(*nodes);
         if (m_rows[row][0]) { FreeRowSprite(m_rows[row][0], layer); }
         if (m_rows[row][1]) { FreeRowSprite(m_rows[row][1], layer); }
