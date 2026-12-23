@@ -102,7 +102,7 @@ struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written):
     float m_20;                         // +0x20
     int m_24;                           // +0x24 (copied as a dword)
     const UTF16 *text;                  // +0x28
-    CVec2 m_2c;                         // +0x2C
+    int m_2c, m_30;                     // +0x2C, +0x30 (a CVec2 is 8-aligned and would start at +0x30)
 };
 extern SResultStyle g_fe_56D660, g_fe_56D730;
 extern int g_numLocalRacers;            // 0x0073A1C0
@@ -224,6 +224,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
         g_fe_56D730.m_20 = g_fe_56D660.m_20;
         g_fe_56D730.m_24 = g_fe_56D660.m_24;
         g_fe_56D730.m_2c = g_fe_56D660.m_2c;
+        g_fe_56D730.m_30 = g_fe_56D660.m_30;
         g_fe_56D730.text = g_fe_467A28[0][2];
         g_fe_56D730.m_10 = CVec2(1.0f, 0.5f);
         g_fe_467760[0][2].a = (int)DrawPromptText;

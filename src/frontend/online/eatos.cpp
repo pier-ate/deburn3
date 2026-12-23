@@ -394,7 +394,10 @@ static __forceinline void BadEntry(SEaFormView *s, int id)
     FeSetPrompt(2, g_textBank->strings[id], 0, false);
 }
 
-// FUNCTION: 0x0008e8d0 ?Func_8E8D0@COnlineScreen3AC02C@@ (NONMATCHING i8o 142 -> 10: BadEntry expanded per error, CheckForm and return in each arm instead of one hand-made tail (VC merges them as the game does). Left: the length failures' text / button index in EDI / EBP (ours swapped), ESI / EDI set-up order before the last SetItemEnabled. History: ~116 of ~446 lines differ: the game keeps ONE prompt tail (text in EBP) at the last-char e-mail copy with the strchr-failure copy after the ret jumping back into it; ours merges the tail at the last copy and keeps text in ECX, and the length-fail tail uses EDI/EBP swapped; tried: goto prompt with break/badmail label, g_fe_550E8C escape (fixed the store order))
+// FUNCTION: 0x0008e8d0 ?Func_8E8D0@COnlineScreen3AC02C@@
+// j1o 10 -> MATCH: cases 1 and 2 each end in their own SetItemEnabled + return instead of `goto check`. VC merges the
+// copies backwards, so the call's ESI / EDI set-up comes out in the game's order, and the prompt text moves to EDI.
+// (Older: i8o 142 -> 10: BadEntry expanded per error, CheckForm and return in each arm instead of one hand-made tail (VC merges them as the game does). Left: the length failures' text / button index in EDI / EBP (ours swapped), ESI / EDI set-up order before the last SetItemEnabled. History: ~116 of ~446 lines differ: the game keeps ONE prompt tail (text in EBP) at the last-char e-mail copy with the strchr-failure copy after the ret jumping back into it; ours merges the tail at the last copy and keeps text in ECX, and the length-fail tail uses EDI/EBP swapped; tried: goto prompt with break/badmail label, g_fe_550E8C escape (fixed the store order))
 // The typed text was accepted: stores it in the field the form is on (0 name, 1 password, 2 its
 // confirmation, 3 e-mail) and checks it. A bad entry shows a message; otherwise the form can go on.
 void COnlineScreen3AC02C::Func_8E8D0()
@@ -441,7 +444,8 @@ void COnlineScreen3AC02C::Func_8E8D0()
             return;
         }
         BadEntry(s, 0x3D6);
-        goto check;
+        g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());   // CheckForm, expanded here
+        return;
     }
     case 2: {
         UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), s->confirm, 0x20);
@@ -465,7 +469,8 @@ void COnlineScreen3AC02C::Func_8E8D0()
             return;
         }
         BadEntry(s, 0x3D6);
-        goto check;
+        g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());   // CheckForm, expanded here
+        return;
     }
     case 3: {
         UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), s->account->email, 0x40);
@@ -493,7 +498,6 @@ void COnlineScreen3AC02C::Func_8E8D0()
 ok:
     s->state = 0;
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-check:
     g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());       // CheckForm, expanded here
 }
 
@@ -1325,7 +1329,10 @@ static __forceinline void ShowEmailPromptId(int id)
     g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
 }
 
-// FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@ (NONMATCHING w54b: the game's arms 1 and 2 are one text web (EDI in both: `mov edi,[eax+0xf60]` / `[eax+0xf64]` then a shared tail at 0x90E4D, button indices in EBX) while arm 3 (own expansion) has the index in EDI, text in EBX; a probe with a shared `const unsigned short *text` assigned in arms 1 and 2 and one ShowEmailPrompt(text) after them (valid path through a goto, not applied) still gave text EBX (51: the phi does not raise the web's rank); score 11 (esc253, was 49): ddc's if/else-if arms with ShowEmailPrompt/ShowEmailPromptId helpers; left: text EBX vs game EDI and the button index register swapped (ddc 11 too); button2-first in the helper 13; esc276: FeSetPrompt / FE_SET_PROMPT_DIRECT in all three arms, a `bool ok` local for the tail: all 11 (note the tail loads ESI before EDI=1, CheckEmail 0x90F00 the other way round). Older note: differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts, button2 declared before button1 in the tail (51 -> 49); suspect: the prompt arms are separate copies merged late, or FeSetPrompt-style helper expansion; best score 49)
+// FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@
+// j1o 11 -> MATCH: every arm ends in its own SetItemEnabled(1, IsEmailValid()) + return instead of one after the ifs. VC
+// merges the copies backwards: the call's ESI / EDI set-up and the prompt's EDI / EBX are then the game's.
+// (Older, answered by that: w54b: the game's arms 1 and 2 are one text web (EDI in both: `mov edi,[eax+0xf60]` / `[eax+0xf64]` then a shared tail at 0x90E4D, button indices in EBX) while arm 3 (own expansion) has the index in EDI, text in EBX; a probe with a shared `const unsigned short *text` assigned in arms 1 and 2 and one ShowEmailPrompt(text) after them (valid path through a goto, not applied) still gave text EBX (51: the phi does not raise the web's rank); score 11 (esc253, was 49): ddc's if/else-if arms with ShowEmailPrompt/ShowEmailPromptId helpers; left: text EBX vs game EDI and the button index register swapped (ddc 11 too); button2-first in the helper 13; esc276: FeSetPrompt / FE_SET_PROMPT_DIRECT in all three arms, a `bool ok` local for the tail: all 11 (note the tail loads ESI before EDI=1, CheckEmail 0x90F00 the other way round). Older note: differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts, button2 declared before button1 in the tail (51 -> 49); suspect: the prompt arms are separate copies merged late, or FeSetPrompt-style helper expansion; best score 49)
 // The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
 // in one of them shows a message; otherwise the form can go on.
 // esc326 class: register tie (text EBX/EDI and the button index swapped; the tail's ESI-before-EDI set-up of
@@ -1355,11 +1362,15 @@ void COnlineScreen3ABF3C::Func_90C50()
         m_dd = 3;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
         ShowEmailPrompt(g_textBank->strings[0x3D8]);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());      // CheckEmail, expanded in each arm
+        return;
     } else if (strchr(m_date->email, '.') && strchr(m_date->email, '@')) {
         if (m_date->email[strlen(m_date->email) - 1] != '.' && m_date->email[strlen(m_date->email) - 1] != '@') {
         valid:
             m_state = 6;
             g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
+            return;
         } else {
             m_state = 3;
             m_dd = 3;
@@ -1373,6 +1384,7 @@ void COnlineScreen3ABF3C::Func_90C50()
         m_dd = 3;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
         ShowEmailPrompt(g_textBank->strings[0x3D9]);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
+        return;
     }
-    g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());      // CheckEmail, expanded here
 }

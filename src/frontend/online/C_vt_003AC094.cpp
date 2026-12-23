@@ -327,7 +327,32 @@ static __forceinline void OptCount(UTF16 *d, int v) { FormatCountText(d, v); }
 static __forceinline void OptMoney(UTF16 *d, int v) { FormatMoney(d, v); }
 static __forceinline void OptBankText(UTF16 *d, int a, int b) { FormatBankText(d, a, b); }
 
-// FUNCTION: 0x000aee30 (NONMATCHING i1o 57 unchanged: 14 parameter orders / static forms (57-108), the real GetCarId and WStrNCpy bodies, text locals, an unsigned switch. Older: structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy; esc351: every copy is the plain WStrCopy (0x1B2DF0; the game cross-jumps the caption copy into case 7's call and all "--" fallbacks into one `mov ecx,L"--"` block, which needs one callee symbol: mixing the header-inline WStrCpy COMDAT and WStrCopy kept them apart) 149 -> 123; left: the this/index role swap and case 6 (m_34) cross-jumped into case 13's sign tail (the game keeps case 6 separate: `mov dx,[minus]; neg ecx; mov [esi],dx` vs case 13 `mov ax,..; mov [esi],ax; neg ecx`); case 6 with neg-before-store is the same code (123))
+// A signed number with the thousands separator (the function form of FORMAT_SIGNED).
+static __forceinline void SignedText(UTF16 *dst, int value)
+{
+    if (value < 0) {
+        value = -value;
+        *dst++ = g_minusSign;
+    }
+    StatDigits(dst, value);
+}
+
+// The text id of a track (0x4E9 for an unknown one) and of a car (0x4EA).
+static __forceinline int TrackTextId(int track)
+{
+    return track > -1 ? g_optionTextIds[track] : 0x4E9;
+}
+
+static __forceinline int CarTextId(int car)
+{
+    return car > -1 ? g_carTextIds[car] : 0x4EA;
+}
+
+// FUNCTION: 0x000aee30
+// j1o 57 -> MATCH: the signed numbers through an inline function, not the macro, with GetCarId's real body in the harness
+// (57 -> 23: this = EAX, index = ECX); the text ids of cases 9 and 11 through the inline `x > -1 ? table[x] : unknown`
+// of case 7, whose own test folds away (the bank is then loaded first: 1); WStrNCpy's real body in the harness (0).
+// (Older, answered by that: i1o 57 unchanged: 14 parameter orders / static forms (57-108), the real GetCarId and WStrNCpy bodies, text locals, an unsigned switch. Older: structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy; esc351: every copy is the plain WStrCopy (0x1B2DF0; the game cross-jumps the caption copy into case 7's call and all "--" fallbacks into one `mov ecx,L"--"` block, which needs one callee symbol: mixing the header-inline WStrCpy COMDAT and WStrCopy kept them apart) 149 -> 123; left: the this/index role swap and case 6 (m_34) cross-jumped into case 13's sign tail (the game keeps case 6 separate: `mov dx,[minus]; neg ecx; mov [esi],dx` vs case 13 `mov ax,..; mov [esi],ax; neg ecx`); case 6 with neg-before-store is the same code (123))
 // Writes the text of option `index` into dst: with flag 0 its caption, otherwise its current value
 // (this = EAX, index = ECX under LTCG).
 bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
@@ -345,25 +370,25 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
     const UTF16 *text;
     switch (index) {
     case 0:
-        FORMAT_SIGNED(dst, m_04);
+        SignedText(dst, m_04);
         break;
     case 1:
         OptMoney(dst, m_08);
         break;
     case 2:
-        FORMAT_SIGNED(dst, m_10);
+        SignedText(dst, m_10);
         break;
     case 3:
-        FORMAT_SIGNED(dst, m_24);
+        SignedText(dst, m_24);
         break;
     case 4:
-        FORMAT_SIGNED(dst, m_28);
+        SignedText(dst, m_28);
         break;
     case 5:
         OptBankText(dst, m_30 + m_2c, 0xad);
         break;
     case 6:
-        FORMAT_SIGNED(dst, m_34);
+        SignedText(dst, m_34);
         break;
     case 7: {
         CgsID id = GetCarId(m_0c);
@@ -372,7 +397,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         int car = FindCarIndex(id);
         text = 0;
         if (car != -1) {
-            int textId = car > -1 ? g_carTextIds[car] : 0x4EA;
+            int textId = CarTextId(car);
             text = g_textBank->strings[textId];
         }
         if (!text)
@@ -389,8 +414,8 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         break;
     case 9:
         if (m_14 > 0 && m_18 > -1 && m_18 < 0x24) {
-            CTextBank *bank = g_textBank;
-            text = bank->strings[g_optionTextIds[m_18]];
+            int textId = TrackTextId(m_18);
+            text = g_textBank->strings[textId];
             WStrNCpy(dst, text, 0x18);
             break;
         }
@@ -405,8 +430,8 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         break;
     case 11:
         if (m_1c > 0 && m_20 > -1 && m_20 < 0x43) {
-            CTextBank *bank = g_textBank;
-            text = bank->strings[g_carTextIds[m_20]];
+            int textId = CarTextId(m_20);
+            text = g_textBank->strings[textId];
             if (text) {
                 WStrCopy(dst, text);
                 break;
@@ -418,7 +443,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         OptBankText(dst, m_38, 0x14);
         break;
     case 13:
-        FORMAT_SIGNED(dst, m_3c);
+        SignedText(dst, m_3c);
         break;
     case 14:
         OptCount(dst, m_40);
@@ -504,27 +529,34 @@ bool COnlineScreen3AC094::Func_AF090()
     return true;
 }
 
+// Writes the caption of option `index`, or "?" when the text is missing (what Func_AEE30 does with flag 0).
+static __forceinline void OptionCaption(int index, UTF16 *dst)
+{
+    const UTF16 *text = g_textBank->strings[s_captionIds[index]];
+    if (text) {
+        WStrCpy(dst, text);
+    } else {
+        dst[0] = '?';
+        dst[1] = 0;
+    }
+}
+
 // esc682: stubloop on WStrFormat 0x1B2FF0's EBX named UpdateList -> Func_AEE30. Wrapping that call fixed the
 // sublink but cost both functions (123 -> 138, 28 -> 38); wrapping Func_AEE30's FormatMoney / FormatBankText
 // calls (OptMoney / OptBankText) fixed it with both scores unchanged.
-// FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@ (NONMATCHING the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; game also reloads `this` from [ebp+8] after the textbank load (ebx reused); tried: baseline, sprite local first, three pointer walks (sp/tp/op), sprite-only walk, sprite pointer per row (&m_sprites[i]), index as i+m_index-3; CONV_STACK_THIS on the baseline and sprite-walk forms (tie / 122); best score 74; esc348: 74 -> 28 with a `dst = m_text[i]` local read before the text test (the game loads it once before `je`; gives the dst-src offset WStrCpy loop) and `*sp` in the clear branch too (the sprite array becomes the strength-reduced base, +0xBE4); left: register roles only, the call to Func_AEE30 (game index=EAX from EBX, ours ECX) follows 0xAEE30's own this/index swap (see its note), so fix 0xAEE30's convention first)
+// FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@
+// j1o 28 -> MATCH: the caption is an inlined helper (1); `index` is declared before `sp`, which decides base and index of
+// the `lea ecx,[eax+edi-3]` (0; ~45 forms of the sum itself did not move it). (Older, answered by that: the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; game also reloads `this` from [ebp+8] after the textbank load (ebx reused); tried: baseline, sprite local first, three pointer walks (sp/tp/op), sprite-only walk, sprite pointer per row (&m_sprites[i]), index as i+m_index-3; CONV_STACK_THIS on the baseline and sprite-walk forms (tie / 122); best score 74; esc348: 74 -> 28 with a `dst = m_text[i]` local read before the text test (the game loads it once before `je`; gives the dst-src offset WStrCpy loop) and `*sp` in the clear branch too (the sprite array becomes the strength-reduced base, +0xBE4); left: register roles only, the call to Func_AEE30 (game index=EAX from EBX, ours ECX) follows 0xAEE30's own this/index swap (see its note), so fix 0xAEE30's convention first)
 // Fills the seven rows around the selected caption: the text, and a colour that fades with the
 // distance from the middle row; rows outside the list are cleared.
 void COnlineScreen3AC094::UpdateList()
 {
     CONV_STACK_THIS();
     for (int i = 0; i < 7; i++) {
-        CFeSpriteDef **sp = &m_sprites[i];
         int index = i + m_index - 3;
+        CFeSpriteDef **sp = &m_sprites[i];
         if (index >= 0 && index < 15) {
-            const UTF16 *text = g_textBank->strings[s_captionIds[index]];
-            UTF16 *dst = m_text[i];
-            if (text) {
-                WStrCpy(dst, text);
-            } else {
-                dst[0] = '?';
-                dst[1] = 0;
-            }
+            OptionCaption(index, m_text[i]);
             Func_AEE30(index, m_other[i], 1);
             CVec4 colour;
             colour.x = 1.0f;

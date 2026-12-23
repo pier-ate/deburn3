@@ -38,19 +38,28 @@ PIN_FUNC(FormatBankText);
 #define INTTOWSTR_REAL_BODY
 #include "common/inttowstr_leaf.h"
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
-// esc363: the camera_005 leaf body here and string_001's WStrNCpy below give both SAME conventions
-// (index=ECX; dst=EAX src=ECX) but 0xAEE30 stays 123 (neutral): reverted.
-CgsID GetCarId(int index) { g_ecSink[5] = index; g_ecClob(); return g_ecSink[6]; }
+// j1o: the real leaf bodies of camera_005 and string_001 (index=ECX; dst=EAX src=ECX), needed by 0xAEE30.
+CgsID GetCarId(int index)
+{
+    if (index == -1 || index >= NUM_CARS)
+        return g_carIds[0];
+    return g_carIds[index];
+}
 // 0x158A60 FindCarIndex: cdecl.
 int FindCarIndex(CgsID id) { g_ecSink[7] = (int)id + (int)(id >> 32); g_ecClob(); return g_ecSink[8]; }
 // 0x1B2E20 WStrNCpy: dst=EAX, src=ECX, size on the stack.
 UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
 {
-    CONV_STACK(size);
-    dst[0] = 0;
-    g_ecSink[9] = (int)src + size;
-    g_ecClob();
-    return (UTF16 *)g_ecSink[11];
+    { const void *sizeAddr = &size; (void)sizeAddr; }
+    UTF16 *last = dst + size - 1;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return dst;
+        *++dst = *++src;
+    }
+    *last = 0;
+    return last;
 }
 // 0x817D0 FormatCountText: cdecl.
 void FormatCountText(UTF16 *dst, int value) { g_ecSink[10] = (int)dst + value; g_ecClob(); }
