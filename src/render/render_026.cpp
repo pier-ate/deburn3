@@ -72,7 +72,8 @@ static __forceinline CVec2 SubVec2(const CVec2 &p, const CVec2 &q)
 }
 
 // FUNCTION: 0x000485f0 (MATCH h15b 12 -> 0: SubVec2 above, the step named, `a` added on the right. Earlier forms, all 12 or worse: esc278: named s = (b-a)*t then r.x = a.x + s.x / r.y = s.y + a.y in both operand orders (12; the compiler canonicalises the add operands), CVec2(..) of that (43), adding into the s copy (19); esc574: the game adds a.x + s.x but s.y + a.y (x loads a.x first, y loads the copied s.y first), so one header operator+ cannot give both; `CVec2(a) + ..` (50), `a + CVec2(b - a) * t`, `a + CVec2((b - a) * t)`, a named r (all 12); esc597: a repeated `r = a + (b - a) * t` / `s = (b - a) * t`, declared-then-assigned d and s, a float t copy, a const-ref alias of a, `CVec2 r; r = ..` (12), `r = a; r = r + ..` (50), `d = b - a; d = d * t` (29); permuter 310 variants: 12; same stall class as Draw2DPool 0x1C6500's scaled.x (x and y of one operator use take opposite orders); best score 12)
-CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
+// `extern inline` (a COMDAT in the game): the callers keep nothing in a free register over the call (0xDB4E0).
+extern inline __declspec(noinline) CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
 {
     CVec2 step = SubVec2(b, a) * t;
     return step + a;

@@ -417,20 +417,7 @@ float g_fxScrapeSparkScale = 0.15f;         // 0x0041A520
 float g_fxGlassAcc;                         // 0x0041A52C
 SFxGlassKind g_fxGlassKinds[4];             // 0x0060DFE0
 volatile float g_sparkF;
-// 0x43FC0 CSparkPool::Add: pos=EAX, vel=EDI, height=XMM5, this and time on the stack, ret 8.
-void CSparkPool::Add(const RwV3d &pos, const RwV3d &vel, float height, float time)
-{
-    CONV_STACK_THIS(); CONV_STACK(time);
-    g_s1 = (int)&pos;
-    g_sparkF = height;
-    XmmBusy5();
-    g_sparkF = height;
-    int k = g_s4;                       // p407: a later local takes ESI so vel lands in EDI
-    g_fp();
-    g_s2 = (int)&vel + (int)vel.x + k;
-    g_s3 = (int)vel.y + (int)&vel + k;
-    g_s4 = k + (int)vel.x + k + k;
-}
+// 0x43FC0 CSparkPool::Add: the real body, corona.sparkadd.cpp (i7b).
 static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big)
 {
     FxBurst182CB0(d, &g_effectsManager, p, v, rate, h, big);   // 0x1885cb: eax = dir, six stack dwords
