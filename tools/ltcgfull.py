@@ -584,8 +584,9 @@ def link(objs, exports):
                          + "".join(f"/EXPORT:{e[1:] if e.startswith('_') else e}\n" for e in exports))
     # (esc692) B3_LTCGFULL_ICF=1: identical-COMDAT folding, as the game's link did (twins written twice in the source
     # share one address there: FlowState130_PromptResult/2 0x6F0C0, FlowState164_6EBA0/Mode4 0x6EBA0, CMatrix::GetQuat /
-    # GetQuatOf 0x11B10). Opt-in: unresolved callees make more bodies identical here than in the game.
-    icf = ["/OPT:ICF"] if os.environ.get("B3_LTCGFULL_ICF") == "1" else []
+    # GetQuatOf 0x11B10). (i8t) Default on: no two of the game's functions are identical (build/reports/i8t.txt);
+    # B3_LTCGFULL_ICF=0 = the old link (needed to reproduce snapshots up to ltcgfull_i6, another baseline).
+    icf = ["/OPT:ICF"] if os.environ.get("B3_LTCGFULL_ICF") != "0" else []
     # (w5d) $B3_LTCGFULL_LINKFLAGS: extra linker flags for experiments (`/d2:-inlT52`: the inliner's threshold)
     xflags = shlex.split(os.environ.get("B3_LTCGFULL_LINKFLAGS", ""))
     r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", *icf, "/LTCG", *xflags,
@@ -651,6 +652,7 @@ def compare_all(a, objs, failed):
         except ValueError:
             pass
     json.dump(dict(files=per_file, matched=matched, total=total, order=order,
+                   icf=os.environ.get("B3_LTCGFULL_ICF") != "0",     # relink.py follows the snapshot's setting
                    root_order=os.environ.get("B3_LTCGFULL_ROOT_ORDER", "0")), open(jpath, "w"), indent=1)
 
 

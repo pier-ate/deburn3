@@ -1145,6 +1145,7 @@ struct SRacerId { char pad000[0x1970]; CgsID m_id; };
 // on the stack (ret 8); the game gives EBX to the id's low word in the loop and loads car twice.
 CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car)
 {
+    CONV_STACK_ASM(car);        // i8t: the driver's pin only holds in the harness; in the link car came in EAX (0x11A8F0: 18 -> 0)
     CTuningBank *b = (CTuningBank *)bank;
     int i = 0;
     for (; i < 6; i++) {

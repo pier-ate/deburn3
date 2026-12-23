@@ -825,6 +825,12 @@ static __forceinline void CvStageState(RwUInt32 stage, RwUInt32 type, RwUInt32 v
     g_rwXbStageState[type][stage] = value;
 }
 
+// The game calls D3DDevice_End 0x350320 out of line from CompositeView and RenderBloom only (its other users expand
+// it). i8t: inline_depth(0) in a forceinline helper keeps the library's inline body a call here in the whole-program link.
+#pragma inline_depth(0)
+static __forceinline void EndOutOfLine() { D3DDevice_End(); }
+#pragma inline_depth()
+
 // FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z
 // Notes: written from the disassembly incl. the 2P crash split (top half on even g_compositeParity, bottom half on odd).
 // w12d 990 -> 0 (harness MATCH), in the order found: (1) the game's `if (split)` arm comes FIRST (the `!split` form put
@@ -922,7 +928,7 @@ void CGraphicsManager::CompositeView(const float *view)
         D3DDevice_SetVertexData2f(10, 0.0f, texQ);
         D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
     }
-    D3DDevice_End();
+    EndOutOfLine();
     RwXbSetStageState(0, 0, 1);
     RwXbSetStageState(0, 1, 1);
     RwXbSetStageState(1, 0, 1);
@@ -991,8 +997,8 @@ static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT
 // (the game's fiadd reads the temp slot, not the rect); (6) the harness D3DDevice_Begin stores the push pointer
 // before the state flags. Earlier (esc466/esc488): D3DDevice_End 0x350320 is called out of line (D3D_END_OUTOFLINE),
 // and the four scissor float->int conversions are `fstp [slot]; cvttss2si eax,[slot]` (FloatToInt, inline asm).
-// h8b: in the whole-program link (879) the first cause is still D3DDevice_End, expanded at all three sites there and
-// called in the game (the harness's own End is out of line). Relinks that leave it expanded: the vertex and fill helpers
+// h8b: in the whole-program link (879) the first cause was D3DDevice_End, expanded at all three sites there and
+// called in the game (i8t: EndOutOfLine fixes that). Relinks that left it expanded: the vertex and fill helpers
 // as plain inlines (3319: the helpers become calls), the vertices as macros in this body (879), End behind an
 // `if (gm)`, in a do-while(0) (879) or in a forceinline helper with a bool (1320).
 // The view's bloom texture, in three screen passes of one big triangle each:
@@ -1038,7 +1044,7 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     BloomVert4(-0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, 0.0f, 0.0f);
     BloomVert4(2559.5f, -0.5f, 2560.5f, -0.5f, 2559.5f, 0.5f, 2560.5f, 0.5f, 1280.0f, 0.0f);
     BloomVert4(-0.5f, 1919.5f, 0.5f, 1919.5f, -0.5f, 1920.5f, 0.5f, 1920.5f, 0.0f, 960.0f);
-    D3DDevice_End();
+    EndOutOfLine();
 
     // pass 2: vertical blur into +0x8C0
     D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[2], NULL);
@@ -1059,7 +1065,7 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     BloomVert4(0.0f, -2.8333333f, 0.0f, -0.9285714f, 0.0f, 0.9285714f, 0.0f, 2.8333333f, 0.0f, 0.0f);
     BloomVert4(1280.0f, -2.8333333f, 1280.0f, -0.9285714f, 1280.0f, 0.9285714f, 1280.0f, 2.8333333f, 640.0f, 0.0f);
     BloomVert4(0.0f, 957.16669f, 0.0f, 959.07141f, 0.0f, 960.92859f, 0.0f, 962.83331f, 0.0f, 480.0f);
-    D3DDevice_End();
+    EndOutOfLine();
 
     // pass 3: horizontal blur into +0x8D8, blended over the previous frame's bloom
     RwXbSetVertexShader(gm->m_bloomVS_B);
@@ -1088,7 +1094,7 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     BloomVert3(-1.3333334f, 0.0f, 0.0f, 0.0f, 1.3333334f, 0.0f, 0.0f, 0.0f);
     BloomVert3(638.66669f, 0.0f, 640.0f, 0.0f, 641.33331f, 0.0f, 640.0f, 0.0f);
     BloomVert3(-1.3333334f, 480.0f, 0.0f, 480.0f, 1.3333334f, 480.0f, 0.0f, 480.0f);
-    D3DDevice_End();
+    EndOutOfLine();
 
     g_rwXbStageTexture[1] = 0;
     g_rwXbStageTexture[2] = 0;

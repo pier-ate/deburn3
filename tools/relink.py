@@ -32,7 +32,8 @@ usage:
   --timeout SEC          bound on the link (default 600; run longer jobs with run_in_background)
   --compile-timeout SEC  bound on each compile (default 300)
 
-Link flags follow ltcgfull ($B3_LTCGFULL_ICF=1, $B3_LTCGFULL_LINKFLAGS), so a null relink reproduces the snapshot.
+Link flags follow ltcgfull ($B3_LTCGFULL_LINKFLAGS) and the snapshot (/OPT:ICF as its ltcgfull.json's "icf" key says;
+off for snapshots up to ltcgfull_i7, which have no key; $B3_LTCGFULL_ICF=0/1 overrides), so a null relink reproduces it.
 Outputs go under build/ only; the snapshot is never touched. Inputs are read through tools/repo_paths.py (the XDK
 and the original XBE are found there by xdk.py / ltcgfull.py).
 
@@ -182,12 +183,26 @@ def compile_to(ltcgfull, src, dst, timeout):
         sys.exit("compile error %s:\n%s" % (src, err[-2000:]))
 
 
+def follow_icf(snap):
+    """/OPT:ICF as in the snapshot (its json's "icf" key; no key = made before it existed: off), unless
+    $B3_LTCGFULL_ICF says otherwise."""
+    if "B3_LTCGFULL_ICF" in os.environ:
+        return
+    import json
+    try:
+        with open(os.path.join(snap, "ltcgfull.json")) as f:
+            icf = json.load(f).get("icf", False)
+    except (OSError, ValueError):
+        icf = False
+    os.environ["B3_LTCGFULL_ICF"] = "1" if icf else "0"
+
+
 def do_link(xdk, out, rsp, timeout):
     dll, mapf = os.path.join(out, "game.dll"), os.path.join(out, "game.map")
     for f in (dll, mapf):
         if os.path.exists(f):
             os.remove(f)
-    icf = ["/OPT:ICF"] if os.environ.get("B3_LTCGFULL_ICF") == "1" else []
+    icf = ["/OPT:ICF"] if os.environ.get("B3_LTCGFULL_ICF") != "0" else []
     xflags = shlex.split(os.environ.get("B3_LTCGFULL_LINKFLAGS", ""))
     try:
         r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", *icf, "/LTCG", *xflags,
@@ -287,6 +302,7 @@ def main(argv=None):
     rsp = os.path.join(out, "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(lines) + "\n")
+    follow_icf(snap)
     ok, text = do_link(xdk, out, rsp, a.timeout)
     print("relink", a.name, "ok" if ok else "FAILED " + text[-800:], "->", out)
     if ok and a.score:

@@ -236,8 +236,8 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 // The game calls CVec4::Normalise out of line here; inline_depth(0) reproduces that.
 #pragma inline_depth(0)
 // FUNCTION: 0x00188cf0
-// esc160: the entry push esi needs an aligned entry: the function is NEED (CONV_ALIGN_NEED, a deleted 8-aligned
-// temporary) and its game caller 0x14D80 is aligned and aligns for it (the driver's EnvResetProvider).
+// The entry push esi comes from a deleted aligned temporary. i8t: a CVec4 (16-class), not the 8-aligned one of esc160
+// (CONV_ALIGN_NEED): that made CB3World::Release 0x1AA990 pad for this call in the whole-program link (14), the CVec4 does not (0).
 void CEnvironment::ResetLighting()
 {
     if (g_localOwnerId == 0)
@@ -246,7 +246,7 @@ void CEnvironment::ResetLighting()
         g_3FA66C = 2;
     else
         g_3FA65C = 2;
-    CONV_ALIGN_NEED(); // deleted 8-aligned temporary: 0x14D80 (aligned) aligns for this call (esc160)
+    CONV_ALIGN16_OBJ();
     m_14C = false;
     m_13C = false;
     CVec4 *dir = (CVec4 *)((char *)this + 0x80);

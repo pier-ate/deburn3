@@ -55,3 +55,4 @@ address,name,evidence
 0x0044D1C0,g_44D1C0,h17d: 0x7C210 (relink h17d2; exported together with 0x44D168)
 0x004D539C,g_textBankBuffer,h17d: with 0x4D53A0 0x774B0 18 -> 0 (relink h17d2; g_game+0x2E1FC)
 0x004D53A0,g_headBankBuffer,h17d: 0x774B0 (relink h17d2; g_game+0x2E200; exported together with 0x4D539C)
+0x003FD4A0,g_hudWidget3FD4A0,i8t: 0x526C0 12 -> 0 (26-object sublink; any one of the 21 widgets does it; a .data object with a vtable; the harness driver escapes it too)
