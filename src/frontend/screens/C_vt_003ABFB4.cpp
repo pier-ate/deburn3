@@ -82,32 +82,59 @@ static __forceinline void CreditsFillList()
     g_widgetMgr.m_w61C0.Func_BD5E0(0, 9, -1, 0, true, true, 0);
 }
 
-// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING not built or compared in the harness: no harness stand-ins yet for its 14 callees (FadeTo 0xB9D10, Func_BA1C0, Func_D4700, Refresh 0xD3AF0, SetText 0xC9240, Func_BD5E0 0xBD5E0, Func_BFCB0 (ebx=&m_w60C0, al/cl bools), Func_C9F50, SlotCar, SlotIndex, CVec4::operator= 0x116A0); built in the MVP and final links only (p580: returns bool like the game, mov al,1))
+// The fields of C_vt_003ABF5C that Show writes.
+struct CExtrasCreditsState
+{
+    void *vptr;                         // +0x00
+    int   m_pageBase;                   // +0x04 first entry of the shown page
+    int   m_08, m_0C;
+    bool  m_10;                         // +0x10
+};
+
+// The first entry of the lobby list's shown page: +0x24C in the in-race states, +0x248 (the count) otherwise.
+static __forceinline int CreditsPageBase()
+{
+    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
+        return RawAt<int>(&g_feLobby, 0x24C);
+    return RawAt<int>(&g_feLobby, 0x248);
+}
+
+// The game calls CVec4's operator= (0x116A0) out of line here.
+#pragma inline_depth(0)
+static __forceinline void CreditsCopyTint(CVec4 &dst, const CVec4 &src) { dst = src; }
+#pragma inline_depth()
+
+// The car the view shows.
+static __forceinline void CreditsSetCar(CgsID car, int index)
+{
+    g_widgetMgr.m_w60C0.m_vehicle = car;
+    g_widgetMgr.m_w60C0.m_a0 = (char)index;
+    g_widgetMgr.m_w60C0.m_e8 = 0;
+}
+
+// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING i1d first harness build 159 -> 16: SetCurrentScreen,
+// operator= out of line, the page base and the car set-up as inlined helpers. Left: the clears of 0x55927F and the phase
+// store stand among the widget's stores in ours, in front of them in the game)
 // The credits screen of the extras menu (g_screenMgr+0x1078, 0x55A408): becomes the current screen, shows
 // the title and lobby widgets and fills in the selected lobby slot's car.
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 bool CExtrasCredits::Show()
 {
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
-        g_feFade.Reset();
-        g_feFlag_55927D = false;
-    }
-    g_feCurrentScreen = this;
-    g_feScreenTimer = 0.0f;
+    CExtrasCreditsState *s = (CExtrasCreditsState *)this;
+    SetCurrentScreen(this);
+    // CB3BackgroundComponent::Open (0xB9620), mode 11, expanded.
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
-    g_feFlag_55927F = false;
-    g_feScreenPhase = 2;
     g_widgetMgr.m_w0000.m_active = true;
     g_widgetMgr.m_w0000.m_0B = false;
     g_widgetMgr.m_w0000.m_style = 0xB;
     g_widgetMgr.m_w0000.m_fade = -1.0f;
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
-    int layer = g_widgetMgr.m_w0000.m_layer;
-    g_feTexDict.m_layers[layer + 2].mode = 0x10;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 0x10;
+    g_feTexDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
-    RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10) = *(CVec4 *)g_feCameraTarget;   // widget+0x10 (0x54FF40) = g_feCameraTarget (CVec4::operator=)
+    CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10), *(const CVec4 *)g_feCameraTarget);
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
     g_widgetMgr.m_w0D80.Func_D4700(0x101, 0xF);
@@ -116,25 +143,16 @@ bool CExtrasCredits::Show()
     CreditsFillList();
     g_widgetMgr.m_w60C0.Func_BFCB0(false, true);     // 0xBFCB0 (ebx=this, al, cl): name unknown
     g_widgetMgr.m_w0D08.Func_C9F50();
-    ((char *)this)[0x10] = 1;
-    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
-        ((int *)this)[1] = *(int *)((char *)&g_widgetMgr.m_w61C0 + 0x24C - 0x4 + 0x4);   // 0x55633C
-    else
-        ((int *)this)[1] = g_widgetMgr.m_w61C0.m_count;                                   // 0x556338
+    s->m_10 = true;
+    s->m_pageBase = CreditsPageBase();
     int sel = g_feLobby.m_selected;
     CgsID car = g_feLobby.SlotCar(sel);
-    if (car) {
-        g_widgetMgr.m_w60C0.m_a0 = (char)g_feLobby.SlotIndex(sel);
-        g_widgetMgr.m_w60C0.m_vehicle = car;
-        g_widgetMgr.m_w60C0.m_e8 = 0;
-    } else {
-        g_widgetMgr.m_w60C0.m_vehicle = 0;
-        g_widgetMgr.m_w60C0.m_a0 = 0;
-        g_widgetMgr.m_w60C0.m_e8 = 0;
-    }
+    if (car != 0)
+        CreditsSetCar(car, g_feLobby.SlotIndex(sel));
+    else
+        CreditsSetCar(0, 0);
     g_widgetMgr.m_w60C0.m_ec = 0.0f;
-    ((int *)this)[2] = 0;
-    ((int *)this)[3] = 0;
+    s->m_08 = 0;
+    s->m_0C = 0;
     return true;
 }
-#endif
