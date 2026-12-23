@@ -353,7 +353,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     // one call site with a computed pointer let LTCG pass `place` in EBX (esc388).
     case 70: { CSoundParams sp; sp.m_volume = f; PlaceVoice((SVoice *)out, (const SEmitterPlace *)&sp); return 0; }
     case 72: return (int)&PlaceVoice;
-    case 71: { CSoundParams sp; StartChannel((CPlayerChannel *)out, &sp); return 0; }   // 0x1CAE30
+    case 71: { CSoundParams sp; StartChannel((CPlayerChannel *)out, &sp, 0); return 0; }   // 0x1CAE30
     case 36: return ((CSoundMgr *)g_mgr)->IsIdle();   // 0x13566D (this=ESI)
     case 29: return g_voice2.Func_1CB900b();
     case 30: return g_mstream.Write(out, a);

@@ -42,7 +42,7 @@ inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pit
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (NONMATCHING 6; h9a 34 -> 6: `reach` is a
+// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (NONMATCHING 6; i3a unchanged, 897 generated forms; h9a 34 -> 6: `reach` is a
 // const reference bound to the scaled direction, a plain CVec4 gives 34. Left: the order of the two loop pointer initialisations
 // (mov edi / mov [esp+0x18]), ~25 forms. f9c 58 -> 34, see below)
 // (f9c 58 -> 34: (1) seg[0] is loaded with `_mm_load_ps` (58 -> 37): an intrinsic load is a different IL op from

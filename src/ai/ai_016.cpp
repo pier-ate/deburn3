@@ -1226,7 +1226,14 @@ static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoad
     return false;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 167; h11a no change, 15 hand forms (the free walk's node stored through
+// True if x lies strictly between -k and k.
+static __forceinline bool WithinRange(float x, float k)
+{
+    return k > x && x > -k;
+}
+
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING i3a 167 -> 154, ~1,100 climbed forms: the range test through an
+// inlined helper, `!(seg == dseg)`, n1 read before slot1; h11a no change, 15 hand forms (the free walk's node stored through
 // a pointer / reference or by a step helper 167-224, the compare reversed 167) and 70 climbed ones; h10a 304 -> 167: ClearAhead 0x173C60 steps its node
 // through a pointer, so its callers re-read the planner after it (the walks below need it: 420 with the old body); the free
 // walk reads the node before the segment, the clear walk keeps the row in a pointer. Left: the game reads the node again
@@ -1259,7 +1266,7 @@ void CAIPlanner::UpdateTarget()
         return;
     const SDriverRoad *drv = (const SDriverRoad *)m_driver;
     CRoadSeg *dseg = drv->m_seg;
-    if (dseg != seg) {
+    if (!(seg == dseg)) {
         if (!dseg->LanesAreSideBySide(drv->m_node, this, (unsigned short)(drv->m_node + 8))) {
             seg = dseg;
             node = drv->m_node;
@@ -1292,8 +1299,8 @@ void CAIPlanner::UpdateTarget()
                     self[0x290] = d2->m_lane;
                 } else {
                     const CRoadNode &nd1 = last->m_track->m_nodes[d2->m_node];
-                    unsigned char slot1 = nd1.m_seg[1];
                     int n1 = nd1.m_next[1];
+                    unsigned char slot1 = nd1.m_seg[1];
                     if (RoadRangeClear(slot1, 1, n1)) {
                         seg = &g_roadSegs[slot1];
                         node = n1;
@@ -1318,8 +1325,7 @@ located:
     dir.y = 0.0f;
     dir.Normalise();
     float dot = dir.Dot(d);
-    float k = g_aiTuning.m_perpDistUpdateTargetPos;
-    bool step = (k > dot && dot > -k) ? true : force;
+    bool step = WithinRange(dot, g_aiTuning.m_perpDistUpdateTargetPos) ? true : force;
     bool calc = false;
     switch (m_1f8) {
     case 0:
@@ -3609,7 +3615,7 @@ static __forceinline void NormaliseInline(CVec4 *p)
     p->v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
 }
 
-// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING 44, i1a unchanged: 173 climbed forms (the spline
+// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING 44, i3a unchanged, 463 generated forms; i1a unchanged: 173 climbed forms (the spline
 // evaluation through inlined wrappers, pointer locals per arm / late / as expressions, a switch on the mode, a cross helper); h6a unchanged: ~480 climbed forms (vector locals, statement order). h2a unchanged: the block's vectors as typed members instead of the pointer locals 90-95 (4 forms), permuter 1535 variants nothing; f16b lead: `CVec4 *e0` declared ABOVE the GetSplineIndices call gives the game's c0=ESI/e0=EDI everywhere (e0's web then overlaps the idx argument in ESI) but emits `lea edi,[ebx+0xe0]` before that call and moves one shufps: 48, 26 rows instead of 32, not kept; the game's lea sits at the push, so the real cause is another overlap with ESI. f16b also tried without change (44): a CVec4 copy for the first cross too (49), e0 / c0 as member expressions in the cross, the normalise or the call, `*p110 = *c0`, p140 declared before p130, a `view` local for the seg argument; worse: p140 or p130+p140 as expressions at the calls (70), `m_second = true` after the call (140), c0 declared above the call (57), all pointer locals at the top (48). esc532 65 -> 44:mode-2 arm `int n2 = car->m_n2;` before the span call (unsigned short local: 60; int: movzx + cvtsi2ss as the game), c0 read into a CVec4 copy for the second cross (55); left: c0=EDI/e0=ESI swap (p110 copy through a member expression, e0 declared first: no change) and the m_racer load before AISplineEval placed before the p140 push in both arms; esc390 119 -> 65: a `track` local read before the GetSplineIndices call (the game loads seg->track before node; arguments evaluate right to left, so an inline `this` expression is read last); left: c0=EDI/e0=ESI where the game has c0=ESI/e0=EDI (c0/e0 declaration order and member expressions instead of pointer locals are identical), the 1.0 address register (ECX vs EDX), the second cross's load order and the mode-2 arm's m_n2 load placement; earlier notes: all ops, branches, calls and the two arm bodies match; register homes differ: the game keeps c0=ESI/e0=EDI (ours swapped), racer in ECX at entry (ours EAX), and the 1.0 constant address in ECX/EDX; tried: out-of-line Normalise (game expands 4 inline, so NormaliseInline), operator= vs .v vs _mm_store_ps for the cross stores (only the store form reproduces the reload), decl order of e0/c0, car local vs m_racer, local n for node/float; permuter candidate)
 // Builds the six control points through the car's current segment/node (the six nodes from GetSplineIndices)
 // and derives the edge directions m_e0/m_c0 (tangents at the ends of the middle span, normalised), their right

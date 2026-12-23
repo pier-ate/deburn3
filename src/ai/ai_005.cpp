@@ -86,7 +86,7 @@ static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlannerSteerView *
                                    a, b, c);
 }
 
-// FUNCTION: 0x0016aac0 (NONMATCHING 1; h7a 22 -> 1: x subtracted per arm of `corner` like the total (22 -> 5, x takes XMM5) and
+// FUNCTION: 0x0016aac0 (NONMATCHING 1; i3a unchanged, 623 generated forms (final test, side tests, per-arm subtraction); h7a 22 -> 1: x subtracted per arm of `corner` like the total (22 -> 5, x takes XMM5) and
 // x halved before y (5 -> 1). Left: one branch target, the corner total test's `ja` goes to the last of the equal CruiseSteering tails
 // in the game, to the third side's in ours; about 60 forms of the final test keep it or are worse (an else-if, `return CruiseSteering();`,
 // two separate ifs 1; one shared tail 58; an inline predicate 58-155).

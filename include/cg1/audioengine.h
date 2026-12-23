@@ -245,8 +245,9 @@ struct CPlayerChannel
     void Update();                                          // 0x001CAD10 (this=EAX): per-frame levels (p109_aud)
 };
 
-// 0x001CAE30 (stdcall, ret 8; not decompiled): starts the sound of `params` on a channel.
-void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params);
+// 0x001CAE30 (stdcall, ret 8): starts the sound of `params` on a channel. `unused` is ignored (LTCG drops it: ret 8); the counter
+// 0x149B30 keeps on its stack and never reads is explained by such an argument.
+void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params, int unused);
 
 // 0x001CA820 (obj=EAX, five stack arguments, cdecl; not decompiled): reads one layer of the
 // sound object into the channel's out-fields.

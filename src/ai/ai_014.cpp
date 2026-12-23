@@ -445,7 +445,17 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING h16a 1082 -> 993, link 1060 -> 1050: AILanePoint's driver stand-in no longer pins `out`
+// Brings a node index one step past the end back into the segment: wrapped on a loop, held at the last node otherwise.
+static __forceinline void SweepWrapNode(const CRoadSeg *seg, unsigned short *node)
+{
+    if (*node >= seg->m_track->m_count)
+        *node = seg->m_track->m_loops ? *node - seg->m_track->m_count : seg->m_track->m_count - 1;
+}
+
+// FUNCTION: 0x0016d420 (NONMATCHING i3a 993 -> 960, ~1,200 generated forms: the starting node as one conditional, its wrap through a helper
+// that writes the node by pointer, `node > 0` in the step loop, b normalised before c. Read off the game: `found` is an int kept across
+// the two racer walks (neg / sbb / inc), each walk is one helper that hands out the node reached, then a plain if / else of the two
+// halves; written that way it aligns better but scores 970-1141 (node and seg stay in registers). h16a 1082 -> 993, link 1060 -> 1050: AILanePoint's driver stand-in no longer pins `out`
 // (1046), one set of vectors for both halves (every declaration order gives 1007). Not kept: Normalise() for b and c in the
 // second half, 994 here but 1307 in the whole-program link, which calls it. Worse:
 // `unsigned short node` 1262, the walk as while / for (;;) 1321; h12a 1092 -> 1082: E0 / E1 weight the cosines first, `(z extent) * (az * 0.3f)` (0x16DA90,
@@ -472,19 +482,8 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     CVec4 d, cr, b, c, pt;              // h16a: one set for both halves (frame 0x64), 1046 -> 1007
     float A, B, E0, E1, t0, t1, acc, s, lenL, lenR;
 
-    if (side > 0.0f)
-        node = (unsigned short)(map->m_racer->m_seg - (short)(int)(side * (-1.0f / 6.0f)));
-    else
-        node = map->m_racer->m_seg;
-    {
-        CRoadTrack *t = seg->m_track;
-        if ((unsigned short)node >= t->m_count) {
-            if (t->m_loops)
-                node -= t->m_count;
-            else
-                node = t->m_count - 1;
-        }
-    }
+    node = side > 0.0f ? (unsigned short)(map->m_racer->m_seg - (short)(int)(side * (-1.0f / 6.0f))) : map->m_racer->m_seg;
+    SweepWrapNode(seg, (unsigned short *)&node);
     unsigned f;
     do {
         f = seg->KeyNodeFlags(node, ctx);
@@ -670,7 +669,7 @@ NonCommon:
                 break;
             CRoadTrack *t = seg->m_track;
             const SSweepDist *tab = (const SSweepDist *)t->m_04;
-            side -= node == 0 ? tab[node].m_d : tab[node].m_d - tab[node - 1].m_d;
+            side -= node > 0 ? tab[node].m_d - tab[node - 1].m_d : tab[node].m_d;
             node++;
             if (node >= t->m_count) {
                 if (t->m_loops) {
@@ -735,8 +734,8 @@ NonCommon:
     c = Vec4Cross(c, g_vecUp);
     b.y = 0.0f;
     c.y = 0.0f;
-    cn = NormalisedV(c.v);
     bn = NormalisedV(b.v);
+    cn = NormalisedV(c.v);
     {
         float ax = Abs(DotV(bn, *at0));
         float az = Abs(DotV(cn, *at0));

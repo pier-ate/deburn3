@@ -104,22 +104,6 @@ void CSoundBankList::Unload(void *bank)
     g_abSink = m_pad[2] + a + b;
 }
 
-// 0x1AEE20 CValueRegistry::RegisterFloat: flags=EAX, group=ECX, name=EDX, the rest on the stack (ret 0x18).
-void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
-                                   float min, float max, unsigned char count, int flags)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(var);
-    CONV_STACK(cfg);
-    CONV_STACK(min);
-    CONV_STACK(max);
-    CONV_STACK(count);
-    g_abSink = flags;
-    g_abEscape = (void *)group;
-    g_abEscape = (void *)name;
-    g_abFp();
-}
-
 
 const char *g_menuBankPath = "sound\menu.awd";
 // m30: g_menuBankPath (0x3EC270) is never written by the game, so it is not escaped (standinaudit)
@@ -167,7 +151,7 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
 }
 
 // 0x1CAE30: channel and params on the stack, ret 8.
-void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
+void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params, int unused)
 {
     CONV_STACK(channel);
     CONV_STACK(params);

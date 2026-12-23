@@ -1181,7 +1181,7 @@ struct CAwardTracker
     void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
 };
 
-// FUNCTION: 0x00198e60 (NONMATCHING h15a 14 -> 9: the hit counter and the +0x500 store last (148 of 325 orders of the five statements built; AssignRef 13 at best); h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
+// FUNCTION: 0x00198e60 (NONMATCHING 9; i3a unchanged, 405 generated forms; h15a 14 -> 9: the hit counter and the +0x500 store last (148 of 325 orders of the five statements built; AssignRef 13 at best); h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
 // f7a: 11 more forms of the five statements, none better: +0x500 store first with levels before/after the increment
 // (61 / 51: the head is then the game's except the +0x68/+0x80 load order, but the Credit argument set-up turns into
 // movzx + another push order), post-increment and re-read (61, 68), `hits = old + 1` stored after the levels load
@@ -2023,7 +2023,7 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING 26; h9a: no one-step edit helps; h6a 31 -> 26: rb and combo before points, the bonus as a ternary assignment (~120 forms;
+// FUNCTION: 0x001987a0 (NONMATCHING 26; i3a unchanged, 182 generated forms; h9a: no one-step edit helps; h6a 31 -> 26: rb and combo before points, the bonus as a ternary assignment (~120 forms;
 // rb exposed 67, kind exposed 33-38, the ternary as the argument 36). h3e no change at 31, 10 forms: a separate `total` local 55 (kind exposed 54), ternary
 // total 41, step helper variants 48-92, const-ref parameters 59-61; h1e 37 -> 31: the closing flash tests are `A && B .. else if (C && D)`, not
 // nested ifs (the game's failed inner test falls into the second pair, 0x19894C). h1e, no better: kind picked by
@@ -2560,7 +2560,17 @@ struct SNearVec2
     float DotYX(const SNearVec2 &o) const { return y * o.y + x * o.x; }     // the squared distances add y first
 };
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 563; h18a unchanged, 75 forms: SNearVec2's operators through the constructor 637-743,
+// `c` in the frame of the axes a / b, moved to `at`.
+static __forceinline SNearVec2 PlaceNear(const SNearVec2 &c, const SNearVec2 &a, const SNearVec2 &b, const SNearVec2 &at)
+{
+    SNearVec2 r;
+    r.x = c.x * a.x + c.y * b.x + at.x;
+    r.y = c.x * a.y + c.y * b.y + at.y;
+    return r;
+}
+
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING i3a 563 -> 489, ~1,400 climbed forms: half and centre assigned after their
+// declaration, the racer's box centre placed by an inlined helper, one edge vector for all four tests, the lengths through Dot. h18a unchanged, 75 forms: SNearVec2's operators through the constructor 637-743,
 // half scaled in place 629, B built in one statement 582, own.y first 592; h11a 707 -> 563 (~3000 climbed forms, h10a's body): the four
 // half axes are read whole into A / B / C / D and scaled in place, the transforms use them; one dot product member.
 // Before: harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al;
@@ -2585,62 +2595,57 @@ bool DetectNormalNearMiss(char *p, char *tc)
         return false;
     const char *mb = *(char **)(r + 0x50);                     // the racer's model: box max +0xE80, min +0xE90
     SNearVec2 boxMin = SNearVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98));
-    SNearVec2 half = SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - boxMin;
+    SNearVec2 half;
+    half = SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - boxMin;
     half = half * 0.5f;
-    SNearVec2 centre = boxMin + half;
+    SNearVec2 centre;
+    centre = half + boxMin;
     SNearVec2 A(NM_F(r, 0x10), NM_F(r, 0x18));                 // own axes (row 0, row 2), scaled to half axes below
-    SNearVec2 B;
-    B.x = NM_F(r, 0x30);
-    B.y = NM_F(r, 0x38);
-    SNearVec2 own;
-    own.x = centre.y * B.x + A.x * centre.x + NM_F(r, 0x40);
-    own.y = centre.x * A.y + centre.y * B.y + NM_F(r, 0x48);
-    B.x = half.y * B.x;
-    B.y = B.y * half.y;
+    SNearVec2 B(NM_F(r, 0x30), NM_F(r, 0x38));
+    SNearVec2 own = PlaceNear(centre, A, B, SNearVec2(NM_F(r, 0x40), NM_F(r, 0x48)));
     A *= half.x;
+    B *= half.y;
     const char *tb = *(char **)(tc + 0xB0);
-    SNearVec2 tboxMax = SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88));
     SNearVec2 tboxMin = SNearVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98));
-    SNearVec2 thalf = tboxMax - tboxMin;
-    thalf = thalf * 0.5f;
+    SNearVec2 thalf = (SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - tboxMin) * 0.5f;
     SNearVec2 tcentre = thalf + tboxMin;
     SNearVec2 D(NM_F(tc, 0x90), NM_F(tc, 0x98));               // the traffic car's axes
     SNearVec2 C(NM_F(tc, 0x70), NM_F(tc, 0x78));
     SNearVec2 tw;
-    tw.x = tcentre.x * C.x + tcentre.y * D.x + NM_F(tc, 0xA0);
-    tw.y = tcentre.x * C.y + D.y * tcentre.y + NM_F(tc, 0xA8);
-    C *= thalf.x;
-    D.x *= thalf.y;
-    D.y *= thalf.y;
+    tw.x = tcentre.y * D.x + tcentre.x * C.x + NM_F(tc, 0xA0);
+    tw.y = C.y * tcentre.x + D.y * tcentre.y + NM_F(tc, 0xA8);
+    C.x *= thalf.x;
+    C.y = C.y * thalf.x;
+    D *= thalf.y;
     SNearVec2 d;
     d = tw - own;
-    float reach = Sqrt(half.x * half.x + half.y * half.y) + Sqrt(thalf.x * thalf.x + thalf.y * thalf.y) + g_nearTrafficMargin;
-    if (reach < Sqrt(d.x * d.x + d.y * d.y))
+    float reach = Sqrt(thalf.Dot(thalf)) + Sqrt(half.Dot(half)) + g_nearTrafficMargin;
+    if (reach < Sqrt(d.Dot(d)))
         return false;
     if (0.0f > d.Dot(A)) { A *= -1.0f; }                       // own axes towards the traffic car
     if (0.0f > d.Dot(B)) { B *= -1.0f; }
     if (d.Dot(C) >= 0.0f) { C *= -1.0f; }                      // its axes towards us
     if (d.Dot(D) >= 0.0f) { D *= -1.0f; }
     SNearVec2 v;
-    v = ((D + C) - (B + A)) + d;                               // nearest corner to nearest corner
+    v = ((C + D) - (A + B)) + d;                               // nearest corner to nearest corner
     float best = v.Dot(v);
+    SNearVec2 w;                                               // from the nearest point of the edge tested
     float e = v.Dot(D);
     if (e >= 0.0f) {
         e /= D.Dot(D);
-        SNearVec2 w = v - D * e;
+        w = v - D * e;
         float d2 = w.DotYX(w);
         if (best > d2) best = d2;
     } else {
         float f = v.Dot(C);
         if (f >= 0.0f) {
             f /= C.Dot(C);
-            SNearVec2 w = v - C * f;
+            w = v - C * f;
             float d2 = w.DotYX(w);
             if (best > d2) best = d2;
         }
     }
     {
-        SNearVec2 w;
         float g = v.Dot(B);
         if (0.0f > g) {
             g /= B.Dot(B);
@@ -2870,7 +2875,7 @@ static __forceinline bool CarHitWithin(const char *prog, int off, float window)
     return true;
 }
 
-// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; h4e no change, ~180 forms: the grade block as an inline of
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
 // ThresholdUpdate 0x192D20 and the tail as an inline reset 8-44, volatile g_frameTime 11 (fixes the sum, moves the EDX
 // load), a second name for `p` fixes `[edi+ecx]` but flips the timer sum (7, not applied); h3e 152 -> 8: (1) the racer slots read as a nested member of
 // g_world whose innermost offset equals the timers' (+0x528): the game's preheader and `[edi + ecx]` read (194 alone);
@@ -3221,7 +3226,8 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING h15a 96 unchanged, ~70 forms of the reset block (the only part left): an 8-step byte loop
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
+// stepped pointer, +0x5B4 read once; 90 with a volatile read of g_frameTime, not used. h15a 96 unchanged, ~70 forms of the reset block (the only part left): an 8-step byte loop
 // of 0xFF over +0x3E8 gives the game's `or eax,-1` and two dword stores, but the int zero is then hoisted into EBX (190); memset 108,
 // __int64 124. h11a 101 -> 96: the air-time tracker through ThresholdUpdateInl; 80 forms of
 // the reset block (ids as int / __int64 / char loop, clears as loop / bytes, statement order) no lower; h9a: 81 with a `char **` to racer + 0x2440 used for the mode test only, not
@@ -3340,13 +3346,16 @@ void ScoreUpdate(CRaceProgress *progress)
             CalculateScoreForTakedowns(progress);
             P_(int, 0x3E8) = -1;
             P_(int, 0x3EC) = -1;
-            P_(int, 0x3D0) = 0;
+            int &nearMissCount = P_(int, 0x3D0);        // named: scheduling only
+            nearMissCount = 0;
             P_(int, 0x590) = 0;
+            char *flag = p + 0x3C8;                     // the air / oncoming / drift trackers' flags
             for (int i = 0; i < 3; i++)
-                p[0x3C8 + i] = 0;
+                *flag++ = 0;
             p[0x5B8] = 0;
-            if (P_(int, 0x5B4) != -1) {
-                (*(char **)(g_racerSlots73A1A8 + P_(int, 0x5B4) * 4))[0x1688] = 0;
+            int who = P_(int, 0x5B4);
+            if (who != -1) {
+                (*(char **)(g_racerSlots73A1A8 + who * 4))[0x1688] = 0;
                 P_(int, 0x5B4) = -1;
             }
             for (int i = 0; i < g_scoreRacerCount73A19C; i++) {

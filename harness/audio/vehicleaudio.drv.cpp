@@ -94,12 +94,12 @@ extern const char *g_skidCfg, *g_skidGroup[7];
 void *volatile harness_escape_skid[] = { &g_skidCfg, g_skidGroup};
 // g_vehicleTuned479EC0: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
 int g_numVehicleCfgs;
-// esc336: g_valueDB escaped again (esc305 had removed it as DIRECT-RW; 0x137F50 went 6 -> 21, 0x13B480 931 -> 954 without it).
-void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs, &g_valueDB};
+// g_valueDB is not here: it is a native definition (vehicleaudio.vdbptr.nogl.cpp), opaque to LTCG as in the game (0x137F50; i3a).
+void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs};
 
 // 0x73A184: the race state (racers and counts read by UpdateRacerSounds, 0x13B270).
 CRaceState g_raceState;
-void *volatile harness_escape_race[] = {&g_raceState, &g_vehicleSoundTwoPlayerSelf, &g_vehicleSoundTwoPlayerOther, &g_vehicleSoundCfgVolume, &g_vehicleSoundSpeedLow, &g_vehicleSoundSpeedHigh, &g_vehicleSoundLayerMin};
+void *volatile harness_escape_race[] = {&g_raceState};
 // 0x135900 (slot 1 of 0x3AD15C): called through the vtable.
 void CVehicleAudioAI::Update(int a) { g_coreSink = a; g_coreFp(); }
 int g_sink;
@@ -129,8 +129,7 @@ void *volatile harness_escape_dbg[] = {&g_engineSoundDebug};
 extern int g_vehicleAudioPlayerMark, g_vehicleAudioAIMark, g_vehicleAudioRowMark;
 extern const char *g_soundMiscCfg, *g_soundMiscGroup, *g_soundSurfaceCfg, *g_soundSurfaceGroup[10];
 extern float g_vehicleSoundMasterScale;
-// esc284: these globals are never written or address-taken in the game, yet unescaping them costs 0x137F50 6 -> 27.
-void *volatile harness_escape_setinit[] = {&g_soundMiscCfg, &g_soundMiscGroup, &g_soundSurfaceCfg, g_soundSurfaceGroup, &g_vehicleSoundMasterScale};
+// Not escaped: the game never writes them or takes their address (0x137F50 MATCH without, 6 with the escape; i3a).
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char *name, CRacer *racer, CVehicleAudioSet *set)
 {

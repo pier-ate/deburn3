@@ -190,7 +190,7 @@ extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *param
 int g_reverbRoom = -5000;               // 0x003EC250 (.data): the room level the reverb is easing towards
 int g_reverbRoomApplied = -10001;       // 0x003EC254 (.data): the room level last sent to the DSP
 
-// FUNCTION: 0x0013ef40 (NONMATCHING 21; h9a: no one-step edit helps; h2h (177 generated forms, build/agent_h2h/ef.py): `int any` 19 but with one instruction too
+// FUNCTION: 0x0013ef40 (NONMATCHING 21; i3a unchanged, 625 generated forms; h9a: no one-step edit helps; h2h (177 generated forms, build/agent_h2h/ef.py): `int any` 19 but with one instruction too
 // many (movzx + or), so not kept; every other form >= 21; h1h 43 -> 21: the car flag is bit 0x200 of the unsigned short +0x1160 (playercar.h), not bit 2 of
 // the byte at +0x1161: as a byte mask VC hoists the 2 into BL, as 0x200 it narrows late to `test byte,2` and -5000 is hoisted into EBX.
 // `MATCH_VOLATILE bool inSession` puts it at [esp+0x13] (18, not kept while the rest differs). Left: `any` in AL (the game ORs into the EBX
@@ -751,7 +751,8 @@ static const CgsID kFlowIdNone = 0x6D6123044330FCCFui64;
 #define FLOW_QUAT(f) (*(CQuat *)((char *)(f) + 0x270))
 #define FLOW_POS(f)  (*(CVec4 *)((char *)(f) + 0x280))
 
-// FUNCTION: 0x0013fb30 (NONMATCHING 16; h2h 46 -> 16: `pos += row[1] * 2.0f` written in each arm (VC merges the tails), not a shared
+// FUNCTION: 0x0013fb30 (i3a 16 -> 0 without a source change: the harness bodies of the listener ref's SetUp / SetFront read the vector
+// like the game's instead of keeping its address, so the local matrix does not escape. h2h 46 -> 16: `pos += row[1] * 2.0f` written in each arm (VC merges the tails), not a shared
 // `fwd` added once after the if. Left: the first arm's matrix copy, [eax+0x30] loaded early and [esp+0x60] stored after the subps;
 // 600 generated forms no lower, build/agent_h2h/ls.py. This body scores 0 in the whole-program relink of the h1 snapshot, so the rest is
 // the harness context: a sublink with audioengine + vehicle/* gives 15, plus render/radialblur or net/C_vt_003AC6E8 only the g_game
@@ -817,7 +818,9 @@ void C_vt_003AD188::Update()
 
 // TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
 #define SFX_F(off) ((float *)((char *)this + (off)))
-// FUNCTION: 0x0013fe10 (NONMATCHING h15a 84 -> 72 (~4200 climbed forms: which stores go through the array element and their order).
+// FUNCTION: 0x0013fe10 (NONMATCHING i3a 72 -> 39: the real registry and a native g_valueDB in the harness (72 -> 66), then ~2,300
+// generated forms: the position gain stored last, the crash bonus gain with the other array elements (66 -> 39); every gain as a
+// plain named pointer or through an inlined setter 111-260. h15a 84 -> 72 (~4200 climbed forms: which stores go through the array element and their order).
 // Lead: twelve plain named pointers and no array give the game's homes (popup / shunt / slam / position in ECX / ESI / EDI / EBP,
 // the other eight spilled to [esp]..[esp+0x1c]) but 83-142: the stores then schedule late as in the game, the pushes do not. h8a unchanged: 25 forms without the pointer array (reference setters, plain fields) 312-379;
 //h2h 261 -> 84 (about 1000 generated forms, build/agent_h2h/ini.py, ini2.py, ini3.py): the eight
@@ -833,7 +836,6 @@ void CSfxPlayer::Init()
     CONV_EXPOSE(vol);
     float *popupVolume = SFX_F(0x20);
     float *shuntVolume = SFX_F(0x58);
-    float *slamVolume = SFX_F(0x5C);
     float *positionVolume = SFX_F(0x24);
     *SFX_F(0x28) = 0.8f;
     vol[0] = SFX_F(0x28);
@@ -841,15 +843,18 @@ void CSfxPlayer::Init()
     *(vol[2] = SFX_F(0x30)) = 0.8f;
     vol[3] = SFX_F(0x34);
     *SFX_F(0x34) = 0.8f;
-    vol[4] = SFX_F(0x38);
     *SFX_F(0x38) = 1.0f;
+    vol[4] = SFX_F(0x38);
     AssignRef(*popupVolume, 0.2f);      // AssignRef: scheduling only (core/assign.h)
-    *shuntVolume = 0.8f;
+    *SFX_F(0x58) = 0.8f;
+    float *slamVolume = SFX_F(0x5C);
     *SFX_F(0x5C) = 0.8f;
-    *SFX_F(0x3C) = 1.0f;
     vol[5] = SFX_F(0x3C);
-    *(vol[6] = SFX_F(0x40)) = 1.0f;
-    *SFX_F(0x24) = 0.8f;
+    *SFX_F(0x3C) = 1.0f;
+    *SFX_F(0x40) = 1.0f;
+    vol[6] = SFX_F(0x40);
+    vol[7] = SFX_F(0x44);
+    *SFX_F(0x44) = 0.8f;
     m_channelA = 0;
     m_channelB = 0;
     *(int *)((char *)this + 0x50) = 0;
@@ -860,9 +865,8 @@ void CSfxPlayer::Init()
     m_busy = 0;
     m_testVoiceB = 0;
     ((char *)this)[1] = 0;
-    *SFX_F(0x44) = 0.8f;
-    vol[7] = SFX_F(0x44);
     m_testVoiceA = 0;
+    *SFX_F(0x24) = 0.8f;
     g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, popupVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, positionVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Lap Message Volume", g_hudGroupGeneral, vol[0], g_hudCfg, 0.0f, 0.0f, 0, 0);

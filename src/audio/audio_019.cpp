@@ -182,7 +182,7 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
     RwDspPushParam(handle, p);
 }
 
-// FUNCTION: 0x00152cc0 (NONMATCHING 4; h4h 63 -> 4: the remainder in an `unsigned` local before the test, and the param block set up in the order data,
+// FUNCTION: 0x00152cc0 (NONMATCHING 4; i3a unchanged, 1,002 generated forms; h4h 63 -> 4: the remainder in an `unsigned` local before the test, and the param block set up in the order data,
 // mode, size with the kind re-read from the member. Left: in the pushes of 0x20 and 0x2C the game loads the value before the handle, in
 // the other four the handle first, as ours in all six. About 1700 generated forms (build/agent_h4h/g2c.py .. g2f.py: push helpers by
 // value / reference, getters, value and handle locals, id first, the two groups of three as helpers, each kind its own arm) leave it;
