@@ -20,9 +20,9 @@ CVec2 GetLayoutPointAt(int layout, int index, bool vehicle)
     return r;
 }
 
-// FUNCTION: 0x00158840 ?GetLayoutBoxPos@@
-HEADER_INLINE(CVec2 GetLayoutBoxPos(int layout, int index))
-// i6w: its plain twin (R6e), called by 0xDB4E0, which keeps XMM1 / XMM2 across the calls.
+// FUNCTION: 0x00158840 ?GetLayoutBoxPosAt@@
+// The plain twin of the header inline GetLayoutBoxPos (R6e): 0xDB4E0 keeps XMM1 / XMM2 across the calls (i6w). All five
+// out-of-line call sites (0xDAED0, 0xDB4E0) use it, so the link holds one copy (i8w).
 CVec2 GetLayoutBoxPosAt(int layout, int index)
 {
     int i = LayoutBase(layout) + index;

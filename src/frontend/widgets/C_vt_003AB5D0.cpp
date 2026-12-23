@@ -291,11 +291,6 @@ static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
         return false;
     return !(416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
 }
-// The slot's text sprite exists and is not above 416.
-static __forceinline bool HintTextVisible(CB3PromptsComponent *w, int slot)
-{
-    return w->Raw<CFeSpritePtr>(0x1C + slot * 4) && !(416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
-}
 // The same test returning the slot's button sprite (NULL when the slot is skipped): Func_D4C80 tests the
 // pointer again after the height check.
 static __forceinline CFeSpriteDef *VisibleHintButton(CB3PromptsComponent *w, int slot)
@@ -327,7 +322,28 @@ static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
     return j;
 }
 
-// FUNCTION: 0x000d4c80 (NONMATCHING h16w 292 -> 243: the limit worked out in each arm of the right-aligned half (the
+// The slot's text sprite, read from the slot again at each use (Func_D4C80).
+static __forceinline CFeSpriteDef *SlotText(CB3PromptsComponent *w, int slot)
+{
+    return w->Raw<CFeSpritePtr>(0x1C + slot * 4);
+}
+// The next slot of kHintOrder after i with a visible button (11 = none); e keeps the slot last looked at.
+static __forceinline int NextHint(CB3PromptsComponent *w, int i, int &e)
+{
+    int j;
+    for (j = i + 1; j < 11; j++) {
+        e = kHintOrder[j];
+        if (VisibleHintButton(w, e))
+            break;
+    }
+    return j;
+}
+
+// FUNCTION: 0x000d4c80 (NONMATCHING i8w 243 -> 157: a `hint` local again for the first test and both anchors, read through
+// kHintOrder[i] while `slot` comes from `ord` (two values, so the pointer dies early and EBX = slot as in the game), the
+// slot's text through SlotText, the first forward search in NextHint, one local for the scaled sprite; ~380 forms. The
+// loop counted from -1 (`prev`) 155, j/e unset 146. Left: the game's three loop values (i-1, 10-i, &kHintOrder[i]; ours
+// i and ord), the sum order of the 0xA0 test, EDI/ESI in the limit arms. h16w 292 -> 243: the limit worked out in each arm of the right-aligned half (the
 // game's merged copies), the first test in an inline helper and no hint local, so EBX holds the slot as in the game; 1150
 // builds. `int e, j;` without a value gives 232 but j would be read unset (esc632). h12w 496 -> 292: VisibleHintButton reads the button slot again for its result (the
 // game's `test edi,edi; jne` after the height test in every search), the slot's text sprite is re-read instead of kept
@@ -349,35 +365,32 @@ void CB3PromptsComponent::Func_D4C80()
     const int *ord = kHintOrder;    // w52j: walked as a pointer, the game's [ebp-0xc] = &kHintOrder[i] induction variable
     for (int i = 0; i < 11; i++, ord++) {
         int slot = *ord;
-        if (!HintTextVisible(this, slot))
+        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + kHintOrder[i] * 4);   // i8w: indexed, not `slot`
+        if (!hint || 416.0f > hint->pos.y)
             continue;
         CVec2 pivot, anchor;
         if (0.5f >= g_hintScale[slot] || (slot == 2 && (Raw<unsigned __int64>(0x10) & 0x80))) {
-            anchor = Raw<CFeSpritePtr>(0x1C + slot * 4)->pos;
+            anchor = hint->pos;
             pivot = CVec2(0.0f, 0.5f);
-            anchor.y = Raw<CFeSpritePtr>(0x1C + slot * 4)->size.y * 0.5f + anchor.y;
+            anchor.y = hint->size.y * 0.5f + anchor.y;
             if (slot == 0 && (Raw<unsigned __int64>(0x10) & 0x80)) {
                 e = 2;
             } else {
-                for (j = i + 1; j < 11; j++) {
-                    e = kHintOrder[j];
-                    if (VisibleHintButton(this, e))
-                        break;
-                }
+                j = NextHint(this, i, e);
             }
             if (Raw<CFeSpritePtr>(0xA4)
-                && Raw<CFeSpritePtr>(0xA4)->pos.x > Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x) {
-                limit = Raw<CFeSpritePtr>(0xA4)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
+                && Raw<CFeSpritePtr>(0xA4)->pos.x > SlotText(this, slot)->pos.x) {
+                limit = Raw<CFeSpritePtr>(0xA4)->pos.x - SlotText(this, slot)->pos.x - 5.0f;
             } else if (j < 11 && Raw<CFeSpritePtr>(0xA0) && g_hintScale[e] > 0.5f
-                       && Raw<CFeSpritePtr>(0xA0)->pos.x > Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x) {
-                limit = Raw<CFeSpritePtr>(0xA0)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
+                       && Raw<CFeSpritePtr>(0xA0)->pos.x > SlotText(this, slot)->pos.x) {
+                limit = Raw<CFeSpritePtr>(0xA0)->pos.x - SlotText(this, slot)->pos.x - 5.0f;
             } else {
                 // the limit is worked out at the match (the game's loop is not unrolled); no visible hint
                 // after this one leaves j at 11
                 for (j = i + 1; j < 11; j++) {
                     e = kHintOrder[j];
                     if (VisibleHintButton(this, e)) {
-                        limit = Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
+                        limit = Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x - SlotText(this, slot)->pos.x - 5.0f;
                         break;
                     }
                 }
@@ -385,10 +398,10 @@ void CB3PromptsComponent::Func_D4C80()
                     limit = g_fe_57132c;
             }
         } else {
-            anchor = CVec2(Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x,
-                           Raw<CFeSpritePtr>(0x1C + slot * 4)->size.y + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
+            anchor = CVec2(SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x,
+                           SlotText(this, slot)->size.y + SlotText(this, slot)->pos.y);
             pivot = CVec2(1.0f, 0.5f);
-            anchor.y = Raw<CFeSpritePtr>(0x1C + slot * 4)->size.y * 0.5f + anchor.y;
+            anchor.y = hint->size.y * 0.5f + anchor.y;
             for (j = i - 1; j >= 0; j--) {
                 e = kHintOrder[j];
                 if (VisibleHintButton(this, e))
@@ -396,19 +409,19 @@ void CB3PromptsComponent::Func_D4C80()
             }
             // the limit is worked out in each arm; VC merges the three copies
             if (Raw<CFeSpritePtr>(0xA0) && j >= 0 && 0.5f >= g_hintScale[e]
-                && Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x
+                && SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x
                    > Raw<CFeSpritePtr>(0x9C)->size.x + Raw<CFeSpritePtr>(0x9C)->pos.x) {
-                limit = (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x)
+                limit = (SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x)
                       - (Raw<CFeSpritePtr>(0x9C)->size.x + Raw<CFeSpritePtr>(0x9C)->pos.x) - 5.0f;
             } else {
                 for (j = i - 1; j >= 0; j--) {
                     e = kHintOrder[j];
                     if (VisibleHintButton(this, e)) {
                         if (0.5f >= g_hintScale[e])
-                            limit = (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x)
+                            limit = (SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x)
                                   - (Raw<CFeSpritePtr>(0x1C + e * 4)->size.x + Raw<CFeSpritePtr>(0x1C + e * 4)->pos.x) - 5.0f;
                         else
-                            limit = (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x)
+                            limit = (SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x)
                                   - (Raw<CFeSpritePtr>(0x48 + e * 4)->size.x + Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x) - 5.0f;
                         break;
                     }
@@ -417,10 +430,10 @@ void CB3PromptsComponent::Func_D4C80()
             if (j < 0)      // no visible hint before this one
                 limit = g_fe_57132c;
         }
-        if (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x > limit) {
-            Raw<CFeSpritePtr>(0x1C + slot * 4)->size =
-                Raw<CFeSpritePtr>(0x1C + slot * 4)->size * (limit / Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x);
-            Raw<CFeSpritePtr>(0x1C + slot * 4)->pos = anchor - Raw<CFeSpritePtr>(0x1C + slot * 4)->size * pivot;
+        if (SlotText(this, slot)->size.x > limit) {
+            CFeSpriteDef *text = SlotText(this, slot);
+            text->size = text->size * (limit / text->size.x);
+            SlotText(this, slot)->pos = anchor - SlotText(this, slot)->size * pivot;
         }
     }
 }

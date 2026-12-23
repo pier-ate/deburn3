@@ -188,7 +188,7 @@ address,name,kind,convention,confidence,source,notes
 0x001596B0,CRelocGroup::Relocate,func,this=ebx base=edi,matched,src/camera/camera_011.cpp,
 0x00159710,CRelocSet::Relocate,func,this=esi base=eax,matched,src/camera/camera_011.cpp,block at g_game+0x2E204
 0x001587E0,GetLayoutPointAt,func,layout=ecx ret=eax idx=stack,likely,src/camera/camera_003.cpp,NONMATCHING; plain twin of the header inline GetLayoutPoint (R6e; 0xE0080 keeps xmm1/xmm7 across it; esc41)
-0x00158840,GetLayoutBoxPos,func,layout=ecx ret=eax idx=stack,matched,src/camera/camera_003.cpp,header inline copy
+0x00158840,GetLayoutBoxPosAt,func,layout=ecx ret=eax idx=stack,matched,src/camera/camera_003.cpp,plain twin of the header inline GetLayoutBoxPos
 0x001588A0,GetLayoutBoxEnd,func,layout=ecx idx=edx ret=eax,guess,src/camera/camera_003.cpp,NONMATCHING
 0x00158DE0,CTrackData::Relocate,func,this=ecx,matched,src/camera/camera_006.cpp,
 0x00158E30,CEngineSoundEval::EvaluateCurves,func,stack3 ret 0xC (no this),matched,src/camera/camera_006.cpp,

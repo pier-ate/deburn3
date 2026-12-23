@@ -46,9 +46,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CWidget *w, int i, float f)
     CVec2 a2 = GetLayoutPointAt(w->layout, i + 1, true);
     UsePoint(&a2, 3);
     // 0xDAF7C: push edi; mov ecx,esi; lea eax,[esp+..]; call; movss xmm0,[eax]; addss
-    CVec2 b = GetLayoutBoxPos(w->layout, i);
+    CVec2 b = GetLayoutBoxPosAt(w->layout, i);
     g_out[1].x = b.x + f;
-    CVec2 b2 = GetLayoutBoxPos(w->layout, i + 2);
+    CVec2 b2 = GetLayoutBoxPosAt(w->layout, i + 2);
     g_out[1].y = b2.x + f;
     g_picker.Draw(f);
 }

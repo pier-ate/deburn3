@@ -60,9 +60,9 @@ CVec2 GetLayoutBoxEndAt(int layout, int index);
 
 // Plain twin of GetLayoutBoxPos below, the out-of-line calls at 0x158840 (i6w: 0xDB4E0 keeps XMM1 / XMM2 across
 // them, so the callee is no COMDAT copy; layout=ECX, return slot=EAX, index on the stack). Defined in camera_003.cpp.
-CVec2 GetLayoutBoxPosAt(int layout, int index);
+CVec2 GetLayoutBoxPosAt(int layout, int index);     // 0x00158840
 
-// 0x00158840 (layout=ECX, return slot=EAX, index on the stack)
+// For the sites the game expands inline (0xE0CA0, 0xE1300); it has no copy of its own in the game.
 inline CVec2 GetLayoutBoxPos(int layout, int index)
 {
     int i = LayoutBase(layout) + index;
