@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 186 sections, 576 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-22; 187 sections, 581 KB
 
 | # | Section | File |
 |---|---|---|
@@ -612,6 +612,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 594 | ea22e: XDK byte-array structs; the found arm first; out-parameter getters; break where the game skips the loop test | this file |
 | 595 | ea23e: forceinline helpers with calls, void returns, a reused address-taken result, forwarder argument roles | this file |
 | 596 | ea24e: a result variable with two values stays in a register; a stack slot read in "three uses" is three parameters | this file |
+| 597 | wave h: digest of the 2026-12-22/23 near-miss wave (3,574 -> 3,818 harness matches) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6956,4 +6957,58 @@ stack local). BuddyClientInviteReply 0x220460 64: the game loads -3 into EAX bef
 it from case 2's null exit; `goto done` with `iResult = -3` in the default (both defs -3) is still folded. RecvChat
 0x21CB70 78: the no-'@' USER call is laid out after the tail and cross-jumps into the RSRC call; swapping the arms puts
 it first (worse).
+
+## wave h: digest of the 2026-12-22/23 near-miss wave (3,574 -> 3,818 harness matches)
+
+About 100 batches on functions that already had a draft and earlier attempts. Each batch's evidence and further rules
+are in `docs/research/batches/h<N><x>.md`, cited below as [h1c]; most rules rest on one to three functions, so test them.
+
+**Where to look first**
+- Compare the harness score with the newest whole-program link (`dllcmp.py`). Better in the link = a wrong driver or
+  stand-in, not the source: put the real callee bodies in the driver [h6w, h8a, h16d]. A lower harness score that is
+  worse in the link is not an improvement [h13b, h18w].
+- Stand-ins: CONV_STACK / CONV_EXPOSE on a pointer parameter, or storing it, makes the caller's locals escape (wrong
+  slots, unfolded `subps x,[m]`) [h3d, h3b]. A leaf stand-in that calls opaque code breaks a caller's caller [h14c].
+  One that ignores its pointer arguments hides pushes and flatters the score [h5h]. Undefined driver globals share one
+  address, so a finished function scores 2-4: give each its storage (`foldaudit.py`) [h14w, h18v].
+- **Parameter order of the callee** was the best single lever: argument loads or pushes an instruction off at a call, or
+  a scratch-register rotation that starts at it. Arguments are evaluated right to left; register parameters can stand
+  anywhere in the list [h1h, h1k, h5h, h15a, h15w]. Prove it in a scratch copy, then `tools/reorderargs.py`. Already
+  corrected, do not reorder again: SetupFontText, SetupIcon, FeFitText, AddParticle, DrawModelAtLod, SphereBoxClass,
+  Func_111750, FeWrapLine, WStrNCat, FindGoalSlot, GetTrackInfo, GetLayoutPointAt, ApplyForceCapped, DrawGradientQuads.
+- An argument the callee ignores still leaves a trace (a compare with no branch, a counter nobody reads) [h15w, h12a].
+
+**Locals and stack slots**
+- No named pointer into an array across calls: write the member path in full at each use [h1c, h13v]. The reverse, one
+  named pointer to the first of several neighbouring members, for a run of stores [h10w, h14w, h18w].
+- A slot the game writes in several arms is one function-scope vector; a frame N * 16 bytes too small is one vector doing
+  several jobs [h9p, h10v, h11v, h19c]. Two inline copies that share slots take the caller's locals by reference
+  [h16v, h18b].
+- Values changed in place (`pos = a; pos += b;`, `axis.x *= inv`) instead of a second local [h5h, h18d]; declare then
+  assign differs from initialise [h1b, h14b]. Adjacent pairs are one CVec2 / {lo, hi} struct [h8b, h14d, h15b].
+- A CgsID name buffer is `char[13]` [h15d]. CVec2 / CVec4 local ARRAYS go through the constructor iterator 0x11000 in
+  the link only: use a struct of members [h14c, h15d].
+
+**Control flow**
+- VC merges equal tails after counting uses, so write a shared store or whole call in EVERY arm [h2l, h4l, h15d, h18v].
+- Try the other arm of an if / else first; name a two-term condition as a bool and test it negated [h13v, h18w].
+- Sort switch cases by the address of the jump-table arms [h11w]; an unpaired jump can cause hundreds of moved rows [h12w].
+- Two neighbouring empty cases leave `sub eax,2; je; dec eax` [h19c]. Registers pushed only after some early returns =
+  the rest is an inlined helper [h18a].
+
+**Inlines and sums**
+- A search with its own returns, a repeated set-up or a repeated range test is one `static __forceinline` helper
+  [h10w, h15v]; expand a member's whole body, not only the arm taken [h17d]. A `static inline` without a game copy can be
+  expanded in the harness and CALLED in the link [h11a].
+- Long sums of globals loaded one by one = `n += Get(..)` per value through a getter with a switch [h19c]; float
+  products one factor per statement [h1a, h16b].
+- A callee working through a pointer or reference to one of its OWN locals does not change itself, but makes its
+  callers reload memory [h10a, h5f].
+
+**Climbers.** A seeded hill-climber over hand-written alternatives beat single variants on functions with many
+independent choices [h2f, h5b, h11w]; read every winner before using it, since some parts are only "scores better".
+
+**Bugs a match can hide.** 0x7CF30 matched with two statements in the wrong order, and 0x5CA10's 0.51 for 0.48 was
+invisible to constset because both values occur in the function [h18d]: compare a comiss / subss pair that shares one
+register by hand, and run argroles, switchcheck, constset and fieldcheck on every landing.
 
