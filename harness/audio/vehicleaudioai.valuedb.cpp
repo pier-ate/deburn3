@@ -29,4 +29,4 @@ int CFileDevice::Slot0(int) { return 1; }
 int CFileDevice::GetStatus() { return m_04; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 CValueDB g_valueDBObj;          // instantiates the registry's vtable
-CValueDB *g_valueDB = &g_valueDBObj;
+// g_valueDB: vehicleaudioai.vdbptr.nogl.cpp

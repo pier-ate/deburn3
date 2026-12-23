@@ -797,7 +797,10 @@ extern float g_worldTime;               // 0x0060EA20 world clock
 float g_crashKickLong = 1.2f;           // 0x0041A500
 float g_crashKickScale = 10.0f;         // 0x0041A504
 
-// FUNCTION: 0x00125100 ?Func_125100@CSlotCar@@ (NONMATCHING f4c: a __forceinline wrapper (+0x20E store, then the Func_151490 call) with the compare as its argument gives the same code (13); 12 lines in the last 15 instructions, scheduling only: the game compares the state byte in memory (`cmp byte ptr [esi+0x215],1; sete cl`) after the world-time store and loads the scale for its push after that store; ours loads the byte into a register and the scale earlier. Body, frame (and esp,-16; 0x50), branch layout, kick slot and XMM use otherwise equal; tried: state1 inline/early/ternary/char, 900 s permuter, p591: bool field / bool-only / !(!=1) / int cast / volatile ptr / scale copy / byte ptr local / 0x20E store order (all 12-13 lines); sv50_10: CONV_STACK(scale) / CONV_STACK_ASM(scale) no change; suspect: instruction selection of the byte compare, cmp-mem form when the load is not coalesced with the sete register; best score 13; this=ESI, ret 0xC)
+// FUNCTION: 0x00125100 ?Func_125100@CSlotCar@@
+// Matches since i4a: Func_151490 takes (pos, t, flag), so the scale is pushed after the flag's compare is evaluated
+// (i4v's finding). The notes below are from before, when the flag came second (13; best score then).
+// (f4c: a __forceinline wrapper (+0x20E store, then the Func_151490 call) with the compare as its argument gives the same code (13); 12 lines in the last 15 instructions, scheduling only: the game compares the state byte in memory (`cmp byte ptr [esi+0x215],1; sete cl`) after the world-time store and loads the scale for its push after that store; ours loads the byte into a register and the scale earlier. Body, frame (and esp,-16; 0x50), branch layout, kick slot and XMM use otherwise equal; tried: state1 inline/early/ternary/char, 900 s permuter, p591: bool field / bool-only / !(!=1) / int cast / volatile ptr / scale copy / byte ptr local / 0x20E store order (all 12-13 lines); sv50_10: CONV_STACK(scale) / CONV_STACK_ASM(scale) no change; suspect: instruction selection of the byte compare, cmp-mem form when the load is not coalesced with the sete register; best score 13; this=ESI, ret 0xC)
 // f38d (13, unchanged; 30 more forms): `cmp byte ptr [m],imm` + setcc with instructions between them occurs once
 // in the game's code (here; build/agent_f38d/findpat.py lists the 10 cmp-byte-memory + setcc sites). Ours always
 // splits the byte load off and hoists it; the game keeps the compare whole right after the +0xFFC store and does
@@ -869,7 +872,7 @@ void CSlotCar::Func_125100(int flags, float scale, void *dirp)
     CarField<float>(CarField<char *>(c, 0xCC4), 0xFFC) = g_worldTime;
     bool state1 = CarField<unsigned char>(c, 0x215) == 1;
     CarField<char>(c, 0x20E) = 0;
-    g_trackAudio.Func_151490((const CVec3f *)&pt, state1, scale);
+    g_trackAudio.Func_151490((const CVec3f *)&pt, scale, state1);
 }
 
 #include "core/maths.h"

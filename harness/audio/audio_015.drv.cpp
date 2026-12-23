@@ -53,12 +53,11 @@ extern const float g_k3A55F8 = 0.75f;
 extern const float g_k3A2928 = 100.0f;
 CTrackAudio g_trackAudio;
 float g_breakerRandScale;
-int g_ambientFlag4A1DD0;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
-void *volatile harness_escape_ta[] = {&g_trackAudio, &g_ambientFlag4A1DD0};
+void *volatile harness_escape_ta[] = {&g_trackAudio};
 
 int g_audio3EC42C = -1;
-CValueDB *g_valueDB;
+// g_valueDB, g_ambientFlag4A1DD0: audio_015.vdbptr.nogl.cpp
 const char *g_cfg3EC32C = "../export/ValueDB/Sound/Tracks/%s.cfg";
 float g_audio3EC418, g_audio3EC41C = 2.0f;
 const char *g_trkGroup3EC3A4 = "grpA4";
@@ -135,7 +134,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     ta->Func_1509F0(&pos3, ta->m_alarmSoundB, g_vol, (CSoundParams *)&ta->At<char>(0x7E8),
                     (CVoice **)&ta->At<char>(0x868), &startTime);       // 0x151A77
     g_trackAudio.Func_1516C0(&car->m_matrix->row[3]);        // 0x18AB39: push pos; push 0x40F270
-    g_trackAudio.Func_151490(&pos3, type != 0, t);          // 0x125367: lea eax,[esp+0x18]; cl = flag; push g_trackAudio
+    g_trackAudio.Func_151490(&pos3, t, type != 0);          // 0x125367: lea eax,[esp+0x18]; cl = flag; push g_trackAudio
     PlayAtCaller(car, t);
     ta->Func_14E510(type, &car->m_matrix->row[3], false, t);   // 0x14ea14: pos=EAX, idx=ECX, push t, push 0, push this
     HudCueCaller(car, t);

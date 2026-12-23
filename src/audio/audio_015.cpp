@@ -1213,7 +1213,7 @@ static inline float NormaliseFastInline(CVec4 &vec)
 // Starts the car-alarm style one-shot at pos (when flag is set and any local racer's flag is set): volume is
 // interpolated between +0x89C and +0x8A0 by t, pitch is randomised. With one local racer the voice is kept
 // (+0x874, its id at +0x8AC); otherwise it is only started.
-void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
+void CTrackAudio::Func_151490(const CVec3f *pos, float t, bool flag)
 {
     CONV_STACK_THIS();
     if (!flag)

@@ -4,7 +4,7 @@
 #include "core/conv.h"
 #include "core/valuedb.h"
 
-CValueDB *g_valueDB;                    // 0x004A1E94
+// g_valueDB 0x004A1E94: score.vdbptr.nogl.cpp (native: the compiled code only loads it)
 
 // CValueRegistry::Find is the real body now (score.valuedb.cpp includes src/cg1/valuedb/valuedb.cpp).
 

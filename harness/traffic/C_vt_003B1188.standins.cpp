@@ -53,7 +53,7 @@ __declspec(noinline) void CCarEntity::ApplyForce(const CVec4 &force, const CVec4
     g_clob(1);      // esc186: kept: the game's leaf writes this->m_force/m_torque; LEAF_CLOBBER (no store) cost 0x125100 13->118, 0x125380 MATCH
 }
 // 0x151490: pos=EAX, flag=CL, this and t on the stack, ret 8.
-__declspec(noinline) void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
+__declspec(noinline) void CTrackAudio::Func_151490(const CVec3f *pos, float t, bool flag)
 {
     CONV_STACK_THIS(); CONV_STACK(t);
     g_s = (int)pos;

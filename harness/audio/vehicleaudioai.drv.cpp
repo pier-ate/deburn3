@@ -11,7 +11,7 @@ int g_numVehicleCfgs;
 
 CRaceState g_raceState;
 CPlayerSlot g_playerSlots[6];
-void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots, &g_valueDB, &g_numVehicleCfgs};
+void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots,&g_numVehicleCfgs};
 
 // Virtual slots this TU doesn't define (standard thiscall, clobber the scratch registers).
 // 0x1371A0 (this=ECX, id on the stack, ret 8).

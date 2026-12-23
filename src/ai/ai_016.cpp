@@ -1006,7 +1006,8 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
     return false;
 }
 
-// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING 331; i2a 370 -> 331 (176 climbed forms): the hop helper reads
+// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING 322; i4a 331 -> 322 (1,515 climbed forms): the track's
+// last-node compare reads the node member, `at` after it, the link-0 fields through the full path. i2a 370 -> 331 (176 climbed forms): the hop helper reads
 // next before slot, both through the full path, and the latch through a node reference; c.Dot(right). Older: h11a no change, 94 climbed forms; h10a 624 -> 370: ClearAhead 0x173C60 now counts as writing memory
 // (the game reads the driver's segment and node again after it), the planner through the SPlannerRoad view, FindClosest
 // called in each arm, the lane centre as by-value Vec4Add / Vec4Sub, the hop's slot an int read through a row pointer, the
@@ -1095,15 +1096,14 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
     unsigned flags = road.m_seg->KeyNodeFlags(road.m_node, (CKeyCtx *)&carPos);
     if (flags & 4) {
         CRoadSeg *s = road.m_seg;
-        int at = road.m_node;
-        if (at == s->m_track->m_count - 1) {
+        if (road.m_node == s->m_track->m_count - 1) {
+            int at = road.m_node;
             if (s->m_track->m_loops) {
                 road.m_node = 0;
                 return true;
             }
-            const CRoadNode &nd0 = s->m_track->m_nodes[at];
-            unsigned short next0 = nd0.m_next[0];
-            unsigned char slot0 = nd0.m_seg[0];
+            unsigned short next0 = s->m_track->m_nodes[at].m_next[0];
+            unsigned char slot0 = s->m_track->m_nodes[at].m_seg[0];
             if (SegNodeClear(slot0, next0)) {
                 road.m_seg = &g_roadSegs[slot0];
                 road.m_node = next0;
@@ -4099,7 +4099,11 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_9cc = d->m_9c0;
 }
 
-// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING 377; i2a 426 -> 377 (191 climbed forms): curSeg set before the
+// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING 268; i4a 377 -> 268 (about 2,300 climbed
+// forms): the link walk is a plain `while (!(r & 4))` with one distance test behind it (no first-node arm), its slot a
+// byte, the `r & 1` arm first, the hop segment a local, and the track read through curSeg at each use; cur set before
+// the out stores. Left: the game has two full copies of the tail (Normalise to the return, 0x178033 and 0x178092), one
+// per side; ours merges them after the first loads in all 32 tail forms tried. i2a 426 -> 377 (191 climbed forms): curSeg set before the
 // three out stores in both walks, `if (cur > 0) cur--; else cur++;`. h11a 441 -> 426: the track read before `n`, `cur`
 // set before *outNode (78 climbed forms); h10a 658 -> 441 (~1700
 // climbed forms): node, link and count locals are dwords, the rows are indexed at each use (no row pointer), one segment
@@ -4143,12 +4147,11 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
     if (negB == 0) {
         n = node216;
     } else {
-        CRoadTrack *t = curSeg->m_track;
         n = negB + node216;
-        if (t->m_loops)
-            n = (n + t->m_count) % t->m_count;
+        if (curSeg->m_track->m_loops)
+            n = (n + curSeg->m_track->m_count) % curSeg->m_track->m_count;
         else
-            n = Clamp(n, 0, t->m_count - 1);
+            n = Clamp(n, 0, curSeg->m_track->m_count - 1);
     }
     unsigned cnt = Min((unsigned short)n, 0x14);
     CRoadSeg *edgeSeg = curSeg;
@@ -4162,9 +4165,9 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 if (!SegNodeClearInline(ns, nn))
                     break;
                 curSeg = &g_roadSegs[ns];
+                cur = nn;
                 *outSeg = ns;
                 *outNode = nn;
-                cur = nn;
             } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
         }
         edgeSeg = curSeg;
@@ -4178,9 +4181,9 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 if (!SegNodeClearInline(ns, nn))
                     break;
                 curSeg = &g_roadSegs[ns];
+                cur = nn;
                 *outSeg = ns;
                 *outNode = nn;
-                cur = nn;
             } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
             edgeSeg = curSeg;
         }
@@ -4193,35 +4196,31 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         unsigned node = cur;
         unsigned first = walkSeg->m_track->m_nodes[node].m_next[lane];
         int r = RoadLaneCheck(walkSeg->m_track->m_nodes[node].m_seg[lane], (int)this, first, (unsigned short)(first + 8));
-        if (r & 4) {
-            dist = v->m_owner->m_2444;
-        } else {
-            do {
-                int ns = walkSeg->m_track->m_nodes[node].m_seg[lane];
-                int next;
-                if (!(r & 1)) {
-                    if (!RoadLinkReaches(v->m_seg, &g_roadSegs[ns], node214, (unsigned short)cnt))
-                        break;
-                    next = walkSeg->m_track->m_nodes[node].m_next[lane];
-                    *outSeg = ns;
-                    cur = next;
-                    *outNode = next;
-                    curSeg = &g_roadSegs[ns];
-                    walkSeg = curSeg;
-                } else {
-                    next = walkSeg->m_track->m_nodes[node].m_next[lane];
-                    walkSeg = &g_roadSegs[ns];
-                }
-                node = next;
-                const CRoadNode *nd2 = &walkSeg->m_track->m_nodes[node];
-                unsigned short n2 = nd2->m_next[lane];
-                r = NearLaneCheck(nd2->m_seg[lane], this, n2, (unsigned short)(n2 + 8));
-            } while (!(r & 4));
-            if (walkSeg != curSeg)
-                dist = 0.0f;
-            else
-                dist = v->m_owner->m_2444;
+        while (!(r & 4)) {
+            unsigned char ns = walkSeg->m_track->m_nodes[node].m_seg[lane];
+            unsigned next;
+            if (r & 1) {
+                next = walkSeg->m_track->m_nodes[node].m_next[lane];
+                walkSeg = &g_roadSegs[ns];
+            } else {
+                CRoadSeg *hop = &g_roadSegs[ns];
+                if (!RoadLinkReaches(v->m_seg, hop, node214, (unsigned short)cnt))
+                    break;
+                cur = walkSeg->m_track->m_nodes[node].m_next[lane];
+                *outSeg = ns;
+                *outNode = cur;
+                next = walkSeg->m_track->m_nodes[node].m_next[lane];
+                curSeg = hop;
+                walkSeg = hop;
+            }
+            node = next;
+            unsigned short n2 = walkSeg->m_track->m_nodes[node].m_next[lane];
+            r = NearLaneCheck(walkSeg->m_track->m_nodes[node].m_seg[lane], this, n2, (unsigned short)(n2 + 8));
         }
+        if (walkSeg == curSeg)
+            dist = v->m_owner->m_2444;
+        else
+            dist = 0.0f;
     }
     if (v->m_1f3)
         dist = v->m_owner->m_2444 + dist;

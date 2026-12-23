@@ -31,6 +31,6 @@ int CFileDevice::GetStatus() { return m_04; }
 CFile *CFileDevice::GetFile(int) { return 0; }
 
 CValueDB  g_valueDBObj;         // instantiates the vtable
-CValueDB *g_valueDB = &g_valueDBObj;
+// g_valueDB: aituning.vdbptr.nogl.cpp
 
 #include "../../src/cg1/valuedb/valuedb.cpp"

@@ -66,10 +66,20 @@ void CB3AIAvoidance::Update()
     }
 }
 
+// The car's position by value: the call argument's copy is made after the forward * speed product (i4a, 0x16C4B0).
+static __forceinline CVec4 CarPosition(CCarEntity *car)
+{
+    return car->m_matrix->row[3];
+}
+
 // p432: replacing the inline GetFreeSpace/GetCoverValue uses after the min scan with the out-of-line
 // FreeSpaceAt/CoverValueAt (18 call sites like the game) made the harness score worse (909 -> 1087:
 // frame 0x48 vs the game's 0x68, game spills more); reverted.
-// FUNCTION: 0x0016c4b0 (NONMATCHING 166; i2a 281 -> 166 (about 370 climbed forms): the min scan calls MinF on
+// FUNCTION: 0x0016c4b0 (NONMATCHING 52; i4a 166 -> 52 (about 2,950 climbed forms): the car's position as a by-value
+// helper, the clear-road arm keeps &m_owner->m_car (set after GetSpeed in each arm, the owner behind it) and reads the
+// car through it once more after operator*, no `thr` / `lo` locals, `b` before `a`, and the two averages written as
+// divisions by n (VC makes the shared reciprocal; an `inv` local gave the wrong XMM order). Left: the reciprocal copied
+// before the first multiply (ours loads the sum and multiplies it), an EAX/ECX/EDX rotation, one owner copy. i2a 281 -> 166 (about 370 climbed forms): the min scan calls MinF on
 // both values, the free space spelled out at each use of the first search, minC reused after the scan, R before L,
 // `acc /= n * 8.0f` in place of a ratio local, the second search as an `if` around the while; older scores: h11a no change, 122 climbed forms; w51r 281 re-measured, no change (conv lines all SAME, 810 vs 805 insns, 70 stack-slot / 59 regalloc rows); w49m 281 unchanged (re-measured): the last `CVec4 pos` (the game's slot 0x30, shared with a dword; ours 0x50 above the 0x38/0x40 MMX Clamp qword temps, the game has them at 0x48/0x50) hoisted to function scope and assigned at the end (`CVec4 pos; ... pos = ..`) scores 313 and drops 9 instructions (796 vs the game's 810): not a slot lever here; the second-last diff rows: ours puts minC at 0x1c and mc at 0x24 where the game shares slot 8 for both; f26a 455 -> 281: the risk loop indexes m_a off the member at each use, no `idx` local (VC then walks a pointer over m_a and rebuilds the index, the game's `lea edi,[edi+esi+0x40]` / `lea ecx,[ebx+edi]`, count in a stack slot: 422 -> 294); L and R take the midpoint first and are clamped in place (`L = (i + j) / 2; L = Clamp(L, 1, 0xFF);`: the game's final L/R copies sit in the Clamp inputs' slots 0x48/0x50: 455 -> 422); `i = lo; prev = minFree` above the `t1 < 0` clamp and `if (i > lo)` (294 -> 281); neutral: minC reused for mc (alone 0, with the clamp form +21), `wl = m_490 * inv`, no `first` local in the min scan, `0.0f > t1`, a `risk` byte local (426), an idx counter stepped in the for header (430); left: the scale constants xmm3/xmm4 swap and its register rows, the else branch's &m_owner->m_car in EDI, the R copy two instructions early, slots. w29a 455 (no change): the call set equals the game's (16 FreeSpaceAt, 2 CoverValueAt, both out of line by the inline budget); the scale constants take xmm4/xmm3 (free/cover) vs the game's xmm3/xmm4 whatever the order of the first minFree/minC statements (swapped: 461, same registers); the game's L/R copies (read as bytes at the end) sit at its qword slots 0x48/0x50 (the Clamp `a` temps' slots), ours at 0x30/0x34 beside the Clamp results; minC shares the game's lowest slot with `mc`, ours with an int; stmtsweep (24 moves): none better; the else-branch `for (i = m_441; i >= m_441 + 4; i++)` is the game's dead loop (lea eax,[ebx+4]; cmp ebx,eax; jl skip), keep it; w9d 836 -> 455, frame 0x68 = the game's: the four scan loops are plain loops (`i--; break;` for the exit that steps back, the d <= hi8 arm as `else if (t > f) { if (!(f >= minFree)) break; continue; }` = the game's layout, the `!(f >= minFree)` form gives its comiss/jb), the m_490/m_494 averages and the two side sums are locals (wl, wr, leftSum before rightSum) computed before the risk loop like the game, the L arm is the fall-through (`if (!(R-conditions)) {L} else {R}`), the mc chain is one else-if chain in both branches (no guard, no goto), `lo` is re-read after the min scan, the done tail re-reads m_owner->m_car (no `car` local); remaining: the scale constants take xmm4/xmm3 where the game has xmm3/xmm4 (free/cover swapped; swapping the min-loop statements made it worse, 502), the spill slots sit 8 higher than the game's (qword Clamp temps are separate slots at 0x48/0x50 in the game), the risk loop is an index loop (a pointer walk with `risk - m_a` gives a second induction variable, 544/603), the else branch holds m_owner->m_car in EBX where the game keeps &m_owner->m_car in EDI and reloads it after the operator* call; tried: owner/p4a0 locals vs reloads, bool common flag vs goto-into-arm, ge flag vs f>=prev, goto exit tails, Lout/Rout copies (copy-propagated, no change), opaque GetSpeed stand-in (514); permuter candidate)
 // Picks the point the AI aims at from the map: finds how clear the channels around the racer are
@@ -98,12 +108,10 @@ void CB3AIAvoidance::GenerateTarget()
         float c = GetCoverValue(i);
         minC = MinF(minC, c);
     }
-    int R, L;
+    int L, R;
     if (4.0f > minFree) {
-        int lo = m_442;
-        float thr = minFree - 0.2f;
-        float t1 = thr;
-        int i = lo;
+        int i = m_442;
+        float t1 = minFree - 0.2f;
         float prev = minFree;
         if (t1 < 0.0f)
             t1 = 0.0f;
@@ -143,11 +151,11 @@ void CB3AIAvoidance::GenerateTarget()
         }
         // the midpoint goes into L itself and is clamped in place: the game's final L copy sits in the slot of
         // the Clamp input (f26a, 455 -> 422 with R below)
-        L = (i + j) / 2;
+        L = (j + i) / 2;
         L = Clamp(L, 1, 0xFF);
-        float t2 = thr;
-        int k = m_441;
         float prev2 = minFree;
+        int k = m_441;
+        float t2 = minFree - 0.2f;
         if (t2 < 0.0f)
             t2 = 0.0f;
         if (k >= 0) {
@@ -188,8 +196,7 @@ void CB3AIAvoidance::GenerateTarget()
         for (int q = 0; q < m_440; q++)
             m_490 += 8.0f - GetFreeSpace(L - q);
         float n = (float)m_440;
-        float inv = 1.0f / n;
-        float wl = inv * m_490;
+        float wl = m_490 / n;           // VC turns the two divisions by n into one reciprocal, as in the game (i4a)
         m_490 = wl;
         m_498 = 0.0f;
         for (int j2 = m_442; j2 <= L; j2++) {
@@ -199,7 +206,7 @@ void CB3AIAvoidance::GenerateTarget()
         m_494 = 0.0f;
         for (int q = 0; q < m_440; q++)
             m_494 += 8.0f - GetFreeSpace(R + q);
-        float wr = m_494 * inv;
+        float wr = m_494 / n;
         m_494 = wr;
         m_49c = 0.0f;
         for (int j2 = m_441; j2 >= R; j2--) {
@@ -229,7 +236,8 @@ void CB3AIAvoidance::GenerateTarget()
         m_460 += Vec4Add(*(CVec4 *)((char *)m_owner + 0x1AD0) * ms, pos);
         minC = g_k3A2808;               // the same variable again: both share the game's lowest slot (i2a)
         int q4 = (m_441 - m_442) / 4;
-        int a = m_442 + q4, b = m_441 - q4;
+        int b = m_441 - q4;
+        int a = m_442 + q4;
         for (; a < b; a++) {
             if (50.0f > m_48c || m_a[a] != 6)
                 minC = MinF(minC, GetCoverValue(a));
@@ -251,14 +259,21 @@ void CB3AIAvoidance::GenerateTarget()
     } else {
         int best = AIFindBestChannel(this);
         m_460 = *(CVec4 *)((char *)m_owner + 0x1AE0) * ((float)(best - 0x80) * 0.2f);
+        // Each arm leaves the address of the owner's car pointer; the car is read again through it after the
+        // operator* call (i4a: the game's `lea edi,[ebx+0x2440]` in both arms, then `mov edi,[edi]`).
+        CAIAvoidRacer *owner;
+        CCarEntity **car;
         float speed;
-        if (*(int *)(P4A0 + 0x1FC) == 0 && *(int *)(P4A0 + 0x1F8) != 0)
+        if (*(int *)(P4A0 + 0x1FC) == 0 && *(int *)(P4A0 + 0x1F8) != 0) {
             speed = ((CPlayerCar *)m_owner->m_car)->GetSpeed();
-        else
+            car = &m_owner->m_car;
+            owner = m_owner;
+        } else {
             speed = ((CPlayerCar *)m_owner->m_car)->GetSpeed() * 4.0f;
-        CVec4 tmp = *(CVec4 *)((char *)m_owner + 0x1AD0) * speed;
-        CVec4 pos = m_owner->m_car->m_matrix->row[3];
-        m_460 = Vec4Add(pos, Vec4Add(tmp, m_460));
+            car = &m_owner->m_car;
+            owner = m_owner;
+        }
+        m_460 = Vec4Add(CarPosition(*car), Vec4Add(*(CVec4 *)((char *)owner + 0x1AD0) * speed, m_460));
         for (int i = m_442; i >= m_442 - 4; i--) {
             if (i >= 0 && GetFreeSpace(i) < 1.0f) {
                 m_494 = 1.0f;
@@ -283,7 +298,8 @@ void CB3AIAvoidance::GenerateTarget()
         R = best;
         minC = g_k3A2808;               // i2a: the scan's minimum is reused, not a new local
         int q4 = (m_441 - m_442) / 4;
-        int a = m_442 + q4, b = m_441 - q4;
+        int b = m_441 - q4;
+        int a = m_442 + q4;
         for (; a < b; a++) {
             if (50.0f > m_48c || m_a[a] != 6)
                 minC = MinF(minC, GetCoverValue(a));
@@ -297,8 +313,7 @@ void CB3AIAvoidance::GenerateTarget()
         else
             m_488 = *(float *)(P4A0 + 0x1D0);
     }
-    CVec4 pos = m_owner->m_car->m_matrix->row[3];
-    m_470 = Vec4Sub(m_460, pos);
+    m_470 = Vec4Sub(m_460, CarPosition(m_owner->m_car));
     if (IsNearZero(m_470))
         m_470 = m_owner->m_car->m_matrix->row[2];
     if (((CPlayerCar *)m_owner->m_car)->GetSpeed() > 1.0f)
