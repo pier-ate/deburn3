@@ -2229,7 +2229,17 @@ static __forceinline float ProbeUnitZ(const SPartAnchorOwner *owner, float z, fl
     return (z * 0.5f - owner->m_40->b.z) * (1.0f / dz);
 }
 
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 80; h8a no change, 154 more climbed forms;h7a no change: 356 climbed forms (sum order, compare direction, cap forms, q order, declarations); h4e no change: a hill climb over the operand / store order of the corner sums reaches only 75, MinF as a pointer / reference form 115, y sums in an array or in the fields 80-336; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
+// a - b built in one expression: the difference stays in the caller's expression tree and VC copies it there
+// (`subps xmm0,..; movaps xmm1,xmm0`), which Vec4Sub's named result prevents.
+static __forceinline CVec4 SubDirect(const CVec4 &a, const CVec4 &b)
+{
+    return CVec4(_mm_sub_ps(a.v, b.v));
+}
+
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 22; i1p
+// 80 -> 22: the corner heights through GetY() / SetY() (80 -> 32: the sums keep their written operand order), the dot arguments through
+// SubDirect (32 -> 22). Left: the 0.05 of the width tests is loaded into XMM1 before the first length ends, ours into XMM0 after it (37
+// comparison helpers and spellings: 22 or worse). Earlier notes: NONMATCHING 80; h8a no change, 154 more climbed forms;h7a no change: 356 climbed forms (sum order, compare direction, cap forms, q order, declarations); h4e no change: a hill climb over the operand / store order of the corner sums reaches only 75, MinF as a pointer / reference form 115, y sums in an array or in the fields 80-336; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
 // Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
 // fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
 // least 0.2 and pulls the two extra points onto their edges when they fall behind.
@@ -2247,21 +2257,21 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
     *o8 = *o7;
     CVec4 p;
     p = Vec4Sub(*o1, m_box->v810 * 0.5f * m_s[0]);
-    float y1 = p.y;
+    float y1 = p.GetY();
     p = Vec4Sub(*o5, m_box->v750 * 0.5f * m_s[1]);
-    float y2 = p.y;
+    float y2 = p.GetY();
     p = Vec4Sub(*o3, m_box->v850 * 0.5f * m_s[2]);
-    float y3 = p.y;
+    float y3 = p.GetY();
     p = Vec4Sub(*o7, m_box->v790 * 0.5f * m_s[3]);
-    float y4 = p.y;
-    o1->y = y1;
-    o5->y = y2;
-    o3->y = y3;
-    o7->y = y4;
-    o2->y = y1 + m_s[0];
-    o6->y = y2 + m_s[1];
-    o4->y = y3 + m_s[2];
-    o8->y = y4 + m_s[3];
+    float y4 = p.GetY();
+    o1->SetY(y1);
+    o5->SetY(y2);
+    o3->SetY(y3);
+    o7->SetY(y4);
+    o2->SetY(y1 + m_s[0]);
+    o6->SetY(y2 + m_s[1]);
+    o4->SetY(y3 + m_s[2]);
+    o8->SetY(y4 + m_s[3]);
 
     CPartProbe *probe = (CPartProbe *)this;
     probe->Func_130B40(&g_partProbeAxis[0], mesh, verts, 8, e1);
@@ -2320,12 +2330,12 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
         d2v = Vec4Sub(*c2, *c4);
     }
     d1v.Normalise();
-    if (d1v.Dot(Vec4Sub(*e2, A0)) < g_k3A69BC || d1v.Dot(Vec4Sub(*e2, B0)) < g_k3A69BC) {
+    if (d1v.Dot(SubDirect(*e2, A0)) < g_k3A69BC || d1v.Dot(SubDirect(*e2, B0)) < g_k3A69BC) {
         *e2 = *e1;
         e2->y = c1->y * 0.6f + e1->y * 0.4f;
     }
     d2v.Normalise();
-    if (d1v.Dot(Vec4Sub(*e4, *c2)) < g_k3A69BC || d2v.Dot(Vec4Sub(*e4, *c4)) < g_k3A69BC) {
+    if (d1v.Dot(SubDirect(*e4, *c2)) < g_k3A69BC || d2v.Dot(SubDirect(*e4, *c4)) < g_k3A69BC) {
         *e4 = *e3;
         e4->y = c2->y * 0.6f + e3->y * 0.4f;
     }

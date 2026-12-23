@@ -100,6 +100,11 @@ struct __declspec(align(16)) CVec4
     }
 
     float GetZ() const { return z; }                        // 0x000116D0
+    // No out-of-line copy found. (i1p) `s.GetY() * s.GetY()` is not `s.y * s.y` to VC 7.1: each by-value result is a
+    // value of its own, which adds register copies and changes the homes (0x11D90, 0x17E490).
+    float GetW() const { return w; }
+    void  SetX(float a) { x = a; }                          // no out-of-line copy found, like SetY
+    void  SetZ(float a) { z = a; }
 
     // 0x00013BD0 (app_001): this in ECX, o pushed, return slot in EAX (ret 4). Returns by value,
     // like operator*=.

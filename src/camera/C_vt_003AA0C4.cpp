@@ -129,13 +129,28 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
+// v * s as a bare __m128, so that a sum of such products stays one expression tree. VC copies a product it still
+// needs to a second register (`mulps xmm2,xmm0; movaps xmm3,xmm2`) only inside a tree; CVec4 operators break it up.
+static __forceinline __m128 ScaleV(const CVec4 &v, float s)
+{
+    float t = s;
+    return _mm_mul_ps(v.v, _mm_load1_ps(&t));
+}
+
+// The same through the factor's own slot (a call result bound to a reference), without another copy of it.
+static __forceinline __m128 ScaleByRef(const CVec4 &v, const float &s)
+{
+    return _mm_mul_ps(v.v, _mm_load1_ps(&s));
+}
+
 // The game calls CVec4::Length (0x13C10) and CVec4::operator- (0x11570) out of line here.
 #pragma inline_depth(0)
 static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
-static __forceinline CVec4 NegCall(const CVec4 &v) { return -v; }
 #pragma inline_depth()
 
-// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING h15a 29 in the harness AND in the link (was 26 / 68): the real CVec4::Length and
+// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (i1p 29 -> MATCH: the force sum as one __m128 tree (ScaleV / ScaleByRef), Length's
+// result bound to a reference and used from its own slot, operator-'s result read through a pointer to the temporary.
+// Earlier notes: h15a 29 in the harness AND in the link (was 26 / 68): the real CVec4::Length and
 // operator- instead of the Vec4LengthPlain / Vec4NegPlain stand-ins, of which the second had no definition in the link. Left: the negated
 // vector is read from its slot where the game reads it through EAX, and the order of the two products. ~85 forms: a plain `float len` 80,
 // two `acc +=` 102, `pl.v = _mm_mul_ps(pull.v, splat of len)` drops the second len slot but scores 31; h9a 37 -> 26: the sum bound to a const reference before it is assigned (as a plain local 37); left: Length's result copied to a second slot, neg*damp multiplied in place where the game copies it to XMM2 (the same copy as in 0x15D7C0); tried: 40 combinations of scale helpers (by reference, copy first, splat first, out parameter); h5a 37: TrackPose's spring form (74 -> 15 there) and a hill climb score 37-131 here. Structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (esc174: driver stand-ins are COMDATs with the originals' bodies, 195 -> 171; acc as Vec4Add(Vec4Add(acc, pull*len), neg*damp) with pull/len locals: 125; left: the game calls Length before Neg, ours after (LTCG sinks the COMDAT call), and keeps neg*damp in XMM2 instead of a slot) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args); esc541 121 -> 37: the tail's rec10->m_10 loaded once (`from`, 104); the Length stand-in writes a global (the game keeps Length before the opaque Neg call: callers treat 0x13C10 as memory-writing, 66); `out->pos += *(this+0x150) * dt` through a second access path (the game reloads vel after `*vel += acc`, 47); vel declared after len (lea at the Neg push, 39); LeaveSubState's real body in the driver (ESI/EDI order, 37); left: dt loaded early into XMM3 and an extra len slot copy before the pull*len splat (the game keeps neg*damp in XMM2); `pull * Length(d)` inline 79, a named damp local 104 (before the Length fix); f9b: `pull * Vec4LengthPlain(d)` as the argument again, after the Length fix: Neg is then called first (79); the game stores Length's result straight into the scale temporary's slot (ours copies len slot -> same slot) and loads pull and dt late; f42g (rocallee READONLY-WRITES on the Length stand-in is esc541's deliberate sink store, left): a `__m128 pl = (pull * Vec4LengthPlain(d)).v` temporary before the Neg call reproduces the game's direct store of Length's result into operator*'s scale slot before the call with the mulps sunk after it, but every sum form around it is worse than 37 because dt's load and splat then move up to the Neg return: 3-sum of __m128 / two `acc.v = add` / `acc += CVec4(pl)` 94, Vec4Add over CVec4(pl) 39, nd inline or a CVec4 nd 56, the whole `(..) * dt` as intrinsics 61, `CVec4 pl` named 116, two `acc +=` statements 130)
@@ -166,17 +181,21 @@ void CFlowTimer::Update(CCamOut *out, float dt)
             CVec4 d;
             d = rec60->pos;
             d -= out->pos;
-#ifdef B3_MVP
-            CVec4 *vel = (CVec4 *)((char *)this + 0x150);
-            acc += d * g_camFollowGain * LengthCall(d);
-            acc += (-*vel) * g_camFollowDamp;
-#else
             CVec4 pull = d * g_camFollowGain;
             const float &len = LengthCall(d);
             CVec4 *vel = (CVec4 *)((char *)this + 0x150);
-            const CVec4 &sum = Vec4Add(Vec4Add(acc, pull * len), NegCall(*vel) * g_camFollowDamp);
-            acc = sum;
+#if defined(_M_IX86)
+            // The game reads operator-'s result through the returned pointer: a pointer to the temporary, whose
+            // slot VC leaves alone until the sum below has read it.
+#pragma inline_depth(0)
+            const CVec4 *back = &(-*vel);
+#pragma inline_depth()
+#else
+            CVec4 back_ = -*vel;
+            const CVec4 *back = &back_;
 #endif
+            const CVec4 &sum = CVec4(_mm_add_ps(_mm_add_ps(acc.v, ScaleByRef(pull, len)), ScaleV(*back, g_camFollowDamp)));
+            acc = sum;
             acc *= dt;
             *vel += acc;
             out->pos += *(CVec4 *)((char *)this + 0x150) * dt;
@@ -285,7 +304,8 @@ static __forceinline CVec4 &FollowVel(CFlowTimer *t)
     return *(CVec4 *)((char *)t + 0x150);
 }
 
-// FUNCTION: 0x0015d7c0 (NONMATCHING 15; h9a unchanged, 15 forms of the damped sum (const references as in 0x15D340: 16+) and every
+// FUNCTION: 0x0015d7c0 (i1p 15 -> MATCH: the sum as one __m128 tree with ScaleV, bound to a const reference before it is
+// assigned. Earlier notes: h9a unchanged, 15 forms of the damped sum (const references as in 0x15D340: 16+) and every
 // one-step edit; h5a 74 -> 15: the velocity through an accessor at each use (a pointer or reference
 // local 50), both force terms in one Vec4Add nest, `vel += acc * dt`. Left: the game copies the damping term to another
 // register (`movaps xmm3,xmm2` after its mulps; 0x15D340 has the same copy), ours has no copy; about 900 builds
@@ -317,7 +337,9 @@ void CFlowTimer::TrackPose(CVec4 *pos, float dt)
     float len = d.Length();
     CVec4 pull = d * g_camFollowGain;
     pull *= len;
-    acc = Vec4Add(Vec4Add(acc, pull), -FollowVel(this) * g_camFollowDamp);
+    // One __m128 expression: the game keeps the damping product in a temporary of the tree (see ScaleV).
+    const CVec4 &sum = CVec4(_mm_add_ps(_mm_add_ps(acc.v, pull.v), ScaleV(-FollowVel(this), g_camFollowDamp)));
+    acc = sum;
     FollowVel(this) += acc * dt;
     *pos += FollowVel(this) * dt;
 }

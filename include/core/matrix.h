@@ -227,28 +227,29 @@ struct __declspec(align(16)) CMatrix
     }
 
     // 0x00011B10: rotation part to a unit quaternion (x, y, z, w), Shoemake's method.
+    // (i1p) The elements are read through the by-value accessors: VC then keeps the written order of the sums, which
+    // it canonicalises for plain member or array reads (6 -> MATCH).
     void GetQuat(CVec4 &q) const
     {
-        const float (*m)[4] = (const float (*)[4])this;
-        float trace = m[0][0] + m[1][1] + m[2][2];
+        float trace = row[0].GetX() + row[1].GetY() + row[2].GetZ();
         if (trace > 0.0f) {
             float s = Sqrt(trace + 1.0f);
-            q.x = m[1][2] - m[2][1];
-            q.y = m[2][0] - m[0][2];
-            q.z = m[0][1] - m[1][0];
+            q.x = row[1].GetZ() - row[2].GetY();
+            q.y = row[2].GetX() - row[0].GetZ();
+            q.z = row[0].GetY() - row[1].GetX();
             q *= 0.5f / s;
             q.w = s * 0.5f;
             return;
         }
 
         int i;
-        if (m[1][1] > m[0][0]) {
-            if (m[2][2] > m[1][1])
+        if (row[1].GetY() > row[0].GetX()) {
+            if (row[2].GetZ() > row[1].GetY())
                 i = 2;
             else
                 i = 1;
         } else {
-            if (m[2][2] > m[0][0])
+            if (row[2].GetZ() > row[0].GetX())
                 i = 2;
             else
                 i = 0;
@@ -257,28 +258,28 @@ struct __declspec(align(16)) CMatrix
         float s, t;
         switch (i) {
         case 0:
-            s = Sqrt(m[0][0] - (m[1][1] + m[2][2]) + 1.0f);
+            s = Sqrt(row[0].GetX() - (row[1].GetY() + row[2].GetZ()) + 1.0f);
             q.x = s * 0.5f;
             t = 0.5f / s;
-            q.w = (m[1][2] - m[2][1]) * t;
-            q.y = (m[1][0] + m[0][1]) * t;
-            q.z = (m[2][0] + m[0][2]) * t;
+            q.w = (row[1].GetZ() - row[2].GetY()) * t;
+            q.y = (row[1].GetX() + row[0].GetY()) * t;
+            q.z = (row[2].GetX() + row[0].GetZ()) * t;
             break;
         case 1:
-            s = Sqrt(m[1][1] - (m[0][0] + m[2][2]) + 1.0f);
+            s = Sqrt(row[1].GetY() - (row[0].GetX() + row[2].GetZ()) + 1.0f);
             q.y = s * 0.5f;
             t = 0.5f / s;
-            q.w = (m[2][0] - m[0][2]) * t;
-            q.z = (m[2][1] + m[1][2]) * t;
-            q.x = (m[1][0] + m[0][1]) * t;
+            q.w = (row[2].GetX() - row[0].GetZ()) * t;
+            q.z = (row[2].GetY() + row[1].GetZ()) * t;
+            q.x = (row[1].GetX() + row[0].GetY()) * t;
             break;
         case 2:
-            s = Sqrt(m[2][2] - (m[0][0] + m[1][1]) + 1.0f);
+            s = Sqrt(row[2].GetZ() - (row[0].GetX() + row[1].GetY()) + 1.0f);
             q.z = s * 0.5f;
             t = 0.5f / s;
-            q.w = (m[0][1] - m[1][0]) * t;
-            q.x = (m[2][0] + m[0][2]) * t;
-            q.y = (m[2][1] + m[1][2]) * t;
+            q.w = (row[0].GetY() - row[1].GetX()) * t;
+            q.x = (row[2].GetX() + row[0].GetZ()) * t;
+            q.y = (row[2].GetY() + row[1].GetZ()) * t;
             break;
         }
     }
@@ -359,11 +360,10 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
 inline CVec4 QuatRight(const CVec4 &q)
 {
     CVec4 s = q * SQRT2;
-    float w = s.w;
     CVec4 r;
-    r.x = 1.0f - s.z * s.z - s.y * s.y;
-    r.y = s.x * s.y + w * s.z;
-    r.z = s.x * s.z - s.y * w;
+    r.x = 1.0f - s.GetY() * s.GetY() - s.GetZ() * s.GetZ();
+    r.y = s.GetX() * s.GetY() + s.GetW() * s.GetZ();
+    r.z = s.GetX() * s.GetZ() - s.GetY() * s.GetW();
     return r;
 }
 
