@@ -20,7 +20,10 @@ CFrontEndRequest g_frontEndRequest;
 extern const int kPlayText1[4] = { 0x6da, 0x6db, 0x6dc, 0x6dd };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571AFC, g_fe_4A1D44
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_suEscape[] = { &g_frontEndRequest, &g_feTextHeap };
+// h13w: g_textBank escapes in the whole-program link; without it 0xE9DA0's label loop loads it before the sprite store (6 -> 0)
+struct CTextBank;
+extern CTextBank *g_textBank;
+void *volatile g_suEscape[] = { &g_frontEndRequest, &g_feTextHeap, &g_textBank };
 
 // 0x1C1530 CGt2dFrame::AddChild: this=EDX, returns the child in EAX (0 children: calls out).
 // esc359: the real body (src/cg1/render2d/render2d_005.cpp, a leaf) instead of an opaque call (this was EAX).

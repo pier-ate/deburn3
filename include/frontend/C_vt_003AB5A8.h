@@ -16,7 +16,7 @@ struct CFeIdPair
 {
     int type;
     int index;
-    int  Is(int t, int i) const;        // 0xCD7D0 (this=EAX, ret 8)
+    bool Is(int t, int i) const;        // 0xCD7D0 (this=EAX, ret 8)
 };
 extern const CFeIdPair g_fePageIds[];   // 0x003973C4
 

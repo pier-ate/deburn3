@@ -36,7 +36,10 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
     return CVec2(box->size.x, box->size.y);
 }
 
-// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING esc627 57 -> 56: invSize->y written
+// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING h13w 56 -> 20: k after white, kx named in front of
+// the loop, k * 19 written in the loop, inv named, x stored first (climber, about 1,800 variants; the notes below say these
+// forms were worse one at a time). Left: the game's `movzx edi,al` for i with the bound loaded before the shift: 72 forms of
+// the index and bound, none gives it. Older: esc627 57 -> 56: invSize->y written
 // before ->x (h4l 56 unchanged: invSize through an inlined setter or a (w, h, k) helper, y first 56, x first 57; the row
 // index through an inlined helper with its argument read first, a uchar or unsigned local 56) (the game stores +0x20 first; both orders keep k*38/k*19 in the wrong homes: the game XMM6 = k*38 and
 // [esp+0xc] = k*19, ours the reverse); `(flags & 0x10) == 0` for i 59, the bound read first 56; esc610 73 -> 58: invSize through a named
@@ -74,12 +77,13 @@ void CB3TableComponent::Func_ED6C0()
             int i = (unsigned char)~flags >> 4 & 1;
             if (i < ((int *)m_20)[2]) {
                 CVec2 pv(0.0f, 0.0f);
-                float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
                 CVec4 white;
                 white.x = 1.0f;
                 white.y = 1.0f;
                 white.z = 1.0f;
                 white.w = 1.0f;
+                float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+                float kx = k * 38.0f;
                 do {
                     float one = 1.0f;
                     float x = m_18[i]->pos.x;
@@ -91,9 +95,11 @@ void CB3TableComponent::Func_ED6C0()
                     CFeSpriteDef *spr = m_18[i];
                     sz.y = h;
                     CVec2 anchor(x, y);
+                    float inv = one / sz.x;
                     CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20): 73 -> 58
-                    invSize->y = (k * 19.0f) * (one / sz.x) * h;
-                    invSize->x = (one / sz.x) * (k * 38.0f) * h;
+                    float ix = inv * kx;                // two statements: the game multiplies by kx before h
+                    invSize->x = ix * h;
+                    invSize->y = h * inv * (k * 19.0f);
                     ((CFeSprite *)spr)->Place(anchor, pv, sz, white, (PFN_FeSpriteFn)DrawSplitBar);
                     i++;
                 } while (i < ((int *)m_20)[2]);

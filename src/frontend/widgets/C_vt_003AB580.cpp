@@ -12,6 +12,7 @@
 #include <float.h>
 #include "core/conv.h"
 #include "game/teamcrashtally.h"
+#include "frontend/feheaploop.h"        // FreeInLoop
 
 // The widget's layout block past the sprites (m_24): the column rectangle and the text buffers.
 struct CTallyTextView
@@ -89,9 +90,8 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     return true;
 }
 
-
-// FUNCTION: 0x000cd560 (NONMATCHING w21d: twin 0xCB560 (matched, FreeInline in a loop) reads m_layer INSIDE the loop and hoists nothing (`shl edx,4; lea esi,[edx+esi+4]` per iteration), so it cannot show the game's hoisted `mov edi,eax` form; twin 0x1C1610 is the same free body out of line; nothing to port; only the hoisted block-list offset differs: game `mov edi,eax` + in-loop `lea edx,[edi+ecx+4]`, ours hoists layer*16+4; tried: short layer 27, pointer walk + down counter 14; esc204 (fieldcheck FIELD lead, same addresses: not a wrong field): open-coded Free through a CFeHeapLayer pointer gives the game's `mov edi,eax` but adds +4 to every list access (13), list pointer first 13, `(int *)&layer + 1` 13, m_layer read per call 35, pointer walk 14; esc283: FreeInline 13; open-coded with `int off = m_layer * 16` and list = (char *)m_layers + off + 4 gives the game's loop body exactly (lea edx,[edi+ecx+4]) but loses the `mov edi,eax` copy (movsx edi directly) and moves the pushes (18; off after the m_active store 16); suspect: the shape of the inlined FeFree stand-in in harness w3b_feheap.h, not this body; best score 13)
-// NONMATCHING: the game hoists only layer*16 out of the loop and adds the block-list offset in the loop (`lea edx,[edi+ecx+4]`); here LTCG hoists layer*16+4 (the same difference as 0xEEFD0). The rest matches.
+// FUNCTION: 0x000cd560 (h13w 13 -> 0 with FreeInLoop, f38n's body, which f38n had not applied; the notes below are older. w21d: twin 0xCB560 (matched, FreeInline in a loop) reads m_layer INSIDE the loop and hoists nothing (`shl edx,4; lea esi,[edx+esi+4]` per iteration), so it cannot show the game's hoisted `mov edi,eax` form; twin 0x1C1610 is the same free body out of line; nothing to port; only the hoisted block-list offset differs: game `mov edi,eax` + in-loop `lea edx,[edi+ecx+4]`, ours hoists layer*16+4; tried: short layer 27, pointer walk + down counter 14; esc204 (fieldcheck FIELD lead, same addresses: not a wrong field): open-coded Free through a CFeHeapLayer pointer gives the game's `mov edi,eax` but adds +4 to every list access (13), list pointer first 13, `(int *)&layer + 1` 13, m_layer read per call 35, pointer walk 14; esc283: FreeInline 13; open-coded with `int off = m_layer * 16` and list = (char *)m_layers + off + 4 gives the game's loop body exactly (lea edx,[edi+ecx+4]) but loses the `mov edi,eax` copy (movsx edi directly) and moves the pushes (18; off after the m_active store 16); suspect: the shape of the inlined FeFree stand-in in harness w3b_feheap.h, not this body; best score 13)
+// The game hoists only layer*16 out of the loop and adds the block-list offset in the loop (`lea edx,[edi+ecx+4]`); with FreeInline LTCG hoists layer*16+4 (the same difference as 0xEEFD0).
 // f38k (still 13, 55 forms through a TU-local forceinline copy of Free, build/agent_f38k/cd560_a.py .. cd560_g.py):
 // every spelling of the list address is canonicalised to m_layers + (layer*16 + 4) before the hoist: a CFeHeapLayer
 // *slot local + `&slot->blocks`, `(m_layers + layer)->blocks`, `&(&m_layers->blocks)[layer * 2]`, raw byte sums in
@@ -115,7 +115,7 @@ void C_vt_003AB580::Release()
     int layer = m_layer;
     m_active = false;
     for (int i = 0; i < 6; i++) {
-        g_feTexDict.Free(layer, m_sprites[i]);
+        FreeInLoop(layer, m_sprites[i]);
         m_sprites[i] = 0;
     }
 }
