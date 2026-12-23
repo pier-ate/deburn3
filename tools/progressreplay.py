@@ -11,6 +11,9 @@ The history's old maps are .text address maps. Per-function status of every entr
   * live entries: decoded from the old SVG. Its `<path fill=STATUS d="M x y h w v4 h -w z ...">` rects map back to
     addresses (x0 64, 732 px per 64 KB row, rows 5 px from y 272); a function gets the status colour that covers most
     of its bytes, a function no rect covers is unattempted. Coordinates are printed to 0.1 px, about 9 bytes.
+  * live entries since 2026-12-06 (saved as block maps, which don't say which functions match): the annotations in
+    src/ at the commit that added the SVG (functions up to 1% low, bytes up to 2.4%); the headline cards use the recorded totals. The newest
+    entry uses build/progress.json when its totals agree.
 Every frame uses TODAY's function set and function -> TU / area assignment (so every block keeps its size, the layout
 stays still and the areas fill up from grey), leaves the EA online SDK panel out and lists the whole legend.
 The headline matched numbers come from the per-function statuses; index.json records them next to the history's own
@@ -123,6 +126,32 @@ def backfilled_statuses(b, entries, log):
     return out
 
 
+def annotated_statuses(entries, vas, log):
+    """{svg name: {va: status}} for the entries already saved as block maps (nothing to decode): the // FUNCTION:
+    annotations of the commit that added the SVG. A little low (about 0.6%): a function that matches while its
+    annotation still says NONMATCHING counts as not matching."""
+    import progressbackfill as bf
+    added, commit = {}, None
+    for line in git("log", "--first-parent", "--since=2026-12-05", "--diff-filter=A", "--name-only", "--format=@%H",
+                    "--", "docs/progress-history").split("\n"):
+        if line.startswith("@"):
+            commit = line[1:]
+        elif line.endswith(".svg"):
+            added[line.rsplit("/", 1)[1]] = commit
+    blobs, anns, out = bf.Blobs(), {}, {}
+    for h in entries:
+        c = added.get(h["svg"])
+        if c is None:
+            log(f"{h['svg']}: not in a commit yet, skipped")
+            continue
+        if c not in anns:
+            anns[c] = bf.scan(c, blobs)[1]
+        ann = anns[c]
+        out[h["svg"]] = {v: ("unattempted" if v not in ann else "MATCH" if ann[v][1] else "NONMATCHING") for v in vas}
+    log(f"block-style entries: {len(out)} read from {len(anns)} commits")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "progress", "blocks_history"))
@@ -154,31 +183,39 @@ def main():
         else:
             back = backfilled_statuses(b0, bf_entries, log)
             json.dump({k: "".join(LETTER[v[va]] for va in vas) for k, v in back.items()}, open(cache, "w"))
+    live = {h["svg"]: open(os.path.join(HIST, h["svg"]), encoding="utf-8").read()
+            for h in entries if not h.get("commit")}
+    blocks = [h for h in entries if "g-block" in live.get(h["svg"], "")]
+    # the newest map is the ledger itself when the totals agree; the other block maps come from git
+    newest = {h["svg"] for h in blocks[-1:] if (h["matched"], h["matched_bytes"]) == (b0["matched"], b0["mb"])}
+    from_git = annotated_statuses([h for h in blocks if h["svg"] not in newest], vas, log) if blocks else {}
+    block_names = {h["svg"] for h in blocks}
     index = []
     heights = set()
     for n, h in enumerate(entries):
         if h.get("commit"):
             status = back.get(h["svg"])
-            if status is None:
-                index.append(dict(svg=h["svg"], skipped="no backfill status"))
-                continue
+        elif h["svg"] in newest:
+            status = dict(b0["status"])
+        elif h["svg"] in block_names:
+            status = from_git.get(h["svg"])
         else:
-            text = open(os.path.join(HIST, h["svg"]), encoding="utf-8").read()
-            if "g-block" in text:                    # the newest map is already a block map, no rects to decode
-                text = None
-            status = decode(text, vas, game) if text else None
-            if status is None:                       # use the live ledger's statuses (the HEAD build)
-                status = dict(b0["status"])
-        b = dict(b0, status=status)
-        b["matched"] = sum(1 for v in vas if status[v] == "MATCH")
-        b["mb"] = sum(game[v] for v in vas if status[v] == "MATCH")
+            status = decode(live[h["svg"]], vas, game)
+        if status is None:
+            index.append(dict(svg=h["svg"], skipped="no statuses"))
+            continue
+        matched = sum(1 for v in vas if status[v] == "MATCH")
+        mbytes = sum(game[v] for v in vas if status[v] == "MATCH")
+        b = dict(b0, status=status, matched=matched, mb=mbytes)
+        if h["svg"] in from_git:                     # the cards show the recorded totals, the tiles are close
+            b.update(matched=h["matched"], mb=h["matched_bytes"])
         text = pm.svg_blocks(b, h["date"], full_legend=True)
         m = re.search(r'height="(\d+)"', text)
         heights.add(m.group(1))
         with open(os.path.join(a.out, h["svg"]), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-        index.append(dict(svg=h["svg"], date=h["date"], time=h["time"], commit=h.get("commit"), matched=b["matched"],
-                          matched_bytes=b["mb"], hist_matched=h["matched"], hist_matched_bytes=h["matched_bytes"],
+        index.append(dict(svg=h["svg"], date=h["date"], time=h["time"], commit=h.get("commit"), matched=matched,
+                          matched_bytes=mbytes, hist_matched=h["matched"], hist_matched_bytes=h["matched_bytes"],
                           hist_functions=h["functions"], hist_game_bytes=h["game_bytes"],
                           counts={k: sum(1 for v in vas if status[v] == k) for k in LETTER}))
         if (n + 1) % 200 == 0:
