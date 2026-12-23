@@ -137,8 +137,9 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_rfClob();
     g_rfSink[16] += size;
 }
-// 0x75950 CFeTextRecord::operator= (this=EAX, o=ECX): the real body (src/frontend/screens/screens_008.cpp).
-CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
+// 0x75950 CFeTextRecord::operator= (this=EAX, o=ECX): the real body (src/frontend/screens/screens_008.cpp), as a
+// COMDAT (i6o: 0x96FE0 saves the EAX pointer over the call, so its caller treats EAX as clobbered).
+extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
     m_00 = o.m_00;
     m_10 = o.m_10;

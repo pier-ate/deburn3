@@ -53,33 +53,122 @@ inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 typedef CFeSpriteDef *(CFeTexDict::*PFN_ActAlloc)(int, int);
 PIN_METHOD(CFeTexDict, Alloc, PFN_ActAlloc);
 
-// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+// i6o: FeWrapLine 0x1C1060 and CFeSpriteDef::SetupTextBox 0x1C2790 (this=ESI, height=XMM6, seven stack arguments,
+// ret 0x1C) with the bodies of src/cg1/render2d/render2d_005.cpp. They write only XMM0-5: Activate keeps 1.0 in XMM7
+// across the call (loaded at 0x915B8, used at 0x91903). The old stand-in ended in an opaque call, which clobbers every
+// XMM register (139 -> 89); a leaf that only clobbers XMM0-5 lost Activate's this=EBX (955).
+#include "cg1/font.h"
+struct CFeTextBoxLayout                 // the 0x571DA0 block (CFeTextBoxParams)
+{
+    CVec2  offset;                      // +0x00
+    float  size;                        // +0x08
+    float  scale;                       // +0x0C
+    CFont *font;                        // +0x10
+    short  firstLine;                   // +0x14
+    short  lastLine;                    // +0x16
+};
+static void ActTextBoxDraw(CFeSpriteDef *spr, void *ctx) { g_actEsc[0] = spr; }
+PFN_FeSpriteDraw const g_2dTextBoxDraw[] = { ActTextBoxDraw, ActTextBoxDraw };
+float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag)
+{
+    float limit = scale / font->texSize.x;
+    bool sawSpace = false;
+    unsigned short c = *text;
+    while (c == ' ' || c == 0x0A) {
+        c = *++text;
+        if (!c) {
+            *next = text;
+            *cursor = text;
+            return 0.0f;
+        }
+    }
+    *cursor = text;
+    const CFontGlyph *g = font->Find(*text);
+    c = *++text;
+    float x = 0.0f - g->offset.x;
+    float best;
+    const unsigned short *brk = 0;
+    if (c) {
+        do {
+            if (c == 0x0A) {
+                float e = g->offset.x + g->uvSize.x + x;
+                if (e >= limit && sawSpace)
+                    goto atBreak;
+                *next = text;
+                return e * font->texSize.x;
+            }
+            if (c == ' ') {
+                float e = g->offset.x + g->uvSize.x + x;
+                sawSpace = true;
+                if (e >= limit) {
+                    if (brk)
+                        goto atBreak;
+                    goto tail;
+                }
+                brk = text;
+                best = e;
+            }
+            if (flag && !sawSpace) {
+                float e = g->offset.x + g->uvSize.x + x;
+                if (limit > e)
+                    best = e;
+            }
+            x = g->advance + x;
+            g = font->Find(c);
+            if (flag && !sawSpace && x >= limit) {
+                x = (x - g->advance) + g->offset.x + g->uvSize.x;
+                *next = text - 1;
+                return x * font->texSize.x;
+            }
+            c = *++text;
+        } while (c);
+    }
+tail:
+    if (brk || flag) {
+        if (g->offset.x + g->uvSize.x + x >= limit) {
+            if (!brk) {
+                if (flag)
+                    *next = text - 1;
+                return best * font->texSize.x;
+            }
+            goto atBreak;
+        }
+    }
+    *next = text;
+    return (g->offset.x + g->uvSize.x + x) * font->texSize.x;
+atBreak:
+    *next = brk;
+    return best * font->texSize.x;
+}
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
-    g_actF = height;
-    XmmBusy6();
-    g_actF2 = height;
-    CONV_STACK(pos);
-    CONV_STACK(pivot);
-    CONV_STACK(fade);
-    CONV_STACK(text);
-    CONV_STACK(params);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    ALIGN_NEED();
-    g_actEsc[3] = (void *)pos;
-    g_actEsc[2] = (void *)pivot;
-    char *p = (char *)this;
-    g_actSink[10] = p[8];
-    g_actLib(8);
-    g_actSink[14] = p[10];
-    g_actSink[11] = p[9];
-    g_actEsc[0] = (void *)fade;
-    g_actEsc[1] = (void *)text;
-    g_actEsc[2] = (void *)params;
-    g_actSink[12] = a;
-    g_actSink[13] = b;
+    const CFeTextBoxLayout *p = (const CFeTextBoxLayout *)params;
+    float scale = height / p->size;
+    float boxH = 0.0f - p->scale;
+    const unsigned short *cursor = text;
+    const unsigned short *next;
+    do {
+        bool full = (a & 0x64) == 0x64;
+        FeWrapLine(p->font, cursor, &cursor, scale, &next, full);
+        if (cursor == next)
+            break;
+        boxH = (p->size + p->scale) + boxH;
+        cursor = next;
+    } while (*next != 0);
+    CVec2 sz(height, boxH);
+    m_28 = (int)text;
+    *(const void **)&m_2C = params;
+    *(float *)((char *)this + 0x34) = scale;
+    CVec2 *inv = &invSize;
+    *inv = CVec2(1.0f, 1.0f) / sz;
+    *(int *)((char *)this + 0x30) = a;
+    CVec2 org = *pos - *pivot * sz;
+    PFN_FeSpriteDraw fn = g_2dTextBoxDraw[b];
+    this->pos = org;
+    this->size = sz;
+    colour = *(const CVec4 *)fade;
+    draw = fn;
 }
 
 CFont *g_font;
@@ -96,13 +185,18 @@ CFeTexDict g_feTexDict;
 CVec2 g_fe_4A2ED0;
 void *volatile g_actEscape2[] = { &g_feTexDict };
 
-// 0xE3140 (this=EAX, row on the stack, ret 4).
+#include "common/leafclob.h"
+// 0xE3140 (this=EAX, row on the stack, ret 4). i6o: as in harness/frontend/screens/C_vt_003ABEBC.drv.cpp (w61b), the
+// game's body writes only XMM0-3 and EAX/ECX/EDX: Activate keeps the row pitch in XMM5 across the row loop.
+static __declspec(noinline) void ActClobE3140()
+{
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_ECX(); CLOB_EDX();
+}
 void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
     CONV_STACK(row);
-    g_actSink[6] = (int)this;
-    g_actLib(0);
-    g_actSink[7] = row;
+    g_actSink[6] = row + (int)this;
+    ActClobE3140();
 }
 // 0x1C1A60 Draw2DImage: the draw callback stored in the arrow sprites.
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_actEsc[0] = spr; g_actEsc[1] = ctx; g_actLib(0); }
@@ -115,6 +209,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 #include "../../../src/net/net_005.cpp"
 
 CTexture *g_feArrowTexture[32];         // 0x00464654
+void *volatile g_actEscape3[] = { &g_feArrowTexture };      // re-read for the second arrow (0x9146D)
 CVec4 g_feColourHighlight;              // 0x005578A0
 float g_fe_56E3E8;
 float g_fe_571968;

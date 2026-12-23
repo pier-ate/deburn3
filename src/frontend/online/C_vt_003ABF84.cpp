@@ -203,10 +203,8 @@ struct SPromptText;
 void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf, const SPromptOwner *owner,
                     const SPromptText *text);                   // 0x8A340 (callback; only its address is stored)
 
-static __forceinline void FillBoardStyle(int column, const UTF16 *text, float size)
+static __forceinline void CopyBoardStyle(SBoardStyle &s, const SBoardStyle &t)
 {
-    SBoardStyle &s = g_fe_56D6B0[column];
-    const SBoardStyle &t = g_fe_56D660;
     s.colour = t.colour;
     *(int *)&s.m_10 = *(const int *)&t.m_10;        // the game copies these as dwords (mov edx,[..]), m_20 as a float
     *(int *)&s.m_14 = *(const int *)&t.m_14;
@@ -217,11 +215,51 @@ static __forceinline void FillBoardStyle(int column, const UTF16 *text, float si
     s.text = t.text;
     *(int *)&s.m_2c = *(const int *)&t.m_2c;
     *(int *)&s.m_30 = *(const int *)&t.m_30;
+}
+
+// i6o: the copy goes through its own references, the fields set afterwards through the full table path. One
+// reference for both let VC drop the template's m_10 / m_20 / text stores, which the game keeps.
+static __forceinline void FillBoardStyle(int column, const UTF16 *text, float size)
+{
+    CopyBoardStyle(g_fe_56D6B0[column], g_fe_56D660);
     CVec2 centre(1.0f, 0.5f);
-    *(int *)&s.m_10 = *(const int *)&centre.x;
-    *(int *)&s.m_14 = *(const int *)&centre.y;
-    s.m_20 = size;
-    s.text = text;
+    *(int *)&g_fe_56D6B0[column].m_10 = *(const int *)&centre.x;
+    *(int *)&g_fe_56D6B0[column].m_14 = *(const int *)&centre.y;
+    g_fe_56D6B0[column].m_20 = size;
+    g_fe_56D6B0[column].text = text;
+}
+
+static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecord &tmpl)
+{
+    rec.m_00 = tmpl.m_00;
+    *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
+    *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
+    *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
+    *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
+    rec.m_20 = tmpl.m_20;
+    *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
+    *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
+    rec.m_38 = tmpl.m_38;
+    rec.m_3c = tmpl.m_3c;
+    *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
+    rec.m_44 = tmpl.m_44;
+    rec.m_text = tmpl.m_text;
+    rec.m_4c = tmpl.m_4c;
+}
+
+// Copies at most n - 1 characters and terminates.
+static __forceinline void CopyBoardText(UTF16 *dst, const UTF16 *src, int n)
+{
+    UTF16 *end = dst + n - 1;
+    *dst = *src;
+    while (dst < end) {
+        if (*src == 0)
+            return;
+        src++;
+        dst++;
+        *dst = *src;
+    }
+    *end = 0;
 }
 
 #define BOARD_ROW_INT(r, off) (*(const int *)((const char *)&(r) + (off)))
@@ -245,23 +283,19 @@ static __forceinline void BoardNumber(UTF16 *dst, int value)
     BoardDigits(dst, value, g_thousandSep);
 }
 
-// FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z (NONMATCHING; esc281: `value = -value` before the minus-sign store, 498 -> 492; w55c: 492 -> 389 (BoardNumber expanded per case 1/2/4 instead of a shared `goto format`, so VC cross-jumps the tail AFTER jump-threading and knows j != 0 / show on the way to the record arm; every field read as g_onlineBoard[row].f, not through a row reference; the style copy as dword copies like the game))
-// Differs (w55c, 389): register homes (game: column=EBX, row offset=EDI, j=ESI with j and the row offset spilled to
-// [esp+0x14/0x18]; ours: j=EBX, column=EDI, row=ESI), the case-0 (name) and empty-record arms are laid out
-// differently, and the record/style arms schedule their stores differently. Tried: CONV_STACK(column), a
-// board-row reference local hoisted before the loop (no change).
+// FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z (i6o MATCH 389 -> 0: template copies in helpers with their own references, everything after them through the full table paths, the text copy as an inline, no pin on `column`; needs CFeTextRecord::operator= 0x75950 to be a COMDAT (the game keeps &rec in a stack slot over that call although it is in EAX all the time))
+// w55c: BoardNumber expanded per case 1/2/4, so VC cross-jumps the tail after jump-threading.
 // Lays out column `column` of the board for seven rows: the player's name (a prompt-styled cell), then
 // the numbers (kills, ..., score) as fit-to-cell text records. An unused entry gets the placeholder text
 // (row 0) or an empty record.
 void __stdcall Func_96FE0(int row, int column)
 {
-    CONV_STACK(column);
     // w55c: every field is read as g_onlineBoard[row].f (the game's `[edi+disp]` off one row offset); a hoisted
     // row reference / pointer local made the base a pointer register (492 -> 397 with the BoardNumber copies).
 #define r g_onlineBoard[row]
     for (int j = 0; j < 7; j++) {
-        bool show = true;
         if (r.m_used) {
+            bool show = true;
             char text[0x23];
             int value;
             switch (j) {
@@ -304,60 +338,32 @@ void __stdcall Func_96FE0(int row, int column)
                 g_fe_467760[0][column].b = (int)FeTextBoxSize;
                 g_fe_467760[0][column].c = (int)&g_fe_56D6B0[column];
             } else if (show) {
-                CFeTextRecord &rec = g_fe_56C850[j][column];
-                rec = g_fe_56D850;
-                rec.m_text = (const char *)g_fe_467A28[j][column];
-                rec.m_20 = g_feCaptionColour;
+                g_fe_56C850[j][column] = g_fe_56D850;
+                g_fe_56C850[j][column].m_text = (const char *)g_fe_467A28[j][column];
+                g_fe_56C850[j][column].m_20 = g_feCaptionColour;
                 CVec2 centre(1.0f, 0.5f);
-                *(int *)&rec.m_30 = *(const int *)&centre.x;
-                *(int *)&rec.m_34 = *(const int *)&centre.y;
+                *(int *)&g_fe_56C850[j][column].m_30 = *(const int *)&centre.x;
+                *(int *)&g_fe_56C850[j][column].m_34 = *(const int *)&centre.y;
                 g_fe_467760[j][column].a = (int)DrawFeCellFitA;
                 g_fe_467760[j][column].b = (int)FeDrawCellTextA;
-                g_fe_467760[j][column].c = (int)&rec;
+                g_fe_467760[j][column].c = (int)&g_fe_56C850[j][column];
             } else {
                 g_fe_467760[j][column].a = 0;
                 g_fe_467760[j][column].c = 0;
                 g_fe_467760[j][column].b = 0;
             }
         } else if (j == 0) {
-            UTF16 *dst = g_fe_467A28[0][column];
-            const UTF16 *src = g_textBank->strings[0x256];
-            UTF16 *end = dst + 0x22;
-            *dst = *src;
-            while (dst < end) {
-                if (*src == 0)
-                    goto copied;
-                src++;
-                dst++;
-                *dst = *src;
-            }
-            *end = 0;
-        copied:
+            CopyBoardText(g_fe_467A28[0][column], g_textBank->strings[0x256], 0x23);
             FillBoardStyle(column, g_fe_467A28[0][column], 35.0f);
             g_fe_467760[0][column].a = (int)DrawPromptText;
             g_fe_467760[0][column].b = (int)FeTextBoxSize;
             g_fe_467760[0][column].c = (int)&g_fe_56D6B0[column];
         } else {
-            CFeTextRecord &rec = g_fe_56C850[j][column];
-            const CFeTextRecord &tmpl = g_fe_56D850;
-            rec.m_00 = tmpl.m_00;
-            *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
-            *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
-            *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
-            *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
-            rec.m_20 = tmpl.m_20;
-            *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
-            *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
-            rec.m_38 = tmpl.m_38;
-            rec.m_3c = tmpl.m_3c;
-            *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
-            rec.m_44 = tmpl.m_44;
-            rec.m_text = tmpl.m_text;
-            rec.m_4c = tmpl.m_4c;
-            rec.m_text = 0;
+            CopyBoardRecord(g_fe_56C850[j][column], g_fe_56D850);
+            g_fe_56C850[j][column].m_text = 0;
             g_fe_467760[j][column].a = 0;
             g_fe_467760[j][column].b = 0;
-            g_fe_467760[j][column].c = (int)&rec;
+            g_fe_467760[j][column].c = (int)&g_fe_56C850[j][column];
         }
     }
 #undef r

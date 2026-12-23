@@ -37,35 +37,104 @@ static CVec2 s_boxPivot = CVec2(0.5f, 0.0f);            // 0x404D38
 static CVec2 s_anchor   = CVec2(64.0f, 112.0f);         // 0x404D40
 static CVec2 s_size     = CVec2(512.0f, 64.0f);         // 0x404D48
 
-// CFeSprite::SetImage with the Draw2DImage callback, expanded in place (as in C_vt_003ABF94.cpp).
-static __forceinline void SetImageHere(CFeSpriteDef *def, const CVec2 *pos, const CVec2 *pivot,
-                                       const CVec2 *size, const CVec4 *colour, CTexture *texture,
-                                       const CVec2 *uv0, const CVec2 *uv1)
+// A field of widget `w` by offset. A macro, not CFeWidget::Raw<T>: in a function this large VC stops expanding the
+// template member and calls it out of line, the game has none of those calls (i6o).
+#define WIDGET_AT(T, off) (*(T *)((char *)w + (off)))
+
+// CFeTexDict::Alloc (0x1C6850) expanded in place at every site of Activate, in the two forms that give the game's
+// address arithmetic: the block taken through the layer (the row loop), or through the layer's block list.
+static __forceinline CFeBlock *TakeLayerBlock(CFeHeapLayer *l)
 {
-    CFeSprite *spr = (CFeSprite *)def;
-    int *raw = (int *)spr;
-    raw[0xC] = (int)texture;
-    raw[0xD] = 0;
-    raw[8] = ((const int *)uv0)[0];
-    raw[9] = ((const int *)uv0)[1];
-    raw[0xA] = ((const int *)uv1)[0];
-    raw[0xB] = ((const int *)uv1)[1];
-    CVec2 off = *size * *pivot;
-    spr->pos = *pos - off;
-    spr->size = *size;
+    CFeBlock *block = l->blocks.heap->freeList;
+    if (!block)
+        return 0;
+    l->blocks.heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlockList *list = &l->blocks;
+    CFeBlock *used = list->used;
+    if (!used)
+        block->next = 0;
+    else {
+        block->next = used;
+        used->prev = block;
+    }
+    list->used = block;
+    return block;
+}
+
+static __forceinline CFeBlock *TakeListBlock(CFeBlockList *list)
+{
+    CFeBlock *block = list->heap->freeList;
+    if (!block)
+        return 0;
+    list->heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *used = list->used;
+    if (!used)
+        block->next = 0;
+    else {
+        block->next = used;
+        used->prev = block;
+    }
+    list->used = block;
+    return block;
+}
+
+static __forceinline CFeSpriteDef *NewRowSprite(int parent, int layer)
+{
+    CFeSpriteDef *spr = (CFeSpriteDef *)(TakeLayerBlock(&g_feTexDict.m_layers[layer]) + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+static __forceinline CFeSpriteDef *NewSprite(int parent, int layer)
+{
+    CFeSpriteDef *spr = (CFeSpriteDef *)(TakeListBlock(&g_feTexDict.m_layers[layer].blocks) + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
+{
+    list->pos = pos;
+    list->count = count;
+}
+
+static __forceinline void SetItem(COnlineScreen3ABFAC::SItem *item, const unsigned short *text, bool enabled)
+{
+    item->text = text;
+    item->enabled = enabled;
+}
+
+// CFeSprite::SetImage with the Draw2DImage callback, expanded in place (as in src/frontend/screens/C_vt_003ABEBC.cpp).
+static __forceinline void SetImageHere(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
+                                       const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+{
+    CFeImageCtx *ctx = (CFeImageCtx *)((char *)spr + 0x20);
+    ((int *)ctx)[4] = (int)texture;
+    ((int *)ctx)[5] = flags;
+    CVec2 *uv = (CVec2 *)ctx;
+    uv[0] = *uv0;
+    uv[1] = *uv1;
+    CVec2 off = size * pivot;
+    spr->pos = pos - off;
+    spr->size = size;
     spr->colour = *colour;
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
-// CFeSpriteSetup::SetupBar (0xFB810) expanded in place (the same body as src/frontend/screens/C_vt_003ABEBC.cpp).
+// CFeSpriteSetup::SetupBar (0xFB810) expanded in place. The reciprocals are taken from the parameters, not from
+// `size`: the game loads 1.0 afresh for each of the two divisions (0x91562, 0x915ED; 82 -> 22).
 static __forceinline void SetupBarHere(CFeSpriteSetup *bar, const CVec2 *anchor, const CVec2 *pivot,
-                                       float a, float b, const CVec4 *colour, float width)
+                                       float width, float a, float b, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);
-    bar->invSize = CVec2(1.0f / size.x, 1.0f / size.y);
+    bar->invSize = CVec2(1.0f / width, 1.0f / g_barHeight);
     *(float *)&bar->m_28 = a;
     bar->m_2C = b;
-    bar->pos = *anchor - *pivot * size;
+    bar->pos = *anchor - size * *pivot;
     bar->size = size;
     bar->colour = *colour;
     bar->draw = DrawFeBar;
@@ -74,18 +143,19 @@ static __forceinline void SetupBarHere(CFeSpriteSetup *bar, const CVec2 *anchor,
 // CB3ScrollVSelectComponent::MoveBar expanded in place (the same body as src/frontend/widgets/C_vt_003AB588.cpp).
 static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 {
-    int idx = w->Raw<signed char>(0x59);
-    CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    int idx = WIDGET_AT(signed char, 0x59);
+    CFeSpriteDef *row = WIDGET_AT(CFeSpriteDef *, 0x14 + idx * 4);
     float rowTop = row->size.x;
     float top = g_fe_571950 + rowTop;
-    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
     float base = g_fe_5718C8;
-    t = (top - base) * t + base;
-    float diff = t - top;
+    float slid = (top - base) * t + base;
+    float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
-    float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
-    SetupBarHere(bar, &anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + WIDGET_AT(float, 0x40));
+    float a = WIDGET_AT(float, 0x44);
+    a -= WIDGET_AT(float, 0x4C) * rowTop;
+    SetupBarHere((CFeSpriteSetup *)WIDGET_AT(void *, 0x38), &anchor, &pivot, diff + 640.0f, a, slid,
+                 (const CVec4 *)g_feCameraTarget);
 }
 
 // CFeSpriteSetup::SetupPanelEx (0xFAD30) expanded in place (the same body as src/frontend/widgets/C_vt_003AB538.cpp).
@@ -95,36 +165,50 @@ static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anc
     p->invSize = CVec2(1.0f / size->x, 1.0f / size->y);
     p->m_28 = a;
     *(int *)&p->m_2C = b;
-    p->pos = *anchor - *pivot * *size;
+    p->pos = *anchor - *size * *pivot;
     p->size = *size;
     p->colour = g_feWhite;
     p->draw = DrawFePanelEx;
 }
 
-// frontend/textpanel.h's ShowTextPanel(3, box, .., text, 26.0f, true, s_size.x, 3, 0) with SetupPanelEx expanded
-// too (0x916C2..0x91994): the text box on the text-panel widget and the panel sprite behind it.
-static __forceinline void ShowPromptBox(const unsigned short *text)
+// frontend/textpanel.h's BuildText and ShowTextPanel (mode true) with SetupPanelEx expanded too (0x916C2..0x91994):
+// the text box on the text-panel widget and the panel sprite behind it. `width` is by value here: the game loads it
+// before the branch on Activate's `b`.
+static __forceinline bool BuildPromptText(C_vt_003AB550 *w, const CVec2 *textPos, const CVec2 *textPivot,
+                                          const unsigned short *text, float height, float width, int a, int b)
 {
-    C_vt_003AB550 &w = g_widgetMgr.m_w4A30;
-    w.m_active = true;
-    w.m_0B = false;
+    w->m_active = true;
+    w->m_0B = false;
     int root = g_feTexDict.m_textureId;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-    g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.size = 26.0f;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.size = height;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    w.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, w.m_layer + 1);
-    w.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(s_size.x, &s_boxPos, &s_boxPivot, &g_feFade, text,
-                                              &g_feTextBoxParams, 3, 0);
-    w.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, w.m_layer);
-    w.Raw<CFeSpriteSetup *>(0x34) = panel;
-    SetupPanelExInline(panel, &s_anchor, &g_fe_4A2ED0, &s_size, 3 | 0x18, 0);
+    WIDGET_AT(CFeSpriteDef *, 0x30) = NewSprite(root, w->m_layer + 1);
+    WIDGET_AT(CFeSpriteDef *, 0x30)->SetupTextBox(width, textPos, textPivot, &g_feFade, text, &g_feTextBoxParams, a, b);
+    WIDGET_AT(void *, 0x34) = 0;
+    return true;
 }
 
-// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING 942 (w34a, was 1133; skeleton 366 -> 314, insns 533 -> 579, game 613): SetupPanelEx (ShowPromptBox) and SetupBar (SetupBarHere) expanded in place as the game does (1133 -> 1042), the five-text heap loop as `int n = 0; do {..} while (n < 5)` (a for loop is fully unrolled, the game's stays rolled `mov esi,5 .. dec esi; jne`: 1042 -> 982), the six list items through their own `SItem *` locals (950), the row sprites through a `CFeSpriteDef **` base (the game indexes [edi*4+abs], not a walked pointer: 942); left: the heap-loop / list-pos stores order (game stores m_pos/m_count first), `lea eax,&m_pos` before `lea ecx,m_items`, the first arrow image's colour/y evaluation order, the shared panel tail of the two ShowPromptBox arms. Earlier: structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feTextHeap += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
+static __forceinline bool ShowPromptBox(C_vt_003AB550 *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
+                                        const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                                        const unsigned short *text, float height)
+{
+    int root = g_feTexDict.m_textureId;
+    bool ok = BuildPromptText(w, textPos, textPivot, text, height, size->x, 3, 0);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)NewSprite(root, w->m_layer);
+    WIDGET_AT(CFeSpriteSetup *, 0x34) = panel;
+    SetupPanelExInline(panel, anchor, pivot, size, flags | 0x18, 0);
+    return ok;
+}
+
+// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING i6o 918 -> 16, with one behaviour fix (the down
+// arrow's y): the set-up of the matched Setup 0xE2D80, block takes with the early return, the row sprite through a
+// pointer array, no Raw<T> calls, the box width by value, the reciprocals from the parameters; harness: the real
+// SetupTextBox (XMM0-5 only) and Func_E3140's clobbers. Left, both in the bar: `divss xmm6,xmm5` one row later than the
+// game, `[eax+0x28] = a` later (about 60 forms of SetupBarHere, none below 16). Older: 942 (w34a, was 1133; skeleton 366 -> 314, insns 533 -> 579, game 613): SetupPanelEx (ShowPromptBox) and SetupBar (SetupBarHere) expanded in place as the game does (1133 -> 1042), the five-text heap loop as `int n = 0; do {..} while (n < 5)` (a for loop is fully unrolled, the game's stays rolled `mov esi,5 .. dec esi; jne`: 1042 -> 982), the six list items through their own `SItem *` locals (950), the row sprites through a `CFeSpriteDef **` base (the game indexes [edi*4+abs], not a walked pointer: 942); left: the heap-loop / list-pos stores order (game stores m_pos/m_count first), `lea eax,&m_pos` before `lea ecx,m_items`, the first arrow image's colour/y evaluation order, the shared panel tail of the two ShowPromptBox arms. Earlier: structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feTextHeap += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
 // Makes this the current screen: the five room names (from the lobby, or the account form's name when `a`),
 // the list widget over them and the text box on its panel (`b` picks the prompt text). this = EBX.
 bool COnlineScreen3ABFAC::Activate(bool a, bool b)
@@ -141,8 +225,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     do {
         unsigned short *p = g_feTextHeap;
         g_feTextHeap += 0x20;
-        m_text[n] = p;
-        n++;
+        m_text[n++] = p;
     } while (n < 5);
     unsigned short *p = g_feTextHeap;
     g_feTextHeap += 0x20;
@@ -159,78 +242,69 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     for (int i = 0; i < 5; i++)
         Utf8ToUnicode(g_netSession.m_lobby.m_rooms[i], m_text[i], 0x20);
 
-    m_pos = 0;
-    m_count = 6;
-    SItem *it0 = &m_items[0];
-    it0->text = m_text[0];
-    it0->enabled = false;
-    SItem *it1 = &m_items[1];
-    it1->text = m_text[1];
-    it1->enabled = false;
-    SItem *it2 = &m_items[2];
-    it2->text = m_text[2];
-    it2->enabled = false;
-    SItem *it3 = &m_items[3];
-    it3->text = m_text[3];
-    it3->enabled = false;
-    float width = g_fe_56E3E8 - 30.0f - 64.0f;
-    SItem *it4 = &m_items[4];
-    it4->text = m_text[4];
-    it4->enabled = false;
-    SItem *it5 = &m_items[5];
-    it5->text = g_textBank->strings[0x3FC];
-    it5->enabled = false;
+    SetListPos((CFeListPos *)&m_pos, 0, 6);
+    SetItem(&m_items[0], m_text[0], false);
+    SetItem(&m_items[1], m_text[1], false);
+    SetItem(&m_items[2], m_text[2], false);
+    SetItem(&m_items[3], m_text[3], false);
+    SetItem(&m_items[4], m_text[4], false);
+    SetItem(&m_items[5], g_textBank->strings[0x3FC], false);
 
-    CFeListPos *list = (CFeListPos *)&m_pos;
+    // CB3ScrollVSelectComponent::Setup (0xE2D80, frontend/widgets/C_vt_003AB588.cpp) expanded: five rows, the third
+    // selected, centred labels.
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
-    int layer = w->m_layer;
+    CFeListPos *list = (CFeListPos *)&m_pos;
     int tex = g_feTexDict.m_textureId;
-    w->Raw<float>(0x50) = width;
-    w->Raw<float>(0x48) = g_fe_571968;
-    w->Raw<float>(0x44) = g_fe_571920;
-    w->Raw<float>(0x4C) = 0.5f;
-    w->m_active = true;
-    w->m_0B = false;
-    w->Raw<char>(0x58) = 5;
-    w->Raw<CFeListPos *>(0xC) = list;
-    w->Raw<void *>(0x10) = m_items;
-    w->Raw<bool>(0x5A) = false;
-    w->Raw<char>(0x59) = 2;
-    w->Raw<int>(0x3C) = -1;
-    w->Raw<float>(0x40) = g_fe_5718A4 - g_fe_5718AC * 2.0f;
-    w->Raw<float>(0x54) = -1.0f;
-    CFeSpriteDef **rowSprites = &w->Raw<CFeSpriteDef *>(0x14);
-    for (int i = 0; i < w->Raw<char>(0x58); i++) {
-        rowSprites[i] = g_feTexDict.Alloc(tex, layer + 1);
+    WIDGET_AT(bool, 0xA) = true;
+    float width = g_fe_56E3E8 - 30.0f - 64.0f;
+    WIDGET_AT(bool, 0xB) = false;
+    int layer = WIDGET_AT(short, 8);
+    int rowLayer = layer + 1;
+    WIDGET_AT(float, 0x50) = width;
+    WIDGET_AT(float, 0x48) = g_fe_571968;
+    WIDGET_AT(float, 0x44) = g_fe_571920;
+    WIDGET_AT(float, 0x4C) = 0.5f;
+    WIDGET_AT(char, 0x58) = 5;
+    WIDGET_AT(CFeListPos *, 0xC) = list;
+    WIDGET_AT(void *, 0x10) = m_items;
+    WIDGET_AT(bool, 0x5A) = false;
+    WIDGET_AT(char, 0x59) = 2;
+    WIDGET_AT(int, 0x3C) = -1;
+    WIDGET_AT(float, 0x40) = g_fe_5718A4 - g_fe_5718AC * 2.0f;
+    WIDGET_AT(float, 0x54) = -1.0f;
+    CFeSpriteDef **rowSprites = &WIDGET_AT(CFeSpriteDef *, 0x14);
+    for (int i = 0; i < WIDGET_AT(char, 0x58); i++) {
+        rowSprites[i] = NewRowSprite(tex, rowLayer);
         w->Func_E3140(i);
     }
-    w->Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(tex, layer);
-    w->Raw<CFeSpriteDef *>(0x34) = g_feTexDict.Alloc(tex, layer);
-    float pitch = g_fe_5718AC;
-    float zero = 0.0f;
+    WIDGET_AT(CFeSpriteDef *, 0x30) = NewSprite(tex, layer);
+    WIDGET_AT(CFeSpriteDef *, 0x34) = NewSprite(tex, layer);
     CVec4 colour;
     colour = g_feFade.colour;
-    if (w->Raw<CFeListPos *>(0xC)->pos == 0)
+    float y = (float)(WIDGET_AT(char, 0x58) - 1) * g_fe_5718AC * 0.0f + WIDGET_AT(float, 0x40) - g_fe_57190C;
+    if (WIDGET_AT(CFeListPos *, 0xC)->pos == 0)
         colour = g_feColourHighlight;
-    CVec2 size(17.0f, 9.0f);
-    CVec2 pivot(0.5f, 0.5f);
-    CVec2 at(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) - g_fe_57190C);
-    SetImageHere(w->Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture[0],
-                 &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1);
+    SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x30), CVec2(WIDGET_AT(float, 0x48), y), CVec2(0.5f, 0.5f),
+                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
-    if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
+    // i6o behaviour fix: the down arrow sits below the LAST row, no `* 0.0f` as for the up arrow (0x91447: mulss pitch;
+    // addss [+0x40]; addss [0x57190C]); the draft put it over the top row (the same slip as esc473's in Setup).
+    float y2 = (float)(WIDGET_AT(char, 0x58) - 1) * g_fe_5718AC + WIDGET_AT(float, 0x40);
+    y2 += g_fe_57190C;
+    if (WIDGET_AT(CFeListPos *, 0xC)->pos == WIDGET_AT(CFeListPos *, 0xC)->count - 1)
         colour2 = g_feColourHighlight;
-    CVec2 at2(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) + g_fe_57190C);
-    SetImageHere(w->Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture[0],
-                 &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1);
-    w->Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
+    SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x34), CVec2(WIDGET_AT(float, 0x48), y2), CVec2(0.5f, 0.5f),
+                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
+    WIDGET_AT(CFeSpriteDef *, 0x38) = NewSprite(tex, layer);
     SlideBarHere(w, 0.0f);
 
     if (b)
-        ShowPromptBox(g_textBank->strings[0x415]);
+        ShowPromptBox(&g_widgetMgr.m_w4A30, 3, &s_boxPos, &s_boxPivot, &s_anchor, &g_fe_4A2ED0, &s_size,
+                      g_textBank->strings[0x415], 26.0f);
     else
-        ShowPromptBox(g_textBank->strings[0x3FB]);
+        ShowPromptBox(&g_widgetMgr.m_w4A30, 3, &s_boxPos, &s_boxPivot, &s_anchor, &g_fe_4A2ED0, &s_size,
+                      g_textBank->strings[0x3FB], 26.0f);
     m_state = 0;
     m_flag = a;
     g_widgetMgr.m_w0F40.Func_CD7F0();

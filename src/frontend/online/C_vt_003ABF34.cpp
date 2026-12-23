@@ -230,53 +230,83 @@ extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C
 extern int g_fe_464618;                // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
 
 // The icon UV rectangle as four dword copies (a whole CFeUVRect assignment compiles to a `lea` pointer copy; w34a).
-static __forceinline void CopyUV(CFeUVRect &dst, const CFeUVRect &src)
+// i6o: the four CVec2 references are what lets VC move the stores past the next vector (0xA1AC0 63 -> 0 against
+// a helper taking the two rectangles).
+static __forceinline void CopyUVPair(CVec2 &uv0, CVec2 &uv1, const CVec2 &src0, const CVec2 &src1)
 {
-    dst.uv0 = src.uv0;
-    dst.uv1 = src.uv1;
+    uv0 = src0;
+    uv1 = src1;
 }
+#define CopyUV(dst, src) CopyUVPair((dst).uv0, (dst).uv1, (src).uv0, (src).uv1)
 
-// FUNCTION: 0x000a1ac0 ?Func_A1AC0@CB3OnlineLobbyPage@@ (NONMATCHING 757 (w34a, was 1005; skeleton 414 -> 208): &g_fontSmall escaped in the driver (the game reloads [0x4D6188] per label: 1005 -> 898), the nine icon UV rectangles copied per CVec2 member through CopyUV (no `lea` pointer copy: 898 -> 806), the 7x6 grid as `int` loops with if/else-if chains instead of switches (the game has cmp/jne chains, ours made jump tables: 806 -> 757); left: store order of the layout block (the game loads its constants into xmm0-6 up front), frame / slots, the 569 vs 537 instruction count (scattered moved stores, not one missing block))
+// The records 0xA1AC0 sets up, laid over the page (typed view; the class declares most of them as padding).
+struct SLobbyText { CVec4 colour; CVec2 pos; CVec2 pad18; float size; CFont *font; UTF16 *text; int flag; char pad30[0x20]; };
+struct SLobbyIcon { CVec4 colour; CVec2 size; CVec2 pivot; CFeUVRect uv; void *tex; char pad34[0xC]; };
+struct SLobbyBox { CVec2 pivot, size; char pad10[0x10]; };
+struct SLobbyBar { SLobbyIcon icon; CVec2 pivot40; int m_48; int pad4c; };
+struct SLobbyCell { float gap; float size; char flag; };
+struct SLobbyView
+{
+    char        pad00[0x60];
+    CVec2       pos;                    // +0x60
+    int         rowCount, colCount;     // +0x68
+    SLobbyCell *rowCells, *colCells;    // +0x70
+    SOnlineCol *grid;                   // +0x78
+    int         m_7c;
+    SLobbyCell  rowCell[7];             // +0x80
+    SLobbyCell  colCell[6];             // +0xD4
+    SOnlineCol  gridCell[7][6];         // +0x11C
+    char        pad314[0x390 - 0x314];
+    SLobbyText  label[6];               // +0x390
+    SLobbyText  value[6];               // +0x570
+    char        pad750[0x7e0 - 0x750];
+    SLobbyBox   box[6];                 // +0x7E0
+    char        pad8a0[0xa10 - 0x8a0];
+    struct { SLobbyIcon i[3]; } icons[6];   // +0xA10
+    char        pade90[0xf20 - 0xe90];
+    SLobbyBar   bar[6];                 // +0xF20
+    SLobbyIcon  arrow[6];               // +0x1100
+    char        pad1280[0x1344 - 0x1280];
+    UTF16      *labelText[6];           // +0x1344
+    UTF16      *valueText[6];           // +0x135C
+};
+
+// FUNCTION: 0x000a1ac0 ?Func_A1AC0@CB3OnlineLobbyPage@@ (i6o MATCH 518 -> 0: the row records as arrays of typed structs (base registers of the strength-reduced loop), the widths written cell by cell in memory order, `int` counters, the grid through its full path instead of a reference, CopyUV on component references. Older: &g_fontSmall escaped in the driver)
 // Lays the screen out: the list widget parameters at +0x60..+0x118, the cell sprites (text at +0x750/+0x7A0,
 // icons from +0x890) and the six rows' sprite records (+0x390.., +0x7E0.., +0xA10.., +0x1100.., +0xF20..),
 // then the 7x6 grid of column callbacks at +0x11C.
-// Differs: ~513 of 571 diff lines. The game computes the constants in a different order (it loads 310.0/-1.0/24/1/10/21/14
-// into xmm0-xmm6 up front and keeps them live), builds each CVec2 through a stack temp, and keeps the cell loop rolled
-// with the constants in registers; ours schedules the stores in source order and re-loads constants.
-// Tried: loop-form prologue vs straight-line width table, int vs char loop counters. Not tried: CVec2 locals per store,
-// per-sprite helper structs. Offsets are TODO(merge): the screen's cell/sprite records are padding in
-// the header (m_pad04 / m_pad890).
 // i2o (values found by i3n, read again at 0xA200E..0xA2099, one push deep before the `add esp,4` at 0xA20A7): the row
 // pivot +0x580 is (1, 0) and the icon sizes +0x7E8 / +0xA20 / +0xA60 / +0xAA0 are 42x21, 13x15, 10x16, 21x16.
 void CB3OnlineLobbyPage::Func_A1AC0()
 {
     // The list widget parameters.
-    RawAt<float>(this, 0xE4) = 310.0f;
-    RawAt<float>(this, 0xF0) = 74.0f;
-    RawAt<float>(this, 0x108) = 32.0f;
-    RawAt<SOnlineCol *>(this, 0x78) = &RawAt<SOnlineCol>(this, 0x11C);
-    RawAt<int>(this, 0x7C) = RawAt<int>(this, 0x1374);
-    RawAt<CVec2>(this, 0x60) = CVec2(-1.0f, -1.0f);
-    RawAt<float>(this, 0x114) = g_fe_56EBDC + 5.0f;
-    RawAt<float *>(this, 0x70) = &RawAt<float>(this, 0x80);
+#define VIEW ((SLobbyView *)this)
+    VIEW->rowCount = 7;
+    VIEW->colCount = 6;
+    VIEW->rowCells = VIEW->rowCell;
+    VIEW->colCells = VIEW->colCell;
+    VIEW->grid = &VIEW->gridCell[0][0];
+    VIEW->m_7c = RawAt<int>(this, 0x1374);
+    VIEW->pos = CVec2(-1.0f, -1.0f);
     RawAt<float>(this, 0xD4) = 5.0f;
-    RawAt<float>(this, 0xEC) = 5.0f;
-    RawAt<float>(this, 0x104) = 5.0f;
-    RawAt<float>(this, 0x110) = 5.0f;
-    RawAt<float>(this, 0x80) = 0.0f;
-    RawAt<int>(this, 0x68) = 7;
-    RawAt<int>(this, 0x6C) = 6;
-    RawAt<float *>(this, 0x74) = &RawAt<float>(this, 0xD4);
     RawAt<float>(this, 0xD8) = 24.0f;
     RawAt<char>(this, 0xDC) = 0;
     RawAt<float>(this, 0xE0) = 10.0f;
+    RawAt<float>(this, 0xE4) = 310.0f;
     RawAt<char>(this, 0xE8) = 0;
+    RawAt<float>(this, 0xEC) = 5.0f;
+    RawAt<float>(this, 0xF0) = 74.0f;
     RawAt<char>(this, 0xF4) = 0;
     RawAt<float>(this, 0xF8) = 10.0f;
     RawAt<float>(this, 0xFC) = 21.0f;
     RawAt<char>(this, 0x100) = 0;
+    RawAt<float>(this, 0x104) = 5.0f;
+    RawAt<float>(this, 0x108) = 32.0f;
     RawAt<char>(this, 0x10C) = 0;
+    RawAt<float>(this, 0x110) = 5.0f;
+    RawAt<float>(this, 0x114) = g_fe_56EBDC + 5.0f;
     RawAt<char>(this, 0x118) = 0;
+    RawAt<float>(this, 0x80) = 0.0f;
     RawAt<float>(this, 0x84) = 24.0f;
     RawAt<char>(this, 0x88) = 0;
     RawAt<float>(this, 0x8C) = 1.0f;
@@ -299,7 +329,7 @@ void CB3OnlineLobbyPage::Func_A1AC0()
     RawAt<char>(this, 0xD0) = 0;
 
     // The cell sprites.
-    for (char i = 0; i < 6; i++) {
+    for (int i = 0; i < 6; i++) {
         if (i == 1) {
             RawAt<CVec4>(this, 0x750) = g_feFade.colour;
             RawAt<float>(this, 0x770) = 24.0f;
@@ -357,53 +387,53 @@ void CB3OnlineLobbyPage::Func_A1AC0()
 
     // The six visible rows' sprite records.
     for (int r = 0; r < ONLINE_VISIBLE_ROWS; r++) {
-        RawAt<CVec4>(this, 0x390 + 0x50 * r) = g_feFade.colour;
-        RawAt<float>(this, 0x3B0 + 0x50 * r) = 24.0f;
-        RawAt<CFont *>(this, 0x3B4 + 0x50 * r) = g_fontSmall;
-        RawAt<int>(this, 0x3B8 + 0x50 * r) = RawAt<int>(this, 0x1344 + 4 * r);
-        RawAt<CVec2>(this, 0x3A0 + 0x50 * r) = CVec2(0.0f, 0.0f);
-        RawAt<int>(this, 0x3BC + 0x50 * r) = 0;
-        RawAt<CVec4>(this, 0x570 + 0x50 * r) = g_feFade.colour;
-        RawAt<float>(this, 0x590 + 0x50 * r) = 24.0f;
-        RawAt<CFont *>(this, 0x594 + 0x50 * r) = g_fontSmall;
-        RawAt<int>(this, 0x598 + 0x50 * r) = RawAt<int>(this, 0x135C + 4 * r);
-        RawAt<CVec2>(this, 0x580 + 0x50 * r) = CVec2(1.0f, 0.0f);
-        RawAt<CVec2>(this, 0x7E8 + 0x20 * r) = CVec2(42.0f, 21.0f);
-        RawAt<CVec2>(this, 0x7E0 + 0x20 * r) = CVec2(0.5f, 0.5f);
-        RawAt<CVec2>(this, 0xA20 + 0xC0 * r) = CVec2(13.0f, 15.0f);
-        RawAt<int>(this, 0x59C + 0x50 * r) = 0;
-        RawAt<CVec4>(this, 0xA10 + 0xC0 * r) = g_feFade.colour;
-        RawAt<int>(this, 0xA40 + 0xC0 * r) = (int)g_feTexture46469C;
-        CopyUV(RawAt<CFeUVRect>(this, 0xA30 + 0xC0 * r), g_feIconUVs[5]);
-        RawAt<CVec2>(this, 0xA28 + 0xC0 * r) = CVec2(0.5f, 0.5f);
-        RawAt<CVec2>(this, 0xA60 + 0xC0 * r) = CVec2(10.0f, 16.0f);
-        RawAt<CVec4>(this, 0xA50 + 0xC0 * r) = g_feFade.colour;
-        RawAt<int>(this, 0xA80 + 0xC0 * r) = (int)g_feTexture46469C;
-        CopyUV(RawAt<CFeUVRect>(this, 0xA70 + 0xC0 * r), g_feIconUVs[6]);
-        RawAt<CVec2>(this, 0xA68 + 0xC0 * r) = CVec2(0.5f, 0.5f);
-        RawAt<CVec2>(this, 0xAA0 + 0xC0 * r) = CVec2(21.0f, 16.0f);
-        RawAt<CVec4>(this, 0xA90 + 0xC0 * r) = g_feFade.colour;
-        RawAt<int>(this, 0xAC0 + 0xC0 * r) = (int)g_feTexture46469C;
-        CopyUV(RawAt<CFeUVRect>(this, 0xAB0 + 0xC0 * r), g_feIconUVs[4]);
-        RawAt<CVec2>(this, 0xAA8 + 0xC0 * r) = CVec2(0.5f, 0.5f);
-        RawAt<CVec2>(this, 0x1110 + 0x40 * r) = CVec2(20.0f, 22.0f);
-        RawAt<CVec4>(this, 0x1100 + 0x40 * r) = *(CVec4 *)g_feCameraTarget;
-        RawAt<int>(this, 0x1130 + 0x40 * r) = g_fe_464618;
-        CopyUV(RawAt<CFeUVRect>(this, 0x1120 + 0x40 * r), g_feIconUVs[0]);
-        RawAt<CVec2>(this, 0x1118 + 0x40 * r) = CVec2(0.5f, 0.5f);
-        RawAt<CVec2>(this, 0xF30 + 0x50 * r) = CVec2(3.0f, 12.0f);
-        RawAt<CVec2>(this, 0xF38 + 0x50 * r) = CVec2(0.0f, 0.0f);
-        RawAt<CVec4>(this, 0xF20 + 0x50 * r) = g_feFade.colour;
-        RawAt<int>(this, 0xF50 + 0x50 * r) = (int)g_feTexture46469C;
-        CopyUV(RawAt<CFeUVRect>(this, 0xF40 + 0x50 * r), g_feIconUVs[7]);
-        RawAt<CVec2>(this, 0xF60 + 0x50 * r) = CVec2(0.5f, 0.5f);
-        RawAt<int>(this, 0xF68 + 0x50 * r) = 0;
+        VIEW->label[r].colour = g_feFade.colour;
+        VIEW->label[r].size = 24.0f;
+        VIEW->label[r].font = g_fontSmall;
+        VIEW->label[r].text = VIEW->labelText[r];
+        VIEW->label[r].pos = CVec2(0.0f, 0.0f);
+        VIEW->label[r].flag = 0;
+        VIEW->value[r].colour = g_feFade.colour;
+        VIEW->value[r].size = 24.0f;
+        VIEW->value[r].font = g_fontSmall;
+        VIEW->value[r].text = VIEW->valueText[r];
+        VIEW->value[r].pos = CVec2(1.0f, 0.0f);
+        VIEW->value[r].flag = 0;
+        VIEW->box[r].size = CVec2(42.0f, 21.0f);
+        VIEW->box[r].pivot = CVec2(0.5f, 0.5f);
+        VIEW->icons[r].i[0].size = CVec2(13.0f, 15.0f);
+        VIEW->icons[r].i[0].colour = g_feFade.colour;
+        VIEW->icons[r].i[0].tex = (void *)g_feTexture46469C;
+        CopyUV(VIEW->icons[r].i[0].uv, g_feIconUVs[5]);
+        VIEW->icons[r].i[0].pivot = CVec2(0.5f, 0.5f);
+        VIEW->icons[r].i[1].size = CVec2(10.0f, 16.0f);
+        VIEW->icons[r].i[1].colour = g_feFade.colour;
+        VIEW->icons[r].i[1].tex = (void *)g_feTexture46469C;
+        CopyUV(VIEW->icons[r].i[1].uv, g_feIconUVs[6]);
+        VIEW->icons[r].i[1].pivot = CVec2(0.5f, 0.5f);
+        VIEW->icons[r].i[2].size = CVec2(21.0f, 16.0f);
+        VIEW->icons[r].i[2].colour = g_feFade.colour;
+        VIEW->icons[r].i[2].tex = (void *)g_feTexture46469C;
+        CopyUV(VIEW->icons[r].i[2].uv, g_feIconUVs[4]);
+        VIEW->icons[r].i[2].pivot = CVec2(0.5f, 0.5f);
+        VIEW->arrow[r].size = CVec2(20.0f, 22.0f);
+        VIEW->arrow[r].colour = *(const CVec4 *)g_feCameraTarget;
+        VIEW->arrow[r].tex = *(void **)&g_fe_464618;
+        CopyUV(VIEW->arrow[r].uv, g_feIconUVs[0]);
+        VIEW->arrow[r].pivot = CVec2(0.5f, 0.5f);
+        VIEW->bar[r].icon.size = CVec2(3.0f, 12.0f);
+        VIEW->bar[r].icon.colour = g_feFade.colour;
+        VIEW->bar[r].icon.tex = (void *)g_feTexture46469C;
+        CopyUV(VIEW->bar[r].icon.uv, g_feIconUVs[7]);
+        VIEW->bar[r].icon.pivot = CVec2(0.0f, 0.0f);
+        VIEW->bar[r].pivot40 = CVec2(0.5f, 0.5f);
+        VIEW->bar[r].m_48 = 0;
     }
 
-    // The 7x6 grid of column callbacks.
+    // The 7x6 grid of column callbacks. `col` is the full path on purpose: a reference is computed once per pass.
+#define col VIEW->gridCell[a][c]
     for (int a = 0; a < ONLINE_MAX_ENTRIES; a++) {
         for (int c = 0; c < 6; c++) {
-            SOnlineCol &col = RawAt<SOnlineCol>(this, 0x11C + 0x48 * a + 0xC * c);
             if (a == 0) {
                 if (c == 1) {
                     col.m_draw = (PFeColumnCb)DrawFeCellFitB;
@@ -421,14 +451,14 @@ void CB3OnlineLobbyPage::Func_A1AC0()
                     col.m_text = (PFeColumnCb)OnlineIconSize;
                     col.m_ctx = &RawAt<char>(this, 0x9D0);
                 } else {
-                    col.m_text = (PFeColumnCb)FeDrawIconTextAt;
                     col.m_draw = (PFeColumnCb)DrawFeIcon;
+                    col.m_text = (PFeColumnCb)FeDrawIconTextAt;
                     col.m_ctx = &RawAt<char>(this, 0x890 + 0x40 * c);
                 }
             } else {
                 if (c == 0) {
-                    col.m_text = 0;
                     col.m_draw = 0;
+                    col.m_text = 0;
                     col.m_ctx = &RawAt<char>(this, 0x10C0 + 0x40 * a);
                 } else if (c == 1) {
                     col.m_draw = (PFeColumnCb)DrawFeCellFitB;
@@ -439,21 +469,23 @@ void CB3OnlineLobbyPage::Func_A1AC0()
                     col.m_text = (PFeColumnCb)FeDrawCellText;
                     col.m_ctx = &RawAt<char>(this, 0x500 + 0x50 * a);
                 } else if (c == 4) {
-                    col.m_text = 0;
                     col.m_draw = 0;
+                    col.m_text = 0;
                     col.m_ctx = &RawAt<char>(this, 0x7B0 + 0x20 * a);
                 } else if (c == 3) {
-                    col.m_text = 0;
                     col.m_draw = 0;
+                    col.m_text = 0;
                     col.m_ctx = &RawAt<char>(this, 0x9D0 + 0xC0 * a);
                 } else if (c == 5) {
-                    col.m_text = 0;
                     col.m_draw = 0;
+                    col.m_text = 0;
                     col.m_ctx = &RawAt<char>(this, 0xED0 + 0x50 * a);
                 }
             }
         }
     }
+#undef col
+#undef VIEW
 }
 
 // FUNCTION: 0x000a48d0 ?FindEntry@CB3OnlineLobbyPage@@
