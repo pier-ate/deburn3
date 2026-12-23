@@ -388,7 +388,9 @@ static __forceinline CLocalSlot *LocalCarAt(int i)
 // types and every loop spelling: no change).
 // i1v (45, no change, ~250 builds): the cue rows / counts / records / matrices as fields of g_crashPropTable 0x737674
 // (SCrashPropTable, debug/entitymgr.h), which they are, give the same 45; CONV_EXPOSE(sec) 90, short sec 62, unsigned sec 56.
-// FUNCTION: 0x00110420 ResetEntityTable (NONMATCHING best score 45 (h3c: 73 -> 45: LocalCarAt(0) accessor, `n = 19` before the id read, start before n in the else arm, `short n` (as the game's index fields), an `index` local per section turn; ~60 forms of the cue walk (accessors, helpers, copies of sec, loop kinds) leave the i-loop unchanged) (esc319: 91 -> 73: returns bool true (the game ends `mov al,1`; behaviour fix), the cue-section loop runs on its own copy `sec` of start (start then stays in EAX to the join, spilled once), and `(start = blk->section) > 0` then start-- (dec eax, not lea); left: the i-loop of the cue walk: ours hoists g_cueCounts[sec] out of it (the game reloads [esp+8] and the row each i, so ours pads/jmps an aligned head), g_localCountA in EDI/ECX vs the game's ESI/EAX, the xor eax,eax before the -1 store); older: register allocation of the prologue: the game holds -1 in EAX and 0 in EDX across the 28 net-stamp tests and the 0..5 zero loops use ESI/EDI copies of the pointer (inlined 6-dword clear), ours holds -1 in ESI and 0 in EAX and keeps the loop pointer in ECX; convention (EBX table, and esp,-16 via a dead CVec4) and body shape are otherwise alike; tried: stack-param/ALIGN_PROVIDER, dead CVec4 local, Clear6 forceinline, do-while loops)
+// FUNCTION: 0x00110420 ResetEntityTable (NONMATCHING j1p 45 -> 39: the -1 at bank +0xE9CA8 is a memset of the four id bytes (stored in front of the
+// next memset's zero, as in the game). Left: g_cueCounts[sec] kept across the inner loop (the game reads it again each turn; ~75 forms,
+// `int n` gives the game's movsx but 44). Older: best score 45 (h3c:73 -> 45: LocalCarAt(0) accessor, `n = 19` before the id read, start before n in the else arm, `short n` (as the game's index fields), an `index` local per section turn; ~60 forms of the cue walk (accessors, helpers, copies of sec, loop kinds) leave the i-loop unchanged) (esc319: 91 -> 73: returns bool true (the game ends `mov al,1`; behaviour fix), the cue-section loop runs on its own copy `sec` of start (start then stays in EAX to the join, spilled once), and `(start = blk->section) > 0` then start-- (dec eax, not lea); left: the i-loop of the cue walk: ours hoists g_cueCounts[sec] out of it (the game reloads [esp+8] and the row each i, so ours pads/jmps an aligned head), g_localCountA in EDI/ECX vs the game's ESI/EAX, the xor eax,eax before the -1 store); older: register allocation of the prologue: the game holds -1 in EAX and 0 in EDX across the 28 net-stamp tests and the 0..5 zero loops use ESI/EDI copies of the pointer (inlined 6-dword clear), ours holds -1 in ESI and 0 in EAX and keeps the loop pointer in ECX; convention (EBX table, and esp,-16 via a dead CVec4) and body shape are otherwise alike; tried: stack-param/ALIGN_PROVIDER, dead CVec4 local, Clear6 forceinline, do-while loops)
 // Resets the whole entity table of the world (the argument is the table, in EBX): clears the net stamps,
 // the car records and the slot pools, binds every racer's slot and adds the crash-cue slots of the
 // sections around the local player.
@@ -485,7 +487,7 @@ bool ResetEntityTable(CVehicleBank *bank)
             p = (int *)((char *)p + 0x2430);
         } while (--n);
     }
-    *(int *)(b + 0xE9CA8) = -1;
+    memset(&bank->m_E9CA8, 0xFF, sizeof(bank->m_E9CA8));    // four byte ids (SMgrBlast::m_ids), 0xFF = free
     bank->m_1CB70 = 0;
     bank->m_1CB74 = 0;
     bank->m_E9C90 = 0;

@@ -65,7 +65,10 @@ static __forceinline void SetPlainSprite(CHudSprite *spr, const CVec2 &at, const
     spr->draw = (HudDrawFn)Draw2DSprite;
 }
 
-// FUNCTION: 0x00050a70  (NONMATCHING h16d 27 -> 23 with g_hudFont escaping in the harness (the link had 22). The game has two 16-byte
+// j1p (23 -> 6, about 450 forms): `clear` read by both arms (its MakeColour copy is gone), one `white` for both mode 3 bars, and the
+// real SetPromptText in the harness (its stand-in pinned the colour pointer). Every instruction agrees now; left: `clear` in the
+// bars' slot +0x40, the game's in the other colour slot +0x50 (scopes, names, declaration order, one variable per slot: no change).
+// FUNCTION: 0x00050a70  (NONMATCHING 6; older: h16d 27 -> 23 with g_hudFont escaping in the harness (the link had 22). The game has two 16-byte
 // colour slots after the bars: +0x50 = the first line's outer, the second line's centre and the prompt's colour; +0x40 = the bars'
 // black, the first line's centre and the second line's outer. One function-scope `tint` for the first set gives the game's code and
 // frame with the two slots exchanged (59); a second one used by the bars too puts every slot right but reorders the bars (103).
@@ -81,8 +84,8 @@ void CLetterboxWidget::Rebuild(int mode)
     const wchar_t *text = 0;
 
     if (mode == 3) {
+        CVec4 white;                        // one variable for both bars
         {
-            CVec4 white;
             white.x = 1.0f;
             white.y = 1.0f;
             white.z = 1.0f;
@@ -92,7 +95,6 @@ void CLetterboxWidget::Rebuild(int mode)
                                &g_uvBottomRight, 0);
         }
         {
-            CVec4 white;
             white.x = 1.0f;
             white.y = 1.0f;
             white.z = 1.0f;
@@ -155,7 +157,7 @@ void CLetterboxWidget::Rebuild(int mode)
             view->pools[pool].flags = 0;
             return;
         }
-        SetPlainSprite(m_prompt, s_promptPos, CVec2(1.0f, 1.0f), MakeColour(0.0f, 0.0f, 0.0f, 0.0f));
+        SetPlainSprite(m_prompt, s_promptPos, CVec2(1.0f, 1.0f), clear);
         view->pools[pool].flags = 1;
     }
 }

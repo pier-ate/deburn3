@@ -31,7 +31,13 @@ void CB3HUDComponent::SetVisible(bool show)
     }
 }
 
-#include "hud_prompt_standins.h"
+// j1p: the real CHudSprite::SetPromptText (0x5AA60) with its helpers. The stand-in of hud_prompt_standins.h pins its colour
+// pointer, which made Rebuild's colour locals escape. What game_010.cpp needs beyond these stays unresolved.
+// HARNESS-LINK: /FORCE:UNRESOLVED
+#include "../../src/game/game_010.cpp"
+float g_hudPromptTable[16];
+CUiFadeEntry g_uiFadeTable[64];
+void *volatile g_promptEsc[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
 
 // ---- the 2D library's quad queue, called by DrawFeBar (0xB53F0, included above)
 static void (*volatile g_quadClob)();
