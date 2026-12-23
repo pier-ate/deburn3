@@ -129,7 +129,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
     g_crtEsc[0] = (void *)OnlineListGames;
     g_crtEsc[1] = (void *)OnlineListAddId;
     g_crtEsc[2] = (void *)CompareGameEntries;
-    g_crtEsc[6] = (void *)OnlineAddGame;
+    // i5o: OnlineAddGame's address is NOT taken here: from this aligned frame it changes the callback's prologue
+    // (all four pushes in front of the first test, 16 -> 123). OnlineListGames takes it in the source.
     if (g_screenBrowser.SelectRow(row))
         g_onlSink[7] = 1;
 }

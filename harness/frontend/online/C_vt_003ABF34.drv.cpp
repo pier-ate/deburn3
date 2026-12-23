@@ -16,6 +16,7 @@ bool g_fe_5A3759, g_fe_5A375A;
 #define ONL_SETUP_F0EA0
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #define ONL_SETTEXT_CAD00
+#define ONL_SETTEXT_ALIGN       // i5o: 0xCAD00 is NEED: 0xA3D80 keeps ESP aligned and pops after every call
 // WStrFormat: real body in C_vt_003ABF34.wstring.cpp (esc50: arg4 in EBX)
 #include "online_standins.h"
 #include "core/vec4.h"

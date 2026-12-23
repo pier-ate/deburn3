@@ -799,19 +799,12 @@ int CB3OnlineLobbyPage::GetCarClass(CgsID id)
     return *(volatile int *)&id;   // only-matching form: the game reloads the id's low word from its slot
 }
 
-// The 64-bit prompt mask of UpdateHints as its two halves.
-union SHintFlags
-{
-    unsigned __int64 mask;
-    struct
-    {
-        unsigned a;
-        unsigned b;
-    };
-};
-
-// FUNCTION: 0x000a30d0 ?UpdateHints@CB3OnlineLobbyPage@@ (NONMATCHING 172; w55a 191 -> 172: the two flag words are the halves of the 64-bit prompt mask the function ends by passing (`push ebx(hi); push ecx(lo)` to Func_D4700), so they are one SHintFlags union (a, b) and the tail passes `flags.mask`; the frame becomes the game's 0x40+ layout with b in memory at +0x14. Still left: the game keeps b in EBX and a (with `mov [esp+0x10],0x104; mov edi,[esp+0x10]`, i.e. a memory-homed word) at [esp+0x10]; ours keeps a in EBX and b in memory; a plain `unsigned __int64 flags` with `flags.mask = 0` / `= 0x104` puts both halves in memory (178). Earlier notes: register homes and frame: the game keeps this in EBP, flagsB in EBX and base in EDI, flagsA at [esp+0x10] and kind in the dead `this` argument slot (frame 0x48, the 0x3C-byte lobby info above 12 spare bytes); ours puts flagsA in EBX/EBP and frames 0x3C-0x44, so the registers, the status==2 compare (game: xor edx,edx / sete dl / cmp ecx,edx; ours bool or sbb idiom) and the extra test al,al after the entry test differ; structure, calls and conventions agree; tried: separate base local, volatile flagsA/kind (slots swapped, frame 0x40), unsigned short selector, bool vs int locked, one EDC70 call per arm. esc163: ALIGN_NEED() in the Func_D4700 stand-in (callsiteaudit alignfix `callee`; its plain callers 0x70400/0x70ED0 pad for it) gives the game's entry pushes, 248 -> 218; the status==2 compare written inline twice (`enabled == (GetRequestStatus() == 2)`, then SetItemDisabled(idx, GetRequestStatus() == 2)) gives the game's sete form, 203. Left: the frame (0x48 vs 0x40: kind in the dead `this` slot, flagsA at [esp+0x10]) and the selector test (game: m_state, enabled, then m_state again, `test al,al; je` to the m_state == 1 test); best score 203; esc417: CONV_STACK_THIS dropped (this stays on the stack anyway; the dead asm pinned its slot, without it ours reuses the dead this slot for a local like the game, which puts kind there; ours puts flagsB): 191; condition forms (bool flag, triple test, nested, `en` set under if then `!en || m_state`) 191, int en 186 (not kept))
-// Chooses the button hints (flags A/B and a caption kind C) for the lobby's state and shows them on the hint
+// FUNCTION: 0x000a30d0 ?UpdateHints@CB3OnlineLobbyPage@@ (i5o MATCH 172 -> 0: the prompt mask is one unsigned __int64
+// changed in place, no halves; `(state == 0 && !enabled) || state != 0` gives the second m_state test; the status in an int
+// before the compare; one idx for both branches (the old draft's `goto refresh` jumped into a second, unset idx); the
+// active branch goes straight to the release.)
+// Older notes: (NONMATCHING 172; w55a 191 -> 172: the two flag words are the halves of the 64-bit prompt mask the function ends by passing (`push ebx(hi); push ecx(lo)` to Func_D4700), so they are one SHintFlags union (a, b) and the tail passes `flags.mask`; the frame becomes the game's 0x40+ layout with b in memory at +0x14. Still left: the game keeps b in EBX and a (with `mov [esp+0x10],0x104; mov edi,[esp+0x10]`, i.e. a memory-homed word) at [esp+0x10]; ours keeps a in EBX and b in memory; a plain `unsigned __int64 flags` with `flags.mask = 0` / `= 0x104` puts both halves in memory (178). Earlier notes: register homes and frame: the game keeps this in EBP, flagsB in EBX and base in EDI, flagsA at [esp+0x10] and kind in the dead `this` argument slot (frame 0x48, the 0x3C-byte lobby info above 12 spare bytes); ours puts flagsA in EBX/EBP and frames 0x3C-0x44, so the registers, the status==2 compare (game: xor edx,edx / sete dl / cmp ecx,edx; ours bool or sbb idiom) and the extra test al,al after the entry test differ; structure, calls and conventions agree; tried: separate base local, volatile flagsA/kind (slots swapped, frame 0x40), unsigned short selector, bool vs int locked, one EDC70 call per arm. esc163: ALIGN_NEED() in the Func_D4700 stand-in (callsiteaudit alignfix `callee`; its plain callers 0x70400/0x70ED0 pad for it) gives the game's entry pushes, 248 -> 218; the status==2 compare written inline twice (`enabled == (GetRequestStatus() == 2)`, then SetItemDisabled(idx, GetRequestStatus() == 2)) gives the game's sete form, 203. Left: the frame (0x48 vs 0x40: kind in the dead `this` slot, flagsA at [esp+0x10]) and the selector test (game: m_state, enabled, then m_state again, `test al,al; je` to the m_state == 1 test); best score 203; esc417: CONV_STACK_THIS dropped (this stays on the stack anyway; the dead asm pinned its slot, without it ours reuses the dead this slot for a local like the game, which puts kind there; ours puts flagsB): 191; condition forms (bool flag, triple test, nested, `en` set under if then `!en || m_state`) 191, int en 186 (not kept))
+// Chooses the button hints (a 64-bit button mask and a caption kind) for the lobby's state and shows them on the hint
 // widget at g_widgetMgr+0xD80 (rebuilt only when they changed); in a game with two or more players the host
 // also gets the "start" caption and the Start entry enabled or disabled by the countdown (+0xC).
 void CB3OnlineLobbyPage::UpdateHints()
@@ -823,42 +816,39 @@ void CB3OnlineLobbyPage::UpdateHints()
         return;
     if (m_state == 0xB)
         return;
-    SHintFlags flags;
-    flags.b = 0;
+    unsigned __int64 mask;
     int kind;
     if (m_state == 2) {
-        flags.a = 0x40000104;
+        mask = 0x40000104;
         kind = 0xF;
     } else {
-        int base = 0x100;
+        mask = 0x100;
         kind = 3;
-        if (m_state != 0 || !m_items[RawAt<unsigned short>(this, 0x1284)].enabled) {
-            flags.a = 0x104;
-            base = flags.a;
-            flags.b = 0;
-        }
+        if ((m_state == 0 && !m_items[RawAt<unsigned short>(this, 0x1284)].enabled) || m_state != 0)
+            mask = 0x104;
         if (m_state == 1) {
-            flags.b |= 0x10;
-            flags.a = base;
+            mask |= 0x1000000000ui64;
             if (lobby->GetRequestStatus() == 2)
-                flags.a = base | 1;
+                mask |= 1;
         } else {
             if (m_state == 0) {
-                int idx = FindEntry(6);
-                if (idx != -1) {
-                    if (m_items[idx].enabled == (lobby->GetRequestStatus() == 2))
-                        g_widgetMgr.m_w0AC4.SetItemDisabled(idx, lobby->GetRequestStatus() == 2);
+                int item = FindEntry(6);
+                if (item != -1) {
+                    int status = lobby->GetRequestStatus();
+                    if (m_items[item].enabled == (status == 2))
+                        g_widgetMgr.m_w0AC4.SetItemDisabled(item, lobby->GetRequestStatus() == 2);
                 }
             }
-            flags.a = base | 1;
+            mask |= 1;
         }
     }
+    int idx;        // one variable: `refresh` is reached from both branches
     if (RawAt<char>(this, 0x13A5) && RawAt<char>(this, 0x13A4) && g_netSession.IsGameOwner() &&
         g_netSession.m_numPlayers > 1 && !(lobby->m_game->m_sysFlags & 0x80000) && RawAt<char>(this, 0x13A6) &&
         m_state != 0xC && m_state != 0xE && m_state != 0xD) {
-        flags.a |= 0x400;
+        mask |= 0x400;
         g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405498, &g_fe_4054A0, 0xBEE, 28.0f);
-        int idx = FindEntry(0);
+        idx = FindEntry(0);
         if (idx != -1) {
             bool enabled = m_items[idx].enabled;
             if (enabled && m_state == 0 && RawAt<float>(this, 0xC) > 2.0f) {
@@ -877,7 +867,7 @@ void CB3OnlineLobbyPage::UpdateHints()
             g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405498, &g_fe_4054A0, 0xC1A, 28.0f);
         else
             g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405498, &g_fe_4054A0, 0xBFF, 28.0f);
-        int idx = FindEntry(0);
+        idx = FindEntry(0);
         if (idx != -1 && !m_items[idx].enabled && m_state == 0) {
             g_widgetMgr.m_w0AC4.Items()[idx].enabled = true;
         refresh:
@@ -887,16 +877,19 @@ void CB3OnlineLobbyPage::UpdateHints()
     {
         CB3PromptsComponent *hint = &g_widgetMgr.m_w0D80;
         if (hint->m_active) {
-            if (RawAt<int>(hint, 0x10) == flags.a && RawAt<int>(hint, 0x14) == flags.b && RawAt<int>(hint, 0x18) == kind)
+            if (RawAt<unsigned __int64>(hint, 0x10) == mask && RawAt<int>(hint, 0x18) == kind)
                 return;
         } else {
             hint->Func_D4700(0, 3);
+            if (!hint->m_active)
+                goto show;
         }
-        if (hint->m_active) {
+        {
             CFeWidget *w = hint;
             w->Release();
         }
-        hint->Func_D4700(flags.mask, kind);
+    show:
+        hint->Func_D4700(mask, kind);
     }
 }
 
@@ -1563,60 +1556,104 @@ static __forceinline CgsID InfoId(unsigned lo, unsigned hi)
     return u.id;
 }
 
-// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@ (NONMATCHING 300; w55a: the real WStrNCat body (string_001.cpp) instead of the opaque stand-in in the harness: same 300, per-call `add esp,4` unchanged (stand-in restored); register homes now follow the game (esc50: this in EBX reloaded after WStrFormat, constant 0 in EBP from the real WStrFormat arg4=EBX plus the zero-filled space[4]; frame 0x148); left: every local sits 4 bytes higher than the game's, the game pops cdecl args after every WStrNCat (ours batches add esp,8) and hoists the common push 0x100 above the first branch; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads; esc157: the game's limit block is the esc155 struct { empty[0x1E] [esp+0x18]; name [esp+0x54]; buf[0x80] } overlapping `info` (frame 0x148 = 0x140 + space), but per-arm or function-scope struct, with `info` in its own block, all score the same (306 in tryfn context) with frame 0x184: the harness WStrFormat takes dst/fmt differently here, fix that first; esc170: WStrFormat's arg4 is EBX in ours too (no R11 symptom). Ours tail-merges the two limit arms into one WStrFormat call (264 insns vs 286), the game keeps both (text in ECX vs EAX); the esc155 struct with fmt read first in both arms 314 (more merging), with the WStrFormat1 wrapper 314, WStrNCat through a forceinline wrapper (to get the game's per-call `add esp,4`) 300; best score 300)
+// The name of a vehicle ("unknown" for one that is not in the table).
+static __forceinline const UTF16 *VehicleNameText(CgsID vehicle)
+{
+    int index = FindVehicleIndex(vehicle);
+    if (index >= 0) {
+        index += 0x5AD;
+        return g_textBank->strings[index];
+    }
+    index = 0x47B;
+    return g_textBank->strings[index];
+}
+
+// Appends the vehicle limit's line. The empty string and the text pointer are one 0x40-byte record, the size of
+// SLobbyGameInfo: VC shares a slot only between blocks' objects of about the same size.
+static __forceinline void AppendLimitText(UTF16 *p, int limit)
+{
+    struct { UTF16 empty[0x1E]; const UTF16 *text; } s;
+    UTF16 buf[0x80];
+    const UTF16 *const *strings = g_textBank->strings;
+    const UTF16 *format = strings[0xEBC / 4];
+    s.text = strings[g_fe_limitTextIds[limit]];
+    s.empty[0] = 0;
+    WStrFormat(buf, format, s.text ? s.text : s.empty, 0, 0, 0);
+    WStrNCat(p, 0x100, buf);
+}
+
+// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@ (NONMATCHING i5o 300 -> 66: SetText 0xCAD00's stand-in
+// is an 8-aligned callee (the call-by-call `add esp,4` is the alignment mode, not a source form); the record in its own block
+// shares its slot with the limit line's 0x40-byte { empty, text } (the 0x80 buffer is separate); each WStrNCat whole in its
+// arm; the limit test is signed. Left: the vehicle arm (game: `add eax,0x5ad` / `mov eax,0x47b` kept beside a load per arm),
+// the order of mode / the +0x1384 clear at the head, BL for the lap count.)
+// Older notes: (NONMATCHING 300; w55a: the real WStrNCat body (string_001.cpp) instead of the opaque stand-in in the harness: same 300, per-call `add esp,4` unchanged (stand-in restored); register homes now follow the game (esc50: this in EBX reloaded after WStrFormat, constant 0 in EBP from the real WStrFormat arg4=EBX plus the zero-filled space[4]; frame 0x148); left: every local sits 4 bytes higher than the game's, the game pops cdecl args after every WStrNCat (ours batches add esp,8) and hoists the common push 0x100 above the first branch; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads; esc157: the game's limit block is the esc155 struct { empty[0x1E] [esp+0x18]; name [esp+0x54]; buf[0x80] } overlapping `info` (frame 0x148 = 0x140 + space), but per-arm or function-scope struct, with `info` in its own block, all score the same (306 in tryfn context) with frame 0x184: the harness WStrFormat takes dst/fmt differently here, fix that first; esc170: WStrFormat's arg4 is EBX in ours too (no R11 symptom). Ours tail-merges the two limit arms into one WStrFormat call (264 insns vs 286), the game keeps both (text in ECX vs EAX); the esc155 struct with fmt read first in both arms 314 (more merging), with the WStrFormat1 wrapper 314, WStrNCat through a forceinline wrapper (to get the game's per-call `add esp,4`) 300; best score 300)
 // Builds the one-line description of the joined game in the text buffer at +0x1384 (mode, track
 // or vehicle, laps, vehicle limit) and shows it in the info widget.
 void CB3OnlineLobbyPage::BuildGameOptionsText()
 {
     CONV_STACK_THIS();
     UTF16 space[4] = { 0x20, 0 };
-    SLobbyGameInfo info;
-    g_netSession.m_lobby.GetGameInfo(&info);
-    int mode = info.m_mode;
-    *At<UTF16 *>(0x1384) = 0;
     UTF16 *p;
-    if (mode == 1) {
-        p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_localPlayerKey.m_32 ? g_textBank->strings[0xEC4 / 4] : g_textBank->strings[0xEC0 / 4]);
-        WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
-    }
-    p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_textBank->strings[g_fe_modeTextIds[mode]]);
-    p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
-    const UTF16 *name;
-    if (mode == 0 || mode == 1) {
-        int index = FindTrackIndex(InfoId(info.m_trackLo, info.m_trackHi));
-        name = g_textBank->strings[index > -1 ? g_optionTextIds[index] : 0x4E9];
-    } else {
-        int index = FindVehicleIndex(InfoId(info.m_eventLo, info.m_eventHi));
-        if (index >= 0)
-            name = g_textBank->strings[index + 0x5AD];
-        else
-            name = g_textBank->strings[0x47B];
-    }
-    p = WStrNCat(p, 0x100, name);
-    p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
-    bool trackEnabled = g_game.trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
-    if (trackEnabled && (mode == 0 || mode == 1)) {
-    } else if (mode != 2) {
-        int laps = info.m_1f;
-        if (laps < 0) {
-            *p++ = g_minusSign;
-            laps = -laps;
+    int limit;
+    int mode;
+    {   // the lobby record's slot is reused by AppendLimitText's buffers
+        SLobbyGameInfo info;
+        g_netSession.m_lobby.GetGameInfo(&info);
+        *At<UTF16 *>(0x1384) = 0;
+        mode = info.m_mode;
+        if (mode == 1) {
+            if (g_localPlayerKey.m_32)
+                p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_textBank->strings[0xEC4 / 4]);
+            else
+                p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_textBank->strings[0xEC0 / 4]);
+            WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
         }
-        p = IntToWStr(p, laps, 1, 0);
-        p = WStrNCat(p, 0x100, space);
-        const UTF16 *unit;
-        if (mode == 0 || mode == 1)
-            unit = info.m_1f == 1 ? g_textBank->strings[0xEA4 / 4] : g_textBank->strings[0xEA8 / 4];
-        else
-            unit = info.m_1f == 1 ? g_textBank->strings[0xEAC / 4] : g_textBank->strings[0xEB0 / 4];
-        p = WStrNCat(p, 0x100, unit);
+        p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_textBank->strings[g_fe_modeTextIds[mode]]);
         p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
+        if (mode == 0 || mode == 1) {
+            int index = FindTrackIndex(InfoId(info.m_trackLo, info.m_trackHi));
+            int id;
+            if (index > -1)
+                id = g_optionTextIds[index];
+            else
+                id = 0x4E9;
+            p = WStrNCat(p, 0x100, g_textBank->strings[id]);
+        } else {
+            p = WStrNCat(p, 0x100, VehicleNameText(InfoId(info.m_eventLo, info.m_eventHi)));
+        }
+        p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
+        bool trackEnabled = g_game.trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
+        if (trackEnabled && (mode == 0 || mode == 1)) {
+        } else if (mode != 2) {
+            unsigned char count = info.m_1f;
+            int laps = count;
+            UTF16 *out = p;
+            if (laps < 0) {
+                UTF16 sign = g_minusSign;
+                laps = -laps;
+                *out++ = sign;
+            }
+            p = IntToWStr(out, laps, 1, 0);
+            p = WStrNCat(p, 0x100, space);
+            if (mode == 0 || mode == 1) {
+                if (count == 1)
+                    p = WStrNCat(p, 0x100, g_textBank->strings[0xEA4 / 4]);
+                else
+                    p = WStrNCat(p, 0x100, g_textBank->strings[0xEA8 / 4]);
+            } else {
+                if (count == 1)
+                    p = WStrNCat(p, 0x100, g_textBank->strings[0xEAC / 4]);
+                else
+                    p = WStrNCat(p, 0x100, g_textBank->strings[0xEB0 / 4]);
+            }
+            p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
+        }
+        if (mode == 1 && g_localPlayerKey.m_32)
+            limit = (unsigned char)info.m_18[1];
+        else
+            limit = (unsigned char)info.m_1b[2];
     }
-    unsigned limit;
-    if (mode == 1 && g_localPlayerKey.m_32)
-        limit = (unsigned char)info.m_18[1];
-    else
-        limit = (unsigned char)info.m_1b[2];
     if (limit == 1) {
         CgsID vehicle;
         if (g_netSession.IsGameOwner()) {
@@ -1627,20 +1664,12 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
             CNetPlayer *host = g_netSession.FindPlayer(InlineHostId());
             vehicle = OnlinePlayerVehicle(host);
         }
-        int vclass = vehicle == 0 ? 0 : GetCarClass(vehicle);
-        const UTF16 *text = g_textBank->strings[g_fe_limitTextIds[vclass + 2]];
-        UTF16 none[1] = { 0 };
-        UTF16 buf[0x80];
-        WStrFormat(buf, g_textBank->strings[0xEBC / 4], text ? text : none, 0, 0, 0);
-        WStrNCat(p, 0x100, buf);
-    } else if (limit == 0) {
-        WStrNCat(p, 0x100, g_textBank->strings[g_fe_limitTextIds[limit]]);
+        int vclass = vehicle != 0 ? GetCarClass(vehicle) : 0;
+        AppendLimitText(p, vclass + 2);
+    } else if (limit > 0) {
+        AppendLimitText(p, limit);
     } else {
-        const UTF16 *text = g_textBank->strings[g_fe_limitTextIds[limit]];
-        UTF16 none[1] = { 0 };
-        UTF16 buf[0x80];
-        WStrFormat(buf, g_textBank->strings[0xEBC / 4], text ? text : none, 0, 0, 0);
-        WStrNCat(p, 0x100, buf);
+        WStrNCat(p, 0x100, g_textBank->strings[g_fe_limitTextIds[limit]]);
     }
     g_widgetMgr.m_w0D08.SetText(At<UTF16 *>(0x1384), false, false, 80.0f);
 }

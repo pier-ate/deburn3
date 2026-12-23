@@ -121,31 +121,6 @@ bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/n
 bool OnlineListGames(int count, COnlineScreen3ABE74 *screen);                              // 0xA99F0
 bool OnlineListAddId(int id, int b, int c, int d, char flag, COnlineScreen3ABE74 *screen); // 0xA9A50
 
-// One session as the lobby library hands it to the game-list callback 0xA9A90 (passed by value on the
-// stack, 0x38 bytes; the screen follows).
-struct SOnlineGameInfo
-{
-    const char    *name;                // +0x00
-    int            m_30;                // +0x04 (stored at entry +0x30)
-    unsigned       idLo;                // +0x08 track id
-    unsigned       distance;            // +0x0C
-    int            m_38;                // +0x10 (the filter's level is compared against it)
-    int            players;             // +0x14
-    int            maxPlayers;          // +0x18
-    int            m_44;                // +0x1C
-    union {
-        unsigned    fmtGroup;           // +0x20 top byte: group
-        signed char format;             // +0x20 video format (0x24 NTSC / 0x14 PAL)
-    };
-    unsigned       typeWord;            // +0x24 low byte: distance class 1..3, second byte: stored at entry +0x48
-    unsigned       idHi;                // +0x28
-    int            m_28;                // +0x2C
-    int            m_2c;                // +0x30
-    unsigned char  flags;               // +0x34 bits 1, 2, 4 reject the session
-    char           pad35[3];
-};
-typedef char CheckSize_SOnlineGameInfo[sizeof(SOnlineGameInfo) == 0x38 ? 1 : -1];
-
 // The game-list filter COnlineScreen3ABE74::m_filter points at.
 struct SOnlineFilter
 {
@@ -154,7 +129,16 @@ struct SOnlineFilter
     short level;                        // +0x06 5 = any
 };
 
-bool OnlineAddGame(SOnlineGameInfo game, COnlineScreen3ABE74 *screen);                    // 0xA9A90
 int  __cdecl CompareGameEntries(const void *a, const void *b);                             // 0xAA1F0
+
+// i5o: the callback's real parameter list (CLobbyClient::ListCallback, as ListGames 0x1BB370 calls it): fifteen
+// scalars. `kind`: low byte = video format (0x24 NTSC / 0x14 PAL), top byte = group; `cls`: low byte = distance
+// class 1..3, second byte stored at entry +0x48; flags bits 1, 2, 4 reject the session.
+typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned value, int level, int players,
+                                int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
+                                unsigned char flags, COnlineScreen3ABE74 *screen);
+bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
+                   int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
+                   unsigned char flags, COnlineScreen3ABE74 *screen);                      // 0xA9A90
 
 #endif

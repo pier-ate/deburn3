@@ -166,7 +166,7 @@ bool OnlineListGames(int count, COnlineScreen3ABE74 *screen)
 {
     if (count > 0) {
         int before = screen->m_count;
-        g_netSession.m_lobby.ListGames((void *)OnlineAddGame, screen);
+        g_netSession.m_lobby.ListGames((void *)(OnlineAddGameFn)OnlineAddGame, screen);
         if (before < screen->m_count)
             qsort(screen->m_entries, screen->m_count, sizeof(SOnlineGameEntry), CompareGameEntries);
     }
@@ -188,36 +188,48 @@ bool OnlineListAddId(int id, int b, int c, int d, char flag, COnlineScreen3ABE74
     return true;
 }
 
-// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NUSOnlineGameInfo@@PAVCOnlineScreen3ABE74@@@Z NONMATCHING
-// NONMATCHING: logic and call set-up follow the disassembly (callback, 14 dwords by value + screen, cdecl).
-// Differs: the game loads the format as a byte straight from the argument (movsx [esp+0x24]) and exits
-// through its own un-pushed `mov al,1; ret` before saving registers, with screen=EBP, group=EBX (shr 0x18),
-// type=ESI, diff=EDI; ours loads the dword once (union byte/dword views get CSE'd), pushes all four registers
-// first, and merges flags&1/&4 into `test cl,5`. Tried: signed char cast of the dword, union byte/dword
-// views, locals for group/type; 4 attempts. (w55b: the unused static-forceinline copy `OnlineAddGameBody` that
-// this annotation used to bind to was deleted; the annotation now sits on the real definition.)
+// The three words of an entry's track reference (entry +0x20: track id low, high, m_28), copied as one record.
+struct SOnlineTrackWords
+{
+    int lo, hi, extra;
+};
+union SOnlineTrackRef
+{
+    CgsID             id;
+    SOnlineTrackWords w;
+};
+
+// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCOnlineScreen3ABE74@@@Z NONMATCHING
+// NONMATCHING (i5o 217 -> 16): the parameters are the lobby client's fifteen scalars, not a struct by value;
+// `(kind >> 24) & 0xFF` on a signed word keeps the format's byte load separate from the group's dword load
+// (`kind >> 24` on an unsigned one shares it: 151); track id and m_28 are one 12-byte record copied whole.
+// Left: the replaced entry's address, game `lea eax,[edx+ebp]; cmp [eax+0x90],-1; lea edi,[eax+0x60]`, ours
+// folds both offsets, and the register rotation in front of it. Tried: 16 entry forms (pointer, reference,
+// helper, cast base + 0x50 * n), 5 compare forms.
 // Callback of the game-list query: filters one found session (video format, distance class, full, flags,
 // the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
 // Returns false once the join progress is shown (stop listing), true to continue.
-bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
+bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
+                   int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
+                   unsigned char flags, COnlineScreen3ABE74 *screen)
 {
-    if (g.format != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
+    if ((signed char)kind != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
         return true;
-    unsigned group = g.fmtGroup >> 24;
-    unsigned type = g.typeWord & 0xFF;
+    unsigned group = (kind >> 24) & 0xFF;
+    unsigned type = cls & 0xFF;
     unsigned distance = screen->m_distance;
-    unsigned diff = distance > g.distance ? distance - g.distance : g.distance - distance;
+    unsigned diff = distance > value ? distance - value : value - distance;
     int ref = (int)screen->m_entries[screen->m_cur].distance;
     unsigned other = (int)distance > ref ? distance - ref : ref - distance;
     if (diff > other)
         return true;
-    if (g.flags & 1)
+    if (flags & 1)
         return true;
-    if (g.flags & 4)
+    if (flags & 4)
         return true;
-    if (g.players == g.maxPlayers)
+    if (players == maxPlayers)
         return true;
-    if (g.flags & 2)
+    if (flags & 2)
         return true;
     switch (type) {
     case 1:
@@ -249,31 +261,34 @@ bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
                 return true;
             break;
         }
-        if (f->level != 5 && f->level != g.m_38)
+        int want = f->level;
+        if (want != 5 && want != level)
             return true;
-        if (f->group != 0 && (unsigned)f->group != group && !(f->group == 1 && group == 0))
+        if (f->group != 0 && (unsigned)f->group != group && (f->group != 1 || group != 0))
             return true;
     }
-    CgsID id = ((CgsID)g.idHi << 32) | g.idLo;
-    if (g_game.trackList.Find(id) < 0)
+    SOnlineTrackRef track;
+    track.w.lo = trackLo;
+    track.w.hi = trackHi;
+    track.w.extra = m_28;
+    if (g_game.trackList.Find(track.id) < 0)
         return true;
     SOnlineGameEntry e;
-    e.m_30 = g.m_30;
-    strncpy(e.name, g.name, 0x20);
-    e.m_2c = g.m_2c;
-    e.players = g.players;
-    e.m_48 = ((unsigned char *)&g.typeWord)[1];
-    e.maxPlayers = g.maxPlayers;
-    e.m_38 = g.m_38;
-    e.m_20 = g.idLo;
-    e.m_24 = g.idHi;
-    e.m_28 = g.m_28;
+    e.m_30 = id;
+    strncpy(e.name, name, 0x20);
+    e.m_2c = m_2c;
+    e.maxPlayers = maxPlayers;
+    e.m_38 = level;
+    e.players = players;
+    *(SOnlineTrackWords *)&e.m_20 = track.w;
     e.distance = diff;
-    e.m_44 = g.m_44;
+    e.m_44 = m_44;
+    e.m_48 = (cls >> 8) & 0xFF;
     if (screen->m_cur == 9 && CompareGameEntries(&e, &screen->m_entries[9]) >= 0)
         return true;
-    bool free = screen->m_entries[screen->m_cur].m_30 == -1;
-    screen->m_entries[screen->m_cur] = e;
+    SOnlineGameEntry *slot = &screen->m_entries[screen->m_cur];
+    bool free = slot->m_30 == -1;
+    *slot = e;
     int row = screen->m_cur;
     if (free) {
         screen->m_count++;
