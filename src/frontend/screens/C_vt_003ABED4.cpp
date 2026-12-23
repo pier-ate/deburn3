@@ -678,7 +678,7 @@ void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)
     Func_84570(screen);
 }
 
-// FUNCTION: 0x00084cf0 (NONMATCHING only the tail: the game keeps the screen in ECX and builds the 1/2 mode in EAX (xor eax,eax; setne al), ours swaps ECX/EAX; tried: local player, ternary, bool local, song local first, g_options.m_3A direct, if-assigned mode (worse 19), inline set+select helper; sv81_05 also: g_options.m_3A+1, 1+x, mode local at top, unsigned mode, reused loop counter, song local, player reloaded via local, bool local (12), if-mode (9), Func_1539B0 stand-in reading m_548 (all 8 or worse); suspect: allocation order screen vs mode, maybe the Func_1539B0 stand-in shape; esc278 also: as a member C_vt_003ABED4::ApplySoundtrackFlags() (this on the stack, same ret 4 and same 8: the thiscall ECX preference does not apply), this->m_9B8/m_938 direct, a mode local, (int)(bool) + 1 (21); esc324: the driver's direct call removed (game 1 call site, ours 2) = same 8; class: regalloc tie; esc563: 500 s permuter --gen mix 8; f3c (all 8 unless noted): the flags byte and the mode in one reused unsigned/int local, an `unsigned char b` declared outside the loop as in ApplySongOptions (also reused for the option byte), i declared outside the loop, player local for the store only, static inline ShuffleMode(saved) / SetPlayMode(player, byte) / RestartIn(screen, mode), the tail as an inline member of a screen subclass (Restart(mode), Player()/Song() getters) or of a player subclass (SetMode, SetShuffle); 18: a bool helper or parameter, `1 + (x != 0)` through an enum, a `CMusicPlayerImpl **` for both reads; 34: e declared in the loop; best score 8)
+// FUNCTION: 0x00084cf0 (i4s 8 -> MATCH: the mode is an int set in both arms of an if. History: only the tail: the game keeps the screen in ECX and builds the 1/2 mode in EAX (xor eax,eax; setne al), ours swaps ECX/EAX; tried: local player, ternary, bool local, song local first, g_options.m_3A direct, if-assigned mode (worse 19), inline set+select helper; sv81_05 also: g_options.m_3A+1, 1+x, mode local at top, unsigned mode, reused loop counter, song local, player reloaded via local, bool local (12), if-mode (9), Func_1539B0 stand-in reading m_548 (all 8 or worse); suspect: allocation order screen vs mode, maybe the Func_1539B0 stand-in shape; esc278 also: as a member C_vt_003ABED4::ApplySoundtrackFlags() (this on the stack, same ret 4 and same 8: the thiscall ECX preference does not apply), this->m_9B8/m_938 direct, a mode local, (int)(bool) + 1 (21); esc324: the driver's direct call removed (game 1 call site, ours 2) = same 8; class: regalloc tie; esc563: 500 s permuter --gen mix 8; f3c (all 8 unless noted): the flags byte and the mode in one reused unsigned/int local, an `unsigned char b` declared outside the loop as in ApplySongOptions (also reused for the option byte), i declared outside the loop, player local for the store only, static inline ShuffleMode(saved) / SetPlayMode(player, byte) / RestartIn(screen, mode), the tail as an inline member of a screen subclass (Restart(mode), Player()/Song() getters) or of a player subclass (SetMode, SetShuffle); 18: a bool helper or parameter, `1 + (x != 0)` through an enum, a `CMusicPlayerImpl **` for both reads; 34: e declared in the loop; best score 8)
 // Fills the song flag bytes of g_options from the chosen soundtrack (the game's table copy, or the
 // custom soundtrack's per-song info from the dashboard), then restarts the player in the mode the
 // saved option selects. Screen on the stack (ret 4).
@@ -698,6 +698,11 @@ void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen)
         }
         saved[i] = (unsigned char)e.flags;
     }
-    ((CMusicPlayerImpl *)screen->m_9B8)->m_548 = (saved[0x3A] != 0) + 1;
+    int mode;               // written in both arms (i4s): the sum lands in EAX, the screen in ECX
+    if (saved[0x3A])
+        mode = 2;
+    else
+        mode = 1;
+    ((CMusicPlayerImpl *)screen->m_9B8)->m_548 = mode;
     ((CMusicPlayerImpl *)screen->m_9B8)->Func_1539B0(*(int *)((char *)screen + 0x938));
 }

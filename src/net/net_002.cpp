@@ -60,7 +60,9 @@ extern CVec2 g_fePanelUV[2];            // 0x00572748
 // 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
-// FUNCTION: 0x000fa840 ?DrawFePanel@@ (NONMATCHING w55d 317 -> 166, 226 insns vs 225: levers that paid: q[4] / q[5] written per field or Set() (direct movss stores; q[4].y first, as the game stores it), q[3] = q[1] + (q[5] - q[1]) * 0.5f (the game reads q[5], not q[4]: the y difference folds to q[1].y - q[1].y), the end cap as q[0].x = q[5].x; q[0].y = q[1].y - v1.y; q[1] = q[0] + v1 (operator+); left: the game keeps the two operator+ temporaries of the g_2dCorners[18]/[19] sums at [esp+0x28]/[0x2c], separate from the operator* temporaries at 0x20/0x24 (ours shares one set), places `mulss xmm1,xmm3` (v0.y = a.y * 1.0) after the second sum, and register numbers in the q[2]/q[3] chains (xmm6/xmm5 against ours xmm4); older: stack slots of the CVec2 temporaries (a/v0/v1, corner temps) are allocated differently; tried: named vs direct corner stores, a scoped/unscoped/inlined, v0/v1 order, origin first)
+static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a) * 0.5f; }
+
+// FUNCTION: 0x000fa840 ?DrawFePanel@@ (NONMATCHING; i4s 166 -> 88 with the real 2D draw bodies in the harness (net_002.r2d6.cpp; the old form scores 220 there): origin first, corner 18 through a reference, the midpoints through one inline; left: the game stores q[4] and q[5] later, each just before its midpoint. History: w55d 317 -> 166, 226 insns vs 225: levers that paid: q[4] / q[5] written per field or Set() (direct movss stores; q[4].y first, as the game stores it), q[3] = q[1] + (q[5] - q[1]) * 0.5f (the game reads q[5], not q[4]: the y difference folds to q[1].y - q[1].y), the end cap as q[0].x = q[5].x; q[0].y = q[1].y - v1.y; q[1] = q[0] + v1 (operator+); left: the game keeps the two operator+ temporaries of the g_2dCorners[18]/[19] sums at [esp+0x28]/[0x2c], separate from the operator* temporaries at 0x20/0x24 (ours shares one set), places `mulss xmm1,xmm3` (v0.y = a.y * 1.0) after the second sum, and register numbers in the q[2]/q[3] chains (xmm6/xmm5 against ours xmm4); older: stack slots of the CVec2 temporaries (a/v0/v1, corner temps) are allocated differently; tried: named vs direct corner stores, a scoped/unscoped/inlined, v0/v1 order, origin first)
 // Draw callback of the panel sprite: a textured body, a coloured gradient strip and a textured end cap.
 void DrawFePanel(CFeSpriteDef *spr, void *ctx)
 {
@@ -74,20 +76,21 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     v0 = a * CVec2(0.0f, 1.0f);
     v1 = a * 32.0f;
     }
-    g_2dCorners[18] = spr->pos + v0;
-    g_2dCorners[19] = spr->pos + spr->size;
     CVec2 origin(0.0f, 0.0f);
+    { CVec2 &d = g_2dCorners[18]; d = spr->pos + v0; }
+    g_2dCorners[19] = spr->pos + spr->size;
     Set2DTexture(g_feIconTextures[0x93]);
     Draw2DRects((const C2DColour *)&c0, &origin, &g_2dCorners[18], 1, g_fePanelUV);
 
     CVec2 *q = &g_2dCorners[12];
     q[0] = spr->pos - v0;
     q[1] = spr->pos + v0;
-    q[4].y = q[0].y;
     q[4].x = g_2dCorners[19].x - v1.x;
-    q[2] = q[0] + (q[4] - q[0]) * 0.5f;
-    q[5].Set(q[4].x, q[1].y);
-    q[3] = q[1] + (q[5] - q[1]) * 0.5f;
+    q[5].x = q[4].x;
+    q[4].y = q[0].y;
+    q[5].y = q[1].y;
+    q[2] = PanelMid(q[0], q[4]);
+    q[3] = PanelMid(q[1], q[5]);
     CVec4 *cols = (CVec4 *)&g_2dCorners[0];
     cols[0] = c2;
     cols[1] = c2;

@@ -555,6 +555,7 @@ static __forceinline void CheckPeerAcked(CNetPlayer *p, int id, bool &ok)
 // this player's table of (id, state) pairs.
 bool __stdcall AllPeersReady(CNetPlayer *p)
 {
+    CONV_STACK(p);    // i4s / i2o: the whole-program link puts p in EBX, the game pushes it (0xA062F)
     int count = g_netSession.m_numPlayers;
     bool ok = true;
     CheckPeerAcked(p, (*(CNetSession **)((char *)p + 0x0c))->m_localPlayerId, ok);
@@ -965,70 +966,76 @@ struct SPlayerTable
     int sentStates[8];      // +0x60
 };
 
-struct SPlayerListMsg
+struct SPlayerListMsg : CNetMsgHeader
 {
-    int ids[8];
-    int states[8];
+    int ids[8];             // +0x10
+    int states[8];          // +0x30
 };
 
-// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (NONMATCHING body shape and p in EDX agree (fastcall dummy first param); original keeps the states pointer live in EBP across the function and makes separate src/dst pointer bumps in the message copy, mine merges them (ecx+eax addressing) and drops EBP; tried: indexed loops, struct overlay, pointer loops, fastcall dummy, dst/src declaration order; esc379 (best stays 99): the game loads m_numPlayers once (`mov edi,[count]` before the loop), but a hoisted `count` local scores 105 (sp still in EAX, not EBP), plus dst from msg+0x30 139, an indexed SPlayerListMsg copy 192)
+// The part of CNetPlayer that SendPlayerList works on.
+struct SPlayerListView
+{
+    char           pad000[0x500];
+    SPlayerTable   list;                    // +0x500
+    char           pad580[0xc80 - 0x580];
+    SPlayerListMsg msg;                     // +0xC80
+};
+
+// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (NONMATCHING i4s 99 -> 6 (about 2,000 climbed): the table and
+// the message as members of one view of the player, a count local, the message copy with a walked source and an indexed
+// destination. Left: `mov eax,ebp` stands before `lea ecx,[edx+0xcb0]` in ours, after it in the game; ~60 forms of that copy
+// (helpers, pointer / reference locals, AssignRef, index types) are all 6, two walked pointers 52. Older: body shape and p in EDX agree (fastcall dummy first param); original keeps the states pointer live in EBP across the function and makes separate src/dst pointer bumps in the message copy, mine merges them (ecx+eax addressing) and drops EBP; tried: indexed loops, struct overlay, pointer loops, fastcall dummy, dst/src declaration order; esc379 (best stays 99): the game loads m_numPlayers once (`mov edi,[count]` before the loop), but a hoisted `count` local scores 105 (sp still in EAX, not EBP), plus dst from msg+0x30 139, an indexed SPlayerListMsg copy 192)
 // Rebuilds the player's table of (id, state) pairs from the session (unused slots are -1 / 5)
 // and, when it differs from the last sent copy and no message is pending, queues a type 9
 // message carrying the table (header at +0xC80).
 void __fastcall SendPlayerList(int unused, CNetPlayer *p)
 {
-    char *b = (char *)p;
-    SPlayerTable *t = (SPlayerTable *)(b + 0x500);
-    CNetMsgHeader *msg = (CNetMsgHeader *)(b + 0xc80);
-    int *sp = t->states;
-    int *ps = sp;
-    int n = 8;
+    SPlayerListView *v = (SPlayerListView *)p;
+    int *state = v->list.states;
+    int left = 8;
     do {
-        ps[-8] = -1;
-        ps[0] = 5;
-        ps++;
-    } while (--n);
-    ps = sp;
-    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        state[-8] = -1;
+        *state++ = 5;
+    } while (--left);
+    int count = g_netSession.m_numPlayers;
+    for (int i = 0; i < count; i++) {
         CNetPlayer *pl = g_netSession.m_players[i];
         if (pl) {
-            ps[-8] = pl->id;
-            ps[0] = pl->m_4F0;
+            v->list.ids[i] = pl->id;
+            v->list.states[i] = pl->m_4F0;
         }
-        ps++;
     }
     for (int i = 0; i < 8; i++) {
-        if (t->sentIds[i] != t->ids[i] || t->sentStates[i] != t->states[i])
+        if (v->list.sentIds[i] != v->list.ids[i] || v->list.sentStates[i] != v->list.states[i])
             goto changed;
     }
     return;
 changed:
-    if (!(msg->flags & NETMSG_PENDING) && p->m_4F0 == 3) {
-        int *src = sp;
-        int *dst = (int *)(b + 0xcb0);
-        n = 8;
+    if (!(v->msg.flags & NETMSG_PENDING) && p->m_4F0 == 3) {
+        // matching: one side of this copy walks a pointer and the other is indexed; two indexed (or two walked)
+        // sides become one register plus an offset
+        const int *src = v->list.states;
+        int i = 0;
         do {
-            dst[-8] = src[-8];
-            dst[0] = src[0];
-            src++;
-            dst++;
-        } while (--n);
+            v->msg.ids[i] = src[-8];
+            v->msg.states[i] = *src++;
+            i++;
+        } while (i < 8);
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xffff)
             clock = 0;
-        if (msg->flags & NETMSG_STALE)
-            msg->flags &= ~NETMSG_STALE;
-        msg->stamp = clock;
-        msg->flags |= NETMSG_PENDING;
-        msg->type = 9;
-        msg->reliable = 1;
-        int *si = t->sentIds;
-        n = 8;
+        if (v->msg.flags & NETMSG_STALE)
+            v->msg.flags &= ~NETMSG_STALE;
+        v->msg.stamp = clock;
+        v->msg.flags |= NETMSG_PENDING;
+        v->msg.type = 9;
+        v->msg.reliable = 1;
+        i = 0;
         do {
-            si[0] = si[-16];
-            si[8] = si[-8];
-            si++;
-        } while (--n);
+            v->list.sentIds[i] = v->list.ids[i];
+            v->list.sentStates[i] = v->list.states[i];
+            i++;
+        } while (i < 8);
     }
 }
 

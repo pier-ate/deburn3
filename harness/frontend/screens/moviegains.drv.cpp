@@ -33,7 +33,7 @@ bool CAudioStream::Close() { bool r = m_inUse; g_ssClob(); return r; }
 #include "frontend/C_vt_003AB4E8.h"
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/C_vt_003AB4C0.h"
-CValueDB *g_valueDB;                    // 0x004A1E94
+// g_valueDB (0x004A1E94): moviegains.vdbptr.nogl.cpp
 CFeHelpText g_fe_46889C;                // 0x0046889C
 char g_feCameraTarget[16];              // 0x00557990
 char g_fe_559F8C[16];                   // 0x00559F8C

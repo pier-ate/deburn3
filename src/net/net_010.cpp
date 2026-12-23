@@ -11,7 +11,7 @@ void CNetPlayer::ResetMessages()
     }
 }
 
-// FUNCTION: 0x000fbf50 (NONMATCHING: store scheduling only. All instructions are the same; the
+// FUNCTION: 0x000fbf50 (NONMATCHING; i4s 42 unchanged, 793 climbed Reset forms: orders, AssignRef, wrappers. Store scheduling only. All instructions are the same; the
 // original interleaves the stores of the first two and last resets differently (`or eax,-1`
 // before the first store, `pop edi` before the last six). Array vs. explicit calls, pointer
 // forms and the Reset store order were tried; sv33_08 also tried a for loop (not unrolled, 577),

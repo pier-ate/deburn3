@@ -43,8 +43,8 @@ void CLink::V03() {}
 void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
-void Flush2D() { g_clob(); g_2dBatchCount = 0; }
-void HudEndBatch() { g_clob(); }     // esc230: was Finish2D
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
+// esc676: HudEndBatch = the real render2d_006.cpp body (r2d6 case file).
 // 0x41480: record in EBX (used twice after the opaque call, so it arrives in a callee-saved register)
 static int g_passArr[8];
 static int g_passN;
@@ -62,7 +62,7 @@ void FeViewPassA(CFeViewRecord *rec)
 void FeViewPassB(CFeViewRecord *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += rec->m_2C; }
 void RwObjectRelease(int handle) { g_sink2 = handle; g_clob(); }     // esc230: was FeReleaseHandle
 PIN_FUNC(RwObjectRelease);
-void Present2D() { g_clob(); g_sink2 = 1; }
+// esc676: Present2D = the real render2d_006.cpp body (r2d6 case file).
 // 0x3D9E0: this=ESI, pass=EDI (both direct), same shape as harness/app/worldtime.standins.cpp
 void CGraphicsManager::RenderWater(int pass)
 {
@@ -101,23 +101,8 @@ C2DTexture *g_feIconTextures[256];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;
-void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_esc2 = (void *)corners;
-    g_rectsColourShift <<= (int)colour;
-    g_clob();
-    g_esc2 = (void *)origin;
-    g_esc2 = (void *)uvs;
-    g_esc2 = (void *)count;
-}
-void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_sink2 = (int)corners; g_clob(); g_sink2 = (int)origin; g_sink2 = (int)colours + count;
-}
+// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
+// esc676: DrawFeColouredQuad = the real render2d_006.cpp body (r2d6 case file).
 extern "C" __declspec(dllexport) void HarnessPanel(CFeSpriteDef *spr, void *ctx)
 {
     DrawFePanel(spr, ctx);

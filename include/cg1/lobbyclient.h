@@ -475,7 +475,7 @@ int LobbyEntryIsBuddy(void *ctx, void *list, const int *entry);
 int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b);
 extern char g_lobbyPlayInfo[];          // 0x49F550
 extern int  g_lobbyMsgCount;            // 0x49FA30
-extern char g_lobbyMsgs[][0x80];        // 0x49F0C8 (read from the top down)
+extern char g_lobbyMessages[8][0x80];   // 0x49F148 (i4s: the real start of the queue, 8 texts up to g_lobbyRecord 0x49F548)
 
 // p115 additions (0x1BA500 session callback; placeholder-named library calls).
 void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client);   // 0x1BA500

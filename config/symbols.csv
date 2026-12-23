@@ -356,6 +356,7 @@ address,name,kind,convention,confidence,source,notes
 0x001BC7D0,CLobbyClient::IsGameOwner,func,thiscall,likely,disasm,"slot 41; strcmp(game+0x38, this+0x3A8)"
 0x001BACE0,LobbyCallback,func,cdecl,likely,disasm,generic lobby/rank completion callback
 0x001BAF10,LobbyGameCallback,func,cdecl,likely,disasm,leave/delete game callback
+0x0049F148,g_lobbyMessages,data,char[8][0x80],likely,i4s,"lobby message queue, 8 texts of 0x80, up to g_lobbyRecord"
 0x0049F548,g_lobbyRecord,data,,likely,disasm,char* 0x400-byte tagfield buffer
 0x0049F674,g_rankWhen,data,,guess,disasm,
 0x0049F678,g_rankAuth,data,,guess,disasm,

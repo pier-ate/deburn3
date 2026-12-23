@@ -98,7 +98,7 @@ void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user)
 
 // FUNCTION: 0x001b9230
 // Chat/presence message callback: 'N' and 'T' of the reply record; either queues a comma separated list of
-// numbers into g_lobbyMsgs (flag 0x8000000, at most 8 queued) or hands the text to the buddy callback.
+// numbers into g_lobbyMessages (flag 0x8000000, at most 8 queued) or hands the text to the buddy callback.
 void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -115,7 +115,7 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
         strtok(tmp, ",");
         int n = atol(tmp);
         const char *rest = text + strlen(tmp) + 1;
-        char *out = g_lobbyMsgs[g_lobbyMsgCount + 1];
+        char *out = g_lobbyMessages[g_lobbyMsgCount];
         for (int i = 0; i < n; i++) {
             strcpy(tmp, rest);
             strtok(tmp, ",");
@@ -694,14 +694,15 @@ void CLobbyClient::ClearGameRanked()
     LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
 }
 
-// FUNCTION: 0x001bbae0 (NONMATCHING f38w: inline helpers for the row (LobbyMsgTop() / LobbyMsgAt(n) / a Get(n, text, size) setter: 14, same; a Pop() helper or a post-decrement index 27-28); regalloc: game builds the pointer with lea edx,[ecx+base] then loads text into ECX, ours loads text into EDX first and adds base to ECX; store order now = game; tried: n local, msg local, count-- forms, <<7/*0x80/&[0][off] indexing, struct row, store orders, if-wrapping; w54d: idx local, post-decrement index, char* arithmetic (14, same), pointer-to-row, msg local before the count store (28), != 0 block (36), and the data defined in a non-/GL harness object (lea/add form unchanged); suspect: g_lobbyMsgCount unescaped in the harness (escaping it costs 0x1B9480); best score 14)
+// FUNCTION: 0x001bbae0 (i4s 14 -> MATCH: the queue starts at 0x49F148 and is indexed [count - 1], the count in a local. History: f38w: inline helpers for the row (LobbyMsgTop() / LobbyMsgAt(n) / a Get(n, text, size) setter: 14, same; a Pop() helper or a post-decrement index 27-28); regalloc: game builds the pointer with lea edx,[ecx+base] then loads text into ECX, ours loads text into EDX first and adds base to ECX; store order now = game; tried: n local, msg local, count-- forms, <<7/*0x80/&[0][off] indexing, struct row, store orders, if-wrapping; w54d: idx local, post-decrement index, char* arithmetic (14, same), pointer-to-row, msg local before the count store (28), != 0 block (36), and the data defined in a non-/GL harness object (lea/add form unchanged); suspect: g_lobbyMsgCount unescaped in the harness (escaping it costs 0x1B9480); best score 14)
 bool CLobbyClient::PopMessage(char **text, int *size, int unused)
 {
-    if (g_lobbyMsgCount == 0)
+    int count = g_lobbyMsgCount;
+    if (count == 0)
         return false;
-    *text = g_lobbyMsgs[g_lobbyMsgCount];
+    *text = g_lobbyMessages[count - 1];
     *size = 0x80;
-    g_lobbyMsgCount--;
+    g_lobbyMsgCount = count - 1;
     return true;
 }
 
@@ -1707,7 +1708,7 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
     return GetRequestStatus();
 }
 
-// FUNCTION: 0x001bb6b0 (NONMATCHING address split in the connected loop: the original loads m_game into EDX, tests [ecx+edx+0x1c0] and only then lea esi,[ecx+edx]; the second list loop also tail-differs (jmp to its test); tried: raw char* offsets, memset values, call inline in args, typed m_players test, off local, integer address arithmetic i*0x64+(int)game (no change), SLobbyPlayer* = &game->m_players[i] (129, worse); suspect: both player loops were one shared inline helper or the game pointer had another type; best score 49)
+// FUNCTION: 0x001bb6b0 (NONMATCHING; i4s 49 unchanged, 56 forms: typed rows with an `SLobbyRows *g` local give the second loop exactly but rotate the first (74). History: address split in the connected loop: the original loads m_game into EDX, tests [ecx+edx+0x1c0] and only then lea esi,[ecx+edx]; the second list loop also tail-differs (jmp to its test); tried: raw char* offsets, memset values, call inline in args, typed m_players test, off local, integer address arithmetic i*0x64+(int)game (no change), SLobbyPlayer* = &game->m_players[i] (129, worse); suspect: both player loops were one shared inline helper or the game pointer had another type; best score 49)
 // Slot 19: reports the players of game `id` to `cb` (the callback of ListPlayers). While connected
 // that is our own game, otherwise the game with that id in the request's or the buddy's list.
 void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)

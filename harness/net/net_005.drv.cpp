@@ -22,22 +22,12 @@ struct CTexture *g_feArrowTexture[32];
 float g_feBarUV[12];
 static void (*volatile g_clob)();
 static volatile int g_poly[6];
-void Flush2D() { g_clob(); g_2dBatchCount = 0; }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dTexture
 void *volatile g_escBar[] = { g_2dCorners, g_feBarUV, g_feArrowTexture };
 // 0x1C7960: pts=EAX, four stack arguments, caller-pop.
-void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_poly[0] = (int)pts;
-    g_clob();
-    g_poly[1] = (int)origin;
-    g_poly[2] = count;
-    g_poly[3] = (int)uvs;
-    g_poly[4] = (int)colours;
-}
+// esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).
 // 0xFB900 DrawFeBar is real source now (p554); its data:
 C2DTexture *g_feBarTexture;             // 0x00464654
 float g_barTipWidth = 12.5f;            // 0x00409880
