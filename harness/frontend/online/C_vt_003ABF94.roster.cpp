@@ -48,13 +48,19 @@ int CBuddyClient::GetBuddyState(const char *name, int *out)
     }
     return 5;
 }
-// 0xE3140 (this=EAX, row on the stack, ret 4).
+// 0xE3140 (this=EAX, row on the stack, ret 4). It writes XMM0-3 only: the callers keep the row pitch in XMM4 / XMM5
+// over their row loop.
+static __declspec(naked) void ClobE3140()
+{
+    __asm { xorps xmm0, xmm0 } __asm { xorps xmm1, xmm1 } __asm { xorps xmm2, xmm2 } __asm { xorps xmm3, xmm3 }
+    __asm { xor eax, eax } __asm { xor ecx, ecx } __asm { xor edx, edx } __asm { ret }
+}
+static volatile int g_e3140Sink;
 void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
     CONV_STACK(row);
-    g_rsSink[6] = (int)this;
-    g_rsClob();
-    g_rsSink[7] = row;
+    g_e3140Sink = row + (int)this;
+    ClobE3140();
 }
 // 0x1C1A60 Draw2DImage: the draw callback stored in the arrow sprites.
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_rsEsc[0] = spr; g_rsEsc[1] = ctx; g_rsClob(); }
@@ -65,6 +71,14 @@ float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_rsEsc[2] = spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
+// A second call site (the game has twelve): with one site only LTCG passes `this` in EAX, the game on the stack.
+void *volatile g_rsBar;
+void RosterBarSite2(float a, float b)
+{
+    CVec2 anchor(a, b), pivot(b, a);
+    ((CFeSpriteSetup *)g_rsBar)->SetupBar(&anchor, &pivot, a, b, a + b, (const CVec4 *)g_rsEsc[1]);
+}
+void (*volatile g_rsBarSite2)(float, float) = RosterBarSite2;
 
 extern "C" {
 int BuddyRosterMsgCount(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsClob(); return g_rsSink[0]; }

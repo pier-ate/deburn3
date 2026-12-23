@@ -284,16 +284,50 @@ extern CVec2 g_feJoinListPivot;                 // 0x004053D0 {0.5, ...}
 extern CVec4 g_feColourHighlight;               // 0x005578A0
 extern CVec4 g_feColourSelected;                // 0x00557890
 
-// Whether list entry `e` can be joined (IsEntryJoinable 0x9CB10's test, expanded in 0x9CB60).
-static __forceinline bool EntryJoinable(const SOnlineListEntry2 &e)
+// The pair the scroll markers read (+0x1AFC): the selection's place in the whole result list, and the list's length.
+struct SJoinScroll
 {
-    if (e.cur < e.max && (e.flags & 5) == 0 && e.valid) {
-        if ((e.flags & 0x10) && g_fe_4D617E)
-            return true;
-        if ((e.flags & 0x20) && !g_fe_4D617E)
-            return true;
+    short pos, count;
+    void Set(short p, short c) { pos = p; count = c; }
+};
+struct SOnlineLabelRow { SOnlineLabel c[5]; };              // 0x190 bytes
+
+// The join screen's tables and counters as UpdateList (0x9CB60) uses them. Typed members, not RawAt<T>: VC then knows
+// that a store into one table does not change another one and moves loads across it, as the game does (i8o).
+struct SJoinView
+{
+    char              m_pad00[0x1F0];
+    SOnlineLabelRow   label[8];         // +0x01F0 the rows' texts (row 0, the captions, is at +0x60)
+    char              m_padE70[0xFE0 - 0xE70];
+    SOnlineBar        bar[9];           // +0x0FE0
+    char              m_pad1220[0x134C - 0x1220];
+    SOnlineCell       cell[10][5];      // +0x134C row 0 = the captions
+    char              m_pad15a4[0x15E8 - 0x15A4];
+    SOnlineListEntry1 listA[9];         // +0x15E8 filled by the lobby callback
+    SOnlineListEntry1 listB[9];         // +0x1870 the entries shown
+    char              m_pad1af8[0x1B00 - 0x1AF8];
+    int               ticks;            // +0x1B00 frames since the lobby was asked
+};
+typedef char CheckOffset_SJoinView[offsetof(SJoinView, ticks) == 0x1B00 ? 1 : -1];
+#define JOIN_VIEW ((SJoinView *)this)
+
+// IsEntryJoinable's test (0x9CB10) expanded in UpdateList. Every field goes through the full table path: an entry
+// reference kept its address in a register (i6o).
+static __forceinline int EntryJoinable(const COnlineScreen3ABE7C *s, int index)
+{
+    if (s->m_listB[index].cur < s->m_listB[index].max && (s->m_listB[index].flags & 5) == 0 && s->m_listB[index].valid) {
+        if (((s->m_listB[index].flags & 0x10) && g_fe_4D617E) || ((s->m_listB[index].flags & 0x20) && !g_fe_4D617E))
+            return 1;
     }
-    return false;
+    return 0;
+}
+
+// The number of games the lobby request found.
+static __forceinline int LobbyTotalGames()
+{
+    if (!g_netSession.m_lobby.m_request)
+        return 0;
+    return LobbyRequestGetId(g_netSession.m_lobby.m_request);
 }
 
 // SetRowLabel (0x9E740) through a wrapper without aligned objects (esc43/esc44): called from UpdateList's
@@ -301,15 +335,6 @@ static __forceinline bool EntryJoinable(const SOnlineListEntry2 &e)
 static __forceinline void UpdateListSetRowLabel(COnlineScreen3ABE7C *s, int row, int textIndex)
 {
     s->SetRowLabel(row, textIndex);
-}
-
-// The row colour of entry `e`: the highlight colour, or the front end's fade colour when it can be joined.
-static __forceinline __m128 EntryColour(const SOnlineListEntry2 &e)
-{
-    __m128 c = g_feColourHighlight.v;
-    if (EntryJoinable(e))
-        c = g_feFade.colour.v;
-    return c;
 }
 
 // esc602: UpdateList and Slot0 (both realign16 in both binaries) call Func_D4700 / Func_D5DA0 through inline
@@ -325,15 +350,14 @@ static __forceinline void ListPromptRe(unsigned __int64 flags, int c)
     g_widgetMgr.m_w0D80.Func_D5DA0(flags, c);
 }
 
-// FUNCTION: 0x0009cb60 ?UpdateList@COnlineScreen3ABE7C@@QAE_NXZ (NONMATCHING first draft: structure, calls, conventions (this on the stack, ret 4) and frame size agree, but the instruction streams diverge from the text-box set-up on (the game keeps the title string in ESI across Alloc and loads the 2.0f / size scale after SetFontText; ours spills it and orders the loads differently) so ~565 of 622 lines differ after the shift; tried: named text local vs inline index, __m128 colour helper (fixed the frame), pre-increment of the tick counter, SetRowLabel through an esc44 wrapper (kept its MATCH))
+// FUNCTION: 0x0009cb60 ?UpdateList@COnlineScreen3ABE7C@@QAE_NXZ (NONMATCHING i8o 705 -> 55: all callee stand-ins repaired together, full table paths, typed members (SJoinView), do-while colour loops. Left: the font-text sprite only. The game keeps the text in ESI and the sprite in EDI over SetupFontText (`mov esi,edi` before the call) and sets the zero register again after the block; ours keeps the zero in EDI, the sprite in ESI, the text in a slot. 0xA9D10 and 0xB4770 have the same difference. ~150 forms: null tests on either pointer, a second sprite local, SetupStyledTextB 0x1C4EE0 as an inline helper, the sprite re-read from the widget (that one puts the text in ESI but reloads the sprite after the call))
 // Per-frame refresh of the game list: once the lobby request has delivered its entries (the
 // callback 0x9C910 filled the first table), copies them to the second table, rebuilds the rows,
 // colours them by whether they can be joined, moves the selection highlight and the scroll
 // markers and shows the help text. After 60 frames without entries it asks the lobby again.
 bool COnlineScreen3ABE7C::UpdateList()
 {
-    CONV_STACK_THIS();
-    if (++RawAt<int>(this, 0x1B00) > 0x3C) {
+    if (++JOIN_VIEW->ticks > 0x3C) {
         if (m_count == 0) {
             m_state = 2;
             if (g_widgetMgr.m_w4A30.m_active)
@@ -350,16 +374,19 @@ bool COnlineScreen3ABE7C::UpdateList()
             if (g_widgetMgr.m_w6078.m_active)
                 g_widgetMgr.m_w6078.Release();
             int texture = g_feTexDict.m_textureId;
+            const unsigned short *text = g_textBank->strings[0x1D0 / 4];
             g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
+            // The widget's sprites are at +0x30 / +0x34. Written as casts: in a function of this size VC calls the
+            // member template Raw<T> instead of expanding it (i6o rule 8).
             CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-            g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
-            box->SetupFontText(32.0f, g_font, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade.colour, g_textBank->strings[0x1D0 / 4], g_2dTextDrawB[1]);
-            CFeTextScale scale = { 2.0f / box->size.x, 2.0f / box->size.y };
-            box->textScale = scale;
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+            *(CFeSpriteDef **)((char *)&g_widgetMgr.m_w4A30 + 0x30) = box;
+            box->SetupFontText(32.0f, g_font, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
+            CVec2 scale(2.0f / box->size.x, 2.0f / box->size.y);
+            box->textScale = *(CFeTextScale *)&scale;
+            *(void **)((char *)&g_widgetMgr.m_w4A30 + 0x34) = 0;
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
+            *(CFeSpriteSetup **)((char *)&g_widgetMgr.m_w4A30 + 0x34) = panel;
             panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
             if (g_widgetMgr.m_w0D80.m_active) {
                 CFeWidget *w = &g_widgetMgr.m_w0D80;
@@ -399,117 +426,86 @@ bool COnlineScreen3ABE7C::UpdateList()
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(g_fe_56EAB4, g_fe_56EB0C);
         g_widgetMgr.m_w49D0.Func_ED090(true, &anchor, &pivot, &size, (char *)this + 0x1278, false);
-        *(int *)((char *)&g_widgetMgr.m_w4A10 + 0xC) = (int)((char *)this + 0x1AF8);
         g_widgetMgr.m_w4A10.m_active = true;
-        RawAt<char>(&g_widgetMgr.m_w4A10, 0xB) = 0;
+        *((char *)&g_widgetMgr.m_w4A10 + 0xB) = 0;
+        *(int *)((char *)&g_widgetMgr.m_w4A10 + 0xC) = (int)((char *)this + 0x1AF8);
         *(int *)((char *)&g_widgetMgr.m_w4A10 + 0x18) = -1;
         *(int *)((char *)&g_widgetMgr.m_w4A10 + 0x1C) = 1;
-        *(void **)((char *)&g_widgetMgr.m_w4A10 + 0x10) = RawAt<void *>(&g_widgetMgr.m_w49D0, 0xC);
+        *(void **)((char *)&g_widgetMgr.m_w4A10 + 0x10) = *(void **)((char *)&g_widgetMgr.m_w49D0 + 0xC);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         g_widgetMgr.m_w6078.Init(&g_fe_56EA90, &g_feJoinListPivot, (CFeListPos *)((char *)this + 0x1AFC), g_fe_56EACC);
     }
-    SOnlineListEntry1 *listA = (SOnlineListEntry1 *)((char *)this + 0x15E8);
-    SOnlineListEntry1 *listB = (SOnlineListEntry1 *)((char *)this + 0x1870);
-    unsigned short **rowText = &RawAt<unsigned short *>(this, 0x124C);
     RawAt<int>(this, 0x1B0C) = m_count;
     int i = 0;
-    if (m_count > 0) {
-        do {
-            listB[i] = listA[i];
-            SetRowIcon((listB[i].m_44 & 2) == 2, i);
-            Utf8ToUnicode(listB[i].name, rowText[i], 0x20);
-            CVec4 &col = RawAt<CVec4>(this, 0x240 + i * 0x190);
-            if (IsEntryJoinable(i))
-                col = g_feFade.colour;
-            else
-                col = g_feColourHighlight;
-            SetRowHeader(i, listB[i].m_30);
-            UpdateListSetRowLabel(this, i, listB[i].m_40);
-            SetRowCount(listB[i].m_34, i, listB[i].m_38);
-            i++;
-        } while (i < m_count);
+    for (; i < m_count; i++) {
+        JOIN_VIEW->listB[i] = JOIN_VIEW->listA[i];
+        SetRowIcon((JOIN_VIEW->listB[i].m_44 & 2) == 2, i);
+        Utf8ToUnicode(JOIN_VIEW->listB[i].name, RawAt<unsigned short *>(this, 0x124C + i * 4), 0x20);
+        if ((char)IsEntryJoinable(i))
+            JOIN_VIEW->label[i].c[1].colour = g_feFade.colour;
+        else
+            JOIN_VIEW->label[i].c[1].colour = g_feColourHighlight;
+        SetRowHeader(i, JOIN_VIEW->listB[i].m_30);
+        UpdateListSetRowLabel(this, i, JOIN_VIEW->listB[i].m_40);
+        SetRowCount(JOIN_VIEW->listB[i].m_34, i, JOIN_VIEW->listB[i].m_38);
     }
-    if (i < 9) {
-        int left = 9 - i;
-        SOnlineListEntry2 *e = (SOnlineListEntry2 *)((char *)this + 0x1880 + i * 0x48);
-        int *cell = (int *)((char *)this + 0x138C + i * 0x3C);
-        char *label = (char *)this + 0x240 + i * 0x190;
-        CVec4 *bar = (CVec4 *)((char *)this + 0xFE0 + i * 0x40);
-        unsigned short **rt = rowText + i;
-        do {
-            cell[-1] = 0;
-            cell[0] = 0;
-            if (EntryJoinable(*e))
-                *bar = g_feFade.colour;
-            else
-                *bar = g_feColourHighlight;
-            Utf8ToUnicode(g_lobbyRequestData, *rt, 0x20);
-            ((CVec4 *)label)->v = EntryColour(*e);
-            *(int *)(label + 0x78) = 0;
-            cell[5] = 0;
-            cell[6] = 0;
-            ((CVec4 *)(label + 0x50))->v = EntryColour(*e);
-            cell[9] = 0;
-            cell[8] = 0;
-            cell[12] = 0;
-            cell[11] = 0;
-            rt++;
-            bar++;
-            label += 0x190;
-            e++;
-            cell += 15;
-        } while (--left);
+    for (; i < 9; i++) {
+        JOIN_VIEW->cell[i + 1][0].draw = 0;
+        JOIN_VIEW->cell[i + 1][0].drawText = 0;
+        if (EntryJoinable(this, i))
+            JOIN_VIEW->bar[i].colour = g_feFade.colour;
+        else
+            JOIN_VIEW->bar[i].colour = g_feColourHighlight;
+        Utf8ToUnicode(g_lobbyRequestData, RawAt<unsigned short *>(this, 0x124C + i * 4), 0x20);
+        if (EntryJoinable(this, i))
+            JOIN_VIEW->label[i].c[1].colour = g_feFade.colour;
+        else
+            JOIN_VIEW->label[i].c[1].colour = g_feColourHighlight;
+        JOIN_VIEW->label[i].c[2].text = 0;
+        JOIN_VIEW->cell[i + 1][2].draw = 0;
+        JOIN_VIEW->cell[i + 1][2].drawText = 0;
+        if (EntryJoinable(this, i))
+            JOIN_VIEW->label[i].c[2].colour = g_feFade.colour;
+        else
+            JOIN_VIEW->label[i].c[2].colour = g_feColourHighlight;
+        JOIN_VIEW->cell[i + 1][3].drawText = 0;
+        JOIN_VIEW->cell[i + 1][3].draw = 0;
+        JOIN_VIEW->cell[i + 1][4].drawText = 0;
+        JOIN_VIEW->cell[i + 1][4].draw = 0;
     }
     g_widgetMgr.m_w49D0.Func_ED6C0();
+    int count = m_count;
     unsigned short pos = RawAt<unsigned short>(this, 0x1AF8);
-    unsigned oldPos = pos;
-    short count = (short)m_count;
-    RawAt<short>(this, 0x1AFA) = count;
-    if ((int)oldPos >= m_count)
+    int oldPos = pos;
+    RawAt<short>(this, 0x1AFA) = (short)count;
+    if (oldPos >= count)
         pos = count - 1;
     RawAt<unsigned short>(this, 0x1AF8) = pos;
-    void *request = g_netSession.m_lobby.m_request;
-    int total = request ? LobbyRequestGetId(request) : 0;
-    if ((int)(RawAt<unsigned short>(this, 0x1AF8) + RawAt<int>(this, 0x1B04)) < total) {
-        RawAt<short>(this, 0x1AFE) = g_netSession.m_lobby.m_request ? (short)LobbyRequestGetId(g_netSession.m_lobby.m_request) : 0;
-        RawAt<short>(this, 0x1AFC) = (short)(RawAt<int>(this, 0x1B04) + RawAt<unsigned short>(this, 0x1AF8));
-    } else if (!g_netSession.m_lobby.m_request) {
-        RawAt<short>(this, 0x1AFC) = -1;
-        RawAt<short>(this, 0x1AFE) = 0;
-    } else {
-        short t = (short)LobbyRequestGetId(g_netSession.m_lobby.m_request);
-        if (!g_netSession.m_lobby.m_request) {
-            RawAt<short>(this, 0x1AFC) = -1;
-            RawAt<short>(this, 0x1AFE) = t;
-        } else {
-            short n = (short)LobbyRequestGetId(g_netSession.m_lobby.m_request);
-            RawAt<short>(this, 0x1AFC) = n - 1;
-            RawAt<short>(this, 0x1AFE) = t;
-        }
+    if (RawAt<unsigned short>(this, 0x1AF8) + RawAt<int>(this, 0x1B04) >= LobbyTotalGames())
+        RawAt<SJoinScroll>(this, 0x1AFC).Set(LobbyTotalGames() - 1, LobbyTotalGames());
+    else
+        RawAt<SJoinScroll>(this, 0x1AFC).Set(RawAt<unsigned short>(this, 0x1AF8) + RawAt<int>(this, 0x1B04), LobbyTotalGames());
+    if (oldPos != -1) {
+        int k = 0;
+        do {                            // a `for` over five labels is unrolled
+            if (EntryJoinable(this, oldPos))
+                JOIN_VIEW->label[oldPos].c[k].colour = g_feFade.colour;
+            else
+                JOIN_VIEW->label[oldPos].c[k].colour = g_feColourHighlight;
+        } while (++k < 5);
+        if (EntryJoinable(this, oldPos))
+            JOIN_VIEW->bar[oldPos].colour = g_feFade.colour;
+        else
+            JOIN_VIEW->bar[oldPos].colour = g_feColourHighlight;
     }
-    if (oldPos != 0xFFFFFFFF) {
-        SOnlineListEntry2 *e = &m_listB[oldPos];
-        CVec4 *lab = (CVec4 *)((char *)this + 0x1F0 + oldPos * 0x190);
-        int n = 5;
-        do {
-            lab->v = EntryColour(*e);
-            lab = (CVec4 *)((char *)lab + 0x50);
-        } while (--n);
-        __m128 c = EntryColour(*e);
-        RawAt<CVec4>(this, 0xFE0 + oldPos * 0x40).v = c;
-    }
-    unsigned cur = RawAt<unsigned short>(this, 0x1AF8);
-    if (EntryJoinable(m_listB[cur])) {
+    if (EntryJoinable(this, RawAt<unsigned short>(this, 0x1AF8))) {
         int k = 0;
         do {
-            CVec4 &lab = RawAt<CVec4>(this, 0x1F0 + (k + RawAt<unsigned short>(this, 0x1AF8) * 5) * 0x50);
-            k++;
-            lab = g_feColourSelected;
-        } while (k < 5);
-        CVec4 &bar = RawAt<CVec4>(this, 0xFE0 + RawAt<unsigned short>(this, 0x1AF8) * 0x40);
-        bar = g_feColourSelected;
+            JOIN_VIEW->label[RawAt<unsigned short>(this, 0x1AF8)].c[k].colour = g_feColourSelected;
+        } while (++k < 5);
+        JOIN_VIEW->bar[RawAt<unsigned short>(this, 0x1AF8)].colour = g_feColourSelected;
     }
-    if (EntryJoinable(m_listB[RawAt<unsigned short>(this, 0x1AF8)])) {
+    if (EntryJoinable(this, RawAt<unsigned short>(this, 0x1AF8))) {
         if (g_widgetMgr.m_w0D80.m_active) {
             CFeWidget *w = &g_widgetMgr.m_w0D80;
             w->Release();
@@ -770,7 +766,7 @@ void COnlineScreen3ABE7C::Func_9E880()
                 UTF16 name[0x20];
                 Utf8ToUnicode((char *)this + 0x10, name, 0x20);
                 const UTF16 *text[1] = { name };
-                const UTF16 *fmt = g_textBank->strings[0x72];
+                const UTF16 *fmt = g_textBank->strings[0x72] ? g_textBank->strings[0x72] : 0;    // i8a's form (14 -> 13)
                 UTF16 *dst;
                 dst = *(UTF16 **)((char *)this + 0x1274);
                 FormatWithText(text, fmt, dst);
@@ -871,7 +867,7 @@ static __forceinline void JoinFormatWithText(const UTF16 *const *text, const UTF
     FormatWithText(text, fmt, dst);
 }
 
-// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING best score 109 (95 with the old opaque 0x1B81B0 stand-in); esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
+// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING i8a / i8o 109 -> 8: `fmt` as `X ? X : 0`. Left: the string table in EAX (game ECX); request.b one row early (40 store orders, none better). History: best score 109 (95 with the old opaque 0x1B81B0 stand-in); esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
 // esc410 (140 -> 109): the GetPads loops as `bool pressed = false; if (p) pressed = .. != 0; if (pressed)` (the
 // game's setne/test, as C_vt_003ABE14), 140 -> 97; the help text as one SetText call per arm (the game's three
 // arms load into EAX/ECX/EDX and share the push tail), 97 -> 95; 0x1B81B0's stand-in a pinned (this=ECX) leaf that
@@ -935,7 +931,7 @@ void COnlineScreen3ABE7C::Slot0()
                             g_widgetMgr.m_w6078.Release();
                         Utf8ToUnicode((char *)this + 0x10, name, 0x20);
                         const UTF16 *text[1] = { name };
-                        const UTF16 *fmt = g_textBank->strings[0x72];
+                        const UTF16 *fmt = g_textBank->strings[0x72] ? g_textBank->strings[0x72] : 0;    // i8a's form
                         UTF16 *dst;
                         dst = RawAt<UTF16 *>(this, 0x1274);
                         JoinFormatWithText(text, fmt, dst);

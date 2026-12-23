@@ -3,7 +3,7 @@
 #include "frontend/online/screens_C_vt_003ABE7C.h"
 #include "frontend/textpanel.h"
 #include "common/conv.h"
-#define TP_FONTTEXT_CLOB
+#define TP_FONTTEXT_REAL                // i8o: the game's convention (this=ESI font=EAX height=XMM2) and body
 #include "textpanel_stubs.h"
 
 static volatile int g_ulSink[8];
@@ -64,7 +64,9 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
-    g_ulEsc[4] = pivot; g_ulEsc[5] = list; g_ulEsc[6] = anchor;
+    g_ulSink[4] = (int)list;
+    g_ulSink[5] <<= (int)pivot;            // a shift count: pivot in ECX, as in the game (i7o)
+    g_ulEsc[6] = anchor;
     g_ulSink[2] = (int)(height * height);   // esc352: a register use = XMM0 (cvttss2si [mem] kept it on the stack)
     g_ulClob();
     return true;

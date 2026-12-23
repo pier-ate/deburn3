@@ -386,13 +386,20 @@ void COnlineScreen3AC02C::Slot0()
     }
 }
 
-// FUNCTION: 0x0008e8d0?Func_8E8D0@COnlineScreen3AC02C@@ (NONMATCHING ~116 of ~446 lines differ: the game keeps ONE prompt tail (text in EBP) at the last-char e-mail copy with the strchr-failure copy after the ret jumping back into it; ours merges the tail at the last copy and keeps text in ECX, and the length-fail tail uses EDI/EBP swapped; tried: goto prompt with break/badmail label, g_fe_550E8C escape (fixed the store order))
+// A field was refused: closes the keyboard and shows message `id`.
+static __forceinline void BadEntry(SEaFormView *s, int id)
+{
+    s->state = 2;
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    FeSetPrompt(2, g_textBank->strings[id], 0, false);
+}
+
+// FUNCTION: 0x0008e8d0 ?Func_8E8D0@COnlineScreen3AC02C@@ (NONMATCHING i8o 142 -> 10: BadEntry expanded per error, CheckForm and return in each arm instead of one hand-made tail (VC merges them as the game does). Left: the length failures' text / button index in EDI / EBP (ours swapped), ESI / EDI set-up order before the last SetItemEnabled. History: ~116 of ~446 lines differ: the game keeps ONE prompt tail (text in EBP) at the last-char e-mail copy with the strchr-failure copy after the ret jumping back into it; ours merges the tail at the last copy and keeps text in ECX, and the length-fail tail uses EDI/EBP swapped; tried: goto prompt with break/badmail label, g_fe_550E8C escape (fixed the store order))
 // The typed text was accepted: stores it in the field the form is on (0 name, 1 password, 2 its
 // confirmation, 3 e-mail) and checks it. A bad entry shows a message; otherwise the form can go on.
 void COnlineScreen3AC02C::Func_8E8D0()
 {
     SEaFormView *s = (SEaFormView *)this;
-    const unsigned short *text;
     if (s->state != 1)
         return;
     switch (s->count) {
@@ -403,15 +410,14 @@ void COnlineScreen3AC02C::Func_8E8D0()
         if (strlen(s->account->name) <= 16 && strlen(s->account->name) >= 4) {
             if (s->account->name[0] < '0' || s->account->name[0] > '9')
                 goto ok;
-            s->state = 2;
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-            text = g_textBank->strings[0x3D5];
+            BadEntry(s, 0x3D5);
+            CheckForm();
+            return;
         } else {
-            s->state = 2;
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-            text = g_textBank->strings[0x3D4];
+            BadEntry(s, 0x3D4);
+            CheckForm();
+            return;
         }
-        goto prompt;
     case 1: {
         UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), s->account->password, 0x20);
         unsigned i;
@@ -430,24 +436,11 @@ void COnlineScreen3AC02C::Func_8E8D0()
                 goto ok;
             if (_stricmp(s->account->password, s->confirm) == 0)
                 goto ok;
-            s->state = 2;
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-            text = g_textBank->strings[0x3D7];
-            goto prompt;
+            BadEntry(s, 0x3D7);
+            CheckForm();
+            return;
         }
-        s->state = 2;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        {
-            const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text2 = strings[0x3D6];
-            const unsigned short *button1 = 0;
-            const unsigned short *button2 = 0;
-            if (g_promptButtons[2].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text2, button1, button2, 0, false);
-        }
+        BadEntry(s, 0x3D6);
         goto check;
     }
     case 2: {
@@ -467,24 +460,11 @@ void COnlineScreen3AC02C::Func_8E8D0()
                 goto ok;
             if (_stricmp(s->account->password, s->confirm) == 0)
                 goto ok;
-            s->state = 2;
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-            text = g_textBank->strings[0x3D7];
-            goto prompt;
+            BadEntry(s, 0x3D7);
+            CheckForm();
+            return;
         }
-        s->state = 2;
-        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        {
-            const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text2 = strings[0x3D6];
-            const unsigned short *button1 = 0;
-            const unsigned short *button2 = 0;
-            if (g_promptButtons[2].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text2, button1, button2, 0, false);
-        }
+        BadEntry(s, 0x3D6);
         goto check;
     }
     case 3: {
@@ -492,45 +472,24 @@ void COnlineScreen3AC02C::Func_8E8D0()
         WStrNCpy(s->text[3], g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 0x40);
         g_widgetMgr.m_w0B9C.SetItemOn(3, false);
         if (strlen(s->account->email) < 6) {
-            s->state = 2;
-            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-            text = g_textBank->strings[0x3D8];
-            goto prompt;
+            BadEntry(s, 0x3D8);
+            CheckForm();
+            return;
         }
-        if (strchr(s->account->email, '.')) {
-            if (strchr(s->account->email, '@')) {
-                if (s->account->email[strlen(s->account->email) - 1] != '.') {
-                    if (s->account->email[strlen(s->account->email) - 1] != '@')
-                        goto ok;
-                }
-                s->state = 2;
-                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-                text = g_textBank->strings[0x3D9];
-                break;
-            }
+        if (!strchr(s->account->email, '.') || !strchr(s->account->email, '@')) {
+            BadEntry(s, 0x3D9);
+            CheckForm();
+            return;
         }
-        goto badmail;
+        if (s->account->email[strlen(s->account->email) - 1] != '.' && s->account->email[strlen(s->account->email) - 1] != '@')
+            goto ok;
+        BadEntry(s, 0x3D9);
+        CheckForm();
+        return;
     }
     default:
         goto ok;
     }
-prompt: {
-        const unsigned short *const *strings = g_textBank->strings;
-        const unsigned short *button1 = 0;
-        const unsigned short *button2 = 0;
-        if (g_promptButtons[2].first <= 9)
-            button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-        if (g_promptButtons[2].second <= 9)
-            button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-        g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
-    }
-    CheckForm();
-    return;
-badmail:
-    s->state = 2;
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    text = g_textBank->strings[0x3D9];
-    goto prompt;
 ok:
     s->state = 0;
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);

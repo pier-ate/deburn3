@@ -1202,7 +1202,7 @@ void CB3OnlineLobbyPage::UpdateLatency()
     float sum = 0.0f;
     int n = g_netSession.m_numPlayers;
     for (int i = 0; i < n; i++) {
-        CNetPlayer *player = g_netSession.m_players[i];
+        CNetPlayer *player = g_netSession.m_players[i] ? g_netSession.m_players[i] : 0;     // i8a's form (14 -> 8)
         if (player != 0) {
             float lag = OnlinePlayerLag(player);
             if (lag > 500.0f) {

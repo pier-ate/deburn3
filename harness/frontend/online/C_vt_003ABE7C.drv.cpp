@@ -46,8 +46,7 @@ float g_fe_56EA80 = (float)g_ulDyn, g_fe_56EA4C = (float)g_ulDyn + 1.0f, g_fe_56
 CVec2 g_fe_56EA90(g_ulDyn + 4.0f, g_ulDyn + 5.0f);
 float g_fe_56EACC = (float)g_ulDyn + 6.0f;
 CVec2 g_feJoinListPivot(0.5f, g_ulDyn + 7.0f);
-// 0x1B35F0 LobbyRequestGetId: a leaf getter (cdecl, request on the stack).
-int LobbyRequestGetId(void *request) { CONV_STACK(request); return *(int *)((char *)request + 0x18); }   // esc357: game stack[+4] (ours was EAX)
+// 0x1B35F0 LobbyRequestGetId: DirtySock code, built without /GL: see C_vt_003ABE7C.sprintf.nogl.cpp (i8o).
 void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void C_vt_003AB5D8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
@@ -96,7 +95,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
 // ---- 0x9D490's callees ----
 int g_fe_463B70, g_fe_463B74;
 bool g_titleKeySet;
-void *volatile g_escapeJoin[] = { &g_titleKeySet, &g_fe_463B70, &g_fe_463B74 };
+void *volatile g_escapeJoin[] = { &g_fe_4D617E /* i8o: the game reads it again after each call */, &g_titleKeySet, &g_fe_463B70, &g_fe_463B74 };
 // 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
