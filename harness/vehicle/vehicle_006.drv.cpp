@@ -60,13 +60,7 @@ void *volatile g_streamDbgEscape[] = { &g_raceState, g_worldStreams, &g_graphics
 // constant (6); without it 0 as in the whole-program link, nothing else in the TU changes.
 static volatile int g_wsSink;
 static void (*volatile g_wsFp)();
-int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)       // 0x1AD4A0 (ret 8)
-{
-    CONV_STACK(stream); CONV_STACK(pos);
-    g_wsSink = (int)stream + (int)pos;
-    g_wsFp();
-    return g_wsSink;
-}
+#include "worldsection_real.h"      // 0x1AD4A0 (ret 8); h18v: the real body
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)           // 0x1AFF70 (ret 0x10)
 {
     CONV_STACK(mesh); CONV_STACK(pos); CONV_STACK(fn); CONV_STACK(ctx);

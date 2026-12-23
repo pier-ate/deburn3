@@ -12,12 +12,7 @@ int (*volatile g_clob)(int) = Sink;
 void *volatile g_escape;
 
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
-int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
-{
-    CONV_STACK(stream);
-    CONV_STACK(pos);
-    return (char)g_clob((int)stream + (int)pos);
-}
+#include "worldsection_real.h"      // h18v: the real body (the old stand-in did not loop or read the stream)
 
 // 0x19D3B0 (this=ECX, slot=ESI, fn/a/b on the stack, ret 0xC).
 bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)

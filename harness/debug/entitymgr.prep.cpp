@@ -144,6 +144,6 @@ bool BlurSetup(int player, SBlurParams *p)
 // esc330: + 6 / + 7 keep them apart from FeViewDrawPasses / CWorldStream::Link (folded before).
 void DrawScreenBlur(const float *p) { ALIGN_NEED(); g_pA = (int)p + 6; g_pFp(); }
 // esc358 (reverted, neutral 233): reading p only (`p[0]`, `p[7]`) gives p=ESI, not the game's EDI.
-void DrawScreenBlur2(const float *p) { ALIGN_NEED(); int v = g_pC; g_pFp(); g_pA = (int)p; g_pC = v; g_pFp(); g_pB = (int)p; g_pC = v; }   // EDI (h13v)
+void DrawScreenBlur2(const float *p) { ALIGN_NEED(); int v = g_pC; g_pFp(); g_pB = (int)p; g_pC = v; g_pFp(); g_pA = (int)p; g_pC = v; }   // EDI (h13v; h18v: sinks swapped, folded with DrawDebug)
 // 0x42AD0: record=EAX.
 void FeViewDrawPasses(CFeViewRecord *rec) { g_pA = (int)rec; g_pFp(); }

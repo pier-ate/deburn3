@@ -88,19 +88,22 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gm, const CVec4 *pos)
 }
 PIN_FUNC(RenderLobbyCube);
 // 0x1D9290 RwCameraBeginUpdate (outside LTCG, camera pushed).
-RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_lA = (int)camera; g_lFp(); return camera; }
+// (h18v: another sink than RwCameraEndUpdate's: ICF folded the two into one address)
+RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_lB = (int)camera; g_lFp(); return camera; }
 PIN_FUNC(RwCameraBeginUpdate);
 // 0x40660: block=EDX, gm pushed (ret 4); declared __stdcall(gm, block) (esc86: R9 order at its callers).
+// h18v: unpinned, block in EDX through the pinned __fastcall sink (as harness/app/boottask.render.cpp), now that
+// 0x1AE6F0 calls it (RenderWater expanded there).
+static void __fastcall ViewBlockSink(int unused, void *block) { g_lA = (int)block + unused; }
+PIN_FUNC(ViewBlockSink);
 void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)
 {
-    // esc358 (reverted, neutral 401): unpinned with the game's opening it was inlined into 0x1AE6F0 (a far-off draft).
-    // esc366: no src function of this TU calls it (unpinned it is dropped from the map; 5019 unchanged): the
-    // standinaudit DIFF row is a pinned stdcall stand-in kept only by PIN_FUNC, not a live convention difference
     ALIGN_NEED();
-    g_lA = (int)gm + (int)block;
+    CONV_STACK(gm);
+    ViewBlockSink(0, block);
+    g_lB = (int)gm;
     g_lFp();
 }
-PIN_FUNC(UpdateViewBlock);
 // 0x19A3E0: view=EAX, racerIndex=ECX.
 void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
 {

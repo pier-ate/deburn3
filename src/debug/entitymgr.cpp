@@ -1254,9 +1254,10 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 // material has flag 0x10, else from block 16 down; then the crash props (gm+0x5B).
 extern SCrashPropTable g_crashPropTable;        // 0x00737674
 
-static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStreamIndex *index, int matOff)
+// (h18v: takes the material number, not its byte offset: the game multiplies the 16-bit field itself, 0x1ADE96)
+static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStreamIndex *index, short material)
 {
-    if (Field<unsigned char>(Field<char *>(index, 8) + matOff, 0x24) & 0x10) {
+    if (Field<unsigned char>(Field<char *>(index, 8) + material * 0x28, 0x24) & 0x10) {
         for (int k = 0; k < 17; k++) {
             int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
             if (vis && INST_BLOCK(k)->counts[type] != 0)
@@ -1271,7 +1272,7 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStream
     }
 }
 
-// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (NONMATCHING h13v 294 -> 160: full member paths in the block loops (INST_BLOCK), 189; the material index read first, `rotate` set before `spin`, 160; 148 forms tried. Left: stream in EBP, the counter in EBX, the index in EDI with a slot, `vis == 2` in a slot, frame 0x44. Before: register allocation and frame: the game keeps stream in EBP and g_streamIndex only in a stack slot (reloaded per type), the loop counter in EBX and the type index in ESI; ours takes EBX for g_streamIndex, EDI for stream, EBP for the counter and a 0x38 frame (game 0x44); control flow, callees and all stores match; tried: hoisted rec pointer vs re-read table pointer per use (re-read is closer), material offset int vs pointer)
+// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (NONMATCHING h18v 160 -> 110: one 16-bit material local, multiplied by 0x28 at each use instead of a byte offset local; 28 more forms did not move the homes. h13v 294 -> 160: full member paths in the block loops (INST_BLOCK), 189; the material index read first, `rotate` set before `spin`, 160; 148 forms tried. Left: stream in EBP, the counter in EBX, the index in EDI with a slot, `vis == 2` in a slot, frame 0x44. Before: register allocation and frame: the game keeps stream in EBP and g_streamIndex only in a stack slot (reloaded per type), the loop counter in EBX and the type index in ESI; ours takes EBX for g_streamIndex, EDI for stream, EBP for the counter and a 0x38 frame (game 0x44); control flow, callees and all stores match; tried: hoisted rec pointer vs re-read table pointer per use (re-read is closer), material offset int vs pointer)
 // Light chains, instanced scenery and crash props of the stream's second pass; see the notes above.
 void __stdcall RenderStreamDecals(CWorldStream *stream)
 {
@@ -1298,19 +1299,18 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
                 rotate = true;
                 spin = Field<float>(DECAL_REC, 0x6C);
             }
-            int matOff = material * 0x28;
             g_lightVolume.Setup(DECAL_REC + 0x20, Field<signed char>(DECAL_REC, 0x62) & 1,
-                                *(const CLightBox *)DECAL_REC, (int *)(Field<char *>(index, 8) + matOff),
+                                *(const CLightBox *)DECAL_REC, (int *)(Field<char *>(index, 8) + material * 0x28),
                                 Field<float>(DECAL_REC, 0x64) * Field<float>(DECAL_REC, 0x64),
                                 Field<float>(DECAL_REC, 0x68) * Field<float>(DECAL_REC, 0x68), spin, rotate);
-            DrawTypeBlocks(stream, i, index, matOff);
+            DrawTypeBlocks(stream, i, index, material);
             if (Field<unsigned char>(DECAL_REC, 0x62) & 1) {
-                matOff = Field<short>(DECAL_REC, 0x5E) * 0x28;
+                material = Field<short>(DECAL_REC, 0x5E);
                 g_lightVolume.Setup(DECAL_REC + 0x34, 2, *(const CLightBox *)DECAL_REC,
-                                    (int *)(Field<char *>(index, 8) + matOff),
+                                    (int *)(Field<char *>(index, 8) + material * 0x28),
                                     Field<float>(DECAL_REC, 0x64) * Field<float>(DECAL_REC, 0x64),
                                     Field<float>(DECAL_REC, 0x68) * Field<float>(DECAL_REC, 0x68), spin, rotate);
-                DrawTypeBlocks(stream, i, index, matOff);
+                DrawTypeBlocks(stream, i, index, material);
             }
 #undef DECAL_REC
         }
@@ -1823,7 +1823,7 @@ struct SLoadCounter                     // CB3World +0x3C8E8 (placeholder names)
     char     m_24;
 };
 
-// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z (NONMATCHING 6)
+// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z (h18v 6 -> MATCH)
 // h15v: the player count and table are g_netSession's members (0x1AA1C0, 0x1AA1D2); as globals of their own they scored 103 in the
 // whole-program link, where a store through a player pointer could not change the count. Now 6 there too.
 // h13v 368 -> 6: the track test (0x12B790) written out at each use, not a bool local; Start(true) / Start(false) in
@@ -1956,9 +1956,12 @@ finish:
         char flag = Field<char>(m, 0x144332);
         int *busy = &c->m_1C;
         *busy = 0;
-        c->m_8 = c->m_4;
-        if (c->m_4 > *peak)
+        // h18v: the last value is stored in each arm; the game's one store sits between the compare and the branch
+        if (c->m_4 > *peak) {
+            c->m_8 = c->m_4;
             *peak = c->m_4;
+        } else
+            c->m_8 = c->m_4;
         if (!flag) {
             *peak = c->m_4;
             c->m_20 = 0;
@@ -2499,27 +2502,44 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 // with the same bloom/composite tail as Prepare. While this was a trap (round 83), the car-pick screen showed
 // uninitialised noise where the garage is and no centre car. The light constants are the original's .rdata floats
 // 0x3B1900.. (hex bits below).
-static __forceinline float LobbyF(unsigned bits)
-{
-    union { unsigned u; float f; } v;
-    v.u = bits;
-    return v.f;
-}
-struct SLobbyLights { float c[9]; };
-static void Mvp_SetLobbyLight(char *car, bool mirror)
+static __forceinline void SetLobbyLight(char *car, bool mirror)
 {
     float *l = (float *)(car + 0x6C);
     if (mirror) {
-        l[0] = LobbyF(0x3ea00000); l[1] = LobbyF(0xbe7dc609); l[2] = LobbyF(0xbdbebf44);
-        l[3] = LobbyF(0x3e19999a); l[4] = LobbyF(0x3e166666); l[5] = LobbyF(0x3dae786f);
-        l[6] = LobbyF(0xbda0d5ce); l[7] = LobbyF(0x3df33333); l[8] = LobbyF(0x3d866666);
+        l[0] = 0.3125f;       l[1] = -0.247825757f; l[2] = -0.0931382477f;
+        l[3] = 0.150000006f;  l[4] = 0.146874994f;  l[5] = 0.0851906464f;
+        l[6] = -0.0785328001f; l[7] = 0.118749999f; l[8] = 0.065624997f;
     } else {
-        l[0] = LobbyF(0x3ea00000); l[1] = LobbyF(0x3e7dc609); l[2] = LobbyF(0xbdbebf44);
-        l[3] = LobbyF(0x3e19999a); l[4] = LobbyF(0x3e166666); l[5] = LobbyF(0xbdae786f);
-        l[6] = LobbyF(0xbda0d5ce); l[7] = LobbyF(0xbdf33333); l[8] = LobbyF(0x3d866666);
+        l[0] = 0.3125f;       l[1] = 0.247825757f;  l[2] = -0.0931382477f;
+        l[3] = 0.150000006f;  l[4] = 0.146874994f;  l[5] = -0.0851906464f;
+        l[6] = -0.0785328001f; l[7] = -0.118749999f; l[8] = 0.065624997f;
     }
 }
-static void Mvp_FlipLobbyCar(char *car)
+
+// CGraphicsManager::RenderWater(1) 0x3D9E0 and its BeginView(1) 0x2F330, which the game expands in 0x1AE6F0 (0x1AE73C-
+// 0x1AE7B0): the first view's camera pair, the render target's size, a zero origin, then the view block.
+static __forceinline void RefreshLobbyViewBlock(CGraphicsManager *gm, char *target)
+{
+    *(int *)((char *)gm + 0x998) = *(int *)(target + 0x78);
+    *(int *)((char *)gm + 0x99C) = *(int *)(target + 0x7C);
+    UpdateViewBlock(gm, (char *)gm + 0x500);
+}
+static __forceinline void BeginLobbyView(CGraphicsManager *gm)
+{
+    char *self = (char *)gm;
+    g_currentView = (CViewCamera *)(self + 0x90);
+    g_currentView2 = self + 0x1D0;
+    RwCameraBeginUpdate(*(RwCamera **)(self + 0xE8));
+    char *target = (char *)g_currentView;
+    float w = *(float *)(*(char **)(target + 0x58) + 0x68);
+    *(float *)(self + 0x9A0) = w;
+    float h = *(float *)(*(char **)(target + 0x58) + 0x6C);
+    *(float *)(self + 0x9A4) = h;
+    *(int *)(self + 0x990) = 0;
+    *(int *)(self + 0x994) = 0;
+    RefreshLobbyViewBlock(gm, target);
+}
+static __forceinline void FlipLobbyCar(char *car)
 {
     Field<float>(car, 0x44) = 0.0f - Field<float>(car, 0x44);
     Field<float>(car, 0x24) = 0.0f - Field<float>(car, 0x24);
@@ -2527,24 +2547,30 @@ static void Mvp_FlipLobbyCar(char *car)
 struct SBlurTune;
 extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (+0x25 a flag; render/radialblur.cpp)
 
-// FUNCTION: 0x001ae6f0 (NONMATCHING harness-visible draft from the disassembly (p556); not tuned: callees are linked with /FORCE:UNRESOLVED)
+// FUNCTION: 0x001ae6f0 (h18v 400 -> MATCH: the first view's RenderWater expanded in line (BeginLobbyView), the car read
+// from the world again in each arm, the light sets and the flip as inline helpers, the world's own mesh renderer, one view
+// pointer for the reflection calls; the last 4 were two undefined driver globals sharing an address)
 void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
 {
     CONV_STACK_ASM(mgr);    // esc693: the game pushes both (ret 8); the whole-program link took mgr in ECX (0x14D20)
     char *base = (char *)mgr;
     char *gm = (char *)&g_graphicsManager;
-    char *car = cursor >= 0 ? Field<char *>(base, 0x12B7A8 + cursor * 4) : 0;
-    CVec4 zero;
-    zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
 
     g_environment.m_130 = 0;
     g_environment.PrepareView();
-    RenderLobbyCube(&g_graphicsManager, car ? (const CVec4 *)(car + 0x40) : &zero);
-    g_graphicsManager.RenderWater(1);                               // BeginView(1) + the view block refresh
-    g_graphicsManager.PushRenderTarget(1);
-    g_graphicsManager.ReflectView(0.0f);
+    if (cursor >= 0)
+        RenderLobbyCube(&g_graphicsManager, &Field<CVec4>(Field<char *>(base, 0x12B7A8 + cursor * 4), 0x40));
+    else {
+        CVec4 zero;
+        zero.v = _mm_setzero_ps();
+        RenderLobbyCube(&g_graphicsManager, &zero);
+    }
+    BeginLobbyView(&g_graphicsManager);
+    CGraphicsManager *view = &g_graphicsManager;
+    view->PushRenderTarget(1);
+    view->ReflectView(0.0f);
     g_environment.DrawEffectsAndFlare();
-    SetViewTransforms((SWaterView *)&g_graphicsManager);
+    SetViewTransforms((SWaterView *)view);
     D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
     D3DDevice_SetViewport((D3DVIEWPORT8 *)(gm + 0x600));
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);
@@ -2557,25 +2583,27 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
         g_feClearedFlag = false;
     }
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
-    EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
+    // the world's own mesh renderer (+0x12ADB0), i.e. g_meshRenderer 0x7397B0
+    EntityMgr_DrawMeshLists((CMeshRenderer *)(base + 0x12ADB0), 0);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
     SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
-    if (car) {
-        Mvp_SetLobbyLight(car, true);
-        Mvp_FlipLobbyCar(car);
+    if (cursor >= 0) {
+        char *car = Field<char *>(base, 0x12B7A8 + cursor * 4);
+        SetLobbyLight(car, true);
         Field<char>(car, 0x6B) = 1;
+        FlipLobbyCar(car);
         *((unsigned char *)&g_blurTune + 0x25) = 1;
         DrawModel((CModelDrawView *)car);
         *((unsigned char *)&g_blurTune + 0x25) = 0;
-        Mvp_SetLobbyLight(car, false);
-        Mvp_FlipLobbyCar(car);
+        SetLobbyLight(car, false);
+        FlipLobbyCar(car);
         DrawModel((CModelDrawView *)car);
     }
     ResetBlurDeviceState();
     g_effectsManager.ClearLists();
-    EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
-    EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
+    EntityMgr_DrawMeshLists((CMeshRenderer *)(base + 0x12ADB0), 1);
+    EntityMgr_DrawMeshLists((CMeshRenderer *)(base + 0x12ADB0), 2);
     if (cursor >= 0)
         SetupScoreShadow((CScoreShadowView *)((char *)&g_environment + 0x640), cursor);
     g_environment.SpawnSunFlare();

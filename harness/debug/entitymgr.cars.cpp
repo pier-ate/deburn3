@@ -25,7 +25,21 @@ CViewCamera *g_currentView;                       // 0x004D6520
 CWorldStream g_worldStreams[2];                   // 0x007397C8
 char g_blurSlotTable[0x20];                       // 0x004D6C90
 // esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_cars[] = { g_worldStreams, g_blurSlotTable, g_playerFlowsStorage, &g_currentView };
+// h18v: storage for the globals the driver left undefined: /FORCE:UNRESOLVED put them all at one address, which hid
+// 0x1AE6F0's MATCH behind a folded pair (g_currentView2 / g_feClearedFlag) and folded five of 0x1AE340's.
+void *g_currentView2;                             // 0x004D6524
+extern bool g_feClearedFlag, g_feViewPasses;
+bool g_feClearedFlag;                             // 0x004D6B30
+bool g_feViewPasses;                              // 0x004D61D2
+extern "C" char g_blurTuneStorage[0x40], g_appStorage[0x100], g_trackerStorage[0x1000];
+char g_blurTuneStorage[0x40];                     // 0x004D6FE0
+char g_appStorage[0x100];                         // 0x004A4B90
+char g_trackerStorage[0x1000];                    // 0x004D4290
+#pragma comment(linker, "/alternatename:?g_blurTune@@3USBlurTune@@A=_g_blurTuneStorage")
+#pragma comment(linker, "/alternatename:?g_app@@3UCAppState@@A=_g_appStorage")
+#pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
+void *volatile harness_escape_cars[] = { g_worldStreams, g_blurSlotTable, g_playerFlowsStorage, &g_currentView,
+    &g_currentView2, &g_feClearedFlag, &g_feViewPasses, g_blurTuneStorage, g_appStorage, g_trackerStorage };
 
 // 0x167BF0 (this=ESI): reads the flow, returns a bool.
 bool CPlayerFlow::CanContinue()

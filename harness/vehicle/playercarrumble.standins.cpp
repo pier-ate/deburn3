@@ -32,18 +32,8 @@ PIN_METHOD(CVehicle, Func_11FC60, PFN_11FC60);
 typedef void (CVehicle::*PFN_11FE90)();
 PIN_METHOD(CVehicle, Func_11FE90, PFN_11FE90);
 
-// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL). Read-only like the game's (esc103: it only reads the
-// stream and calls a point-in-box leaf; an opaque g_clob() body would tell the callers it writes memory).
-int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
-{
-    CONV_STACK(stream);
-    CONV_STACK(pos);
-    const int *s = (const int *)stream;
-    for (int i = s[3]; i < s[19]; i++)
-        if (pos->x < ((const float *)s)[i + 0x5F])
-            return (char)i;
-    return -1;
-}
+// 0x1AD4A0: the real body.
+#include "worldsection_real.h"
 
 // 0x1239C0: real now (src/vehicle/playercarrumble.cpp, p563; this on the stack, ret 4 via CONV_STACK_THIS).
 
@@ -344,13 +334,15 @@ bool CGearbox::Init(CCarView *owner)
 
 // 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4 (as the surfaces stand-in).
 // esc519: a COMDAT in the game (esc516: callers spill XMM across it), `extern inline` like src.
-static CVec4 g_velAtSrc;
+// h18v: the real body (src/vehicle/C_vt_003B1108.cpp). The stand-in's CONV_STACK(p) made the callers' vectors escape
+// and hid that 0x11AEF0's crash record needs a stack slot of its own (189 in the harness, 558 in the link).
 extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
-    CONV_STACK(p);
+    CVec4 pos = m_matrix->row[3];
     CVec4 out;
-    out.v = _mm_add_ps(_mm_mul_ps(p->v, g_velAtSrc.v), *(const __m128 *)((const char *)this + 0xB0));
-    CLOB_XMM3(); CLOB_XMM4();   // esc346: the game's body writes XMM0-4; esc519: still needed with the COMDAT (0x11AEF0 392 -> 400 without)
+    CVec4 tmp0;
+    tmp0 = Vec4Cross(m_D0, Vec4Sub(*p, pos));
+    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_B0);
     return out;
 }
 

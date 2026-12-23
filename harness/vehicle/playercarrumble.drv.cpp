@@ -172,10 +172,10 @@ extern "C" __declspec(dllexport) void HarnessEntry6(CVehicle *car)
 
 // 0x1206D0: car=EDX, force=ECX, point=ESI (caller 0x11B904).
 struct CCarForceView;
-void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point);
+void ApplyForceCapped(CCarForceView *car, const CVec4 &point, const CVec4 &force);
 extern "C" __declspec(dllexport) void HarnessEntry7(CCarForceView *car)
 {
-    ApplyForceCapped(car, g_impA, g_impB);
+    ApplyForceCapped(car, g_impB, g_impA);
 }
 
 #include "race/placement.h"

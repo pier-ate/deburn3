@@ -154,13 +154,7 @@ void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float 
 }
 // 0x40AE0 NormaliseLook (m on the stack, ret 4, aligned): rigid inverse in place (src/render/water.cpp).
 #include "render/water.h"
-void __stdcall NormaliseLook(CMatrix *m)
-{
-    CONV_STACK(m);
-    ALIGN_NEED();
-    g_pcrCalleeSink[2] = m;
-    g_pcrCalleeClob();
-}
+#include "../render/normaliselook_real.h"      // h18v: the real body (the stand-in stored m)
 // 0x12E4D0: this=EAX, no stack arguments, aligned.
 void CPartDyn::Func_12E4D0()
 {
