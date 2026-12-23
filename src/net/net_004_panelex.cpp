@@ -45,25 +45,34 @@ enum
     FEPANEL_OTHER_TEX   = 0x100,        // the other corner textures
 };
 
-// FUNCTION: 0x000fae00 ?DrawFePanelEx@@ (NONMATCHING i6s 1992 -> 210: UVs and corners written field by field, the
-// texture vectors in g_2dCorners[10..], colour choices as if / else with both stores in each arm, the real 2D draw
-// bodies in the harness. About 3,000 climbed orders of the corner stores. Left: the order of the c[2]..c[7] stores and
-// their loads, and in the four line quads the game copies `line + q[0]` into a new register (`movaps xmm3,xmm1`)
-// where ours adds in place or folds the memory operand)
+// Matching: components read by value (i1p's accessor rule) keep the game's separate register copies.
+static __forceinline float GX(const CVec2 &v) { return v.x; }
+static __forceinline float GY(const CVec2 &v) { return v.y; }
+static __forceinline void SetR(CVec2 &d, const float &x, const float &y) { d.x = x; d.y = y; }
+
+// FUNCTION: 0x000fae00 ?DrawFePanelEx@@ (NONMATCHING 54. i6s 1992 -> 210: UVs written field by field, the texture
+// vectors in g_2dCorners[10..], colour choices as if / else with both stores in each arm, the real 2D draw bodies in the
+// harness. j1s 210 -> 54: every corner through Set(x, y) in plain order with by-value component reads, the whole corner
+// set in both arms of each flag test. Left: the game multiplies wide * colour twice in the same operand order before
+// the style test (about 200 forms: VC shares equal products) and adds edge.x + c[7].x the other way round in the top
+// line (about 1,500 climbed forms))
 // Five textured rects (top-left corner, left edge, centre, top-right block, bottom-right corner) in the fill colour,
 // then the frame lines as gradient quads: left, right, top and bottom.
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
 {
     const SFePanelCtx *ctx = (const SFePanelCtx *)ctxp;
     CVec4 fill = spr->colour;
-    CVec4 hi = g_fePanelColourA * spr->colour;
     CVec4 lo = g_fePanelColourB * spr->colour;
+    CVec4 hi = g_fePanelColourA * spr->colour;
+    // matching: the two products' operands in different orders, or VC computes one and copies it (the game computes both)
+    CVec4 wideLo = spr->colour * g_fePanelColourWide;
+    CVec4 wideHi = g_fePanelColourWide * spr->colour;
     if (ctx->style) {
-        lo = g_fePanelColourWide * spr->colour;     // matching: the two products' operands in different orders,
-        hi = spr->colour * g_fePanelColourWide;     // or VC computes one and copies it (the game computes both)
+        lo = wideLo;
+        hi = wideHi;
     }
     CVec4 mid = Lerp(lo, hi, 0.5f);
-    CVec2 px = ctx->invSize * spr->size;
+    CVec2 px = spr->size * ctx->invSize;
     CVec2 edge = px * g_fePanelEdge;
     CVec2 line = px * 2.0f;
     CVec2 origin(0.0f, 0.0f);
@@ -105,25 +114,16 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
         c[0] = spr->pos;
     c[1] = c[0] + corner;
     if (ctx->flags & FEPANEL_OPEN_END)
-        c[9] = spr->size + spr->pos + edge;
+        c[9] = spr->pos + spr->size + edge;
     else
         c[9] = spr->size + spr->pos;
     c[8] = c[9] - corner;
-    float left = c[1].x;
-    c[2].x = spr->pos.x;
-    c[3].x = left;
-    c[4].x = left;
-    c[3].y = spr->size.y + spr->pos.y;
-    float top = spr->pos.y;
-    c[5].y = c[3].y;
-    c[4].y = top;
-    c[7].y = c[8].y;
-    float right = c[8].x;
-    c[6].y = top;
-    c[2].y = c[1].y;
-    c[5].x = right;
-    c[7].x = spr->size.x + spr->pos.x;
-    c[6].x = right;
+    c[2].Set(GX(spr->pos), GY(c[1]));
+    c[3].Set(GX(c[1]), GY(spr->size) + GY(spr->pos));
+    c[4].Set(GX(c[1]), GY(spr->pos));
+    c[5].Set(GX(c[8]), GY(c[3]));
+    c[6].Set(GX(c[8]), GY(c[4]));
+    c[7].Set(GX(spr->pos) + GX(spr->size), GY(c[8]));
     CVec2 *uv = &c[10];
     if (ctx->flags & FEPANEL_OPEN_START) {
         uv[0].x = g_fePanelUvOpen[0].x;
@@ -164,14 +164,14 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     CVec2 *q = &c[20];
     CVec4 *col = (CVec4 *)&c[24];
     if (ctx->flags & FEPANEL_LINE_LEFT) {
-        q[0].x = c[2].x - edge.x;
-        q[0].y = (ctx->flags & FEPANEL_OPEN_START) ? c[2].y : c[0].y - edge.y;
-        q[1].x = q[0].x;
-        q[1].y = c[3].y + edge.y;
-        q[2].x = q[0].x + line.x;
-        q[3].x = q[2].x;
-        q[2].y = q[0].y;
-        q[3].y = q[1].y;
+        // both arms set the whole corner (VC moves the common x out), here and below
+        if (ctx->flags & FEPANEL_OPEN_START)
+            q[0].Set(GX(c[2]) - GX(edge), GY(c[2]));
+        else
+            q[0].Set(c[2].x - GX(edge), GY(c[0]) - GY(edge));
+        q[1].Set(GX(q[0]), GY(c[3]) + GY(edge));
+        q[2].Set(GX(q[0]) + GX(line), GY(q[0]));
+        q[3].Set(GX(q[2]), GY(q[1]));
         col[0] = lo;
         col[2] = lo;
         col[1] = hi;
@@ -179,15 +179,13 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
         DrawFeColouredQuad(&origin, q, 4, col);
     }
     if (ctx->flags & FEPANEL_LINE_RIGHT) {
-        q[0].x = c[7].x - edge.x;
-        q[1].x = q[0].x;
-        float y0 = c[6].y - edge.y;
-        q[1].y = (ctx->flags & FEPANEL_OPEN_END) ? c[7].y : edge.y + c[9].y;
-        q[2].x = line.x + q[0].x;
-        q[0].y = y0;
-        q[3].x = q[2].x;
-        q[2].y = y0;
-        q[3].y = q[1].y;
+        q[0].Set(GX(c[7]) - GX(edge), GY(c[6]) - GY(edge));
+        if (ctx->flags & FEPANEL_OPEN_END)
+            q[1].Set(GX(q[0]), GY(c[7]));
+        else
+            q[1].Set(GX(q[0]), GY(c[9]) + GY(edge));
+        q[2].Set(GX(q[0]) + GX(line), GY(q[0]));
+        q[3].Set(GX(q[2]), GY(q[1]));
         col[0] = hi;
         col[2] = hi;
         col[1] = lo;
@@ -195,16 +193,13 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
         DrawFeColouredQuad(&origin, q, 4, col);
     }
     // the top line, right to left
-    float topY = c[6].y - edge.y;
-    q[0].y = topY;
-    q[0].x = c[7].x + edge.x;
-    float topX = (ctx->flags & FEPANEL_OPEN_START) ? c[4].x : c[0].x;
-    q[1].x = topX;
-    q[1].y = topY;
-    q[2].x = q[0].x;
-    q[3].x = topX;
-    q[2].y = line.y + topY;
-    q[3].y = q[2].y;
+    q[0].Set(GX(c[7]) + GX(edge), GY(c[6]) - GY(edge));
+    if (ctx->flags & FEPANEL_OPEN_START)
+        q[1].Set(GX(c[4]), GY(q[0]));
+    else
+        SetR(q[1], GX(c[0]), GY(q[0]));
+    q[2].Set(GX(q[0]), GY(line) + GY(q[0]));
+    q[3].Set(GX(q[1]), GY(q[2]));
     if (ctx->flags & FEPANEL_GRADIENT_A) {
         col[0] = hi;
         col[2] = hi;
@@ -223,23 +218,13 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     }
     DrawFeColouredQuad(&origin, q, 4, col);
     // the bottom line, right to left
-    float x, y;
-    if (ctx->flags & FEPANEL_OPEN_END) {
-        x = c[5].x;
-        y = c[5].y;
-    } else {
-        y = c[9].y;
-        x = c[9].x + edge.x;
-    }
-    q[0].x = x;
-    q[1].x = c[2].x - edge.x;
-    q[2].x = q[0].x;
-    float botY = y - edge.y;
-    q[2].y = line.y + botY;
-    q[0].y = botY;
-    q[3].y = q[2].y;
-    q[1].y = botY;
-    q[3].x = q[1].x;
+    if (ctx->flags & FEPANEL_OPEN_END)
+        q[0].Set(GX(c[5]), GY(c[5]) - GY(edge));
+    else
+        q[0].Set(GX(edge) + GX(c[9]), GY(c[9]) - GY(edge));
+    q[1].Set(GX(c[2]) - GX(edge), GY(q[0]));
+    q[2].Set(GX(q[0]), GY(line) + GY(q[0]));
+    q[3].Set(GX(q[1]), GY(q[2]));
     if (ctx->flags & FEPANEL_GRADIENT_A) {
         col[0] = lo;
         col[2] = lo;

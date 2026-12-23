@@ -383,7 +383,41 @@ void BuddyXboxSetHook(BuddyXboxT *pX, BuddyXboxHookT *pHook, void *pUser)
     pX->pHookUser = pUser;
 }
 
-// FUNCTION: 0x00225FD0 _BuddyXboxDiff (NONMATCHING first draft, best score 237 (frame size within 1 byte): the compare of the friend lists and the three event kinds 'A' added / 'C' changed / 'D' dropped follow the game; register use and block order untuned)
+// the index of the friend with pFriend's id in pList, or -1
+static __forceinline int BuddyXboxIndexOf(const BuddyXboxListT *pList, const BuddyXboxFriendT *pFriend)
+{
+    int i;
+
+    for (i = 0; i < pList->iCount; i++)
+    {
+        if (pList->aFriend[i].qwXuid == pFriend->qwXuid)
+            return i;
+    }
+    return -1;
+}
+
+// writes event iEvents of pEvents: the kind ('A', 'C', 'D'), the changed state bits, the friend's state and name
+static __forceinline void BuddyXboxPutEvent(BuddyXboxEventT *pEvents, int iEvents, int iType, unsigned int uFlags,
+                                            const BuddyXboxFriendT *pFriend)
+{
+    BuddyXboxFriendT oFriend = *pFriend;
+    BuddyXboxEventT *pEvent = &pEvents[iEvents];
+
+    pEvent->iType = iType;
+    pEvent->iUnk14 = (int)oFriend.dwState;
+    pEvent->uFlags = uFlags;
+    strncpy(pEvent->szName, oFriend.szName, 16);
+}
+
+// hands the collected events on
+static __forceinline void BuddyXboxFlushEvents(BuddyXboxT *pX, int iEvents, BuddyXboxListT *pNew)
+{
+    BuddyXboxNotify(pX, iEvents, pNew, (BuddyXboxEventT *)pX->aBuf4354);
+    if (pX->pCallback4630)
+        ((void (*)(BuddyXboxT *, int, int, void *, void *))pX->pCallback4630)(pX, iEvents, pX->iState, pX->aBuf4354, pX->pUser462C);
+}
+
+// FUNCTION: 0x00225FD0 _BuddyXboxDiff (j1s 237 -> MATCH: search, event store and flush are inlined helpers)
 // compare the previous friends list with the freshly polled one and write one event per difference into pEvents,
 // handing every 25 events to BuddyXboxNotify and the pCallback4630 callback
 void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pPrev, BuddyXboxListT *pNew, void *pOut)
@@ -395,79 +429,40 @@ void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pPrev, BuddyXboxListT *pNew, 
 
     for (i = 0; i < pNew->iCount; i++)
     {
-        BuddyXboxFriendT oFriend;
-        BuddyXboxEventT *pEvent;
-
-        for (j = 0; j < pPrev->iCount; j++)
-        {
-            if (pPrev->aFriend[j].qwXuid == pNew->aFriend[i].qwXuid)
-                break;
-        }
-        if (j == pPrev->iCount)
-            j = -1;
+        j = BuddyXboxIndexOf(pPrev, &pNew->aFriend[i]);
         if (j == -1)
         {
-            oFriend = pNew->aFriend[i];
-            pEvent = &pEvents[iEvents];
-            pEvent->uFlags = oFriend.dwState;
-            pEvent->iType = 'A';
-            pEvent->iUnk14 = (int)oFriend.dwState;
-            strncpy(pEvent->szName, oFriend.szName, 16);
+            BuddyXboxPutEvent(pEvents, iEvents, 'A', pNew->aFriend[i].dwState, &pNew->aFriend[i]);
             iEvents++;
         }
         else if (pPrev->aFriend[j].dwState != pNew->aFriend[i].dwState)
         {
-            oFriend = pNew->aFriend[i];
-            pEvent = &pEvents[iEvents];
-            pEvent->uFlags = oFriend.dwState ^ pPrev->aFriend[j].dwState;
-            pEvent->iType = 'C';
-            pEvent->iUnk14 = (int)oFriend.dwState;
-            strncpy(pEvent->szName, oFriend.szName, 16);
+            BuddyXboxPutEvent(pEvents, iEvents, 'C', pPrev->aFriend[j].dwState ^ pNew->aFriend[i].dwState, &pNew->aFriend[i]);
             iEvents++;
         }
         if (iEvents >= 25)
         {
-            BuddyXboxNotify(pX, iEvents, pNew, (BuddyXboxEventT *)pX->aBuf4354);
-            if (pX->pCallback4630)
-                ((void (*)(BuddyXboxT *, int, int, void *, void *))pX->pCallback4630)(pX, iEvents, pX->iState, pX->aBuf4354, pX->pUser462C);
+            BuddyXboxFlushEvents(pX, iEvents, pNew);
             iEvents = 0;
         }
     }
     for (i = 0; i < pPrev->iCount; i++)
     {
-        BuddyXboxFriendT oFriend;
-        BuddyXboxEventT *pEvent;
-
-        for (j = 0; j < pNew->iCount; j++)
-        {
-            if (pNew->aFriend[j].qwXuid == pPrev->aFriend[i].qwXuid)
-                break;
-        }
-        if (j == pNew->iCount)
-            j = -1;
+        j = BuddyXboxIndexOf(pNew, &pPrev->aFriend[i]);
         if (j == -1)
         {
-            oFriend = pPrev->aFriend[i];
-            pEvent = &pEvents[iEvents];
-            pEvent->uFlags = oFriend.dwState;
-            pEvent->iType = 'D';
-            pEvent->iUnk14 = (int)oFriend.dwState;
-            strncpy(pEvent->szName, oFriend.szName, 16);
+            BuddyXboxPutEvent(pEvents, iEvents, 'D', pPrev->aFriend[i].dwState, &pPrev->aFriend[i]);
             iEvents++;
         }
         if (iEvents >= 25)
         {
-            BuddyXboxNotify(pX, iEvents, pNew, (BuddyXboxEventT *)pX->aBuf4354);
-            if (pX->pCallback4630)
-                ((void (*)(BuddyXboxT *, int, int, void *, void *))pX->pCallback4630)(pX, iEvents, pX->iState, pX->aBuf4354, pX->pUser462C);
+            BuddyXboxFlushEvents(pX, iEvents, pNew);
             iEvents = 0;
         }
     }
     if (iEvents != 0)
     {
-        BuddyXboxNotify(pX, iEvents, pNew, (BuddyXboxEventT *)pX->aBuf4354);
-        if (pX->pCallback4630)
-            ((void (*)(BuddyXboxT *, int, int, void *, void *))pX->pCallback4630)(pX, iEvents, pX->iState, pX->aBuf4354, pX->pUser462C);
+        BuddyXboxFlushEvents(pX, iEvents, pNew);
     }
 }
 

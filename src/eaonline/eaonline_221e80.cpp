@@ -1,6 +1,6 @@
 // EA online SDK: the SDK's hash table (string and int keys), the shared address cache and their helpers
 // (.text 0x221E80-0x222820, config/tu_split_eaonline.csv ea16). Non-/GL C compiled as C++ with C linkage
-// (tools/srcsets.py). 0x222450 (704 bytes) is not done.
+// (tools/srcsets.py).
 #include <string.h>
 #include "eaonline/eaonline_221e80.h"
 
@@ -455,8 +455,8 @@ typedef struct EaDnsResultT
     EaKeyT key;                     // +0x00
     int iUnk14;                     // +0x14
     int iResult;                    // +0x18 address / error (clamped to 0xFFF)
-    int aUnk1C[3];
-    int iStatus;                    // +0x24 1 = answer for a name that has a callback pending
+    int aUnk1C[2];
+    int iStatus;                   // +0x24 1 = answer for a name that has a callback pending
 } EaDnsResultT;
 
 int EaDnsQuery(void *pHandle, const char *pName, char *pText, int iFlag);                  // 0x226860
@@ -466,18 +466,34 @@ int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char 
 const char *TagFieldFind(const char *pRecord, const char *pName);                           // 0x2134B0
 int TagFieldGetNumber(const char *pData, int iDefval);                                      // 0x213DA0
 
-// FUNCTION: 0x00222450 _EaCacheUpdate (NONMATCHING first draft, best score 206 (frame 0x2B4 vs 0x2C0): names of the two text fields and the poll record are guesses (the callee 0x2268C0's arguments are read off the stack set-up only))
+// the index of the entry with key pKey, or -1
+static __forceinline int EaCacheIndex(EaCacheT *pCache, EaKeyT *pKey)
+{
+    unsigned int i;
+
+    for (i = 0; i < pCache->uUsed; i++)
+    {
+        if (memcmp(&pCache->aEntry[i].key, pKey, sizeof(EaKeyT)) == 0)
+        {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
+// FUNCTION: 0x00222450 _EaCacheUpdate (NONMATCHING 78 (j1s, was 206: one text buffer, the key search in an inlined
+// helper, the masked differences in int); left: register rotations in the send loop and pCache loaded after the first
+// call where the game loads it at entry. The names in the poll record are guesses)
 // age the cache: expire stale entries, send queries for the entries that are due (at most one per 100 ms since
 // the last send) and process the answers the resolver has ready
 void EaCacheUpdate(EaCacheT *pCache)
 {
     char aText[0x80];
-    char aName[0x80];
     EaDnsResultT oResult;
     unsigned int uNow = (unsigned int)NetConnElapsed();
     unsigned int uSecs = (uNow - pCache->iTick0C) / 1000;
     unsigned int uDue;
-    unsigned int uSent = 0;
+    unsigned int uSent;
     unsigned int i;
     int iLen;
 
@@ -487,13 +503,13 @@ void EaCacheUpdate(EaCacheT *pCache)
         pCache->iTick0C += uSecs * 1000;
     }
     uDue = (uNow - pCache->iTick10) / 100;
-    for (i = 0; i < pCache->uUsed; i++)
+    for (i = uSent = 0; i < pCache->uUsed; i++)
     {
         EaCacheEntryT *pEntry = &pCache->aEntry[i];
 
         if (pEntry->ucAge16 == pCache->ucClock)
         {
-            if ((unsigned char)(pCache->ucClock - pEntry->ucStamp) >= 60)
+            if (((pCache->ucClock - pEntry->ucStamp) & 0xFF) >= 60u)
             {
                 pCache->aEntry[i] = pCache->aEntry[pCache->uUsed - 1];
                 pCache->uUsed--;
@@ -501,21 +517,21 @@ void EaCacheUpdate(EaCacheT *pCache)
             else
             {
                 pEntry->uFlags = 0x8000;
-                pEntry->ucStamp = pEntry->ucAge16 = (unsigned char)(pCache->ucClock - 1);
+                pEntry->ucAge16 = pEntry->ucStamp = (unsigned char)(pCache->ucClock - 1);
             }
         }
         if ((pEntry->uFlags & 0x8000) && (uSent < uDue))
         {
             aText[0] = 0;
-            TagFieldSetNumber(aText, 0x80, "NAME", 0);
+            TagFieldSetNumber(aText, 0x80, "NAME", i);      // the entry's index: the answer comes back with it
             TagFieldSetString(aText, 0x80, "ADDR", (const char *)&pEntry->key);
             EaDnsQuery(pCache->pHandle, (const char *)&pEntry->key, aText, -1);
             pEntry->uFlags = (pEntry->uFlags & 0xFFF) | 0x4000;
-            pEntry->ucStamp = pEntry->ucAge16 = (unsigned char)(pCache->ucClock - 1);
-            uSent++;
+            pEntry->ucAge16 = pEntry->ucStamp = (unsigned char)(pCache->ucClock - 1);
             pCache->iTick10 = (int)uNow;
+            uSent++;
         }
-        if ((pEntry->uFlags & 0x4000) && ((unsigned char)(pCache->ucClock - pEntry->ucAge16 - 1) == 4))
+        if ((pEntry->uFlags & 0x4000) && (((pCache->ucClock - pEntry->ucAge16 - 1) & 0xFF) == 4))
         {
             pEntry->uFlags = 0x2000;
             if (pEntry->iArg0)
@@ -525,32 +541,27 @@ void EaCacheUpdate(EaCacheT *pCache)
         }
     }
     iLen = 0x80;
-    while (EaDnsPoll(pCache->pHandle, aName, &iLen, &oResult))
+    while (EaDnsPoll(pCache->pHandle, aText, &iLen, &oResult))
     {
         if ((oResult.iStatus == 1) && (pCache->iArg14 != 0))
         {
-            ((void (*)(char *, int, int))pCache->iArg14)(aName, oResult.iResult, pCache->iArg18);
+            ((void (*)(EaKeyT *, int, int))pCache->iArg14)(&oResult.key, oResult.iResult, pCache->iArg18);
         }
         else
         {
-            int iIndex = TagFieldGetNumber(TagFieldFind(aName, "NAME"), 0);
-            EaCacheEntryT *pEntry = 0;
+            EaCacheEntryT *pEntries = pCache->aEntry;
+            int iIndex = TagFieldGetNumber(TagFieldFind(aText, "NAME"), 0);
+            EaCacheEntryT *pEntry;
 
-            if ((iIndex >= 0) && ((unsigned int)iIndex < pCache->uUsed)
-                && (memcmp(&pCache->aEntry[iIndex].key, &oResult.key, sizeof(EaKeyT)) == 0))
+            if (iIndex >= 0 && iIndex < (int)pCache->uUsed
+                && memcmp(&pEntries[iIndex].key, &oResult.key, sizeof(EaKeyT)) == 0)
             {
-                pEntry = &pCache->aEntry[iIndex];
+                pEntry = pEntries + iIndex;
             }
             else
             {
-                for (i = 0; i < pCache->uUsed; i++)
-                {
-                    if (memcmp(&pCache->aEntry[i].key, &oResult.key, sizeof(EaKeyT)) == 0)
-                    {
-                        pEntry = &pCache->aEntry[i];
-                        break;
-                    }
-                }
+                iIndex = EaCacheIndex(pCache, &oResult.key);
+                pEntry = (iIndex == -1) ? 0 : pEntries + iIndex;
             }
             if (pEntry != 0)
             {
@@ -565,7 +576,6 @@ void EaCacheUpdate(EaCacheT *pCache)
                 }
             }
         }
-        iLen = 0x80;
     }
 }
 

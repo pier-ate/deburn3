@@ -57,7 +57,8 @@ int __stdcall XNetFn_3392A9(XnKidT *pKid, XnKeyT *pKey);                // XDK 0
 int __stdcall XNetXnAddrToInAddr(XnAddrT *pAddr, XnKidT *pKid, unsigned int *pInAddr);   // XDK 0x3392BF
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);      // 0x2155A0
 
-// FUNCTION: 0x002147A0 _SocketLookupNew (NONMATCHING ours keeps a zero in EBP (extra push/pop) and stores both auZero words after the cmpsd set-up; the game stores auZero[0] right after the memset, uses EAX for the zeroing and has a dead `xor edx,edx`; tried: memset of auZero / g_auXnLast (51); best score 45)
+// FUNCTION: 0x002147A0 _SocketLookupNew (NONMATCHING 25 (j1s, was 45: g_auXnLast cleared with memset); left: the game reads auZero[1] back from its slot for the
+// last argument (ours pushes 0) and stores it after the cmpsd set-up; char array, XnKidT and union forms: 25 or worse)
 SocketLookupT *SocketLookupNew(void)
 {
     SocketLookupT *pLookup;
@@ -74,8 +75,7 @@ SocketLookupT *SocketLookupNew(void)
     if (memcmp(g_auXnLast, auZero, sizeof(auZero)) != 0)
     {
         XNetFn_3392B4(g_auXnLast);
-        g_auXnLast[0] = 0;
-        g_auXnLast[1] = 0;
+        memset(g_auXnLast, 0, sizeof(g_auXnLast));
     }
     SocketFn_2206A0(&pLookup->user, 8, auZero[1]);
     return pLookup;

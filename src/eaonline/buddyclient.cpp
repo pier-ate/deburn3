@@ -504,50 +504,57 @@ static int BuddyUtf8Decode(unsigned short *pOut, const unsigned char *pText)
     return iLen;
 }
 
-// FUNCTION: 0x002205E0 _BuddyUtf8ToAnsi (NONMATCHING 103: frame and calling shape match; the game keeps usCode in si and pStart in a stack slot with iOut/iIn in ebp/edi, ours spills iOut and keeps pStart in edx; tried pStart-free `iOut += pPut - (pDst + iOut)` (worse, 137), iDstLen-- as the limit (fixed the frame); best score 103) (dst, dstLen, UTF-8 text, default byte, range table) -> bytes written incl. the NUL)
+// one UTF-16 code through the range table into pDst; a code without a byte becomes cDefault (nothing if that is 0) -> bytes
+// written. Matching: a forced inline whose own parameters are the cursors gives 0x2205E0 the game's registers.
+static __forceinline int BuddyPutChar(char *pDst, unsigned short usCode, char cDefault, const BuddyCharRangeT *pTable)
+{
+    char *pStart = pDst;
+
+    for (; pTable->uHi != 0; pTable++)
+    {
+        if (usCode >= pTable->uLo && usCode <= pTable->uHi)
+        {
+            unsigned char c = pTable->pMap[(unsigned short)(usCode - pTable->uLo)];
+
+            if (c == 0xFF && cDefault != 0)
+            {
+                *pDst++ = cDefault;
+            }
+            else
+            {
+                *pDst++ = c;
+            }
+            goto done;
+        }
+    }
+    if (cDefault != 0)
+    {
+        *pDst++ = cDefault;
+    }
+done:
+    return pDst - pStart;
+}
+
+// FUNCTION: 0x002205E0 _BuddyUtf8ToAnsi (j1s 103 -> MATCH: the table walk is an inlined helper)
+// (dst, dstLen, UTF-8 text, default byte, range table) -> bytes written incl. the NUL
 int BuddyUtf8ToAnsi(char *pDst, int iDstLen, const char *pSrc, char cDefault, const BuddyCharRangeT *pTable)
 {
-    int iOut = 0;
-    int iIn = 0;
+    int iOut;
+    int iIn;
 
     iDstLen--;
+    iOut = 0;
+    iIn = 0;
     while (pSrc[iIn] != 0)
     {
         unsigned short usCode;
-        char *pStart;
-        char *pPut;
-        const BuddyCharRangeT *pRange;
 
         if (iOut >= iDstLen)
         {
             break;
         }
         iIn += BuddyUtf8Decode(&usCode, (const unsigned char *)pSrc + iIn);
-        pStart = pDst + iOut;
-        pPut = pStart;
-        for (pRange = pTable; pRange->uHi != 0; pRange++)
-        {
-            if (usCode >= pRange->uLo && usCode <= pRange->uHi)
-            {
-                unsigned char c = pRange->pMap[(unsigned short)(usCode - pRange->uLo)];
-
-                if (c == 0xFF && cDefault != 0)
-                {
-                    *pPut++ = cDefault;
-                }
-                else
-                {
-                    *pPut++ = c;
-                }
-                goto done;
-            }
-        }
-        if (cDefault != 0)
-        {
-            *pPut++ = cDefault;
-        }
-done:
-        iOut += pPut - pStart;
+        iOut += BuddyPutChar(pDst + iOut, usCode, cDefault, pTable);
     }
     pDst[iOut] = 0;
     return iOut + 1;
@@ -818,32 +825,25 @@ BuddySockT *BuddySockAccept(BuddySockT *pSock, void *pAddr, unsigned int *pLen)
     return pNew;
 }
 
-// FUNCTION: 0x00220B90 _BuddySockSend (NONMATCHING 101: the game keeps pSock in ecx/esi and the type in eax across the first test, ours moves pSock to ebx; the >0x63E return is inline in the game; tried a local iType (worse, 122); best score 101) (sock, data, length, unused, optional destination + its length; protocol 254 UDP gets a 2-byte zero header)
+// FUNCTION: 0x00220B90 _BuddySockSend (j1s 101 -> MATCH: the parameters pBuf / uLen themselves are changed, no locals)
+// (sock, data, length, unused, optional destination + its length; protocol 254 UDP gets a 2-byte zero header)
 int BuddySockSend(BuddySockT *pSock, const void *pBuf, unsigned int uLen, int iUnused, const BuddySockAddrT *pTo, int iToLen)
 {
     BuddySockAddrT addrCopy;
     unsigned char aTmp[0x640];
-    const void *pData;
-    unsigned int uSize;
     int iSent;
 
     if (pSock->iType == 2 && pSock->iProto == 0xFE)
     {
-        uSize = uLen;
-        if (uSize > 0x63E)
+        if (uLen > 0x63E)
         {
-            return uSize;
+            return uLen;
         }
         aTmp[0] = 0;
         aTmp[1] = 0;
-        memcpy(aTmp + 2, pBuf, uSize);
-        pData = aTmp;
-        uSize += 2;
-    }
-    else
-    {
-        uSize = uLen;
-        pData = pBuf;
+        memcpy(aTmp + 2, pBuf, uLen);
+        pBuf = aTmp;
+        uLen += 2;
     }
     if (pSock->iType == 3)
     {
@@ -851,11 +851,11 @@ int BuddySockSend(BuddySockT *pSock, const void *pBuf, unsigned int uLen, int iU
     }
     if (pTo == 0)
     {
-        iSent = XnetSend(pSock->iSocket, pData, uSize, 0);
+        iSent = XnetSend(pSock->iSocket, pBuf, uLen, 0);
     }
     else
     {
-        iSent = XnetSendTo(pSock->iSocket, pData, uSize, 0, BuddyXmapAddr(pTo, &addrCopy), iToLen);
+        iSent = XnetSendTo(pSock->iSocket, pBuf, uLen, 0, BuddyXmapAddr(pTo, &addrCopy), iToLen);
     }
     if (pSock->iType == 2 && pSock->iProto == 0xFE && iSent > 2)
     {
@@ -865,7 +865,7 @@ int BuddySockSend(BuddySockT *pSock, const void *pBuf, unsigned int uLen, int iU
 }
 
 // the 4 bytes after the source address in a received datagram's address block: the arrival time, big-endian
-static void BuddyStampTime(unsigned char *pFrom)
+static __forceinline void BuddyStampTime(unsigned char *pFrom)
 {
     unsigned int uNow = NetConnElapsed();
 
@@ -878,44 +878,56 @@ static void BuddyStampTime(unsigned char *pFrom)
     pFrom[8] = (unsigned char)uNow;
 }
 
-// FUNCTION: 0x00220C70 _BuddySockRecv (NONMATCHING 138: first draft from the disassembly (UDP 254 header strip, 0x20 flag); not iterated; best score 138) (sock, buffer, size, flags (0x20: report "would block" as 0), optional source address + length)
-int BuddySockRecv(BuddySockT *pSock, void *pBuf, int iSize, unsigned int uFlags, unsigned char *pFrom, int *pFromLen)
+// a protocol 254 datagram: the 2-byte header is taken off
+static __forceinline int BuddySockRecvUdp(BuddySockT *pSock, void *pBuf, int iSize, unsigned char *pFrom, int *pFromLen)
 {
     unsigned char aTmp[0x640];
     int iGot;
     int iResult;
 
+    if (pFrom == 0)
+    {
+        iGot = XnetRecv(pSock->iSocket, aTmp, 0x640, 0);
+    }
+    else
+    {
+        iGot = XnetRecvFrom(pSock->iSocket, aTmp, 0x640, 0, pFrom, pFromLen);
+        if (iGot > 0)
+        {
+            BuddyStampTime(pFrom);
+        }
+    }
+    if (iGot > 2)
+    {
+        iGot -= 2;
+        if (iGot > iSize)
+        {
+            iGot = iSize;
+        }
+        memcpy(pBuf, aTmp + 2, iGot);
+    }
+    if (iGot == 0)
+    {
+        iResult = -1;
+    }
+    else
+    {
+        iResult = BuddyXnetResult(iGot);
+    }
+    return iResult;
+}
+
+// FUNCTION: 0x00220C70 _BuddySockRecv (NONMATCHING 24 (j1s, was 138: the time stamp and the datagram path are inlined
+// helpers): the game pops EDI / ESI inside each return path, ours right after the `test 0x20`; 14 forms of the tail: 24)
+// (sock, buffer, size, flags (0x20: report "would block" as 0), optional source address + length)
+int BuddySockRecv(BuddySockT *pSock, void *pBuf, int iSize, unsigned int uFlags, unsigned char *pFrom, int *pFromLen)
+{
+    int iGot;
+    int iResult;
+
     if (pSock->iType == 2 && pSock->iProto == 0xFE)
     {
-        if (pFrom == 0)
-        {
-            iGot = XnetRecv(pSock->iSocket, aTmp, 0x640, 0);
-        }
-        else
-        {
-            iGot = XnetRecvFrom(pSock->iSocket, aTmp, 0x640, 0, pFrom, pFromLen);
-            if (iGot > 0)
-            {
-                BuddyStampTime(pFrom);
-            }
-        }
-        if (iGot > 2)
-        {
-            iGot -= 2;
-            if (iGot > iSize)
-            {
-                iGot = iSize;
-            }
-            memcpy(pBuf, aTmp + 2, iGot);
-        }
-        if (iGot == 0)
-        {
-            iResult = -1;
-        }
-        else
-        {
-            iResult = BuddyXnetResult(iGot);
-        }
+        iResult = BuddySockRecvUdp(pSock, pBuf, iSize, pFrom, pFromLen);
     }
     else
     {
@@ -1316,7 +1328,7 @@ int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyR
     return iResult;
 }
 
-// FUNCTION: 0x00220460 _BuddyClientInviteReply (NONMATCHING 64: the game preloads eax = -3 before the range test and returns it from the null-record exit, ours emits the mov in each exit; tried int iResult = -3 returned from case 2; suspect: -3 kept in a register across the switch, e.g. a variable assigned on two paths; best score 64) (answer 0..4; a blocked/unknown answer is -3; the Xbox command follows the answer's mode)
+// FUNCTION: 0x00220460 _BuddyClientInviteReply (NONMATCHING 16 (j1s, was 64: the cases in the game's body order 1/4, 0, 2): the game preloads eax = -3 before the range test and returns it from the null-record exit, ours sets it only in the shared exit; 29 forms of the returns (iResult, -3, goto, flags kept in the result variable): 16 or worse) (answer 0..4; a blocked/unknown answer is -3; the Xbox command follows the answer's mode)
 int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply, void *pArg,
                            int iSeconds, int iUnused)
 {
@@ -1326,6 +1338,10 @@ int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, 
 
     switch (iAnswer)
     {
+    case 1:
+    case 4:
+        uFlags = pRec->uFlags & 0xFBBD73F7;
+        break;
     case 0:
         uFlags = pRec->uFlags | 8;
         break;
@@ -1334,10 +1350,6 @@ int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, 
         {
             return iResult;
         }
-        uFlags = pRec->uFlags & 0xFBBD73F7;
-        break;
-    case 1:
-    case 4:
         uFlags = pRec->uFlags & 0xFBBD73F7;
         break;
     default:
@@ -2104,7 +2116,8 @@ int BuddyClientOnRoster(BuddyClientT *pClient, BuddyEventT ev)
     return iResult;
 }
 
-// FUNCTION: 0x0021E8C0 _BuddyClientXboxFriends (NONMATCHING 180: first draft; the game walks the changes with one pointer at &pEvents[i].iUnk14 (ESI, `add esi, 0x1c`) and a down-counter, re-reading iCount from the frame, ours keeps pEv / i apart; best score 180) (the BuddyXboxSetup callback: (xbox, count, send, changes, client))
+// FUNCTION: 0x0021E8C0 _BuddyClientXboxFriends (j1s 180 -> MATCH: pEvents[i].x written out at every use, no pointer local:
+// VC then makes the game's single running pointer) (the BuddyXboxSetup callback: (xbox, count, send, changes, client))
 // Xbox Live friend changes: each one ("name|type|state|title,") is appended to a list that goes to the server as
 // 'LCKT' (TCKL) with the resource; an 'A' change with state bit 30 is added to the roster as a 'ROST' record, and
 // the friend's state bits are applied to its record ('ginv' change when an event bit stays set).
@@ -2116,7 +2129,6 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
     BuddyRecT tRec;
     char aList[0x7D0];
     char aMsg[0x834];
-    BuddyXboxEventT *pEv;
     BuddyRecT *pRec;
     int iBits;
     int iLen = 0;
@@ -2126,10 +2138,9 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
     aList[0] = 0;
     for (i = 0; i < iCount; i++)
     {
-        pEv = &pEvents[i];
         if (iCount <= 25 && iLen <= 0x76C)
         {
-            sprintf(aItem, "%s|%c|%x|%x,", pEv->szName, pEv->iType, pEv->iUnk14, pEv->uFlags);
+            sprintf(aItem, "%s|%c|%x|%x,", pEvents[i].szName, pEvents[i].iType, pEvents[i].iUnk14, pEvents[i].uFlags);
             strcpy(aList + iLen, aItem);
             iLen += strlen(aItem);
         }
@@ -2137,11 +2148,11 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
         {
             aList[0] = 0;
         }
-        if (pEv->iType == 'A' && (pEv->iUnk14 & 0x40000000))
+        if (pEvents[i].iType == 'A' && (pEvents[i].iUnk14 & 0x40000000))
         {
             aRec[0] = 0;
             TagFieldSetNumber(aRec, 0x64, "ID", 1);
-            TagFieldSetString(aRec, 0x64, "USER", pEv->szName);
+            TagFieldSetString(aRec, 0x64, "USER", pEvents[i].szName);
             TagFieldSetString(aRec, 0x64, "ATTR", "S");
             ev.iA = 'ROST';
             ev.iB = 'ROST';
@@ -2149,15 +2160,15 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
             ev.pRec = aRec;
             BuddyClientRosterItem(pClient, ev);
         }
-        pRec = BuddyClientFindRec(pClient, pEv->szName);
-        if (pRec == 0 && (pEv->iUnk14 & 0x3C000000))
+        pRec = BuddyClientFindRec(pClient, pEvents[i].szName);
+        if (pRec == 0 && (pEvents[i].iUnk14 & 0x3C000000))
         {
             memset(&tRec, 0, 0x108);
-            strncpy(tRec.aName, pEv->szName, 0x21);
+            strncpy(tRec.aName, pEvents[i].szName, 0x21);
             BuddyClientAddRec(pClient, &tRec);
-            pRec = BuddyClientFindRec(pClient, pEv->szName);
+            pRec = BuddyClientFindRec(pClient, pEvents[i].szName);
         }
-        iBits = BuddyClientApplyFlags(pClient, pRec, pEv->iUnk14, pEv->uFlags);
+        iBits = BuddyClientApplyFlags(pClient, pRec, pEvents[i].iUnk14, pEvents[i].uFlags);
         if (iBits != 0 && pClient->pChange != 0 && pRec != 0)
         {
             pClient->pChange(pClient, pRec, 'ginv', iBits, pClient->pChangeUser);
@@ -2331,9 +2342,10 @@ fail:
     return -3;
 }
 
-// FUNCTION: 0x0021F3A0 _BuddyClientDropRec (NONMATCHING 97: the game keeps iResult (-2) in a stack slot (frame 0x158, ours 0x154) and zero in EBX for the `push 0` arguments and `aRec[0] = 0`; tried early returns (132) and one exit with iResult set to 0 at the end (97); best score 97)
+// FUNCTION: 0x0021F3A0 _BuddyClientDropRec (j1s 97 -> MATCH: iResult is 0 only when a flag was cleared)
 // (client, record, reply, its argument, timeout): removes a user from the lists its flags name: request slot 1
-// ('delu'); B -> 'RDEM' then 'RDEL' (ID -1), I -> 'RDEL', 0x800000 -> 'PDEL'. -2 without a record or a roster.
+// ('delu'); B -> 'RDEM' then 'RDEL' (ID -1), I -> 'RDEL', 0x800000 -> 'PDEL'. -2 without a record or a roster, or if
+// the record had none of the flags.
 int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aRec[0x100];
@@ -2385,8 +2397,8 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
             TagFieldSetString(aRec, 0x100, "USER", pRec->aName);
             ProtoAriesSend(pClient->pAries, 'PDEL', 0, aRec, -1);
         }
+        iResult = 0;
     }
-    iResult = 0;
     }
     return iResult;
 }

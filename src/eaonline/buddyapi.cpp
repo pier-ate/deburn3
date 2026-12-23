@@ -1508,13 +1508,15 @@ static void BuddyApiAddEntry(BuddyApiT *pApi, const char *pName, int iArg)
     }
 }
 
-// FUNCTION: 0x002125F0 _BuddyApiRequestEx (NONMATCHING 130 (ea11e): first draft from the disassembly, not iterated (control flow and the two 0x108-byte by-value copies agree; block order and the CanRequest branch placement differ); best score 130)
+// FUNCTION: 0x002125F0 _BuddyApiRequestEx (NONMATCHING 46 (j1s, was 130: the old mark in an unsigned int, usMark updated
+// with `|=`): only the first test's arms are left: the game lays the AddEntry arm first and the `return -4` after it;
+// if / else, switch, do-while, goto forms of that order move the return to the end and pull CanRequest up (138))
 // sets the flags iFlags of buddy pName (0x100000 = add to the roster, iArg = its mark bits)
 int BuddyApiRequestEx(BuddyApiT *pApi, const char *pName, int iFlags, int iArg, BuddyApiCallbackT pCb, void *pUser)
 {
     BuddyRecT *pFound;
     BuddyEntryT *pEntry;
-    unsigned short uOld;
+    unsigned int uOld;
     BuddyMsgT tMsg;
     BuddyRecT tNew;
     BuddyRecT tOld;
@@ -1535,8 +1537,8 @@ int BuddyApiRequestEx(BuddyApiT *pApi, const char *pName, int iFlags, int iArg, 
         if (iFlags == 0x100000)
         {
             uOld = pEntry->usMark;
-            pEntry->usMark = (unsigned short)(uOld | iArg);
-            if ((iArg & uOld) == 0)
+            pEntry->usMark |= iArg;
+            if ((uOld & iArg) == 0)
             {
                 pApi->iUnk40 = 1;
                 if (pApi->pEventCb != 0)

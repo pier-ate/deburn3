@@ -714,7 +714,8 @@ int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int 
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
-// FUNCTION: 0x00214520 _TagFieldGetTime (NONMATCHING the game keeps the first character in bl and zeroes the tm locals through eax (xor eax,eax; the second `cmp bl,0x39` is a real second test of the same variable), ours holds a zero in ebx all function long and compares `cmp cl,bl` for the NUL tests; tried: char c local, chained zero assignment, uTime init; suspect: the zero constant register (uTime/iYear) or a differently shaped skip-separator test; best score 133)
+// FUNCTION: 0x00214520 _TagFieldGetTime (NONMATCHING 3 (j1s, was 133: memset of the tm fields, the second digit test on *pStr); left: `sub eax, 1900` in the
+// game, `add eax, -1900` in ours; 17 forms of the subtraction: 3 or worse)
 // "$hex", decimal seconds, or "yyyy.mm.dd hh:mm:ss" (any one-character separators) -> seconds since 1970;
 // uDefault when it does not parse, the current time when that is 0 too
 unsigned int TagFieldGetTime(const char *pStr, unsigned int uDefault)
@@ -757,11 +758,11 @@ unsigned int TagFieldGetTime(const char *pStr, unsigned int uDefault)
         }
         else
         {
-            if (c > '9')
+            if (*pStr > '9')    // matching: read again here, or VC drops the second test
             {
                 goto fail;
             }
-            tm.iSec = tm.iMin = tm.iHour = tm.iMDay = tm.iMon = tm.iYear = tm.iWDay = tm.iYDay = 0;
+            memset(&tm, 0, sizeof(tm));
             tm.iIsDst = -1;
             p = TagFieldParseDigits(pStr, &tm.iYear, 4);
             if (((*p < '0') || (*p > '9')) && (*p != '\0'))
@@ -1113,13 +1114,42 @@ int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
-// FUNCTION: 0x00213EC0 _TagFieldGetListItem (NONMATCHING 150: the game keeps the quote char in DL / [esp+0x14] and places the three early `return -1` / default copies in its own order; tried: strlen for the default length, a char-returning quote getter (154), ea22e: the out-parameter _TagField_QuoteSkip (150))
+// the decoded length of the list item at pItem
+static __forceinline int TagFieldItemLen(const char *pItem, char cQuote, int iDelim)
+{
+    int iCount = 0;
+
+    while (*pItem != cQuote)
+    {
+        if ((unsigned char)*pItem < 0x20)
+        {
+            break;
+        }
+        if ((unsigned char)*pItem == iDelim)
+        {
+            break;
+        }
+        if ((*pItem == '%') && ((unsigned char)pItem[1] >= 0x20) && ((unsigned char)pItem[2] >= 0x20))
+        {
+            pItem += 2;
+        }
+        ++iCount;
+        ++pItem;
+    }
+    return iCount;
+}
+
+// FUNCTION: 0x00213EC0 _TagFieldGetListItem (NONMATCHING 3 (j1s, was 150: the length loop in an inlined helper, the copy
+// loop with its own cursor and one if / else-if chain, the item walk as a do-while); left: the walk's back jump is `jmp`
+// in the game, `jne` (on the stepped pointer) in ours; a comma or `| 1` there rotates the loop (59))
 // item iIndex of the pData list (separated by iDelim, optionally quoted) into pBuf (at most iLength - 1 characters,
 // %xx decoded); pDefault when there is no such item. pBuf 0: the length only. -1 when there is nothing to return
 int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim)
 {
     const char *pItem = pData;
-    char cQuote = 0;
+    const char *pIn;        // the copy loop's own cursor
+    char cQuote;
+    char c;
     int iCount;
 
     if (pItem != 0)
@@ -1127,11 +1157,12 @@ int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *
         pItem = _TagField_QuoteSkip(pItem, &cQuote);
         while (iIndex > 0)
         {
-            while ((*pItem != cQuote) && ((unsigned char)*pItem >= 0x20) && ((unsigned char)*pItem != iDelim))
+            // matching: the step inside the condition keeps the game's top-tested loop
+            do
             {
-                ++pItem;
-            }
-            if (*pItem != iDelim)
+                c = *pItem;
+            } while (c != cQuote && (unsigned char)c >= 0x20 && (unsigned char)c != iDelim && ++pItem);
+            if (c != iDelim)
             {
                 pItem = 0;
                 break;
@@ -1159,34 +1190,16 @@ int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *
     }
     if (pBuf == 0)
     {
-        iCount = 0;
-        while (*pItem != cQuote)
-        {
-            if ((unsigned char)*pItem < 0x20)
-            {
-                break;
-            }
-            if ((unsigned char)*pItem == iDelim)
-            {
-                break;
-            }
-            if ((*pItem == '%') && ((unsigned char)pItem[1] >= 0x20) && ((unsigned char)pItem[2] >= 0x20))
-            {
-                pItem += 2;
-            }
-            ++iCount;
-            ++pItem;
-        }
-        return iCount;
+        return TagFieldItemLen(pItem, cQuote, iDelim);
     }
     if (iLength < 1)
     {
         return -1;
     }
+    pIn = pItem;
     for (iCount = 1; iCount < iLength; ++iCount)
     {
-        char c = *pItem;
-
+        c = *pIn;
         if (c == cQuote)
         {
             break;
@@ -1199,42 +1212,34 @@ int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *
         {
             break;
         }
-        if (c == '%')
+        if (c == '%' && pIn[1] == c)
         {
-            char c1 = pItem[1];
-
-            if (c1 == c)
-            {
-                *pBuf++ = c;
-                pItem += 2;
-            }
-            else if (((unsigned char)c1 >= 0x20) && ((unsigned char)pItem[2] >= 0x20))
-            {
-                *pBuf++ = (char)(_TagField_aHexVal[(unsigned char)pItem[2]] | _TagField_aHexHiVal[(unsigned char)c1]);
-                pItem += 3;
-            }
-            else
-            {
-                *pBuf++ = c;
-                ++pItem;
-            }
+            *pBuf++ = c;
+            pIn += 2;
+        }
+        else if (c == '%' && (unsigned char)pIn[1] >= 0x20 && (unsigned char)pIn[2] >= 0x20)
+        {
+            *pBuf++ = (char)(_TagField_aHexVal[(unsigned char)pIn[2]] | _TagField_aHexHiVal[(unsigned char)pIn[1]]);
+            pIn += 3;
         }
         else
         {
             *pBuf++ = c;
-            ++pItem;
+            ++pIn;
         }
     }
     *pBuf = '\0';
     return iCount - 1;
 }
 
-// FUNCTION: 0x00214040 _TagFieldGetString (NONMATCHING 88: the default copy, the `^` arm and the count loop agree; left: the game keeps the quote char in memory (the dead pData slot [esp+0x10]: stored on both getter paths, reloaded into BL, compared from memory in the copy loop) and the copy loop's char in BL with the cursor in EAX; ea22e: the out-parameter _TagField_QuoteSkip 123 -> 88; local-variable / char-returning getters 118-128)
+// FUNCTION: 0x00214040 _TagFieldGetString (NONMATCHING 9 (j1s, was 88: the copy loop with its own cursor and one if / else-if chain instead of nested ifs); left:
+// iLength in EAX and pushed before the `lea` in the `^` arm (game: EDX, after it); 17 forms of that call: 9)
 // the value pData into pBuf (at most iLength - 1 characters, %xx decoded; "^" values are 7-bit packed bytes);
 // pDefault when pData is 0. pBuf 0: the length only. -1 when there is nothing to return
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault)
 {
     const char *pItem = pData;
+    const char *pIn;        // the copy loop's own cursor
     char cQuote;
     int iCount;
 
@@ -1298,9 +1303,10 @@ int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pD
     {
         return -1;
     }
+    pIn = pItem;
     for (iCount = 1; iCount < iLength; ++iCount)
     {
-        char c = *pItem;
+        char c = *pIn;
 
         if (c == cQuote)
         {
@@ -1310,30 +1316,20 @@ int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pD
         {
             break;
         }
-        if (c == '%')
+        if (c == '%' && pIn[1] == c)
         {
-            char c1 = pItem[1];
-
-            if (c1 == c)
-            {
-                *pBuf++ = c;
-                pItem += 2;
-            }
-            else if (((unsigned char)c1 >= 0x20) && ((unsigned char)pItem[2] >= 0x20))
-            {
-                *pBuf++ = (char)(_TagField_aHexVal[(unsigned char)pItem[2]] | _TagField_aHexHiVal[(unsigned char)c1]);
-                pItem += 3;
-            }
-            else
-            {
-                *pBuf++ = c;
-                ++pItem;
-            }
+            *pBuf++ = c;
+            pIn += 2;
+        }
+        else if (c == '%' && (unsigned char)pIn[1] >= 0x20 && (unsigned char)pIn[2] >= 0x20)
+        {
+            *pBuf++ = (char)(_TagField_aHexVal[(unsigned char)pIn[2]] | _TagField_aHexHiVal[(unsigned char)pIn[1]]);
+            pIn += 3;
         }
         else
         {
             *pBuf++ = c;
-            ++pItem;
+            ++pIn;
         }
     }
     *pBuf = '\0';
