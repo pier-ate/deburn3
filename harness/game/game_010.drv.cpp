@@ -89,11 +89,11 @@ void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
 // ---- DrawGradientQuads (0x5CA10): called from PromptDrawA with its locals; arguments from globals.
 CVec4 g_promptPalette[3][4];
 // g_promptPalette is not escaped: the game never writes it (esc38 NEVER-WRITTEN).
-void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, int style, float fade);
+void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, const CVec2 *dir, const CVec2 *span, int style, float fade);
 volatile int g_ggStyle;
 // esc497: no aligned object here (R11): the game's only caller, PromptDrawA, calls it through an esc44 wrapper.
 static __declspec(noinline) void CallGradient()
 {
-    DrawGradientQuads(g_gqDir, g_gqSpan, g_gqBase, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_ggStyle, g_gqFade);
+    DrawGradientQuads(g_gqBase, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_gqDir, g_gqSpan, g_ggStyle, g_gqFade);
 }
 extern "C" __declspec(dllexport) void HarnessEntryGradient() { CallGradient(); }

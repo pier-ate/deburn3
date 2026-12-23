@@ -543,13 +543,13 @@ void C_vt_003ABEF4::Slot0()
             FeProfileMenuSetup(6, this);
             break;
         case 12:                        // the back-to-menu cases are written out one by one on purpose:
-            FeProfileMenuSetup(0, this);    // those duplicate zero stores give the game's zero in EBX (ddc)
-            state = 0;
+            state = 0;                      // those duplicate zero stores give the game's zero in EBX (ddc)
+            FeProfileMenuSetup(0, this);    // the state first, as 0x7D61F does (h18d)
             StartLoad();
             break;
         case 13:
-            FeProfileMenuSetup(0, this);
             state = 0;
+            FeProfileMenuSetup(0, this);
             StartLoad();
             break;
         }

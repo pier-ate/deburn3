@@ -125,7 +125,7 @@ static __forceinline int BarSplit(CRaceProgress *p)
 // True while a message that started at `start` is due: after the entry's last one and not yet too old.
 static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float start)
 {
-    if (*(float *)((char *)entry + 0x88) < start && widget->m_progress->time < start + kBar_bec)
+    if (start > *(float *)((char *)entry + 0x88) && start + kBar_bec > widget->m_progress->time)
         return true;
     return false;
 }
@@ -147,7 +147,9 @@ static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float
 // canonicalises the operand order). The game re-reads 2E0 and `lap` for the first RingAt (`inc; imul [esi+0x14]`) while
 // keeping 2DC in ECX; ours CSEs the whole `end` into EBP. Zero web ranking: game = [0x73A188] ESI, [0x73A184] EDI, zero EBX,
 // g_language EBP; ours = zero ESI, then EDI / EBX / EBP.
-// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING h11d 1006 -> 564; an unused `int i = 0;` before the ring loops gives 524: not kept)
+// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING h18d 564 -> 429: one loop variable for the whole function, the flags in the order the game clears
+// them, the distance built in one variable, distMsg set before the text is formatted, the second test of diff (~430 forms). Left: the zero in ESI (game EBX, ESI saved after it),
+// the kind 2 loop walks racers[] through the gap pointer in the game. h11d 1006 -> 564; an unused `int i = 0;` before the ring loops gives 524: not kept)
 // h11d: BarWindow tests the CBarEntry (+0x88), the combo is re-read from widget->m_progress at each Post, the messages are one
 // straight else-if chain with the lap message first, the per-racer tests each repeat `!finished`, g_frameTime escapes in the
 // harness. Left: the zero register (game EBX, ours ESI) and what follows from it. REVIEW: the two identical FormatIntUnit arms
@@ -170,23 +172,25 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
     UTF16 buf[64];                      // auStack_e4
     UTF16 *unitText = 0;                // uStack_f0
     int   type = 1;                     // iStack_110
+    const UTF16 *shown = 0;
     bool  fresh = false;                // uStack_f4
     CBarEntry *entry = (CBarEntry *)&widget->m_2c;
+    int i;
 
     if (widget->m_progress->time < 0.01f)
         return;
 
-    const UTF16 *shown = 0;
     const UTF16 *bonusText;             // set together with bonusMsg
-    bool  lastMsg = false;
+    // in the order the game clears them, which is the order of the message chain below
     bool  gapMsg = false;
     bool  splitMsg = false;
+    bool  boostLow = false;
     bool  bonusMsg = false;
     bool  frontMsg = false;
-    bool  allDone = false;
-    bool  distMsg = false;
-    bool  boostLow = false;
     bool  rearMsg = false;
+    bool  distMsg = false;
+    bool  lastMsg = false;
+    bool  allDone = false;
     bool  countdown = false;
 
     bool twoRacer = g_game.current && g_game.current->mode == &g_multiRules0 && g_raceState.numRacers == 2;
@@ -194,11 +198,10 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
 
     if (widget->m_130 == -5.0f) {
         float best = FLT_MAX;
-        for (int i = 0; i < g_raceState.numRacers; i++) {
-            CRacer *racer = g_raceState.racers[i];
-            CRaceProgress *rp = &racer->progress;
-            if (!racer->progress.finished) {
-                float left = RaceLength(racer->progress.numLaps);
+        for (i = 0; i < g_raceState.numRacers; i++) {
+            CRaceProgress *rp = &g_raceState.racers[i]->progress;
+            if (!rp->finished) {
+                float left = RaceLength(rp->numLaps);
                 if (g_raceState.pointToPoint)
                     left = (left - rp->LapDistance()) - rp->distanceOffset;
                 else
@@ -221,11 +224,12 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
         int idx = BarSplit(prog);
         if (widget->m_d8 < idx) {
             int   last = idx - 1;
-            float mine = RingAt(prog, last);
+            CRaceProgress *me = widget->m_progress;
+            float mine = RingAt(me, last);
             if (prog->rank > 1) {
                 float ahead = -1.0f;
                 {
-                    for (int i = 0; i < g_raceState.numRacers; i++) {
+                    for (i = 0; i < g_raceState.numRacers; i++) {
                         CRaceProgress *rp = &g_raceState.racers[i]->progress;
                         if (prog != rp) {
                             float t = RingAt(rp, last);
@@ -254,7 +258,7 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
             } else {
                 float behind = FLT_MAX;
                 {
-                    for (int i = 0; i < g_raceState.numRacers; i++) {
+                    for (i = 0; i < g_raceState.numRacers; i++) {
                         CRaceProgress *rp = &g_raceState.racers[i]->progress;
                         if (prog != rp) {
                             float t = RingAt(rp, last);
@@ -319,10 +323,10 @@ afterRank:
         g_game.current->mode == &g_teamRules1) {
         bool low = widget->m_progress->boost < 0.1f;
         if (low != widget->m_11c[3]) {
-            if (!low)
-                widget->m_11c[3] = false;
-            else
+            if (low)
                 boostLow = true;
+            else
+                widget->m_11c[3] = false;
         }
     }
 
@@ -362,7 +366,7 @@ afterRank:
             rear = false;
         }
         const float *gap = (const float *)((char *)&g_raceState + 0x18F0);     // each racer's distance to the local player
-        for (int i = 0; i < g_raceState.numRacers; i++, gap++) {
+        for (i = 0; i < g_raceState.numRacers; i++, gap++) {
             CRacer *r = g_raceState.racers[i];
             if (!r->progress.finished && -300.0f < *gap)
                 front = false;
@@ -373,11 +377,12 @@ afterRank:
                     CRaceProgress *rp = &r->progress;
                     float d;
                     if (g_raceState.pointToPoint) {
-                        float total = RaceLength(rp->numLaps);
-                        d = total - rp->SplitDistance() - rp->distanceOffset;
+                        d = RaceLength(rp->numLaps);
+                        d -= rp->SplitDistance();
+                        d -= rp->distanceOffset;
                     } else {
-                        float total = RaceLength(rp->numLaps);
-                        d = total - rp->LapProgress();
+                        d = RaceLength(rp->numLaps);
+                        d -= rp->LapProgress();
                     }
                     if (g_language == 0 || g_language == 1) {
                         d *= 0.0006213712f;
@@ -388,11 +393,11 @@ afterRank:
                     }
                     if (0.0f < widget->m_130 && d < widget->m_130) {
                         int shownDist = (int)widget->m_130;
+                        distMsg = true;
                         if (shownDist == 1)     // singular and plural share one text in the game (its dead `cmp eax,1`)
                             FormatIntUnit(&shownDist, buf, BarText(0x89F), (const UTF16 **)&unitText);
                         else
                             FormatIntUnit(&shownDist, buf, BarText(0x89F), (const UTF16 **)&unitText);
-                        distMsg = true;
                         widget->m_130 -= 1.0f;
                     }
                 }
@@ -413,7 +418,7 @@ afterRank:
 
     if (g_fe_5A3759) {
         allDone = true;
-        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        for (i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i] && !g_netSession.m_players[i]->m_dropped) {
                 allDone = false;
                 break;
@@ -495,7 +500,7 @@ afterRank:
         if (diff > 0) {
             if (diff < 5)
                 g_sfx.PlayTakedownHit(diff);
-            else {
+            else if (diff > 4) {        // always true: the game tests it again (0x57E9C)
                 int level = diff - 5;
                 if (level > 4)
                     level = 4;
