@@ -162,7 +162,10 @@ static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
     return g;
 }
 
-// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING h10d 365 -> 118: walking pts / uvs pointers set right after the first
+// h13b 118 -> MATCH: g_font in a local read before the first lookup (CFont::Find for all three lookups), the tail's flags in a
+// byte local, the size as a reference, the space's advance scaled in three statements (as BuildTextSpriteStrip), the baseline
+// after the scale.
+// FUNCTION: 0x000f7710 BuildFeTextStrip (MATCH since h13b; earlier history: h10d 365 -> 118: walking pts / uvs pointers set right after the first
 // lookup, as in BuildTextSpriteStrip 0xF86A0 (MATCH); the loop agrees but for the slots. Left: the first lookup (the game keeps
 // tail in EDX and g_font in ECX up to the ' ' lookup, ours tail in ECX), uvs - 1 in [ebp+8] and count in [ebp-0xc]. h9p 473 -> 375: the character is one int for both lookups, pos is a stack
 // object, scale.x is scaled in place, the join arm copies uvs before pts; 1,463 climbed forms. Left: as below, the homes of
@@ -179,25 +182,32 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
     CONV_STACK(tail);
     const unsigned short *text = tail->text;
     CONV_EXPOSE(text);
+    const CFont *font = g_font;
     int ch = *text;
     const CFontGlyph *g;
-    g = FeFindGlyphInt(g_font, ch);
-    float baseline = spr->pos.y + g_font->baseline * spr->size.y;
+    g = font->Find(ch);
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
     int count = 0;
+    const CVec2 &size = spr->size;
     float shear = (tail->invX / tail->invY) * (spr->size.x / spr->size.y);
     shear *= 0.3f;
-    CVec2 ts = g_font->texSize;
-    CVec2 scale = ts * spr->size;
-    scale.x = tail->invWidth * scale.x;
+    CVec2 ts = font->texSize;
+    CVec2 scale;
+    scale = ts * size;
+    float baseline = spr->size.y * font->baseline + spr->pos.y;
+    scale.x *= tail->invWidth;
     CVec2 pos;
     pos = spr->pos;
-    if (!(tail->flags & 0x40))
+    unsigned char flags = tail->flags;
+    if (!(flags & 0x40))
         pos.x -= g->offset.x * scale.x;
     float kern = 0.0f;
-    if (tail->flags & 0x20)
-        kern = g_font->Find(' ')->advance * scale.x * -0.2f;
+    if (flags & 0x20) {
+        kern = font->Find(' ')->advance;
+        kern *= scale.x;
+        kern *= -0.2f;
+    }
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if ((unsigned int)count > 0x1F7)   // unsigned here (ja), signed in the join test (jle)
@@ -242,7 +252,7 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
             return count;
         pos.x = g->advance * scale.x + pos.x;
         pos.x += kern;
-        g = FeFindGlyphInt(g_font, ch);
+        g = font->Find(ch);
     }
 }
 

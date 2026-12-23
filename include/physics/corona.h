@@ -488,7 +488,8 @@ struct SFxFlameTune
     float segWidth;                     // +0x40 1.0
     bool  second;                       // +0x44 true: insert in the streak's second list
     char  pad45[3];
-    int   m48;                          // +0x48 (1)
+    bool  m48;                          // +0x48 true: a segment starts even inside the list's interval (read as a byte at 0x18A762, its only reader; never written)
+    char  pad49[3];
 };
 extern SFxFlameTune g_fxFlameTune;      // 0x0041A570
 extern float g_fxEpoch;                 // 0x0060DF78 (0.0, never written: the base of the segment times)

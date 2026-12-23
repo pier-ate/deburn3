@@ -309,7 +309,10 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
     v[3].x = x1; v[3].y = y0; v[3].z = 0.9f; v[3].rhw = 1.0f;
 }
 
-// FUNCTION: 0x00033740 (NONMATCHING h1f 389 -> 356: BlurSlotSet as a COMDAT gives the `xor ecx,ecx` reloads; w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
+// FUNCTION: 0x00033740 (NONMATCHING h13b 189 -> 141: the ghost loop's flicker is kept unshifted and shifted at each
+// product (`r * (flicker << 6)`), the screen centre and the corners written in place, uvSet read before the blue channel.
+// Left: the game multiplies a copy of each channel by the flicker, ours a copy of the flicker by the channel (26 forms of
+// the product, helpers and channel types: all 141 or worse). h1f 389 -> 356: BlurSlotSet as a COMDAT gives the `xor ecx,ecx` reloads; w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
 
 // h9b (356 -> 189): everything outside the ghost loop has the game's instructions now. The screen centre is a CVec2, the
 // uv helper assigns the CVec2 temporary directly (a named CVec2 copied through a struct cast inside the helper stopped VC
@@ -393,25 +396,19 @@ void FlushFlareC()
             const SFlareGhost *gh = &g_flareGhostTab[i];
             seed = (seed - 0.93456787f) * (seed - 0.93456787f);
             int bits = *(int *)&seed;
-            int scale = (0x3fc - (((bits >> 8 ^ bits) >> 8 ^ bits) & 0xff)) * 0x40;
-            float mx = (float)(g_flareWidth / 2);
-            float my = (float)(g_flareHeight / 2);
-            float px = (c.x - mx) * gh->pos + mx;
-            float py = (c.y - my) * gh->pos + my;
+            int flicker = 0x3fc - (((bits >> 8 ^ bits) >> 8 ^ bits) & 0xff);
+            float px = (c.x - (float)(g_flareWidth / 2)) * gh->pos + (float)(g_flareWidth / 2);
+            float py = (c.y - (float)(g_flareHeight / 2)) * gh->pos + (float)(g_flareHeight / 2);
             float sx = gh->size * halfW * 0.5f;
             float sy = gh->size * halfH * 0.5f;
-            int cr = (int)((float)((int)(r * scale) / 0xff00) * gh->r);
-            int cg = (int)((float)((int)(g * scale) / 0xff00) * gh->g);
-            int cb = (int)((float)((int)(b * scale) / 0xff00) * gh->b);
-            float gx0 = px - sx;
-            float gy0 = py - sy;
-            float gx1 = px + sx;
-            float gy1 = py + sy;
-            FlareCorners(g_flareSunVerts, gx0, gy0, gx1, gy1);
+            int cr = (int)((float)((int)(r * (flicker << 6)) / 0xff00) * gh->r);
+            int cg = (int)((float)((int)(g * (flicker << 6)) / 0xff00) * gh->g);
             int uvSet = gh->uvSet;
+            int cb = (int)((float)((int)(b * (flicker << 6)) / 0xff00) * gh->b);
+            FlareCorners(g_flareSunVerts, px - sx, py - sy, px + sx, py + sy);
             for (int k = 0; k < 4; k++)
                 *(CVec2 *)&g_flareSunVerts[k].u = g_flareGhostUV[uvSet].uv[k];
-            unsigned int ghost = ((g_flareAlpha << 8 | (cr & 0xff)) << 8 | (cg & 0xff)) << 8 | (cb & 0xff);
+            unsigned int ghost = g_flareAlpha << 24 | (cr & 0xff) << 16 | (cg & 0xff) << 8 | (cb & 0xff);
             g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = ghost;
             RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
         }
@@ -884,7 +881,15 @@ extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; s
 struct CCarEntity;
 extern CCarEntity *g_playerCar;         // 0x0073C610 (the first racer's car; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
-// FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING h2f: 102 climber builds over statement order and operand forms, none under 16. esc582: 16: the negated environment colour's temp and `dir` swap
+
+// When the view's player car last started the screen flash (0 = no flash).
+static __forceinline float PlayerFlashTime(int view)
+{
+    return *(const float *)(*(char **)((char *)&g_playerCar + view * 0x27E0) + 0x3A74);
+}
+
+// FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING h13b 16 -> 10: the flash time is read twice, no local. Left: 10 slot rows,
+// the negation's temp and `dir` swapped (~80 forms of names, scopes and setters: none under 10). h2f:102 climber builds over statement order and operand forms, none under 16. esc582: 16: the negated environment colour's temp and `dir` swap
 // homes (game temp 0x40, dir 0x50 shared with the quads' col) plus 5 scratch picks; `CVec4 dir = -..` / temp argument
 // / `const CVec4 &env` 85, env copy + dir init 16, one function-level vector for dir and both cols 29, function-level
 // col 25, permuter 600 s; f4c: 20 more forms, all 16 or 85 with the same two facts: (a) operator-'s result r and
@@ -938,9 +943,9 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
         DrawLightTrails((CTrail *)(f + 0x39DD0 + i * 0xF0));
     ResetEffectStates();
     if (sparksOn && !(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x2000)) {
-        float t0 = *(float *)(*(char **)((char *)&g_playerCar + view * 0x27E0) + 0x3A74);
-        if (t0 > 0.0f) {
-            float d = g_worldTime - t0 - 0.025f;
+        // h13b: read twice, as the game's schedule needs (a local `t0` costs 6 rows)
+        if (PlayerFlashTime(view) > 0.0f) {
+            float d = g_worldTime - PlayerFlashTime(view) - 0.025f;
             if (!(0.0f > d) && !(d >= 0.12f)) {
                 float a = (0.12f - d) * 8.333334f;
                 CVec4 col;
