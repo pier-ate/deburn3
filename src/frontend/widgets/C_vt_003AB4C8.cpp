@@ -692,10 +692,10 @@ static __forceinline void SetPosX(CFeSpriteDef *s, float x, CVec2 &p)
 }
 
 // Slides the value column of item i (value box, value text, volume level) at its column x plus the offset x0, for the
-// phases 3 / 4; `col` points at the item's value text (-9 = its box, +9 = its level). The selected item's arrows follow.
-static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSpriteDef **col, int i, float x0, CVec2 &bp)
+// phases 3 / 4. The selected item's arrows follow. i7w: the caller passes the box it tested, so m_lists[1][i] is named
+// once and VC bases the loop's pointer on m_lists[2] as in the game.
+static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSpriteDef *box, int i, float x0, CVec2 &bp)
 {
-    CFeSpriteDef *box = col[-9];
     float x = g_fe_572104[w->Items()[i].type];
     x = x + x0;                         // h13w: the column before the pair copy (108 -> 88)
     bp = box->pos;
@@ -703,7 +703,7 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     box->pos = bp;
     if (((CFeListPos *)w->m_0C)->pos == i)
         w->Func_EFC60(((CFeListPos *)w->m_0C)->pos, x);
-    CFeSpriteDef *val = col[0];
+    CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
     if (val == 0)
         return;
     if (w->Items()[i].type == 6)
@@ -714,7 +714,7 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     bp.x = x;
     bp.y = y;
     val->pos = bp;
-    CFeSpriteDef *lvl = col[9];
+    CFeSpriteDef *lvl = (CFeSpriteDef *)w->m_lists[3][i];
     if (lvl == 0)
         return;
     if (w->Items()[i].type == 8)
@@ -812,9 +812,10 @@ static __forceinline void OptionsMoveCue()
 // (twin of 0xE33B0), `d` as an in-place product, the keep sprite's colour through a pointer and its flash value through
 // the draw data, case 2 with its own value placement. Left: case 2's spill order of t / x0 and the box-x operand order,
 // and in the 3/4 loop the item type is read before the box position (ours after) with other float slots. Tried, no gain:
-// function-scope t / x0, a named type before the pair copy, the pair read through a reference. The 3/4 loop as a
-// do-while over a pointer at m_lists[2] inside an explicit `count > 0` guard gives the game's +0x5C base.
-// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING i6w 58 -> 24: case 2's value box is written back through the list (the game copies the whole pair again), one if / else for the kept label's flash; left: float slots and add order of the 3/4 loop, `cmp [i],keep`; older: i2w 78 -> 58:the bar's x written out in the call, the value box's x and y stored one by one; behaviour: case 5 dims the old entry after either branch (0xF0382); left: the 3/4 loop's float slots and compare direction, the case 2 y copy; older: h14w 88 -> 78, the link's score: the driver gives six tuning floats storage of their own; the bar's sum in 7 forms, the slid value's copy in 9, the last arm in 4: 78 or worse; older: h13w 108 -> 88: C4C8SlideValue adds the column before it copies the position pair; w60b 499 -> 369 (insns 614 -> 604 of 602, frame 0x54 -> 0x44 as the game): the label / value-box / value-text / volume-level position writes share ONE function-scope `CVec2 tmp` passed by reference into SetPosX / C4C8PlaceValue (the game writes all four through one [esp+0x38] pair; named per-helper locals and `CVec2(x, y)` expression temporaries each got their own slot: 5 pairs), the value / level pairs are `tmp.x = x; tmp.y = y; val->pos = tmp;` and `tmp.x = x; lvl->pos = tmp;` (y is still stored from the value write, as the game's single store); `bp = CVec2(x, y)` instead of the field stores is an expression temporary again (518); the bar's `CVec2(..)` temporaries (game [esp+0x40], shared with the CVec4 `c`) stay expressions; tried, no change: `float rx = ra->pos.x; ra->pos = CVec2(rx + d, ..)` (the game loads pos.x, adds d from a register; ours folds `addss xmm2,[esi]`); w48k 653 -> 499 (insns 614 of 602): (1) harness: 0x141400 CSfxPlayer::Func_141400 (this=EAX) was an opaque cdecl call (UNRES-REGS), now a stand-in in the driver (653 -> 652 only, the conv line was the lead); (2) case 2 reads n, computes `step = 0.9f / n` and only then reads t, and x0 = (1 - t) * 320 is declared INSIDE the loop (VC hoists it to the preheader after the guard `cmp n, 0; jle`, as the game does: 652 -> 580); (3) case 5 uses Items()[sel] at every use (no `old`/`cur` pointer locals: the game loads the list pointer first and the items address inside each `if (v)`), `if (Raw<float>(0xE0) < 0.0f) return; e0 = dt + Raw<float>(0xE0)` (dt first), `if (!(0.4f > e0)) f = -1.0f` (580 -> 499). Tried, no change: `g_fe_572104[0] + x0` for the bar x; tried, worse (580): SetPosX as `s->pos = CVec2(x, s->pos.y)`. Left (499): the CVec2 temporaries do not share one slot (game: label / box / value / level writes all at [esp+0x38..0x3c], bar's at 0x40; ours five distinct pairs, frame 0x54 vs 0x44; the game shares the CVec4 `c` with the bar temp), the 3/4 loop's induction pointer is lists[1] (game lists[2]: the game's base is the SECOND distinct array accessed in the loop, both here and in 0xF1410 where it is sprites[9], ours the first), rate / 0.4 / -1 constant homes in the e0 block; older: w43a 1576 -> 653 (instructions 510 -> 609 of 602; skeleton diff 650 -> 99): the game lays the arms out as case 2, case 5 (the whole selection-change + flash body), then case 3/4 (the table is 2 -> 0xEFFB7, 3/4 -> 0xF05C6, 5 -> 0xF0215); the sprite pos writes go through CVec2 temporaries (SetPosX, `bar->pos = CVec2(x, y)`, `la->pos = CVec2(la->pos.x - d, la->pos.y)`); the slide-in clamp is ClampF; C4C8PlaceValue takes the slide offset and adds it to the column x inside (`x = g_fe_572104[type]; if (slide) x += x0`) with the box pos read first, no cached `it`; the m_0C list pointer is re-read at every use (ListOf(this), no `list` local); the 0xEF450 label argument is the integer 0x42880000 (a float local made a stack constant); the selection shades are `__m128 c = shade[2]; if (!disabled) c = shade[style]` (movaps in both arms; a ternary of the two .v values or of references gives a pointer select `mov edx, imm`); `0.5 > t` arm first; `labelX = 68 - x0` named before the 3/4 loop; the keep arm returns after its own MoveBar when a < 0 (the game duplicates the tail). Left: the 3/4 loop's induction pointer is lists[1] in ours, lists[2] in the game; the y copy through a stack temporary in the box store; the keep sprite's `m_2C` address (game `add eax,0x20` + `[eax+0xc]`); frame 0x44 vs 0x64; register homes. Older notes: mvploop11 draft, harness-visible p568)
+// function-scope t / x0, a named type before the pair copy, the pair read through a reference. i7w: the 3/4 loop is a
+// plain indexed `for`; C4C8SlideValue takes the box already tested, so m_lists[1][i] is named once and VC walks the
+// lists from m_lists[2] (the game's +0x5C base).
+// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING i7w 24 -> 16 (left: slots of x0 / labelX / x, one SIB order, `cmp [i],keep`, a load order in case 5; ~95 forms); i6w 58 -> 24:case 2's value box is written back through the list (the game copies the whole pair again), one if / else for the kept label's flash; left: float slots and add order of the 3/4 loop, `cmp [i],keep`; older: i2w 78 -> 58:the bar's x written out in the call, the value box's x and y stored one by one; behaviour: case 5 dims the old entry after either branch (0xF0382); left: the 3/4 loop's float slots and compare direction, the case 2 y copy; older: h14w 88 -> 78, the link's score: the driver gives six tuning floats storage of their own; the bar's sum in 7 forms, the slid value's copy in 9, the last arm in 4: 78 or worse; older: h13w 108 -> 88: C4C8SlideValue adds the column before it copies the position pair; w60b 499 -> 369 (insns 614 -> 604 of 602, frame 0x54 -> 0x44 as the game): the label / value-box / value-text / volume-level position writes share ONE function-scope `CVec2 tmp` passed by reference into SetPosX / C4C8PlaceValue (the game writes all four through one [esp+0x38] pair; named per-helper locals and `CVec2(x, y)` expression temporaries each got their own slot: 5 pairs), the value / level pairs are `tmp.x = x; tmp.y = y; val->pos = tmp;` and `tmp.x = x; lvl->pos = tmp;` (y is still stored from the value write, as the game's single store); `bp = CVec2(x, y)` instead of the field stores is an expression temporary again (518); the bar's `CVec2(..)` temporaries (game [esp+0x40], shared with the CVec4 `c`) stay expressions; tried, no change: `float rx = ra->pos.x; ra->pos = CVec2(rx + d, ..)` (the game loads pos.x, adds d from a register; ours folds `addss xmm2,[esi]`); w48k 653 -> 499 (insns 614 of 602): (1) harness: 0x141400 CSfxPlayer::Func_141400 (this=EAX) was an opaque cdecl call (UNRES-REGS), now a stand-in in the driver (653 -> 652 only, the conv line was the lead); (2) case 2 reads n, computes `step = 0.9f / n` and only then reads t, and x0 = (1 - t) * 320 is declared INSIDE the loop (VC hoists it to the preheader after the guard `cmp n, 0; jle`, as the game does: 652 -> 580); (3) case 5 uses Items()[sel] at every use (no `old`/`cur` pointer locals: the game loads the list pointer first and the items address inside each `if (v)`), `if (Raw<float>(0xE0) < 0.0f) return; e0 = dt + Raw<float>(0xE0)` (dt first), `if (!(0.4f > e0)) f = -1.0f` (580 -> 499). Tried, no change: `g_fe_572104[0] + x0` for the bar x; tried, worse (580): SetPosX as `s->pos = CVec2(x, s->pos.y)`. Left (499): the CVec2 temporaries do not share one slot (game: label / box / value / level writes all at [esp+0x38..0x3c], bar's at 0x40; ours five distinct pairs, frame 0x54 vs 0x44; the game shares the CVec4 `c` with the bar temp), the 3/4 loop's induction pointer is lists[1] (game lists[2]: the game's base is the SECOND distinct array accessed in the loop, both here and in 0xF1410 where it is sprites[9], ours the first), rate / 0.4 / -1 constant homes in the e0 block; older: w43a 1576 -> 653 (instructions 510 -> 609 of 602; skeleton diff 650 -> 99): the game lays the arms out as case 2, case 5 (the whole selection-change + flash body), then case 3/4 (the table is 2 -> 0xEFFB7, 3/4 -> 0xF05C6, 5 -> 0xF0215); the sprite pos writes go through CVec2 temporaries (SetPosX, `bar->pos = CVec2(x, y)`, `la->pos = CVec2(la->pos.x - d, la->pos.y)`); the slide-in clamp is ClampF; C4C8PlaceValue takes the slide offset and adds it to the column x inside (`x = g_fe_572104[type]; if (slide) x += x0`) with the box pos read first, no cached `it`; the m_0C list pointer is re-read at every use (ListOf(this), no `list` local); the 0xEF450 label argument is the integer 0x42880000 (a float local made a stack constant); the selection shades are `__m128 c = shade[2]; if (!disabled) c = shade[style]` (movaps in both arms; a ternary of the two .v values or of references gives a pointer select `mov edx, imm`); `0.5 > t` arm first; `labelX = 68 - x0` named before the 3/4 loop; the keep arm returns after its own MoveBar when a < 0 (the game duplicates the tail). Left: the 3/4 loop's induction pointer is lists[1] in ours, lists[2] in the game; the y copy through a stack temporary in the box store; the keep sprite's `m_2C` address (game `add eax,0x20` + `[eax+0xc]`); frame 0x44 vs 0x64; register homes. Older notes: mvploop11 draft, harness-visible p568)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
 // redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
@@ -930,19 +931,14 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
         CFeSpriteDef *bar = (CFeSpriteDef *)m_D4;
         bar->pos = CVec2(x0 + g_fe_572104[0], Raw<float>(0xE4) - 48.0f);
         float labelX = 68.0f - x0;
-        i = 0;
-        if (ListOf(this)->count > 0) {
-            CFeSpriteDef **value = (CFeSpriteDef **)&m_lists[2][0];   // -9 = the value boxes, -18 = the labels
-            do {
-                if (value[-9])
-                    C4C8SlideValue(this, value, i, x0, tmp);
-                if (keep != i) {
-                    CFeSpriteDef *label = value[-18];
-                    SetPosX(label, labelX, tmp);
-                }
-                i++;
-                value++;
-            } while (i < ListOf(this)->count);
+        for (i = 0; i < ListOf(this)->count; i++) {
+            CFeSpriteDef *box = (CFeSpriteDef *)m_lists[1][i];
+            if (box)
+                C4C8SlideValue(this, box, i, x0, tmp);
+            if (keep != i) {
+                CFeSpriteDef *label = (CFeSpriteDef *)m_lists[0][i];
+                SetPosX(label, labelX, tmp);
+            }
         }
         if (keep >= 0) {
             CVec4 *colour = &((CFeSpriteDef *)m_lists[0][keep])->colour;
