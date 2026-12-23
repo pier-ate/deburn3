@@ -817,7 +817,9 @@ void C_vt_003AD188::Update()
 
 // TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
 #define SFX_F(off) ((float *)((char *)this + (off)))
-// FUNCTION: 0x0013fe10 (NONMATCHING 84; h8a unchanged: 25 forms without the pointer array (reference setters, plain fields) 312-379;
+// FUNCTION: 0x0013fe10 (NONMATCHING h15a 84 -> 72 (~4200 climbed forms: which stores go through the array element and their order).
+// Lead: twelve plain named pointers and no array give the game's homes (popup / shunt / slam / position in ECX / ESI / EDI / EBP,
+// the other eight spilled to [esp]..[esp+0x1c]) but 83-142: the stores then schedule late as in the game, the pushes do not. h8a unchanged: 25 forms without the pointer array (reference setters, plain fields) 312-379;
 //h2h 261 -> 84 (about 1000 generated forms, build/agent_h2h/ini.py, ini2.py, ini3.py): the eight
 // message gains' addresses live in a stack array (the game's 0x20 frame, [esp]..[esp+0x1c]), each filled in the same statement as the store
 // through it, `*(vol[i] = p) = v`; CONV_EXPOSE keeps the array in memory (without it VC promotes it to registers, 346-378). The other
@@ -827,25 +829,28 @@ void C_vt_003AD188::Update()
 // Sets the message cue gains and registers them in the value database (Sound/HUD.cfg).
 void CSfxPlayer::Init()
 {
+    float *vol[8];
+    CONV_EXPOSE(vol);
     float *popupVolume = SFX_F(0x20);
     float *shuntVolume = SFX_F(0x58);
     float *slamVolume = SFX_F(0x5C);
     float *positionVolume = SFX_F(0x24);
-    float *vol[8];
-    CONV_EXPOSE(vol);
     *SFX_F(0x28) = 0.8f;
     vol[0] = SFX_F(0x28);
     *(vol[1] = SFX_F(0x2C)) = 0.8f;
     *(vol[2] = SFX_F(0x30)) = 0.8f;
-    *(vol[3] = SFX_F(0x34)) = 0.8f;
-    *(vol[4] = SFX_F(0x38)) = 1.0f;
-    *(vol[5] = SFX_F(0x3C)) = 1.0f;
-    *(vol[6] = SFX_F(0x40)) = 1.0f;
+    vol[3] = SFX_F(0x34);
+    *SFX_F(0x34) = 0.8f;
+    vol[4] = SFX_F(0x38);
+    *SFX_F(0x38) = 1.0f;
     AssignRef(*popupVolume, 0.2f);      // AssignRef: scheduling only (core/assign.h)
-    AssignRef(*shuntVolume, 0.8f);
-    AssignRef(*slamVolume, 0.8f);
+    *shuntVolume = 0.8f;
+    *SFX_F(0x5C) = 0.8f;
+    *SFX_F(0x3C) = 1.0f;
+    vol[5] = SFX_F(0x3C);
+    *(vol[6] = SFX_F(0x40)) = 1.0f;
+    *SFX_F(0x24) = 0.8f;
     m_channelA = 0;
-    AssignRef(*positionVolume, 0.8f);
     m_channelB = 0;
     *(int *)((char *)this + 0x50) = 0;
     *(int *)((char *)this + 0x54) = 0;
@@ -854,9 +859,9 @@ void CSfxPlayer::Init()
     m_voice = 0;
     m_busy = 0;
     m_testVoiceB = 0;
+    ((char *)this)[1] = 0;
     *SFX_F(0x44) = 0.8f;
     vol[7] = SFX_F(0x44);
-    ((char *)this)[1] = 0;
     m_testVoiceA = 0;
     g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, popupVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, positionVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);

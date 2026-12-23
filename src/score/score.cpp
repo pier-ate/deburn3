@@ -1181,7 +1181,7 @@ struct CAwardTracker
     void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
 };
 
-// FUNCTION: 0x00198e60 (NONMATCHING 14; h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
+// FUNCTION: 0x00198e60 (NONMATCHING h15a 14 -> 9: the hit counter and the +0x500 store last (148 of 325 orders of the five statements built; AssignRef 13 at best); h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
 // f7a: 11 more forms of the five statements, none better: +0x500 store first with levels before/after the increment
 // (61 / 51: the head is then the game's except the +0x68/+0x80 load order, but the Credit argument set-up turns into
 // movzx + another push order), post-increment and re-read (61, 68), `hits = old + 1` stored after the levels load
@@ -1199,10 +1199,10 @@ bool Func_198E60(CRacer *victim, CRaceProgress *p)
         RawAt<bool>(victim, 0x15D6) = true;
         RawAt<bool>(victim, 0x15D7) = true;
         int src = RawAt<int>(p, 0xC);
-        int hits = ++RawAt<int>(p, 0x68);
-        RawAt<int>(p, 0x500) = src;
         RawAt<CRacer *>(p, 0x4D4) = victim;
         const int *levels = RawAt<const int *>(p, 0x80);
+        int hits = ++RawAt<int>(p, 0x68);
+        RawAt<int>(p, 0x500) = src;
         if (levels) {
             int i = 3;
             const int *lp = levels + 3;
@@ -3207,7 +3207,9 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING h11a 101 -> 96: the air-time tracker through ThresholdUpdateInl; 80 forms of
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING h15a 96 unchanged, ~70 forms of the reset block (the only part left): an 8-step byte loop
+// of 0xFF over +0x3E8 gives the game's `or eax,-1` and two dword stores, but the int zero is then hoisted into EBX (190); memset 108,
+// __int64 124. h11a 101 -> 96: the air-time tracker through ThresholdUpdateInl; 80 forms of
 // the reset block (ids as int / __int64 / char loop, clears as loop / bytes, statement order) no lower; h9a: 81 with a `char **` to racer + 0x2440 used for the mode test only, not
 // kept: the test itself gets worse and the two extra bytes only realign the jump targets; both uses through it 101, a named car
 // 117, +0x3C8..+0x3CA as three stores 130; h6a 226 -> 101: g_worldTime and g_scoreRacerCount73A188 escaped in the

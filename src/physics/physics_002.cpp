@@ -1337,7 +1337,8 @@ void CPartDyn::Func_12C5F0()
     }
 }
 
-// FUNCTION: 0x0012cef0 (NONMATCHING 8; h1e 111 -> 8: (1) the `d * ratio` product as a local before the ratio test
+// FUNCTION: 0x0012cef0 (NONMATCHING 8; h15a: a member array at +0x700 (`link[n]`), `(&mats[0x1C])[n]`, `(mats + n)[0x1C]`, unsigned n: 8,
+// same code; h1e 111 -> 8: (1) the `d * ratio` product as a local before the ratio test
 // (111 -> 56, also puts XMM3/XMM4 right); (2) the model's y read inside the else arm before the call (MATCH_VOLATILE
 // below) and after the call in the first arm (56 -> 8). Left: 8 [pose + n*64] operands with base and index swapped
 // (game [edx+esi+0x730], ours [esi+edx+0x730]); no change from getters, char / int / row addressing, 0x1C + n vs

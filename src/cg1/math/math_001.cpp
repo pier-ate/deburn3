@@ -59,7 +59,8 @@ static __forceinline const SAxisValue &AxisValue(const float &v)
 }
 static __forceinline bool ClipAxis(float *tMin, float *tMax, SAxisValue to, float from, float hi, float lo)
 {
-    return SlabClip(tMin, tMax, to.f, from, hi, lo);
+    float end = to.f;
+    return SlabClip(tMin, tMax, end, from, hi, lo);
 }
 
 // The component of `v` at byte offset `offset` (axis * 4).
@@ -68,7 +69,11 @@ static __forceinline float AxisAt(const CVec4 &v, int offset)
     return *(const float *)((const char *)&v + offset);
 }
 
-// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING 50; h9a 90 -> 50: the axis is read as `nodes[n].child[0].axis` from an
+// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING h15a 50 -> 15: `result |= call` in each arm instead of
+// one `int r` (the slots of result / tMin / from / dir are then the game's), the early exits leave a `do { } while (0)` by `break` (the
+// game's `mov eax,esi`; `return result` 23, goto 44), the leaf casts take (seg, mesh, out), as CastSegmentMesh 0x1B26F0 does (the game
+// adds up the mesh address before it pushes seg), `to` read into a local in ClipAxis. Left: the order of the three copies in the first
+// two ClipAxis blocks (~500 climbed forms of the helper). h9a 90 -> 50: the axis is read as `nodes[n].child[0].axis` from an
 // int index BEFORE the node pointer is taken, which gives the nodes their EBX home and lets `start` = from[ax] be a named float
 // (XMM3); the stack's first entry is filled through `e`, then `e++`. Left: the slots of the clip copies and of from / dir
 // (~430 climbed forms of the front, 100 parameter orders of ClipAxis: 49 at best). h8a 261 -> 90, frame 0x358 = the game's: `to` by value
@@ -87,10 +92,13 @@ int CCollMesh::Query(const void *a, void *b)
     float tMin = 0.0f;
     float tMax = 1.0f;
     int result = 0;
-    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, m_box.b.x, m_box.a.x)
-        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, m_box.b.y, m_box.a.y)
-        || !ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, m_box.b.z, m_box.a.z))
-        return result;
+    do {    // left by `break`: the game returns the register that holds `result` when an axis misses
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.x), seg->from.x, m_box.b.x, m_box.a.x))
+        break;
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.y), seg->from.y, m_box.b.y, m_box.a.y))
+        break;
+    if (!ClipAxis(&tMin, &tMax, AxisValue(seg->to.z), seg->from.z, m_box.b.z, m_box.a.z))
+        break;
     SKdChild root;
     root.index = 0;
     if (m_rootInner == 0)
@@ -160,17 +168,17 @@ int CCollMesh::Query(const void *a, void *b)
             } while (e->child->kind == 0xFF);
         }
         unsigned short leaf = e->child->index;
-        int r;
         if (m_quant)
-            r = CastSegmentMeshNearest((const SQuantMesh *)(m_leaves + (leaf << 4)), seg, out);
+            result |= CastSegmentMeshNearest(seg, (const SQuantMesh *)(m_leaves + (leaf << 4)), out);
         else
-            r = CastSegmentFloatMeshNearest((const SFloatMesh *)(m_leaves + (leaf << 4)), seg, out);
-        result |= r;
+            result |= CastSegmentFloatMeshNearest(seg, (const SFloatMesh *)(m_leaves + (leaf << 4)), out);
     } while (e > stack);
+    } while (0);
     return result;
 }
 
-// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING 30; h9a 68 -> 30: the changes of Query
+// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING h15a 30 -> 10: CastSegmentFloatMesh takes (seg, mesh, cb, user) like
+// CastSegmentMesh (30 -> 12), `to` read into a local in ClipAxis (12 -> 10). h9a 68 -> 30: the changes of Query
 // 0x1AF980 above; left: the copy order of the first and third ClipAxis. h8a 220 -> 68: the changes of Query 0x1AF980
 // above, frame 0x358. Left: `from` and `dir` in each other's slot and from[ax] kept in XMM3: a named float for it gives both
 // but then the nodes lose EBX (72-101 over ~1000 generated forms). Older: w51i 274 -> 220: `unsigned short leaf = e->child->index` read once before the m_quant branch, as in Query)
@@ -268,7 +276,7 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
         if (tree->m_quant)
             CastSegmentMesh(seg, (const SQuantMesh *)(tree->m_leaves + (leaf << 4)), cb, range);
         else
-            CastSegmentFloatMesh((const SFloatMesh *)(tree->m_leaves + (leaf << 4)), seg, cb, range);
+            CastSegmentFloatMesh(seg, (const SFloatMesh *)(tree->m_leaves + (leaf << 4)), cb, range);
     } while (e > stack);
 }
 
@@ -876,7 +884,7 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 // Casts the segment against every triangle of a float-vertex mesh (a quad's second triangle is p2 p1 p3) and
 // keeps the nearest hit closer than the best so far: out receives the point, the normal, t/u/v, the index
 // record, whether it is the second triangle and the vertex array. mesh=ECX, seg and out on the stack.
-int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg, SMeshHit *out)
+int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh, SMeshHit *out)
 {
     float bestT = 3.402823466e+38f;
     const unsigned char *bestIndices = 0;
@@ -977,7 +985,7 @@ static __forceinline CVec4 TriangleNormalInline(const CVec4 *a, const CVec4 *b, 
 // esc484 459 -> MATCH: TriangleNormal expanded through TriangleNormalInline (the frame/slot "layout problem" of
 // esc379 was the missing inline code), then stride declared after verts (slots [esp+0x1c]/[esp+0x20]).
 // Casts the segment against a float-vertex mesh, calling cb for every triangle hit (CShotTree_Cast's leaf walk).
-int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_MeshHit cb, void *user)
+int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_MeshHit cb, void *user)
 {
     int hit = 0;
     const unsigned char *p = mesh->m_indices;
@@ -1310,11 +1318,11 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
     return true;
 }
 
-// FUNCTION: 0x001b24a0 (NONMATCHING 46; h7a 82 -> 46: end / t / u / v / second / bestT declared after the vectors, tail stores t, indices, verts, triIndex, u, v; left: the game loads m_verts first and stores it at once (verts declared first 84) and the EAX/ECX/EDX rotation behind it, 2158 climbed forms; h1g (82 unchanged, about 155 forms): verts / count / end order, 0x1B1370's order, vectors declared first, a for loop, block-scoped tri[], CONV_EXPOSE on second / bestIndices / bestSecond / verts / bestT / bestU / bestV and pairs (82-98), AssignRef on every subset of up to 3 initial stores, extra reads of verts; left: verts in slot 0x34 (game 0x30), m_verts loaded first and out->t after the zero stores, and the EAX/ECX/EDX rotation behind it; f11c 94 -> 82: the game stores bestV last in the update block (after bestIndices / bestSecond) and out->verts before out->triIndex with out->v last in the tail; written in that order the bestV slot is the game's 0x3c and both store runs agree. Left: verts' slot (game 0x30 below bestU 0x34, ours 0x34 above bestU 0x30: by w6a the game's verts has one more reference or an earlier last use), the prologue (the game loads m_verts first and out->t after the zero stores; verts / end / count+stride declaration orders: 84) and the EAX/ECX/EDX rotation of the IntersectSegmentTriangle pushes that follows from it; `out->verts = mesh->m_verts` up front: 144; verts first in the tail: 83-87. esc537: `end` declared after bestT (the game computes end after the zero stores and the out->t load) builds the same (94); esc386: ours loads out->t (seg+0x50 slot) above the pushes, the game after the zero stores; tried (esc386): verts declared first / after bestV (96), t/u/v declared before bestU/bestV (94), bestT initialised just before the loop (94), verts first + bestT late (96). esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
+// FUNCTION: 0x001b24a0 (NONMATCHING 46; h15a: parameters (seg, mesh, out), same code; 1080 more climbed declaration orders 46; h7a 82 -> 46: end / t / u / v / second / bestT declared after the vectors, tail stores t, indices, verts, triIndex, u, v; left: the game loads m_verts first and stores it at once (verts declared first 84) and the EAX/ECX/EDX rotation behind it, 2158 climbed forms; h1g (82 unchanged, about 155 forms): verts / count / end order, 0x1B1370's order, vectors declared first, a for loop, block-scoped tri[], CONV_EXPOSE on second / bestIndices / bestSecond / verts / bestT / bestU / bestV and pairs (82-98), AssignRef on every subset of up to 3 initial stores, extra reads of verts; left: verts in slot 0x34 (game 0x30), m_verts loaded first and out->t after the zero stores, and the EAX/ECX/EDX rotation behind it; f11c 94 -> 82: the game stores bestV last in the update block (after bestIndices / bestSecond) and out->verts before out->triIndex with out->v last in the tail; written in that order the bestV slot is the game's 0x3c and both store runs agree. Left: verts' slot (game 0x30 below bestU 0x34, ours 0x34 above bestU 0x30: by w6a the game's verts has one more reference or an earlier last use), the prologue (the game loads m_verts first and out->t after the zero stores; verts / end / count+stride declaration orders: 84) and the EAX/ECX/EDX rotation of the IntersectSegmentTriangle pushes that follows from it; `out->verts = mesh->m_verts` up front: 144; verts first in the tail: 83-87. esc537: `end` declared after bestT (the game computes end after the zero stores and the out->t load) builds the same (94); esc386: ours loads out->t (seg+0x50 slot) above the pushes, the game after the zero stores; tried (esc386): verts declared first / after bestV (96), t/u/v declared before bestU/bestV (94), bestT initialised just before the loop (94), verts first + bestT late (96). esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
 // Casts the segment against every triangle of a quantised mesh and keeps the nearest hit closer than
 // out->t (the caller's initial limit): out receives the point, the normal, t/u/v, the triangle's index
 // record, whether it is the quad's second triangle and the vertex array. mesh=EAX, seg and out on the stack.
-int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMeshHit *out)
+int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMeshHit *out)
 {
     const unsigned char *p = mesh->m_indices;
     const unsigned char *bestIndices = 0;

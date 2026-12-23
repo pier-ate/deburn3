@@ -153,7 +153,7 @@ bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVe
 // 0x001B1780 (mesh=EAX, seg, cb and user on the stack, caller-pop; aligned frame; p351): casts the segment against a
 // float-vertex mesh, calling cb for every triangle hit (a quad's second triangle is p2 p1 p3); stops (0) when cb
 // returns false, else returns whether any was hit.
-int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_MeshHit cb, void *user);
+int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_MeshHit cb, void *user);
 
 // 0x001B1D40 (mesh=EAX, box=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
 // the mesh that touches the box; stops (0) when cb returns false, else returns whether any was hit.
@@ -170,10 +170,10 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 // 0x001B24A0 (mesh=EAX, seg and out on the stack, caller-pop; p249_cg1, placeholder name): casts the segment
 // against the quantised mesh and keeps the nearest triangle hit closer than out->t in `out`; returns whether
 // one was found.
-int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMeshHit *out);
+int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMeshHit *out);
 
 // 0x001B1370 (mesh=ECX, seg and out on the stack, caller-pop; p292_cg1, not decompiled): the SFloatMesh counterpart
 // of CastSegmentMeshNearest.
-int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg, SMeshHit *out);
+int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh, SMeshHit *out);
 
 #endif

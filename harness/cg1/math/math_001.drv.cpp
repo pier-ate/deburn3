@@ -51,11 +51,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 13: g_sink = IntersectSegmentTriangle(&tri[0], &tri[3], &tri[4], &tri[5], &out[0].x, &out[1].x, &out[2].x); break;
     case 14: g_sink = WalkMeshBox((const SFloatMesh *)tri, aabb, g_meshCb, out); break;
     case 15: g_sink = CastSegmentMesh((const CMoveSegment *)tri, (const SQuantMesh *)&tri[2], g_meshCb, out); break;
-    case 16: g_sink = CastSegmentMeshNearest((const SQuantMesh *)&tri[2], (const CMoveSegment *)tri, (SMeshHit *)out); break;
+    case 16: g_sink = CastSegmentMeshNearest((const CMoveSegment *)tri, (const SQuantMesh *)&tri[2], (SMeshHit *)out); break;
     case 17: g_sink = SphereBoxClass((const CAabb *)&tri[0], &out[0]); break;
     case 18: g_sink = ((CCollMesh *)hdr)->Query(tri, out); break;
     case 19: WalkMesh((int)hdr, (void *)&tri[0], (void *)g_meshCb, out); break;
-    case 20: g_sink = CastSegmentFloatMesh((const SFloatMesh *)tri, (const CMoveSegment *)&tri[2], g_meshCb, out); break;
+    case 20: g_sink = CastSegmentFloatMesh((const CMoveSegment *)&tri[2], (const SFloatMesh *)tri, g_meshCb, out); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     case 21: ((CShotTree *)hdr)->Cast(tri, (bool (*)(CShotPick *, float *))g_meshCb, &out[0].x); break;   // 0x1AFC90: this=EDI, 0x162A90 PlaceAt
     }

@@ -129,13 +129,16 @@ void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
-// The game calls CVec4::Length (0x13C10) out of line here: a plain second definition (esc39 R6e).
-float Vec4LengthPlain(const CVec4 &v);
-// 0x11570 (ret slot EAX, arg on the stack, ret 4): the out-of-line CVec4::operator- copy pops its stack `this`
-// like a thiscall; esc366: __stdcall gives the stand-in the same callee-pop
-CVec4 __stdcall Vec4NegPlain(const CVec4 &v);
+// The game calls CVec4::Length (0x13C10) and CVec4::operator- (0x11570) out of line here.
+#pragma inline_depth(0)
+static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
+static __forceinline CVec4 NegCall(const CVec4 &v) { return -v; }
+#pragma inline_depth()
 
-// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING h9a 37 -> 26: the sum bound to a const reference before it is assigned (as a plain local 37); left: Length's result copied to a second slot, neg*damp multiplied in place where the game copies it to XMM2 (the same copy as in 0x15D7C0); tried: 40 combinations of scale helpers (by reference, copy first, splat first, out parameter); h5a 37: TrackPose's spring form (74 -> 15 there) and a hill climb score 37-131 here. Structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (esc174: driver stand-ins are COMDATs with the originals' bodies, 195 -> 171; acc as Vec4Add(Vec4Add(acc, pull*len), neg*damp) with pull/len locals: 125; left: the game calls Length before Neg, ours after (LTCG sinks the COMDAT call), and keeps neg*damp in XMM2 instead of a slot) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args); esc541 121 -> 37: the tail's rec10->m_10 loaded once (`from`, 104); the Length stand-in writes a global (the game keeps Length before the opaque Neg call: callers treat 0x13C10 as memory-writing, 66); `out->pos += *(this+0x150) * dt` through a second access path (the game reloads vel after `*vel += acc`, 47); vel declared after len (lea at the Neg push, 39); LeaveSubState's real body in the driver (ESI/EDI order, 37); left: dt loaded early into XMM3 and an extra len slot copy before the pull*len splat (the game keeps neg*damp in XMM2); `pull * Length(d)` inline 79, a named damp local 104 (before the Length fix); f9b: `pull * Vec4LengthPlain(d)` as the argument again, after the Length fix: Neg is then called first (79); the game stores Length's result straight into the scale temporary's slot (ours copies len slot -> same slot) and loads pull and dt late; f42g (rocallee READONLY-WRITES on the Length stand-in is esc541's deliberate sink store, left): a `__m128 pl = (pull * Vec4LengthPlain(d)).v` temporary before the Neg call reproduces the game's direct store of Length's result into operator*'s scale slot before the call with the mulps sunk after it, but every sum form around it is worse than 37 because dt's load and splat then move up to the Neg return: 3-sum of __m128 / two `acc.v = add` / `acc += CVec4(pl)` 94, Vec4Add over CVec4(pl) 39, nd inline or a CVec4 nd 56, the whole `(..) * dt` as intrinsics 61, `CVec4 pl` named 116, two `acc +=` statements 130)
+// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING h15a 29 in the harness AND in the link (was 26 / 68): the real CVec4::Length and
+// operator- instead of the Vec4LengthPlain / Vec4NegPlain stand-ins, of which the second had no definition in the link. Left: the negated
+// vector is read from its slot where the game reads it through EAX, and the order of the two products. ~85 forms: a plain `float len` 80,
+// two `acc +=` 102, `pl.v = _mm_mul_ps(pull.v, splat of len)` drops the second len slot but scores 31; h9a 37 -> 26: the sum bound to a const reference before it is assigned (as a plain local 37); left: Length's result copied to a second slot, neg*damp multiplied in place where the game copies it to XMM2 (the same copy as in 0x15D7C0); tried: 40 combinations of scale helpers (by reference, copy first, splat first, out parameter); h5a 37: TrackPose's spring form (74 -> 15 there) and a hill climb score 37-131 here. Structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (esc174: driver stand-ins are COMDATs with the originals' bodies, 195 -> 171; acc as Vec4Add(Vec4Add(acc, pull*len), neg*damp) with pull/len locals: 125; left: the game calls Length before Neg, ours after (LTCG sinks the COMDAT call), and keeps neg*damp in XMM2 instead of a slot) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args); esc541 121 -> 37: the tail's rec10->m_10 loaded once (`from`, 104); the Length stand-in writes a global (the game keeps Length before the opaque Neg call: callers treat 0x13C10 as memory-writing, 66); `out->pos += *(this+0x150) * dt` through a second access path (the game reloads vel after `*vel += acc`, 47); vel declared after len (lea at the Neg push, 39); LeaveSubState's real body in the driver (ESI/EDI order, 37); left: dt loaded early into XMM3 and an extra len slot copy before the pull*len splat (the game keeps neg*damp in XMM2); `pull * Length(d)` inline 79, a named damp local 104 (before the Length fix); f9b: `pull * Vec4LengthPlain(d)` as the argument again, after the Length fix: Neg is then called first (79); the game stores Length's result straight into the scale temporary's slot (ours copies len slot -> same slot) and loads pull and dt late; f42g (rocallee READONLY-WRITES on the Length stand-in is esc541's deliberate sink store, left): a `__m128 pl = (pull * Vec4LengthPlain(d)).v` temporary before the Neg call reproduces the game's direct store of Length's result into operator*'s scale slot before the call with the mulps sunk after it, but every sum form around it is worse than 37 because dt's load and splat then move up to the Neg return: 3-sum of __m128 / two `acc.v = add` / `acc += CVec4(pl)` 94, Vec4Add over CVec4(pl) 39, nd inline or a CVec4 nd 56, the whole `(..) * dt` as intrinsics 61, `CVec4 pl` named 116, two `acc +=` statements 130)
 // Mode 2 counts its own clock (f16C); progress p runs from f164 over f168. The state at i174 is asked for the
 // end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
 // position towards it) and the states are released; before that p is eased by i180 and the pose is blended from
@@ -165,13 +168,13 @@ void CFlowTimer::Update(CCamOut *out, float dt)
             d -= out->pos;
 #ifdef B3_MVP
             CVec4 *vel = (CVec4 *)((char *)this + 0x150);
-            acc += d * g_camFollowGain * Vec4LengthPlain(d);
-            acc += (-*vel) * g_camFollowDamp;   // Vec4NegPlain is an alias of CVec4::operator- (thiscall)
+            acc += d * g_camFollowGain * LengthCall(d);
+            acc += (-*vel) * g_camFollowDamp;
 #else
             CVec4 pull = d * g_camFollowGain;
-            float len = Vec4LengthPlain(d);
+            const float &len = LengthCall(d);
             CVec4 *vel = (CVec4 *)((char *)this + 0x150);
-            const CVec4 &sum = Vec4Add(Vec4Add(acc, pull * len), Vec4NegPlain(*vel) * g_camFollowDamp);
+            const CVec4 &sum = Vec4Add(Vec4Add(acc, pull * len), NegCall(*vel) * g_camFollowDamp);
             acc = sum;
 #endif
             acc *= dt;

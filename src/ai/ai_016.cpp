@@ -1510,7 +1510,10 @@ static __forceinline void LaneEdgeSetup(CAIPlanner *p)
     }
 }
 
-// FUNCTION: 0x00176af0 (NONMATCHING h12a 283 -> 134 (~400 climbed forms): the lane step is two whole AILaneStep calls in an if / else
+// FUNCTION: 0x00176af0 (NONMATCHING h15a 134 -> 97: `n` first and the track read through the segment in the arms (134 -> 116: no track
+// local), the step results stored in AILaneStep's parameter order. Left: the +0x216 word load before its zero-extension in the
+// first test (no form of SegIsBefore's arguments or of a local moves it), `mov eax,ebp` places, the result block's schedule (a climb over
+// its order broke off early, so that search is not exhausted). h12a 283 -> 134 (~400 climbed forms): the lane step is two whole AILaneStep calls in an if / else
 // (VC hoists the ten shared pushes and tail-merges: the ternary that no other form put behind them), the last two exits expand
 // UpdateRoadDistance (UpdateRoadDistanceInl), LaneEdgeSetup stores the three sides as constants at the end of each arm, IsBefore
 // writes through a reference to its local (callers re-read memory), `road` / `first` locals for the three tests. Left: +0x216 is
@@ -1616,12 +1619,12 @@ void CAIPlanner::CalculateNextTargetPosition()
             break;
         case 2: {
             {
-                CRoadTrack *t = seg->m_track;
+                CRoadSeg *s = seg;
                 int n = (unsigned short)m_node218 + 12;
-                if (t->m_loops)
-                    n = (n + t->m_count) % t->m_count;
+                if (s->m_track->m_loops)
+                    n = (n + s->m_track->m_count) % s->m_track->m_count;
                 else
-                    n = Clamp(n, 0, t->m_count - 1);
+                    n = Clamp(n, 0, s->m_track->m_count - 1);
                 int ahead = (unsigned short)n;
                 unsigned short a, b, c;
                 float d, e, f;
@@ -1651,17 +1654,17 @@ void CAIPlanner::CalculateNextTargetPosition()
                             state = 2;
                             chosen = c;
                         }
-                        m_node218 = c;
-                        *(char *)(base + 0x213) = i;
+                        m_1f4 = g;
+                        m_214 = first;
                         AssignRef(m_216, b);
+                        m_node218 = c;
                         *(float *)(base + 0x298) = d;
                         *(float *)(base + 0x29C) = e;
                         *(float *)(base + 0x2A0) = f;
-                        m_1f3 = j;
-                        m_1f4 = g;
-                        m_214 = first;
-                        m_260[0] = -1;
                         m_1fc = h;
+                        *(char *)(base + 0x213) = i;
+                        m_1f3 = j;
+                        m_260[0] = -1;
                         m_264[0] = -1;
                         m_260[1] = -1;
                         m_264[1] = -1;
