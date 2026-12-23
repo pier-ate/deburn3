@@ -1384,7 +1384,20 @@ extern void *g_raceMode4D5370;  // 0x004D5370
 
 // h9v 222 -> 215: the racer test of the crash path through SlotIsRacer(pair->a). About 230 other builds (the six points
 // through helpers, box and model read again at each use, no slotB local, other orders): none better.
-// FUNCTION: 0x00112e70 ?Func_112E70@@ (NONMATCHING 210; h12v 215 -> 210: slotB declared in front of plain; older: h7v 375 -> 222: one shared `!canCrash` test (the plain arm jumps into the else arm; two separate tests 249), `sep` assigned, then reduced (its box read through slotB again), `speed` starting as mph, the six points declared before f in the order outA outB qa pb qb pa, f * row in all four products. Left: pair=ESI / slotB=EDI swapped, the box sums recomputed per component (ours CSEs them; an inline helper with pointers 237, a CVec2 constructor 355, box re-read through the slot 222). Older: w59e 409 -> 381: the crash-path dispatch `type == 2 || type == 0 || type == 1` is a bool first (`bool racerCar = ..; if (racerCar)`, w48f: a direct || chain laid the Func_10E580 arm first, the game has the CrashStart arm first and the same two tails; the conv DIFF lines for 0x10DCA0/0x10E580 were that layout swap, not a stand-in convention); tried again, worse: the sep box read through the slotB local (the game reads it from slotB's spill slot [esp+0x2c], but the frame then shrinks 0x2b4 -> 0x2a4: 398; pair->b is what keeps the frame the game's); left: pair=ESI/slotB=EDI swap (both webs 7 uses, game loads pair->a before pair->b, ours pair->b first), the extra 16-byte frame slot, box[6]+box[0] recomputed per component; w49s 439 -> 409 under the faithful ApplyImpulseCapped stand-in (w49r; its old 391 was tuned against the wrong convention, frame 0x10 short): the abs check reads `pair->b->model` and the `sep` box read `pair->b + 8` instead of the slotB local (the frame is then exactly the game's 0x2b4 and the objRef slot [esp+0x9c] agrees; replacing the other three slotB reads (Category, mb, box) or Func_114910's argument cost 2-35: 411-474); tried, no change or worse: hull/`res` declared first, rules after car, slotA local, slotB declared late/first, ints/operand order of pa.x / pb.x, qa/qb through a float pointer, box CSE variants, `ta` in the crash-path chain (452), inverted crash-path if (409); left: the game's pair=ESI/slotB=EDI (ours the other way, whatever slotB's uses; first row `mov esi,[ebp+0xc]`), the crash-path layout (game: CrashStart block then Func_10E580 block; ours the reverse), box[6]+box[0] recomputed per component (ours CSEs), spill slot order (slotB/rules/objB at 0x20/0x40/0x58 in the game, packed low in ours); earlier: draft from the disassembly (mvploop63), harness-visible since p565; esc443 400 -> 391: `bool canCrash = Generate.. && table[..][..];` (the game stores 1, then 0 on either failure); tried: objB = slotB->obj before objRef 427, qa/qb stored through a float pointer 391 (no change); left: the game swaps pair=ESI/slotB=EDI against ours, recomputes box[6]+box[0] / box[2]-box[0] for each component after the qa.x/qb.x stores (ours CSEs them), ApplyImpulseCapped stand-in convention DIFF (esc356: fixing it cost 400 -> 411))
+// The ends of a traffic car's core segment along its length: its box pulled in by the radius (box[0]). Calls, not
+// values: the game computes each sum again per component (0x1130FC, 0x113115).
+static __forceinline float BoxRear(const CEntitySlot *slot)
+{
+    const float *box = *(const float **)((const char *)slot + 8);
+    return box[6] + box[0];
+}
+static __forceinline float BoxFront(const CEntitySlot *slot)
+{
+    const float *box = *(const float **)((const char *)slot + 8);
+    return box[2] - box[0];
+}
+
+// FUNCTION: 0x00112e70 ?Func_112E70@@ (NONMATCHING 158; h15v 210 -> 158: the box sums as calls per component, the segment ends written through a pointer, the car's own ends in two steps, `mb` read last, `+0x130` through a reference; 300 further combinations of these and of the local order stay at 158 (left: pair wants ESI and slotB EDI, qa / qb slots 0x70 / 0xa0). Older: h12v 215 -> 210: slotB declared in front of plain; older: h7v 375 -> 222: one shared `!canCrash` test (the plain arm jumps into the else arm; two separate tests 249), `sep` assigned, then reduced (its box read through slotB again), `speed` starting as mph, the six points declared before f in the order outA outB qa pb qb pa, f * row in all four products. Left: pair=ESI / slotB=EDI swapped, the box sums recomputed per component (ours CSEs them; an inline helper with pointers 237, a CVec2 constructor 355, box re-read through the slot 222). Older: w59e 409 -> 381: the crash-path dispatch `type == 2 || type == 0 || type == 1` is a bool first (`bool racerCar = ..; if (racerCar)`, w48f: a direct || chain laid the Func_10E580 arm first, the game has the CrashStart arm first and the same two tails; the conv DIFF lines for 0x10DCA0/0x10E580 were that layout swap, not a stand-in convention); tried again, worse: the sep box read through the slotB local (the game reads it from slotB's spill slot [esp+0x2c], but the frame then shrinks 0x2b4 -> 0x2a4: 398; pair->b is what keeps the frame the game's); left: pair=ESI/slotB=EDI swap (both webs 7 uses, game loads pair->a before pair->b, ours pair->b first), the extra 16-byte frame slot, box[6]+box[0] recomputed per component; w49s 439 -> 409 under the faithful ApplyImpulseCapped stand-in (w49r; its old 391 was tuned against the wrong convention, frame 0x10 short): the abs check reads `pair->b->model` and the `sep` box read `pair->b + 8` instead of the slotB local (the frame is then exactly the game's 0x2b4 and the objRef slot [esp+0x9c] agrees; replacing the other three slotB reads (Category, mb, box) or Func_114910's argument cost 2-35: 411-474); tried, no change or worse: hull/`res` declared first, rules after car, slotA local, slotB declared late/first, ints/operand order of pa.x / pb.x, qa/qb through a float pointer, box CSE variants, `ta` in the crash-path chain (452), inverted crash-path if (409); left: the game's pair=ESI/slotB=EDI (ours the other way, whatever slotB's uses; first row `mov esi,[ebp+0xc]`), the crash-path layout (game: CrashStart block then Func_10E580 block; ours the reverse), box[6]+box[0] recomputed per component (ours CSEs), spill slot order (slotB/rules/objB at 0x20/0x40/0x58 in the game, packed low in ours); earlier: draft from the disassembly (mvploop63), harness-visible since p565; esc443 400 -> 391: `bool canCrash = Generate.. && table[..][..];` (the game stores 1, then 0 on either failure); tried: objB = slotB->obj before objRef 427, qa/qb stored through a float pointer 391 (no change); left: the game swaps pair=ESI/slotB=EDI against ours, recomputes box[6]+box[0] / box[2]-box[0] for each component after the qa.x/qb.x stores (ours CSEs them), ApplyImpulseCapped stand-in convention DIFF (esc356: fixing it cost 400 -> 411))
 // w18a 391 -> 390: the crash-path type dispatch is the game's `== 2 || == 0 || == 1` chain (not a switch), and
 // `res->point.v = pos.v` (the CVec4 assignment was an out-of-line call; the game copies with movaps); tried, no change:
 // qa/qb as a CVec2 array. Left: slot numbers of the stack temporaries (the game's qa/qb/pa/pb sit at other offsets
@@ -1429,20 +1442,25 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
         canCrash = false;
     if (plain) {
         const CMatrix *m = TrafAt<CMatrix *>(car, 0x204);
-        const CMatrix *mb = slotB->model;
         float tA, tB;
         CVec2 outA, outB, qa, pb, qb, pa;
         float f = TrafAt<float>(car, 0x1E8) + TrafAt<float>(car, 0x1D0);
-        pa.x = f * m->row[2].x + m->row[3].x;
-        pa.y = f * m->row[2].z + m->row[3].z;
-        float g = TrafAt<float>(car, 0x1D8) - TrafAt<float>(car, 0x1D0);
-        pb.x = g * m->row[2].x + m->row[3].x;
-        pb.y = g * m->row[2].z + m->row[3].z;
-        const float *box = *(const float **)((char *)slotB + 8);
-        qa.x = (box[6] + box[0]) * mb->row[2].x + mb->row[3].x;
-        qa.y = (box[6] + box[0]) * mb->row[2].z + mb->row[3].z;
-        qb.x = (box[2] - box[0]) * mb->row[2].x + mb->row[3].x;
-        qb.y = (box[2] - box[0]) * mb->row[2].z + mb->row[3].z;
+        pa.x = f * m->row[2].x;
+        pa.x += m->row[3].x;
+        pa.y = f * m->row[2].z;
+        pa.y += m->row[3].z;
+        f = TrafAt<float>(car, 0x1D8) - TrafAt<float>(car, 0x1D0);
+        pb.x = f * m->row[2].x;
+        pb.x += m->row[3].x;
+        pb.y = f * m->row[2].z;
+        pb.y += m->row[3].z;
+        const CMatrix *mb = slotB->model;
+        CVec2 *end = &qa;
+        end->x = BoxRear(slotB) * mb->row[2].x + mb->row[3].x;
+        end->y = BoxRear(slotB) * mb->row[2].z + mb->row[3].z;
+        end = &qb;
+        end->x = BoxFront(slotB) * mb->row[2].x + mb->row[3].x;
+        end->y = BoxFront(slotB) * mb->row[2].z + mb->row[3].z;
         float sep = SegmentSegmentDistance(&pa, &pb, &tA, &tB, &qa, &qb, &outA, &outB);
         sep -= (*(const float **)((char *)slotB + 8))[0] + TrafAt<float>(car, 0x1D0);
         if (sep > 0.0f)
@@ -1477,7 +1495,8 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
         if (!TrafAt<char>(car, 0x212) || TrafAt<char>(car, 0x215) == 3) {
             if (plain) {
                 sep = 0.0f - sep;
-                TrafAt<CVec4>(car, 0x130).v = _mm_add_ps(TrafAt<CVec4>(car, 0x130).v, (n * sep).v);
+                CVec4 &shift = TrafAt<CVec4>(car, 0x130);
+                shift.v = _mm_add_ps(shift.v, (n * sep).v);
                 CVec4 pos;
                 pos.x = outA.x - TrafAt<float>(car, 0x1D0) * d.x;
                 pos.y = TrafAt<CMatrix *>(car, 0x204)->row[3].y + g_carTrafficLift;

@@ -268,7 +268,7 @@ static __forceinline void CopyXYZ(float *d, const CVec4 *s)
 static __forceinline float PadButton17(CPad *pad) { float v = pad->Value(17); if (v > 1.0f) v = 1.0f; return v; }
 static __forceinline float PadButton18(CPad *pad) { float v = pad->Value(18); if (v > 1.0f) v = 1.0f; return v; }
 
-// FUNCTION: 0x00118410 (NONMATCHING 147; h12v 149 -> 147: the packet is written through pkt.Data(), as in CCarControls::Receive
+// FUNCTION: 0x00118410 (NONMATCHING 116; h15v 147 -> 116: the two dot products as one pair in memory (the game pushes ACosDeg's argument as an integer, `mov edx,[esp+0x1c]; push edx`, 0x118BA3), `boosting` a char. Left: the pair sits at 0x30 (game 0x18), and the cross product, the velocity and the saved position share one slot in the game; rows 0 and 2 of the pad's matrix are loaded before either is stored (0x118A54); the `g_60EA24 = 4` block's place; 300 forms of these: 116 at best. Older: h12v 149 -> 147: the packet is written through pkt.Data(), as in CCarControls::Receive
 // 0x18FFB0; h10v 353 -> 149: one `q` and one `rot` at function scope, each used in two arms, give the game's frame 0x124 (the frame note below is solved); one reassigned `ang`, whole statements per twoPlayerCrash arm, a `boosting` value apart from `hold`, the two Dots without a cosA local. Left: fwd / want / pos slots exchanged, `add esp` after each cdecl call where the game merges them; about 400 forms of the last blocks tried. Older: w51a 358, no change (the whole score is the frame: 0x124 vs 0xd4 makes [esp+disp8] rows disp32 in the game, 0x9f6 vs 0x9c3 bytes, 66 slot + 96 operand rows; instruction count 570 vs 568): m2 moved to function scope (frame still 0xd4: slot sharing is by liveness, not scope: m2 and rot still overlay); in the game m2 (0xb0..0xf0, stored 117..125, one lea at 123 for GetQuatOf, no later use) does NOT share with rot (0x60..0xa0) and q/uq (0x20) does not share with the UnpackQuat temp + fwd (0x30): three slots that ours overlays; slot table via build/agent_w50a/slotrefs2.py on gdis output: game up S=0x94, m2 0xa4, ToMatrix buffer 0xe4; ours up 0x44, m2/rot 0x54, buffer 0x94; w16d 399 -> 351, BEHAVIOUR FIX: the second steer-assist rotation (`m_3A78 += lim * -0.5f`, |d| <= 17) turns about the car matrix's row 2 (`mov eax,[esi+0x204]; add eax,0x20; call Rotation 0x11900`), not the world up vector (359; `pos` then shares up's slot as in the game); `Vec4Add(want * ax, fwd * st)` (the arguments are evaluated right to left: 351); left: slot ORDER (game: q/uq 0x20, UnpackQuat temp + fwd 0x30, want/pkt 0x40, ClampF temps 0x58/0x5c, rot 0x60, up/pos 0xa0, m2 0xb0, ToMatrix buffer 0xf0 = frame 0x124; ours: q/uq/temp/fwd one slot 0x20, want/pkt 0x30, up 0x50, m2 and rot one slot 0x60, buffer 0xa0 = frame 0xd4: the game's m2 does not share rot's slot and ranks above up; function-scope m2, uq declared after fwd/want, `CQuat uq = UnpackQuat()` (407) and a plain-float scalar order change nothing or lose), the cue block layout (the game's `g_60EA24 = 4` arm sits out of line after the haveHold test, so its set/clear tail follows the non-replay arm; a goto form with a late label 812, reverted), st/ax param temps (game stores both float temps at 0x14/0x18 before either product; `_mm_load1_ps(&st/&ax)` 367), pkt pointer re-lea before Write (ptr copy); namesearch.py INSENSITIVE (14 builds); earlier: esc517 427 -> 399 (had drifted from esc445's 399): the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc445 447 -> 399, BEHAVIOUR FIX: the steer-assist angle is measured against the car's velocity direction (+0xC0), not the quaternion's fwd row: the game calls Cross(up, want) (ecx = up at [esp+0xa0], pushed want) and then CVec4::Dot 0x13C60 twice with ECX = car+0xC0 (turn = dir.side, cosA = dir.want), where the source had side = fwd x want, cosA = fwd.want, turn = side.up; left: frame 0xE4 vs 0x124: the game places up above rot (0xA0), m2 at 0xB0 and the ToMatrix/Rotation temporary at 0xF0 (no slot sharing between m2 and rot) and its low slots sit 0x10 higher; tried esc445: side written into fwd (the game's slot reuse, 424), m2 declared at function scope (399, no change); esc218 803 -> 447: UnpackQuat `.v` and ToMatrix/TransformDirection results through a pointer to the temporary (game reads [eax]; dword copies into m_B0), twoPlayerCrash as one bool expression with hold=false hoisted, replay arms in the game's order (replay first, shared clearMark tail last), Button17/18/16 bodies as inline helpers (an in-body clamp is jump-threaded), racer re-read from car after the pad reads, AddAward(racer+0x19BC signed char), memset 0x20, `>= 8`, `boost < 5`, Abs(steer)+Abs(aux), packed want/t (Vec4Add + operator*(float)), both clamps ClampF (maxss/minss), char hold; left: frame 0x124 vs ours (separate slots for the quaternion/matrix temporaries), st/ax store order before the want products (temp product local: same), the m_matrix row[3] save (`add eax,0x20` in the game), scratch regalloc; best score 447. Earlier: esc183: Vec4Cross/TransformDirection .v form 817 -> 816;instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
 // The per-frame control update of a player car: pad -> CCarControls (or the replayed/recorded packet), the boost
 // and music hooks, then the steer-assist rotation of the velocity. car on the stack, ret 4.
@@ -392,7 +392,7 @@ afterMark:
         g_breakerState.AddAward(car->m_racer->m_slot, 1);
         car->m_4AC6 = 0;
     }
-    bool boosting;
+    char boosting;
     if (!twoPlayerCrash && !(g_session && ((CCtlSessionView *)g_session)->m_mgr && ((CCtlSessionView *)g_session)->m_mgr->V48())) {
         if (!car->m_4AC3)
             return;
@@ -429,9 +429,11 @@ afterMark:
         CVec4 side;
         side.v = Vec4Cross(up, want).v;
         const CVec4 *dir = (const CVec4 *)&car->m_C0;
-        float turn = dir->Dot(side);
-        float ang = ACosDeg(dir->Dot(want));
-        if (0.0f < turn)
+        CVec2 at;                       // the direction in the wanted frame: sideways, ahead (0x118B92, 0x118B9D)
+        at.x = dir->Dot(side);
+        at.y = dir->Dot(want);
+        float ang = ACosDeg(at.y);
+        if (0.0f < at.x)
             ang = ang * -1.0f;
         if (Abs(ang) > 8.0f) {
             float div = car->m_boost + 1.0f;
@@ -3350,10 +3352,21 @@ static __forceinline float SlotDotOutOfLine(const CVec4 &a, const CVec4 &b) { re
 #pragma inline_depth()
 
 // The rival's distance record at `at` (+0x1598 or +0x1690 of the racer it points to): unset, or passed by more than `slack`.
-static __forceinline bool NoGap(const char *rival, int at) { return 0.0f > FAT(float, rival, at); }
-static __forceinline bool PastGap(const char *rival, int at, float slack) { return FAT(float, rival, 0x10DC) > FAT(float, rival, at) + slack; }
+// One test with its own returns, used four times: the game reads racer->+0x1198 again for each compare (esc427).
+static __forceinline bool InGap(const char *racer, int at, float slack)
+{
+    if (0.0f > FAT(float, FAT(char *, racer, 0x1198), at))
+        return false;
+    if (FAT(float, FAT(char *, racer, 0x1198), 0x10DC) > FAT(float, FAT(char *, racer, 0x1198), at) + slack)
+        return false;
+    return true;
+}
+// How far the gap still is from its far end: 1 at `edge`, 0 at `edge` + `span`.
+static __forceinline float GapShare(float edge, const float &span, const float &gap) { return 1.0f - (gap - edge) / span; }
+// The gearbox shifts by itself (an int: the game pushes `xor eax,eax; sete al`, 0x11F38C).
+static __forceinline int AutoBox(const char *racer) { return FAT(int, racer, 0x179C) == 0; }
 
-// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 246; h12v 292 -> 246: spd read after the flags, nearB's
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 123; h15v 246 -> 123: every gap test through InGap, the interpolation's share as its own value, AutoBox as an int, `MaxF(0.1f, brakeTh)`, an int `held`, the steering step inside each arm. The instructions are the game's except the gap read and `cc - a`, which the game does before the choice of record (locals for them move a / b / cc to other registers: 174). The other rows are one rotation of EAX / ECX / EDX from 0x11F18C on (`setne dl`, ours al; writing the +0x152A flag as a `?:` rotates it back but isn't the game's code: 120) and the branch offsets. Older: h12v 292 -> 246: spd read after the flags, nearB's
 // two arms written whole (no shared tail, no goto), the first gap test through NoGap / PastGap; older: 292 (h9v: the flags are not volatile); older: w60g 392 -> 319 (insns 571 of 573): the function-wide inline_depth(0) is gone: the first Dot (0x13C60 out of line in the game) goes through the depth-0 forwarding wrapper SlotDotOutOfLine, and the brakeTh clamp (`MaxF(brakeTh, 0.1f)`), the two fabs (`Abs`) and the powerslide dot product (`CVec4::Dot`) are the maths.h / vec4.h inlines instead of `__asm` / intrinsics copies; left: the flag bytes sit at [esp+0xd..0xf] in ours vs the game's 0xd/0xe/0xf with another meaning (nearB/nearA/useAlt order), spd is loaded into XMM3 before the gear loads in the game, the rival pointer is kept in a register (`mov ecx,eax`) where the game reloads it; w49e 594 -> 392 (insns 548 -> 569 of 573): (1) the Step call written whole in BOTH wheel arms, `if (9fc > abc) Step(.., 9fc, autoBox) else Step(.., abc, autoBox)` with autoBox computed inside each (the game pushes each wheel value from its own integer register and jumps to a shared `push ecx; movss [esp],xmm0; call` tail: 594 -> 513), plus the harness Step stand-in (harness/vehicle/playercarrumble.p517.cpp) returning in ST0 like the game's `fstp [+0x1520]` (an unsigned -> float conversion of m_result: -> 507); (2) arms in the game's polarity: steer slew `if (steer > last) {d > rate} else if (d < -rate)` (495), `steer > 0.9f && c1400 > 30/spd` += frameTime else 0, `held = spd > 43 && t > th` (450); (3) `int lockMax` (the game copies the three lock values 0x13F0/0x190 through EAX), the +0x141C store as an if/else with a bit copy arm (the ternary forced XMM; 426); (4) the 0x152A/0x152B launch tests as `if (left < 0.5f) { if (A && !B) {..} else if (A && B && x > 0.8f) {..} }` (the game re-tests A and B in the else-if: 487 -> 469); (5) CListCursor::Next/Prev `extern inline` (esc514: the game re-creates xmm4 with `xorps` after both calls, ours kept it: 426 -> 392). (w60g: the brakeTh clamp, the two Abs and the powerslide Dot are plain header inlines now (`MaxF`, `Abs`, `CVec4::Dot`) because the function-wide inline_depth(0) is gone; only the first Dot sits behind a depth-0 forwarding wrapper); left: flag byte slots and their init order (game stores 0xd/0xe/0xf, ours 0x11/0x12/0x13 plus a different spd/mph load order at entry), `cmp [0x14c0],edx` vs the game's load + test in the gear buttons. Older: this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
 // per use (RIVAL), nearB's two arms tested on useAlt first as the game does. Left: xmm4/xmm5 swapped, the flag byte
 // slots;
@@ -3397,53 +3410,32 @@ void CCarSlot9Base::Slot9()
     int lockMax;                       // a float copied as bits: the game moves it through EAX
     if (c[0x215] != 3) {
         char *racer = FAT(char *, c, 0x13F4);
-        // the game re-reads racer->+0x1198 at every use (esc427/esc467), so no local for it
-#define RIVAL FAT(char *, racer, 0x1198)
-        if (NoGap(RIVAL, 0x1598) || PastGap(RIVAL, 0x1598, cc)) {
+        if (!InGap(FAT(char *, c, 0x13F4), 0x1598, cc)) {
             a *= 0.6f;
             cc *= 0.6f;
-            if (0.0f > FAT(float, RIVAL, 0x1690)) {
-                nearA = false;
-            } else if (FAT(float, RIVAL, 0x10DC) > FAT(float, RIVAL, 0x1690) + cc) {
-                nearA = false;
-            } else {
+            nearA = InGap(FAT(char *, c, 0x13F4), 0x1690, cc);
+            if (nearA) {
                 useAlt = true;
                 b *= 0.8f;
-                nearA = true;
             }
         } else {
             nearA = true;
         }
         char contact = c[0x212];
         if (!contact) {
-            char *rival = RIVAL;
-            if (!useAlt) {
-                if (0.0f > FAT(float, rival, 0x1598)) {
-                    nearB = false;
-                } else {
-                    nearB = false;
-                    if (!(FAT(float, RIVAL, 0x10DC) > FAT(float, RIVAL, 0x1598) + a))
-                        nearB = true;
-                }
-            } else {
-                if (0.0f > FAT(float, rival, 0x1690)) {
-                    nearB = false;
-                } else {
-                    nearB = false;
-                    if (!(FAT(float, RIVAL, 0x10DC) > FAT(float, RIVAL, 0x1690) + a))
-                        nearB = true;
-                }
-            }
+            if (!useAlt)
+                nearB = InGap(FAT(char *, c, 0x13F4), 0x1598, a);
+            else
+                nearB = InGap(FAT(char *, c, 0x13F4), 0x1690, a);
         }
-#undef RIVAL
         if (nearA && !contact) {
             if (nearB)
                 FAT(float, c, 0x137C) = FAT(float, c, 0x13E8);
             else {
-                float x = useAlt ? FAT(float, racer, 0x1690) : FAT(float, racer, 0x1598);
+                float share = GapShare((!useAlt ? FAT(float, racer, 0x1598) : FAT(float, racer, 0x1690)) + a, cc - a,
+                                       FAT(float, racer, 0x10DC));
                 char *t = FAT(char *, c, 0x13F8);
-                FAT(float, c, 0x137C) = (b - FAT(float, t, 0x14C))
-                    * (1.0f - (FAT(float, racer, 0x10DC) - (x + a)) / (cc - a)) + FAT(float, t, 0x14C);
+                FAT(float, c, 0x137C) = (b - FAT(float, t, 0x14C)) * share + FAT(float, t, 0x14C);
             }
             FAT(float, c, 0x1384) = FAT(float, c, 0x13EC);
             lockMax = FAT(int, c, 0x13F0);
@@ -3488,17 +3480,16 @@ haveLock:
             }
         }
         if (FAT(int, c, 0x14B8) != 0) {
-            CListCursor *box = (CListCursor *)(c + 0x1448);
             if (c[0x13FC] & 1) {
                 if (FAT(int, c, 0x14C0) == 0) {
-                    box->Next();
+                    ((CListCursor *)(c + 0x1448))->Next();
                     FAT(int, c, 0x14C0) = 1;
                 }
             } else
                 FAT(int, c, 0x14C0) = 0;
             if (c[0x13FC] & 2) {
                 if (FAT(int, c, 0x14C4) == 0) {
-                    box->Prev();
+                    ((CListCursor *)(c + 0x1448))->Prev();
                     FAT(int, c, 0x14C4) = 1;
                 }
             } else
@@ -3529,10 +3520,11 @@ haveLock:
         }
         FAT(int, c, 0x14A8) = 1;
         FAT(int, c, 0x14C8) = c[0x1528] != 0;
-        FAT(float, c, 0xB0) = 0.0f;
-        FAT(float, c, 0xB4) = 0.0f;
-        FAT(float, c, 0xB8) = 0.0f;
-        FAT(float, c, 0xBC) = 0.0f;
+        float *vel = &FAT(float, c, 0xB0);
+        vel[0] = 0.0f;
+        vel[1] = 0.0f;
+        vel[2] = 0.0f;
+        vel[3] = 0.0f;
     }
     if (FAT(int, c, 0x14C8) < 0) {
         float t = FAT(float, c, 0x1404);
@@ -3544,23 +3536,27 @@ haveLock:
         lock = FAT(float, c, 0x1378);
     if (lock > FAT(float, c, 0x137C))
         lock = FAT(float, c, 0x137C);
-    float steer = FAT(float, c, 0x1408);
-    float d = steer - FAT(float, c, 0x1424);
-    if (steer > FAT(float, c, 0x1424)) {
+    if (FAT(float, c, 0x1408) > FAT(float, c, 0x1424)) {
+        float d = FAT(float, c, 0x1408) - FAT(float, c, 0x1424);
         if (d > FAT(float, c, 0x1388))
             FAT(float, c, 0x1408) = FAT(float, c, 0x1424) + FAT(float, c, 0x1388);
-    } else if (d < 0.0f - FAT(float, c, 0x1388))
-        FAT(float, c, 0x1408) = FAT(float, c, 0x1424) - FAT(float, c, 0x1388);
+    } else {
+        float d = FAT(float, c, 0x1408) - FAT(float, c, 0x1424);
+        if (d < 0.0f - FAT(float, c, 0x1388))
+            FAT(float, c, 0x1408) = FAT(float, c, 0x1424) - FAT(float, c, 0x1388);
+    }
     if (nearA && nearB)
         FAT(float, c, 0x1408) = c[0x153C] ? 1.0f : -1.0f;
-    FAT(float, c, 0x1164) = 0.0f - FAT(float, c, 0x1408) * lock;
+    float turn = FAT(float, c, 0x1408);
+    turn *= lock;
+    FAT(float, c, 0x1164) = 0.0f - turn;
     CGearbox *gearbox = (CGearbox *)(c + 0x1448);
     if (FAT(float, c, 0x9FC) > FAT(float, c, 0xABC))
         FAT(float, c, 0x1520) = gearbox->Step(c[0x13FC] & 4, FAT(float, c, 0x1400) - FAT(float, c, 0x1404),
-                                              FAT(float, c, 0x9FC), FAT(int, FAT(char *, c, 0x13F4), 0x179C) == 0);
+                                              FAT(float, c, 0x9FC), AutoBox(FAT(char *, c, 0x13F4)));
     else
         FAT(float, c, 0x1520) = gearbox->Step(c[0x13FC] & 4, FAT(float, c, 0x1400) - FAT(float, c, 0x1404),
-                                              FAT(float, c, 0xABC), FAT(int, FAT(char *, c, 0x13F4), 0x179C) == 0);
+                                              FAT(float, c, 0xABC), AutoBox(FAT(char *, c, 0x13F4)));
     if (c[0x13FC] & 4)
         c[0x1444] = 1;
     else
@@ -3573,7 +3569,7 @@ haveLock:
     float k = (FAT(float, c, 0x13C8) - 1.0f) / (130.0f - FAT(float, c, 0x13C4));
     float brakeTh = (1.0f - FAT(float, c, 0x13C4) * k) + k * mph;
     FAT(int, c, 0x14A8) = 0;
-    brakeTh = MaxF(brakeTh, 0.1f);
+    brakeTh = MaxF(0.1f, brakeTh);
     if (FAT(int, FAT(char *, c, 0x13F4), 0x134C) != 3
         && (brakeTh < FAT(float, c, 0x1404) || (FAT(float, c, 0x1400) > g_k3A69B4 && FAT(float, c, 0x1404) > g_k3A69B4)))
         slide = 1;
@@ -3604,7 +3600,7 @@ haveLock:
         float th = ((1.5f - FAT(float, c, 0x1400)) - (spd - 43.0f) * 0.04f) + FAT(float, c, 0x13A0);
         if (th < g_k3A69B4)
             th = g_k3A69B4;
-        bool held = spd > 43.0f && FAT(float, c, 0x1438) > th;
+        int held = spd > 43.0f && FAT(float, c, 0x1438) > th;
         if (slide || held) {
             if (FAT(float, c, 0x1408) > 0.1f) {
                 FAT(int, c, 0x1524) = 2;

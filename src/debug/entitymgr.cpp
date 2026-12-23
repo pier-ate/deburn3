@@ -33,6 +33,7 @@
 #include "gamemodes/modec.h"
 #include "game/eventrequest.h"
 #include "frontend/feview.h"
+#include "net/netsession_min.h"         // g_netSession
 
 template <class T>
 static __forceinline T &Field(void *base, int offset)
@@ -1426,8 +1427,6 @@ void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
 // ---- EntityMgr_Prepare (0x1AE340): one view's frame ----
 // Callees are named by address until they are decompiled (stand-ins in the harness).
 extern char g_corona[];                                        // 0x005A9A00 (CB3EffectsManager)
-extern int   g_netNumPlayers;                               // 0x005729A8 (g_netSession+0x28)
-extern void *g_netPlayers[];                                // 0x00572988 (g_netSession+0x8)
 extern bool  g_viewHasWorld;                                // 0x004D61C4 (g_graphicsManager+0x54)
 extern bool  g_playersDrawn;                                // 0x005A3759
 extern int   g_fe_4D537C;                                    // 0x004D537C (g_game+0x2E1DC)
@@ -1527,8 +1526,8 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     Prep_18BF70(flag);
     EntityMgr_RenderStream(stream);
     if (g_playersDrawn) {
-        for (int i = 0; i < g_netNumPlayers; i++)
-            if (!g_netPlayers[i])
+        for (int i = 0; i < g_netSession.m_numPlayers; i++)
+            if (!g_netSession.m_players[i])
                 break;
     }
     if (!*(bool *)(base + 0x144333) && g_viewHasWorld) {
@@ -1795,9 +1794,7 @@ bool EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (f
 void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
 extern CAudioGame g_audioGame40E120;                            // 0x0040E120
 extern bool  g_feFlag_55927C;                                   // 0x0055927C
-extern int   g_netNumPlayers;                             // 0x005729A8 (g_netSession+0x28)
-extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
-extern void *g_raceMode4D5370;                                  // 0x004D5370 (g_game's current mode)
+extern void *g_raceMode4D5370;                                 // 0x004D5370 (g_game's current mode)
 extern char  g_mode4D4290[];                                    // 0x004D4290
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 extern short g_racerNames4CFAD4[];                              // 0x004CFAD4 (stride 0x24 bytes)
@@ -1825,7 +1822,9 @@ struct SLoadCounter                     // CB3World +0x3C8E8 (placeholder names)
     char     m_24;
 };
 
-// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z (NONMATCHING)
+// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z (NONMATCHING 6)
+// h15v: the player count and table are g_netSession's members (0x1AA1C0, 0x1AA1D2); as globals of their own they scored 103 in the
+// whole-program link, where a store through a player pointer could not change the count. Now 6 there too.
 // h13v 368 -> 6: the track test (0x12B790) written out at each use, not a bool local; Start(true) / Start(false) in
 // two arms; the five -1 -> 0 fields one by one; SetViewName expanded; the peak and busy fields of the 0x3C8E8 counter
 // through pointers. Left: the last-value store (0x3C8F0) one row early (41 orders tried) and address-only rows.
@@ -1859,9 +1858,9 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
             return false;
         state = 5;
     case 5:
-        for (int i = 0; i < g_netNumPlayers; i++)
-            if (g_netPlayers572988[i])
-                g_netPlayers572988[i][0x5D5] = 1;
+        for (int i = 0; i < g_netSession.m_numPlayers; i++)
+            if (g_netSession.m_players[i])
+                ((char *)g_netSession.m_players[i])[0x5D5] = 1;
         for (int i = Field<int>(m, 0x12B7A0); i < Field<int>(m, 0x12B79C); i++) {
             IViewPrepare *v = Field<IViewPrepare *>(m, 0x12B7A8 + Field<int>(m, 0x12B7A0) * 4);
             if (!v->Prepare())
@@ -1995,9 +1994,9 @@ finish:
         ResetEntityTable((CVehicleBank *)(m + 0x3C910));
         g_hudManager.Setup();
     }
-    for (int i = 0; i < g_netNumPlayers; i++)
-        if (g_netPlayers572988[i])
-            g_netPlayers572988[i][0x5D5] = 0;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++)
+        if (g_netSession.m_players[i])
+            ((char *)g_netSession.m_players[i])[0x5D5] = 0;
     if (Field<CgsID>(m, 0x12B790) != 0) {
         int a = 0;
         if (Field<int>(m, 0x126B20))
@@ -2166,8 +2165,6 @@ void EntityMgr_ComputeBounds(CB3World *mgr)
 
 // ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
 extern char  g_racerInfo4CFAD0[];                               // 0x004CFAD0 (stride 0x24; the racer names are at +4)
-extern int   g_netNumPlayers;                             // 0x005729A8 (g_netSession+0x28)
-extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
 
 struct SRaceEntityList                 // CB3World +0x12B79C
 {
@@ -2193,9 +2190,9 @@ void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, in
     e.count = 0;
     e.m_7a4 = 0;
     if (numOpponents > 0) {
-        e.count = g_netNumPlayers;
+        e.count = g_netSession.m_numPlayers;
         for (int i = 0; i < e.count; i++) {
-            if (g_netPlayers572988[i]) {
+            if (g_netSession.m_players[i]) {
                 e.list[i] = m + 0x13BDC0 + e.numNet * 0x1AB0;
                 e.numNet++;
             } else {
@@ -2435,11 +2432,11 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     EntityMgr_RenderStream(stream);
     if (g_fe_5A3759) {
         // 0x1AE4E5: walks g_netSession's player slots up to the first empty one; nothing reads the result (the original keeps the loop)
-        int n = g_netNumPlayers;
+        int n = g_netSession.m_numPlayers;
         int i = 0;
         if (n > 0) {
             do {
-                if (!g_netPlayers572988[i])
+                if (!g_netSession.m_players[i])
                     break;
                 i++;
             } while (i < n);

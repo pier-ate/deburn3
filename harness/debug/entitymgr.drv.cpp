@@ -19,6 +19,7 @@ extern const float g_k3A5FF4 = 2400.0f;     // 0x003A5FF4 (rdataconst.h)
 #include "common/align.h"
 #include "rw/rwcore.h"
 #include "world/environment.h"
+#include "net/netsession_min.h"         // g_netSession
 #include <new>
 
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);   // vehicle/vehiclesim.h declares it as char
@@ -60,9 +61,8 @@ PIN_FUNC(WorldSectionAt);
 // (numA [esi+0xA8] on the stack, numOpponents [esi+0xB0] in ECX, numB [esi+0xAC] in EDX).
 void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA);
 char  g_racerInfo4CFAD0[6 * 0x24];
-int   g_netNumPlayers;
-char *g_netPlayers572988[8];
-void *volatile harness_escapeStart[] = { g_racerInfo4CFAD0, &g_netNumPlayers, g_netPlayers572988 };
+CNetSession g_netSession;
+void *volatile harness_escapeStart[] = { g_racerInfo4CFAD0, &g_netSession };
 struct SStartRaceCounts { int pad[0x2A]; int numA, numB, numOpponents; };
 
 extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStream *ws, const CVec4 *pos,
