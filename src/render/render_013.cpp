@@ -21,7 +21,7 @@ static __forceinline void SetV3(RwV3d &d, float x, float y, float z)
 // the particle will hit the ground in time, the y position and velocity just after its first
 // bounce (restitution 0.6) are precomputed.
 void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height,
-                                     const RwV3d &spin, const RwV3d &vel, const RwV3d &pos)
+                                     const RwV3d &vel, const RwV3d &spin, const RwV3d &pos)
 {
     CShapeParticle *p = &particles[next];
     float vy = vel.y;

@@ -6435,5 +6435,5 @@ address,name,kind,convention,confidence,source,notes
 0x00223500,SslCertVerify,func,cdecl,likely,ea19e,EA online SDK ProtoSSL: parses / verifies the SERVER-HELLO certificate into SslRecT::Cert (+0x81F4); (pSsl, pCert, pData, iLen) < 0 = rejected; not written
 0x00370C68,s_aSslCipher,data,,high,ea19e,"EA online SDK ProtoSSL: the CLIENT-HELLO cipher spec {01 00 80} (SSL_CK_RC4_128_WITH_MD5), 3 bytes"
 0x0057BD1E,g_fe_57BD1E,data,,low,h2l,bool tested once by Func_77DC0 (0x77F6F); both arms make the same Func_D4700 call; only reference in the XBE
-0x004D539C,g_textBankBuffer,h17d: with 0x4D53A0 0x774B0 18 -> 0 (relink h17d2; g_game+0x2E1FC)
-0x004D53A0,g_headBankBuffer,h17d: 0x774B0 (relink h17d2; g_game+0x2E200)
+0x004D539C,g_textBankBuffer,data,,high,h17d,buffer for Data/Global??.bin (g_game+0x2E1FC); read by 0x774B0
+0x004D53A0,g_headBankBuffer,data,,high,h17d,buffer for Data/Head??.bin (g_game+0x2E200); read by 0x774B0

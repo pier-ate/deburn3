@@ -13,7 +13,10 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
 
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 CLightVolume g_lightVolume;             // 0x00549E50
-void *volatile g_escape010[] = { &g_graphicsManager, &g_lightVolume };
+// h16b: own storage (undefined, both shared one address under /FORCE:UNRESOLVED)
+unsigned char g_d3dDirtyFlags;          // 0x0035D6A8
+unsigned g_d3dVSConstShadow64[12];      // 0x00360438
+void *volatile g_escape010[] = { &g_graphicsManager, &g_lightVolume, &g_d3dDirtyFlags, g_d3dVSConstShadow64 };
 static void (*volatile g_fpDraw)();
 static volatile int g_sinkDraw;
 extern "C" void LightDraw(int a, int b, int c) { g_sinkDraw = a + b + c; g_fpDraw(); }   // 0x1D7D10 (cdecl)

@@ -22,7 +22,7 @@ static __forceinline void SpawnShapeParticle(CShapeParticlePool *pool, const CVe
                                              float time, float height, const RwV3d &spin,
                                              const RwV3d &vel, const RwV3d &pos)
 {
-    pool->AddParticle(col, size, time, height, spin, vel, pos);
+    pool->AddParticle(col, size, time, height, vel, spin, pos);
 }
 
 void __stdcall EmitDebris(CDebrisSet *set, const RwV3d *pos, int count, float speed,

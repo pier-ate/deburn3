@@ -14,3 +14,6 @@ extern "C" void VctorPinAB368()
 // .rdata const objects DrawBoostFlames 0x4AE40 reads (core/rdataconst.h; native so /GL can't fold them, esc203).
 extern const float g_k388380 = 0.130859375f;   // 0x00388380
 extern const float g_k388384 = 0.244140625f;   // 0x00388384
+// DrawBoostGlow 0x4B4D0's pip texture corner (undefined before h16b: both read one address).
+extern const float g_k388458 = 0.4921875f;     // 0x00388458
+extern const float g_k38845C = 0.984375f;      // 0x0038845C

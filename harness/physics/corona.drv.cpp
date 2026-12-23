@@ -444,7 +444,7 @@ static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const
 // esc499: now that FxBurst1834E0 calls it through an esc44 wrapper (FxAddShapeParticle), the stand-in is a
 // copy of the real body (src/render/render_013.cpp), which gives the game's convention by construction.
 static const CVec4 kShapeColourScale = CVec4(_mm_setr_ps(0.5f, 0.5f, 0.5f, 0.0f));   // 0x3FBEE0
-void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &spin, const RwV3d &vel, const RwV3d &pos)
+void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &vel, const RwV3d &spin, const RwV3d &pos)
 {
     CShapeParticle *p = &particles[next];
     float vy = vel.y;

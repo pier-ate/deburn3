@@ -8,10 +8,12 @@ unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
 D3DPalette  *g_2dLastPalette;
 
+// h16b: opaque (the game's 0x34DE60 calls BlockOnTime etc.): as a leaf it left XMM0 alive across the call.
+void (*volatile g_2dPaletteHook)(unsigned long);
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_2dLastPalette = palette;
-    (void)stage;
+    g_2dPaletteHook(stage);
 }
 void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: standard __stdcall
 

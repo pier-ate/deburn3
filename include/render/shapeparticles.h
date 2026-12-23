@@ -47,8 +47,9 @@ struct CShapeParticlePool
     void CreateShape(int shape);    // 0x3BFB0 (this in EDI, shape in EAX)
     // 0x3C0D0: this ECX, pos EAX, vel EDX, spin EDI, height XMM5, the rest on the stack (ret 0xC)
     // esc228: the stack params first, the register ones after them, pos (EAX) last (116 -> 114).
-    void AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &spin,
-                     const RwV3d &vel, const RwV3d &pos);
+    // h16b: vel before spin, as the call at 0x1839A5 sets them up (EDI = spin loaded before EDX = vel).
+    void AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &vel,
+                     const RwV3d &spin, const RwV3d &pos);
 };
 
 // 0x3C390: draws one pool (pool in EDI, time on the stack, caller-pop: a free function, not a
