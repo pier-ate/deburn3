@@ -85,8 +85,9 @@ static inline CgsID CarIdOf(int index)
 }
 
 // FUNCTION: 0x0001af40
-// Out-of-line copy of Floor (core/maths.h).
-float FloorF(float x)
+// Out-of-line copy of Floor (core/maths.h). A COMDAT, as in the game: its callers keep no XMM register over the call
+// (0xC6720, i2w).
+extern inline __declspec(noinline) float FloorF(float x)
 {
     return Floor(x);
 }

@@ -30,9 +30,14 @@ int GetEventTextId(int type, bool title)
 }
 
 // FUNCTION: 0x00158610
+// The index is stepped through a reference: LTCG then does not treat the call as pure, and the caller 0xDF960 keeps no
+// register over it, as in the game (i2w: 0xDF960 99 -> 8 with this body).
 bool IsSpecialEvent(CgsID id)
 {
-    for (int i = 0; i < NUM_SPECIAL_EVENTS; i++) {
+    int i;
+    int &n = i;
+    n = 0;
+    for (; i < NUM_SPECIAL_EVENTS; i++) {
         if (id == g_specialEvents[i])
             return true;
     }
