@@ -2255,7 +2255,7 @@ static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, u
     e[0x12] = (char)0xFF;
 }
 
-// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 43; h9a unchanged: 18 forms; the real ai_016 callees linked in front of the
+// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 42; h18a: KeyFind's stand-in without its idx pin, 43 -> 42; h9a unchanged: 18 forms; the real ai_016 callees linked in front of the
 // harness give 42, KeyFind's stand-in without its four CONV_STACK pins 42 too: the link's 30 is not one callee; h3e no change, 17 forms: the key lookup as an inline helper (segment and index
 // through out pointers 50, returned 104, a {segment, index} struct 80, &idx as the output 54), the racer through `slot`, a
 // slots pointer or a g_world view 43. Left: racer in ESI first, `node` in found's slot, one register rotation; h1e 97 -> 43: InitScoreEvt's
@@ -2560,7 +2560,8 @@ struct SNearVec2
     float DotYX(const SNearVec2 &o) const { return y * o.y + x * o.x; }     // the squared distances add y first
 };
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING h11a 707 -> 563 (~3000 climbed forms, h10a's body): the four
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 563; h18a unchanged, 75 forms: SNearVec2's operators through the constructor 637-743,
+// half scaled in place 629, B built in one statement 582, own.y first 592; h11a 707 -> 563 (~3000 climbed forms, h10a's body): the four
 // half axes are read whole into A / B / C / D and scaled in place, the transforms use them; one dot product member.
 // Before: harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al;
 // esc467 1165 -> 707: rewritten in the game's forms: the height test on a CVec4 difference (subps, .y from the

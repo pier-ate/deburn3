@@ -134,7 +134,9 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
     return v;
 }
 
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 226; h11a no change, 369 climbed forms; h9a 315 -> 226 (~2400 climbed forms): the shaft and barb vectors
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 213; h18a 226 -> 213: the arrow is set and drawn through one
+// pointer (the game's EDI across the calls); an inlined DrawArrow helper gives the same code, q / r as rows of one matrix
+// 254-267, the shaft start read before s 240, colour declaration orders no change; h11a no change, 369 climbed forms; h9a 315 -> 226 (~2400 climbed forms): the shaft and barb vectors
 // are declared once for both loops, the barbs are bound to const references, the first loop counts i < 8, and the tick
 // reuses its direction vector for the point (237 with a second one); `p = m.row[3]` in the second loop 244, `CVec4 L =`
 // in the tick 377. Left: the slot order (game red/a/b 0x20, tick d / green 0x30; ours 0x20 / 0x60), q through a register in
@@ -175,10 +177,11 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         nr = -r;
         const CVec4 &barb2 = Vec4Sub(nr, q) * 0.2f * 0.3f;
         h2 = Vec4Add(d, barb2);
-        arrow.Set(red, p, d, h1, h2);
+        CDebugArrow *lines = &arrow;
+        lines->Set(red, p, d, h1, h2);
         BeginDebugDraw();
         BindShadowTexture(0);
-        DrawDebugLines(dbg->m_matrix, arrow.v, 6);
+        DrawDebugLines(dbg->m_matrix, lines->v, 6);
         ResetAlphaBlend();
     }
 
@@ -208,10 +211,11 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
             nr = -m.row[0];
             const CVec4 &barb2 = Vec4Sub(nr, m.row[2]) * 0.2f * 0.3f;
             h2 = Vec4Add(d, barb2);
-            arrow.Set(yellow, m.row[3], d, h1, h2);
+            CDebugArrow *lines = &arrow;
+            lines->Set(yellow, m.row[3], d, h1, h2);
             BeginDebugDraw();
             SetDebugUntextured();
-            DrawDebugLines(dbg->m_matrix, arrow.v, 6);
+            DrawDebugLines(dbg->m_matrix, lines->v, 6);
             ResetAlphaBlend();
         }
     }

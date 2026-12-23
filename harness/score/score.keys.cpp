@@ -22,7 +22,7 @@ struct CKeySegPoints { unsigned short m_a, m_b; };      // as in ai_016.cpp
 // 0x174cf0: four stack args, caller-pop (the real body).
 void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
 {
-    CONV_STACK(out); CONV_STACK(idx); CONV_STACK(flag); CONV_STACK(ctx);   // esc356: game all four on the stack
+    CONV_STACK(out); CONV_STACK(flag); CONV_STACK(ctx);   // esc356: game all four on the stack (h18a: idx is there without a pin)
     *out = 0;
     *idx = 0xFFFF;
     const float *c = (const float *)ctx;

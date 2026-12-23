@@ -231,7 +231,8 @@ static __forceinline CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING h11a 515 -> 506: `rel` by Vec4Sub, the roll written
+// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING h18a 506 -> 440: RoadWalk's
+// frac and idx without pins (474), road->m_track read into a local before the first BlendKeys; h11a 515 -> 506: `rel` by Vec4Sub, the roll written
 // in the Rotation call (252 climbed forms); left: EBX / ESI for +0x18 / +8 swapped, the three clamp slots, the node index in EDI; w60d 555 -> 515 with a HARNESS repair only (harness/camera/cameratuning.drv.cpp: the RoadFind stand-in stores a global, so its callers cannot keep a memory load or the Score result across it: mode 0's XMM4 forward is gone, the game re-reads [this+0xC]; the real RoadFind is a pure leaf in the harness but the game's callers treat it as writing memory); tried and reverted (w60d): `unsigned short n = load; m_18 = n;` before the stores (533) and `m_18 = load; n = m_18;` right after it (543; the game forwards the loaded DX into n with a late zero-extension, ours reloads [esi]; that extra read gives &m_18 4 references against the game's 3, hence the ESI/EBX home swap), a file-local ClampF taking (lo, hi, x) for the slot order lo 0x10 / hi 0x18 / x 0x24 (515, no change); w53c 555 unchanged (insns 614 of 626, skeleton diff 92): the node test reads `CRoadNode *nd = m_08->Node(m_18)` / `nd->m_seg[1]` (same code as the byte offsets, readable); tried and reverted: the eye copied as four scalar `from.row[3].x = m.x ..` statements gives the game's four integer-register copy and one insn less (627 of 626) but `from` drops to the bottom of the frame (0x244, 618); `float *frac = &m_0C; *frac = Score(..)` (685); left: mode 0 keeps the Score result in XMM4 and reads it for both BlendKeys calls where the game re-reads [this+0xC] (the value is forwarded across the two RoadFind calls in ours: the game does not forward it, cause not found), ClampF slot order (game lo 0x10 / hi 0x18 / x 0x24); w49a 597 -> 555, frame now 0x234 = the game's: mode 1 copies the Lerp midpoint into the eye (`from.row[3] = m`, the game's four integer-register copy right after the Lerp) BEFORE the AILaneRight3 / Normalise / t computation, and adds the eye height with `from.row[3].y = from.row[3].y + kShotEyeHeight` after t (the game reads [eye.y] there); `CVec4 m; m = Lerp()` gives the same code as `CVec4 m = Lerp()`; `from.row[3] = Lerp(..)` with t read from `from.row[3]` gives the game's GPR copy straight from the Lerp slot but puts `from` at the top of the frame (572, 163 !s rows) -- the game keeps both a Lerp slot m (0x40, re-read for t) and an eye copy, so m is a variable, the copy is GPR; left: slot order (ClampF's x/lo/hi slots 0x24/0x10/0x18 in the game vs 0x10/0x18/0x24, `this` at [esp+0x1c] vs 0x20), ebx/esi homes of &m_08/&m_18; previously: w39c 966 -> 597 (insns 622 of 626, skeleton diff 208 -> 86), structural repair of the MVP draft: `switch (m_20) { case 1: .. case 0: .. }` with case 1 FIRST (the game tests 0 then 1 with `sub ecx,0; je; dec ecx; jne` and lays case 1 out first); the distance clamps are core/maths.h ClampF(x, 15, 50) (the game's stack-slot maxss/minss; 966 -> 828); the lane arms write ONE vector q in place (`Right0(n, &q); q.Normalise(); q = p + q * kShotSide`, so VC merges the identical tails as the game does; operator*(float) = the spill + lea + movss chain; the old per-arm `v` locals gave duplicated tails) 828 -> 614; the shot's mid point is `Lerp(p, q, 0.5f)` (the game's esi/edi pointer asm, exact); `from` has only row 3 written (CamLookAt reads the eye; the draft's identity rows were extra stores); `CMatrix look; look = CamLookAt(..)` (the game copies the four rows out of the return slot); mode 0 builds `a`/`look` rows from g_vecX/Y/Z (`.v` movaps loads, the game reads .rdata 0x3F8110..), `{ CMatrix t = a * rot; a = t; }` for the three products (as V04 0x160080), `rel.Dot(*(CVec4 *)(rc + 0x10))` without a fwd copy. Left (597): stack-slot rows (frame 0x234 vs 0x224, 183 !s rows), regalloc (ebx/esi home swap for &m_18/&m_08, edx/ecx), and mode 0 caches the Score result in XMM4 (`movaps xmm4,xmm0`) where the game stores it and re-reads `[this+0xc]` for each BlendKeys argument (not found; RoadFind/BlendKeys real bodies are linked, Score is a stand-in: mode 1's re-reads agree); the lim/step order: with lim first VC turns step into (g_camAimStep / m_74) * m_10, with step first lim's multiply operands swap (`movss xmm3,[m_10]; mulss xmm3,[g_camAimLimit]`); tried `lim = m_10 * g_camAimLimit` (same))
 // Activates the shot (CPlayerFlow::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
 // race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
@@ -258,7 +259,8 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         CRoadSeg *road = &g_roadSegs[sid];
         RoadWalk(ahead, &m_0C, &road, &n, 0);
         CVec4 p;
-        p.v = BlendKeys(n, (CKeyIndex *)road->m_track, 1, m_0C).v;
+        CRoadTrack *track = road->m_track;
+        p.v = BlendKeys(n, (CKeyIndex *)track, 1, m_0C).v;
         CRoadNode *nd = m_08->Node(m_18);
         CVec4 q;
         if (nd->m_seg[1] == 0xFF) {
@@ -642,29 +644,15 @@ void UnregisterCamTuning(char *p)
     UnregisterValue(p + 0x24);
 }
 
-// FUNCTION: 0x00161de0 (NONMATCHING 139; h11a no change, 34 forms (record cursor, case-2 helpers, buf pins: 139-251); h9a 148 -> 139 (~150 forms): one asm pin on `ld` instead of the address pins on ld and buf
-// (141 with the file local, no pin 176), the record found bound to a const reference. Left: the game reloads buf from its
-// stack home and uses EBP only for the record walk of case 2, pushed after the Poll switch. h6a 171 -> 148: the file in a local for the poll (155-160 without), the search loop breaks and the
-// hit is handled after it (159 with the hit inside), the states that go on `break` to the common `return 1`. `i == count` as the miss test
-// gives 143 but takes the hit path for a negative count, which the game does not. Left: buf in EBP for the whole function
-// (below). ~700 climbed forms. Before: w49ah: still 171; CONV_EXPOSE(buf) instead of CONV_STACK(buf) 193 (buf still in EDI/EBP at entry, ebp pushed at entry); the game's single `push ebp` sits right before the second switch's jump table (early-return paths pop only edi/esi/ebx) = ebp is allocated only for `rec` in case 2 and buf is re-read from [esp+0x68] at all four uses; esc552: path is char[64] (game frame 0x50: name at +0, path at +0x10), which gave ld=EBX, mode=ESI, 0=EDI as in the game, 198 -> 171; left: ours keeps buf in EBP for the whole function and spills rec into buf's param slot, the game keeps rec (buf+8) in EBP in case 2 only and reloads buf from [esp+0x68] at each use, so ebp is pushed after the Poll switch; tried: no buf pin, CONV_STACK_ASM(buf), no pins (188), CKfsDir struct (201), break + rec ref after the loop (170), hdr local + CFile local (172))
 // One step of the clip loader: opens Data\{Intro,After,Replay}.kfs, reads its 0x800-byte directory into
 // buf, finds the record for the current event id, seeks to it and reads the clip.
-int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
+struct CKfsRec { CgsID id; int size; int offset; };
+
+// The work of the current state (inlined below, after the poll).
+static __forceinline int KfsRunState(CKfsLoad *ld, void *buf, int mode)
 {
-    CONV_STACK_ASM(ld);
     char path[64];
     char name[16];
-    if (ld->m_file) {
-        switch (ld->m_file->Poll()) {
-        case 3:
-            ld->m_state = 0;
-            return 0;
-        case 0:
-        case 2:
-            return 1;
-        }
-    }
     switch (ld->m_state) {
     case 0: {
         if (mode == 1)
@@ -686,9 +674,8 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
         ld->m_state = 2;
         break;
     case 2: {
-        struct CKfsRec { CgsID id; int size; int offset; };
-        int count = *(int *)buf;
-        CKfsRec *rec = (CKfsRec *)((int *)buf + 2);
+        const CKfsRec *rec = (const CKfsRec *)((int *)buf + 2);
+        int count = ((const int *)rec)[-2];     // the record count stands in the 8 bytes in front of the records
         CgsID id;
         if (mode == 3) {
             sprintf(name, "%012d", FindVehicleIndex(g_tourEvent) + 1);
@@ -710,9 +697,8 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
             ld->m_state = 0;
             return 0;
         }
-        const CKfsRec &found = rec[i];
-        ld->m_file->Seek(found.offset, 1);
-        ld->m_size = found.size;
+        ld->m_file->Seek(rec[i].offset, 1);
+        ld->m_size = rec[i].size;
         ld->m_state = 3;
         return 1;
     }
@@ -727,6 +713,29 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
         return 2;
     }
     return 1;
+}
+
+// FUNCTION: 0x00161de0 (NONMATCHING 14; h18a 139 -> 14: the state switch in an inlined helper (its returns get their own epilogues,
+// buf is re-read from its stack home and EBP is pushed after the poll) and the count read through the record pointer.
+// Left: the `i >= count` test after the search, which the game does not repeat. Every form without it (the miss
+// handled inside the loop, a search helper with a bool result or an index out parameter, goto) gives the game's
+// instructions but `rec` in EDI and `count` in EBP, the game's the other way round (21, about 300 forms).
+// `i == count` gives 9 but takes the hit path for a negative count, which the game does not.
+// Older (171 -> 139 as one function): the address pins, the poll through a file local, the hit handled after the loop.)
+int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
+{
+    CONV_STACK_ASM(ld);
+    if (ld->m_file) {
+        switch (ld->m_file->Poll()) {
+        case 3:
+            ld->m_state = 0;
+            return 0;
+        case 0:
+        case 2:
+            return 1;
+        }
+    }
+    return KfsRunState(ld, buf, mode);
 }
 
 // FUNCTION: 0x00160ad0
@@ -1675,7 +1684,7 @@ struct CRoadTrackView
 // (dist < 0) the same in reverse. The remainder moves *frac on.
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane)
 {
-    CONV_STACK(frac); CONV_STACK(road); CONV_STACK(idx);
+    CONV_STACK(road);   // h18a: frac and idx keep the stack without a pin, and 0x15F5E0's locals then stay in registers (506 -> 474)
     while (dist > 0.0f) {
         CRoadSeg *seg = *road;
         unsigned short i = *idx;
