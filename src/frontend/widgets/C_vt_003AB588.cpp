@@ -381,10 +381,11 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
         float left = 1.0f - t;
         for (int i = 0; i < Raw<char>(0x58); i++) {
             if (i != keep) {
-                CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x14 + i * 4);
-                CVec2 p = spr->pos;
-                p.x = Raw<float>(0x44) - left * 320.0f - spr->size.x * Raw<float>(0x4C);
-                spr->pos = p;
+                // i3x: the label read off the array at each use, no sprite local (53 -> 44), x before the copy (38)
+                float x = Raw<float>(0x44) - left * 320.0f - Raw<CFeSpriteDef *>(0x14 + i * 4)->size.x * Raw<float>(0x4C);
+                CVec2 p = Raw<CFeSpriteDef *>(0x14 + i * 4)->pos;
+                p.x = x;
+                Raw<CFeSpriteDef *>(0x14 + i * 4)->pos = p;
             }
         }
         FadeArrows(this);

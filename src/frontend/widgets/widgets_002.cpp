@@ -158,6 +158,11 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
 }
 
 // FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING score 279 (w51h: the whole remaining diff is case 6 and what follows it (945 vs 944 insns, so every later jump / jump-table operand is shifted by 2: ~78 of the rows are only that); the cause is the game's EBX zero register, created before the loop (`xor ebx,ebx; xor esi,esi`, then `cmp esi,ebx`, `cmp ecx,ebx`, and after the loop `cmp eax,ebx`, `mov [edi+0x50],ebx`): with EBX taken, ESI = i has no free partner for a pointer IV, hence the `imul i,0x27E0`; ours has no zero register until after the loop (`test`, then `xor edx,edx`) and so strength-reduces; nothing in the source (index, accessor, row reference) changes that, see ltcg-matching esc50/esc192 on when a zero register exists); (f26a, was 340: FeTallySetMode declared (t, parent, text, ..): the game evaluates the text before the layer at all 9 sites), was 1525 before esc255's port of ddc's body (the 0x3B1684 pivot load in ShowPrompt, the case 4 `add edi,0x20` anim pointer, faithful sfx bodies + an aligned provider chain in the harness): entry convention, frame, case layout and the shared 19/20 tail follow the game; left: case 6 strength-reduces racerPool[i] into a pointer IV (game keeps `imul` and EBX=0 as a zero register; f26a: for-loop, an inline accessor, explicit `i * 0x27e0`, a copied index are all neutral), case 17 homes mode in EBX/text in [ebp+8] (game the reverse: mode stays in extra's home [ebp+8], text in EBX and read from [ebp-0x10] on the unset path; f26a: writing `extra` in place 406, a function-level text shared with case 5 / 18 neutral, mode declared at the top 411, mode before text neutral, a default arm 289), the register copies `mov ecx,esi; mov eax,ebx` at the last FeTallySetMode site are swapped ((parent, .., t) 371 and (parent, t, text) 314 do not fix it), register-allocation ties in cases 4, 9-11, 13)
+// i3x 279 -> 191: case 17's mode exposed (CONV_EXPOSE), case 18 with one text variable. Left: case 6's
+// `imul i,0x27E0` (~100 rows with the shifted jumps). ~75 more loop forms tried (goto, while, break, unsigned, enum,
+// index copies, two increments, __int64 / struct / pointer copies, folded arithmetic): all are strength-reduced. An
+// index VC cannot reduce proves the cause: with `racerPool[i & 1]` the whole case follows the game but for the extra
+// `and eax,1` and the function scores 92; not used, the game has no `and`.
 // Starts a tally row of type `type` on the tally widget w: stamps the row clock (+0xD4 time, +0xD8 duration)
 // and then, per type, sets the prompt text and sprites of the tally (FeTallySetMode / Rebuild / RebuildPair)
 // and plays the cue. arg and extra are the two counts/modes the caller (0x72FE0) reads from its row queue.
@@ -368,6 +373,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         return;
     case 17: {
         int mode = extra;
+        CONV_EXPOSE(mode);                      // i3x: mode stays in extra's slot, text takes EBX (279 -> 200)
         const wchar_t *text;                    // the game leaves it unset for other awards
         switch (arg) {
         case 13:
@@ -392,23 +398,21 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         return;
     }
     case 18: {
-        const wchar_t *text;
+        const wchar_t *text;                    // i3x: one variable for all three arms (ESI), no buffer local
         if (arg == 10) {
             text = g_textBank->strings[0x2824 / 4];
         } else if (arg == 8) {
-            unsigned short *s = g_feTextHeap;
+            text = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
             const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
             const UTF16 *name = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
-            FormatWithText(&name, fmt, s);
-            text = s;
+            FormatWithText(&name, fmt, (UTF16 *)text);
         } else {
-            unsigned short *s = g_feTextHeap;
+            text = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
             const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
             const UTF16 *name = (const UTF16 *)((char *)&g_raceState.racerPool[1] + 0x1984);
-            FormatWithText(&name, fmt, s);
-            text = s;
+            FormatWithText(&name, fmt, (UTF16 *)text);
         }
         FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
@@ -733,6 +737,9 @@ static __forceinline void TallyDigits(UTF16 *p, int n)
 }
 
 // FUNCTION: 0x000b6f90 (NONMATCHING w48k: the harness CTexDict::Find stand-in had this=EDI (conv DIFF(regs); the game's is ESI, ret 4): now the real track_006.cpp body + widgets_002.stricmp.nogl.cpp (conv SAME), which scores 819 against the old source (the source had been tuned against EDI; w45b/t10 saw the same 761 -> 819); then cp / up declared BEFORE the text buffer (the game loads `mov esi, 0x49fad0; mov edi, 0x4a0ab0` right after the `cmp number, -1`) and the buffer written only in the `number == -1` arm (`"1/2"` stores) with the digits in the else arm (the game's two arms, no buffer init before the branch): 819 -> 766. Tried: `float ux = g->uv.x; if (!(ux < 0))` (the game compares a register copy of uv.x with the zero in XMM3: 768, reverted). With the faithful Find the remaining gap is spr = EBX in the game (ours EDI), the ring flag in a stack byte, ts.x * size.x operand order; the old 761 note follows. w45b re-measured 761 (insns 577, game 593), no change: the text part's gap is the allocation, the game keeps cp / up in ESI / EDI (`mov esi,0x49fad0; mov edi,0x4a0ab0` before the first glyph), n in [esp+0x2c], the text pointer in [esp+0x4c], reads ctx again from [ebp+0xc] for `number` and re-reads g_font ([0x4d6180]) at every Find in the glyph loop; ours hoists font into EDI (cp in ECX, up in ESI) and fx into EDI before it; tried: `font` as a macro over g_font at every use, `number` read through `(STallyFx *)ctx` (both 761: VC CSEs the global / the param load); left: those homes (the 16 insns ours lacks are the game's per-glyph reloads), the head 0.5 constant in XMM5; earlier w44b 946 -> 761 (insns 562 -> 577, game 593): every rectangle is built as `rc.lo = ctr - ring/glow/CVec2(sx, sy); rc.hi = ctr + ..` (CVec2 operators: the game's movss to a temp slot + dword copies; the scalar x/y form had none of them: 946 -> 850 -> 813 with the main rect, 892 when the uv rect stayed CVec2(0,0)/(1,1) temporaries: the game stores uv.lo/hi as four scalar movss, so uv is written field by field); `float sy; if (bits & 4 ..) { sy = sc.y * w } else sy = sc.y;` (the game loads sy after computing w: 813 -> 810); the strip loop writes `*cp++ = pos; *up++ = g->uv; *cp++ = b + pos; *up++ = uv1` (two pointer increments as BuildFeTextRects: 810 -> 770); `CVec2 ts = font->texSize; gl = ts * spr->size` (ts.x * size.x operand order: 770 -> 761); tried and reverted: a named `CVec2 anchor(ox, oy); off = anchor - CVec2(mid, h35)` (the game keeps the sum in memory slots [0x60]/[0x64], ours stays in registers: +8), g_font re-read at every use instead of a `font` local (+4, the load stays hoisted); left: bit 1 / bit 2 / bit 4 arm register homes (game 0.5 in XMM5, spr=EBX ctx=ESI; ours 0.5 in XMM7, ctx=EDI), frame 0xc4 vs 0xb4)
+// i3x 766 -> 691 (~200 climb builds, build/agent_i3x/b6h.py): sc scaled in place instead of sx / sy locals (the
+// largest step), glowSz exposed, the text pass with locals of its own. Left: spr in EDI because the ring flag takes BL
+// (game: spr = EBX, the flag in a stack byte; CONV_EXPOSE(ringOn) moves the flag but not spr: 714-736), frame 0xA4 vs 0xC4.
 // Faithful transcription of the 593 instructions (harness window now spans the whole function). Differs in
 // register allocation (game: ebx=spr, esi=ctx, constants 0.5/1.0 in xmm5/xmm2; ours xmm7/xmm2, spr in edi) and the
 // frame (game 0xc4, ours 0xd4: the game shares the rect/uv/text-colour slots more). g_fe_56FB90 and g_fe_56FC3C are
@@ -742,10 +749,10 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
 {
     const STallyFx *fx = (const STallyFx *)ctx;
     float t = fx->t;
-    unsigned char bits = fx->bits;
-    bool ringOn = (fx->ring & 1) != 0;
     bool glowOn = false;
+    bool ringOn = (fx->ring & 1) != 0;
     bool textOn = false;
+    unsigned char bits = fx->bits;
     CVec2 half(spr->size.x * 0.5f, spr->size.y * 0.5f);
     CVec2 ctr = half;
     CVec2 sc = half;
@@ -759,6 +766,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     col3 = spr->colour;
     CVec2 off = half;
     float lit = 1.0f;
+    CONV_EXPOSE(glowSz);
 
     if ((bits & 1) && t < 0.5f) {
         float u = t * 2.0f;
@@ -767,28 +775,24 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         col3.w = (1.0f - u) * col3.w;
         glowOn = true;
     }
-    float sx = sc.x;
     if ((bits & 2) && t < 0.75f) {
         float q = 1.0f - t * 1.3333334f;
         q = q * q;
-        sx = sc.x * Cos(q * q * g_fe_56FB90);
+        sc.x = sc.x * Cos(q * q * g_fe_56FB90);     // i3x: the half extents are scaled in place
     }
-    float sy;
     if ((bits & 4) && t < 0.6f) {
         float d = 1.0f - t * 1.6666666f;
         float w = Cos(d * 9.424778f) * d * d * 0.8f + 1.0f;
-        sx = sx * w;
-        sy = sc.y * w;
+        sc.x = sc.x * w;
+        sc.y = sc.y * w;
         if (t < 0.2f)
             col1.w = t * 5.0f * col1.w;
-    } else {
-        sy = sc.y;
     }
     if ((bits & 8) && t < 0.5f) {
         float m = t * 4.0f - 1.0f;
         float k = (1.0f - m * m) * (1.0f - m * m) * 0.5f + 1.0f;
-        sx = k * sx;
-        sy = sy * k;
+        sc.x = k * sc.x;
+        sc.y = sc.y * k;
     }
     if ((bits & 0x10) && fx->number != 0 && t < 1.0f) {
         float t2 = t * t;
@@ -819,8 +823,8 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
 
     CTexture *tex = fx->texture;
     SDrawRect rc;
-    rc.lo = ctr - CVec2(sx, sy);
-    rc.hi = ctr + CVec2(sx, sy);
+    rc.lo = ctr - sc;
+    rc.hi = ctr + sc;
     SDrawRect uv;
     uv.lo.x = 0.0f;
     uv.lo.y = 0.0f;
@@ -891,22 +895,22 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     float ox = off.x + spr->pos.x;
     float oy = spr->pos.y + off.y;
     off = CVec2(ox - mid, oy - h35);
-    // The game reuses the glow colour's slot for the shadow and the sprite rectangles' slots for the text colour.
-    CVec4 &mainCol = col1;
+    // i3x: locals of their own (VC shares the slots of the dead sprite colours by itself)
+    CVec4 mainCol;
     mainCol = spr->colour;
     mainCol.w = spr->colour.w * lit;
-    CVec4 &shadow = col3;
+    CVec4 shadow;
     shadow.v = _mm_setzero_ps();
     shadow.w = mainCol.w * lit;
-    ringSz = CVec2(spr->size.x * g_fe_56FC3C, spr->size.y * g_fe_56FC3C);
+    CVec2 step(spr->size.x * g_fe_56FC3C, spr->size.y * g_fe_56FC3C);
     Set2DTexture(((const SFontView *)g_font)->texture);
     for (int i = 0; i < 4; i++) {
-        CVec2 at(ringSz.x + off.x, ringSz.y + off.y);
+        CVec2 at(step.x + off.x, step.y + off.y);
         Draw2DRects((const C2DColour *)&shadow, &at, g_2dCorners, n, g_2dUVs);
         if (i & 1)
-            ringSz.x = 0.0f - ringSz.x;
+            step.x = 0.0f - step.x;
         else
-            ringSz.y = 0.0f - ringSz.y;
+            step.y = 0.0f - step.y;
     }
     Draw2DRects((const C2DColour *)&mainCol, &off, g_2dCorners, n, g_2dUVs);
 }

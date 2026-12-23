@@ -763,6 +763,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
 {
     CGt2dFrame *owner = WAt<CGt2dFrame *>(w, 0xD4) ? WAt<CGt2dFrame *>(w, 0xD4) : WAt<CGt2dFrame *>(w, 0xD0);
     float x0 = g_fe_571B2C + 120.0f;
+    CONV_EXPOSE(owner);                 // i3x: owner stays in its slot, `parent` takes EDI for a row (104 -> 45)
     for (int i = 0; i < count; i++) {
         float left = g_fe_571B24;
         CVec2 uv1(1.0f, 1.0f);
@@ -777,12 +778,13 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
             if (slot == goal)
                 arrow = 10;
         }
-        CFeSpriteDef *a = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        int parent = (int)owner;
+        CFeSpriteDef *a = g_feTexDict.Alloc(parent, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x80 + i * 12) = a;
         float y = (float)i * g_fe_571BA4 + x0;
         SetGoalImage(a, CVec2(left, y + 3.0f), pivot, g_fe_4084C8, *(const CVec4 *)g_feCameraTarget,
                      g_feArrowTexture[arrow], uv0, uv1);
-        CFeSpriteDef *b = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        CFeSpriteDef *b = g_feTexDict.Alloc(parent, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;
         anchor.y = y;
         b->SetupFontText(20.0f, g_fontSmall, &anchor, &pivot, &g_fe_5578B0, texts[i], (PFN_FeSpriteDraw)Draw2DTextB);
@@ -1041,10 +1043,14 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
 // full g_progress expression per access instead of a `rows` pointer (506). Older: esc401: the stack `this` is a
 // BODY effect, not Select's alignment context: a probe call from a plain noinline driver helper also gave
 // ret 8. First draft, 2 compiles: logic follows the disassembly (free the 18 row sprites and the strip, then by page mode 1/2: the two progress record tables, 0: the per-track tables by `cur`, 3/4: the text list of Func_EBE20); the build keeps `this` and `cur` on the stack (ret 8, frame 0x9c vs the game's this=ESI, ret 4, frame 0xa4) so every later line is shifted; the game also inlines the default-name test as a WStrCmp loop in modes 1 and 2 and calls 0x1B3150 in mode 0; tried: Select calls it through a static __forceinline wrapper (esc44), no change; not tried: register homes, array order, ListPanel inline vs open-coded; esc166: the two inlined copies are the mode 1/2 tests (they precede the L"$ " copy), written WStrCmpInline(g_defaultRecordName, name): loops unrotated like the game's, 1237 -> 1190; the same twin in mode 3/4 instead was 1350)
+// i3x 390 -> 291 (supersedes the array layout, the `cur` exposure and the `default: rec = (char *)cur` arm above):
+// texts / cellA / cellB / list have six entries, carIdx / frames five; mode 0 has no default arm: `rec` is a second
+// pointer set per arm, and the `mov edi,[ebp+8]` at 0xEB30F is the reload of its unset spill slot (guarded, UNSAFE
+// FORM); modes 0 and 2 store cellA, carIdx, frames in that order. Left: the small slots (owner -8 in the game, -0x10
+// here; panel size -0x14, anchor -0x24), frame 0xA4 vs 0xAC, mode 1's loop pointer and title order.
 // Rebuilds the sprites of the list page after the selection moved to row `cur` (this=ESI, ret 4).
 void C_vt_003AB520::FeListScroll(int cur)
 {
-    CONV_EXPOSE(cur);                   // f43i 435 -> 396: the game parks spills in cur's slot [ebp+8] (0xEAE67, 0xEAF7E, 0xEB07A, 0xEB1CD)
     CGt2dFrame *owner = Raw<CGt2dFrame *>(0xD4) ? Raw<CGt2dFrame *>(0xD4) : Raw<CGt2dFrame *>(0xD0);
     void **row = &Raw<void *>(0x80);
     for (int r = 6; r != 0; r--) {
@@ -1062,11 +1068,12 @@ void C_vt_003AB520::FeListScroll(int cur)
         g_feTexDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
         Raw<void *>(0x5C) = 0;
     }
-    const UTF16 *texts[5];
-    int carIdx[5];
+    // i3x: the pointer arrays have six entries (the game's slots -0xA0, -0x60, -0x48), the two int ones five
+    const UTF16 *texts[6];
     int frames[5];
-    const UTF16 *cellA[5];
-    const UTF16 *cellB[5];
+    const UTF16 *cellA[6];
+    const UTF16 *cellB[6];
+    int carIdx[5];
     const UTF16 *titles[3];
     switch (Raw<int>(0xC8)) {
     case 1: {
@@ -1080,7 +1087,7 @@ void C_vt_003AB520::FeListScroll(int cur)
             frames[k] = (unsigned char)rows[k].colour;
             cellA[k] = rows[k].name;
             carIdx[k] = (unsigned char)rows[k].car;
-            if (WStrCmpInline(g_defaultRecordName, rows[k].name) == 0) {
+            if (WStrCmpInline(g_defaultRecordName, cellA[k]) == 0) {
                 WStrCpy(ListCell(this, k), (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
@@ -1102,9 +1109,9 @@ void C_vt_003AB520::FeListScroll(int cur)
         titles[2] = g_textBank->strings[0x997];
         const SResultRow *rows = ((const SRecords *)&g_progress)->events[idx].results.rows;
         for (int k = 0; k < 5; k++) {
-            frames[k] = (unsigned char)rows[k].colour;
             cellA[k] = rows[k].name;
-            carIdx[k] = (unsigned char)rows[k].car;
+            carIdx[k] = (int)(unsigned char)rows[k].car;
+            frames[k] = (int)(unsigned char)rows[k].colour;
             if (WStrCmpInline(g_defaultRecordName, rows[k].name) == 0) {
                 WStrCpy(ListCell(this, k), (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
@@ -1123,7 +1130,12 @@ void C_vt_003AB520::FeListScroll(int cur)
     }
     case 0: {
         int idx = FindTrackIndex(Raw<CgsID>(0x10));
-        char *rec = (char *)&g_progress + idx * 0x230;
+        char *base = (char *)&g_progress + idx * 0x230;
+#if defined(_M_IX86) && _MSC_VER < 1400
+        char *rec;                      // i3x: the game sets it in the four arms only (0xEB30F reloads its unset slot)
+#else
+        char *rec = base;
+#endif
         bool signedFmt = false;
         bool timeFmt = false;
         ListPanel(this, owner);
@@ -1133,29 +1145,27 @@ void C_vt_003AB520::FeListScroll(int cur)
         case 0:
             titles[1] = g_textBank->strings[0x285];
             timeFmt = true;
+            rec = base;
             break;
         case 1:
             titles[1] = g_textBank->strings[0x2A8];
-            rec += 0x8C;
+            rec = base + 0x8C;
             signedFmt = true;
             break;
         case 2:
             titles[1] = g_textBank->strings[0x2AA];
-            rec += 0x118;
+            rec = base + 0x118;
             break;
         case 3:
             titles[1] = g_textBank->strings[0x2AA];
-            rec += 0x1A4;
-            break;
-        default:
-            rec = (char *)cur;
+            rec = base + 0x1A4;
             break;
         }
         for (int k = 0; k < 5; k++) {
             const UTF16 *name = (const UTF16 *)rec;
-            frames[k] = (unsigned char)rec[0x13];
             cellA[k] = name;
             carIdx[k] = (unsigned char)rec[0x12];
+            frames[k] = (unsigned char)rec[0x13];
             if (signedFmt) {
                 if (WStrCmp(g_defaultRecordName, name) == 0) {
                     WStrCpy(ListCell(this, k), (const UTF16 *)L"-");
@@ -1191,7 +1201,7 @@ void C_vt_003AB520::FeListScroll(int cur)
     }
     case 3:
     case 4: {   // esc402 BEHAVIOUR FIX: was `default:`; the game's table (0xEB5B0) has cases 0-4 and `ja` skips modes > 4
-        const UTF16 *list[5];
+        const UTF16 *list[6];           // i3x: cellB's slot -0x48 (six entries, 390 -> 324 alone)
         const int *ids = &g_modeTextIds3[cur * 5];
         for (int j = 0; j < 5; j++)
             list[j] = g_textBank->strings[ids[j]];

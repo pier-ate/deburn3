@@ -48,7 +48,9 @@ static __forceinline CVec2 LayoutRow(const CVec2 &base, const CVec2 &step, float
     return off + base;
 }
 
-// FUNCTION: 0x000eddc0 (NONMATCHING h16w 275 -> 92: (1) the header sprite is read again from w->m_0C after the loop
+// FUNCTION: 0x000eddc0 (NONMATCHING i3x 92 -> 46: the row's end cap is 500 wide, not 110 (behaviour), and the row image's
+// size comes before its pivot; left: the operand order of `off + base` in the text row and of the row placed again, two
+// base/index orders; ~600 builds of row helpers, sums and Get(). h16w 275 -> 92: (1) the header sprite is read again from w->m_0C after the loop
 // (0xEE36B; frees a spill slot: every stack slot is the game's now, 197); (2) the table read as a CVec2 array (140); (3)
 // the operand order of each row sum on its own (92; it is the source order or the order VC keeps, per site). 1900 builds.
 // Left: the homes of 1.0 / 0.5 / zero / 1.2 in the loop, y of the text row and x of the final row, two base/index
@@ -101,15 +103,15 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         CFeSprite *bar = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
         w->m_pairs[i].first = bar;
         CVec2 imgPos = LAYOUT[4] + LAYOUT[5] * (float)i;
-        CVec2 imgPivot(1.0f, 0.5f);
         CVec2 imgSize(110.0f, 28.0f);
+        CVec2 imgPivot(1.0f, 0.5f);
         bar->SetImage(&imgPos, &imgPivot, &imgSize, (const CVec4 *)g_feCameraTarget, bars,
                       &LAYOUT[10 + 2 * i], &LAYOUT[11 + 2 * i], 0);
 
         CFeSprite *cap = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
         w->m_pairs[i].second = cap;
         CVec2 capPos = LAYOUT[5] * (float)i + LAYOUT[4];
-        CVec2 capSize(110.0f, 28.0f);
+        CVec2 capSize(500.0f, 28.0f);       // i3x: 500 wide, like the end image (0xEDF56 loads 0x3A2808), not 110
         CVec2 capPivot(0.0f, 0.5f);
         cap->SetImage(&capPos, &capPivot, &capSize, (const CVec4 *)g_feCameraTarget, bars,
                       &LAYOUT[14], &LAYOUT[15], 0);
