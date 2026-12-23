@@ -1984,7 +1984,7 @@ static __forceinline void FeFreeRootNode(void *p)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000e99a0 ?Release@CB3PostEventComponent@@UAEXXZ (NONMATCHING w50e 11 (no change; rows: the root free's tail has EDX/ECX for the heap temporaries swapped, the same 4 rows as CB3SatNavComponent::Release 0xD9860 after its fixes; the (type == 0 && (j == 2 || j == 4)) arms lie the other way round: game `add ecx,2` block first, `add ecx,3` second; the byte-offset form (FreeSpriteAtOffset) does not apply here: no two frees of one layer follow each other in a loop body) older w21d (twin 0xB69E0 FreeRows has no free-list tail or +2/+3 select: nothing to port): the arm layout is not source-controlled in the forms tried: negated condition `type != 0 || (j != 2 && j != 4)` with +2 then (11), ternary (11), `l = l1 + 1; if (..) l = l1 + 2` (31), nested negated (32); the root-free ECX/EDX tail tie (esc563) is still there, so no MATCH possible without that; w2b 50 -> 11:`int l1 = layer + 1;` before the loop, used by the first free and as l1 + 1 / l1 + 2 for the inner layers (the game keeps (layer+1)<<4 unfolded because the sum is shared); left: the inner `if (type == 0 && (j == 2 || j == 4))` arms are laid out +3 first, the game +2 first (every condition form tried gives the same layout or worse: prein 31, chain 38, while(j != 5) 14), and the root free's edx/ecx names; was: body/frame/spill slots match; differs only in the first sprite free: game computes (layer+1)<<4 then +4 (lea ecx,[edi+1]; shl) where ours folds +0x14 into the displacement, and the order of the two loop-init spills/reloads (i, p); tried: pointer-walk p[-3..5] (the inner pointer walk with do/while gave 350 -> 98 differing lines), short layer, layer1 local, (short)(m_layer+1), per-item struct fields, decl order of i/p)
+// FUNCTION: 0x000e99a0 ?Release@CB3PostEventComponent@@UAEXXZ (NONMATCHING h18w 11 -> 4: the raised-icon test named as a bool and tested negated lays the arms out as the game; left: the root free's push tie only. w50e 11 (no change; rows: the root free's tail has EDX/ECX for the heap temporaries swapped, the same 4 rows as CB3SatNavComponent::Release 0xD9860 after its fixes; the (type == 0 && (j == 2 || j == 4)) arms lie the other way round: game `add ecx,2` block first, `add ecx,3` second; the byte-offset form (FreeSpriteAtOffset) does not apply here: no two frees of one layer follow each other in a loop body) older w21d (twin 0xB69E0 FreeRows has no free-list tail or +2/+3 select: nothing to port): the arm layout is not source-controlled in the forms tried: negated condition `type != 0 || (j != 2 && j != 4)` with +2 then (11), ternary (11), `l = l1 + 1; if (..) l = l1 + 2` (31), nested negated (32); the root-free ECX/EDX tail tie (esc563) is still there, so no MATCH possible without that; w2b 50 -> 11:`int l1 = layer + 1;` before the loop, used by the first free and as l1 + 1 / l1 + 2 for the inner layers (the game keeps (layer+1)<<4 unfolded because the sum is shared); left: the inner `if (type == 0 && (j == 2 || j == 4))` arms are laid out +3 first, the game +2 first (every condition form tried gives the same layout or worse: prein 31, chain 38, while(j != 5) 14), and the root free's edx/ecx names; was: body/frame/spill slots match; differs only in the first sprite free: game computes (layer+1)<<4 then +4 (lea ecx,[edi+1]; shl) where ours folds +0x14 into the displacement, and the order of the two loop-init spills/reloads (i, p); tried: pointer-walk p[-3..5] (the inner pointer walk with do/while gave 350 -> 98 differing lines), short layer, layer1 local, (short)(m_layer+1), per-item struct fields, decl order of i/p)
 // Widget slot 1: hands every item's sprite blocks (and the root node) back to their heaps.
 void CB3PostEventComponent::Release()
 {
@@ -2020,10 +2020,11 @@ void CB3PostEventComponent::Release()
         do {
             if (*q) {
                 int l;
-                if (type == 0 && (j == 2 || j == 4))
-                    l = l1 + 2;
-                else
+                bool raised = type == 0 && (j == 2 || j == 4);  // h18w: named and tested negated (11 -> 4)
+                if (!raised)
                     l = l1 + 1;
+                else
+                    l = l1 + 2;
                 FreeSpriteLayer(*q, l);
                 *q = 0;
             }
@@ -3037,7 +3038,7 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
     w->SetItemsOfType(type, value, flag);
 }
 
-// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
+// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING h18w 53 unchanged: loop 3's fade test named as a bool and tested negated gives 24 here (both stores kept, the -1 arm first) but 138 -> 160 in the whole-program link, not kept; h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; f33a 53 unchanged, 27 more forms of loop 3's fade arm, none moves it: the else
 // value read back (`A[0] = A[1]` / through fade: 56), `(float)-1` / double literal, the loop-2 idiom (`if (in) { lit = A;
 // A[0] = f2; } if (!lit) A[0] = -1;` with a second pointer 53, with fade itself and no early assignment 63, [1] stored in

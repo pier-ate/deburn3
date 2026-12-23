@@ -123,7 +123,7 @@ void CB3VSelectComponent::MoveBar(float t)
 }
 
 // h7w (78, no change): 285 builds over nine loop forms, three free-helper bodies and the layer locals: always dec/jne.
-// FUNCTION: 0x000f1db0(NONMATCHING esc539 129 -> 78: the bar sprite is freed without a null test (behaviour, 0xF1EE8);
+// FUNCTION: 0x000f1db0 (NONMATCHING 67, h18w 78 -> 67: m_active cleared before the layer sums; the game counts the loop up in a slot, ours down: 300 loop / free forms; esc539 129 -> 78: the bar sprite is freed without a null test (behaviour, 0xF1EE8);
 // left: the loop counter still dec/jne (esc539 also tried: for with p++, while, `&d.sprites[i]` per iteration, per-element
 // references, `layer + 3` inline, counter declared first: all keep the down-counter); older: loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter; esc397: indexed `for (i < 9)` with d.sprites[i]/[i + 9] (222: still dec/jne, more code), the second free as FeFree's own (layer, mem) order forceinline copy (129, no change))
 // Slot 1: free the item sprites (two rows of nine), the bar sprites and the root node.
@@ -131,10 +131,10 @@ void CB3VSelectComponent::Release()
 {
     C558Data &d = *(C558Data *)m_data;     // esc618: the through-`this` form of Setup is neutral here (78)
     int layer = m_layer;
+    m_active = false;                   // h18w: right after the layer, as in 0xF0910 (78 -> 67)
     int textLayer = layer + 1;
     int l2 = layer + 2;
     int l3 = layer + 3;
-    m_active = false;
     CFeSpriteDef **p = d.sprites;
     int i = 0;
     do {

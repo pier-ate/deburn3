@@ -198,7 +198,13 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
     FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_feCamera);
 }
 
-// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (NONMATCHING esc573 tried: the two zero stores joined under
+// The movie's time in seconds, 0.44 s ahead (the fade of style 10 is measured against it).
+static __forceinline float MovieFadeClock()
+{
+    return (float)*(unsigned *)((char *)&g_frontEnd + 0x22C) * 0.001f + 0.44f;
+}
+
+// FUNCTION: 0x000ba6a0 ?Slot0@CB3BackgroundComponent@@ (harness match since h18w 6 -> 0: MovieFadeClock used twice, in the test and in the product; older: esc573 tried: the two zero stores joined under
 // `if (!m_66 || !m_67)` (50), nested else-if, a goto join, a `float *fade` local (all 6); permuter 600 s mix: 6. The
 // game keeps every 0.0f compare in XMM1 (one CSE zero) and gives the post-call store its own xorps XMM0; ours
 // stores the CSE zero and copies it. Earlier: esc275 8 -> 6: `float &f = m_fade` declared
@@ -228,10 +234,11 @@ void CB3BackgroundComponent::Slot0(int arg)
     switch (m_style) {
     case 10:
         if (m_fadeTime > 0.0f) {
-            float now = (float)*(unsigned *)((char *)&g_frontEnd + 0x22C) * 0.001f + 0.44f;
+            float now = MovieFadeClock();
             if (now > m_fadeTime) {
                 limit = 1.0f;
-                float v = (now - m_fadeTime) * g_fe_56FDCC;
+                // h18w: the clock taken again, not `now`: the zero after LoadMovie is then made afresh as in the game
+                float v = (MovieFadeClock() - m_fadeTime) * g_fe_56FDCC;
                 FadeTo(MinF(v, limit));
                 return;
             }
