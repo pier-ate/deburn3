@@ -979,9 +979,20 @@ struct CNetPlayerAddr
     void SetAddress(unsigned int ip);
 };
 
-// FUNCTION: 0x000fd830 NetPollLobbyPeer NONMATCHING
-// i5s 20 -> 6: the clock stamp stored through a reference, the flag byte set after +0x5C2 / +0x5C3. Left: that flag byte's
-// store stands two stores later in the game (all orders and reference / pointer forms of the five stores: 6).
+// Queues a reliable message of the given type, stamped with the network clock (0xFFFF is not skipped here).
+static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
+{
+    if (m->flags & NETMSG_STALE)
+        m->flags &= ~NETMSG_STALE;
+    m->reliable = 1;
+    m->type = type;
+    m->stamp = (unsigned short)g_netClock;
+    m->flags |= NETMSG_PENDING;
+}
+
+// FUNCTION: 0x000fd830 NetPollLobbyPeer
+// i7s 6 -> MATCH: the message header is filled by an inline helper that takes the header pointer (the same stores in
+// the body, in any order, 6 or worse).
 // i3n 110 -> 20: the driver's FindListEntry and ConnectVoicePeer are the real bodies now (the opaque stand-ins
 // took `this` in other registers, 110 -> 59), the 15 s test is `dt < 15.0f` with an early return (the game's
 // `comiss 15.0,dt; ja`), no char * copy of the session. Left: stack slots only; the game keeps `now` in the dead
@@ -1024,13 +1035,7 @@ void __stdcall NetPollLobbyPeer(CNetSession *sess)
                 p->m_4F0 = 2;
                 ((CNetPlayerAddr *)p)->SetAddress(outA);
                 *(int *)(pb + 0x28) = outB;
-                if (pb[0x5C0] & 2)
-                    pb[0x5C0] &= ~2;
-                short &stamp = *(short *)(pb + 0x5CC);      // i5s: through a reference, 20 -> 6
-                pb[0x5C2] = 1;
-                pb[0x5C3] = 6;
-                pb[0x5C0] |= 1;
-                stamp = (short)g_netClock;
+                QueueReliableMsg((CNetMsgHeader *)(pb + 0x5C0), 6);
                 *(float *)(pb + 0x5D0) = now;
                 ((CNetComms *)((char *)sess + 0xFAC))->ConnectVoicePeer(p->id, pb + 0x14);
             } else {

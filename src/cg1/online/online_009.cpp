@@ -1,6 +1,7 @@
 // Buddy presence queries and the online game join handshake, config/tu_split.csv tu 541.
 #include <string.h>
 #include "cg1/peerjoin.h"
+#include "core/conv.h"
 
 // FUNCTION: 0x001be940
 int CBuddyList::GetPresence(const char *name, const char **presence)
@@ -55,13 +56,21 @@ void __stdcall ClearPendingSends(CPeerJoin *join)
     }
 }
 
-// FUNCTION: 0x001bea60  (NONMATCHING; i4s 31 unchanged, 1,737 climbed body forms: the call's parameter types are the untried part. esc313: the game passes m_value (+0xC) in OnPacket's stack slot and m_port (+0x14) in EAX = port; the earlier body swapped them (behaviour bug, fixed). OnPacket declared (from, port, value, type) so the game's ECX-type-first set-up order follows (esc293): 36 -> 31. Left: the game keeps the flags byte in BL and stores it after the argument loads (value loaded by movzx into ESI and pushed); ours stores AL first. tried: flags local, argument locals before the store, a 1-bit bitfield, value as int (37); w54d: flags through a pointer / local with the store after the argument locals / `&= 0xFE` / join copied first, all 31 (VC emits identical code for every statement shape: the flags register choice is not a source lever); best score 31)
+// FUNCTION: 0x001bea60
+// i7s 31 -> MATCH. The game loads type, value and port before it stores the flag byte, so five values are live at once
+// and the byte takes BL. Plain reads into locals are moved past the store (2,000 forms, all 31); type, value (as an
+// int) and port each need the volatile read, in this order.
+// esc313: m_value (+0xC) goes to OnPacket's stack slot, m_port (+0x14) to EAX.
 void __cdecl JoinPacketCallback(SJoinPacket *packet, int unused, CPeerJoin *join)
 {
     if (!(packet->m_flags & 1))
         return;
+    // matching: the three fields are loaded before the flag byte is stored; plain reads move past the store
+    int type = *(MATCH_VOLATILE int *)&packet->m_type;
+    int value = *(MATCH_VOLATILE unsigned short *)&packet->m_value;
+    unsigned short port = *(MATCH_VOLATILE unsigned short *)&packet->m_port;
     packet->m_flags &= ~1;
-    join->OnPacket(packet->m_from, packet->m_port, packet->m_value, packet->m_type);
+    join->OnPacket(packet->m_from, port, value, type);
 }
 
 // FUNCTION: 0x001bea90

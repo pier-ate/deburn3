@@ -198,7 +198,8 @@ static __forceinline void ModeAddScore(CModeObj *m, int v) { m->AddScore(v); }
 // virtual call): by-value parameters of an inline helper.
 static __forceinline void ModeMoveScore(int sub, int add)
 {
-    ModeAddScore(Mode(), -sub);
+    const char *session = (const char *)g_session;      // i7s: the session in a local for the first call only (2 -> 0)
+    (*(CModeObj **)(session + 0x1b8))->AddScore(-sub);
     ModeAddScore(Mode(), add);
 }
 
@@ -206,7 +207,10 @@ extern unsigned char g_73B934;                  // 0x0073B934 (inside racerPool[
 extern int g_73B924, g_73B92C, g_73B930;        // 0x0073B924 / 0x0073B92C / 0x0073B930 (inside racerPool[0])
 #define RACER() ((CRacer *)p->m_race)
 
-// FUNCTION: 0x000fdba0 HandleJoinInfo NONMATCHING
+// FUNCTION: 0x000fdba0 HandleJoinInfo
+// i7s 37 -> MATCH: ONE ApplyPendingProfile call after an if / else that sets `delta` (VC copies the call into both
+// arms, with the pushes behind the value as in the game; two written calls had their pushes hoisted above the
+// branch), and ModeMoveScore reads g_session into a local for its first call. The "Left:" text below is history.
 // i3n (behaviour fix): UnpackPeer's arguments were crossed. 0xFDC5E passes the racer's record in EAX and the
 // slot's message in ECX, and 0x102C00 reads ECX and writes EAX: the join message goes INTO the racer's record.
 // w56c 97 -> 37 (behaviour fix included): the two ints ApplyPendingProfile gets are the SESSION's +8 / +0xC
@@ -292,10 +296,13 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
         bool flag = ModeKind(Mode()) == 4 ? Mode()->m_73 : Mode()->m_72;
         if (flag) {
             int a = Sess()->m_08, b = Sess()->m_0c;
+            int delta;
             if (ModeKind(Mode()) == 5)
-                ApplyPendingProfile(&g_frontEndRequest, ns->m_40 + g_73B938, a, b);
+                delta = ns->m_40 + g_73B938;
             else
-                ApplyPendingProfile(&g_frontEndRequest, g_73B938, a, b);
+                delta = g_73B938;
+            // one call after the if: VC copies it into both arms, as in the game
+            ApplyPendingProfile(&g_frontEndRequest, delta, a, b);
         }
     }
 }

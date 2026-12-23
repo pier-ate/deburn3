@@ -11,7 +11,9 @@ void CNetPlayer::ResetMessages()
     }
 }
 
-// FUNCTION: 0x000fbf50 (NONMATCHING; i4s 42 unchanged, 793 climbed Reset forms: orders, AssignRef, wrappers. Store scheduling only. All instructions are the same; the
+// FUNCTION: 0x000fbf50 (NONMATCHING; i7s 42 -> 15: the messages are reset in unrolled loops of 2, 8 and 10. Left: the game has
+// `or eax,-1` in front of the first block's stores, ours after the four zero bytes (560 store orders of the first loop,
+// loop shapes, memset / __int64 forms: 12 at best with a contrived order). i4s 42 unchanged, 793 climbed Reset forms: orders, AssignRef, wrappers. Store scheduling only. All instructions are the same; the
 // original interleaves the stores of the first two and last resets differently (`or eax,-1`
 // before the first store, `pop edi` before the last six). Array vs. explicit calls, pointer
 // forms and the Reset store order were tried; sv33_08 also tried a for loop (not unrolled, 577),
@@ -28,24 +30,11 @@ void CNetSession::ResetMessages()
         if (m_players[i])
             m_players[i]->ResetMessages();
     }
-    m_sessionMsgs[0].Reset();
-    m_sessionMsgs[1].Reset();
-    m_sessionMsgs[2].Reset();
-    m_sessionMsgs[3].Reset();
-    m_sessionMsgs[4].Reset();
-    m_sessionMsgs[5].Reset();
-    m_sessionMsgs[6].Reset();
-    m_sessionMsgs[7].Reset();
-    m_sessionMsgs[8].Reset();
-    m_sessionMsgs[9].Reset();
-    m_sessionMsgs[10].Reset();
-    m_sessionMsgs[11].Reset();
-    m_sessionMsgs[12].Reset();
-    m_sessionMsgs[13].Reset();
-    m_sessionMsgs[14].Reset();
-    m_sessionMsgs[15].Reset();
-    m_sessionMsgs[16].Reset();
-    m_sessionMsgs[17].Reset();
-    m_sessionMsgs[18].Reset();
-    m_sessionMsgs[19].Reset();
+    // Three groups, each a loop that VC unrolls: the store order changes at message 2 and at message 11.
+    for (int a = 0; a < 2; a++)
+        m_sessionMsgs[a].Reset();
+    for (int b = 2; b < 10; b++)
+        m_sessionMsgs[b].Reset();
+    for (int c = 10; c < NET_SESSION_MSGS; c++)
+        m_sessionMsgs[c].Reset();
 }

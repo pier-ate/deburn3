@@ -62,7 +62,9 @@ SRegionCount g_regionSplit[6];          // 0x0044D1C4
 int g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCompletion;
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_44D1D0, g_fe_44D220, g_fe_44D1E4, g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCar, g_fe_44D20C, g_profileCompletion, g_fe_44D1F8, g_fe_44D234
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_regionSplit
+// (0x44D1C4; its `total` fields were g_fe_44D1D0 .. g_fe_44D234 before), g_44D1BC, g_numGoalsDoneB, g_numGoalsDone,
+// g_profileCar, g_profileCompletion
 // esc329: re-escaped g_fe_463B78 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_tourTrack, g_profile, g_fe_463B00, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_fe_463B70,
