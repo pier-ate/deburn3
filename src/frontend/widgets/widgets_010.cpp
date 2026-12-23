@@ -112,8 +112,7 @@ bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *tex
     } else {
         CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
         Raw<CFeSpriteDef *>(0x30) = spr;
-        spr->SetupFontText(g_font, textPos, textPivot, &g_feFade.colour, text,
-                           g_2dTextDrawB[1], height);
+        spr->SetupFontText(height, g_font, textPos, textPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
         CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
         spr->textScale = *(CFeTextScale *)&ts;
     }
@@ -143,8 +142,7 @@ bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int text
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x30);
     Raw<CVec2>(0x20) = CVec2(3.0f, 3.0f);
     Raw<CVec2>(0x28) = CVec2(1.0f, 1.0f);
-    spr->SetupFontText(g_font, anchor, pivot, &g_feFade.colour, g_textBank->strings[textId],
-                       DrawFeCaptionText, height);
+    spr->SetupFontText(height, g_font, anchor, pivot, &g_feFade.colour, g_textBank->strings[textId], DrawFeCaptionText);
     CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
     spr->textScale = *(CFeTextScale *)&ts;
     *(int *)&spr->m_2C = (int)&Raw<char>(0x10);

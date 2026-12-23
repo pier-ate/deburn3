@@ -160,8 +160,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             CVec2 *pivot = (CVec2 *)&pts.x;
             CVec2 *rowPos = (CVec2 *)&pts.z;
             CFeSpriteDef *spr = v->labels[i];
-            spr->SetupFontText(g_font, rowPos, pivot, &g_feFade.colour,
-                               v->rows[i].text, DrawFeMenuText, g_k3A7964);
+            spr->SetupFontText(g_k3A7964, g_font, rowPos, pivot, &g_feFade.colour, v->rows[i].text, DrawFeMenuText);
             CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
             spr->m_2C = -1.0f;
@@ -537,8 +536,7 @@ void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x20 + index * 4);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    spr->SetupFontText(g_font, &anchor, &pivot, &(&g_feFade.colour)[style],
-                       Raw<const unsigned short *>(0x10 + index * 8), DrawFeMenuText, height);
+    spr->SetupFontText(height, g_font, &anchor, &pivot, &(&g_feFade.colour)[style], Raw<const unsigned short *>(0x10 + index * 8), DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;

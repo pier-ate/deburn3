@@ -19,9 +19,7 @@ static __declspec(noinline) float MeasureFontText(const CFont *font, const unsig
     }
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
-void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
-                                 const CVec4 *colour, const unsigned short *text,
-                                 PFN_FeSpriteDraw draw, float height)
+void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {
     float w = MeasureFontText(font, text);
     *(CFont **)&invSize.x = font;

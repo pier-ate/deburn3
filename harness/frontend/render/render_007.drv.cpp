@@ -42,7 +42,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int id, int kind, char *p)
     g_icon[0] = GetFeIcon(id, *(int *)(p + 0x234));
     g_icon[1] = GetFeIcon(id + 1, 2);
     // esc10: no CVec2 locals here: an aligned HarnessEntry re-homes SetupVehicleIcon's EBX id on the stack (R7d).
-    g_spr[0].SetupIcon(&g_iconArgs[2], &g_iconArgs[1], &g_iconArgs[0], id, kind, &g_col, true);
+    g_spr[0].SetupIcon(&g_iconArgs[2], &g_iconArgs[1], &g_iconArgs[0], kind, id, &g_col, true);
     // 0xBCDC8
     g_spr[1].SetupVehicleIcon(&g_iconArgs[2], &g_iconArgs[1], &g_col, kind, id, &g_iconArgs[0], true);
     ALIGN_TAKE(g_alignTaken = (void *)&DrawFeIconSprite);

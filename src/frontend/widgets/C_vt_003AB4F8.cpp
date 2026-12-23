@@ -23,8 +23,7 @@ void C_vt_003AB4F8::Slot0(int arg)
             m_shown = pos;
             CVec2 pivot(0.5f, 0.5f);
             CVec2 anchor(s_captionX, g_k3A1A00);
-            spr->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, m_entries[pos].text,
-                               g_2dTextDraw[1], 40.0f);
+            spr->SetupFontText(40.0f, g_font, &anchor, &pivot, &g_feCaptionColour, m_entries[pos].text, g_2dTextDraw[1]);
             CFeTextScale scale = { 2.0f / spr->size.x, 2.0f / spr->size.y };
             spr->textScale = scale;
         }

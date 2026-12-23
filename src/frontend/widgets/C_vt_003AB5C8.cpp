@@ -199,7 +199,7 @@ extern float g_settingsRowX[3];                 // 0x00571214
 extern float g_settingsRowY[3];                 // 0x00571220
 extern CVec4 g_feItemColour;                    // 0x00557880
 
-// FUNCTION: 0x000d3060 (NONMATCHING h6w 114 -> 26: the driver escapes g_font / g_hudFontTextDraw (100), one walking pointer on m_b's row for all columns, stepped before `row` (73), the value text's position as a sum of two CVec2 temporaries, the indent first (26). Left: `lea ebx` one row early and which XMM register takes the y sum. Tried: 45 forms of that sum and of the scale stores. Before: w32e 114 unchanged; the value text's position as three statements `y = rowY + top + 14; x = size.x + g571174 + rowX; k = size.y * 0.4f; pos = (k + x, y + k)` gives equal instruction counts (307 = 307) but 147: VC still loads rowY after x and the sum order differs; the textScale pair store order (game x then y in every block, ours y then x in blocks 2 and 3 only) and the base register (m_b vs m_f) are the real remaining differences; w25c 114 -> 114 (frame 0xD0, conventions and every call set-up agree; written through the named m_a..m_g arrays now, same code as the `&m_b[row]` pointer walk): the game's loop base register is `lea ebx,[esi+0x1c]` = &m_b[0] (Allocs at [ebx], +0xc, -0xc, +0x30, +0x3c) where ours takes &m_f[0] (esi+0x4c), which shifts every [ebx+..] displacement (about 20 operand rows); the base follows neither the first access, the access order, nor the label/value references (direct m_f[row]/m_g[row] reads: 196); the value text's `k` and pos sums are scheduled differently (game: rowY, size.x, size.y*0.4 loaded first into xmm0/1/2; k inlined twice: 354) and the textScale stores of blocks 2 and 3 are x-last in ours (game x first); esc571 132 -> 114: the four textScale stores through a named `CVec2 *` local (esc569's punned-store form; the first alone: 124). Before: first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
+// FUNCTION: 0x000d3060 (NONMATCHING h16w 26 -> 15: SetupFontText takes the height first; h6w 114 -> 26: the driver escapes g_font / g_hudFontTextDraw (100), one walking pointer on m_b's row for all columns, stepped before `row` (73), the value text's position as a sum of two CVec2 temporaries, the indent first (26). Left: `lea ebx` one row early and which XMM register takes the y sum. Tried: 45 forms of that sum and of the scale stores. Before: w32e 114 unchanged; the value text's position as three statements `y = rowY + top + 14; x = size.x + g571174 + rowX; k = size.y * 0.4f; pos = (k + x, y + k)` gives equal instruction counts (307 = 307) but 147: VC still loads rowY after x and the sum order differs; the textScale pair store order (game x then y in every block, ours y then x in blocks 2 and 3 only) and the base register (m_b vs m_f) are the real remaining differences; w25c 114 -> 114 (frame 0xD0, conventions and every call set-up agree; written through the named m_a..m_g arrays now, same code as the `&m_b[row]` pointer walk): the game's loop base register is `lea ebx,[esi+0x1c]` = &m_b[0] (Allocs at [ebx], +0xc, -0xc, +0x30, +0x3c) where ours takes &m_f[0] (esi+0x4c), which shifts every [ebx+..] displacement (about 20 operand rows); the base follows neither the first access, the access order, nor the label/value references (direct m_f[row]/m_g[row] reads: 196); the value text's `k` and pos sums are scheduled differently (game: rowY, size.x, size.y*0.4 loaded first into xmm0/1/2; k inlined twice: 354) and the textScale stores of blocks 2 and 3 are x-last in ours (game x first); esc571 132 -> 114: the four textScale stores through a named `CVec2 *` local (esc569's punned-store form; the first alone: 124). Before: first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
 // Lays out the rows of the settings box: for each of the three rows the meter bars and the label /
 // value text pair (this on the stack).
 void C_vt_003AB5C8::Layout()
@@ -250,8 +250,7 @@ void C_vt_003AB5C8::Layout()
         {
             CFeSpriteDef *s = label;
             CVec2 pos(g_fe_571174 + g_settingsRowX[row], g_settingsRowY[row] + top + 14.0f);
-            s->SetupFontText(g_font, &pos, &pivot1, &g_feColourSelected, m_label[row * 3 + m_current],
-                             (PFN_FeSpriteDraw)g_hudFontTextDraw, g_fe_571164);
+            s->SetupFontText(g_fe_571164, g_font, &pos, &pivot1, &g_feColourSelected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -262,8 +261,7 @@ void C_vt_003AB5C8::Layout()
             pos = CVec2(label->size.y * 0.4f, label->size.y * 0.4f)
                 + CVec2(label->size.x + g_fe_571174 + g_settingsRowX[row], g_settingsRowY[row] + top + 14.0f);
             CFeSpriteDef *s = value;
-            s->SetupFontText(g_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current],
-                             (PFN_FeSpriteDraw)g_hudFontTextDraw, g_k3A35C4);
+            s->SetupFontText(g_k3A35C4, g_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -273,8 +271,7 @@ void C_vt_003AB5C8::Layout()
             CFeSpriteDef *s = label;
             centred = g_fe_571174 + g_settingsRowX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
             CVec2 pos(centred, bar->size.y + bar->pos.y - 4.0f);
-            s->SetupFontText(g_font, &pos, &pivot3, &g_feColourSelected, m_label[row * 3 + m_current],
-                             (PFN_FeSpriteDraw)g_hudFontTextDraw, g_fe_571164);
+            s->SetupFontText(g_fe_571164, g_font, &pos, &pivot3, &g_feColourSelected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -282,8 +279,7 @@ void C_vt_003AB5C8::Layout()
         {
             CVec2 pos(label->size.x + centred + 3.0f, bar->size.y + bar->pos.y - 4.0f);
             CFeSpriteDef *s = value;
-            s->SetupFontText(g_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current],
-                             (PFN_FeSpriteDraw)g_hudFontTextDraw, g_k3A35C4);
+            s->SetupFontText(g_k3A35C4, g_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;

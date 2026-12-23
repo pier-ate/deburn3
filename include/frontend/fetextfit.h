@@ -5,7 +5,7 @@
 
 // row=EAX, table=EDX (slots of 9 wide characters, slot 2*row + narrow + 15), the narrow flag and
 // the text on the stack (ret 8). Returns the original text if it fits, else the cut copy.
-const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], int narrow, const unsigned short *text);
+const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, int narrow, const unsigned short *text);
 
 // 0xEBE20 (widgets_007, p467_fe; placeholder name): builds the arrow and label sprites of the goal
 // list's rows. page=ECX, widget, count and the text array on the stack (ret 0xC).

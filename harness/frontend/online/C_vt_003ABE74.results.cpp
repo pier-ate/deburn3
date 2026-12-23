@@ -24,8 +24,7 @@ static __declspec(noinline) float MeasureFontText(const CFont *font, const unsig
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
-void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
-                                 const unsigned short *text, PFN_FeSpriteDraw draw, float height)
+void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {
     g_tpStubSink[3] = (void *)(int)height;               // height live across the call: xmm2 (esc3 recipe)
     float w = MeasureFontText(font, text);

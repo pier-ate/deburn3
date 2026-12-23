@@ -123,8 +123,7 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
     CVec2 pivot(1.0f, 0.5f);
     const unsigned short *text = g_textBank->strings[0xBFA];
     CVec2 textPos(x, y);
-    w->Raw<CFeSpritePtr>(0x28)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
-                                              (PFN_FeSpriteDraw)Draw2DTextB, g_k3A35C4);
+    w->Raw<CFeSpritePtr>(0x28)->SetupFontText(g_k3A35C4, g_font, &textPos, &pivot, &g_feFadeColour2, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->Raw<CFeSpritePtr>(0x54))
         w->Raw<CFeSpritePtr>(0x54) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -144,8 +143,7 @@ void BuildPromptLabelLeft(CB3PromptsComponent *w)
     const unsigned short *text = g_textBank->strings[0x147];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, g_feLayoutPos[2].y);
-    w->Raw<CFeSpritePtr>(0x7C)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
-                                              (PFN_FeSpriteDraw)Draw2DTextB, g_k3A35C4);
+    w->Raw<CFeSpritePtr>(0x7C)->SetupFontText(g_k3A35C4, g_font, &textPos, &pivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->Raw<CFeSpritePtr>(0x90))
         w->Raw<CFeSpritePtr>(0x90) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -164,8 +162,7 @@ void BuildPromptLabelRight(CB3PromptsComponent *prompts)
     const unsigned short *labelText = g_textBank->strings[0x1C7];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, g_feLayoutPos[4].y);
-    prompts->Raw<CFeSpritePtr>(0x84)->SetupFontText(g_font, &labelPos, &labelPivot, &g_feFade.colour, labelText,
-                                                    (PFN_FeSpriteDraw)Draw2DTextB, g_k3A35C4);
+    prompts->Raw<CFeSpritePtr>(0x84)->SetupFontText(g_k3A35C4, g_font, &labelPos, &labelPivot, &g_feFade.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->Raw<CFeSpritePtr>(0x98))
         prompts->Raw<CFeSpritePtr>(0x98) = g_feTexDict.Alloc(texId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
@@ -185,8 +182,7 @@ void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
     const unsigned short *text = g_textBank->strings[stringId];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, g_feLayoutPos[3].y);
-    prompts->Raw<CFeSpritePtr>(0x80)->SetupFontText(g_font, &labelPos, &labelPivot, &g_feFade.colour, text,
-                                                    (PFN_FeSpriteDraw)Draw2DTextB, g_k3A35C4);
+    prompts->Raw<CFeSpritePtr>(0x80)->SetupFontText(g_k3A35C4, g_font, &labelPos, &labelPivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!prompts->Raw<CFeSpritePtr>(0x94))
         prompts->Raw<CFeSpritePtr>(0x94) = g_feTexDict.Alloc(texDictId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
@@ -219,7 +215,7 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
         Raw < CFeSpritePtr > (0x1C + slot * 4) = g_feTexDict.Alloc(texId, layer);
     CVec2 textPivot(pivotX, 0.5f);
     CVec2 textPos(textX, posY);
-    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_font, &textPos, &textPivot, &g_feFadeColour2, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB, g_k3A35C4);
+    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_k3A35C4, g_font, &textPos, &textPivot, &g_feFadeColour2, g_textBank->strings[textId], (PFN_FeSpriteDraw)Draw2DTextB);
     if (!Raw < CFeSpritePtr > (0x48 + slot * 4))
         Raw < CFeSpritePtr > (0x48 + slot * 4) = g_feTexDict.Alloc(texId, layer);
     CVec2 buttonPivot(0.5f, 0.5f);
@@ -241,14 +237,12 @@ void CB3PromptsComponent::Func_D4180(bool useAltLayout)
         const unsigned short *label = g_textBank->strings[0x14];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(g_feLayoutPos[5].x + textOffsetX, g_feLayoutPos[5].y);
-        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &textPivot, &g_feFadeColour2, label,
-                                               (PFN_FeSpriteDraw)Draw2DTextB, g_k3A35C4);
+        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_k3A35C4, g_font, &textPos, &textPivot, &g_feFadeColour2, label, (PFN_FeSpriteDraw)Draw2DTextB);
     } else {
         const unsigned short *label = g_textBank->strings[0x14];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(g_feLayoutPos[1].x + textOffsetX, g_feLayoutPos[1].y);
-        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &textPivot, &g_feFade.colour, label,
-                                               (PFN_FeSpriteDraw)Draw2DTextB, g_k3A35C4);
+        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_k3A35C4, g_font, &textPos, &textPivot, &g_feFade.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     }
     if (!Raw<CFeSpritePtr>(0x8C))
         Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(texId, layer);
@@ -279,8 +273,7 @@ void CB3PromptsComponent::Func_D45E0(int textId, bool flag)
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 textPivot(0.0f, 0.5f);
     CVec2 textPos(anchorX + 21.0f, anchorY);
-    Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_font, &textPos, &textPivot, &g_feFadeColour2, text,
-                                           (PFN_FeSpriteDraw)Draw2DTextB, g_k3A35C4);
+    Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_k3A35C4, g_font, &textPos, &textPivot, &g_feFadeColour2, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!Raw<CFeSpritePtr>(0xA0))
         Raw<CFeSpritePtr>(0xA0) = g_feTexDict.Alloc(texDictId, layer);
     CVec2 boxPivot(0.5f, 0.5f);
@@ -297,6 +290,11 @@ static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
     if (!w->Raw<CFeSpritePtr>(0x48 + slot * 4))
         return false;
     return !(416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
+}
+// The slot's text sprite exists and is not above 416.
+static __forceinline bool HintTextVisible(CB3PromptsComponent *w, int slot)
+{
+    return w->Raw<CFeSpritePtr>(0x1C + slot * 4) && !(416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
 }
 // The same test returning the slot's button sprite (NULL when the slot is skipped): Func_D4C80 tests the
 // pointer again after the height check.
@@ -329,7 +327,9 @@ static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
     return j;
 }
 
-// FUNCTION: 0x000d4c80 (NONMATCHING h12w 496 -> 292: VisibleHintButton reads the button slot again for its result (the
+// FUNCTION: 0x000d4c80 (NONMATCHING h16w 292 -> 243: the limit worked out in each arm of the right-aligned half (the
+// game's merged copies), the first test in an inline helper and no hint local, so EBX holds the slot as in the game; 1150
+// builds. `int e, j;` without a value gives 232 but j would be read unset (esc632). h12w 496 -> 292: VisibleHintButton reads the button slot again for its result (the
 // game's `test edi,edi; jne` after the height test in every search), the slot's text sprite is re-read instead of kept
 // in `mine` / `t`. Left: the loop variable (the game counts i-1 from -1 beside a 10-i trip count and &kHintOrder[i]:
 // ours i, i+1, 11-j), the hint pointer (ours stays in EBX and in a stack slot, the game's dies early and EBX = slot).
@@ -344,19 +344,18 @@ void CB3PromptsComponent::Func_D4C80()
     // esc632 behaviour fix: e and j start at 10 (game `mov [ebp-0x10],0xa` at 0xD4CA7, then loaded into EAX/EDX
     // (and XMM0 for limit) before the loop). j is read by `j < 11` below on a slot-0 pass that skipped the
     // search loop, so leaving it uninitialised was undefined; 10 makes that test true, as in the game.
-    int e = 10, j = 10;
+    int j = 10, e = 10;
     float limit;
     const int *ord = kHintOrder;    // w52j: walked as a pointer, the game's [ebp-0xc] = &kHintOrder[i] induction variable
     for (int i = 0; i < 11; i++, ord++) {
         int slot = *ord;
-        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + slot * 4);
-        if (!hint || 416.0f > hint->pos.y)
+        if (!HintTextVisible(this, slot))
             continue;
         CVec2 pivot, anchor;
         if (0.5f >= g_hintScale[slot] || (slot == 2 && (Raw<unsigned __int64>(0x10) & 0x80))) {
-            anchor = hint->pos;
+            anchor = Raw<CFeSpritePtr>(0x1C + slot * 4)->pos;
             pivot = CVec2(0.0f, 0.5f);
-            anchor.y = hint->size.y * 0.5f + anchor.y;
+            anchor.y = Raw<CFeSpritePtr>(0x1C + slot * 4)->size.y * 0.5f + anchor.y;
             if (slot == 0 && (Raw<unsigned __int64>(0x10) & 0x80)) {
                 e = 2;
             } else {
@@ -366,9 +365,9 @@ void CB3PromptsComponent::Func_D4C80()
                         break;
                 }
             }
-            CFeSpriteDef *right = Raw<CFeSpritePtr>(0xA4);
-            if (right && right->pos.x > Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x) {
-                limit = right->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
+            if (Raw<CFeSpritePtr>(0xA4)
+                && Raw<CFeSpritePtr>(0xA4)->pos.x > Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x) {
+                limit = Raw<CFeSpritePtr>(0xA4)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
             } else if (j < 11 && Raw<CFeSpritePtr>(0xA0) && g_hintScale[e] > 0.5f
                        && Raw<CFeSpritePtr>(0xA0)->pos.x > Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x) {
                 limit = Raw<CFeSpritePtr>(0xA0)->pos.x - Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x - 5.0f;
@@ -386,36 +385,37 @@ void CB3PromptsComponent::Func_D4C80()
                     limit = g_fe_57132c;
             }
         } else {
-            anchor = Raw<CFeSpritePtr>(0x1C + slot * 4)->size + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos;
+            anchor = CVec2(Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x,
+                           Raw<CFeSpritePtr>(0x1C + slot * 4)->size.y + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
             pivot = CVec2(1.0f, 0.5f);
-            anchor.y = hint->size.y * 0.5f + anchor.y;
+            anchor.y = Raw<CFeSpritePtr>(0x1C + slot * 4)->size.y * 0.5f + anchor.y;
             for (j = i - 1; j >= 0; j--) {
                 e = kHintOrder[j];
                 if (VisibleHintButton(this, e))
                     break;
             }
-            CFeSpriteDef *ref;
+            // the limit is worked out in each arm; VC merges the three copies
             if (Raw<CFeSpritePtr>(0xA0) && j >= 0 && 0.5f >= g_hintScale[e]
                 && Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x
                    > Raw<CFeSpritePtr>(0x9C)->size.x + Raw<CFeSpritePtr>(0x9C)->pos.x) {
-                ref = Raw<CFeSpritePtr>(0x9C);
+                limit = (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x)
+                      - (Raw<CFeSpritePtr>(0x9C)->size.x + Raw<CFeSpritePtr>(0x9C)->pos.x) - 5.0f;
             } else {
-                ref = 0;
                 for (j = i - 1; j >= 0; j--) {
                     e = kHintOrder[j];
                     if (VisibleHintButton(this, e)) {
-                        ref = (0.5f >= g_hintScale[e]) ? Raw<CFeSpritePtr>(0x1C + e * 4)
-                                                       : Raw<CFeSpritePtr>(0x48 + e * 4);
+                        if (0.5f >= g_hintScale[e])
+                            limit = (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x)
+                                  - (Raw<CFeSpritePtr>(0x1C + e * 4)->size.x + Raw<CFeSpritePtr>(0x1C + e * 4)->pos.x) - 5.0f;
+                        else
+                            limit = (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x)
+                                  - (Raw<CFeSpritePtr>(0x48 + e * 4)->size.x + Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x) - 5.0f;
                         break;
                     }
                 }
             }
-            // no visible hint before this one: ref is null (the game leaves before reading it)
-            if (j < 0)
+            if (j < 0)      // no visible hint before this one
                 limit = g_fe_57132c;
-            else
-                limit = (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x + Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.x)
-                      - (ref->size.x + ref->pos.x) - 5.0f;
         }
         if (Raw<CFeSpritePtr>(0x1C + slot * 4)->size.x > limit) {
             Raw<CFeSpritePtr>(0x1C + slot * 4)->size =

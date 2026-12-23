@@ -45,8 +45,7 @@ C2DTexture *GetFeIcon(int id, int kind)
 
 // FUNCTION: 0x000f9240
 // Callers 0xBCE89, 0xD659C.
-void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int id,
-                             int kind, const CVec4 *colour, bool flag)
+void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool flag)
 {
     this->kind = (unsigned char)kind;
     this->id = (unsigned char)id;

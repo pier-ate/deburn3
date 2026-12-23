@@ -49,8 +49,7 @@ bool C_vt_003AB4D8::Init()
     m_textSprite = text;
     CVec2 textPivot(0.5f, 0.5f);
     CVec2 textAnchor(g_k396EB0, 290.0f);
-    text->SetupFontText(g_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c,
-                        g_2dTextDrawB[1], 50.0f);
+    text->SetupFontText(50.0f, g_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c, g_2dTextDrawB[1]);
     CFeTextScale scale = { 2.0f / text->size.x, 2.0f / text->size.y };
     text->textScale = scale;
     for (int i = 0; i < 4; i++)

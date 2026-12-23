@@ -89,16 +89,14 @@ bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(3.0f, 25.0f);
-        s0->SetupFontText(g_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x30],
-                          g_2dTextDrawB[1], height);
+        s0->SetupFontText(height, g_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x30], g_2dTextDrawB[1]);
         SetTextScale(s0);
     }
     CFeSpriteDef *s1 = m_items[1];
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(3.0f, 0.0f);
-        s1->SetupFontText(g_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x31],
-                          g_2dTextDrawB[1], height);
+        s1->SetupFontText(height, g_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x31], g_2dTextDrawB[1]);
         SetTextScale(s1);
     }
     if (*a)
@@ -110,7 +108,7 @@ bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
         CFeSpriteDef *r = m_items[0];
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
-        s2->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, Raw<unsigned short *>(0xC), g_2dTextDrawB[1], height);
+        s2->SetupFontText(height, g_font, &anchor, &pivot, &g_feColourSelected, Raw<unsigned short *>(0xC), g_2dTextDrawB[1]);
         SetTextScale(s2);
     }
     if (*b)
@@ -122,7 +120,7 @@ bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
         CFeSpriteDef *r = m_items[1];
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
-        s3->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, Raw<unsigned short *>(0x10), g_2dTextDrawB[1], height);
+        s3->SetupFontText(height, g_font, &anchor, &pivot, &g_feColourSelected, Raw<unsigned short *>(0x10), g_2dTextDrawB[1]);
         SetTextScale(s3);
     }
     g_fe_56FF58.offset = CVec2(0.0f, 0.0f);

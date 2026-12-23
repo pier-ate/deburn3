@@ -155,14 +155,12 @@ void C_vt_003AB580::LayoutTexts()
         IntToWStrFwd(v->numbers[i], TeamCrashTally().m_numbers[i]);
         CVec2 posA(x, v->top - 2.0f);
         CFeSpriteDef *name = m_sprites[1 + i];
-        name->SetupFontText(g_font, &posA, &pivotA, &g_feColourSelected, g_playerNames[i], g_2dTextDraw[2],
-                            v->height * 0.7f);
+        name->SetupFontText(v->height * 0.7f, g_font, &posA, &pivotA, &g_feColourSelected, g_playerNames[i], g_2dTextDraw[2]);
         CVec2 tsA = g_fe_407880 / name->size;
         name->textScale = *(CFeTextScale *)&tsA;
         CVec2 posB(x, yB);
         CFeSpriteDef *num = m_sprites[3 + i];
-        num->SetupFontText(g_font, &posB, &pivotB, &g_feCaptionColour, v->numbers[i], g_2dTextDraw[2],
-                           v->height * 1.2f);
+        num->SetupFontText(v->height * 1.2f, g_font, &posB, &pivotB, &g_feCaptionColour, v->numbers[i], g_2dTextDraw[2]);
         CVec2 tsB = g_fe_407880 / num->size;
         num->textScale = *(CFeTextScale *)&tsB;
     }

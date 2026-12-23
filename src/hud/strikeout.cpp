@@ -699,8 +699,7 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
     tex1 = spr;
     CVec2 pivot(0.0f, 0.5f);
     // 0x1C1B20: the 2D library's SetupFontText (the same sprite type as CHudSprite).
-    ((CFeSpriteDef *)spr)->SetupFontText(g_font, &anchor, &pivot, &g_hudManager.textColour, (const unsigned short *)text,
-                                         (PFN_FeSpriteDraw)StrikeScoreDraw, 32.0f);
+    ((CFeSpriteDef *)spr)->SetupFontText(32.0f, g_font, &anchor, &pivot, &g_hudManager.textColour, (const unsigned short *)text, (PFN_FeSpriteDraw)StrikeScoreDraw);
     CStrikeText *t = (CStrikeText *)spr;
     t->timer = 0.0f;
     t->scale = 1.0f;

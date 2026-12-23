@@ -76,8 +76,7 @@ struct CFeSpriteDef
                       const struct CFeFade *fade, const unsigned short *text, const void *params, int a, int b);
     // 0xF9240 (render_007): this/anchor/colour/flag on the stack (ret 0x10), id=EAX, kind=ECX,
     // size=ESI, pivot=EDI.
-    void SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int id, int kind,
-                   const CVec4 *colour, bool flag);
+    void SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool flag);
     // 0xF9320 (render_007): this=ESI, size=EDI, id=EBX, the rest on the stack (ret 0x14).
     void SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag);
     // 0xF2140 (render_001): this on the stack, id=ECX, pivot=EDX, anchor=ESI, ret 4.
@@ -89,8 +88,7 @@ struct CFeSpriteDef
     // 0x1C1B20 (2D library, render2d_005): lays out a string in `font`, `height` high, placed
     // at anchor - pivot * size. this=ESI, font=EAX, height=XMM2, the rest on the stack (ret 0x14).
     // Text sprites keep the font at +0x20, the string at +0x24 and 1/width at +0x28.
-    void SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
-                       const unsigned short *text, PFN_FeSpriteDraw draw, float height);
+    void SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw);
     // 0x1C18A0 (2D library): a plain coloured rectangle at anchor - pivot * size, drawn by
     // 0x1C1930. this on the stack, size=ECX, pivot=EDX, anchor=ESI, colour on the stack (ret 8).
     // (Added by W4B, frontend/screens/headdu.cpp.)

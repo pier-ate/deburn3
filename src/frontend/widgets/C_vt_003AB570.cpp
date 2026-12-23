@@ -188,6 +188,6 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 half:
     pos -= ext * 0.5f;
     CVec2 pivot(0.0f, 0.0f);
-    m_10->SetupIcon(&pos, &pivot, &size, index, mode, MilestoneShade(&colour, c), false);
+    m_10->SetupIcon(&pos, &pivot, &size, mode, index, MilestoneShade(&colour, c), false);
     return true;
 }

@@ -37,9 +37,22 @@ static SPair s_layout[16] = {
     { 0.6640625f, 0.1640625f },         // 0x408820 cap uv0
     { 1.0f, 0.3984375f },               // 0x408828 cap uv1
 };
-static inline const CVec2 *V(const SPair &p) { return (const CVec2 *)&p; }
+// The table as the array of CVec2 it is: with a constant index into the array VC multiplies and adds from memory as the
+// game does; a cast of one element's address, or an inline accessor, loads the table value first (h16w).
+#define LAYOUT ((const CVec2 *)s_layout)
 
-// FUNCTION: 0x000eddc0 (NONMATCHING h14w 346 -> 275: `line` is a reference to the stored slot, re-read at each use; as the text local 362, through an array pointer 382-490; one-step edits below 275 gain 1-5 each, not kept; older: h12w 451 -> 346: (1) `(float)i` at each use instead of a `float f` local gives the
+// base + step * i, the product in a local of its own.
+static __forceinline CVec2 LayoutRow(const CVec2 &base, const CVec2 &step, float i)
+{
+    CVec2 off = step * i;
+    return off + base;
+}
+
+// FUNCTION: 0x000eddc0 (NONMATCHING h16w 275 -> 92: (1) the header sprite is read again from w->m_0C after the loop
+// (0xEE36B; frees a spill slot: every stack slot is the game's now, 197); (2) the table read as a CVec2 array (140); (3)
+// the operand order of each row sum on its own (92; it is the source order or the order VC keeps, per site). 1900 builds.
+// Left: the homes of 1.0 / 0.5 / zero / 1.2 in the loop, y of the text row and x of the final row, two base/index
+// orders. h14w 346 -> 275: `line` is a reference to the stored slot, re-read at each use; as the text local 362, through an array pointer 382-490; one-step edits below 275 gain 1-5 each, not kept; older: h12w 451 -> 346: (1) `(float)i` at each use instead of a `float f` local gives the
 // game's `movaps xmm0,xmm4; movaps xmm1,xmm0` copies; (2) the text and pair slots are indexed by i, no walked pointers
 // in the source; (3) `textLayer` is a local beside `layer`; (4) no CONV_STACK pin. Left: the game reads the layout
 // step as mulss's memory operand and adds the base from memory (ours loads both first; `step * i + base`, a scalar on
@@ -66,7 +79,7 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
     w->m_0C = head;
     if (kind == 2) {
         CVec2 pivot(1.0f, 0.5f);
-        head->SetText(V(s_layout[0]), &pivot, &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, g_textBank->strings[textId], 0x33, 400.0f);
+        head->SetText(&LAYOUT[0], &pivot, &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, g_textBank->strings[textId], 0x33, 400.0f);
         return true;
     }
     int base;
@@ -81,26 +94,25 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         CFeSpriteDef *text = g_feTexDict.Alloc(tex, textLayer);
         ((void **)&w->m_18)[i] = text;
         CVec2 textPivot(0.0f, 0.5f);
-        CVec2 anchor = *V(s_layout[2]) + *V(s_layout[3]) * (float)i;
-        text->SetupFontText(g_font, &anchor, &textPivot, (const CVec4 *)g_feCameraTarget,
-                            g_textBank->strings[base + 1 + i], g_2dTextDraw[2], 27.0f);
+        CVec2 anchor = LayoutRow(LAYOUT[2], LAYOUT[3], (float)i);
+        text->SetupFontText(27.0f, g_font, &anchor, &textPivot, (const CVec4 *)g_feCameraTarget, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
         *(CVec2 *)&text->textScale = CVec2(1.2f / text->size.x, 1.2f / text->size.y);
 
         CFeSprite *bar = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
         w->m_pairs[i].first = bar;
-        CVec2 imgPos = *V(s_layout[4]) + *V(s_layout[5]) * (float)i;
+        CVec2 imgPos = LAYOUT[4] + LAYOUT[5] * (float)i;
         CVec2 imgPivot(1.0f, 0.5f);
         CVec2 imgSize(110.0f, 28.0f);
         bar->SetImage(&imgPos, &imgPivot, &imgSize, (const CVec4 *)g_feCameraTarget, bars,
-                      V(s_layout[10 + 2 * i]), V(s_layout[11 + 2 * i]), 0);
+                      &LAYOUT[10 + 2 * i], &LAYOUT[11 + 2 * i], 0);
 
         CFeSprite *cap = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
         w->m_pairs[i].second = cap;
-        CVec2 capPos = *V(s_layout[4]) + *V(s_layout[5]) * (float)i;
+        CVec2 capPos = LAYOUT[5] * (float)i + LAYOUT[4];
         CVec2 capSize(110.0f, 28.0f);
         CVec2 capPivot(0.0f, 0.5f);
         cap->SetImage(&capPos, &capPivot, &capSize, (const CVec4 *)g_feCameraTarget, bars,
-                      V(s_layout[14]), V(s_layout[15]), 0);
+                      &LAYOUT[14], &LAYOUT[15], 0);
 
         // The line may not run past the panel's right edge: shrink it to fit and place it again.
         CFeSpriteDef *&line = ((CFeSpriteDef **)&w->m_18)[i];   // h14w: a reference, re-read at each use (346 -> 275)
@@ -111,24 +123,24 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
             sz.x = sz.x * k;
             sz.y = sz.y * k;
             line->size = sz;
-            line->pos = *V(s_layout[2]) + *V(s_layout[3]) * (float)i - sz * CVec2(0.0f, 0.5f);
+            line->pos = LAYOUT[3] * (float)i + LAYOUT[2] - sz * CVec2(0.0f, 0.5f);
         }
     }
     CVec2 headPivot(1.0f, 0.5f);
-    head->SetText(V(s_layout[0]), &headPivot, &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, g_textBank->strings[base], 0x33, 400.0f);
+    ((CFeSprite *)w->m_0C)->SetText(&LAYOUT[0], &headPivot, &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, g_textBank->strings[base], 0x33, 400.0f);
 
     CFeSprite *hdrImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
     w->m_10 = hdrImg;
     CVec2 hdrSize(110.0f, 28.0f);
     CVec2 hdrPivot(1.0f, 0.5f);
-    hdrImg->SetImage(V(s_layout[1]), &hdrPivot, &hdrSize, (const CVec4 *)g_feCameraTarget, bars,
-                     V(s_layout[8]), V(s_layout[9]), 0);
+    hdrImg->SetImage(&LAYOUT[1], &hdrPivot, &hdrSize, (const CVec4 *)g_feCameraTarget, bars,
+                     &LAYOUT[8], &LAYOUT[9], 0);
 
     CFeSprite *endImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
     w->m_14 = endImg;
     CVec2 endSize(500.0f, 28.0f);
     CVec2 endPivot(0.0f, 0.5f);
-    endImg->SetImage(V(s_layout[1]), &endPivot, &endSize, (const CVec4 *)g_feCameraTarget, bars,
-                     V(s_layout[14]), V(s_layout[15]), 0);
+    endImg->SetImage(&LAYOUT[1], &endPivot, &endSize, (const CVec4 *)g_feCameraTarget, bars,
+                     &LAYOUT[14], &LAYOUT[15], 0);
     return true;
 }

@@ -221,9 +221,7 @@ static float MeasureFontText(const CFont *font, const unsigned short *text)
 
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 // The real body.
-void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
-                                 const CVec4 *colour, const unsigned short *text,
-                                 PFN_FeSpriteDraw draw, float height)
+void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {
 #ifdef FE_FONTTEXT_GAMEBODY
     // render2d_005's body (1/w in XMM3, the height kept in XMM2); from decompdecomp (esc250).

@@ -334,8 +334,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
     { static C_vt_003AB520 *volatile s_vp = &g_widgetMgr.m_w5B58; s_vp->Slot0(flag); }   // esc675: virtual slot 0 (the game has no direct caller)
     g_widgetMgr.m_w5B58.C_vt_003AB520::Release();    // 0x80831: mov ecx, g_widgetMgr+0x5b58
     ReleaseTailSite();
-    g_ssSink[8] = (int)FeFitText(row, g_table, 0, g_text);
-    g_ssSink[9] = (int)FeFitText(row, g_table, 1, g_text);
+    g_ssSink[8] = (int)FeFitText(g_table, row, 0, g_text);
+    g_ssSink[9] = (int)FeFitText(g_table, row, 1, g_text);
     g_widgetMgr.m_w49D0.Func_ED140();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0
     BoxCaller1(flag);
     BoxCaller2(flag);

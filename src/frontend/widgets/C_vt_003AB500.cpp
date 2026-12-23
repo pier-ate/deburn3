@@ -330,7 +330,7 @@ void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, cons
     item->m_10[slot] = spr;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width * scale + x + y, 0.0f);
-    spr->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, text, g_2dTextDraw[2], g_k388F08);
+    spr->SetupFontText(g_k388F08, g_font, &anchor, &pivot, &g_feColourSelected, text, g_2dTextDraw[2]);
     CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
     spr->textScale = ts;
 }
@@ -353,7 +353,7 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
     CVec2 anchor(x + 20.0f, 0.0f);
     PFN_FeSpriteDraw draw = g_2dTextDraw[2];
     const unsigned short *text = g_textBank->strings[textId + 0x24b];
-    spr->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, text, draw, 28.0f);
+    spr->SetupFontText(28.0f, g_font, &anchor, &pivot, &g_feCaptionColour, text, draw);
     CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
     spr->textScale = ts;
 }
@@ -376,8 +376,7 @@ void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef 
     item->m_10[slot] = s;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width + x + offset, 0.0f);
-    s->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, (const unsigned short *)spr,
-                     DrawFeRowText, 36.0f);
+    s->SetupFontText(36.0f, g_font, &anchor, &pivot, &g_feCaptionColour, (const unsigned short *)spr, DrawFeRowText);
     CFeTextScale ts = { g_feRowTextScale.x / s->size.x, g_feRowTextScale.y / s->size.y };
     s->textScale = ts;
     *(int *)&s->m_2C = 0;
@@ -2401,7 +2400,7 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     CVec2 size = spr->size;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(size.x * scale + spr->pos.x, 0.0f);
-    spr->SetupFontText(g_font, &anchor, &pivot, &spr->colour, text, DrawFeRowText, size.y);
+    spr->SetupFontText(size.y, g_font, &anchor, &pivot, &spr->colour, text, DrawFeRowText);
     CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
     spr->textScale = ts;
     *(int *)&spr->m_2C = 0;
@@ -2463,8 +2462,6 @@ extern const UTF16 g_3EBDA0[];          // 0x003EBDA0 L"-" (no time)
 extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
 extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindVehicleIndex)
 extern int g_73E118;                    // 0x0073E118 money of the race (single player)
-extern int g_netNumPlayers;                    // 0x005729A8 net players
-extern char *g_572988[];                // 0x00572988 net player objects (+8 id)
 extern int g_5A3400;                    // 0x005A3400 net result records
 extern char g_5A3180[];                 // 0x005A3180 net result records (0x50 bytes, +0 id)
 
@@ -2526,19 +2523,19 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
             res = 0;
         } else if (mode == 1) {
             int id = -1;
-            for (int i = 0; i < g_netNumPlayers; i++)
-                if (g_572988[i])
-                    id = *(int *)(g_572988[i] + 8);
+            for (int i = 0; i < g_netSession.m_numPlayers; i++)
+                if (g_netSession.m_players[i])
+                    id = *(int *)((char *)g_netSession.m_players[i] + 8);
             res = 0;
             recA = NetRecordOf(id);
         } else {
             res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
             recA = 0;
             int id = -1;
-            if (g_netNumPlayers == 2) {
-                for (int i = 0; i < g_netNumPlayers; i++)
-                    if (g_572988[i])
-                        id = *(int *)(g_572988[i] + 8);
+            if (g_netSession.m_numPlayers == 2) {
+                for (int i = 0; i < g_netSession.m_numPlayers; i++)
+                    if (g_netSession.m_players[i])
+                        id = *(int *)((char *)g_netSession.m_players[i] + 8);
                 recB = NetRecordOf(id);
             }
         }
@@ -2675,7 +2672,7 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING f43b 165 unchanged, 16 variants: two causes. (1) recB's zero / pointer lives in EBP and the two-player id in EBX in the game, the other way round in ours (regwebs: same webs, homes swapped; declaration order of recB / result / net, one function-scope id: no change). (2) The game keeps THREE full `return RowText(0x9CC)` copies (case 0x40's !res arm at 0xE5FA0, its fail block at 0xE5FFA laid out AFTER the kind return, case 0x100's !recB arm) and jumps to the shared notext block from cases 4 / 0x80 / 0x100's second test; ours puts the fail block at its last goto (in front of `a = res[0x94]`) and merges case 0x100's two tag stores. `if (!recA) goto fail40;` keeps the block there with the branch inverted (178); `goto notext` in the fail block and the !res arm scores 140 but removes the game's return copies (457 instructions for 473: further from the game's shape, not kept); goto notext everywhere 221. Before: draft from the disassembly, mvp_loop55; esc607 169 -> 165: BreakerKind called through the (unused until now) esc44 RowBreakerKind wrapper takes state=EDX as the game (was a, b in EAX/ECX and state on the stack); esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING h16w 165 -> 113: the net players through g_netSession, and in case 0x40 the `b == 0xFF` test and the !res arm each with a return of their own (`if (res) a = ..; else {..}`), only !recB / !recA share fail40; 560 builds. Left: case 0x100's !recB return is merged with the shared block (the game keeps a full copy), the homes of id and recB swapped, the slots of result and t; f43b 165 unchanged, 16 variants: two causes. (1) recB's zero / pointer lives in EBP and the two-player id in EBX in the game, the other way round in ours (regwebs: same webs, homes swapped; declaration order of recB / result / net, one function-scope id: no change). (2) The game keeps THREE full `return RowText(0x9CC)` copies (case 0x40's !res arm at 0xE5FA0, its fail block at 0xE5FFA laid out AFTER the kind return, case 0x100's !recB arm) and jumps to the shared notext block from cases 4 / 0x80 / 0x100's second test; ours puts the fail block at its last goto (in front of `a = res[0x94]`) and merges case 0x100's two tag stores. `if (!recA) goto fail40;` keeps the block there with the branch inverted (178); `goto notext` in the fail block and the !res arm scores 140 but removes the game's return copies (457 instructions for 473: further from the game's shape, not kept); goto notext everywhere 221. Before: draft from the disassembly, mvp_loop55; esc607 169 -> 165: BreakerKind called through the (unused until now) esc44 RowBreakerKind wrapper takes state=EDX as the game (was a, b in EAX/ECX and state on the stack); esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 a time (+0x0C), 8 takedowns (+0x68; series total), 0x10/0x20/0x80 money (+0x84/+0x90/
 // +0x98), 0x40 the breaker kind's name, 0x100 the race money plus the extra, 0x200 a count (+0x88). The row's
@@ -2703,19 +2700,19 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             res = 0;
         } else if (mode == 1) {
             int id = -1;
-            for (int i = 0; i < g_netNumPlayers; i++)
-                if (g_572988[i])
-                    id = *(int *)(g_572988[i] + 8);
+            for (int i = 0; i < g_netSession.m_numPlayers; i++)
+                if (g_netSession.m_players[i])
+                    id = *(int *)((char *)g_netSession.m_players[i] + 8);
             res = 0;
             recA = NetRecordOf(id);
         } else {
             res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
             recA = 0;
             int id = -1;
-            if (g_netNumPlayers == 2) {
-                for (int i = 0; i < g_netNumPlayers; i++)
-                    if (g_572988[i])
-                        id = *(int *)(g_572988[i] + 8);
+            if (g_netSession.m_numPlayers == 2) {
+                for (int i = 0; i < g_netSession.m_numPlayers; i++)
+                    if (g_netSession.m_players[i])
+                        id = *(int *)((char *)g_netSession.m_players[i] + 8);
                 recB = NetRecordOf(id);
             }
         }
@@ -2801,17 +2798,20 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
                     b = *(unsigned char *)(g_739C60 + 0x1CD4);
             } else
                 b = *((unsigned char *)g_739C60 + 0x1CD4 + (mode == 0) * 0x27E0);
-            if (b == 0xFF)
-                goto fail40;
+            if (b == 0xFF) {
+                *tag = (unsigned short)bit;
+                return RowText(0x9CC);
+            }
         }
         unsigned char a;
         if (net) {
             if (mode == 0) {
-                if (!res) {
-                    ((unsigned short *)w)[t + mode] = (unsigned short)bit;
+                if (res)
+                    a = (unsigned char)res[0x94];
+                else {
+                    *tag = (unsigned short)bit;
                     return RowText(0x9CC);
                 }
-                a = (unsigned char)res[0x94];
             } else if (recA)
                 a = (unsigned char)recA[0x3C];
             else
@@ -2862,7 +2862,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         else if (recA)
             v = *(int *)(recA + 0x30);
         else {
-            *tag = (unsigned short)bit;
+            ((unsigned short *)w)[t + mode] = (unsigned short)bit;
             goto notext;
         }
     fmt:

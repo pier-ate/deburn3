@@ -52,8 +52,7 @@ inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec
     } else {
         CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
         Raw<CFeSpriteDef *>(0x30) = spr;
-        spr->SetupFontText(g_font, textPos, textPivot, &g_feFade.colour, text,
-                           g_2dTextDrawB[1], height);
+        spr->SetupFontText(height, g_font, textPos, textPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
         CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
         spr->textScale = *(CFeTextScale *)&ts;
     }

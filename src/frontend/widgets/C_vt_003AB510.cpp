@@ -218,17 +218,17 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, 26.0f);
-        m_14->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 26.0f);
+        m_14->SetupFontText(26.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     if (m_18) {
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, 46.0f);
-        m_18->SetupFontText(g_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA, 21.0f);
+        m_18->SetupFontText(21.0f, g_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 pivot(0.5f, 1.0f);
         CVec2 anchor(g_fe_571F40, 414.0f);
-        m_1c->SetupFontText(g_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB, 27.0f);
+        m_1c->SetupFontText(27.0f, g_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float labelX = g_fe_571F3C;
     {
@@ -239,7 +239,7 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, g_fe_571EC4);
-        m_20->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
+        m_20->SetupFontText(23.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -249,7 +249,7 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, g_fe_571EC4);
-        m_24->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
+        m_24->SetupFontText(23.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     CVec2 size20 = m_20->size;
     CVec2 size24 = m_24->size;
@@ -262,7 +262,7 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(leftX, g_fe_571EC4);
-        m_20->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
+        m_20->SetupFontText(23.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -272,7 +272,7 @@ bool C_vt_003AB510::Func_EE710()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(size20.x + leftX, g_fe_571EC4);
-        m_24->SetupFontText(g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA, 23.0f);
+        m_24->SetupFontText(23.0f, g_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 logoSize(455.0f, 146.0f);

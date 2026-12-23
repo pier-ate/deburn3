@@ -247,10 +247,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     DrawFeRowText(rs, g_rowSink[1]);
 }
 int g_73E118;                           // money of the race (FeFindRowSprite)
-int g_netNumPlayers;                           // net players
 int g_seriesTotalA;                     // g_game+0x2E0C0
 int g_seriesTotalB;                     // g_game+0x2E0C4
-char *g_572988[8];                      // net player objects
 char g_739C60[0x10000];                 // breaker state (FeFindRowSprite reads it at +0x1CD4)
 char g_fe_463D49;
 int g_5A3400;                           // net result records (count)

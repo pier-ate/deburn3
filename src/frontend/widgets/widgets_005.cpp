@@ -63,7 +63,7 @@ bool CB3SatNavComponent::NextEntry()
             }
         }
         for (int i = 0; i < kNumVehicleIds; i++) {
-            char name[16];
+            char name[13];
             CgsIDToString(g_vehicleIds[i], name);
             switch (region) {
             case 0:

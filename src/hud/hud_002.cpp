@@ -121,8 +121,7 @@ void CB3HUDCrashTimer::Refresh()
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(0.0f, rowY);
         // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
-        ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &anchor, &pivot, &colour,
-                                             (const unsigned short *)m_text, DrawFeCaptionTextB, size);
+        ((CFeSpriteDef *)spr)->SetupFontText(size, (CFont *)g_hudFont, &anchor, &pivot, &colour, (const unsigned short *)m_text, DrawFeCaptionTextB);
     }
     spr->textScale = CVec2(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(char **)((char *)spr + 0x2C) = g_hudFontStyle;

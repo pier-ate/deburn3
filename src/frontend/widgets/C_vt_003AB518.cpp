@@ -397,8 +397,7 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
             CFeSpriteDef *spr = d.current;
             CVec2 pivot(0.5f, 0.0f);
             CVec2 anchor(g_fe_570418 * 0.5f, g_fe_570414);
-            spr->SetupFontText(g_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[g_c518Colours[kind]],
-                               g_textBank->strings[id], g_2dTextDraw[2], g_c518Heights[kind]);
+            spr->SetupFontText(g_c518Heights[kind], g_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[g_c518Colours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
             CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
         }

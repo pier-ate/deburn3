@@ -49,8 +49,7 @@ bool C_vt_003AB598::Func_D5DD0()
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(g_fe_571408, g_fe_571464);
-        m_iconB->SetupFontText(g_font, &anchor, &pivot, (const CVec4 *)g_feCameraTarget,
-                               g_textBank->strings[0x1AE], (PFN_FeSpriteDraw)Draw2DTextB, 22.0f);
+        m_iconB->SetupFontText(22.0f, g_font, &anchor, &pivot, (const CVec4 *)g_feCameraTarget, g_textBank->strings[0x1AE], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     SlideBars(0.0f);
     return true;

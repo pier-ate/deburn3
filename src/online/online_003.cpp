@@ -55,8 +55,7 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_widgetMgr.m_w4A30.m_0B = false;
     CFeSpriteDef *caption = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
     g_widgetMgr.m_w4A30.Raw<void *>(0x30) = caption;
-    caption->SetupFontText(g_font, &s_textAnchor, &s_textPivot, &g_feFade.colour, text,
-                           g_2dTextDrawB[1], 32.0f);
+    caption->SetupFontText(32.0f, g_font, &s_textAnchor, &s_textPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
     FeSetInverseTextScale(caption);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);

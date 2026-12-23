@@ -200,7 +200,7 @@ void CB3ScrollVSelectComponent::Func_E3140(int row)
     CVec2 pivot(Raw<float>(0x4C), 0.5f);
     CVec2 anchor(Raw<float>(0x44), y);
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x14 + row * 4);
-    spr->SetupFontText(font, &anchor, &pivot, &colour, text, DrawFeMenuText, height);
+    spr->SetupFontText(height, font, &anchor, &pivot, &colour, text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;

@@ -518,7 +518,7 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         const CVec4 *colour = i == Raw<int>(0x64) ? &g_feColourSelected : &g_fe_5578B0;
         CVec2 anchor(g_fe_571AFC, y);
         CFeSpriteDef *spr = (&Raw<CFeSpriteDef *>(0x68))[i];
-        spr->SetupFontText(g_font, &anchor, &pivot, colour, labels[i], g_2dTextDraw[1], 25.0f);
+        spr->SetupFontText(25.0f, g_font, &anchor, &pivot, colour, labels[i], g_2dTextDraw[1]);
         *(CVec2 *)&spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     }
     Select(Raw<int>(0x64));
@@ -677,7 +677,7 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
         WAt<CFeSpriteDef *>(w, 0x80 + i * 4) = spr;
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(colX[i], y0);
-        spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_fe_5578B0, titles[i], (PFN_FeSpriteDraw)Draw2DTextB, 25.0f);
+        spr->SetupFontText(25.0f, g_fontSmall, &anchor, &pivot, &g_fe_5578B0, titles[i], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float y1 = g_fe_571AD0 + g_k3A1A00;
     float pitch = g_fe_571BA4;
@@ -785,7 +785,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         CFeSpriteDef *b = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;
         anchor.y = y;
-        b->SetupFontText(g_fontSmall, &anchor, &pivot, &g_fe_5578B0, texts[i], (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
+        b->SetupFontText(20.0f, g_fontSmall, &anchor, &pivot, &g_fe_5578B0, texts[i], (PFN_FeSpriteDraw)Draw2DTextB);
         if (WAt<CGt2dFrame *>(w, 0xD4)) {
             WAt<CGt2dFrame *>(w, 0xD8 + i * 4) = FeAddChildInline(WAt<CGt2dFrame *>(w, 0xD4));
             WAt<CGt2dFrame *>(w, 0xEC + i * 4) = FeAddChildInline(WAt<CGt2dFrame *>(w, 0xD4));
@@ -977,12 +977,12 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
 #undef FLU_ALLOC
 #undef FLU_BAR
 
-// FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z
+// FUNCTION: 0x000ec920 ?FeFitText@@YGPBGPAY08GHHPBG@Z
 // (esc292: MATCH by re-using `width` for the trim loop's width instead of a new local w: one variable whose
 // live range spans the whole function makes the loop's `dots + width` go to a copy (movaps xmm1,xmm2;
 // addss xmm1,xmm0), and the loop head then gets the game's alignment pad. Earlier best 18.)
 // Copies a menu string into a 9-character table slot; cuts it with an ellipsis (U+2026) when wider than the box.
-const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], int narrow, const unsigned short *text)
+const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, int narrow, const unsigned short *text)
 {
     CONV_STACK(text);
     unsigned short *slot = table[row * 2 + narrow + 15];
@@ -1131,7 +1131,7 @@ void C_vt_003AB520::FeListScroll(int cur)
                 cellA[k] = g_feRowNames[k];
                 frames[k] = -999;
             } else {
-                cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, rows[k].name);
+                cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, rows[k].name);
                 LS_SIGNED(ListCell(this, k), rows[k].value);
             }
             cellB[k] = ListCell(this, k);
@@ -1156,10 +1156,10 @@ void C_vt_003AB520::FeListScroll(int cur)
                 cellA[k] = g_feRowNames[k];
                 cellB[k] = g_feRowNames[k];     // esc402 BEHAVIOUR FIX: no `frames[k] = -999` here (0xEB133-0xEB13E)
             } else {
-                cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, rows[k].name);
+                cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, rows[k].name);
                 LS_SIGNED(ListCell(this, k), rows[k].value);
                 cellB[k] = rows[k].name2;     // stored, then replaced by the fitted text (0xEB18C)
-                cellB[k] = FeFitText(k, (unsigned short (*)[9])this, 1, cellB[k]);
+                cellB[k] = FeFitText((unsigned short (*)[9])this, k, 1, cellB[k]);
             }
             texts[k] = ListCell(this, k);
         }
@@ -1208,7 +1208,7 @@ void C_vt_003AB520::FeListScroll(int cur)
                     cellA[k] = g_feRowNames[k];
                     frames[k] = -999;
                 } else {
-                    cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
+                    cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, name);
                     LS_SIGNED(ListCell(this, k), *(const int *)(rec + 0x18));
                 }
             } else {
@@ -1221,7 +1221,7 @@ void C_vt_003AB520::FeListScroll(int cur)
                     cellA[k] = g_feRowNames[k];
                     frames[k] = -999;
                 } else {
-                    cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
+                    cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, name);
                     if (timeFmt)
                         FormatTime(ListCell(this, k), *(const float *)(rec + 0x18));
                     else

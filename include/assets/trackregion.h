@@ -37,7 +37,7 @@ static __forceinline int TrackIndexOf(CgsID track)
 // CIdList::GetRegion (0x157630): the region of a track ID, from its first letter.
 static __forceinline int TrackIdRegion(CgsID id)
 {
-    char name[16];
+    char name[13];
     CgsIDToString(id, name);
     switch (name[0]) {
     case 'A':
@@ -57,7 +57,7 @@ static __forceinline int TrackRegionAt(int index)
 // GetEventTrack (0x1582D0): "0A0000USC3V1" -> "US_C3_V1", the event's track variant.
 static __forceinline CgsID EventTrackOf(CgsID event)
 {
-    char name[16];
+    char name[13];
     CgsIDToString(event, name);
     name[0] = name[6];
     name[1] = name[7];

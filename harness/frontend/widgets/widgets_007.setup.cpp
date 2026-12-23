@@ -94,8 +94,7 @@ static float SuMeasureFontText(const CFont *font, const unsigned short *text)
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, five stack arguments, ret 0x14.
-void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
-                                 const unsigned short *text, PFN_FeSpriteDraw draw, float height)
+void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw)
 {
     // esc352: render2d_005's body (widget_standins.h FE_FONTTEXT_GAMEBODY): convention SAME as the game
     // (height XMM2, ret 0x14) and only a leaf call, so callers keep XMM4+ across it. TU 3954 -> 3811

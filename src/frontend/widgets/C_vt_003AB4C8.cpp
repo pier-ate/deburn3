@@ -371,7 +371,7 @@ void CB3VOptionsSelectComponent::Func_EF450(int item, int firstWord, bool select
     CFeSpriteDef *spr = (CFeSpriteDef *)m_lists[0][item];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(*(float *)&firstWord, y);
-    spr->SetupFontText(font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText, height);
+    spr->SetupFontText(height, font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;
@@ -618,8 +618,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         }
         CVec2 anchor(xr, y);
         CVec2 pivot(pivX, 0.5f);
-        ((CFeSpriteDef *)m_lists[2][item])->SetupFontText(g_fontSmall, &anchor, &pivot, FeShade(style), text,
-                                                          (PFN_FeSpriteDraw)Draw2DTextB, 26.0f);
+        ((CFeSpriteDef *)m_lists[2][item])->SetupFontText(26.0f, g_fontSmall, &anchor, &pivot, FeShade(style), text, (PFN_FeSpriteDraw)Draw2DTextB);
         return;
     }
     if (m_lists[2][item] != 0) {

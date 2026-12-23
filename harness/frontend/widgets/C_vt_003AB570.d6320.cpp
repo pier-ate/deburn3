@@ -112,8 +112,7 @@ C2DTexture *GetFeIcon(int id, int kind)
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
 // 0xF9240 CFeSpriteDef::SetupIcon: id=EAX, kind=ECX, size=ESI, pivot=EDI; this, anchor, colour and
 // flag on the stack (ret 0x10).
-void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int id,
-                             int kind, const CVec4 *colour, bool flag)
+void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool flag)
 {
     // esc363: the real body (src/frontend/render/render_007.cpp; the call is the GetFeIcon leaf above, so
     // size/pivot stay in ESI/EDI unsaved as in the game). The opaque g_d63Clob() form put size on the stack.

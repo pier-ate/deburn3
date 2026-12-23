@@ -75,7 +75,7 @@ static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt,
     sprintf(text, fmt, n);
     unsigned short *dst = (unsigned short *)((char *)self + dstOff);   // the game forms the address after sprintf
     Utf8ToUnicodeChecked(text, dst, 6);
-    spr->SetupFontText(g_font, anchor, pivot, colour, dst, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
+    spr->SetupFontText(height, g_font, anchor, pivot, colour, dst, (PFN_FeSpriteDraw)g_hudFontTextDraw);
     CVec2 scale(0.8f / spr->size.x, scaleY / spr->size.y);
     spr->textScale = *(CFeTextScale *)&scale;
 }
@@ -90,7 +90,7 @@ static __forceinline int ProfileLevelAt(const SProfileRecord *profile, int base,
 // Whether a vehicle ID (region letter at [6]) is outside region 0 (US), 1 (EU) or 2 (AS).
 static __forceinline bool VehicleOutOfRegion(CgsID id, int region)
 {
-    char name[16];
+    char name[13];
     CgsIDToString(id, name);
     bool out = true;
     switch (region) {

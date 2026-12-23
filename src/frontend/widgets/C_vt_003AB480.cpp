@@ -108,7 +108,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(kTextX, y);
         CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
-        s->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, caption, g_2dTextDraw[2], 40.0f);
+        s->SetupFontText(40.0f, g_font, &anchor, &pivot, &g_feCaptionColour, caption, g_2dTextDraw[2]);
         *(CVec2 *)&s->textScale = g_fe_407010 / s->size;
     }
     float gap = 8.0f;
@@ -120,7 +120,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
         CFeSpriteDef *t = (CFeSpriteDef *)item->pair.b;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(s->size.x + s->pos.x + gap + 5.0f, y);
-        t->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, value, g_2dTextDraw[2], 28.0f);
+        t->SetupFontText(28.0f, g_font, &anchor, &pivot, &g_feColourSelected, value, g_2dTextDraw[2]);
         *(CVec2 *)&t->textScale = g_fe_407010 / t->size;
     }
 

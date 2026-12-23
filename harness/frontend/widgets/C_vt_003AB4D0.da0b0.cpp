@@ -83,19 +83,4 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     *out = 0;
 }
 
-// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
-void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
-{
-    ALIGN_NEED();
-    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
-    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
-    g_pa0Sink[0] = *(int *)font;
-    g_pa0Sink[0] += *text;
-    g_pa0Clob();
-    g_pa0SinkF = *(float *)font;
-    g_pa0SinkF = *(float *)font + 1.0f;
-    this->colour.x = 1.0f;
-    this->pos.x = 2.0f;
-    for (int i = 0; i < g_pa0Sink[0]; i++)
-        g_pa0Clob();
-}
+// CHudSprite::SetPromptText (0x5AA60): the real body, C_vt_003AB4D0.prompt.cpp (h16w).

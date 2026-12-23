@@ -80,9 +80,7 @@ static float HudFontTextWidth(CFont *font, const wchar_t *text)
 
 // esc68: the HUD callers call CFeSpriteDef::SetupFontText directly (the old CHudSprite::SetFontText
 // view was an /ALTERNATENAME alias in the final link, which cost 0x1C1B20 its register convention).
-void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
-                                 const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw drawFn,
-                                 float height)
+void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw drawFn)
 {
     CONV_STACK(anchor);
     CONV_STACK(pivot);

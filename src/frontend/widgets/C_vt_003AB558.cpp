@@ -85,7 +85,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
         pivot.x = 0.5f;
     CFeSpriteDef *spr = d.sprites[index];
     CVec2 anchor(width, y);
-    spr->SetupFontText(g_font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText, height);
+    spr->SetupFontText(height, g_font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;

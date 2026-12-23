@@ -159,8 +159,8 @@ short g_layoutPointsStorage[64] = { 1, 2 };
 #pragma comment(linker, "/alternatename:?g_layoutPoints@@3QBUCLayoutPoint@@B=_g_layoutPointsStorage")
 void *volatile g_drvEscapeLayout[] = { g_layoutPointsStorage };
 // 0xDA910 is the real body in the src file now; its data:
-float g_fe408128 = 40.0f, g_fe40812C = 40.0f;   // 0x408128, 0x40812C
-void *volatile g_drvEscapeDA0B0[] = { &g_fe408128, &g_fe40812C };   // the game reloads both at every use (0xDA0B0)
+CVec2 g_fe408128(40.0f, 40.0f);         // 0x408128
+void *volatile g_drvEscapeDA0B0[] = { &g_fe408128 };   // the game reloads both at every use (0xDA0B0)
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 static void *volatile g_psink[4];

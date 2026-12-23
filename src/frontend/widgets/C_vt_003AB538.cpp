@@ -380,8 +380,7 @@ void CB3MessageBoxComponent::Func_D1830(bool flag, int index, float x)
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + index * 4);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    spr->SetupFontText(g_font, &anchor, &pivot, &(&g_feFade.colour)[style],
-                       Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText, height);
+    spr->SetupFontText(height, g_font, &anchor, &pivot, &(&g_feFade.colour)[style], Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;
