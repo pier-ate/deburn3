@@ -93,15 +93,6 @@ void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int 
     g_esSink = zeroA + (int)table;
     g_esSink = zeroB + (int)car + slot;
 }
-// 0x40AE0 NormaliseLook (ret 4, aligned frame). The game pushes m (0x17C266), so it is pinned to the stack: the real
-// body gives 0x17C170 the same score (98).
-static void *volatile g_esNorm;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_esNorm = m; g_esOp(); }
-// 0x1B1F90: sphere=EAX, box=ECX.
-int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
-{
-    g_esSink = (int)sphere;
-    g_esSink <<= (int)box;
-    g_esOp();
-    return g_esSink;
-}
+// i5b: the real leaves NormaliseLook 0x40AE0 and SphereBoxClass 0x1B1F90 (C_vt_003B122C.math001.cpp). The old stand-ins
+// kept the pointers, so CEnvSlot::Update's sphere / box / matrix escaped (92 -> 84).
+#include "../render/normaliselook_real.h"
