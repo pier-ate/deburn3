@@ -1,5 +1,6 @@
 // Harness driver for src/audio/vehicleaudio.cpp.
 #define SOUNDCORE_MGR
+#define SOUNDCORE_REAL_ISPLAYING
 #include "soundcore.standins.h"
 #include "sfxplayer.standins.h"
 #include "audio/vehicleaudiomgr.h"

@@ -1207,14 +1207,28 @@ static __forceinline bool WalkToDriver(CAIPlanner *pl, int link, CRoadSeg *dseg,
     return false;
 }
 
+// The second try (link 1). MATCH_VOLATILE: only form found; the game loads the planner's segment and node again here
+// (0x175C1E), as CalculateNearEdgePosition 0x1778C0 does; with plain reads the node stays in DX from the first walk (202).
+static __forceinline bool WalkToDriverAgain(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
+{
+    end = *(CRoadSeg *MATCH_VOLATILE *)((char *)pl + 0x1D4);
+    unsigned short n = *(unsigned short MATCH_VOLATILE *)((char *)pl + 0x1D8);
+    while (end->Node(n)->m_seg[link] != 0xFF) {
+        unsigned char slot = end->Node(n)->m_seg[link];
+        n = end->Node(n)->m_next[link];
+        end = &g_roadSegs[slot];
+        if (end == dseg)
+            return true;
+    }
+    return false;
+}
+
 // The same walk, given up at the first segment whose node reached is not clear ahead.
 static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
 {
     end = *(CRoadSeg **)((char *)pl + 0x1D4);
-    unsigned short n = *(unsigned short *)((char *)pl + 0x1D8);
-    const CRoadNode *first = &end->m_track->m_nodes[n];
-    unsigned char slot = first->m_seg[link];
-    unsigned short next = first->m_next[link];
+    unsigned char slot = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_seg[link];
+    unsigned short next = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_next[link];
     while (SegNodeClear(slot, next)) {
         end = &g_roadSegs[slot];
         if (end == dseg)
@@ -1232,7 +1246,10 @@ static __forceinline bool WithinRange(float x, float k)
     return k > x && x > -k;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING i3a 167 -> 154, ~1,100 climbed forms: the range test through an
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 100; i5a 154 -> 100 (~1,300 climbed forms): the link-1 free walk
+// reads the planner again, segment first; the clear walk reads the row through the full path. Left: dseg in [esp+0x14] /
+// next in [esp+0x10] (ours the reverse, 13 rows), +0x1D4 loaded before the compare with dseg, the free walk's node loaded
+// before its segment (in front of the ClearAhead branch). i3a 167 -> 154, ~1,100 climbed forms: the range test through an
 // inlined helper, `!(seg == dseg)`, n1 read before slot1; h11a no change, 15 hand forms (the free walk's node stored through
 // a pointer / reference or by a step helper 167-224, the compare reversed 167) and 70 climbed ones; h10a 304 -> 167: ClearAhead 0x173C60 steps its node
 // through a pointer, so its callers re-read the planner after it (the walks below need it: 420 with the old body); the free
@@ -1276,7 +1293,7 @@ void CAIPlanner::UpdateTarget()
             CRoadSeg *last;                     // ESI at 0x175C79: the last segment of the link-1 walk (set by it)
             // The driver's segment reached along a link: the planner keeps its own position.
             if (!dseg->m_track->ClearAhead(here, 1)) {
-                if (WalkToDriver(this, 0, dseg, last) || WalkToDriver(this, 1, dseg, last))
+                if (WalkToDriver(this, 0, dseg, last) || WalkToDriverAgain(this, 1, dseg, last))
                     goto located;
             } else {
                 if (WalkToDriverWhileClear(this, 0, dseg, last) || WalkToDriverWhileClear(this, 1, dseg, last))
@@ -1290,8 +1307,8 @@ void CAIPlanner::UpdateTarget()
             } else {
                 // The driver's node index read in the last segment's track (as the original does).
                 const SDriverRoad *d2 = (const SDriverRoad *)m_driver;
+                unsigned char slot = last->m_track->m_nodes[d2->m_node].m_seg[0];
                 const CRoadNode &nd = last->m_track->m_nodes[d2->m_node];
-                unsigned char slot = nd.m_seg[0];
                 int n0 = nd.m_next[0];
                 if (RoadRangeClear(slot, 1, n0)) {
                     seg = &g_roadSegs[slot];
@@ -4099,7 +4116,32 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_9cc = d->m_9c0;
 }
 
-// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING 268; i4a 377 -> 268 (about 2,300 climbed
+// `*out` = the point `dist` from p[from] towards p[to].
+static __forceinline void PointAlongEdge(CVec4 *out, const CVec4 *p, int from, int to, float dist)
+{
+    CVec4 dir;
+    dir.v = _mm_sub_ps(p[to].v, p[from].v);
+    dir.Normalise();
+    *out = Vec4Add(dir * dist, p[from]);
+}
+
+// The node `step` nodes on from `node` on the segment's track: wrapped on a loop, else held at the ends.
+static __forceinline unsigned short StepNode(CRoadSeg *seg, unsigned short node, short step)
+{
+    if (step == 0)
+        return node;
+    int n = node + step;
+    if (seg->m_track->m_loops)
+        return (n + seg->m_track->m_count) % seg->m_track->m_count;
+    return Clamp(n, 0, seg->m_track->m_count - 1);
+}
+
+// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING 37; i5a 268 -> 37 (about 2,200 climbed
+// forms): the tail is an inlined helper called once per side (268 -> 161: one statement after the if merges the copies), the
+// node step an inlined helper on a re-read m_seg, the walk's node an unsigned short assigned in each arm (no `next`
+// temporary), &g_roadSegs[ns] written at each use (no `hop`). Left: the first RoadLaneCheck's `this` in EAX and pushed after
+// the node address, and NearLaneCheck's `to - from` widening `to` first (the game `from`, through [esp+0x2c]); 60 helper and
+// argument forms of each change nothing. i4a 377 -> 268 (about 2,300 climbed
 // forms): the link walk is a plain `while (!(r & 4))` with one distance test behind it (no first-node arm), its slot a
 // byte, the `r & 1` arm first, the hop segment a local, and the track read through curSeg at each use; cur set before
 // the out stores. Left: the game has two full copies of the tail (Normalise to the return, 0x178033 and 0x178092), one
@@ -4142,18 +4184,8 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         lane = 1;
         other = 0;
     }
-    short negB = (short)-(short)node214;
-    int n;
-    if (negB == 0) {
-        n = node216;
-    } else {
-        n = negB + node216;
-        if (curSeg->m_track->m_loops)
-            n = (n + curSeg->m_track->m_count) % curSeg->m_track->m_count;
-        else
-            n = Clamp(n, 0, curSeg->m_track->m_count - 1);
-    }
-    unsigned cnt = Min((unsigned short)n, 0x14);
+    // MATCH_VOLATILE: the game re-reads m_seg here, as its twin 0x1778C0 does (plain: 45 worse)
+    unsigned cnt = Min(StepNode(*(CRoadSeg *MATCH_VOLATILE *)&v->m_seg, node216, (short)-(short)node214), 0x14);
     CRoadSeg *edgeSeg = curSeg;
     if (curSeg->LanesAreSideBySide(node216, this, node216 + 8) & 4) {
         // blocked here: find the first free node along link `lane`, else along the other link from the start
@@ -4164,8 +4196,8 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 nn = curSeg->m_track->m_nodes[cur].m_next[lane];
                 if (!SegNodeClearInline(ns, nn))
                     break;
-                curSeg = &g_roadSegs[ns];
                 cur = nn;
+                curSeg = &g_roadSegs[ns];
                 *outSeg = ns;
                 *outNode = nn;
             } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
@@ -4180,8 +4212,8 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 nn = curSeg->m_track->m_nodes[cur].m_next[other];
                 if (!SegNodeClearInline(ns, nn))
                     break;
-                curSeg = &g_roadSegs[ns];
                 cur = nn;
+                curSeg = &g_roadSegs[ns];
                 *outSeg = ns;
                 *outNode = nn;
             } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
@@ -4193,27 +4225,24 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
     {
         curSeg = edgeSeg;
         CRoadSeg *walkSeg = curSeg;
-        unsigned node = cur;
+        unsigned short node = cur;
         unsigned first = walkSeg->m_track->m_nodes[node].m_next[lane];
         int r = RoadLaneCheck(walkSeg->m_track->m_nodes[node].m_seg[lane], (int)this, first, (unsigned short)(first + 8));
         while (!(r & 4)) {
             unsigned char ns = walkSeg->m_track->m_nodes[node].m_seg[lane];
-            unsigned next;
             if (r & 1) {
-                next = walkSeg->m_track->m_nodes[node].m_next[lane];
+                node = walkSeg->m_track->m_nodes[node].m_next[lane];
                 walkSeg = &g_roadSegs[ns];
             } else {
-                CRoadSeg *hop = &g_roadSegs[ns];
-                if (!RoadLinkReaches(v->m_seg, hop, node214, (unsigned short)cnt))
+                if (!RoadLinkReaches(v->m_seg, &g_roadSegs[ns], node214, (unsigned short)cnt))
                     break;
                 cur = walkSeg->m_track->m_nodes[node].m_next[lane];
                 *outSeg = ns;
                 *outNode = cur;
-                next = walkSeg->m_track->m_nodes[node].m_next[lane];
-                curSeg = hop;
-                walkSeg = hop;
+                node = walkSeg->m_track->m_nodes[node].m_next[lane];
+                curSeg = &g_roadSegs[ns];
+                walkSeg = &g_roadSegs[ns];
             }
-            node = next;
             unsigned short n2 = walkSeg->m_track->m_nodes[node].m_next[lane];
             r = NearLaneCheck(walkSeg->m_track->m_nodes[node].m_seg[lane], this, n2, (unsigned short)(n2 + 8));
         }
@@ -4234,18 +4263,12 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
             cur++;
     }
 #define P ((const CVec4 *)g_pickupState[4])
-    CVec4 base, dir;
-    if (side == 1) {
-        base = P[(unsigned short)PP[cur].m_a];
-        dir.v = _mm_sub_ps(P[(unsigned short)PP[cur].m_b].v, base.v);
-    } else {
-        base = P[(unsigned short)PP[cur].m_b];
-        dir.v = _mm_sub_ps(P[(unsigned short)PP[cur].m_a].v, base.v);
-    }
+    if (side == 1)
+        PointAlongEdge(out, P, PP[cur].m_a, PP[cur].m_b, dist);
+    else
+        PointAlongEdge(out, P, PP[cur].m_b, PP[cur].m_a, dist);
 #undef P
 #undef PP
-    dir.Normalise();
-    *out = Vec4Add(dir * dist, base);
 }
 
 // FUNCTION: 0x00175a00

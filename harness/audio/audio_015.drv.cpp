@@ -1,5 +1,6 @@
 // Harness driver for src/audio/audio_015.cpp.
 #define SOUNDCORE_MGR
+#define SOUNDCORE_REAL_ISPLAYING
 #define SOUNDCORE_OWN_DISABLEFX
 #define SOUNDCORE_FINDBANK_NOGL
 // esc375: the shared real-shaped FindSound body (soundcore.standins.h) now takes id in EBX like the game, since

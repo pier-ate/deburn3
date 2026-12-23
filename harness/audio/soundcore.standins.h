@@ -99,6 +99,35 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
 }
 
 // 0x1CCDD0: this=EAX, returns AL; a jump-table leaf over the voice state (clobbers ECX/EDX).
+// i5a: SOUNDCORE_REAL_ISPLAYING links the game's own body (a leaf that touches no XMM register, so callers keep floats across
+// the call); the stand-in's opaque call hides that.
+#ifdef SOUNDCORE_REAL_ISPLAYING
+bool CVoice::IsPlaying()
+{
+    struct Owner { char pad[0x8A]; unsigned char flags; };
+    struct Raw { char started; char pad01[0xB]; Owner *owner; char pad10[0x24]; unsigned char type; char pad35[2]; unsigned char flags; };
+    Raw *r = (Raw *)this;
+    switch (r->type) {
+    case 0:
+    case 1:
+    case 3: {
+        unsigned char fl = r->flags;
+        if (fl & 0x40) {
+            fl &= 0x80;
+            if (fl) {
+                if (!(r->owner->flags & 2) && r->type == 0)
+                    r->started = 1;
+            }
+            return fl > 0;
+        }
+        return (r->owner->flags >> 1) & 1;
+    }
+    case 2:
+        return (r->flags & 8) > 0;
+    }
+    return false;
+}
+#else
 bool CVoice::IsPlaying()
 {
     unsigned char state = flags31;
@@ -108,6 +137,7 @@ bool CVoice::IsPlaying()
         return (flags & 0x40) != 0;
     return state != 0;
 }
+#endif
 
 // 0x1CC3E0: this=EAX (copied to ESI), params=EDI (preserved). The block escapes (it is copied
 // into the voice), like Play's. The loop at the end reuses ESI so `this` arrives in EAX.

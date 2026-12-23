@@ -213,7 +213,8 @@ struct CEngineWheelSurface {
 // esc464: the game indexes the curve table (base in EBP) by curve and point, [ebp + (k*2 + j)*8],
 // instead of folding a curve pointer: the curve index is a parameter, not a pre-added pointer.
 struct SLayerCurvePt { float x, y; };
-struct SLayerCurve { SLayerCurvePt pt[2]; };
+// The curves of one slip direction: volume, and one pitch curve per row (CEngineLayerCfg::m_cfg holds two: forward, backward).
+struct SLayerSide { SLayerCurvePt vol[2]; SLayerCurvePt pitch[1][2]; };
 static __forceinline float LayerClamp(float v, float lo, float hi)
 {
     if (lo > v)
@@ -246,24 +247,63 @@ static __forceinline void SetLayerPos(CSoundParams &params, const CVec4 &pos)
     params.m_pos.z = pos.z;
 }
 
-static __forceinline float CurveAt(const SLayerCurve *c, int k, float level)
+static __forceinline float SideVolume(const SLayerSide *s, float level)
 {
-    float v = LayerClamp(level, c[k].pt[0].x, c[k].pt[1].x);
+    float v = LayerClamp(level, s->vol[0].x, s->vol[1].x);
     unsigned int j = 0;
     do {
-        if (v >= c[k].pt[j].x && c[k].pt[j + 1].x > v)
+        if (v >= s->vol[j].x && s->vol[j + 1].x > v)
             break;
         j++;
     } while (j < 1);
-    float d = c[k].pt[j + 1].x - c[k].pt[j].x;
+    float d = s->vol[j + 1].x - s->vol[j].x;
     if (d != 0.0f) {
-        float y0 = c[k].pt[j].y;
-        return ((v - c[k].pt[j].x) / d) * (c[k].pt[j + 1].y - y0) + y0;
+        float y0 = s->vol[j].y;
+        return ((v - s->vol[j].x) / d) * (s->vol[j + 1].y - y0) + y0;
     }
-    return c[k].pt[j].y;
+    return s->vol[j].y;
 }
 
-// FUNCTION: 0x0013de10 (NONMATCHING 545; i2a 552 -> 545: `level` before the sign; about 500 forms in a micro harness
+static __forceinline float SidePitch(const SLayerSide *s, signed char row, float level)
+{
+    float v = LayerClamp(level, s->pitch[row][0].x, s->pitch[row][1].x);
+    unsigned int j = 0;
+    do {
+        if (v >= s->pitch[row][j].x && s->pitch[row][j + 1].x > v)
+            break;
+        j++;
+    } while (j < 1);
+    float d = s->pitch[row][j + 1].x - s->pitch[row][j].x;
+    if (d != 0.0f) {
+        float y0 = s->pitch[row][j].y;
+        return ((v - s->pitch[row][j].x) / d) * (s->pitch[row][j + 1].y - y0) + y0;
+    }
+    return s->pitch[row][j].y;
+}
+
+// A wheel that slips with the direction of travel counts more.
+static __forceinline float SlipWithSign(float v, float sign)
+{
+    if (v > 0.0f)
+        return v * g_slipPositiveScale * sign;
+    return v;
+}
+
+// One step of the layers' additive generator (CEngineLayers::m_randA / m_randB).
+struct SLayerRand { int a, b; };
+static __forceinline int LayerRandStep(SLayerRand *r)
+{
+    r->a = (r->a << 16) + ((r->a >> 16) + r->b);
+    r->b = r->a + r->b;
+    return r->a;
+}
+
+// FUNCTION: 0x0013de10 (NONMATCHING 76; i5a 545 -> 76, all registers now the game's: the harness links the real IsPlaying (a leaf
+// that keeps XMM), the result of each inlined curve helper goes through its own local, the slip scale is a helper with two
+// returns, the generator steps in an inlined helper, and the side pointer itself walks the table. Left: the row byte is
+// `mov al,[m]; movsx ecx,al` (ours one movsx; 24 forms; `(short)(signed char)` gives two loads, 66, but not the game's), the
+// 2^-16 constant is loaded before the IsPlaying call, the rate's stack slot, one store order. Older notes:
+// i2a 552 -> 545: `level` before the sign; about 500 forms in a micro harness
 // (build/agent_i2a/m13de.py) moved it by 2% only, so its loop structure is what is wrong. h11a 569 -> 552, and the MATCH_VOLATILE on noKind is gone: the clamps, the slip limit and the
 // position copy as inlined helpers, the priority as if / else, the row index in an int, a pointer to the layer's voice; w60d (no change, 569; tried: the config table as an overlay `struct { CgsID id; SLayerCurve c[4]; }` walked with `cfg++` and `p = cfg->c` (the IV base stays at p + 0x28, ours EBX; code identical to the m_cfg char-array form); the game's EBP base is exactly &cfg[i].m_cfg with unbiased [ebp + k*8] offsets, EBX = layers loaded in the prologue); w52h (no change, 569; tried: `v *= K; v *= sign` (identical code), the +0xB3 test through a bool member of CEngineWheelSurface (ours still `mov bl,[ecx+0xb3]; test bl,bl` where the game has `cmp byte ptr [ecx+0xb3],0`: the game's EBX is taken by `layers`, ours has it free), `params.m_pos = *(const CVec3f *)pos` (576); the game's EBX = layers / EBP = p / ESI = voices / pos in memory is the web-weight order, see w49e); w49e (no change, 569): regwebs.py shows the game's p web (EBP, the config pointer) at w=672 = 42 refs against ours 336 = 28 (the row-indexed curves: the game addresses `[edx+ebp+0x10]` / `[ebp+esi*8+0x18]` with the row index kept, ours folds `lea ecx,[ebx+edx*8-0x18]` into a pointer) and layers' web (EBX, w=57, loaded at entry) loses the 4th callee-saved register to `pos` in ours; the game never enregisters pos (one `mov eax,[esp+0xa0]` per iteration), the loop counter is [esp+0x28]=3 and `side + i` a memory induction ([esp+0x1c]++). Tried: index-based `p = (char *)g_engineLayerCfg + i * 0x48 + 8` 623; CurveAt over a flat point array (`pt[k + j]`, k = 2 * row) 581; both reverted. Also: RwSoundSetCallback's stand-in conv line is DIFF(stack?) (game reads two stack args, ours one): not the cause of the register homes; the game keeps layers in EBX and the config pointer in EBP with the zero constant in XMM4, ours has layers in memory, cfg in EBX and zero in XMM2, so every XMM/GPR home differs; tried: separate turn/radian products, volatile noKind (reloads it in the loop like the game))
 // w19c 587 -> 569: the pitch curves are CurveAt(p + 1, row) / CurveAt(p + 3, row) (the game folds the +1/+3 curve into the
@@ -291,9 +331,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         if (((const bool *)wh)[0xB3]) {
             float radians = *(const float *)(wh + 0x50) * 6.2831855f;
             float turns = *(const float *)(wh + 0x5C) * 0.15915494f;
-            v = (sign - turns * radians) * g_wheelSlipScale[*(const int *)(wh + 0x78)];
-            if (v > 0.0f)
-                v = v * g_slipPositiveScale * sign;
+            v = SlipWithSign((sign - turns * radians) * g_wheelSlipScale[*(const int *)(wh + 0x78)], sign);
         } else {
             v = 0.0f;
         }
@@ -321,9 +359,8 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         level += weight * v;
     }
     SlipClamp(level);
-    const CEngineLayerCfg *cfg = g_engineLayerCfg;
-    for (int i = 0; i < 3; i++, cfg++) {
-        const SLayerCurve *p = (const SLayerCurve *)cfg->m_cfg;
+    const SLayerSide *p = (const SLayerSide *)g_engineLayerCfg[0].m_cfg;
+    for (int i = 0; i < 3; i++, p = (const SLayerSide *)((const CEngineLayerCfg *)p + 1)) {
         CSoundParams params;
         if (noKind)
             params.m_priority = 5;
@@ -333,26 +370,29 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         int u = (side + i) ? 0 : 3;
         float vol, pitch;
         if (level >= 0.0f) {
-            vol = CurveAt(p, 0, level);
-            int row = (signed char)layers->m_row[u];
-            pitch = CurveAt(p + 1, row, level);
+            float v = SideVolume(&p[0], level);     // i5a: the helper's result in its own local, then the variable
+            vol = v;
+            float f = SidePitch(&p[0], layers->m_row[u], level);
+            pitch = f;
         } else {
             level = 0.0f - level;
-            vol = CurveAt(p + 2, 0, level);
-            int row = (signed char)layers->m_row[u];
-            pitch = CurveAt(p + 3, row, level);
+            float v = SideVolume(&p[1], level);
+            vol = v;
+            float f = SidePitch(&p[1], layers->m_row[u], level);
+            pitch = f;
         }
-        params.m_frequency = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + (rate + pitch);
+        pitch += rate;
+        float freq = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + pitch;
         if (human)
             vol = g_humanLayerScale * vol;
-        SetLayerPos(params, *pos);
+        params.m_frequency = freq;
         params.m_volume = vol;
+        SetLayerPos(params, *pos);
         float av = Abs(vol);
-        CSfxVoice **voice = &voices[i];
-        bool playing = ((CVoice *)*voice)->IsPlaying();
+        bool playing = ((CVoice *)voices[i])->IsPlaying();
         if (g_k384208 >= av) {
             if (playing) {
-                CSfxVoice *sv = *voice;
+                CSfxVoice *sv = voices[i];
                 RwSoundStop(sv->sound, 0);
                 RwSoundSetCallback(sv->sound, 0);
                 sv->active = false;
@@ -362,16 +402,13 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         } else {
             if (!playing) {
                 params.m_sound = layers->m_sounds[i];
-                int a = layers->m_randA;
-                int b = layers->m_randB;
-                layers->m_randA = (a << 16) + ((a >> 16) + b);
-                layers->m_randB = layers->m_randA + b;
+                LayerRandStep((SLayerRand *)&layers->m_randA);
                 params.m_looped = true;
                 CSoundFormat fmt = *(const CSoundFormat *)&params.m_sound->m_data->m_sampleRate;
                 params.m_voice = (unsigned int)layers->m_randA % (unsigned int)((8.0f / fmt.m_bits) * (float)fmt.m_size);
                 StartVoice((CVoice *)voices[i], &params);
             } else {
-                ((CVoice *)*voice)->SetParams(&params);
+                ((CVoice *)voices[i])->SetParams(&params);
             }
         }
     }
