@@ -212,22 +212,9 @@ extern CVec4     g_fePanelColourB;      // 0x005579B0
 extern CVec4     g_fe_407250;           // 0x00407250 (banner tint, times the sprite colour)
 extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the arc texture, in pixels)
 
-// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING h11w 404 -> 135: the tint in two steps, off / ext assigned, the line
-// centre's y before its x, uvs through g_2dCorners[18..] in component order; left: 76 of 135 are slots: the game's order
-// is {off, temporaries, half, s} from the bottom, ours {s, half, temporaries, off}, and its arc temporaries share off's slot;
-// scopes, a band helper and 11 forms of the corner products do not change it; older: w51c 424 unchanged (tried: `spr->colour * g_fe_407250` 447 (the game loads the 0x407250 tint into xmm0 FIRST and multiplies INTO the colour register xmm1: `mulps xmm1,xmm0`, then xmm0 = list colour, `mulps xmm0,xmm1`, stored at once to [esp+0x3c]), a local copy of the tint 627, declaration order of s/half/off (no change: IL reference order), copy-init declarations (no change), `off` as an expression temporary in `spr->pos + s * CVec2(0,25)` 441); the game's s sits at [esp+0x28] (bounced from the product temps at 0x1c/0x24) and its `off` copy temp at [esp+0x10], ours s at 0x10 and off at 0x28; harness-visible draft from the disassembly; spr/ctx cdecl, EBP frame
-// with `and esp, -16`; w28a 447 -> 424: `g_feListColour * (g_fe_407250 * spr->colour)` (banner tint loaded first into
-// xmm0 as the game); left: the game stores the tint to [esp+0x3c] right after the product (ours spills it later at 0x40),
-// its s/off/half CVec2 temporaries sit at [esp+0x28..] (ours 0x10..), otherwise scheduling of the CVec2 GPR copies)
-// The title backdrop: the dark banner strip at the top, two horizontal lines (1 px half-thickness, fading from the
-// panel colour B at the ends to A at the screen centre) along its top and bottom edges, then the blue arc texture
-// drawn as a 4-point strip and its mirrored 3-point continuation. All in the 2D scratch g_2dCorners
-// (colours at +0, line corners at [12], uvs at [18], banner at [22]).
-void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
+// The dark banner strip and the two lines along its top and bottom edges.
+static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, const CVec4 &tint)
 {
-    CVec4 tint = spr->colour * g_fe_407250;
-    tint = g_feListColour * tint;
-    CVec2 s = spr->size * *(const CVec2 *)ctx;
     CVec2 half = CVec2(0.0f, 1.0f) * s;
     CVec2 off;
     off = s * CVec2(0.0f, 25.0f);
@@ -245,7 +232,7 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     band[2].x = s.x * 76.0f + x0;
     Draw2DStrip(&tint, &origin, band, 4);
 
-    CVec2 *q = &g_2dCorners[12];
+    CVec2 *q = &g_2dCorners[12];        // the two lines
     CVec4 *cols = (CVec4 *)g_2dCorners;
     q[0] = band[0] - half;
     q[1] = band[0] + half;
@@ -275,8 +262,12 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     q[3].y = q[1].y;
     q[3].x = mx;
     DrawFeColouredQuad(&origin, q, 6, cols);
+}
 
-    // the arc's uvs, in g_2dCorners[18..21]
+// The blue arc texture: a 4-point strip and its mirrored 3-point continuation (uvs in g_2dCorners[18..21]).
+static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
+{
+    CVec2 *q = &g_2dCorners[12];
     g_2dCorners[18].x = 1.0f;
     g_2dCorners[18].y = 0.0f;
     g_2dCorners[19].x = 0.0f;
@@ -300,6 +291,26 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     q[1].x = s.x * g_fe_407240.x + q[0].x;
     q[1].y = q[0].y;
     Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 3, &g_2dCorners[18]);
+}
+
+// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING i1w 135 -> 113: the banner with its two lines and the arc as inline
+// helpers (either one alone 141 / 135); left: stack slots only: the game packs {off, temporaries, half, s} from the bottom and
+// the arc's products share off's slot, ours {s, half, temporaries, off}; local operator* bodies, an arc-point helper and
+// scopes do not change that (180 builds); h11w 404 -> 135: the tint in two steps, off / ext assigned, the line
+// centre's y before its x, uvs through g_2dCorners[18..] in component order; older: w51c 424 unchanged (tried: a local copy of
+// the tint 627, declaration order of s/half/off, copy-init declarations (no change), `off` as an expression temporary 441);
+// spr/ctx cdecl, EBP frame with `and esp, -16`)
+// The title backdrop: the dark banner strip at the top, two horizontal lines (1 px half-thickness, fading from the
+// panel colour B at the ends to A at the screen centre) along its top and bottom edges, then the blue arc texture
+// drawn as a 4-point strip and its mirrored 3-point continuation. All in the 2D scratch g_2dCorners
+// (colours at +0, line corners at [12], uvs at [18], banner at [22]).
+void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
+{
+    CVec4 tint = spr->colour * g_fe_407250;
+    tint = g_feListColour * tint;
+    CVec2 s = spr->size * *(const CVec2 *)ctx;
+    DrawTitleBanner(spr, s, tint);
+    DrawTitleArc(spr, s);
 }
 
 extern char g_feScr_559680[];
