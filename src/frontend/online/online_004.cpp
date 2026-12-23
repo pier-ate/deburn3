@@ -1009,49 +1009,44 @@ struct SMenuStyle                                           // 0x50
     int             m_4c;
 };
 
-// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING w56b (not changed, 75): rows 0-2 of the unrolled records already agree with the game; rows 3-8 emit the cell-fn `style` store (+0x11c, +0x14c ..) first where the game stores m_4c, fit, text, style, and the head loads m_454 into ECX with the two CVec2 temp words in EDX/ECX where the game pushes ESI first and uses it for all three; frame 0x14 vs 8, the 9 unrolled style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; esc128: every table addressed from `this` (no cols/extra/fns/styles pointer locals) gives this=EAX as in the game (was EDX, which cost the caller 0xA6EE0 its MATCH) and 483 -> 407; pointer locals for cols/extra/fns only: 480)
+// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ
+// i4o 75 -> MATCH: the nine records are one `for` loop that VC unrolls (written out by a macro, rows 3-8 stored `style`
+// first), m_4c before text, and the header stores in an order found by an order search.
+// (older notes; w56b (not changed, 75): rows 0-2 of the unrolled records already agree with the game; rows 3-8 emit the cell-fn `style` store (+0x11c, +0x14c ..) first where the game stores m_4c, fit, text, style, and the head loads m_454 into ECX with the two CVec2 temp words in EDX/ECX where the game pushes ESI first and uses it for all three; frame 0x14 vs 8, the 9 unrolled style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; esc128: every table addressed from `this` (no cols/extra/fns/styles pointer locals) gives this=EAX as in the game (was EDX, which cost the caller 0xA6EE0 its MATCH) and 483 -> 407; pointer locals for cols/extra/fns only: 480)
 // Fills the menu's row styles: every row gets the normal colour, the small font and its text slot; the
 // column tables start at 8 / 26 (and 216 for the extra column).
 void COnlineScreen3ABDF4::Func_A86D0()
 {
+    RawAt<SMenuCol *>(this, 0x68) = &RawAt<SMenuCol>(this, 0x78);
+    RawAt<int>(this, 0x60) = 9;
+    RawAt<SMenuCol *>(this, 0x6C) = &RawAt<SMenuCol>(this, 0xE4);
     RawAt<unsigned short *>(this, 0x74) = m_454;
     RawAt<CVec2>(this, 0x58) = CVec2(-1.0f, -1.0f);
-    RawAt<SMenuCol *>(this, 0x68) = &RawAt<SMenuCol>(this, 0x78);
-    RawAt<SMenuCol *>(this, 0x6C) = &RawAt<SMenuCol>(this, 0xE4);
-    RawAt<SMenuCellFns *>(this, 0x70) = &RawAt<SMenuCellFns>(this, 0xF0);
-    RawAt<int>(this, 0x60) = 9;
     RawAt<int>(this, 0x64) = 1;
+    RawAt<SMenuCellFns *>(this, 0x70) = &RawAt<SMenuCellFns>(this, 0xF0);
     RawAt<SMenuCol>(this, 0xE4).a = 8.0f;
     RawAt<SMenuCol>(this, 0xE4).b = 216.0f;
     RawAt<SMenuCol>(this, 0xE4).flag = false;
     RawAt<SMenuCol>(this, 0x78).a = 8.0f;
     RawAt<SMenuCol>(this, 0x78).b = 26.0f;
     RawAt<SMenuCol>(this, 0x78).flag = false;
-    for (int i = 1; i < 9; i++) {
+    int i;
+    for (i = 1; i < 9; i++) {
         (&RawAt<SMenuCol>(this, 0x78))[i].a = 0.0f;
         (&RawAt<SMenuCol>(this, 0x78))[i].b = 26.0f;
         (&RawAt<SMenuCol>(this, 0x78))[i].flag = false;
     }
-#define FE_MENU_ROW(i)                                                                              \
-    (&RawAt<SMenuStyle>(this, 0x160))[i].colour = g_feFade.colour;                                  \
-    (&RawAt<SMenuStyle>(this, 0x160))[i].size = 26.0f;                                              \
-    (&RawAt<SMenuStyle>(this, 0x160))[i].font = g_fontSmall;                                        \
-    (&RawAt<SMenuStyle>(this, 0x160))[i].text = m_rows[i];                                          \
-    (&RawAt<SMenuStyle>(this, 0x160))[i].m_4c = 0;                                                  \
-    (&RawAt<SMenuStyle>(this, 0x160))[i].pos = CVec2(0.0f, 0.5f);                                   \
-    (&RawAt<SMenuCellFns>(this, 0xF0))[i].fit = (void *)DrawFeCellFitB;                             \
-    (&RawAt<SMenuCellFns>(this, 0xF0))[i].text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText; \
-    (&RawAt<SMenuCellFns>(this, 0xF0))[i].style = &(&RawAt<SMenuStyle>(this, 0x160))[i];
-    FE_MENU_ROW(0)
-    FE_MENU_ROW(1)
-    FE_MENU_ROW(2)
-    FE_MENU_ROW(3)
-    FE_MENU_ROW(4)
-    FE_MENU_ROW(5)
-    FE_MENU_ROW(6)
-    FE_MENU_ROW(7)
-    FE_MENU_ROW(8)
-#undef FE_MENU_ROW
+    for (i = 0; i < 9; i++) {
+        (&RawAt<SMenuStyle>(this, 0x160))[i].colour = g_feFade.colour;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].size = 26.0f;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].font = g_fontSmall;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].m_4c = 0;
+        (&RawAt<SMenuStyle>(this, 0x160))[i].text = m_rows[i];
+        (&RawAt<SMenuStyle>(this, 0x160))[i].pos = CVec2(0.0f, 0.5f);
+        (&RawAt<SMenuCellFns>(this, 0xF0))[i].fit = (void *)DrawFeCellFitB;
+        (&RawAt<SMenuCellFns>(this, 0xF0))[i].text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText;
+        (&RawAt<SMenuCellFns>(this, 0xF0))[i].style = &(&RawAt<SMenuStyle>(this, 0x160))[i];
+    }
 }
 
 // FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ

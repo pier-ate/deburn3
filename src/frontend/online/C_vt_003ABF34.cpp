@@ -2674,7 +2674,10 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
     ShowRows();
 }
 
-// FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING 266; w55a 418 -> 266)
+// FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING i4o 266 -> 18: `at` is the centre moved in
+// place (`at.x -= 9; at.x -= 1` / `at.x += 10`), not a second vector; the ic stores in the game's order; the second arrow's
+// vectors in blocks of their own. Left: the first arrow's x product loads out.pos first (its y the size first, as in
+// 0x1C4320), and the second centre's temporaries sit at +0x18 / +0x28 / +0x18 (ours +0x20 / +0x18 / +0x28); ~1,400 forms)
 // w55a: 418 -> 308 with the placement written as DrawFeIcon (0x1C4320, MATCH) does: `out` is a copy of the sprite's
 // pos/size/colour, then transformed in place (`scaled = out.pos * tint->size; out.pos = scaled + tint->pos`,
 // `out.colour = Vec4Min(out.colour * tint->colour, one)`; the game's `movaps [0x40], xmm0` is that copy of the colour);
@@ -2700,18 +2703,19 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
     one.z = 1.0f;
     one.w = 1.0f;
     {
-        CVec2 centre;
-        centre = *origin + *extent * 0.5f;
-        CVec2 at(centre.x - 9.0f - 1.0f, centre.y);
+        CVec2 at;
+        at = *origin + *extent * 0.5f;
+        at.x -= 9.0f;
+        at.x -= 1.0f;
         CFeSprite spr;
         {
             SOnlineIconCtx ic;
-            ic.colour.v = g_feFade.colour.v;
             ic.size = CVec2(9.0f, 11.0f);
-            ic.pivot = CVec2(0.0f, 0.5f);
             ic.uv0 = g_feIconUVs[2].uv0;
+            ic.colour.v = g_feFade.colour.v;
             ic.uv1 = g_feIconUVs[2].uv1;
             ic.texture = g_feTexture46469C;
+            ic.pivot = CVec2(0.0f, 0.5f);
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
         }
         SFeIconRect out;
@@ -2719,38 +2723,37 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
         out.size = spr.size;
         out.colour = spr.colour;
         CVec2 scaled;
-        scaled = out.pos * tint->size;
+        scaled = tint->size * out.pos;
         out.pos = scaled + tint->pos;
         out.size = out.size * tint->size;
-        CVec4 tinted = out.colour * tint->colour;
-        out.colour = Vec4Min(tinted, one);
+        out.colour = Vec4Min(out.colour * tint->colour, one);
         ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
     }
     {
-        CVec2 centre;
-        centre = *origin + *extent * 0.5f;
-        CVec2 at(centre.x + 10.0f, centre.y);
         CFeSprite spr;
         {
+            CVec2 at;
+            at = *origin + *extent * 0.5f;
+            at.x += 10.0f;
             SOnlineIconCtx ic;
-            ic.colour.v = g_feFade.colour.v;
             ic.size = CVec2(9.0f, 11.0f);
-            ic.pivot = CVec2(1.0f, 0.5f);
             ic.uv0 = g_feIconUVs[3].uv0;
+            ic.colour.v = g_feFade.colour.v;
             ic.uv1 = g_feIconUVs[3].uv1;
             ic.texture = g_feTexture46469C;
+            ic.pivot = CVec2(1.0f, 0.5f);
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
         }
         SFeIconRect out;
         out.pos = spr.pos;
         out.size = spr.size;
         out.colour = spr.colour;
-        CVec2 scaled;
-        scaled = out.pos * tint->size;
-        out.pos = scaled + tint->pos;
+        {
+            CVec2 scaled = tint->size * out.pos;
+            out.pos = scaled + tint->pos;
+        }
         out.size = out.size * tint->size;
-        CVec4 tinted = out.colour * tint->colour;
-        out.colour = Vec4Min(tinted, one);
+        out.colour = Vec4Min(out.colour * tint->colour, one);
         ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
     }
 }

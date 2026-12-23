@@ -868,6 +868,7 @@ struct SSettingsCell                    // 0x50 bytes
     char                   m_00[0x20];
     CVec4                  colour;      // +0x20
     CVec2                  pivot;       // +0x30
+    char                   m_38[8];     // i4o: was missing, so the four members below sat 8 bytes too low
     float                  textSize;    // +0x40
     CFont                 *font;        // +0x44
     const unsigned short  *text;        // +0x48
@@ -896,7 +897,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);               
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 extern CFont *g_fontSmall;              // 0x004D6188
 
-// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (NONMATCHING w55c 408 -> 224: the first nest writes `cells[i * 5 + j].f` directly (the game keeps no `cell` pointer / `idx` local there: every store recomputes `lea edx,[esi+ecx]; lea edx,[edx+edx*4]; shl edx,4`; a named `cell`/`idx` made VC keep a pointer register and fold differently) and tests j == 1 before j == 4 (game order); the SECOND nest stays on a named `idx` (direct expressions there: 238, hoisted-store order draw,drawText,data / j == 4 first: 226-229). Left (224): the head stores of the column tables are a permutation (game groups colsB/colsA by hoisted XMM0-4 and keeps i spilled at [esp+0x10] from the zero register EDI), the second nest hoists `draw = 0` above the j == 4 test and folds idx once (game: per-arm, j=4 folded: `lea edx,[ecx+ecx*2+0x35a]`); older: frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
+// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (NONMATCHING i4o 224 -> 7, instruction count equal: SSettingsCell lacked 8 bytes (behaviour bug: text size, font and text were stored 8 bytes too low), the row vectors are CVec2 temporaries in the loop, the second nest names `first = i * 5` after j, the head's store order from an order search. Left: three head stores (+0xC90, +0xC98, colsB[4].flag) in rotated places. Older: w55c 408 -> 224: the first nest writes `cells[i * 5 + j].f` directly (the game keeps no `cell` pointer / `idx` local there: every store recomputes `lea edx,[esi+ecx]; lea edx,[edx+edx*4]; shl edx,4`; a named `cell`/`idx` made VC keep a pointer register and fold differently) and tests j == 1 before j == 4 (game order); the SECOND nest stays on a named `idx` (direct expressions there: 238, hoisted-store order draw,drawText,data / j == 4 first: 226-229). Left (224): the head stores of the column tables are a permutation (game groups colsB/colsA by hoisted XMM0-4 and keeps i spilled at [esp+0x10] from the zero register EDI), the second nest hoists `draw = 0` above the j == 4 test and folds idx once (game: per-arm, j=4 folded: `lea edx,[ecx+ecx*2+0x35a]`); older: frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
 // Builds the settings table: column widths and offsets, the colour / text / font of every cell (row 1
 // holds the captions) and the draw callbacks of every cell record.
 void COnlineScreen3ABF9C::Func_B1660()
@@ -908,37 +909,43 @@ void COnlineScreen3ABF9C::Func_B1660()
 #define colsA ((SSettingsColumn *)(s + 0xCA8))
 #define colsB ((SSettingsColumn *)(s + 0xCFC))
 #define draws ((SSettingsDraw *)(s + 0xD38))
-    CVec2 invalid(-1.0f, -1.0f);
-    CVec2 size(64.0f, 32.0f);
-    CVec2 pivot(0.5f, 0.5f);
-    colsB[1].y = 140.0f;
+    CVec2 start(-1.0f, -1.0f);
+    *(SSettingsColumn **)(s + 0xC98) = colsA;
     colsB[0].x = 12.0f;
-    colsB[2].x = 20.0f;
+    *(SSettingsDraw **)(s + 0xCA0) = draws;
     colsB[0].y = 55.0f;
-    colsB[2].y = 149.0f;
-    colsB[1].x = 5.0f;
-    colsB[3].x = 5.0f;
-    colsB[4].x = 5.0f;
-    colsB[3].y = 80.0f;
-    *(int *)(s + 0xCA0) = (int) draws;
     *(int *)(s + 0xCA4) = *(int *)(s + 0xC80);
-    colsA[1].x = 18.0f;
-    *(SSettingsColumn * *)(s + 0xC9C) = colsB;
-    colsA[2].x = 2.0f;
-    *(CVec2 *)(s + 0xC88) = invalid;
-    colsB[4].y = 64.0f;
-    colsA[0].y = 26.0f;
-    colsA[0].x = 0.0f;
-    colsA[1].y = colsA[2].y = colsA[3].y = colsA[4].y = colsA[5].y = colsA[6].y = 32.0f;
-    colsA[3].x = colsA[4].x = colsA[5].x = colsA[6].x = 8.0f;
-    *(int *)(s + 0xC90) = 7;
+    colsB[1].x = 5.0f;
+    colsB[1].y = 140.0f;
+    colsB[3].x = 5.0f;
     *(int *)(s + 0xC94) = 5;
-    *(SSettingsColumn * *)(s + 0xC98) = colsA;
+    colsB[2].x = 20.0f;
+    colsB[4].x = 5.0f;
+    *(SSettingsColumn **)(s + 0xC9C) = colsB;
+    colsB[4].flag = false;
+    *(CVec2 *)(s + 0xC88) = start;
     colsB[0].flag = false;
     colsB[1].flag = false;
     colsB[2].flag = false;
     colsB[3].flag = false;
-    colsB[4].flag = false;
+    colsA[1].x = 18.0f;
+    colsA[1].y = 32.0f;
+    colsA[2].y = 32.0f;
+    colsA[3].y = 32.0f;
+    colsA[4].y = 32.0f;
+    colsA[5].y = 32.0f;
+    colsA[6].y = 32.0f;
+    colsB[4].y = 64.0f;
+    *(int *)(s + 0xC90) = 7;
+    colsB[2].y = 149.0f;
+    colsA[0].x = 0.0f;
+    colsB[3].y = 80.0f;
+    colsA[2].x = 2.0f;
+    colsA[0].y = 26.0f;
+    colsA[3].x = 8.0f;
+    colsA[4].x = 8.0f;
+    colsA[5].x = 8.0f;
+    colsA[6].x = 8.0f;
     colsA[0].flag = false;
     colsA[1].flag = true;
     colsA[2].flag = false;
@@ -946,12 +953,11 @@ void COnlineScreen3ABF9C::Func_B1660()
     colsA[4].flag = false;
     colsA[5].flag = false;
     colsA[6].flag = false;
-    int i = 0;
-    do {
-        rows[i].size = size;
-        rows[i].pivot = pivot;
-        int j = 0;
-        do {
+    int i;
+    for (i = 0; i < 7; i++) {
+        rows[i].size = CVec2(64.0f, 32.0f);
+        rows[i].pivot = CVec2(0.5f, 0.5f);
+        for (int j = 0; j < 5; j++) {
             if (i == 1) {
                 cells[i * 5 + j].colour = g_feTextColour;
                 cells[i * 5 + j].text = g_textBank->strings[g_settingsCaptionIds[j]];
@@ -969,29 +975,27 @@ void COnlineScreen3ABF9C::Func_B1660()
             } else {
                 cells[i * 5 + j].pivot = CVec2(0.0f, 0.0f);
             }
-            j++;
-        } while (j < 5);
-        i++;
-    } while (i < 7);
+        }
+    }
     i = 0;
     do {
         int j = 0;
+        int first = i * 5;
         do {
-            int idx = i * 5 + j;
             if (i != 1) {
-                if (j != 4) {
-                    (&draws[idx])->draw = 0;
-                    (&draws[idx])->drawText = 0;
-                    (&draws[idx])->data = &cells[idx];
+                if (j == 4) {
+                    draws[j + first].draw = 0;
+                    draws[j + first].drawText = 0;
+                    draws[j + first].data = &rows[i];
                 } else {
-                    (&draws[idx])->draw = 0;
-                    (&draws[idx])->data = &rows[i];
-                    (&draws[idx])->drawText = 0;
+                    draws[j + first].draw = 0;
+                    draws[j + first].drawText = 0;
+                    draws[j + first].data = &cells[j + first];
                 }
             } else {
-                (&draws[idx])->draw = (void (*)())DrawFeCellFitB;
-                (&draws[idx])->drawText = (void (*)())FeDrawCellText;
-                (&draws[idx])->data = &cells[idx];
+                draws[j + first].draw = (void (*)())DrawFeCellFitB;
+                draws[j + first].data = &cells[j + first];
+                draws[j + first].drawText = (void (*)())FeDrawCellText;
             }
             j++;
         } while (j < 5);

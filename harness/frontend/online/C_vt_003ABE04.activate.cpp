@@ -85,6 +85,15 @@ void *volatile g_actEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
+// i4o (as sv36_05 in C_vt_003ABE54.help.cpp): another of SetupPanelEx's game callers writes a CVec2 in its own body
+// (R11), so the game's SetupPanelEx takes `this` on the stack (`push eax` at 0x97ABC); this caller reproduces that.
+static void *volatile g_actAlignedPtr;
+extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int n)
+{
+    CVec2 v((float)n, 2.0f);
+    g_actAlignedPtr = &v;
+    s->SetupPanelEx(&v, &v, &v, n, 0);
+}
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall ActUtf8Sink(int a, const char *src) { g_actSink[15] += *src + a; }
 PIN_FUNC(ActUtf8Sink);

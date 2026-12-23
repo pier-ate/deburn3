@@ -187,22 +187,15 @@ static __forceinline void StatTotalText(int total, unsigned short *out, const un
     FormatTextArgs(&total, out, fmt, &rest);
 }
 
-// FUNCTION: 0x000ae800 ?Func_AE800@COnlineScreen3AC094@@QAEXXZ (NONMATCHING)
+// FUNCTION: 0x000ae800 ?Func_AE800@COnlineScreen3AC094@@QAEXXZ
+// i4o 194 -> MATCH: a block of its own from the title mark to the icon (the name buffer then shares the slots of the CVec2
+// temporaries before and after it), the header stores in the original's order, the row records written in full, and
+// g_feTextures escaped in the harness (the game loads it only after the icon's stores).
 // w55c 274 -> 194 (and Func_AEE30 123 -> 57): the harness FormatMoney / IntToWStr stand-ins were opaque (g_ecClob),
 // so g_minusSign / g_thousandSep were reloaded per site; both are now call-free leaves (IntToWStr the real body via
 // common/inttowstr_leaf.h INTTOWSTR_REAL_BODY) and the game's SI/DI hoist appears. FORMAT_SIGNED negates before
 // the minus-sign store (the game's `neg ecx; mov [eax],si`). StatTotalText takes total/rest by value (the
-// game's late `mov [esp+..],0xAD` just before the call). Left (194): every stack offset below the name buffer is
-// 8 off (the game's spill slots sit at +0x14/+0x18, total/rest at +0x1C/+0x20, the name shares the CVec2
-// temporaries' slots at +0x28), the m_list6 head CVec2(-1,-1) goes through a [esp+0x2C]/[esp+0x30] local in the game.
-// (older note) NONMATCHING: frame (0x38), convention (this=EBX), both cell loops (int, rolled), the row loop (char counter,
-// rolled) and every store address/value are in the game's shape. Differs: g_minusSign/g_thousandSep are loaded
-// once up front and kept in SI/DI in the game (reloaded per site here); the four hoisted float constants
-// (-1, 80, 144, 8) are loaded in another order/XMM numbers; the temp CVec2 slots and the total/rest slots sit
-// at other offsets; row cell1 is the strength-reduced base in the game (ours cell0). The 16-byte
-// temporary was NOT the cause (frame already 0x38). tried: char vs int counters for the cell loops (char
-// stops the unroll too early / int rolls like the game), named v0 vs temporary CVec2(-1,-1), pointer c vs
-// indexed cell stores, cell1-first row stores.
+// game's late `mov [esp+..],0xAD` just before the call).
 // (this=EBX) Fills the six caption/value texts of the options screen, builds its six-row list layout
 // (the title row shows the selected car's name and icon) and opens the text box over it.
 void COnlineScreen3AC094::Func_AE800()
@@ -229,22 +222,22 @@ void COnlineScreen3AC094::Func_AE800()
     FORMAT_SIGNED(m_buf[4], m_10);
     m_caption[5] = g_textBank->strings[0x4BE];
     StatTotalText(m_30 + m_2c, m_buf[5], g_textBank->strings[0x3B5], 0xAD);
-    m_list6.rows = m_list6.rowArr;
-    m_list6.m_1c = m_440;
-    m_list6.footerObj.a = 40.0f;
-    *(CVec2 *)&m_list6.posX = CVec2(-1.0f, -1.0f);
+    m_list6.count = 6;
     m_list6.items = m_list6.itemArr;
     m_list6.footer = &m_list6.footerObj;
-    m_list6.itemArr[0].x = 0.0f;
-    m_list6.itemArr[0].y = 80.0f;
-    m_list6.count = 6;
     m_list6.mode = 2;
+    m_list6.rows = m_list6.rowArr;
+    m_list6.m_1c = m_440;
+    *(CVec2 *)&m_list6.posX = CVec2(-1.0f, -1.0f);
     m_list6.footerObj.b = 144.0f;
+    m_list6.footerObj.a = 40.0f;
     m_list6.footerObj.c = false;
     m_list6.footerObj.d = 8.0f;
     m_list6.footerObj.e = 144.0f;
     m_list6.footerObj.f = false;
+    m_list6.itemArr[0].x = 0.0f;
     m_list6.itemArr[0].flag = false;
+    m_list6.itemArr[0].y = 80.0f;
     for (int i = 1; i < 6; i++) {
         m_list6.itemArr[i].x = 8.0f;
         m_list6.itemArr[i].y = 32.0f;
@@ -268,50 +261,50 @@ void COnlineScreen3AC094::Func_AE800()
         }
     }
     for (char i = 0; i < 6; i++) {
-        CListRow *r = &m_list6.rowArr[i];
-        CListCell *c1 = &m_cells[i * 2 + 1];
-        r->cell1 = c1;
-        r->draw0 = (void *)DrawFeCellFitB;
-        r->text0 = (void *)FeDrawCellText;
-        r->cell0 = c1 - 1;
-        r->draw1 = (void *)DrawFeCellFitB;
-        r->text1 = (void *)FeDrawCellText;
+        m_list6.rowArr[i].draw0 = (void *)DrawFeCellFitB;
+        m_list6.rowArr[i].text0 = (void *)FeDrawCellText;
+        m_list6.rowArr[i].cell0 = &m_cells[i * 2];
+        m_list6.rowArr[i].draw1 = (void *)DrawFeCellFitB;
+        m_list6.rowArr[i].text1 = (void *)FeDrawCellText;
+        m_list6.rowArr[i].cell1 = &m_cells[i * 2 + 1];
     }
-    m_titleMark.pos = CVec2(0.0f, 0.0f);
-    m_titleMark.font = g_font;
-    m_titleMark.scale = 1.0f;
-    m_titleMark.height = 20.0f;
-    m_titleMark.a = -1;
-    m_titleMark.b = -1;
-    m_title.colour = g_feFade.colour;
-    m_title.pivot = CVec2(0.0f, 0.5f);
-    m_title.mark = &m_titleMark;
-    m_title.w = 144.0f;
-    m_title.h = 144.0f;
-    m_title.text = m_caption[0];
-    m_title.m_28 = 1;
-    m_title.m_2c = 0;
-    m_list6.rowArr[0].draw0 = (void *)DrawFeCellTextFit;
-    m_list6.rowArr[0].text0 = (void *)FeTextCellSize;
-    m_list6.rowArr[0].cell0 = (CListCell *)&m_title;
-    CgsID id = 0;
-    if (m_0c != -1 && m_0c < NUM_CARS)
-        id = g_carIds[m_0c];
-    if (id == 0)
-        id = 0x5B55839B95EB4000ui64;
-    char name[13];
-    CgsIDToString(id, name);
-    for (char *p = name + 11; *p == ' ' && p >= name; p--)
-        *p = 0;
-    m_icon.colour = *(const CVec4 *)g_feCameraTarget;
-    m_icon.pivot = CVec2(g_fe_56F208, g_fe_56F1F4);
-    m_icon.m_18 = CVec2(1.0f, 0.5f);
-    m_icon.m_20 = CVec2(0.0f, 0.0f);
-    m_icon.m_28 = CVec2(1.0f, 1.0f);
-    m_iconTex = g_feTextures->Find(name);
-    m_list6.rowArr[0].draw1 = (void *)DrawFeIcon;
-    m_list6.rowArr[0].text1 = (void *)FeDrawIconTextAt;
-    m_list6.rowArr[0].cell1 = (CListCell *)&m_icon;
+    {
+        char name[13];
+        m_titleMark.pos = CVec2(0.0f, 0.0f);
+        m_titleMark.font = g_font;
+        m_titleMark.scale = 1.0f;
+        m_titleMark.height = 20.0f;
+        m_titleMark.a = -1;
+        m_titleMark.b = -1;
+        m_title.colour = g_feFade.colour;
+        m_title.pivot = CVec2(0.0f, 0.5f);
+        m_title.w = 144.0f;
+        m_title.h = 144.0f;
+        m_title.text = m_caption[0];
+        m_title.m_28 = 1;
+        m_title.m_2c = 0;
+        m_title.mark = &m_titleMark;
+        m_list6.rowArr[0].draw0 = (void *)DrawFeCellTextFit;
+        m_list6.rowArr[0].text0 = (void *)FeTextCellSize;
+        m_list6.rowArr[0].cell0 = (CListCell *)&m_title;
+        CgsID id = 0;
+        if (m_0c != -1 && m_0c < NUM_CARS)
+            id = g_carIds[m_0c];
+        if (id == 0)
+            id = 0x5B55839B95EB4000ui64;
+        CgsIDToString(id, name);
+        for (char *p = name + 11; *p == ' ' && p >= name; p--)
+            *p = 0;
+        m_icon.colour = *(const CVec4 *)g_feCameraTarget;
+        m_icon.pivot = CVec2(g_fe_56F208, g_fe_56F1F4);
+        m_icon.m_18 = CVec2(1.0f, 0.5f);
+        m_icon.m_20 = CVec2(0.0f, 0.0f);
+        m_icon.m_28 = CVec2(1.0f, 1.0f);
+        m_iconTex = g_feTextures->Find(name);
+        m_list6.rowArr[0].draw1 = (void *)DrawFeIcon;
+        m_list6.rowArr[0].text1 = (void *)FeDrawIconTextAt;
+        m_list6.rowArr[0].cell1 = (CListCell *)&m_icon;
+    }
     if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     {
@@ -439,31 +432,24 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 extern CVec4 g_feColourSelected;                // 0x00557890
 
-// FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ (NONMATCHING i2o 158 -> 42: cells and rows indexed per store instead of through a / b / r pointers (the game computes each address again), the CVec2 filled field by field, header stores reordered; left: the slot order below and the place of two header stores; ~1,000 generated forms (helpers, block scopes, separate locals for the ECB60 arguments, header order); esc424 211 -> 163: v1/v2 are constructed AFTER the item loop (the game stores them right before the row loop); the three CVec2 now live in stack slots. Left: slot order: game v0 0x18, v1 0x20, v2 0x28; ours v0 0x28, v2 0x18 (v2 before/after v1: same 163; v2/v1 declared uninitialised before v0 and assigned later: 196; a separate `pos` local for 560,240: same 163); EDI=0x1C3750 preload. Older:)
-// Frame (sub esp,0x38), loop structure, ECB60/ED140/UpdateList call sequence and the cell/row stores are in
-// the game's shape; differs: the three function-scope CVec2 (v0 -1,-1 then 560,240 / v1 / v2) are
-// scalar-replaced here (the game keeps them in the slots +0x18/+0x20/+0x28 and copies v0 into the list
-// through the stack), constants/XMM hoist order (g_fe_56F230 in XMM3, g_fe_56F228 in XMM2 in the game),
-// font reload per store and the zero register. tried: separate/block-scoped CVec2, component vs
-// CVec2 assignment after the loop, v0 copy through (CVec2 *), declaration order v2,v1,v0, escape of fonts.
+// FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ
+// i4o 42 -> MATCH: the cell pivots are CVec2 temporaries inside the row loop (VC stores the constant pair once in front of
+// the loop, which had looked like function-scope locals), the box vectors have a block of their own (all three sets
+// share the slots +0x18 / +0x20 / +0x28), and the (-1, -1) pair is built before m_1c is set and copied after it.
 // (this=ESI)
 // Builds the list layout (seven item records, the footer and the seven rows of two styled cells),
 // shows the scrolling text box (g_widgetMgr+0x49D0) over it and fills the rows.
 bool COnlineScreen3AC094::Func_AF090()
 {
-    CVec2 v0;
-    CVec2 v2;
-    CVec2 v1;
-    m_list.count = 7;
-    m_list.mode = 2;
-    m_list.rows = m_list.rowArr;
-    m_list.m_1c = m_440;
-    m_list.items = m_list.itemArr;
     m_c1c = 2;
-    v0.y = -1.0f;
-    v0.x = -1.0f;
-    *(CVec2 *)&m_list.posX = v0;
+    m_list.mode = 2;
+    m_list.count = 7;
+    m_list.items = m_list.itemArr;
+    m_list.rows = m_list.rowArr;
     m_list.footer = &m_list.footerObj;
+    CVec2 start(-1.0f, -1.0f);
+    m_list.m_1c = m_440;
+    *(CVec2 *)&m_list.posX = start;
     m_list.footerObj.a = 48.0f;
     m_list.footerObj.b = 304.0f;
     m_list.footerObj.e = 176.0f;
@@ -475,10 +461,6 @@ bool COnlineScreen3AC094::Func_AF090()
         m_list.itemArr[i].y = 24.0f;
         m_list.itemArr[i].flag = false;
     }
-    v1.x = 0.0f;
-    v1.y = 0.5f;
-    v2.x = 1.0f;
-    v2.y = 0.5f;
     for (int i = 0; i < 7; i++) {
         CVec4 colour;
         if (i == 3) {
@@ -487,13 +469,13 @@ bool COnlineScreen3AC094::Func_AF090()
             colour = g_feFade.colour;
             colour.w = 1.0f - AbsInt(i - 3) * g_fe_56F230;
         }
-        m_cellA[i].pivot = v1;
+        m_cellA[i].pivot = CVec2(0.0f, 0.5f);
         m_cellA[i].colour = colour;
         m_cellA[i].text = m_text[i];
         m_cellA[i].height = g_fe_56F228;
         m_cellA[i].font = g_fontSmall;
         m_cellA[i].style = 0;
-        m_cellB[i].pivot = v2;
+        m_cellB[i].pivot = CVec2(1.0f, 0.5f);
         m_cellB[i].colour = colour;
         m_cellB[i].text = m_other[i];
         m_cellB[i].height = g_fe_56F228;
@@ -508,13 +490,16 @@ bool COnlineScreen3AC094::Func_AF090()
     }
     if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
-    v2.x = 0.0f;
-    v2.y = 0.0f;
-    v0.x = 560.0f;
-    v0.y = 240.0f;
-    v1.x = 40.0f;
-    v1.y = 128.0f;
-    g_widgetMgr.m_w49D0.Func_ECB60(&v1, &v0, 0, &v2, true, &m_list, m_sprites);
+    {
+        CVec2 size, pivot, anchor;
+        size.x = 560.0f;
+        size.y = 240.0f;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        anchor.x = 40.0f;
+        anchor.y = 128.0f;
+        g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &pivot, true, &m_list, m_sprites);
+    }
     UpdateList();
     return true;
 }

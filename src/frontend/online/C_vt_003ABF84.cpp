@@ -87,7 +87,7 @@ extern float g_fe_56E750;                                       // 0x0056E750
 extern char g_fe_467738[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
-// FUNCTION: 0x00096ba0 ?Func_96BA0@@YGXPAVCOnlineScreen3ABF84@@@Z (NONMATCHING w55c (313, unchanged; layout read): the game lays out dispatch, case 0's clear block, the loop latch, the post-loop panel arm A, THEN cases 1-6 (all jumping back into case 1's m_text store) and arm B; ours puts the latch after the cases. Case 0 and case 6's else-arm SHARE one clear block in the game (case 6 jumps to +0x1AE after its own m_text=0 store) and `i` is not constant-folded into it (`imul eax,edx,0x3C`); ours folds i=0 / i=6 into absolute addresses in each copy. tried: `int n = i` copies (copy-propagated, same), a static function for the clear (a call: 337; as __forceinline: 313 again); the template-record copy, hoisted constants, jump table and both panel arms follow the disassembly; differs in: the game keeps the loop increment/test right after case 0's clear block (others jump back to it) where ours puts it last, ebx is also hoisted with template+0x4C (game: only +0x38/+0x3C/+0x40/colour), the early m_49 test uses the zero register of the loop counter (cmp cl,dl), and the mid-function scheduling of the constants/m_49 loads; tried: copy orders (the listed one hoists the closest set), rec reference vs direct array expressions after the copy (direct is right), per-case text locals not tried)
+// FUNCTION: 0x00096ba0 ?Func_96BA0@@YGXPAVCOnlineScreen3ABF84@@@Z (NONMATCHING i4o 253 -> 42, 215 = 215 instructions: a `draw` flag set by the cases and tested after the switch gives the shared clear block and the block layout; the template copy is BoardRowText's CopyRowRecord; `size` before `zero` in both panel arms; the colour read before the loop. Left: in the head the game's 0.0 register is live from before the 150.0 store (150/40/140/5 in XMM1), ours loads 5.0 first; zero / five locals, a cell setter and written-out loops tried. Older: w55c (313, unchanged; layout read): the game lays out dispatch, case 0's clear block, the loop latch, the post-loop panel arm A, THEN cases 1-6 (all jumping back into case 1's m_text store) and arm B; ours puts the latch after the cases. Case 0 and case 6's else-arm SHARE one clear block in the game (case 6 jumps to +0x1AE after its own m_text=0 store) and `i` is not constant-folded into it (`imul eax,edx,0x3C`); ours folds i=0 / i=6 into absolute addresses in each copy. tried: `int n = i` copies (copy-propagated, same), a static function for the clear (a call: 337; as __forceinline: 313 again); the template-record copy, hoisted constants, jump table and both panel arms follow the disassembly; differs in: the game keeps the loop increment/test right after case 0's clear block (others jump back to it) where ours puts it last, ebx is also hoisted with template+0x4C (game: only +0x38/+0x3C/+0x40/colour), the early m_49 test uses the zero register of the loop counter (cmp cl,dl), and the mid-function scheduling of the constants/m_49 loads; tried: copy orders (the listed one hoists the closest set), rec reference vs direct array expressions after the copy (direct is right), per-case text locals not tried)
 // Lays the board's seven text rows out (a copy of the template record per row, its text id by row, the
 // cell and step tables), then places the board's panel (two layouts, by the totals flag) and refreshes it.
 void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
@@ -110,30 +110,28 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
     } else {
         flag = true;
     }
+    CVec4 colour;
+    colour = g_feColourSelected;
     for (int i = 0; i < 7; i++) {
+        // The template copy of BoardRowText's CopyRowRecord (0x8B440, C_vt_003ABF04.cpp): the CVec2 pairs as dwords.
         CFeTextRecord &rec = g_fe_56C850[i][0];
         const CFeTextRecord &tmpl = g_fe_56D850;
         rec.m_00 = tmpl.m_00;
-        *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
-        *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
-        *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
-        *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
+        *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
+        *(CVec2 *)&rec.m_18 = *(const CVec2 *)&tmpl.m_18;
         rec.m_20 = tmpl.m_20;
-        *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
-        *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
+        *(CVec2 *)&rec.m_30 = *(const CVec2 *)&tmpl.m_30;
+        *(CVec2 *)&rec.m_38 = *(const CVec2 *)&tmpl.m_38;
+        *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
         rec.m_44 = tmpl.m_44;
         rec.m_text = tmpl.m_text;
         rec.m_4c = tmpl.m_4c;
-        rec.m_38 = tmpl.m_38;
-        rec.m_3c = tmpl.m_3c;
-        *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
+        bool draw = true;
         switch (i) {
         case 0:
             g_fe_56C850[i][0].m_text = 0;
-            g_fe_467760[i][0].a = 0;
-            g_fe_467760[i][0].b = 0;
-            g_fe_467760[i][0].c = 0;
-            continue;
+            draw = false;
+            break;
         case 1:
             g_fe_56C850[i][0].m_text = (const char *)g_textBank->strings[0x2db];
             break;
@@ -152,31 +150,35 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
         case 6:
             if (screen->m_48) {
                 g_fe_56C850[i][0].m_text = (const char *)g_textBank->strings[0x2ef];
-                break;
+            } else {
+                g_fe_56C850[i][0].m_text = 0;
+                draw = false;
             }
-            g_fe_56C850[i][0].m_text = 0;
+            break;
+        }
+        if (draw) {
+            CVec2 centre(0.0f, 0.5f);
+            *(int *)&g_fe_56C850[i][0].m_30 = *(const int *)&centre.x;
+            *(int *)&g_fe_56C850[i][0].m_34 = *(const int *)&centre.y;
+            g_fe_56C850[i][0].m_20 = colour;
+            *(float *)&g_fe_56C850[i][0].m_40 = 20.0f;
+            g_fe_467760[i][0].a = (int)DrawFeCellFitA;
+            g_fe_467760[i][0].b = (int)FeDrawCellTextA;
+            g_fe_467760[i][0].c = (int)&rec;
+        } else {
             g_fe_467760[i][0].a = 0;
             g_fe_467760[i][0].b = 0;
             g_fe_467760[i][0].c = 0;
-            continue;
         }
-        CVec2 centre(0.0f, 0.5f);
-        *(int *)&g_fe_56C850[i][0].m_30 = *(const int *)&centre.x;
-        *(int *)&g_fe_56C850[i][0].m_34 = *(const int *)&centre.y;
-        g_fe_56C850[i][0].m_20 = g_feColourSelected;
-        *(float *)&g_fe_56C850[i][0].m_40 = 20.0f;
-        g_fe_467760[i][0].a = (int)DrawFeCellFitA;
-        g_fe_467760[i][0].b = (int)FeDrawCellTextA;
-        g_fe_467760[i][0].c = (int)&rec;
     }
     if (screen->m_49) {
         float v1 = g_fe_56E6BC, v2 = g_fe_56E6FC, v3 = g_fe_56E710, v4 = g_fe_56E6E0;
         *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
         *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
         *(CVec2 *)((char *)screen + 0x18) = CVec2(v3, v4);
+        CVec2 size(v3, v4);
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
-        CVec2 size(v3, v4);
         g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
     } else {
@@ -184,9 +186,9 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
         *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
         *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
         *(CVec2 *)((char *)screen + 0x18) = CVec2(v3, v4);
+        CVec2 size(v3, v4);
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
-        CVec2 size(v3, v4);
         g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &size, 0, &zero, flag, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
     }

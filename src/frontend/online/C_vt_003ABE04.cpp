@@ -28,7 +28,19 @@ static CVec2 s_panelPos    = CVec2(496.0f, 224.0f);     // 0x4050B0
 static CVec2 s_panelPivot  = CVec2(0.5f, 0.5f);         // 0x4050B8
 static CVec2 s_panelSize   = CVec2(225.0f, 257.0f);     // 0x4050C0
 
-// FUNCTION: 0x000977d0 ?Activate@COnlineScreen3ABE04@@ (NONMATCHING esc379 102 -> 93: `short count = 8; if (m_mode == 0) count = 7;` keeps the 7/8 test a branch, so the SetHelp pushes stay per arm (a pointer local for one arm's store: 102); left: ours still holds 0 in EDX for pos/enabled/highlight/push 0 (game immediates), count=1 in EBX vs the game's ECX, m_list.count stored [esi+0x46] vs the game's [edi+2], the 7/8 arms store a register where the game stores immediates per arm. Older note: best score 102 (esc151, from 132: the text box block matches since BuildText calls SetupTextBox through m_30); left: the mode arms, where ours keeps 0 in EDX for pos/enabled/highlight and hoists SetHelp's `push 0; push &list` above the mode test and turns count = 7/8 into setne (game: immediates, pushes per arm, branches); tried esc151: if/else or switch for 7/8, a CFeListPos *list local (107); earlier: structure, callees, conventions, heap/title/caption block and the text-box block follow the disassembly; differs in constant zero: ours hoists a zero register (xor edx,edx at the mode test, xor ebx,ebx before Setup) where the game uses push 0 / byte-0 immediates and only builds xor edi,edi after SetupTextBox, and in the g_feTextBoxParams store interleave (same as xblserver Activate); tried: Utf8ToUnicode stand-in with a stack size (fixed the heap block), per-arm SetHelp)
+static __forceinline void SetListPosCount(CFeListPos *list, int pos, int count)
+{
+    list->pos = (unsigned short)pos;
+    list->count = (unsigned short)count;
+}
+static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *text, bool enabled, bool highlight)
+{
+    item.text = text;
+    item.enabled = enabled;
+    item.highlight = highlight;
+}
+
+// FUNCTION: 0x000977d0 ?Activate@COnlineScreen3ABE04@@ (NONMATCHING i4o 93 -> 60: list position setter called per arm, menu items through a helper taking the item by reference (the game's `[esi+9]` loop base). Left: ours holds the zero in ECX where the game writes immediates. Older: esc379 102 -> 93: `short count = 8; if (m_mode == 0) count = 7;` keeps the 7/8 test a branch, so the SetHelp pushes stay per arm (a pointer local for one arm's store: 102); left: ours still holds 0 in EDX for pos/enabled/highlight/push 0 (game immediates), count=1 in EBX vs the game's ECX, m_list.count stored [esi+0x46] vs the game's [edi+2], the 7/8 arms store a register where the game stores immediates per arm. Older note: best score 102 (esc151, from 132: the text box block matches since BuildText calls SetupTextBox through m_30); left: the mode arms, where ours keeps 0 in EDX for pos/enabled/highlight and hoists SetHelp's `push 0; push &list` above the mode test and turns count = 7/8 into setne (game: immediates, pushes per arm, branches); tried esc151: if/else or switch for 7/8, a CFeListPos *list local (107); earlier: structure, callees, conventions, heap/title/caption block and the text-box block follow the disassembly; differs in constant zero: ours hoists a zero register (xor edx,edx at the mode test, xor ebx,ebx before Setup) where the game uses push 0 / byte-0 immediates and only builds xor edi,edi after SetupTextBox, and in the g_feTextBoxParams store interleave (same as xblserver Activate); tried: Utf8ToUnicode stand-in with a stack size (fixed the heap block), per-arm SetHelp)
 // Makes this the current screen for `persona` (a UTF-8 name): the title "<caption> - <persona>", the
 // list of report reasons (just the one entry in mode 1) with the help text of the first, and the
 // text box on its panel.
@@ -61,27 +73,22 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
     m_list.pos = 0;
     if (m_mode == 1) {
         m_list.count = 1;
-        m_items[0].text = g_textBank->strings[0xBFD];
-        m_items[0].enabled = false;
-        m_items[0].highlight = false;
+        SetMenuItem(m_items[0], g_textBank->strings[0xBFD], false, false);
         g_fe_46889C.text = g_textBank->strings[0xBFE];
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     } else {
-        short count = 8;        // esc379: a local default + conditional keeps the game's branches (if/else of two
-        if (m_mode == 0)        // member stores became setne, letting both arms' SetHelp pushes hoist above the mode test)
-            count = 7;
-        m_list.count = count;
+        if (m_mode == 0)        // the setter per arm keeps the game's branches (two plain member stores became setne)
+            SetListPosCount(&m_list, 0, 7);
+        else
+            SetListPosCount(&m_list, 0, 8);
         g_fe_46889C.text = g_textBank->strings[s_reasonIds[0][1]];
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-        for (int i = 0; i < 8; i++) {
-            m_items[i].text = g_textBank->strings[s_reasonIds[i][0]];
-            m_items[i].enabled = false;
-            m_items[i].highlight = false;
-        }
+        for (int i = 0; i < 8; i++)
+            SetMenuItem(m_items[i], g_textBank->strings[s_reasonIds[i][0]], false, false);
     }
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, g_fe_56E788, false);
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelPos, &s_panelPivot, &s_panelSize,

@@ -70,6 +70,8 @@ float g_fe_56F208, g_fe_56F1F4;        // 0x56F208, 0x56F1F4
 char g_feCameraTarget[16];              // 0x557990
 CFont *g_font;                          // 0x4D6180
 CTexDict *g_feTextures;                 // 0x4D41D0
+// i4o: escaped: Func_AE800 (0xAE800) loads it only after the icon's stores (42 -> MATCH).
+void *volatile g_s0TexEscape[] = { &g_feTextures };
 // Address-only draw callbacks (0x1C4030, 0x1C4950, 0x1C4320, 0x1C4A00).
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell) { g_aeSink[0] = 1; g_aeClob(); }
