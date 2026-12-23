@@ -153,7 +153,7 @@ void Func_61A20(CLoadScreenBlock *block);                           // 0x61A20 (
 void Func_61AA0(CLoadScreenBlock *block);                           // 0x61AA0 (block=EAX)
 extern const int g_goalCarTable[20];                                // 0x0039FB00 (.rdata; key per goal)
 // 0x627B0 (plain=AL, key=EDI, req and cur on the stack, ret 8).
-int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key);
+int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain);
 struct CFeFade;
 void FeStartScreenForward(CFeFade *fade, int result, bool flag);       // 0x63A80 (fade=EAX, result=ECX, flag=DL)
                                     // 0x61570

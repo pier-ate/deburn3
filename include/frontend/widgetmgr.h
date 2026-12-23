@@ -414,8 +414,9 @@ public:
     // p20_fe: 0xCCF00 (this ECX, index EDX, x and flag on the stack, ret 8): lays out the label
     // of row `index` (flag = the bold, larger style).
     void PlaceLabel(int index, float x, bool flag);
-    // 0xCCFF0 (this ECX, index EAX, x on the stack, ret 4): places the icon of row `index`.
-    void PlaceIcon(int index, float x);
+    // 0xCCFF0 (this ECX, index EAX, x on the stack, ret 4): places the icon of row `index`. h15w: `held` is not read
+    // (an icon has no larger style); its call in 0xCC440 leaves the game's result-less `cmp esi,eax` at 0xCC85F.
+    void PlaceIcon(int index, float x, bool held);
     // 0xCD0A0 (this EAX, t on the stack, ret 4): slides the highlight bar under the cursor row.
     void MoveBar(float t);
 private:

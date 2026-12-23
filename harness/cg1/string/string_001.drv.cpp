@@ -14,8 +14,8 @@ extern "C" __declspec(dllexport) void HarnessCopies(int i)
     WStrNCpy(g_buf[3], g_text[2], i);
     WStrCat(g_buf[0], g_text[3]);
     WStrCat(g_buf[1], g_text[4]);
-    WStrNCat(g_buf[2], g_text[5], 0x40);
-    WStrNCat(g_buf[3], g_text[6], i);
+    WStrNCat(g_buf[2], 0x40, g_text[5]);
+    WStrNCat(g_buf[3], i, g_text[6]);
 }
 #pragma inline_depth()
 
@@ -43,7 +43,7 @@ extern "C" __declspec(dllexport) void HarnessFormat(UTF16 *dst, const UTF16 *fmt
 struct CWideSlot { UTF16 s[0x20]; };
 CWideSlot g_w[32];
 #define NCPY(n) WStrNCpy(g_w[n].s, g_text[n & 7], 0x20)
-#define NCAT(n) WStrNCat(g_w[n].s, g_text[n & 7], 0x20)
+#define NCAT(n) WStrNCat(g_w[n].s, 0x20, g_text[n & 7])
 #define ITOW(n) IntToWStr(g_w[n].s, (unsigned)g_text[n & 7], n & 3, 0)
 #define X8(M, b) M(b); M(b + 1); M(b + 2); M(b + 3); M(b + 4); M(b + 5); M(b + 6); M(b + 7)
 extern "C" __declspec(dllexport) void HarnessManyCallers()
@@ -60,7 +60,7 @@ extern "C" __declspec(dllexport) int HarnessPressure(int a, int b, int c, int d)
     for (int i = 0; i < a; i++) {
         int x = b * i, y = c ^ i, z = d + i, w = a - i;
         WStrNCpy(g_w[i & 31].s, g_text[i & 7], x);
-        WStrNCat(g_w[(i + 1) & 31].s, g_text[(i + 2) & 7], y);
+        WStrNCat(g_w[(i + 1) & 31].s, y, g_text[(i + 2) & 7]);
         IntToWStr(g_w[(i + 3) & 31].s, z, w, (UTF16)x);
         s += x + y + z + w;
     }

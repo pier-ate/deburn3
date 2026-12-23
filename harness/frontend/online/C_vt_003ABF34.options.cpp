@@ -11,7 +11,7 @@ static volatile int g_optSink[8];
 static void *volatile g_optEsc[4];
 
 // 0x1B2EA0 WStrNCat: dst=EAX, src=ECX, size on the stack (caller-pop); writes through dst, returns the end.
-UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
+UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src)
 {
     CONV_STACK(size);
     g_optEsc[0] = (void *)src;

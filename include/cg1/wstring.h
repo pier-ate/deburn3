@@ -46,7 +46,7 @@ extern UTF16 g_plusSign;                // 0x003F7B08
 int    WStrCmp(const UTF16 *a, const UTF16 *b);                       // 0x1B3150 (a=EAX, b=EDX)
 UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size);              // 0x1B2E20
 void   WStrCat(UTF16 *dst, const UTF16 *src);                         // 0x1B2E60
-UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size);              // 0x1B2EA0
+UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src);              // 0x1B2EA0
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator);  // 0x1B2EF0
 UTF16 *WStrFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg1, const UTF16 *arg2,
                   const UTF16 *arg3, const UTF16 *arg4);              // 0x1B2FF0 (arg4 in EBX)

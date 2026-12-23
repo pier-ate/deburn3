@@ -26,7 +26,7 @@ CgsID      g_id;
 CTrackInfo g_out[4];
 extern "C" __declspec(dllexport) void HarnessEntry(int k)
 {
-    GetTrackInfo(&g_out[k], g_id);      // 0xDB2EE: lea esi,[ebx+0x2D8]
+    GetTrackInfo(g_id, &g_out[k]);      // 0xDB2EE: lea esi,[ebx+0x2D8]
     g_fsink += GetTrackValue(g_id);
     g_fsink += GetTrackPoint(g_id)->y;
 }

@@ -19,7 +19,7 @@ extern unsigned short *g_feTextHeap;            // 0x00559278 (frontend/online/s
 struct CFont;
 extern CFont *g_fontSmall;              // 0x004D6188
 // 0x001C1060 (render2d_005; cursor=ECX, text=EDX, font=EDI, scale=XMM3, next and flag on the stack, ret 8)
-float __stdcall FeWrapLine(const unsigned short *text, const unsigned short **cursor, CFont *font, float scale, const unsigned short **next, bool flag);
+float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag);
 
 extern CVec2 g_fe_406C60[4];            // 0x00406C60 help box layout (style 0)
 extern CVec2 g_fe_406C80;               // 0x00406C80 pos (style 1)
@@ -327,7 +327,7 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
         float wrapWidth = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
         const unsigned short *lineStart = text;
         const unsigned short *lineEnd;
-        FeWrapLine(text, &lineStart, g_fontSmall, wrapWidth, &lineEnd, true);
+        FeWrapLine(g_fontSmall, text, &lineStart, wrapWidth, &lineEnd, true);
         if (lineStart == lineEnd)
             return;
         for (;;) {
@@ -348,7 +348,7 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
                 Raw<unsigned short *>(0x814)[0] = 0x20;
                 Raw<unsigned short *>(0x814)[1] = 0;
             }
-            FeWrapLine(lineStart, &lineStart, g_fontSmall, wrapWidth, &lineEnd, true);
+            FeWrapLine(g_fontSmall, lineStart, &lineStart, wrapWidth, &lineEnd, true);
             if (lineStart == lineEnd)
                 break;
             int byteCount = (int)(lineEnd - lineStart) * 2;
@@ -363,7 +363,7 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
     }
 }
 
-// FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z (NONMATCHING esc573 tried: cursor declared at the
+// FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z (h15w MATCH 6 -> 0: FeWrapLine takes the font first; esc573 tried: cursor declared at the
 // top, `while (true)` (113), the text through a `**pc` pointer, text+font locals (6); permuter 600 s mix: 6;
 // convverdict's FeWrapLine DIFF (ours lacks ECX) is a probe artefact: the call set-up rows agree; esc252 124 -> 6 (ddc's form): next/buf declared at the top, guarded do-while over a row pointer walking down from +0x818 + n*4 (name row = row[-10]), `from` copy of cursor after FeWrapLine; left: the game loads cursor before g_fontSmall for FeWrapLine (a font local: no change); before: frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy; esc322: the game's other FeWrapLine site 0xC2162 loads the font first, this one the cursor first (loop head); `line = cursor` local, font local, `CFont *&` font reference, `cursor` through a pointer or a reference local, text+font locals: all score 6; class: argument load order at a loop head, best score 6)
 // f3b (still 6, 11 variants): the tail of the inner loop as an `if (*next != 0) { .. }` block, a forceinline
@@ -391,7 +391,7 @@ void CB3ChatDisplayComponent::Func_C21F0(int rows)
             memcpy(buf, *row, sizeof(buf));
             const unsigned short *cursor = buf;
             do {
-                FeWrapLine(cursor, &cursor, g_fontSmall, limit, &next, true);
+                FeWrapLine(g_fontSmall, cursor, &cursor, limit, &next, true);
                 const unsigned short *from = cursor;
                 if (from == next)
                     break;

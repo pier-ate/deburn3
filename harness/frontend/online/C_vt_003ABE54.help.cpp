@@ -107,7 +107,7 @@ extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int
 
 // 0x1B2EA0 WStrNCat: dst=EAX, src=ECX, size on the stack (caller-pop); writes through dst, clobbers via g_hlLib.
 #include "cg1/wstring.h"
-UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
+UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src)
 {
     // The real body (copy of src/cg1/string/string_001.cpp): the final link sees it, so the caller
     // knows exactly what it reads and writes (the sep[] stores are scheduled by that).

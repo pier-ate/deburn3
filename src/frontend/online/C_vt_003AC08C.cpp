@@ -288,7 +288,7 @@ void COnlineScreen3AC08C::RefreshCounts()
         *out++ = minus;
     }
     out = IntToWStr(out, value, 1, 0);
-    out = WStrNCat(out, g_textBank->strings[0x390], 0x20);
+    out = WStrNCat(out, 0x20, g_textBank->strings[0x390]);
     value = m_entries[m_pos].b;
     if (value < 0) {
         value = -value;

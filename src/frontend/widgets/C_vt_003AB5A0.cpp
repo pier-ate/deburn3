@@ -139,7 +139,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         for (int i = 0; i < 3; i++) {
             if (!v->icons[i])
                 v->icons[i] = g_feTexDict.Alloc(tex, m_layer + 1);
-            PlaceIcon(i, 320.0f);
+            PlaceIcon(i, 320.0f, false);
         }
     } else {
         extra = g_k3A7964;
@@ -312,7 +312,10 @@ static __forceinline float RowSlideLeft(float c, float lo)
     return 1.0f - u;
 }
 
-// FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z NONMATCHING
+// FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z
+// h15w MATCH 146 -> 0: the held row's icon is placed by its own PlaceIcon call. PlaceIcon does not read its third argument,
+// so the two calls merge and only the game's `cmp esi,eax` without a branch is left (0xCC85F); that one compare also puts
+// n and hold in the game's stack slots. History:
 // h9w 515 -> 146 (~550 builds over hand-written alternatives): the row count is computed with n = 0 as its third
 // value and tested once (VC threads the known arms: the game's `n = 3` block behind the dispatch, and `this` moves to
 // EDI); one function-scope CVec2 for the row writes; the colours through a pointer and the held flash through the
@@ -352,7 +355,6 @@ static __forceinline float RowSlideLeft(float c, float lo)
     (PROMPT_MODE == 8 ? Raw<CFeSpriteDef *>(0x28 + (i) * 4) : Raw<CFeSpriteDef *>(0x20 + (i) * 4))
 void C_vt_003AB5A0::Slot0(int arg)
 {
-    float dt = *(float *)&arg;
     CVec2 tmp;          // the one position temporary the row writes share
     int n = 0;
     if (g_promptButtons[PROMPT_MODE].first != 0xF)
@@ -388,14 +390,14 @@ void C_vt_003AB5A0::Slot0(int arg)
                     s->pos = tmp;
                 }
             } else if (PROMPT_MODE == 8) {
-                PlaceIcon(cur, 320.0f);
+                PlaceIcon(cur, 320.0f, false);
             } else {
                 PlaceLabel(cur, 320.0f, false);
             }
             RowMoveCue();
             Raw<int>(0x48) = Raw<unsigned short>(0x0C);
             if (PROMPT_MODE == 8)
-                PlaceIcon(Raw<int>(0x48), 320.0f);
+                PlaceIcon(Raw<int>(0x48), 320.0f, true);
             else
                 PlaceLabel(Raw<int>(0x48), 320.0f, true);
             MoveBar(1.0f);
@@ -404,11 +406,10 @@ void C_vt_003AB5A0::Slot0(int arg)
             return;
         if (PROMPT_MODE == 8)
             return;
-        float f = dt;
-        f += Raw<float>(0x5C);
-        Raw<float>(0x5C) = f;
-        f = HoldFlash(Raw<float>(0x5C));
-        Raw<CFeSpriteDef *>(0x20 + Raw<int>(0x48) * 4)->m_2C = f;
+        // The timer +0x5C is the second half of a pair at +0x58: stepped through the pair, dt is loaded first (0xCC7C2).
+        CVec2 *pulse = &Raw<CVec2>(0x58);
+        pulse->y = *(float *)&arg + pulse->y;
+        Raw<CFeSpriteDef *>(0x20 + Raw<int>(0x48) * 4)->m_2C = HoldFlash(pulse->y);
         return;
     }
     case 3:
@@ -419,10 +420,12 @@ void C_vt_003AB5A0::Slot0(int arg)
             Raw<int>(0x48) = -1;
             RowSelectCue();
             for (int i = 0; i < n; i++) {
-                bool held = i == hold;
                 if (PROMPT_MODE == 8) {
-                    PlaceIcon(i, 320.0f);
-                } else if (held) {
+                    if (i == hold)
+                        PlaceIcon(i, 320.0f, true);
+                    else
+                        PlaceIcon(i, 320.0f, false);
+                } else if (i == hold) {
                     PlaceLabel(i, 320.0f, true);
                     Raw<CFeSpriteDef *>(0x20 + i * 4)->m_2C = -1.0f;
                 } else {
@@ -543,7 +546,7 @@ void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
 
 // FUNCTION: 0x000ccff0
 // Row `index`'s icon: a g_promptIconSize (w x h) image of the row's texture.
-void C_vt_003AB5A0::PlaceIcon(int index, float x)
+void C_vt_003AB5A0::PlaceIcon(int index, float x, bool held)
 {
     float y;
     if (Raw<char>(0x94) == 8)

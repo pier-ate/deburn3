@@ -76,10 +76,10 @@ void C_vt_003ABFBC::BuildItems()
     Utf8ToUnicode(text, m_texts[5], 0x40);
     _snprintf(text, 0x36, "[%s] ", g_savedGoalMet[m_08] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[6], 0xA);
-    WStrNCat(m_texts[6], g_textBank->strings[g_modeTextIds3[m_08]], 0x36);
+    WStrNCat(m_texts[6], 0x36, g_textBank->strings[g_modeTextIds3[m_08]]);
     _snprintf(text, 0x36, "[%s] ", profile->goalDone[m_0C] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[7], 0xA);
-    WStrNCat(m_texts[7], g_textBank->strings[g_goalTextIds[m_0C]], 0x36);
+    WStrNCat(m_texts[7], 0x36, g_textBank->strings[g_goalTextIds[m_0C]]);
     _snprintf(text, 0x40, "DNAS err : %u", g_dnasError);
     Utf8ToUnicode(text, m_texts[8], 0x40);
     for (int i = 0; i < 9; i++) {

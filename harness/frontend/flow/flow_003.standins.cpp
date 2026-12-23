@@ -10,7 +10,7 @@ static volatile int g_snSink[16];
 static volatile int g_snN[16];
 
 // 0x627B0 FindGoalSlot: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
-int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)
+int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
 {
     CONV_STACK(req);
     CONV_STACK(cur);

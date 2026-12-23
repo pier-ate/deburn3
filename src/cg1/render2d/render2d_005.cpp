@@ -1121,7 +1121,7 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
 // ---- 0x001C2790 text box set-up ---------------------------------------------------------------
 // 0x001C1060 (cursor=ECX, text=EDX, font=EDI, scale=XMM3, then next and flag on the stack, ret 8): finds
 // where the line that starts at `text` ends.
-float __stdcall FeWrapLine(const unsigned short *text, const unsigned short **cursor, CFont *font, float scale, const unsigned short **next, bool flag);
+float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag);
 
 // (sv11_09: score 40; storing *next before *cursor in the early exit fixed that exit; left: the newline and flag/limit
 // returns still pick ECX for `next` (game EAX) and XMM0 vs XMM2 for the flag-return sum; a local `r`/`w` before the
@@ -1147,7 +1147,7 @@ float __stdcall FeWrapLine(const unsigned short *text, const unsigned short **cu
 // Skips leading spaces/newlines (stores the line start in *cursor), then walks the line measuring in font
 // units: a newline ends it; past the width limit the line breaks at the last space (or, with `flag` and no
 // space yet, at the current character). *next gets where the next line starts; returns the line width.
-float __stdcall FeWrapLine(const unsigned short *text, const unsigned short **cursor, CFont *font, float scale, const unsigned short **next, bool flag)
+float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag)
 {
     float limit = scale / font->texSize.x;
     bool sawSpace = false;
@@ -1244,7 +1244,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     const unsigned short *next;
     do {
         bool full = (a & 0x64) == 0x64;
-        FeWrapLine(cursor, &cursor, p->font, scale, &next, full);
+        FeWrapLine(p->font, cursor, &cursor, scale, &next, full);
         if (cursor == next)
             break;
         boxH = (p->size + p->scale) + boxH;
@@ -1411,7 +1411,7 @@ int FeTextBoxRectsA(CFont *font, const CVec2 *scale2, float size, float scale, C
     float x = spr->pos.x;               // esc216: read before the FeWrapLine call (game xmm5 at entry)
     CVec2 ts = font->texSize;           // esc216: texSize copied to a temporary first (int moves), then multiplied
     sc = CVec2(ts.x, ts.y) * base;      // h9d: with `ts * base` ts.x is loaded and base.x the memory operand
-    float lineW = FeWrapLine(*cursor, &p, font, scale, &next, (flags & 0x64) == 0x64);
+    float lineW = FeWrapLine(font, *cursor, &p, scale, &next, (flags & 0x64) == 0x64);
     x = (spr->size.x - base.x * lineW) * align + x;     // esc216: before the empty-line return, as in the game
     *cursor = next;
     if (*p == 0)

@@ -351,20 +351,20 @@ __declspec(noinline) void COnlineScreen3ABE54::BuildHelpText()
     sep[0] = ',';
     sep[1] = ' ';
     sep[2] = 0;
-    WStrNCat(m_a8, g_textBank->strings[0x3C6], 0x80);
+    WStrNCat(m_a8, 0x80, g_textBank->strings[0x3C6]);
     if (m_e8 <= 6) {
-        WStrNCat(m_a8, g_textBank->strings[0x2C5], 0x80);
-        WStrNCat(m_a8, sep, 0x80);
-        WStrNCat(m_a8, g_textBank->strings[0x2C8], 0x80);
-        WStrNCat(m_a8, sep, 0x80);
+        WStrNCat(m_a8, 0x80, g_textBank->strings[0x2C5]);
+        WStrNCat(m_a8, 0x80, sep);
+        WStrNCat(m_a8, 0x80, g_textBank->strings[0x2C8]);
+        WStrNCat(m_a8, 0x80, sep);
         if (m_e8 == 2) {
-            WStrNCat(m_a8, g_textBank->strings[0x2CA], 0x80);
-            WStrNCat(m_a8, sep, 0x80);
-            WStrNCat(m_a8, g_textBank->strings[0x2C6], 0x80);
-            WStrNCat(m_a8, sep, 0x80);
+            WStrNCat(m_a8, 0x80, g_textBank->strings[0x2CA]);
+            WStrNCat(m_a8, 0x80, sep);
+            WStrNCat(m_a8, 0x80, g_textBank->strings[0x2C6]);
+            WStrNCat(m_a8, 0x80, sep);
         }
     }
-    WStrNCat(m_a8, g_textBank->strings[0x2C9], 0x80);
+    WStrNCat(m_a8, 0x80, g_textBank->strings[0x2C9]);
 }
 
 // FUNCTION: 0x00098bc0 ?Func_98BC0@COnlineScreen3ABE54@@

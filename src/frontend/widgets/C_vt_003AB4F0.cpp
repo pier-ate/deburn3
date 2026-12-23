@@ -305,7 +305,17 @@ extern CVec4   g_feListColour;          // 0x00557980 (placeholder name)
 extern CVec2   g_feUnitUV5576B0[2];     // 0x005576B0 (uv0, uv1 of the unit rectangle)
 extern CTexture *g_feTexture464718;     // 0x00464718
 
-// FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@ (NONMATCHING 64, h6w: 11 more forms, none better (without the inline_depth(0) 150-179: the game calls CVec4's operator= 0x116A0 out of line). 95.9%: every instruction and register is the
+// The game calls CVec4's operator= (0x116A0) out of line in Open.
+#pragma inline_depth(0)
+static __forceinline void CopyTint(CVec4 &dst, const CVec4 &src)
+{
+    dst = src;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@ (h15w MATCH 64 -> 0: rewritten at normal inline depth, only the colour copy
+// in a depth-0 helper; every case builds its own CVec2 size / pivot / anchor in a block (no function-scope vectors, no volatile
+// parameter), and case 0 stores the movie id inside its test. History: 64, h6w: 11 more forms, none better (without the inline_depth(0) 150-179: the game calls CVec4's operator= 0x116A0 out of line). 95.9%: every instruction and register is the
 // game's except the stack slots of the case-local vectors and spills (ours 8 lower; cases 3/6 and 2 reversed);
 // esc263: the Setup calls' `mov esi,g_feCamera` order fixed by FeCameraSetup (camera last), 126 -> 106;
 // this on the stack, mode on the stack, ret 8; esc377 (score 98): the game never uses [esp+0x10..0x17] (lowest
@@ -328,23 +338,16 @@ extern CTexture *g_feTexture464718;     // 0x00464718
 // Opens the fader/overlay in `mode`: 0/1 a 64..352 box (over the movie when the loader mode is 0x17), fading
 // to 0.8 / out; 2 the full-screen movie picture plus a 10x10 marker sprite; 3/6 a plain full-screen rectangle;
 // 5 the letterbox texture; 9 fade to 1.0/0.8; 10 the movie box fading in; 11 no sprite; others restart.
-#pragma inline_depth(0)
-extern const float g_k3A7F34;  // 0x003A7F34
-bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
+bool CB3BackgroundComponent::Open(int mode)
 {
-    // MATCH_VOLATILE: the game never enregisters `mode` (a byte read of its stack slot for m_style, a fresh
-    // load for the switch). CONV_STACK(mode), CONV_STACK_ASM(mode) and `*(char *)&mode` all let VC keep it
-    // in ECX, which shifts every register of the prologue (92.0% with volatile, 90.0% without).
-    struct V2 { float x, y; };
     CONV_STACK_THIS();
-    int texId;
-    V2 pos, size, pivot;
+    CONV_STACK(mode);
     int layer = m_layer;
     int l1 = m_layer + 1;
     int l2 = m_layer + 2;
     m_active = true;
     m_0B = false;
-    texId = g_feTexDict.m_textureId;
+    int texId = g_feTexDict.m_textureId;
     m_style = (char)mode;
     m_64 = g_feFlag_55927D;
     m_fade = -1.0f;
@@ -355,43 +358,30 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
     switch (mode) {
     case 3:
     case 6: {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
-        m_handle = (int)spr;
-        V2 size, pivot, anchor;
-        size.x = g_fe_56FD58;
-        size.y = g_fe_56FDE8;
-        pivot.x = 0.0f;
-        pivot.y = 0.0f;
-        anchor.x = 0.0f;
-        anchor.y = 0.0f;
-        spr->SetupRect((CVec2 *)&anchor, (CVec2 *)&pivot, (CVec2 *)&size, &g_feListColour);
+        m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, 0.0f);
+        ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);
         return true;
     }
     case 1: {
         m_handle = (int)g_feTexDict.Alloc(texId, layer);
         g_fe_4D4248 = 0x1A;
-        *(CVec4 *)((char *)this + 0x10) = *(const CVec4 *)g_feCameraTarget;
+        CopyTint(*(CVec4 *)((char *)this + 0x10), *(const CVec4 *)g_feCameraTarget);
         if (g_fe_4D4244 == 0x17) {
-            V2 size, anchor, pivot;
-            size.x = g_fe_56FD58;
-            size.y = 352.0f;
-            pivot.x = 0.0f;
-            pivot.y = 0.0f;
-            anchor.x = 0.0f;
-            anchor.y = 64.0f;
-            FeCameraSetup((CFeSpriteDef *)m_handle, (CVec2 *)&anchor, (CVec4 *)((char *)this + 0x10), (CVec2 *)&pivot, (CVec2 *)&size, &g_feCamera);
+            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchor(0.0f, 64.0f);
+            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
         } else {
-            V2 size, anchor, pivot;
-            size.x = g_fe_56FD58;
-            size.y = 352.0f;
-            pivot.x = 0.0f;
-            pivot.y = 0.0f;
-            anchor.x = 0.0f;
-            anchor.y = 64.0f;
             m_67 = false;
             m_66 = false;
             m_65 = true;
-            ((CFeSpriteDef *)m_handle)->SetupRect((CVec2 *)&anchor, (CVec2 *)&pivot, (CVec2 *)&size, &g_feListColour);
+            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchor(0.0f, 64.0f);
+            ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);
         }
         FadeTo(-1.0f);
         Update();
@@ -399,31 +389,24 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
     }
     case 0: {
         m_handle = (int)g_feTexDict.Alloc(texId, layer);
-        if (g_fe_4D4248 != 0x1A)
+        if (g_fe_4D4248 != 0x1A) {
             g_frontEnd.Func_154A0();
-        g_fe_4D4248 = 0x1A;
-        *(CVec4 *)((char *)this + 0x10) = *(const CVec4 *)g_feCameraTarget;
+            g_fe_4D4248 = 0x1A;         // inside the test: the game's `je` lands behind the store (0xB9849)
+        }
+        CopyTint(*(CVec4 *)((char *)this + 0x10), *(const CVec4 *)g_feCameraTarget);
         if (g_fe_4D4244 == 0x17) {
-            V2 size, anchor, pivot;
-            size.x = g_fe_56FD58;
-            size.y = 352.0f;
-            pivot.x = 0.0f;
-            pivot.y = 0.0f;
-            anchor.x = 0.0f;
-            anchor.y = 64.0f;
-            FeCameraSetup((CFeSpriteDef *)m_handle, (CVec2 *)&anchor, (CVec4 *)((char *)this + 0x10), (CVec2 *)&pivot, (CVec2 *)&size, &g_feCamera);
+            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchor(0.0f, 64.0f);
+            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
         } else {
-            V2 size, anchor, pivot;
-            size.x = g_fe_56FD58;
-            size.y = 352.0f;
-            pivot.x = 0.0f;
-            pivot.y = 0.0f;
-            anchor.x = 0.0f;
-            anchor.y = 64.0f;
             m_67 = false;
             m_66 = false;
             m_65 = true;
-            ((CFeSpriteDef *)m_handle)->SetupRect((CVec2 *)&anchor, (CVec2 *)&pivot, (CVec2 *)&size, &g_feListColour);
+            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchor(0.0f, 64.0f);
+            ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);
         }
         FadeTo(0.8f);
         Update();
@@ -433,58 +416,46 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
         m_67 = true;
         m_66 = true;
         m_fade = 0.0f;
-        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
-        m_handle = (int)spr;
-        V2 size, anchor, pivot;
-        size.x = g_fe_56FD58;
-        size.y = 352.0f;
-        pivot.x = 0.0f;
-        pivot.y = 0.0f;
-        anchor.x = 0.0f;
-        anchor.y = 64.0f;
-        FeCameraSetup(spr, (CVec2 *)&anchor, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pivot, (CVec2 *)&size, &g_feCamera);
+        m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        CVec2 size(g_fe_56FD58, 352.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, 64.0f);
+        FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size, &g_feCamera);
         FadeTo(-1.0f);
         Update();
         return true;
     }
     case 2: {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
-        m_handle = (int)spr;
-        size.x = g_fe_56FD58;
-        size.y = 480.0f;
-        pos.x = 0.0f;
-        pos.y = 0.0f;
-        pivot.x = 0.0f;
-        pivot.y = 0.0f;
-        FeCameraSetup(spr, (CVec2 *)&pivot, (const CVec4 *)g_feCameraTarget, (CVec2 *)&pos, (CVec2 *)&size, &g_feCamera);
+        m_handle = (int)g_feTexDict.Alloc(texId, layer);
+        {
+            CVec2 size(g_fe_56FD58, 480.0f);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchor(0.0f, 0.0f);
+            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (const CVec4 *)g_feCameraTarget, &pivot, &size, &g_feCamera);
+        }
         CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(texId, l2);
         *(CFeSprite **)((char *)this + 0x38) = mark;
-        // esc378: the marker sprite reuses pos (the game stores (0,0) into pos's slot again; a separate mpos
-        // local was the 8 bytes that pushed every case-local vector 8 lower: 98 -> 64).
-        struct __declspec(align(16)) V4 { float x, y, z, w; } colour;
-        colour.x = 0.0f;
-        colour.y = 0.0f;
-        colour.z = 0.0f;
-        colour.w = 0.0f;
-        size.x = 10.0f;
-        size.y = 10.0f;
-        pivot.x = 0.0f;
-        pivot.y = 0.0f;
-        pos.x = 0.0f;
-        pos.y = 0.0f;
-        mark->SetImage((CVec2 *)&pos, (CVec2 *)&pivot, (CVec2 *)&size, (CVec4 *)&colour, g_feTexture464658, &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
+        {
+            // the block shares the slots of the one above (without it: 89)
+            CVec4 colour;
+            colour.x = 0.0f;
+            colour.y = 0.0f;
+            colour.z = 0.0f;
+            colour.w = 0.0f;
+            CVec2 size(10.0f, 10.0f);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchor(0.0f, 0.0f);
+            mark->SetImage(&anchor, &pivot, &size, &colour, g_feTexture464658, &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
+        }
         return true;
     }
     case 5: {
         CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
         m_handle = (int)spr;
-        size.x = g_fe_56FD58;
-        size.y = 384.0f;
-        pivot.x = 0.0f;
-        pivot.y = 0.0f;
-        pos.x = 0.0f;
-        pos.y = 64.0f;
-        spr->SetImage((CVec2 *)&pos, (CVec2 *)&pivot, (CVec2 *)&size, (const CVec4 *)g_feCameraTarget, g_feTexture464718, &g_feUnitUV5576B0[0],
+        CVec2 size(g_fe_56FD58, 384.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, 64.0f);
+        spr->SetImage(&anchor, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464718, &g_feUnitUV5576B0[0],
                       &g_feUnitUV5576B0[1], 0);
         break;
     }
@@ -510,14 +481,13 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
         return true;
     case 11:
         m_handle = 0;
-        *(CVec4 *)((char *)this + 0x10) = *(const CVec4 *)g_feCameraTarget;
+        CopyTint(*(CVec4 *)((char *)this + 0x10), *(const CVec4 *)g_feCameraTarget);
         break;
     }
     FadeTo(-1.0f);
     Func_BA1C0(-1.0f);
     return true;
 }
-#pragma inline_depth()
 // ---- 0xBA1C0 (promoted from the mvploop84 MVP draft; this=ESI, t on the stack, ret 4) ----
 // The sibling of FadeTo for the loader picture: allocates its four sprites at +0x38/+0x3C/+0x40/+0x44 (layer + 2)
 // on first use and lays them out over g_fe464660: +0x38 the picture at (0, 0) with its original size

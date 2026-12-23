@@ -5,7 +5,7 @@
 #include "camera/tracktables.h"
 
 // FUNCTION: 0x001586f0
-void GetTrackInfo(CTrackInfo *out, CgsID id)
+void GetTrackInfo(CgsID id, CTrackInfo *out)
 {
     int i = FindTrackIndex(id);
     out->data[0] = g_trackInfo[i].data[0];

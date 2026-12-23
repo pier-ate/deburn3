@@ -50,7 +50,8 @@ inline CVec2 GetLayoutPoint(int layout, int index)
 // Two definitions of the point lookup (RULES R6e): GetLayoutPoint above is the header inline
 // expanded in place (0xE1AF0); GetLayoutPointAt is the plain function at 0x001587E0
 // (camera_003.cpp), called by 0xE0080 (keeps XMM1/XMM7 across it) and 0xE1F10 (esc40/esc41).
-CVec2 GetLayoutPointAt(int layout, int index);
+// It does not read `vehicle` (h15w: 0xE0080 stores the flag's address for it).
+CVec2 GetLayoutPointAt(int layout, int index, bool vehicle);
 
 // Plain twin of GetLayoutBoxEnd below, the out-of-line call at 0x1588A0 made by 0xE12D0 (p499_fe;
 // layout=ECX, index=EDX, return slot=EAX). Defined in the picker's harness; the final link

@@ -818,7 +818,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         s->m_stepA = 0x10;
     case 0x10:
         for (i = s->m_28 + 1; i < 4; ) {
-            if (!s->m_2c && FindGoalSlot(req, -1, g_fe_4A1D44, i) >= 0) {
+            if (!s->m_2c && FindGoalSlot(req, -1, i, g_fe_4A1D44) >= 0) {
                 g_screenMgr.m_s0D88.Show(s->m_28 + 1);
                 s->m_2c = 1;
                 return;

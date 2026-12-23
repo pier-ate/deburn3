@@ -158,7 +158,7 @@ __declspec(noinline) void RowCallerA(int i, float x)
 {
     FE_ALIGNED_FRAME();
     g_w5A0.PlaceLabel(i, x, false);
-    g_w5A0.PlaceIcon(i, x);
+    g_w5A0.PlaceIcon(i, x, false);
     g_w5A0.MoveBar(x);
 }
 __declspec(noinline) void RowCallerB(int i, float x)
@@ -166,7 +166,7 @@ __declspec(noinline) void RowCallerB(int i, float x)
     FE_ALIGNED_FRAME();
     g_w5A0.PlaceLabel(i, 320.0f, false);
     g_w5A0.PlaceLabel(i, 320.0f, true);
-    g_w5A0.PlaceIcon(i, 320.0f);
+    g_w5A0.PlaceIcon(i, 320.0f, true);
     g_w5A0.MoveBar(x);
 }
 

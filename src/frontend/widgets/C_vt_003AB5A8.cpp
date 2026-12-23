@@ -518,7 +518,8 @@ static __forceinline UTF16 *KeyboardCursorText(CB3OnScreenKeyboardComponent *k)
     return k->Raw<UTF16 *>(0x30D4) + k->Raw<int>(0x0C);
 }
 
-// FUNCTION: 0x000cfa90 ?Func_CFA90@CB3OnScreenKeyboardComponent@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals, sv25_08: char*/int address arithmetic for rest, unsigned size, nested NCpy-in-NCat call (all no better); suspect: scheduler tie, maybe a size expression the game computed differently; best score 32; esc325: now 29 in the current context with these Raw<> reads, the same as esc323's one-view-pointer form (no gain, not applied); left: the game computes WStrNCat's src into ECX and loads n into EDX right before its push, ours loads n into ECX first and pushes early; tried int/char address arithmetic, index-first, Raw/view mixes, `*end = 0` before the rest address, max/text locals (29-32))
+// h15w: WStrNCat takes (dst, size, src), so the size is evaluated after the source; that was the open load schedule below.
+// FUNCTION: 0x000cfa90 ?Func_CFA90@CB3OnScreenKeyboardComponent@@QAEXG@Z (h15w MATCH 29 -> 0; before: only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals, sv25_08: char*/int address arithmetic for rest, unsigned size, nested NCpy-in-NCat call (all no better); suspect: scheduler tie, maybe a size expression the game computed differently; best score 32; esc325: now 29 in the current context with these Raw<> reads, the same as esc323's one-view-pointer form (no gain, not applied); left: the game computes WStrNCat's src into ECX and loads n into EDX right before its push, ours loads n into ECX first and pushes early; tried int/char address arithmetic, index-first, Raw/view mixes, `*end = 0` before the rest address, max/text locals (29-32))
 // One key press of the text entry (this=ESI): a fresh entry (flag +0x1D) is cleared by any key but
 // Enter; Enter (10) reports the event and empties the text, Backspace (8) deletes the character
 // before the cursor, a printable key is inserted at the cursor while there is room.
@@ -552,7 +553,7 @@ void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
         if (Raw<int>(0x0C) <= 0)
             return;
         UTF16 *end = WStrNCpy(buf, Raw<UTF16 *>(0x30D4), Raw<int>(0x0C));
-        WStrNCat(end, &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)], Raw<int>(0x320C));
+        WStrNCat(end, Raw<int>(0x320C), &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)]);
         WStrNCpy(Raw<UTF16 *>(0x30D4), buf, Raw<int>(0x320C));
         --Raw<UTF16 *>(0x30D0);
         KbCursorLeft(this);
@@ -567,9 +568,8 @@ void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
         while (*end != 0)
             end++;
         *end++ = key;
-        UTF16 *rest = &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)];
         *end = 0;
-        WStrNCat(end, rest, Raw<int>(0x320C));
+        WStrNCat(end, Raw<int>(0x320C), &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)]);
         WStrNCpy(Raw<UTF16 *>(0x30D4), buf, Raw<int>(0x320C));
         Raw<UTF16 *>(0x30D0) += 1;
         KbCursorRight(this);

@@ -9,8 +9,9 @@
 // The plain twin of the header inline GetLayoutPoint (R6e: 0xE0080 keeps XMM1/XMM7 across the
 // call, so this is not a COMDAT copy; esc41). The game computes the byte offset once (`shl ecx,2`)
 // and loads [ecx+table], [ecx+table+2]: an explicit shifted byte offset added to the x and y
-// field bases (indexing the struct array gives [ecx*4+table]).
-CVec2 GetLayoutPointAt(int layout, int index)
+// field bases (indexing the struct array gives [ecx*4+table]). `vehicle` is not read here; 0xE0080
+// passes its m_isVehicle (the address is stored at 0xE0136 and 0xE01C0).
+CVec2 GetLayoutPointAt(int layout, int index, bool vehicle)
 {
     int off = (LayoutBase(layout) + index) << 2;
     CVec2 r;

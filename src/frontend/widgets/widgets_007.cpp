@@ -236,7 +236,9 @@ static __forceinline void GoalPickCue()
     g_sfx.Func_142480();
 }
 
-// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING best score 23)
+// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (h15w MATCH 23 -> 0)
+// h15w: no local for the stepped time, the member at every use: the outro's product is then formed in place (6).
+// AL / EDI in front of FindGoalSlot = that function's parameter order, (req, cur, key, plain) (0).
 // f5d (32 -> 23): (a) the three angles multiply by pi/180 in a statement of their own (`angle *= g_k3A1248`): in one
 // expression VC moves the const object in front of the other factors (ours x*k*g*720, the game x*g*720*k; the
 // address mask hid it, the score did not change for the two in-place chains: 32 -> 28 from the outro's);
@@ -293,24 +295,23 @@ void C_vt_003AB520::Slot0(int arg)
         float dt = *(float *)&arg;
         float old = Raw<float>(0x100);
         char sel = Raw<char>(0x10D);
-        float t = Raw<float>(0x100) + dt;
         float f = 0.0f;
-        Raw<float>(0x100) = t;
+        Raw<float>(0x100) = Raw<float>(0x100) + dt;
         SGoalBand *bands = &Raw<SGoalBand>(0x80);
         if (sel >= 0) {
             int band = sel % 5;
             float lo = g_fe_571B78;
-            if (!(lo > t)) {
+            if (!(lo > Raw<float>(0x100))) {
                 float hi = g_fe_571B7C;
-                if (hi > t) {
-                    float angle = (t - lo) * g_fe_571B00 * 720.0f;
+                if (hi > Raw<float>(0x100)) {
+                    float angle = (Raw<float>(0x100) - lo) * g_fe_571B00 * 720.0f;
                     angle *= g_k3A1248;
                     f = (1.0f - Cos(angle)) * 0.5f;
                     ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
                 } else {
                     if (hi >= old)
                         GoalPickCue();
-                    Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<char>(0x10D), g_fe_4A1D44, Raw<int>(0x64));
+                    Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<char>(0x10D), Raw<int>(0x64), g_fe_4A1D44);
                     CFeImageCtx *img = (CFeImageCtx *)((char *)bands[band].icon + 0x20);
                     img->texture = g_feTexture46468C[3];
                     img->palette = 0;
@@ -341,12 +342,12 @@ void C_vt_003AB520::Slot0(int arg)
             b->size = CVec2(sb, sb);
         } else {
             float v;
-            if (g_fe_571ADC > t) {
-                float angle = t * g_fe_571B20 * 180.0f;
+            if (g_fe_571ADC > Raw<float>(0x100)) {
+                float angle = Raw<float>(0x100) * g_fe_571B20 * 180.0f;
                 angle *= g_k3A1248;
                 v = (1.0f - Cos(angle)) * 0.5f;
             } else {
-                float d = t - g_fe_571ADC;
+                float d = Raw<float>(0x100) - g_fe_571ADC;
                 float period = g_fe_571B60;
                 float r = d - (float)(int)(d / period) * period;
                 float angle = r * g_fe_571BAC * 720.0f;
@@ -470,7 +471,7 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         Raw<CGt2dFrame *>(0xD4) = Raw<CGt2dFrame *>(0xD0)->AddChild();
         second = Raw<CGt2dFrame *>(0xD4);
         Raw<float>(0x100) = 0.0f;
-        Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<int>(0x64) * 5 - 1, g_fe_4A1D44, Raw<int>(0x64));
+        Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<int>(0x64) * 5 - 1, Raw<int>(0x64), g_fe_4A1D44);
         // fall through
     case 3:
         Raw<int>(0x60) = 4;
@@ -772,7 +773,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         int goal = i + page * 5;
         int arrow = g_savedGoalMet[goal] ? 0x11 : 10;
         if (WAt<CGt2dFrame *>(w, 0xD4)) {
-            signed char slot = FindGoalSlot(&g_frontEndRequest, goal - 1, g_fe_4A1D44, WAt<int>(w, 0x64));
+            signed char slot = FindGoalSlot(&g_frontEndRequest, goal - 1, WAt<int>(w, 0x64), g_fe_4A1D44);
             if (slot == goal)
                 arrow = 10;
         }
@@ -1568,7 +1569,23 @@ struct CFeIconBoxData
     CVec2 size;                         // +0x18
 };
 
-// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING h6w 48 -> 28: separate `white`, a 13-byte name at function scope, and the position in a block closed after SetImage: frame and every stack slot are the game's. Left: only the operand order of the two x products of the transform; an extra product `off = box->pivot * *size;` that nothing reads gives 6 (the matched twin 0x1C4320 has such a line), and a permuter run 0 with `at` assigned three times, neither kept: dead code. Tried: 75 forms (block nesting, name sizes 12-16, forms of the sums, uv order). Before: 48; h1j: a 540 s permuter run reaches 26 only through empty `if (name) {}` nests, i.e. more references to `name` move its slot to the game's: not kept; tried: name sizes 13 / 14 (same) and 32 (89), trim loop as for / break / index / helper (48-138), the look-up in a helper 68, xf operand orders (same), a clamp-to-white helper 139-160; w3a permuter form 39, NOT kept (implausible source: a second pointer copy `boxView_0 = boxView`, a dead `SFeIconRect tmp2 = place` between the colour.y and colour.z stores, nested blocks with tmp0/tmp1/tmp3 copies; each alone is worse); the lead is the dead copy of `place` there, i.e. a second rect local; esc668 96 -> 53: uv1/uv0 in a block closed after SetImage (esc667 rule 1; the game builds the tint product over their slots at 0x20). Left: the frame is still 0x10 bigger: the game puts the Vec4Min result in the placed position's dead 16 bytes (0x70) while white (0x80) stays live, ours keeps `place` whole and takes a new slot (0x90 for the product, the result at 0x20); name is 4 lower in the game (0x60); the x half of `out.pos * scale + offset` loads the product first. Tried esc668 (specs build/agent_esc668/sed280_*.py), all with the uv block: a separate white + `CVec2 at` in the outer block 131 (aligned at: same), white + a {pos, size} struct in the outer block 88, that struct declared before white 116, at before white 171, without the nested uv block: white + at block 131, at block then white 173, at outside 106, place itself in the block 125. Before: instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept); esc404: separate `CVec4 white` + `CVec2 at` (assigned apart) with `out.pos = out.pos * xf->scale + xf->offset` as one expression gives the game's frame size 0xc4 but 121 (white at +0x60, temps at +0x10 not +0x18); `xf->offset + ...` and `xf->scale * out.size` change nothing (the add and the size product keep loading the xf operand first, the game loads the temp / out.size first); the struct form with the one-expression out.pos is 96 (kept))
+// The point `pos + pivot * size`.
+static __forceinline void PlaceAt(CVec2 &at, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size)
+{
+    CVec2 off = pivot * size;
+    at = pos + off;
+}
+
+// Moves a sprite's rectangle by an icon transform.
+static __forceinline void XformRect(CVec2 &pos, CVec2 &size, const CFeIconXform &xf)
+{
+    CVec2 scaledPos = pos * xf.scale;
+    pos = scaledPos + xf.offset;
+    CVec2 scaledSize = xf.scale * size;
+    size = scaledSize;
+}
+
+// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (h15w MATCH 28 -> 0: the placement and the transform as two forced-inline helpers, each product in a named local of the helper (22, 6), the size product written scale first (0); h6w 48 -> 28: separate `white`, a 13-byte name at function scope, and the position in a block closed after SetImage: frame and every stack slot are the game's. Left: only the operand order of the two x products of the transform; an extra product `off = box->pivot * *size;` that nothing reads gives 6 (the matched twin 0x1C4320 has such a line), and a permuter run 0 with `at` assigned three times, neither kept: dead code. Tried: 75 forms (block nesting, name sizes 12-16, forms of the sums, uv order). Before: 48; h1j: a 540 s permuter run reaches 26 only through empty `if (name) {}` nests, i.e. more references to `name` move its slot to the game's: not kept; tried: name sizes 13 / 14 (same) and 32 (89), trim loop as for / break / index / helper (48-138), the look-up in a helper 68, xf operand orders (same), a clamp-to-white helper 139-160; w3a permuter form 39, NOT kept (implausible source: a second pointer copy `boxView_0 = boxView`, a dead `SFeIconRect tmp2 = place` between the colour.y and colour.z stores, nested blocks with tmp0/tmp1/tmp3 copies; each alone is worse); the lead is the dead copy of `place` there, i.e. a second rect local; esc668 96 -> 53: uv1/uv0 in a block closed after SetImage (esc667 rule 1; the game builds the tint product over their slots at 0x20). Left: the frame is still 0x10 bigger: the game puts the Vec4Min result in the placed position's dead 16 bytes (0x70) while white (0x80) stays live, ours keeps `place` whole and takes a new slot (0x90 for the product, the result at 0x20); name is 4 lower in the game (0x60); the x half of `out.pos * scale + offset` loads the product first. Tried esc668 (specs build/agent_esc668/sed280_*.py), all with the uv block: a separate white + `CVec2 at` in the outer block 131 (aligned at: same), white + a {pos, size} struct in the outer block 88, that struct declared before white 116, at before white 171, without the nested uv block: white + at block 131, at block then white 173, at outside 106, place itself in the block 125. Before: instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept); esc404: separate `CVec4 white` + `CVec2 at` (assigned apart) with `out.pos = out.pos * xf->scale + xf->offset` as one expression gives the game's frame size 0xc4 but 121 (white at +0x60, temps at +0x10 not +0x18); `xf->offset + ...` and `xf->scale * out.size` change nothing (the add and the size product keep loading the xf operand first, the game loads the temp / out.size first); the struct form with the one-expression out.pos is 96 (kept))
 // Draws one inline icon box (a draw callback; same five stack arguments as DrawFeIcon 0x1C4320):
 // looks the image up by name (falling back to COMPCAR1), places the sprite at pos + size * pivot and
 // draws it transformed by `b` like DrawFeIcon.
@@ -1587,7 +1604,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
         // h6w: the placed position and the uv corners live in blocks closed after SetImage (esc667 rule 1): the game
         // builds the clamped colour over the position's slot and the tint product over the uvs'.
         CVec2 at;
-        at = *pos + box->pivot * *size;
+        PlaceAt(at, *pos, box->pivot, *size);
         CgsIDToString(box->id, name);
         char *end = name + 11;
         while (*end == ' ' && end >= name)
@@ -1606,8 +1623,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    out.pos = out.pos * xf->scale + xf->offset;
-    out.size = out.size * xf->scale;
+    XformRect(out.pos, out.size, *xf);
     out.colour = Vec4Min(out.colour * xf->tint, white);
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
 }

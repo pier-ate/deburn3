@@ -1574,11 +1574,11 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
     *At<UTF16 *>(0x1384) = 0;
     UTF16 *p;
     if (mode == 1) {
-        p = WStrNCat(At<UTF16 *>(0x1384), g_localPlayerKey.m_32 ? g_textBank->strings[0xEC4 / 4] : g_textBank->strings[0xEC0 / 4], 0x100);
-        WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
+        p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_localPlayerKey.m_32 ? g_textBank->strings[0xEC4 / 4] : g_textBank->strings[0xEC0 / 4]);
+        WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
     }
-    p = WStrNCat(At<UTF16 *>(0x1384), g_textBank->strings[g_fe_modeTextIds[mode]], 0x100);
-    p = WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
+    p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_textBank->strings[g_fe_modeTextIds[mode]]);
+    p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
     const UTF16 *name;
     if (mode == 0 || mode == 1) {
         int index = FindTrackIndex(InfoId(info.m_trackLo, info.m_trackHi));
@@ -1590,8 +1590,8 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
         else
             name = g_textBank->strings[0x47B];
     }
-    p = WStrNCat(p, name, 0x100);
-    p = WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
+    p = WStrNCat(p, 0x100, name);
+    p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
     bool trackEnabled = g_game.trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
     if (trackEnabled && (mode == 0 || mode == 1)) {
     } else if (mode != 2) {
@@ -1601,14 +1601,14 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
             laps = -laps;
         }
         p = IntToWStr(p, laps, 1, 0);
-        p = WStrNCat(p, space, 0x100);
+        p = WStrNCat(p, 0x100, space);
         const UTF16 *unit;
         if (mode == 0 || mode == 1)
             unit = info.m_1f == 1 ? g_textBank->strings[0xEA4 / 4] : g_textBank->strings[0xEA8 / 4];
         else
             unit = info.m_1f == 1 ? g_textBank->strings[0xEAC / 4] : g_textBank->strings[0xEB0 / 4];
-        p = WStrNCat(p, unit, 0x100);
-        p = WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
+        p = WStrNCat(p, 0x100, unit);
+        p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
     }
     unsigned limit;
     if (mode == 1 && g_localPlayerKey.m_32)
@@ -1630,15 +1630,15 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
         UTF16 none[1] = { 0 };
         UTF16 buf[0x80];
         WStrFormat(buf, g_textBank->strings[0xEBC / 4], text ? text : none, 0, 0, 0);
-        WStrNCat(p, buf, 0x100);
+        WStrNCat(p, 0x100, buf);
     } else if (limit == 0) {
-        WStrNCat(p, g_textBank->strings[g_fe_limitTextIds[limit]], 0x100);
+        WStrNCat(p, 0x100, g_textBank->strings[g_fe_limitTextIds[limit]]);
     } else {
         const UTF16 *text = g_textBank->strings[g_fe_limitTextIds[limit]];
         UTF16 none[1] = { 0 };
         UTF16 buf[0x80];
         WStrFormat(buf, g_textBank->strings[0xEBC / 4], text ? text : none, 0, 0, 0);
-        WStrNCat(p, buf, 0x100);
+        WStrNCat(p, 0x100, buf);
     }
     g_widgetMgr.m_w0D08.SetText(At<UTF16 *>(0x1384), false, false, 80.0f);
 }

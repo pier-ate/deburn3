@@ -963,7 +963,7 @@ void Func_61AA0(CLoadScreenBlock *block)
 // FUNCTION: 0x000627b0
 // The goal slot after `cur` whose goal car key is `key` (or key 4 = any); -1 = none.
 // `plain` set: scan the whole goal table instead of the request's slot list (+0xE4, count +0x35C).
-int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)
+int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
 {
     CONV_STACK(req); CONV_STACK(cur);
     if (plain) {

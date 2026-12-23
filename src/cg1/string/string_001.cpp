@@ -43,7 +43,7 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
 }
 
 // FUNCTION: 0x001b2ea0
-UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
+UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src)
 {
     // size is address-taken in the original (a debug check compiled out), which keeps it on the stack.
     { const void *sizeAddr = &size; (void)sizeAddr; }

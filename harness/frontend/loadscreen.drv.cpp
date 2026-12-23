@@ -208,7 +208,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     Func_61930(&g_lsBlock);
     Func_61A20(&g_lsBlock);
     Func_61AA0(&g_lsBlock);
-    g_out[7] = FindGoalSlot(&g_frontEndRequest, a, g_hudPlainMode, b);
+    g_out[7] = FindGoalSlot(&g_frontEndRequest, a, b, g_hudPlainMode);
     ResetMenuSelection(&g_frontEndRequest);
     Func_61F20((char *)&g_frontEndRequest);
     g_frontEndRequest.Func_61E40();

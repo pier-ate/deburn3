@@ -56,7 +56,7 @@ CGt2dFrame *CGt2dFrame::AddChild()
     return n;
 }
 // 0x627B0 FindGoalSlot: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
-int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)
+int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
 {
     // The real body (src/frontend/loadscreen.cpp): a leaf that touches no XMM register, so callers keep
     // constants in XMM across it (0xEA220).

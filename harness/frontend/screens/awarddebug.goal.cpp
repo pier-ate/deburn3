@@ -44,7 +44,7 @@ extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...
 }
 PIN_FUNC(_snprintf);
 // 0x1B2EA0 WStrNCat: dst=EAX, src=ECX, size on the stack.
-UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
+UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src)
 {
     CONV_STACK(size);
     g_gdEsc[2] = (void *)src;

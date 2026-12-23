@@ -46,7 +46,7 @@ bool  IsSpecialEvent(CgsID id);                 // 0x00158610 (cdecl)
 int   FindTrackIndex(CgsID id);                 // 0x00158640 (cdecl), -1 if unknown
 int   GetTrackNameId(int index);                // 0x00158680 (index=EAX)
 int   GetTrackRegion(int index);                // 0x001586A0 (index=EAX)
-void  GetTrackInfo(CTrackInfo *out, CgsID id);  // 0x001586F0 (out=ESI, id on the stack)
+void  GetTrackInfo(CgsID id, CTrackInfo *out);  // 0x001586F0 (out=ESI, id on the stack)
 float GetTrackValue(CgsID id);                  // 0x00158770 (cdecl, ret XMM0)
 const CVec2 *GetTrackPoint(CgsID id);           // 0x00158790 (cdecl)
 bool  IsRegionAvailable(int region);            // 0x00158920 (cdecl)
