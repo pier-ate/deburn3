@@ -125,7 +125,7 @@ const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 float ClampedDotR(const CVec4 &b, const CVec4 &a);
 float AngleBetween(const CVec4 *a, const CVec4 *b);
-void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m);
+void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos);
 
 // MatrixSlerp (0xFF830) is now defined in src (p269_net).
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
@@ -172,7 +172,7 @@ extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)    // esc5
     return r;
 }
 struct SCarPoseMsg { unsigned char a, b, c; char tag; unsigned short pos[3]; unsigned short v[6]; };
-struct CPoseMatrix : CMatrix { bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg); };
+struct CPoseMatrix : CMatrix { bool Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *out2); };
 // 0x101120 callees: 0x103FB0 (this=EAX matrix, msg=EDI, 5 stack args, ret 0x14), 0x102810 (stdcall), g_session.
 struct SNetCarInput { char pad00[2]; unsigned char m_flags; unsigned char m_23; char pad04; unsigned char m_25, m_26; char pad07; int m_28; char pad0c[4]; };
 struct SPoseTail { int m_00; int m_04; unsigned char m_08; char pad09[0x10 - 0x09]; int m_10; char pad14[1]; unsigned char m_15, m_16; char pad17[0x20 - 0x17]; };
@@ -325,8 +325,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     p->RegisterMessages();
     p->Func_100950();
     ApplyCarPose(s, p, (SRingEntry *)h);
-    MatrixAxisAngle((CVec4 *)h, (float *)(obj + 0x80), (CVec4 *)(obj + 0x40), (CMatrix *)obj);
-    g_sink += ((CPoseMatrix *)obj)->Unpack((char *)p, (float *)(obj + 0x100), (float *)h, (SCarPoseMsg *)m);
+    MatrixAxisAngle((CMatrix *)obj, (CVec4 *)h, (float *)(obj + 0x80), (CVec4 *)(obj + 0x40));
+    g_sink += ((CPoseMatrix *)obj)->Unpack((SCarPoseMsg *)m, (char *)p, (float *)h, (float *)(obj + 0x100));
     p->Func_101C90();
     g_sink += Func_101E10(p);
     p->Func_101120((SCarPoseMsg *)m);

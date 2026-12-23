@@ -869,7 +869,10 @@ inline __declspec(noinline) void SPeerSlot::Reset(int newId)
     InitEndpoint(&ep[2]);
 }
 
-// FUNCTION: 0x001b7ab0 (NONMATCHING esc407: a forceinline `if (m->flags & f) m->flags &= ~f;` helper called with 1: no change, 153; structure, unrolling x5 and registers match; the game tests the flag bytes with `test byte [m],dl` (dl=1) and clears with a memory `and byte [m],0xfe`, ours loads the byte into DL first (`mov dl,[m]; test dl,1; and dl,0xfe; mov [m],dl`); tried: volatile pointer (stops unrolling), `flags & 0xFE`, one 20-entry loop, bitfield view, volatile/char test cast)
+// FUNCTION: 0x001b7ab0
+// Sets the session's destination id and clears its twenty header-only messages. The second loop tests message
+// 10 + i but clears the pending bit of message i: the original's own slip (0x1B7BD2 tests [eax-8], 0x1B7BD7
+// clears [eax-0xA8]), so a pending message of the second ten stays pending.
 void CNetSession::Func_1B7AB0(int id)
 {
     CNetSessionView *s = (CNetSessionView *)this;
@@ -878,25 +881,23 @@ void CNetSession::Func_1B7AB0(int id)
     if (b == 0xff)
         s->m_8C = 0;
     m_transport->Vfn13();
-    for (int k = 0; k < 2; k++) {
-        for (int i = 0; i < 5; i++) {
-            CNetMsgHeader *m = &s->m_msgs[k * 5 + i];
-            if ((m->flags & 1) != 0)
-                m->flags = m->flags & ~1;
-            if (m->flags & 2)
-                m->Reset();
-            m->dest = 0;
-        }
+    for (int i = 0; i < 10; i++) {
+        CNetMsgHeader *m = &s->m_msgs[i];
+        if (m->flags & NETMSG_PENDING)
+            s->m_msgs[i].flags &= ~NETMSG_PENDING;
+        if (m->flags & NETMSG_STALE)
+            m->Reset();
+        unsigned char *dest = &m->dest;
+        *dest = 0;
     }
-    for (int k = 0; k < 2; k++) {
-        for (int i = 0; i < 5; i++) {
-            CNetMsgHeader *m = &s->m_msgs[10 + k * 5 + i];
-            if ((m->flags & 1) != 0)
-                m->flags = m->flags & ~1;
-            if (m->flags & 2)
-                m->Reset();
-            m->dest = 0;
-        }
+    for (int i = 0; i < 10; i++) {
+        CNetMsgHeader *m = &s->m_msgs[10 + i];
+        if (m->flags & NETMSG_PENDING)
+            s->m_msgs[i].flags &= ~NETMSG_PENDING;
+        if (m->flags & NETMSG_STALE)
+            m->Reset();
+        unsigned char *dest = &m->dest;
+        *dest = 0;
     }
 }
 
@@ -957,35 +958,41 @@ void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
     NetPeerAssign(t, id);
 }
 
-// FUNCTION: 0x001b8390 (NONMATCHING esc390 119 -> 55, BEHAVIOUR FIX: cand starts at -1, not 0 (the game stores ebx=-1 into cand's slot at entry; with 0 a sequence match of another type reused slot 0); the second `if (e->type == msg->type) cand = i;` after the stamp checks gives the game's re-test (`cmp ebp,ebx`) and the spilled cand/i; left: cand/i slots swapped (game cand at the lower slot, i = `xor esi,esi` stored) and found in ESI where the game has EBX; tried: found = i single variable (113), the old cand = i inside the type block with -1 (119), cand declared first, cand = found (55, identical))
+// True when `e` (entry i, same sequence number) shows that msg was already received or is older than the last one
+// of its type; otherwise an entry of the same type is remembered in `slot` for reuse.
+static __forceinline bool CheckSeen(const SNetSeen *e, const CNetMsgHeader *msg, int i, int &slot)
+{
+    unsigned short stamp = msg->stamp;
+    if (e->stamp == stamp && e->type == msg->type)
+        return true;
+    if (e->type == msg->type) {
+        unsigned short last = (unsigned short)e->stamp;
+        if (last < 0x5555 && stamp > 0xaaaa)
+            return true;
+        if (!(stamp < 0x5555 && last > 0xaaaa) && last > stamp)
+            return true;
+    }
+    if (e->type == msg->type)
+        slot = i;
+    return false;
+}
+
+// FUNCTION: 0x001b8390
+// i1n: the per-entry test is an inline that sets the caller's slot through a reference (55 -> 6), and the entry
+// pointer starts after the counter (6 -> 0).
 bool CNetSession::Func_1B8390(CNetMsgHeader *msg)
 {
     CNetSessionView *s = (CNetSessionView *) this;
     int found = -1;
-    int cand = -1;
     int i;
     if (!(msg->reliable & 1)) {
         return false;
     }
-    SNetSeen *e = s->m_seen;
-    for (i = 0; i < 10; i++, e++) {
+    SNetSeen *e;
+    for (i = 0, e = s->m_seen; i < 10; i++, e++) {
         if (e->seq == msg->seq) {
-            unsigned short stamp = msg->stamp;
-            if (e->stamp == stamp && e->type == msg->type) {
+            if (CheckSeen(e, msg, i, found))
                 return true;
-            }
-            if (e->type == msg->type) {
-                unsigned short last = (unsigned short) e->stamp;
-                if (last < 0x5555 && stamp > 0xaaaa) {
-                    return true;
-                }
-                if (!(stamp < 0x5555 && last > 0xaaaa) && last > stamp) {
-                    return true;
-                }
-            }
-            if (e->type == msg->type)
-                cand = i;
-            found = cand;
         }
     }
     if (found != -1) {

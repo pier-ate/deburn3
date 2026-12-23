@@ -209,7 +209,7 @@ struct SCarPoseMsg
 // A matrix that can be filled from a pose message (or written into one).
 struct CPoseMatrix : CMatrix
 {
-    bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg);
+    bool Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *out2);
     void Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2);    // 0x103150 (this=EAX, ret 0x10)
 };
 
@@ -540,28 +540,33 @@ SMatPair &SMatPair::operator=(const SMatPair &o)
     return *this;
 }
 
-// True when p's (id, state) table holds `id` acknowledged (state 3).
-static inline bool PeerAcked(CNetPlayer *p, int id)
+// Clears `ok` unless p's (id, state) table holds `id` acknowledged (state 3).
+static __forceinline void CheckPeerAcked(CNetPlayer *p, int id, bool &ok)
 {
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
         if (p->m_blockA[k] == id && p->m_blockB[k] == 3)
-            return true;
-    return false;
+            return;
+    ok = false;
 }
 
-// FUNCTION: 0x00102730 (NONMATCHING register allocation: original keeps p in EBP, count in EAX, j in EBX, the looked-up id in ESI, &m_blockB in EDI; tried: break+test, goto-found loops, hoisted count, volatile result byte; esc207: the inline PeerAcked helper gives the game's block layout (no re-test, tail-duplicated `xor al,al` returns): 76 -> 54; count loaded first 54, session read inline 53, goto-found + volatile 89, helper without MATCH_VOLATILE 68; hk4_01: pointer walk over m_players 53, return true (no ok) 69, ok declared first 54, count reloaded in bound 86, continue form and while-loop j and separate block pointer in helper: no gain; left: ours p=EBX, count=EBP, id=EDX, k=ECX; game p=EBP, count=EAX, id=ESI, &m_blockB=EDI; suspect: p's home is decided by a body value LTCG keeps in EBX; best score 53)
+// FUNCTION: 0x00102730
+// i1n: the check clears one flag of the caller through a reference (the flag then keeps its stack slot).
 // True when the local player and every other connected player are acknowledged (state 3) in
 // this player's table of (id, state) pairs.
 bool __stdcall AllPeersReady(CNetPlayer *p)
 {
     int count = g_netSession.m_numPlayers;
-    MATCH_VOLATILE bool ok = true;
-    if (!PeerAcked(p, (*(CNetSession **)((char *)p + 0x0c))->m_localPlayerId))
-        return false;
+    bool ok = true;
+    CheckPeerAcked(p, (*(CNetSession **)((char *)p + 0x0c))->m_localPlayerId, ok);
+    if (!ok)
+        return ok;
     for (int j = 0; j < count; j++) {
         CNetPlayer *other = g_netSession.m_players[j];
-        if (other && other != p && !PeerAcked(p, other->id))
-            return false;
+        if (!other || other == p)
+            continue;
+        CheckPeerAcked(p, other->id, ok);
+        if (!ok)
+            break;
     }
     return ok;
 }
@@ -1152,14 +1157,6 @@ struct SPoseCar
     unsigned char m_2429;           // +0x2429 index of the owner in the pose ring
 };
 
-// SetMasterMatrix (0xFFBF0) expanded for a pose car.
-static __forceinline void PoseSetMaster(const SMat4 *src, SPoseCar *car)
-{
-    *car->m_master = *src;
-    car->m_cur = *car->m_master;
-    NormaliseLook((CMatrix *)&car->m_cur);
-}
-
 // A pose-ring slot of the traffic world: the car it drives, when it is a live scripted car.
 static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
 {
@@ -1172,7 +1169,27 @@ static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
     return (SPoseCar *)slot->obj;
 }
 
-// FUNCTION: 0x001019b0 (NONMATCHING esc424 211 -> 98: loop 2 is `m = master * b` (the product's row-3 copy dies, no t temp) into an SMat4 local and the master rows stored one by one (PoseSetMaster's struct copy from the stack local became 16 int moves; the game keeps movaps); loop 2 now lines up. Left: loop 1's ring pointer bias (+0x20 in the game, 0 in ours) and the spilled ring base the search loop reuses (game: lea ecx,[edx+0x3c20] from p, count re-read from memory), frame 0xa4 vs 0x94. Older: logic, calls and the SetMasterMatrix expansions agree; differs: the original walks the ring with a pointer based at ring+0x20 (m_b0 at +0x90, a-rows at -0x20..+0x10) in loop 1 and at &m_b0 (+0xb0) in loop 2, recomputing b+0x3c20 for the search loop, while mine bases at ring+0 and spills the ring pointer (frame 0xa4 vs 0x94); loop-2 temp matrix handling differs too; tried: ring local vs inline b+0x3b70 indexing, CVec4 copy-init vs assignment for pos, CMatrix t = vs t =, SetMasterMatrix forceinline helper)
+// The pose ring of a network player.
+struct SPoseRingView
+{
+    char          m_pad[0x3b70];
+    SMatPair      m_ring[24];       // +0x3B70
+    int           m_count;          // +0x4D70
+    int           m_catchUp;        // +0x4D74
+    unsigned char m_pending;        // +0x4D78
+};
+
+static __forceinline void CopyRows(SMat4 &d, const SMat4 &s)
+{
+    d.r[0].v = s.r[0].v;
+    d.r[1].v = s.r[1].v;
+    d.r[2].v = s.r[2].v;
+    d.r[3].v = s.r[3].v;
+}
+
+// FUNCTION: 0x001019b0
+// i1n (98 -> 0): every ring access is indexed (`m_ring[i]`, no entry pointer local), which gives the loop pointer
+// the game's +0x20 bias, and the rows go through a reference to the master matrix (its pointer read once).
 // Applies the stored pose-ring entries of a player (player on the stack, ret 4): when the flag at
 // +0x4D78 is set, hands each entry's velocity to its car and, unless the entry carries the "snap"
 // byte, makes its matrix the car's master and current matrix; then while the catch-up count at
@@ -1180,57 +1197,49 @@ static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
 // (orthonormalised, translation moved by the entry's step) and drops the count by one.
 void __stdcall Func_1019B0(CNetPlayer *p)
 {
-    char *b = (char *)p;
-    if (b[0x4d78]) {
-        b[0x4d78] = 0;
-        for (int i = 0; i < *(int *)(b + 0x4d70); i++) {
-            SMatPair *e = (SMatPair *)(b + 0x3b70) + i;
-            SPoseCar *car = PoseRingCar(e);
+    SPoseRingView *v = (SPoseRingView *)p;
+    if (v->m_pending) {
+        v->m_pending = 0;
+        for (int i = 0; i < v->m_count; i++) {
+            SPoseCar *car = PoseRingCar(&v->m_ring[i]);
             if (car) {
                 if (car->m_towed) {
-                    int j = 0;
-                    if (*(int *)(b + 0x4d70) > 0) {
-                        SMatPair *q = (SMatPair *)(b + 0x3b70);
-                        do {
-                            if (q->m_b0 == car->m_towed->m_2429)
-                                break;
-                            j++;
-                            q++;
-                        } while (j < *(int *)(b + 0x4d70));
+                    int j;
+                    for (j = 0; j < v->m_count; j++) {
+                        if (v->m_ring[j].m_b0 == car->m_towed->m_2429)
+                            break;
                     }
-                    if (j >= *(int *)(b + 0x4d70))
+                    if (j >= v->m_count)
                         continue;
                 }
-                ((CVehicle *)car)->SetVelocity(e->z[0]);
-                car->m_vel = e->z[1];
-                if (!e->m_b1) {
-                    PoseSetMaster(&e->a, car);
+                ((CVehicle *)car)->SetVelocity(v->m_ring[i].z[0]);
+                car->m_vel = v->m_ring[i].z[1];
+                if (!v->m_ring[i].m_b1) {
+                    CopyRows(*car->m_master, v->m_ring[i].a);
+                    car->m_cur = *car->m_master;
+                    NormaliseLook((CMatrix *)&car->m_cur);
                 }
             }
         }
     }
-    if (*(int *)(b + 0x4d74) > 0) {
-        for (int i = 0; i < *(int *)(b + 0x4d70); i++) {
-            SMatPair *e = (SMatPair *)(b + 0x3b70) + i;
-            if (!e->m_b1)
+    if (v->m_catchUp > 0) {
+        for (int i = 0; i < v->m_count; i++) {
+            if (!v->m_ring[i].m_b1)
                 continue;
-            SPoseCar *car = PoseRingCar(e);
+            SPoseCar *car = PoseRingCar(&v->m_ring[i]);
             if (car) {
                 SMat4 m;
                 CVec4 pos;
                 pos = car->m_master->r[3];
-                *(CMatrix *)&m = *(CMatrix *)car->m_master * *(CMatrix *)&e->b;
-                m.r[3].v = _mm_add_ps(pos.v, e->z[2].v);
+                *(CMatrix *)&m = *(CMatrix *)car->m_master * *(CMatrix *)&v->m_ring[i].b;
+                m.r[3].v = _mm_add_ps(pos.v, v->m_ring[i].z[2].v);
                 ((CMatrix &)m).Orthonormalise();
-                car->m_master->r[0] = m.r[0];
-                car->m_master->r[1] = m.r[1];
-                car->m_master->r[2] = m.r[2];
-                car->m_master->r[3] = m.r[3];
+                CopyRows(*car->m_master, m);
                 car->m_cur = *car->m_master;
                 NormaliseLook((CMatrix *)&car->m_cur);
             }
         }
-        *(int *)(b + 0x4d74) -= 1;
+        v->m_catchUp -= 1;
     }
 }
 
@@ -1511,24 +1520,35 @@ static __forceinline float UnpackFixed88(unsigned short w)
     return v;
 }
 
-// A position packed as 16-bit fractions of the world bounds (padded by the margin).
-static __forceinline CVec4 UnpackPosition(const unsigned short *pos)
+static __forceinline CVec4 MakePoint(float x, float y, float z)
 {
     CVec4 r;
-    CVec4 f;
-    CVec4 lo = Vec4Sub(g_netWorldMin, g_netWorldMargin);
-    CVec4 range = Vec4Sub(Vec4Add(g_netWorldMax, g_netWorldMargin), lo);
-    f.x = (float)pos[0] * (1.0f / 65536.0f);
-    f.y = (float)pos[1] * (1.0f / 65536.0f);
-    f.z = (float)pos[2] * (1.0f / 65536.0f);
-    r.v = _mm_add_ps(_mm_mul_ps(f.v, range.v), lo.v);
+    r.x = x;
+    r.y = y;
+    r.z = z;
     return r;
 }
 
-// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING score 13; f38u (13): `f *= range` / `f += lo` member operators, in-place intrinsics on f, `r = f * range; r += lo`, a named `hi`, range assigned instead of initialised, a `__m128` copy of range; worse: `range -= lo` 44, `range *= f` 19, range declared after f 42, `f * Vec4Sub(hi, lo)` 18; history (esc253,was 163; ddc's forms: UnpackPose wrapper in ApplyCarPose keeps out1 in EBX (R11), UnpackPosition helper, hi-first UnpackFixed88). Left: the game moves range out of XMM0 (movaps xmm2,xmm0 after the f.z mulss) so f/product/sum share XMM0; ours keeps range in XMM0 and copies the product back (ddc 13 too; w54c (all worse, reverted): range as `hi` + `range.v = _mm_sub_ps(range.v, lo.v)` 44, f computed before lo/range 54, range declared between f.y and f.z (= 13, VC floats the subps back), `r = Vec4Add(f * range, lo)` 34, intrinsics throughout 44, `mul(range, f)` 19 (149 insns, subps after the f load), `add(lo, mul)` 29, range as a mul argument expression 18; the game's lo/hi (addps/subps) go before f.x and its range subps sits between f.y and f.z's cvtsi2ss, then `movaps xmm2,xmm0` frees XMM0 for the f load))
+// A position packed as 16-bit fractions of the world bounds (padded by the margin).
+// i1n: the fractions as one by-value vector assigned to a declared local, then the product named, then the sum
+// (0x103660 13 -> 0; the same helper serves UnpackFull).
+static __forceinline CVec4 UnpackPosition(const unsigned short *pos)
+{
+    CVec4 lo = Vec4Sub(g_netWorldMin, g_netWorldMargin);
+    CVec4 range = CVec4(_mm_sub_ps(Vec4Add(g_netWorldMax, g_netWorldMargin).v, lo.v));
+    CVec4 f;
+    f = MakePoint((float)pos[0] * (1.0f / 65536.0f), (float)pos[1] * (1.0f / 65536.0f),
+                  (float)pos[2] * (1.0f / 65536.0f));
+    CVec4 scaled = f * range;
+    return Vec4Add(scaled, lo);
+}
+
+// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@
+// esc253 (ddc's forms): UnpackPose wrapper in ApplyCarPose keeps out1 in EBX (R11), hi-first UnpackFixed88.
+// i1n (13 -> 0): UnpackPosition's fractions are a by-value MakePoint assigned to a declared local.
 // Unpacks a car pose message: rotation (angle bytes) and position into this matrix, two vectors
 // into out1 / out2 and the tag byte into *tag.
-bool CPoseMatrix::Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg)
+bool CPoseMatrix::Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *out2)
 {
     BuildRotationBytes(msg->a, msg->b, msg->c, (CMatrix *)this);
     row[3] = UnpackPosition(msg->pos);
@@ -1578,7 +1598,7 @@ struct SPoseTailFull
     int           m_2c;             // +0x2C
 };
 
-// FUNCTION: 0x00103fb0 (NONMATCHING esc351 76 -> 39: the position through Unpack's UnpackPosition helper (0x103660's esc253 form); left: Unpack's range-in-XMM0 leftover, `movzx edx,al` for (f2c >> 1) & 1 (ours shr eax; `& 2 != 0`, `(& 2) >> 1`, a bitfield all give the same code) and the f2d tail registers; earlier: same fixed-point decode problem as Unpack 0x103660 (original lo=EDX/hi=ECX, mine reversed; hi-first statement order did not change it) and the position maths schedules the loads of g_netWorld* and the 1/65536 pool constant differently; frame and the rest agree; tried: early-return vs wrapped body, hi/lo statement order; w54c: the f2d tail register rotation (game eax,ecx,edx; ours edx,eax,ecx) follows from the one `movzx edx,al` row (the game loads f2c into AL for `test al,1`, then zero-extends it for the shift; ours shifts AL's EAX directly), so one fix there should take both; `tail->m_10 = (f2c & 1) ? 2 : (f2c >> 1) & 1` 43; the position rows are Unpack's (see 0x103660)) ?UnpackFull@CPoseMatrixFull@@QAE_NPBUSCarPoseMsg@@PAUCVec4@@1PAUSNetCarInput@@PAUSPoseTail@@PAH@Z
+// FUNCTION: 0x00103fb0 (NONMATCHING i1n 39 -> 26 with Unpack's matched UnpackPosition; ~380 generated forms of the f2c / f2d tail (bit helpers, bitfields, locals, % and /) none below 26; esc351 76 -> 39: the position through Unpack's UnpackPosition helper (0x103660's esc253 form); left: `movzx edx,al` for (f2c >> 1) & 1 (ours shr eax; `& 2 != 0`, `(& 2) >> 1`, a bitfield all give the same code) and the f2d tail registers; earlier: same fixed-point decode problem as Unpack 0x103660 (original lo=EDX/hi=ECX, mine reversed; hi-first statement order did not change it) and the position maths schedules the loads of g_netWorld* and the 1/65536 pool constant differently; frame and the rest agree; tried: early-return vs wrapped body, hi/lo statement order; w54c: the f2d tail register rotation (game eax,ecx,edx; ours edx,eax,ecx) follows from the one `movzx edx,al` row (the game loads f2c into AL for `test al,1`, then zero-extends it for the shift; ours shifts AL's EAX directly), so one fix there should take both; `tail->m_10 = (f2c & 1) ? 2 : (f2c >> 1) & 1` 43; the position rows are Unpack's (see 0x103660)) ?UnpackFull@CPoseMatrixFull@@QAE_NPBUSCarPoseMsg@@PAUCVec4@@1PAUSNetCarInput@@PAUSPoseTail@@PAH@Z
 // Unpacks a full car message when its bit 0 is set: rotation and position into this matrix
 // (orthonormalised), the two velocity vectors into a / b, the input bytes into `in`, the flag bits
 // into `tail` (the message's top flag bit is consumed) and the stamp word into *extra.
@@ -1682,21 +1702,36 @@ void CNetPlayer::RegisterMessages()
 }
 
 // Posts a message stamped with the (wrapped) network clock.
-static __forceinline int PostStamped(CNetMsgHeader *m, char type)
+static __forceinline unsigned short NetStampNow()
 {
     int now = g_netClock;
-    unsigned short stamp = (unsigned short)now;
-    if (stamp == 0xffff)
-        stamp = 0;
-    if (m->flags & NETMSG_STALE)
-        m->flags &= ~NETMSG_STALE;
+    if ((unsigned short)now == 0xffff)
+        now = 0;
+    return (unsigned short)now;
+}
+
+static __forceinline void ClearMsgFlag(CNetMsgHeader *m, int flag)
+{
+    if (m->flags & flag)
+        m->flags &= ~flag;
+}
+
+static __forceinline void PostStamped(CNetMsgHeader *m, char type)
+{
+    unsigned short stamp = NetStampNow();
+    ClearMsgFlag(m, NETMSG_STALE);
     m->type = type;
     m->stamp = stamp;
     m->flags |= NETMSG_PENDING;
-    return now;
 }
 
-// FUNCTION: 0x00100950 ?Func_100950@CNetPlayer@@ (NONMATCHING body/flow agree, g_audioTime needs escaping in the driver; remaining: type/stamp store order in the post block (orig type then stamp then flags with flags in AL, stamp in ECX), the clock reload goes through ECX then `mov edx,ecx` where the original loads straight into EDX on both paths; tried: single clock variable, separate now variable, forceinline PostStamped helper (clock param / internal read / returning now), join-load vs per-arm load, flag store order; esc379 (best stays 99): stamp-then-type in PostStamped 100 (PostMsg08's type-then-stamp is right), a forceinline NetStampOf(now) wrap helper (the game copies now to ECX before the 0xFFFF compare) in PostStamped alone or also in both reply blocks 99)
+// The time carried by the keep-alive messages (types 0xD and 0xE), right after the header.
+static __forceinline void SetMsgTime(CNetMsgHeader *m, float time)
+{
+    *(float *)((char *)m + 0x10) = time;
+}
+
+// FUNCTION: 0x00100950 ?Func_100950@CNetPlayer@@
 // Periodic keep-alive step (this=ESI): while the player record is live (byte +0x4B0), posts the
 // type 0xD message on this player's slot of the clock cycle, then forwards the two pending
 // type 0xD/0xE messages' times (+0x4D7C/+0x4D84) and posts type 0xE; the last one also times the
@@ -1706,34 +1741,29 @@ void CNetPlayer::Func_100950()
     char *b = (char *)this;
     if (!b[0x4b0])
         return;
-    int period = 10;
+    int period;
     if (m_5D4 && !b[0x5d5] && *(int *)(b + 0x6f4) && g_netClockBase != -1)
         period = 0x3c;
-    int clock = g_netClock;
-    if ((unsigned short)clock == 0xffff)
-        clock = 0;
+    else
+        period = 10;
+    int playerId = id;
+    int clock = NetStampNow();
     CNetSession *owner = *(CNetSession **)(b + 0xc);
-    int slot = g_netSession.FindPlayerSlot(id);
+    int slot = g_netSession.FindPlayerSlot(playerId);
     CNetMsgHeader *post = NET_MSG_AT(0xc08);
-    int now;
     if ((unsigned short)clock % (owner->m_numPlayers * period) == slot * period && !(post->flags & NETMSG_PENDING)) {
-        *(float *)((char *)post + 0x10) = g_audioTime;
-        now = PostStamped(post, 0xd);
-    } else {
-        now = g_netClock;
+        SetMsgTime(post, g_audioTime);
+        PostStamped(post, 0xd);
     }
     CNetMsgHeader *reply = NET_MSG_AT(0xc1c);
     if (reply->flags & NETMSG_PENDING) {
         float sent = *(float *)((char *)reply + 0x10);
         reply->flags &= ~NETMSG_PENDING;
-        unsigned short stamp = (unsigned short)now;
-        if (stamp == 0xffff)
-            stamp = 0;
-        *(unsigned short *)(b + 0x4d84) = stamp;
+        *(unsigned short *)(b + 0x4d84) = NetStampNow();
         *(float *)(b + 0x4d7c) = g_audioTime;
         CNetMsgHeader *echo = NET_MSG_AT(0xc30);
         if (!(echo->flags & NETMSG_PENDING)) {
-            *(float *)((char *)echo + 0x10) = sent;
+            SetMsgTime(echo, sent);
             PostStamped(echo, 0xe);
         }
     }
@@ -1741,21 +1771,19 @@ void CNetPlayer::Func_100950()
     if (echoReply->flags & NETMSG_PENDING) {
         float sent = *(float *)((char *)echoReply + 0x10);
         echoReply->flags &= ~NETMSG_PENDING;
-        unsigned short stamp = (unsigned short)now;
-        if (stamp == 0xffff)
-            stamp = 0;
-        *(unsigned short *)(b + 0x4d84) = stamp;
+        *(unsigned short *)(b + 0x4d84) = NetStampNow();
         *(float *)(b + 0x4d7c) = g_audioTime;
         *(float *)(b + 0x5d8) = (g_audioTime - sent) * 1000.0f;
     }
 }
 
-// FUNCTION: 0x000ff650 ?MatrixAxisAngle@@YAXPAUCVec4@@PAM0PAUCMatrix@@@Z
+// i1n: the parameter order (m, axis, angle, pos) is read from MatrixSlerp's argument set-up.
+// FUNCTION: 0x000ff650 ?MatrixAxisAngle@@YAXPAUCMatrix@@PAUCVec4@@PAM1@Z
 // Axis, angle (degrees) and translation of a matrix (axis = EAX, angle on the stack, pos = EDI,
 // m = ESI): the axis is the antisymmetric part of the rotation, the angle atan2(|axis|, trace-1);
 // a near-zero angle with a negative trace falls back to MatrixToQuatAxis. The translation is
 // re-expressed in the basis (I - m) with its origin row, normalised like NormaliseLook.
-void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m)
+void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
 {
     CVec4 v;
     float trace = m->row[2].z + m->row[1].y + m->row[0].x - 1.0f;
@@ -1790,18 +1818,16 @@ void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m)
 
 // esc44 wrapper (from ddc): ApplyCarPose holds the aligned SMatPair, so a direct call from its body limits
 // Unpack to two register params (R11: out1 re-homed on the stack); through this it keeps out1 in EBX.
-static __forceinline bool UnpackPose(CPoseMatrix *m, char *tag, float *out2, float *out1, const SCarPoseMsg *msg)
+static __forceinline bool UnpackPose(CPoseMatrix *m, const SCarPoseMsg *msg, char *tag, float *out1, float *out2)
 {
-    return m->Unpack(tag, out2, out1, msg);
+    return m->Unpack(msg, tag, out1, out2);
 }
 
-// FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSRingEntry@@@Z (NONMATCHING esc377 96 -> 39: the ring
-// slot is written by index (`rings[count] = pair`) and the ring pointer re-derived after the copy from the reloaded
-// count (the game recomputes it into EBX after the operator= call; 96 -> 66), and g_trafficDrivers[id].m_174/m_16c
-// indexed at each use instead of a `d` pointer local (the game addresses [id*0x180 + abs]; 66 -> 39). Left: the
-// Unpack call set-up computes msg (edi) between the two pushes in the game, before both in ours (a forceinline
-// wrapper with msg moved before out1: identical); temp registers in the race lookup and the 0x242b compare; the
-// m_b1 = 1 store sits before `add esp,0xc` in the game. Inline call arguments for Func_114910: identical. Earlier: ret 8 / n=EAX / stack p,e now right (CONV_STACK); body logic agrees but the in-TU CPoseMatrix::Unpack (0x103660, itself NONMATCHING: ret 0xc, out1 on stack) gives a different call set-up so ebx/esi homes and the scratch frame (0xd4 vs 0xc4) differ; tried: plain stdcall, CONV_STACK p,e, unsigned id>>5, if/else duplicated bit test; esc383: Unpack(tag, out2, msg, out1) parameter order (mirrors the game's out1/msg/out2 set-up order) identical 39, dropping the driver's second Unpack call site identical 39; esc396 all identical 39: msg computed inside a forceinline wrapper taking (e, n), racerSlot/pool inline in the Func_114910 call, CONV_STACK(e) after the Unpack call; without CONV_STACK(e) e goes to ECX (51). The race-chain / 0x242b / ring-index temps are a register rotation (game edx,eax,ecx; ours ecx,edx,eax); xmmclobber/rocallee: no GP or read-only difference)
+// FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSRingEntry@@@Z
+// esc377 (96 -> 39): the ring slot is written by index and the ring pointer re-derived from the reloaded count,
+// g_trafficDrivers[id] indexed at each use. i1n (39 -> 0): Unpack's parameter order (msg, tag, out1, out2), which
+// also fixes the later scratch registers (39 -> 8), and the snap byte stored through a named reference, which puts
+// its store before the `add esp` (8 -> 0).
 // Applies pose n of a received snapshot entry (poses are 0x16 bytes each from +0x30): unpacks it
 // into a scratch matrix pair, finds the traffic car it names (assigning it to this player's racer
 // slot when it is not a trailer), checks the car belongs to this player and stores the pair in the
@@ -1813,8 +1839,8 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     SMatPair pair;
     char *b = (char *)p;
     b[0x4d78] = 1;
-    UnpackPose((CPoseMatrix *)&pair.a, (char *)&pair.m_b0, (float *)&pair.z[1], (float *)&pair.z[0],
-               (const SCarPoseMsg *)((char *)e + 0x30 + n * 0x16));
+    UnpackPose((CPoseMatrix *)&pair.a, (const SCarPoseMsg *)((char *)e + 0x30 + n * 0x16), (char *)&pair.m_b0,
+               (float *)&pair.z[0], (float *)&pair.z[1]);
     int id = pair.m_b0;
     CEntitySlot *slot;
     if (g_trafficDrivers[id].m_174 & 2) {
@@ -1841,9 +1867,10 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     SMatPair *ring = (SMatPair *)(b + 0x3b70) + *(int *)(b + 0x4d70);
     *(int *)(b + 0x4d70) += 1;
     Func_FFDD0(*(short *)(b + 0x6ea), (CMatrix *)&ring->b, (CMatrix *)&ring->a, &ring->z[2], *(CMatrix **)(car + 0x204));
-    ring->m_b1 = 1;
+    unsigned char &moving = ring->m_b1;     // 1 = blend towards the pose, 0 = snap to it
+    moving = 1;
     if (!(Abs(ring->z[2].x) <= 5.0f && Abs(ring->z[2].y) <= 5.0f && Abs(ring->z[2].z) <= 5.0f))
-        ring->m_b1 = 0;
+        moving = 0;
     *(int *)(b + 0x4d74) = *(short *)(b + 0x6ea);
 }
 
@@ -2262,7 +2289,9 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
 // ---- 0xFF830 ----
 // The game calls CVec4::operator*=, Normalise, CMatrix::operator* and Rotation out of line here.
 #pragma inline_depth(0)
-// FUNCTION: 0x000ff830 MatrixSlerp (NONMATCHING instruction sequence agrees (both paths, calls and constants) but the stack slots differ: the game has m at +0x10, r at +0x50, pos +0x90, axis +0xC0, the operator* temporary at +0xD0, a0 at +0x110; mine puts the temporary lowest (m +0x50, rel +0x10); also AngleBetween's b arrives in EDX (our 0xFF160 is itself NONMATCHING) where the game uses ECX; tried: Vec4Sub vs _mm_sub_ps, a_i copies, m reused as the difference matrix, local declaration orders, m = m*b (calls operator=), forceinline assign helper; esc388: rel in an inner block (119, no change); `const CMatrix *rel = &(m * b)` read through EAX (127: the temp moves up to +0xE0 near the game's +0xD0, but m stays at +0x50 and the row copies read [eax]). In the angle < 2 path the game packs a1/a2 into pos/axis's dead slots (0x90/0xC0) and a0 at 0x110)
+// FUNCTION: 0x000ff830 MatrixSlerp
+// i1n (119 -> 0): the slots come from one matrix built up in r on both paths, a separate `step` matrix, `rel` as a
+// reference to the product temporary, and one `aPos` declared outside the branches and used by both.
 // Blends matrix a towards b by t in [0, 1]: t <= 0 gives a, t >= 1 gives b; otherwise the relative
 // rotation (normalised a * b, as axis and angle in degrees) is scaled by t and applied to a, with
 // the translation interpolated linearly (a nearly-equal pair is interpolated row-wise and
@@ -2279,56 +2308,56 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
             *angleOut = 0.0f;
         return b;
     }
+    CVec4 aPos;
     CVec4 axis;
     CVec4 pos;
     CMatrix r;
-    CMatrix m;
+    CMatrix diff;
     float angle;
-    m.row[0].v = a.row[0].v;
-    m.row[1].v = a.row[1].v;
-    m.row[2].v = a.row[2].v;
-    m.row[3].v = a.row[3].v;
-    NormaliseLook(&m);
-    CMatrix rel = m * b;
-    m.row[0].v = rel.row[0].v;
-    m.row[1].v = rel.row[1].v;
-    m.row[2].v = rel.row[2].v;
-    m.row[3].v = rel.row[3].v;
-    MatrixAxisAngle(&axis, &angle, &pos, &m);
+    diff.row[0].v = a.row[0].v;
+    diff.row[1].v = a.row[1].v;
+    diff.row[2].v = a.row[2].v;
+    diff.row[3].v = a.row[3].v;
+    NormaliseLook(&diff);
+    const CMatrix &rel = diff * b;
+    diff.row[0].v = rel.row[0].v;
+    diff.row[1].v = rel.row[1].v;
+    diff.row[2].v = rel.row[2].v;
+    diff.row[3].v = rel.row[3].v;
+    MatrixAxisAngle(&diff, &axis, &angle, &pos);
     if (angle < 2.0f) {
-        CVec4 a0, a1, a2, a3;
-        a0.v = a.row[0].v;
-        m.row[0].v = _mm_sub_ps(b.row[0].v, a0.v);
-        a1.v = a.row[1].v;
-        m.row[1].v = _mm_sub_ps(b.row[1].v, a1.v);
-        a2.v = a.row[2].v;
-        m.row[2].v = _mm_sub_ps(b.row[2].v, a2.v);
-        a3.v = a.row[3].v;
-        m.row[3].v = _mm_sub_ps(b.row[3].v, a3.v);
-        m.row[0] *= t;
-        m.row[1] *= t;
-        m.row[2] *= t;
-        m.row[3] *= t;
-        r.row[0].v = _mm_add_ps(a0.v, m.row[0].v);
-        r.row[1].v = _mm_add_ps(a1.v, m.row[1].v);
-        r.row[2].v = _mm_add_ps(a2.v, m.row[2].v);
-        r.row[3].v = _mm_add_ps(a3.v, m.row[3].v);
+        __m128 right, up, at;
+        CMatrix step;
+        right = a.row[0].v;
+        step.row[0].v = _mm_sub_ps(b.row[0].v, right);
+        up = a.row[1].v;
+        step.row[1].v = _mm_sub_ps(b.row[1].v, up);
+        at = a.row[2].v;
+        step.row[2].v = _mm_sub_ps(b.row[2].v, at);
+        aPos.v = a.row[3].v;
+        step.row[3].v = _mm_sub_ps(b.row[3].v, aPos.v);
+        step.row[0] *= t;
+        step.row[1] *= t;
+        step.row[2] *= t;
+        step.row[3] *= t;
+        r.row[0].v = _mm_add_ps(right, step.row[0].v);
+        r.row[1].v = _mm_add_ps(up, step.row[1].v);
+        r.row[2].v = _mm_add_ps(at, step.row[2].v);
+        r.row[3].v = _mm_add_ps(aPos.v, step.row[3].v);
         r.row[0].Normalise();
         r.row[1].Normalise();
         r.row[2].Normalise();
     } else {
+        aPos.v = a.row[3].v;
         CVec4 b3;
         b3.v = b.row[3].v;
-        CVec4 a3;
-        a3.v = a.row[3].v;
-        CMatrix m2;
-        m2.row[0].v = a.row[0].v;
-        m2.row[1].v = a.row[1].v;
-        m2.row[2].v = a.row[2].v;
-        m2.row[3].v = a3.v;
-        m2.row[3].x = 0.0f;
-        m2.row[3].y = 0.0f;
-        m2.row[3].z = 0.0f;
+        r.row[0].v = a.row[0].v;
+        r.row[1].v = a.row[1].v;
+        r.row[2].v = a.row[2].v;
+        r.row[3].v = aPos.v;
+        r.row[3].x = 0.0f;
+        r.row[3].y = 0.0f;
+        r.row[3].z = 0.0f;
         // The game copies the Rotation result into rot through the returned pointer (EAX):
         // CMatrix::operator= inlined. Under this inline_depth(0) the assignment would be a call, so
         // the rows are copied by hand through the temporary's address (a `const CMatrix &` copy
@@ -2339,13 +2368,13 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
         rot.row[1].v = rt->row[1].v;
         rot.row[2].v = rt->row[2].v;
         rot.row[3].v = rt->row[3].v;
-        CMatrix prod = m2 * rot;
+        CMatrix prod = r * rot;
         r.row[0].v = prod.row[0].v;
         r.row[1].v = prod.row[1].v;
         r.row[2].v = prod.row[2].v;
-        r.row[3].v = _mm_sub_ps(b3.v, a3.v);
+        r.row[3].v = _mm_sub_ps(b3.v, aPos.v);
         r.row[3] *= t;
-        r.row[3].v = _mm_add_ps(r.row[3].v, a3.v);
+        r.row[3].v = _mm_add_ps(r.row[3].v, aPos.v);
     }
     if (angleOut)
         *angleOut = angle - angle * t;
@@ -2357,7 +2386,8 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
 // the player record initialiser.
 
 extern float g_netAngleToByte;      // 0x5A3900
-static __forceinline float ClampUnit(float v)
+// Clamps in place to -1..1.
+static __forceinline float &ClampUnit(float &v)
 {
     if (v > 1.0f)
         v = 1.0f;
@@ -2365,40 +2395,40 @@ static __forceinline float ClampUnit(float v)
         v = -1.0f;
     return v;
 }
+static __forceinline float ATan2Ref(const float &y, const float &x)
+{
+    return ATan2(y, x);
+}
 static __forceinline unsigned char AngleByte(float ang)
 {
     // the game reads +pi from the object 0x39BF24 twice and -pi from the float pool (0x3B1874)
     return (unsigned char)((MinF(g_k39BF24, MaxF(-3.14159274f, ang)) + g_k39BF24) * g_netAngleToByte);
 }
 
-// FUNCTION: 0x00102CA0 (NONMATCHING)
-// Differs: register homes. The game keeps the clamped row1.z/row2.z/row0.x in xmm5/xmm2/xmm4 across the
-// clamps; ours reuses xmm0 and reloads from t. Tried: ref clamp, by-value clamp with/without local
-// copies, volatile t stores, t = *m. esc351: the game stores each clamp only when it clamps (an in-place
-// `if (v > 1) v = 1; else if (v < -1) v = -1;` on t's field) and passes r1z/r2z/r0y (main) and r1y (else) to
-// ATan2's asm as register values copied into param slots just before the fld, while r0x/r1x are read from t
-// itself. In-place void clamp: 82 (no value forwarded); in-place clamp returning v, with sb/cb/sa locals: 77
-// (forwarded, but the locals coalesce with ATan2's param slots and are stored right after each clamp).
+// FUNCTION: 0x00102CA0
+// i1n: the clamp works in place and returns its argument's reference; one named reference per ATan2 pair and
+// ATan2 through a by-reference wrapper decide which values reach the asm in registers (74 -> 0).
 // The three angle bytes of the matrix in EAX (inverse of BuildRotationBytes): a = roll-like
 // atan2(row0.y, row0.x), b = atan2(row1.z, row2.z), c = asin-like pitch from row0.z.
 void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c)
 {
     CMatrix t = *m;
-    float nz = 0.0f - (t.row[0].z = ClampUnit(t.row[0].z));
+    ClampUnit(t.row[0].z);
+    float nz = 0.0f - t.row[0].z;
     float cy = Sqrt(1.0f - nz * nz);
     float pitch = ATan2(nz, cy);
     float rollA, rollB;
     if (Abs(pitch) != 1.57079637f) {   // game 0x39A25C = 0x3FC90FDB (esc308; was 1.5708f)
-        t.row[1].z = ClampUnit(t.row[1].z);
-        t.row[2].z = ClampUnit(t.row[2].z);
-        t.row[0].y = ClampUnit(t.row[0].y);
-        t.row[0].x = ClampUnit(t.row[0].x);
-        rollB = ATan2(t.row[1].z, t.row[2].z);
-        rollA = ATan2(t.row[0].y, t.row[0].x);
+        ClampUnit(t.row[1].z);
+        ClampUnit(t.row[2].z);
+        float &y = ClampUnit(t.row[0].y);
+        ClampUnit(t.row[0].x);
+        rollB = ATan2Ref(t.row[1].z, t.row[2].z);
+        rollA = ATan2Ref(y, t.row[0].x);
     } else {
-        t.row[1].x = ClampUnit(t.row[1].x);
-        t.row[1].y = ClampUnit(t.row[1].y);
-        rollB = ATan2(t.row[1].x, t.row[1].y);
+        ClampUnit(t.row[1].x);
+        float &y = ClampUnit(t.row[1].y);
+        rollB = ATan2(t.row[1].x, y);
         rollA = 0.0f;
     }
     *a = AngleByte(rollA);
@@ -2407,20 +2437,19 @@ void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, 
 }
 
 // Fraction part of |v| (the position fraction and the sign-magnitude 8.8 value both use it).
-static __forceinline float AbsFrac(float v, int *whole, bool *neg)
+static __forceinline float AbsFrac(float v, int &whole, bool &neg)
 {
     int i = (int)v;
     float frac;
     if (v < 0.0f) {
+        neg = true;
         i = -i;
-        float a = 0.0f - v;
-        frac = a - (float)i;
-        *neg = true;
+        frac = (0.0f - v) - (float)i;
     } else {
+        neg = false;
         frac = v - (float)i;
-        *neg = false;
     }
-    *whole = i;
+    whole = i;
     return frac;
 }
 
@@ -2429,79 +2458,98 @@ static __forceinline unsigned short PackFixed88(float v)
 {
     int whole;
     bool neg;
-    float frac = AbsFrac(v, &whole, &neg);
-    unsigned short w = (unsigned short)((whole << 8) - (unsigned)(frac * -256.0f));
+    float frac = AbsFrac(v, whole, neg);
+    unsigned w = (whole << 8) - (unsigned)(frac * -256.0f);
     if (neg)
         w |= 0x8000;
     else
         w &= 0x7fff;
-    return w;
+    return (unsigned short)w;
 }
 
+// Sign-less 16.16 fixed point, of which the caller keeps the fraction word.
 static __forceinline unsigned short PackFraction(float v)
 {
     int whole;
     bool neg;
-    float frac = AbsFrac(v, &whole, &neg);
-    return (unsigned short)(unsigned)(frac * 65536.0f);
+    float frac = AbsFrac(v, whole, neg);
+    unsigned w = (whole << 16) + (unsigned)(frac * 65536.0f);
+    return (unsigned short)w;
 }
 
-// v clamped to [lo, hi] in SSE inline asm (the game's own helper style, see ClampToBounds in
-// physics_002.cpp): v / lo / hi are named in the asm and so stay in their homes, the temporary's
-// address is spilled to a slot.
+// Componentwise max / min in SSE inline asm. Unlike vehicle/collisionhull.h's Vec4Max / Vec4Min the reference
+// parameters are named in the asm themselves (no pointer copies), so a global operand is `mov edi, offset`.
 // HAND-ASM: 0x103306.. `mov esi,[ebp+0x10]; mov edi,0x5A38E0; movaps; maxps` / `mov esi,[esp+0x1c]; mov edi,0x5A3940; minps`.
-static __forceinline CVec4 ClampVec(const CVec4 *v, const CVec4 *lo, const CVec4 *hi)
+static __forceinline CVec4 MaxOf(const CVec4 &a, const CVec4 &b)
 {
+    CVec4 r;
 #if defined(_M_IX86)
-    CVec4 r1;
     __asm
     {
-        mov     esi, v
-        mov     edi, lo
+        mov     esi, a
+        mov     edi, b
         movaps  xmm0, [esi]
         maxps   xmm0, [edi]
-        movaps  r1, xmm0
+        movaps  r, xmm0
     }
-    CVec4 t = r1;
-    const CVec4 *pt = &t;
-    CVec4 r2;
+#else
+    r.v = _mm_max_ps(a.v, b.v);
+#endif
+    return r;
+}
+
+static __forceinline CVec4 MinOf(const CVec4 &a, const CVec4 &b)
+{
+    CVec4 r;
+#if defined(_M_IX86)
     __asm
     {
-        mov     esi, pt
-        mov     edi, hi
+        mov     esi, a
+        mov     edi, b
         movaps  xmm0, [esi]
         minps   xmm0, [edi]
-        movaps  r2, xmm0
+        movaps  r, xmm0
     }
-    return r2;
 #else
-    CVec4 r;
-    r.v = _mm_min_ps(hi->v, _mm_max_ps(v->v, lo->v));
-    return r;
+    r.v = _mm_min_ps(a.v, b.v);
 #endif
+    return r;
+}
+
+// out = v clamped to [lo, hi].
+static __forceinline void ClampVec(CVec4 &out, const CVec4 &v, const CVec4 &lo, const CVec4 &hi)
+{
+    out = MaxOf(v, lo);
+    out = MinOf(out, hi);
+}
+
+static __forceinline CVec4 VecOf(__m128 v)
+{
+    CVec4 r;
+    r.v = v;
+    return r;
 }
 
 // Position as a fraction of the padded world bounds, the two velocity vectors clamped to the
 // +-127 bounds, then everything quantised. Shared by both packers up to the message offsets.
-// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING w55d analysis, no change (169): by w6a (highest reference count = lowest address) the game's order c1/c2 (0x20/0x30) > f (0x40) > asm temp (0x50) > bounds (0x60) means f and b have FEWER references in the game than ours (ours f 0x20, b 0x30 first): the game's Vec4Min/Max probably do not take f / b by address; only stack-slot layout and instruction scheduling differ: the original has c1/c2 at +0x20/+0x30, frac at +0x40, one shared asm temp at +0x50 and the bounds at +0x60 (frame 0x64) where mine puts frac +0x20, bounds +0x30, c1/c2 +0x40/+0x50, temp +0x60 (frame 0x74), and the original loads the next component before storing the previous word and does `neg` before `subss`; calls, _ftol2 conversions, flags and tail agree; tried: Vec4Max/Min helpers, ClampVec asm helper (direct operand loads now match), shared locals b/f, c1/c2 declared first, t=r2 NRVO (worse), unsigned/ushort conversion forms)
+// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING i1n 169 -> 28: the clamps write one local twice (`out = MaxOf(v, lo); out = MinOf(out, hi)`), the bounds are by-value VecOf temporaries, the sign flag is set first in AbsFrac, and the fraction packer keeps `whole << 16` (dead in the word, but it orders `neg` before `subss`). Left: only the last component (c2.z): XMM0/XMM1 swapped and w copied to ECX where the game works in ESI; tried (28): the last value named, through a pointer, a three-component helper, the tag in a helper, w as int / unsigned short; worse: tag stored first 63, c2 packed before c1 64, `*out++` 117)
 void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2)
 {
     CONV_STACK_ASM(msg);    // t4: not CONV_STACK (g17 rule 1: &msg aliases the escaped locals); whole-program 191 -> 169
     ExtractRotationBytes(this, &msg->a, &msg->b, &msg->c);
-    CVec4 c1, c2;
-    CVec4 lo, hi;
-    lo.v = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
-    hi.v = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
-    CVec4 b;
-    b.v = _mm_add_ps(lo.v, g_boundsMargin.v);
-    CVec4 f = Vec4Max(b, row[3]);
-    b.v = _mm_sub_ps(hi.v, g_boundsMargin.v);
-    f.v = _mm_div_ps(_mm_sub_ps(Vec4Min(b, f).v, lo.v), _mm_sub_ps(hi.v, lo.v));
+    CVec4 c1;
+    CVec4 c2;
+    CVec4 f;
+    __m128 lo = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
+    __m128 hi = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
+    f = MaxOf(VecOf(_mm_add_ps(lo, g_boundsMargin.v)), row[3]);
+    f = MinOf(VecOf(_mm_sub_ps(hi, g_boundsMargin.v)), f);
+    f.v = _mm_div_ps(_mm_sub_ps(f.v, lo), _mm_sub_ps(hi, lo));
     msg->pos[0] = PackFraction(f.x);
     msg->pos[1] = PackFraction(f.y);
     msg->pos[2] = PackFraction(f.z);
-    c1 = ClampVec(vel1, &g_boundsMin0, &g_boundsMax0);
-    c2 = ClampVec(vel2, &g_boundsMin1, &g_boundsMax1);
+    ClampVec(c1, *vel1, g_boundsMin0, g_boundsMax0);
+    ClampVec(c2, *vel2, g_boundsMin1, g_boundsMax1);
     msg->v[0] = PackFixed88(c1.x);
     msg->v[1] = PackFixed88(c1.y);
     msg->v[2] = PackFixed88(c1.z);
@@ -2526,25 +2574,24 @@ struct SPoseTailPack
     const unsigned char *m_20;              // +0x20
 };
 
-// FUNCTION: 0x00103950 ?PackFull@CPoseMatrixFull@@ (NONMATCHING only stack-slot layout and instruction scheduling differ: the original has c1/c2 at +0x20/+0x30, frac at +0x40, one shared asm temp at +0x50 and the bounds at +0x60 (frame 0x64) where mine puts frac +0x20, bounds +0x30, c1/c2 +0x40/+0x50, temp +0x60 (frame 0x74), and the original loads the next component before storing the previous word and does `neg` before `subss`; calls, _ftol2 conversions, flags and tail agree; tried: Vec4Max/Min helpers, ClampVec asm helper (direct operand loads now match), shared locals b/f, c1/c2 declared first, t=r2 NRVO (worse), unsigned/ushort conversion forms; esc411: frame is 0x64 now, instruction count equal (417), 53 of the 100 rows are stack slots: the game puts every asm helper temp (Vec4Max, Vec4Min, both ClampVec) in ONE slot 0x50, ours gives Vec4Max's its own (0x50) and the rest 0x60, so f/b/c1/c2 shift; `{ }` blocks round the Vec4Max/Vec4Min statements (esc50_slots) = same 174; best score 174)
+// FUNCTION: 0x00103950 ?PackFull@CPoseMatrixFull@@ (NONMATCHING i1n 152 -> 11 with Pack 0x103150's forms; left: XMM0/XMM1 swapped in the last component (c2.z) only)
 void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const SByte3 *in, const SPoseTailPack *tail, unsigned short extra)
 {
     CONV_STACK_ASM(msg);    // t4: as Pack 0x103150; whole-program 174 -> 152
     ExtractRotationBytes(this, &msg->rotA, &msg->rotB, &msg->rotC);
-    CVec4 c1, c2;
-    CVec4 lo, hi;
-    lo.v = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
-    hi.v = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
-    CVec4 b;
-    b.v = _mm_add_ps(lo.v, g_boundsMargin.v);
-    CVec4 f = Vec4Max(b, row[3]);
-    b.v = _mm_sub_ps(hi.v, g_boundsMargin.v);
-    f.v = _mm_div_ps(_mm_sub_ps(Vec4Min(b, f).v, lo.v), _mm_sub_ps(hi.v, lo.v));
+    CVec4 c1;
+    CVec4 c2;
+    CVec4 f;
+    __m128 lo = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
+    __m128 hi = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
+    f = MaxOf(VecOf(_mm_add_ps(lo, g_boundsMargin.v)), row[3]);
+    f = MinOf(VecOf(_mm_sub_ps(hi, g_boundsMargin.v)), f);
+    f.v = _mm_div_ps(_mm_sub_ps(f.v, lo), _mm_sub_ps(hi, lo));
     msg->pos[0] = PackFraction(f.x);
     msg->pos[1] = PackFraction(f.y);
     msg->pos[2] = PackFraction(f.z);
-    c1 = ClampVec(vel1, &g_boundsMin0, &g_boundsMax0);
-    c2 = ClampVec(vel2, &g_boundsMin1, &g_boundsMax1);
+    ClampVec(c1, *vel1, g_boundsMin0, g_boundsMax0);
+    ClampVec(c2, *vel2, g_boundsMin1, g_boundsMax1);
     msg->v[0] = PackFixed88(c1.x);
     msg->v[1] = PackFixed88(c1.y);
     msg->v[2] = PackFixed88(c1.z);
