@@ -2498,12 +2498,24 @@ static __forceinline void SetBoxSprite(CFeSpriteDef *box, const CVec2 &boxPos, c
 {
     CVec2 d = boxEnd - boxPos;
     box->pos = boxPos - d * 0.0f;
-    box->size = d;
+    CVec2 *size = &box->size;               // through a pointer: the size is stored before the colour is built (esc612)
+    *size = d;
     box->colour = colour;
     box->draw = (PFN_FeSpriteDraw)Draw2DSprite;
 }
 
-// FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (NONMATCHING i1w 368 -> 235: `grow` set before the two
+// Places the two edge sprites of a corner: the upright at p.x, the bar at p.y, less a share `off` of the 12 x 6 margin.
+static __forceinline void PlaceCorner(CFeSpritePair *pair, const CVec2 &p, float off)
+{
+    CFeSpriteDef **spr = (CFeSpriteDef **)pair;
+    spr[0]->pos = CVec2(p.x - off * 12.0f, 0.0f);
+    spr[1]->pos = CVec2(0.0f, p.y - off * 6.0f);
+}
+
+// FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (MATCH i3w 235 -> 0: `target`
+// set in each of the last three arms, the two corners through PlaceCorner, the slide-in's start corner built twice, the zero
+// colour as an unrolled loop, size and pos computed as values before both are stored, the order of the plain stores per arm.
+// Older notes: i1w 368 -> 235: `grow` set before the two
 // points in the first phase, `cur` before `barsT` in the second, the angle in its own local in both arms of the third,
 // the parent sprite read again for each store; w47a 878 -> 368 (insns 454 game 456; skeleton diff 105 -> 70): (a) every phase test is written `t <= K` (the game's `comiss K,t; jb` falls into the false arm: the true arm of `K < t` is placed after it): the phase tree is a flat chain slide-out (t <= 5715FC) / slide-in (<= 57176C) / bars (<= 5717C4) / grow (<= 571798) / last, 878 -> 658, which also removed the Play merge (two calls now); (b) the 0x1E cue's id is 0xE137F7FCF1000000 (the game pushes E137F7FC first: the dwords were reversed in the old constant, a behaviour bug); (c) `CVec2 target;` is uninitialised and the slide-out arm assigns `target = start` (the game copies start into the target slot there; initialised from the globals the target aliased start: 656 -> 602); (d) `cur = boxEnd; down = 0; off = 0` written in each of the last three arms (the game duplicates them per arm, shares target / alpha / barsT at the join), 602 -> 606 but 414 -> 421 insns; (e) the box sprite (+0x214) is a TU-local forceinline SetBoxSprite(box, boxPos, boxEnd, colour) called once per colour arm (`if (bars) .. g_fe408150 else .. none`): the game has the box set-up twice, each with its own epilogue: 606 -> 368, frame 0x74 = game. Left: the slide-in arm's from.x / from.y loads (the game loads from.x first, then boxEnd, then k, then from.y; declaring `from` before `k` made it 374), xmm numbering (the game uses xmm6 for the third operand), the first arm's zero register (xorps xmm2 early). Older: w33a 884 -> 878 (channel read into a local before SfxPlayInline); callset: the game calls CSfxPlayer::Play 0x141010 TWICE (7 calls vs 8 here) - ours cross-jumps the two cue arms into one `mov eax,[channel]; call Play` because it loads EAX after the pushes, the game loads `mov eax,[0x4115dc]` BEFORE the pushes and keeps the busy-byte store between the last push and the call (so the arms share only a lone call); direct g_sfx.Play(g_sfx.m_channelB, ..) is identical (884); 456 game insns vs 405. Older: frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
 // Lays the picker out for animation time t (flag: the direction of the final grow): slides the
@@ -2520,12 +2532,12 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
     bool bars = false;
     Flag8E8() = true;
     if (t <= g_fe_5715FC) {
+        k = g_fe_571630 * t;
+        grow = 0.0f;
+        alpha = 1.0f - k;
         cur = Raw<CVec2>(0x28);
         target = start;
-        k = g_fe_571630 * t;
-        down = 1.0f - k;
-        alpha = down;
-        grow = 0.0f;
+        down = alpha;
         off = 0.5f;
         barsT = 0.0f;
         if (Raw<signed char>(0x8E4) == 5 && !g_sfx.pad6A[0]) {
@@ -2536,13 +2548,13 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
     } else {
         if (t <= g_fe_57176C) {
             k = (t - g_fe_5715FC) * g_fe_571620;
-            CVec2 from(g_fe_57164C, g_fe_57177C);
             grow = 0.0f;                    // before the two points (i1w: 368 -> 333)
-            cur = (boxEnd - from) * k + from;
+            // i3w: the slide's start corner is built twice; as a named local its two loads come in another order
+            cur = (boxEnd - CVec2(g_fe_57164C, g_fe_57177C)) * k + CVec2(g_fe_57164C, g_fe_57177C);
             target = (boxPos - start) * k + start;
+            alpha = 1.0f;
             down = 0.0f;
             off = 0.0f;
-            alpha = 1.0f;
             barsT = 0.0f;
             if (!g_sfx.m_countBusy) {
                 g_sfx.m_countBusy = 0x3C;
@@ -2553,12 +2565,13 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
             if (t <= g_fe_5717C4) {
                 k = (t - g_fe_57176C) * g_fe_571794;
                 grow = 0.0f;
-                alpha = 1.0f;
                 cur = boxEnd;
-                barsT = 0.0f;
-                bars = true;
+                target = boxPos;            // i3w: in each of the three arms, not once after them
                 down = 0.0f;
                 off = 0.0f;
+                alpha = 1.0f;
+                barsT = 0.0f;
+                bars = true;
             } else if (t <= g_fe_571798) {
                 k = (t - g_fe_5717C4) * g_fe_571748;
                 if (flag) {
@@ -2568,29 +2581,31 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
                     float degrees = k * 90.0f;
                     grow = 1.0f - Sin((degrees + 90.0f) * g_k3A1248);
                 }
-                alpha = 1.0f - k;
-                barsT = 0.0f;
                 cur = boxEnd;
+                alpha = 1.0f - k;
+                target = boxPos;
+                barsT = 0.0f;
                 down = 0.0f;
                 off = 0.0f;
             } else {
                 k = (t - g_fe_571798) * g_fe_5717B8;
-                barsT = k;
                 grow = 1.0f;
-                alpha = 0.0f;
                 cur = boxEnd;
+                target = boxPos;
                 down = 0.0f;
+                alpha = 0.0f;
                 off = 0.0f;
+                barsT = k;
             }
-            target = boxPos;
         }
     }
-    Raw<CFeSpriteDef *>(0x228)->size = Raw<CVec2>(0x10) + (Raw<CVec2>(0x18) - Raw<CVec2>(0x10)) * grow;
-    Raw<CFeSpriteDef *>(0x228)->pos = Raw<CVec2>(0x20) * grow;
-    Raw<CFeSpriteDef *>(0x30)->pos = CVec2(cur.x - off * 12.0f, 0.0f);
-    Raw<CFeSpriteDef *>(0x34)->pos = CVec2(0.0f, cur.y - off * 6.0f);
-    Raw<CFeSpriteDef *>(0x38)->pos = CVec2(target.x - 12.0f, 0.0f);
-    Raw<CFeSpriteDef *>(0x3C)->pos = CVec2(0.0f, target.y - 6.0f);
+    CVec2 grown = (Raw<CVec2>(0x18) - Raw<CVec2>(0x10)) * grow;
+    CVec2 size = grown + Raw<CVec2>(0x10);
+    CVec2 pos = Raw<CVec2>(0x20) * grow;
+    Raw<CFeSpriteDef *>(0x228)->size = size;
+    Raw<CFeSpriteDef *>(0x228)->pos = pos;
+    PlaceCorner(&Raw<CFeSpritePair>(0x30), cur, off);
+    PlaceCorner(&Raw<CFeSpritePair>(0x38), target, 1.0f);
     FeSetPairAlpha(&Raw<CFeSpritePair>(0x30), alpha);
     FeSetPairAlpha(&Raw<CFeSpritePair>(0x38), alpha);
     Func_DA910(down);
@@ -2604,7 +2619,8 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
         SetBoxSprite(box, boxPos, boxEnd, g_fe408150);
     } else {
         CVec4 none;
-        none.x = none.y = none.z = none.w = 0.0f;
+        for (int i = 0; i < 4; i++)         // unrolled by VC (i3w)
+            (&none.x)[i] = 0.0f;
         SetBoxSprite(box, boxPos, boxEnd, none);
     }
 }
@@ -2941,11 +2957,11 @@ static __forceinline void EntryFlashInit(CFeFlashSprite *s, const CVec2 *anchor,
     p->m_34 = (unsigned char)b34;
     p->m_35 = (unsigned char)b35;
     p->m_20 = i20;
+    p->m_36 = (unsigned char)b36;   // before the offset (i3w: 0xDA0B0 112 -> 81)
     CVec2 off = *pivot * *size;     // before the float stores (i1w: 0xDA0B0 131 -> 112)
     p->m_30 = f30;
     p->m_28 = 0.0f;
     p->m_24 = 0.0f;
-    p->m_36 = (unsigned char)b36;
     s->pos = *anchor - off;
     s->size = *size;
     s->colour = *col;
@@ -3051,7 +3067,9 @@ static __forceinline void ReleaseEntrySlots(CFeSpriteDef **slot, CFeSpriteDef **
     }
 }
 
-// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i1w 165 -> 112: three region helpers that each
+// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i3w 112 -> 81: the third icon byte is stored
+// before the pivot offset; 60 other forms of the two arms, the helpers and the locals' order: none better, the pt / size slots
+// never swap. i1w 165 -> 112: three region helpers that each
 // read m_region (the count is stored between the first two), the arms' icon numbers before `white` and `size`, the
 // flash's pivot offset before its float stores; left: pt / size slots swapped, the zero in xmm0 (game xmm2);
 // h16w 523 -> 165, insns 535 = the
@@ -3992,7 +4010,10 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
 // helper's `anchor - pivot` sum in its own pair ([esp+0x18], size at 0x10 sharing the dead parent slot,
 // pivot 0x20, anchor 0x28) where ours folds the sum into anchor's pair (0x28) and puts size at 0x18; tried:
 // `spr->pos = anchor - pivot` / named `CVec2 pos` local / size declared first (all 84 or 60, no slot change).
-// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i1w 60 -> 48: the quad's four points built before
+// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i3w 48 -> 2: each pair of sprites is a loop of two that
+// VC unrolls: all slots and SIB orders follow. Left: `parent` goes through ECX in the Alloc loop, the game's through EAX (20
+// forms of the loop, the locals' order and a wrapper: all 2; CFeTexDict::Alloc's parameter order is settled, esc621).
+// i1w 60 -> 48: the quad's four points built before
 // its first store, so all four are live at once and the frame has the game's four pairs. The helper's code is SetImage
 // 0x1C19A0 inlined with a zero pivot; written that way it is the same code. Left: the helper's sum shares off0's slot
 // (26 forms) and the layer address SIB order. h6w: 13 more forms of FeBackdropSprite (assigned pivot, blocks, size built last), 60 / 109, none better. w32e 60 unchanged, 48 of 56 rows are one slot permutation in the four inlined FeBackdropSprite blocks: the game has FOUR CVec2 pairs (size [esp+0x10] sharing the dead parent slot, `anchor - pivot` sum [esp+0x18], pivot [esp+0x20], off0 [esp+0x28]; pivot = off0 is the int copy movss [0x28] -> [0x20]) where ours has three: the sum shares off0's slot (0x28) and size sits at 0x18, i.e. the game's off0 is still live when the sum is stored; `CVec2 pivot = anchor` with no off0 local: identical code (60), so the lever is a later use of the zero pair, not its name; score 92; prologue, frame (0x24), both Alloc calls, the Alloc loop and the 5-store uv copies match; differs in: the inline free-list pops (game keeps a zero register in EDI and compares `cmp eax,edi`; ours uses test and a different list/heap register), the pivot-copy temporaries of the backdrop sprites; tried: parent as local with &g_feTextureId escaped, layer sums in game order, int-wise uv copy, pivot copied through a second CVec2, i++,slots++ loop)
@@ -4004,19 +4025,19 @@ void CB3SatNavComponent::Func_DDCF0()
     int parent = g_feTexDict.m_textureId;
     int layerC = layer + 2;
     int layerFar = layer + 10;
-    CFeSpriteDef **slots = (CFeSpriteDef **)&Raw<char>(0x204);
-    for (int i = 0; i < 2; i++, slots++)
-        *slots = g_feTexDict.Alloc(parent, i + layer);
-    Raw<CFeSpriteDef *>(0x20C) = AllocInline(layerC, parent);
-    g_feTexDict.m_layers[layerC].mode = 8;
-    Raw<CFeSpriteDef *>(0x210) = AllocInline(layerC + 1, parent);
-    g_feTexDict.m_layers[layerC + 1].mode = 8;
+    // i3w: every pair is a loop of two, which VC unrolls (48 -> 2)
+    for (int i = 0; i < 2; i++)
+        (&Raw<CFeSpriteDef *>(0x204))[i] = g_feTexDict.Alloc(parent, i + layer);
+    for (int i = 0; i < 2; i++) {
+        (&Raw<CFeSpriteDef *>(0x20C))[i] = AllocInline(layerC + i, parent);
+        g_feTexDict.m_layers[layerC + i].mode = 8;
+    }
     Raw<CFeSpriteDef *>(0x218) = AllocInline(layerFar, parent);
 
-    FeBackdropSprite(Raw<CFeSpriteDef *>(0x204), kPickerFrontTex[m_region * 2], 640.0f, 416.0f);
-    FeBackdropSprite(Raw<CFeSpriteDef *>(0x208), kPickerFrontTex[m_region * 2 + 1], 640.0f, 416.0f);
-    FeBackdropSprite(Raw<CFeSpriteDef *>(0x20C), kPickerBackTex[m_region * 2], 640.0f, 416.0f);
-    FeBackdropSprite(Raw<CFeSpriteDef *>(0x210), kPickerBackTex[m_region * 2 + 1], 640.0f, 416.0f);
+    for (int i = 0; i < 2; i++)
+        FeBackdropSprite((&Raw<CFeSpriteDef *>(0x204))[i], kPickerFrontTex[m_region * 2 + i], 640.0f, 416.0f);
+    for (int i = 0; i < 2; i++)
+        FeBackdropSprite((&Raw<CFeSpriteDef *>(0x20C))[i], kPickerBackTex[m_region * 2 + i], 640.0f, 416.0f);
 
     CFeSpriteDef *quad = Raw<CFeSpriteDef *>(0x218);
     CVec2 uv1(g_k3A69C0, g_k3A69C0);

@@ -522,7 +522,9 @@ static __forceinline int TextLen(const unsigned short *s)
     return n;
 }
 
-// FUNCTION: 0x000ef600 (NONMATCHING i2w 333 -> 44; older: h14w 341 -> 333:driver globals with storage of their own; older: h12w 412 -> 341: Find("volumebar") inside each SetImage argument list (412 -> 345),
+// FUNCTION: 0x000ef600 (NONMATCHING i3w 44 -> 14, frame 0x40 = game: uv0 is shared by the function and by the two value-box
+// arms, one width local for the test and the shortening loop. Left: the text pivot's slot ([ebp-0x2c], game -0x3c) and the
+// XMM4 / XMM6 / XMM3 reload order after the type 5 call. i2w 333 -> 44; older: h14w 341 -> 333:driver globals with storage of their own; older: h12w 412 -> 341: Find("volumebar") inside each SetImage argument list (412 -> 345),
 // text = 0 at its declaration, w + ell, y before the layers; the four CVec2 groups stay named locals (w51d). Left: frame
 // 0x50 vs 0x40 (the game shares slots between the arms), text in ESI in the game. Older: 412; w50i took it to 371 by passing the four volume-bar SetImage calls of cases 7/8 through a `static __forceinline SetImageRef(const CVec2 &..)` wrapper with expression temporaries, but that form costs DrawSplitBar 0x48430 its MATCH in the whole-program link (w51d bisect by relink.py: only this file restores it; both cases must be in the named-local form; a noinline wrapper loses too; mechanism not identified, DrawSplitBar has no direct callers): reverted to the named locals; docs/research/batches/w51d.md; older: MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call; esc69: two SetupText arms give x XMM5 (finallink_esc69: all 13 callers masked-equal); the body still differs: frame 0x50 vs 0x40 (the game shares slots: pivX with uv1.y, the layer+4 temp with size.y; case 7/8 look like one inline helper expanded twice, with Find("volumebar") evaluated inside the SetImage argument list), `text` lives in ESI in the game and in the value slot here, IntToWStr is called with 3 pushes (game: buf in EAX, 2 pushes))
 // The value column of item `item` (x = its column, g_fe_572104[type]; game: this on the stack, x in XMM5,
@@ -543,20 +545,24 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     CVec2 pos;                          // i2w: the position, pivot and lower-right uv pairs the sprite calls share
     CVec2 uv1;
     CVec2 pivot;
+    CVec2 uv0;                          // i3w: shared too; the two value-box arms use pos and uv0 as their pivot / anchor pairs
     float xr = x + 5.0f;
     if (m_lists[1][item] == 0)
         m_lists[1][item] = g_feTexDict.Alloc(m_D8, layerBox);
     // esc69: two arms, each with its own pivot/anchor and SetupText call (the game has two call sites). One
     // shared call made x the second XMM value after xr (XMM6, game XMM5), which the callers see.
     if (Items()[item].type == 6) {
-        CVec2 boxPivot(0.0f, 0.5f);
-        CVec2 anchor(x, y);
-        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&anchor, &boxPivot, (const CVec2 *)g_fe_408A40, 5, 0.0f);
+        pos.x = 0.0f;                   // the pivot
+        pos.y = 0.5f;
+        uv0.x = x;                      // the anchor
+        uv0.y = y;
+        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&uv0, &pos, (const CVec2 *)g_fe_408A40, 5, 0.0f);
     } else {
-        CVec2 boxPivot(0.0f, 0.5f);
+        uv0.x = 0.0f;                   // the pivot
+        uv0.y = 0.5f;
         pos.x = x;
         pos.y = y;
-        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&pos, &boxPivot, &g_fe_408A28, 5, 0.0f);
+        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&pos, &uv0, &g_fe_408A28, 5, 0.0f);
     }
     int style = Items()[item].disabled ? 2 : (Raw<int>(0xDC) == item);
     CItem4C8 *it = &Items()[item];
@@ -585,7 +591,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         {
             uv1.x = 0.9375f;
             uv1.y = 1.0f;
-            CVec2 uv0(0.0f, 0.5f);
+            uv0.x = 0.0f;
+            uv0.y = 0.5f;
             pivot.x = 0.0f;
             pivot.y = 0.5f;
             pos.x = xr;
@@ -601,7 +608,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
                 style = 0x11;
             uv1.x = u;
             uv1.y = 0.5f;
-            CVec2 uv0(0.0f, 0.0f);
+            uv0.x = 0.0f;
+            uv0.y = 0.0f;
             CVec2 size((float)value * g_fe_5720D0, 16.0f);
             pivot.x = 0.0f;
             pivot.y = 0.5f;
@@ -617,7 +625,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         {
             uv1.x = 0.890625f;
             uv1.y = 1.0f;
-            CVec2 uv0(0.0f, 0.5f);
+            uv0.x = 0.0f;
+            uv0.y = 0.5f;
             pivot.x = 0.0f;
             pivot.y = 0.5f;
             pos.x = xr;
@@ -632,7 +641,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         {
             uv1.x = 0.046875f;
             uv1.y = 0.5f;
-            CVec2 uv0(0.0f, 0.0f);
+            uv0.x = 0.0f;
+            uv0.y = 0.0f;
             CVec2 levelPivot(0.0f, 0.5f);
             pos.x = ((float)value + 9.0f) * g_fe_5720A4 + xr;
             pos.y = y;
@@ -646,12 +656,13 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
             m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
         float avail = ((CFeSpriteDef *)m_lists[1][item])->size.x - 10.0f;
         const unsigned short *own = *(const unsigned short **)((char *)&Items()[item] + 4);
-        if (own != 0 && HudFontTextWidth(g_fontSmall, text) * 26.0f > avail) {
+        float w;                        // i3w: one width for the test and the loop (28 -> 14)
+        if (own != 0 && (w = HudFontTextWidth(g_fontSmall, text) * 26.0f) > avail) {
             WStrCopy((UTF16 *)own, (const UTF16 *)text);
             text = *(const unsigned short **)((char *)&Items()[item] + 4);
             float ell = HudFontTextWidth(g_fontSmall, g_feEllipsis) * 26.0f;
             int n = TextLen(text);
-            float w = HudFontTextWidth(g_fontSmall, text) * 26.0f;
+            w = HudFontTextWidth(g_fontSmall, text) * 26.0f;
             while (n > 1 && ell + w > avail) {
                 n--;
                 ((UTF16 *)text)[n] = 0;

@@ -248,7 +248,8 @@ float g_fe571668;
 // esc339: re-escaped g_fe4A1D54 (esc305 had un-escaped it as DIRECT-RW; escaped alone, harness --score all 0xD8530 1405 -> 1401,
 // nothing worse; with g_fe4A1D50 too it is 0xDAED0 456 -> 449 but 0xDB4E0 1409 -> 1437, see below)
 // esc336: kept un-escaped as a trade-off: escaping g_fe4A1D50 gives 0xDAED0 456 -> 449 but 0xDB4E0 1409 -> 1437.
-void *volatile g_drvEscapeE0E80[] = { &g_fe4A1D54 };
+// i3w: g_fe4A1D54 is no longer escaped either: it does not escape in the whole-program link, and 0xD8530 scores 713 -> 689
+// without the escape (nothing else in the TU changes).
 static __declspec(noinline) void CallE0740()
 {
     ALIGN_PROVIDER();

@@ -239,10 +239,8 @@ static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, con
     q[4] = band[1] - half;
     q[5] = band[1] + half;
     float mx = spr->size.x * 0.5f;
-    q[2].y = q[0].y;
-    q[2].x = mx;
-    q[3].y = q[1].y;
-    q[3].x = mx;
+    q[2].Set(mx, q[0].y);
+    q[3].Set(mx, q[1].y);
     CVec4 ends = g_fePanelColourB * spr->colour;
     cols[0] = ends;
     cols[1] = ends;
@@ -257,10 +255,8 @@ static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, con
     q[4] = band[3] - half;
     q[5] = band[3] + half;
     mx = spr->size.x * 0.5f;
-    q[2].y = q[0].y;
-    q[2].x = mx;
-    q[3].y = q[1].y;
-    q[3].x = mx;
+    q[2].Set(mx, q[0].y);
+    q[3].Set(mx, q[1].y);
     DrawFeColouredQuad(&origin, q, 6, cols);
 }
 
@@ -276,10 +272,8 @@ static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
     g_2dCorners[20].y = 0.5f;
     g_2dCorners[21].x = 0.0f;
     g_2dCorners[21].y = 1.0f;
-    q[0] = g_fe_407240 * CVec2(1.0f, 0.0f) * s;
-    q[1] = g_fe_407240 * CVec2(0.0f, 0.0f) * s;
-    q[2] = g_fe_407240 * CVec2(1.0f, 0.5f) * s;
-    q[3] = g_fe_407240 * CVec2(0.0f, 1.0f) * s;
+    for (int i = 0; i < 4; i++)         // i3w: a loop over the uvs just set, which VC unrolls (113 -> 15)
+        q[i] = g_fe_407240 * g_2dCorners[18 + i] * s;
     Set2DTexture(g_feTitleArcTexture);
     Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 4, &g_2dCorners[18]);
     g_2dCorners[18].x = 1.0f;
@@ -288,17 +282,13 @@ static __forceinline void DrawTitleArc(CFeSpriteDef *spr, const CVec2 &s)
     g_2dCorners[19].y = 1.0f;
     g_2dCorners[20].x = 1.0f;
     g_2dCorners[20].y = 0.5f;
-    q[1].x = s.x * g_fe_407240.x + q[0].x;
-    q[1].y = q[0].y;
+    q[1].Set(s.x * g_fe_407240.x + q[0].x, q[0].y);
     Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 3, &g_2dCorners[18]);
 }
 
-// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING i1w 135 -> 113: the banner with its two lines and the arc as inline
-// helpers (either one alone 141 / 135); left: stack slots only: the game packs {off, temporaries, half, s} from the bottom and
-// the arc's products share off's slot, ours {s, half, temporaries, off}; local operator* bodies, an arc-point helper and
-// scopes do not change that (180 builds); h11w 404 -> 135: the tint in two steps, off / ext assigned, the line
-// centre's y before its x, uvs through g_2dCorners[18..] in component order; older: w51c 424 unchanged (tried: a local copy of
-// the tint 627, declaration order of s/half/off, copy-init declarations (no change), `off` as an expression temporary 441);
+// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (MATCH i3w 113 -> 0: the arc's four points as a loop over the uvs just
+// stored (113 -> 15, every stack slot), q[1] of the second strip and the line centres through CVec2::Set (15 -> 0); i1w: the
+// banner with its two lines and the arc as inline helpers; h11w: the tint in two steps, off / ext assigned;
 // spr/ctx cdecl, EBP frame with `and esp, -16`)
 // The title backdrop: the dark banner strip at the top, two horizontal lines (1 px half-thickness, fading from the
 // panel colour B at the ends to A at the screen centre) along its top and bottom edges, then the blue arc texture
