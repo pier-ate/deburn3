@@ -409,7 +409,7 @@ static __forceinline void SetListPos(unsigned short *pos, int cur, int count)
     pos[0] = (unsigned short)cur;
 }
 
-// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEHI@Z (NONMATCHING i5x 223 -> 30, ~2,600 builds: `return mode ?
+// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEHI@Z (NONMATCHING i7x 30 unchanged: the second slot loop storing through items[i] gives 24 here but 10 -> 26 in the whole-program link, not kept; i5x 223 -> 30, ~2,600 builds: `return mode ?
 // count : 0` for the masked count; the {cursor, count} pair stored through a helper; mode 5's third text stored in each arm;
 // the first slot loop as if / else-if / else with the label formatted in both arms through one function-level `n` and
 // `ok = slot.profile.empty` in the empty arm (the game stores the constant 1 there: written as `true` VC takes the zero
@@ -827,6 +827,15 @@ struct SStatCell
     const unsigned short *text;
     unsigned int          style;
 };
+// The table's draw record of one cell, and one row's label / value pair (+0x16C, five rows).
+struct SStatCellRec
+{
+    void *draw, *drawText, *data;
+};
+struct SStatCellPair
+{
+    SStatCellRec label, value;
+};
 struct CFeIconXform;
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x001C3750
@@ -926,7 +935,7 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 // the sign after the negation, the panel block's Alloc taking the layer by pointer and its data slots through one
 // pointer, pivot before anchor. Left: the table descriptor stores (+0x108..+0x114, +0xF8: the game spills the +0xF8
 // pointer before storing through it) and the cell record pointer's base (+0x170 in the game, +0x16C in ours).
-// FUNCTION: 0x000d2020 (NONMATCHING h14w 40 -> 38, the link's score: g_feWhite defined in the driver; older: w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
+// FUNCTION: 0x000d2020 (NONMATCHING i7x 38 -> 32, ~900 forms: the cells' draw records as an indexed array of label / value pairs; left: the table header's four stores; h14w 40 -> 38, the link's score: g_feWhite defined in the driver; older: w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
 // block-scope pivot/at message locals as two function-scope locals (541, same code), panel size/anchor/pivot declared pivot-first (559), the time-format
 // ternary as an if/else local (541, same code), rec6[2] = label stored first (544; the game anchors the record pointer on rec6[1]) -- the layout left is
 // frame slots (game hidden/date 0x20, message at 0x30, selected 0x40; ours message 0x18) and register homes (the game frees EDI/ESI after the last `this` use and
@@ -1070,6 +1079,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     // Five label/value cell pairs and their draw records (label at +0x1F0, value at +0x380).
     // esc489: the game keeps this loop rolled (`dec esi; jne 0xD2630`); a do-while with walking pointers
     // scored 1437 against the unrolled for's 1321 while ED090 is still called out of line (re-try after that).
+    SStatCellPair *pairs = &Raw<SStatCellPair>(0x16C);      // i7x: indexed records, not a walking pointer (38 -> 32)
     for (int i = 0; i < 5; i++) {
         SStatCell *label = &Raw<SStatCell>(0x1F0 + i * 0x50);
         SStatCell *value = &Raw<SStatCell>(0x380 + i * 0x50);
@@ -1085,13 +1095,12 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
         value->height = 24.0f;
         value->font = g_font;
         value->style = 0;
-        void **rec6 = &Raw<void *>(0x170 + i * 0x18);   // two {draw, drawText, data} cells, from the first drawText
-        rec6[0] = (void *)FeDrawCellText;
-        rec6[1] = label;
-        rec6[-1] = (void *)DrawFeCellFitB;
-        rec6[3] = (void *)FeDrawCellText;
-        rec6[2] = (void *)DrawFeCellFitB;
-        rec6[4] = value;
+        pairs[i].label.draw = (void *)DrawFeCellFitB;
+        pairs[i].label.data = label;
+        pairs[i].label.drawText = (void *)FeDrawCellText;
+        pairs[i].value.draw = (void *)DrawFeCellFitB;
+        pairs[i].value.drawText = (void *)FeDrawCellText;
+        pairs[i].value.data = value;
     }
 
     // The panel behind the table: 400 x (5 rows), centred on the box (the game expands Func_ED090 here).

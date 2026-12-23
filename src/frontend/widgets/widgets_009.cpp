@@ -36,7 +36,7 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
     return CVec2(box->size.x, box->size.y);
 }
 
-// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING h13w 56 -> 20: k after white, kx named in front of
+// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (i7x 20 -> MATCH: the row index set by an if / else. Older: h13w 56 -> 20: k after white, kx named in front of
 // the loop, k * 19 written in the loop, inv named, x stored first (climber, about 1,800 variants; the notes below say these
 // forms were worse one at a time). Left: the game's `movzx edi,al` for i with the bound loaded before the shift: 72 forms of
 // the index and bound, none gives it. Older: esc627 57 -> 56: invSize->y written
@@ -74,7 +74,11 @@ void CB3TableComponent::Func_ED6C0()
             return;
         }
         if (flags & 8) {
-            int i = (unsigned char)~flags >> 4 & 1;
+            int i;                          // i7x: an if / else, as in Func_ED140 (20 -> 0)
+            if (flags & 0x10)
+                i = 0;
+            else
+                i = 1;
             if (i < ((int *)m_20)[2]) {
                 CVec2 pv(0.0f, 0.0f);
                 CVec4 white;

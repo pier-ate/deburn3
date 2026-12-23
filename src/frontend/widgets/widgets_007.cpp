@@ -770,7 +770,7 @@ static __forceinline void SetGoalImage(CFeSpriteDef *spr, const CVec2 &anchor, c
 
 // h7w 121 -> 109 (template climb, 252 builds): the slot search's result in a signed char local (the game reloads goal
 // and sign-extends AL before the compare). Left: the frame slot order (i, goal, goal - 1) and owner's register.
-// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING h1j 135 -> 121: the arrow sprite through the inlined SetGoalImage with by-reference vectors; tried on top: goal written out as page * 5 + i at each use 296, y written out for both anchors 180, y after the image 171, uv corners as argument temporaries 140, owner through an if 157, sprite stored without the local, texts[i] in a local, x0 + i * pitch: no change. w49ad 224 -> 135: the loop-invariant CVec2 locals (uv0, uv1, pivot, anchor.x) and `left` (g_fe_571B24) are declared INSIDE the loop body, so VC hoists them out of the loop AFTER the count guard (the game's xorps / constant loads and the six constant stores follow `jle`, `left` in XMM7), declared before the loop they were emitted above the guard (224 -> 169 -> 146; x0 stays before the loop: the game computes it before the guard and spills it to [esp+0x54]); the driver now escapes &g_fe_571BA4 (the pitch, the game reads it from memory in the loop: `mulss xmm0,[0x571ba4]`) INSTEAD of &g_fe_571B24 (escaped, `left` was re-read in the loop and the pitch hoisted into XMM7, the reverse of the game): 146 -> 141; `float y = i * pitch + x0` right after the `w+0x80+i*12 = a` store (the game's cvtsi2ss / mulss sit before the sprite field stores): 141 -> 135; left: frame slot ORDER (the game ranks i lowest [esp+0xc], owner highest [esp+0x28], page*5 [esp+0x14], page*5-1 [esp+0x24]; ours i [esp+0x28], owner [esp+0x14], page*5-1 [esp+0x10]), the game reloads i for the cvtsi2ss / texts[i] (ours holds it in EDI across the Alloc call) and keeps owner in EDI, so the slot / EDI / ECX swaps follow; tried: x0 declared after left (no change); esc404 762 -> 224,convention now the game's (page=ECX, w/count/texts on the stack, ret 0xC; was page=EAX, w=EBX, ret 8): uv0/uv1/pivot/anchor.x as CVec2 locals set before the loop (the game copies them memberwise from stack slots), the positions as by-value CVec2 operator expressions (`CVec2(left, y + 3) - size * CVec2(0, 0)`, `size * CVec2(0.5, 0.5)` copied into one `off` reused for both sprites), the re-parenting written through the widget members (the game re-reads w+0x80/0xd8 rows after every store), AddChild expanded in place (FeAddChildInline, parent stored first), `left` = 0x571B24 copied before the loop with the global escaped in the driver (the game keeps it in XMM7), owner as a ternary (one store after the join: that put page in ECX); BEHAVIOUR FIX: the label draw is Draw2DTextB 0x1C51A0 (game pushes the immediate), not g_2dTextDraw[1]. Left: register/slot choice only: the game spills x0 to [esp+0x54] and keeps 0x571B24 in XMM7 and owner in EDI with `i` in memory; ours keeps x0 in XMM7, spills `left`, keeps i in EDI and owner in memory; tried: `left` declared first (245), uv1 before uv0 (neutral, kept: the game's store order))
+// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING i7x 45 -> 31 with FeListScroll's typed records, body unchanged; h1j 135 -> 121: the arrow sprite through the inlined SetGoalImage with by-reference vectors; tried on top: goal written out as page * 5 + i at each use 296, y written out for both anchors 180, y after the image 171, uv corners as argument temporaries 140, owner through an if 157, sprite stored without the local, texts[i] in a local, x0 + i * pitch: no change. w49ad 224 -> 135: the loop-invariant CVec2 locals (uv0, uv1, pivot, anchor.x) and `left` (g_fe_571B24) are declared INSIDE the loop body, so VC hoists them out of the loop AFTER the count guard (the game's xorps / constant loads and the six constant stores follow `jle`, `left` in XMM7), declared before the loop they were emitted above the guard (224 -> 169 -> 146; x0 stays before the loop: the game computes it before the guard and spills it to [esp+0x54]); the driver now escapes &g_fe_571BA4 (the pitch, the game reads it from memory in the loop: `mulss xmm0,[0x571ba4]`) INSTEAD of &g_fe_571B24 (escaped, `left` was re-read in the loop and the pitch hoisted into XMM7, the reverse of the game): 146 -> 141; `float y = i * pitch + x0` right after the `w+0x80+i*12 = a` store (the game's cvtsi2ss / mulss sit before the sprite field stores): 141 -> 135; left: frame slot ORDER (the game ranks i lowest [esp+0xc], owner highest [esp+0x28], page*5 [esp+0x14], page*5-1 [esp+0x24]; ours i [esp+0x28], owner [esp+0x14], page*5-1 [esp+0x10]), the game reloads i for the cvtsi2ss / texts[i] (ours holds it in EDI across the Alloc call) and keeps owner in EDI, so the slot / EDI / ECX swaps follow; tried: x0 declared after left (no change); esc404 762 -> 224,convention now the game's (page=ECX, w/count/texts on the stack, ret 0xC; was page=EAX, w=EBX, ret 8): uv0/uv1/pivot/anchor.x as CVec2 locals set before the loop (the game copies them memberwise from stack slots), the positions as by-value CVec2 operator expressions (`CVec2(left, y + 3) - size * CVec2(0, 0)`, `size * CVec2(0.5, 0.5)` copied into one `off` reused for both sprites), the re-parenting written through the widget members (the game re-reads w+0x80/0xd8 rows after every store), AddChild expanded in place (FeAddChildInline, parent stored first), `left` = 0x571B24 copied before the loop with the global escaped in the driver (the game keeps it in XMM7), owner as a ternary (one store after the join: that put page in ECX); BEHAVIOUR FIX: the label draw is Draw2DTextB 0x1C51A0 (game pushes the immediate), not g_2dTextDraw[1]. Left: register/slot choice only: the game spills x0 to [esp+0x54] and keeps 0x571B24 in XMM7 and owner in EDI with `i` in memory; ours keeps x0 in XMM7, spills `left`, keeps i in EDI and owner in memory; tried: `left` declared first (245), uv1 before uv0 (neutral, kept: the game's store order))
 // Builds the goal-selector rows of the list widget `w` for `page` (five goals per page): per row an
 // arrow image sprite (green when the goal is met) and a label sprite; when the widget has a second
 // root node, each sprite is re-parented to its own child node placed at the sprite's pivot.
@@ -1047,7 +1047,7 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
     SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING i6x 291 -> 4: anchor.y stored after the sprite,
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING i7x 4 -> 1: mode 0's records typed and indexed by k; left: base / index of mode 1's second copy loop; i6x 291 -> 4: anchor.y stored after the sprite,
 // array declaration order cellA, cellB, carIdx, titles, frames, texts, mode 1's name read back from cellA[k], mode 0's loop
 // as do / while with k++ in front of the record step, `first = cur * 5` for modes 3 / 4. Left: the base / index order of two
 // [r+r] accesses in mode 1's inlined string loops and the place of mode 0's `add ebx,0x20`. Older: f43i 435 -> 396 (CONV_EXPOSE(cur): the game parks spills in cur's slot [ebp+8]); f42h 435 unchanged: tools/diffiv.py rates it SAME 2/2, both inlined WStrCmp loops already hang g_defaultRecordName off the row walker (`mov r,0x3C83D4; sub r,row`), nothing to share. The `cur` EBX homing comes from mode 0's `default: rec = (char *)cur`: with the arm deleted (rec unset) cur stays on the stack, k sits in [ebp+8] as in the game and the score is 394, but the game's `mov edi,[ebp+8]` at 0xEB30F (the default arm's load of cur into rec) is then missing, so the arm stays; `rec = *(char **)&cur` 435 (same code), the loop counter written as `cur` itself 450 (394 with rec unset); the game reads cur from memory at the `cmp eax,3` and again at the default arm, i.e. never enregisters it. w49w 437 -> 435: the mode 3/4 text ids through one `const int *ids = &g_modeTextIds3[cur * 5]` (cur read once); cur is still homed in EBX from entry (`mov ebx,[ebp+8]` at +0x11 and a reload after the free loop; the game keeps it on the stack: it reads [ebp+8] only at the mode 0 switch and the mode 3/4 tail and reuses the slot as a spill in modes 1/2) so the frame stays 0x94 vs 0xa4; FindTrackIndex / FindVehicleIndex conventions are SAME now and moved nothing. esc404: 417 -> 437 when Func_EBE20 got the game's convention (page=ECX, w on the stack): ours now homes `cur` in EBX from entry (frame 0x94 vs the game's 0xa4), the game reads it from [ebp+8] into EDX only in the mode 3/4 tail and reuses [ebp+8] as a spill slot in mode 0; the tail's text ids are indexed [cur*5*4 + table] in ours vs the game's lea eax,[cur+cur*4] + [eax*4+table] (a 2D g_modeTextIds3[4][5] was neutral); esc402 1190 -> 417, convention now the
@@ -1136,7 +1136,7 @@ void C_vt_003AB520::FeListScroll(int cur)
                 WStrCpy(ListCell(this, k), (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
-                cellB[k] = g_feRowNames[k];     // esc402 BEHAVIOUR FIX: no `frames[k] = -999` here (0xEB133-0xEB13E)
+                cellB[k] = cellA[k];            // esc402 BEHAVIOUR FIX: no `frames[k] = -999` here (0xEB133-0xEB13E)
             } else {
                 cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, rows[k].name);
                 LS_SIGNED(ListCell(this, k), rows[k].value);
@@ -1150,11 +1150,12 @@ void C_vt_003AB520::FeListScroll(int cur)
     }
     case 0: {
         int idx = FindTrackIndex(Raw<CgsID>(0x10));
-        char *base = (char *)&g_progress + idx * 0x230;
+        // Four record tables per track, picked by `cur` below.
+        const SRecordTable *base = (const SRecordTable *)((char *)&g_progress + idx * 0x230);
 #if defined(_M_IX86) && _MSC_VER < 1400
-        char *rec;                      // i3x: the game sets it in the four arms only (0xEB30F reloads its unset slot)
+        const SRecordRow *rec;          // i3x: the game sets it in the four arms only (0xEB30F reloads its unset slot)
 #else
-        char *rec = base;
+        const SRecordRow *rec = base->rows;
 #endif
         bool signedFmt = false;
         bool timeFmt = false;
@@ -1165,28 +1166,27 @@ void C_vt_003AB520::FeListScroll(int cur)
         case 0:
             titles[1] = g_textBank->strings[0x285];
             timeFmt = true;
-            rec = base;
+            rec = base[0].rows;
             break;
         case 1:
-            rec = base + 0x8C;
+            rec = base[1].rows;
             titles[1] = g_textBank->strings[0x2A8];
             signedFmt = true;
             break;
         case 2:
-            rec = base + 0x118;
+            rec = base[2].rows;
             titles[1] = g_textBank->strings[0x2AA];
             break;
         case 3:
-            rec = base + 0x1A4;
+            rec = base[3].rows;
             titles[1] = g_textBank->strings[0x2AA];
             break;
         }
-        int k = 0;
-        do {
-            const UTF16 *name = (const UTF16 *)rec;
+        for (int k = 0; k < 5; k++) {   // i7x: the record indexed by k, not a walking pointer (4 -> 1)
+            const UTF16 *name = rec[k].name;
             cellA[k] = name;
-            carIdx[k] = (unsigned char)rec[0x12];
-            frames[k] = (unsigned char)rec[0x13];
+            carIdx[k] = (unsigned char)rec[k].car;
+            frames[k] = (unsigned char)rec[k].colour;
             if (signedFmt) {
                 if (WStrCmp(g_defaultRecordName, name) == 0) {
                     WStrCpy(ListCell(this, k), (const UTF16 *)L"-");
@@ -1195,7 +1195,7 @@ void C_vt_003AB520::FeListScroll(int cur)
                     frames[k] = -999;
                 } else {
                     cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, name);
-                    LS_SIGNED(ListCell(this, k), *(const int *)(rec + 0x18));
+                    LS_SIGNED(ListCell(this, k), rec[k].value);
                 }
             } else {
                 if (WStrCmp(g_defaultRecordName, name) == 0) {
@@ -1209,15 +1209,13 @@ void C_vt_003AB520::FeListScroll(int cur)
                 } else {
                     cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, name);
                     if (timeFmt)
-                        FormatTime(ListCell(this, k), *(const float *)(rec + 0x18));
+                        FormatTime(ListCell(this, k), *(const float *)&rec[k].value);
                     else
-                        FormatDistance(ListCell(this, k), *(const float *)(rec + 0x18));
+                        FormatDistance(ListCell(this, k), *(const float *)&rec[k].value);
                 }
             }
             cellB[k] = ListCell(this, k);
-            k++;
-            rec += 0x1C;
-        } while (k < 5);
+        }
         Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
         break;
     }

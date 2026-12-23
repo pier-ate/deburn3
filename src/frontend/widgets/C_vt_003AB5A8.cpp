@@ -1128,7 +1128,8 @@ static __forceinline bool IsCell(int r, int c, int row, int col)
     return r == row && c == col;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i6x 593 -> 401: arrow cells tested first,
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i7x 401 -> 349: the column loop's test as a switch, the header's
+// pointers first, `r` on the stack; the index per draw arm (~170 forms on that base) is still worse. i6x 593 -> 401: arrow cells tested first,
 // cell tests through IsCell, `row` on the stack. Left: the game computes the cell index per arm (`mov ebx,row` in the icon
 // arms; written that way ours keeps row in EBX and the score is 583-632 although the arms' structure is then the game's), the
 // column metric loop is not strength-reduced in the game, store order of the grid header. Older: i4x 688 -> 593: CONV_STACK on the cell index; i2x 759 -> 688: full indexed paths for every cell store, no `first` / `k` / `t` locals (~230 builds: `i` per draw arm 920..1210, the arrow arms first or apart 1150..1174, cell references kept 793); h18w 839 -> 759: the arrow-cell test named as a bool, its arm last; w48j 839 unchanged (conv lines agree; the driver has no pin on it; the game's column loop is not strength-reduced: offset via `lea ecx,[edi+c*12]` computed in each if/else arm, extent via `[edi + (c*3+0x24)*4]`, flexible via the arm's ecx: ours walks one pointer `add eax,0xc`; tried, both score-neutral (839, same code): the extent as `((float *)this)[0x24 + c * 3]`, and an `SFeKbMetric *m` assigned in each arm with `m->flexible` after the join); w47a 839 unchanged (skeleton diff 181 of 551): re-read the game's layout: the enabled chain is a tree on r (`test esi,esi` first, r==0 arm falls straight into the DEFAULT draw block at +0x19b, then r==3, r==4, r==2 arms, the column-0 icon arms each `jmp` into their own icon arm), the arrow tests (`cmp ecx,0xc; je` left arrow in place) come after the chain, the four icon arms, and the right-arrow arm + the shared tail last; `i` assigned per draw arm (declared `int i;`, each arm `i = r * 15 + c`) re-threads the chain but scores 1182 / skeleton 253 (default block placed before the chain, tail behind it); conv lines agree; the prologue differs only in store order (game: cells, maxSize, rowv, rows/cols, colv, arg; ours source order) and the hoisted 2.0 / 76.0 constant loads; w40b 927 -> 839 (551 game / 512 ours insns): rows 2..4 of the metric table written out (VC unrolls only a 2-trip loop; the game has no loop), the metrics through RowMetric/ColMetric(this, i) (the game addresses [edi+0x58..0xA0]; a `rowv`/`colv` pointer local made [eax+k] bases), the column offset as if/else with a store per arm, g_feTextures/g_hudTextures escaped in the driver (the game loads them into ESI after the icon stores; ours hoisted the load), the enabled=true arms of column 0 through a named `first = r * 15` (the game keeps the row base and folds only c: [ecx+edi+0x651]); tried and reverted: `i` assigned per draw arm (VC then jump-threads the enabled arms into the draw chain as the game does, jmp +0x3b3/+0x489/+0x56b/+0x641, but lays the shared tail right behind the default block: 919 -> 1121), `(r==4&&c==12)||(r==4&&c==14)` (same code). Left: the game threads the enabled chain into the draw chain (each enabled arm jumps to the first draw test it cannot decide; ours joins at one point) and has the default draw block at +0x19b and the right-arrow arm + tail at the end; the game's column loop is not strength-reduced (c*3+0x24 float index for the extent store); i/r*15/c homes (game i in EBX, r*15 in a slot, ours EBX = r*15). Older: esc604 1645 -> 1083, convention now the game's (this=EDI, caller-pop; Func_CDAD0 matches): decompiled from the game's shape: the enabled flag stored per arm with r*15+c written out in each (the game folds the known row/column into every address, e.g. [c*0x90+0x1FA1] for row 3), `int i` defined only AFTER the enabled chain (defined at the top it takes a callee-saved register and pushes `this` to EBX, which an aligned caller cannot pass: stack), the column-1 size stores indexed by KeyCell(this, 1) / r*15+1 (the game's folded [edi+0x6A0] / [r*0x870+0x6C8]), CVec2 temporaries for every pair store (each its own slot, hoisted invariants at [esp+0x18..0x2c]), `c > 9 && c < 12` range forms (cmp 9/jle, cmp 0xC/jge). Left: the game keeps i in EBX for the tail (a value every chain arm computes: `mov ebx,edx` in the icon arms) and homes r/c/r*15 in stack slots; ours keeps r*15 in a register and recomputes; block layout (tail after the right-arrow arm) and the per-row icon blocks' register use. Older: MVP draft (mvploop9); esc603:this draft takes `this` on the stack with ret 4 (game EDI, never written, caller-pop), and that is all that keeps Func_CDAD0 0xCDAD0 at 6: a knob copy with the body cut after the metric stores plus one Find call gave CE2B0 this=EDI and CDAD0 MATCH (build/agent_esc603/ab5a8_a.cpp). Ours loses `this` because the per-cell code keeps a cell pointer `k` and a merged icon tail live across the four Find calls (Find wants ESI); the game recomputes `this + i*0x90` per store and has one constant-offset block per icon row (switch on r, `[edi+0x500]`-style stores, separate "TButton"/"Buttons" literals). A per-row forceinline icon helper + `k`/`cells` as macros gave 1645 -> 1517 but still this on the stack)
@@ -1138,13 +1139,13 @@ static __forceinline bool IsCell(int r, int c, int row, int col)
 void CB3OnScreenKeyboardComponent::Func_CE2B0()
 {
     SFeKbGrid &g = Raw<SFeKbGrid>(0x28);
-    g.cells = &Raw<SFeKbCell>(0x140);
-    g.maxSize = CVec2(-1.0f, -1.0f);
     g.rowv = &RowMetric(this, 0);
+    g.colv = &ColMetric(this, 0);
+    g.cells = &Raw<SFeKbCell>(0x140);
     g.rows = 5;
     g.cols = 15;
-    g.colv = &ColMetric(this, 0);
     g.arg = 0;
+    g.maxSize = CVec2(-1.0f, -1.0f);
     // the metrics are addressed straight off `this` (a local base pointer made [eax + k] stores)
     RowMetric(this, 0).offset = 0.0f; RowMetric(this, 0).extent = 29.0f; RowMetric(this, 0).flexible = false;
     RowMetric(this, 1).offset = 9.0f; RowMetric(this, 1).extent = 29.0f; RowMetric(this, 1).flexible = false;
@@ -1155,16 +1156,21 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
     ColMetric(this, 1).offset = 2.0f; ColMetric(this, 1).extent = 76.0f; ColMetric(this, 1).flexible = false;
     int c = 2;
     do {
-        if (c == 1 || c == 12)
+        switch (c) {                        // i7x: a switch (401 -> 365 with the header's order)
+        case 1:
+        case 12:
             ColMetric(this, c).offset = 9.0f;
-        else
+            break;
+        default:
             ColMetric(this, c).offset = 4.0f;
+        }
         ColMetric(this, c).extent = 29.0f;
         ColMetric(this, c).flexible = false;
     } while (++c < 15);
     for (int r = 0; r < 5; r++) {
         int row = r * 15;
         CONV_STACK(row);                    // matching (i6x): row on the stack leaves EBX to the cell index
+        CONV_STACK(r);                      // matching (i7x): 365 -> 349
         for (int c = 0; c < 15; c++) {
             // enabled: everything but row 0 (except the text field), (3,10..11), (4,3..7),
             // (4,9..11) (the wide keys' spare cells) and (2,11). The game stores per arm (the

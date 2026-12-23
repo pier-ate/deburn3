@@ -123,7 +123,7 @@ void CB3VSelectComponent::MoveBar(float t)
 }
 
 // h7w (78, no change): 285 builds over nine loop forms, three free-helper bodies and the layer locals: always dec/jne.
-// FUNCTION: 0x000f1db0 (NONMATCHING 67, h18w 78 -> 67: m_active cleared before the layer sums; the game counts the loop up in a slot, ours down: 300 loop / free forms; esc539 129 -> 78: the bar sprite is freed without a null test (behaviour, 0xF1EE8);
+// FUNCTION: 0x000f1db0 (NONMATCHING i7x 63 -> 53, ~1,900 forms: left: ECX / EDX rotated in the second and third free; h18w 78 -> 67: m_active cleared before the layer sums; the game counts the loop up in a slot, ours down: 300 loop / free forms; esc539 129 -> 78: the bar sprite is freed without a null test (behaviour, 0xF1EE8);
 // left: the loop counter still dec/jne (esc539 also tried: for with p++, while, `&d.sprites[i]` per iteration, per-element
 // references, `layer + 3` inline, counter declared first: all keep the down-counter); older: loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter; esc397: indexed `for (i < 9)` with d.sprites[i]/[i + 9] (222: still dec/jne, more code), the second free as FeFree's own (layer, mem) order forceinline copy (129, no change))
 // Slot 1: free the item sprites (two rows of nine), the bar sprites and the root node.
@@ -135,19 +135,20 @@ void CB3VSelectComponent::Release()
     int textLayer = layer + 1;
     int l2 = layer + 2;
     int l3 = layer + 3;
-    CFeSpriteDef **p = d.sprites;
     int i = 0;
     do {
-        if (p[9]) {
-            g_feTexDict.FreeInline(p[9], l3);
-            p[9] = 0;
+        if (d.sprites[i + 9]) {
+            g_feTexDict.FreeInline(d.sprites[i + 9], l3);
+            d.sprites[i + 9] = 0;
         }
-        if (p[0]) {
-            g_feTexDict.FreeInline(p[0], l2);
-            p[0] = 0;
+        if (d.sprites[i]) {
+            // matching (i7x): a test of i that VC folds away keeps the counter counting up, as in the game; the
+            // sprites indexed (63 -> 53; the same test on the layer argument with a walking pointer: 63)
+            g_feTexDict.FreeInline(i < 9 ? d.sprites[i] : d.sprites[i], l2);
+            d.sprites[i] = 0;
         }
-        p++;
-    } while (++i < 9);
+        i++;
+    } while (i < 9);
     if (d.m_60) {
         g_feTexDict.FreeInline(d.m_60, layer);
         d.m_60 = 0;

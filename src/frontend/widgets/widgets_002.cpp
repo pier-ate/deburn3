@@ -744,7 +744,7 @@ static __forceinline void ScaleRef(float &v, float s)
     v *= s;
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING i6x 691 -> 282 (missing / extra rows with slots masked: 265 -> 47): text part in a block
+// FUNCTION: 0x000b6f90 (NONMATCHING i7x 282 -> 241, ~620 forms: the text's drop as a named CVec2 before the sum, Cos through ScaleRef, a local font for the first glyph; i6x 691 -> 282 (missing / extra rows with slots masked: 265 -> 47): text part in a block
 // with its own locals, whole CVec2 expressions, sc scaled through ScaleRef; a named CVec2 for each intermediate value (half,
 // adv, pos) gives the game's slots (374 -> 282). Left: mostly slots, g_font hoisted out of the glyph loop. Older: w48k: the harness CTexDict::Find stand-in had this=EDI (conv DIFF(regs); the game's is ESI, ret 4): now the real track_006.cpp body + widgets_002.stricmp.nogl.cpp (conv SAME), which scores 819 against the old source (the source had been tuned against EDI; w45b/t10 saw the same 761 -> 819); then cp / up declared BEFORE the text buffer (the game loads `mov esi, 0x49fad0; mov edi, 0x4a0ab0` right after the `cmp number, -1`) and the buffer written only in the `number == -1` arm (`"1/2"` stores) with the digits in the else arm (the game's two arms, no buffer init before the branch): 819 -> 766. Tried: `float ux = g->uv.x; if (!(ux < 0))` (the game compares a register copy of uv.x with the zero in XMM3: 768, reverted). With the faithful Find the remaining gap is spr = EBX in the game (ours EDI), the ring flag in a stack byte, ts.x * size.x operand order; the old 761 note follows. w45b re-measured 761 (insns 577, game 593), no change: the text part's gap is the allocation, the game keeps cp / up in ESI / EDI (`mov esi,0x49fad0; mov edi,0x4a0ab0` before the first glyph), n in [esp+0x2c], the text pointer in [esp+0x4c], reads ctx again from [ebp+0xc] for `number` and re-reads g_font ([0x4d6180]) at every Find in the glyph loop; ours hoists font into EDI (cp in ECX, up in ESI) and fx into EDI before it; tried: `font` as a macro over g_font at every use, `number` read through `(STallyFx *)ctx` (both 761: VC CSEs the global / the param load); left: those homes (the 16 insns ours lacks are the game's per-glyph reloads), the head 0.5 constant in XMM5; earlier w44b 946 -> 761 (insns 562 -> 577, game 593): every rectangle is built as `rc.lo = ctr - ring/glow/CVec2(sx, sy); rc.hi = ctr + ..` (CVec2 operators: the game's movss to a temp slot + dword copies; the scalar x/y form had none of them: 946 -> 850 -> 813 with the main rect, 892 when the uv rect stayed CVec2(0,0)/(1,1) temporaries: the game stores uv.lo/hi as four scalar movss, so uv is written field by field); `float sy; if (bits & 4 ..) { sy = sc.y * w } else sy = sc.y;` (the game loads sy after computing w: 813 -> 810); the strip loop writes `*cp++ = pos; *up++ = g->uv; *cp++ = b + pos; *up++ = uv1` (two pointer increments as BuildFeTextRects: 810 -> 770); `CVec2 ts = font->texSize; gl = ts * spr->size` (ts.x * size.x operand order: 770 -> 761); tried and reverted: a named `CVec2 anchor(ox, oy); off = anchor - CVec2(mid, h35)` (the game keeps the sum in memory slots [0x60]/[0x64], ours stays in registers: +8), g_font re-read at every use instead of a `font` local (+4, the load stays hoisted); left: bit 1 / bit 2 / bit 4 arm register homes (game 0.5 in XMM5, spr=EBX ctx=ESI; ours 0.5 in XMM7, ctx=EDI), frame 0xc4 vs 0xb4)
 // i3x 766 -> 691 (~200 climb builds, build/agent_i3x/b6h.py): sc scaled in place instead of sx / sy locals (the
@@ -791,7 +791,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         q = q * q;
         float q4 = q * q;
         q4 *= g_fe_56FB90;
-        sc.x *= Cos(q4);                // i3x: the half extents are scaled in place
+        ScaleRef(sc.x, Cos(q4));        // i3x: the half extents are scaled in place
     }
     if ((bits & 4) && t < 0.6f) {
         float d = 1.0f - t * 1.6666666f;
@@ -887,10 +887,11 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         float pen = 0.0f;
         int c = buf[0];
         CONV_STACK(c);                  // matching: c lives in memory
-        CVec2 gl = ((const SFontView *)g_font)->texSize;
+        const SFontView *font = ((const SFontView *)g_font);
+        CVec2 gl = font->texSize;
         const UTF16 *p = buf;
         gl = gl * spr->size * 0.7f;
-        const SFontGlyph *g = ((const SFontView *)g_font)->Find((unsigned short)c);
+        const SFontGlyph *g = font->Find((unsigned short)c);
         int n = 0;
         CVec2 tl;
         do {
@@ -914,8 +915,9 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         } while ((unsigned short)c);
 
         float mid = (cp[-1].x + g_2dCorners[0].x) * 0.5f;
+        CVec2 drop(mid, spr->size.y * 0.35f);
         CVec2 pos = off + spr->pos;
-        off = pos - CVec2(mid, spr->size.y * 0.35f);
+        off = pos - drop;
         CVec4 mainCol;
         mainCol = spr->colour;
         mainCol.w = lit * spr->colour.w;
