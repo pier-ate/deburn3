@@ -409,7 +409,7 @@ static __forceinline void SetListPos(unsigned short *pos, int cur, int count)
     pos[0] = (unsigned short)cur;
 }
 
-// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEHI@Z (NONMATCHING i7x 30 unchanged: the second slot loop storing through items[i] gives 24 here but 10 -> 26 in the whole-program link, not kept; i5x 223 -> 30, ~2,600 builds: `return mode ?
+// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEHI@Z (MATCH i8x 30 -> 0: the driver escapes g_saveSpaceNeeded as the link does (the second loop's ESI / EDI: 30 -> 10), then the empty arm's plain `ok = true`; before: i7x 30 unchanged: the second slot loop storing through items[i] gives 24 here but 10 -> 26 in the whole-program link, not kept; i5x 223 -> 30, ~2,600 builds: `return mode ?
 // count : 0` for the masked count; the {cursor, count} pair stored through a helper; mode 5's third text stored in each arm;
 // the first slot loop as if / else-if / else with the label formatted in both arms through one function-level `n` and
 // `ok = slot.profile.empty` in the empty arm (the game stores the constant 1 there: written as `true` VC takes the zero
@@ -514,7 +514,7 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
                 SSaveSlot &slot = g_saveGame.m_slots[i];
                 profiles[i] = &slot.profile;
                 if (slot.profile.empty) {
-                    ok = slot.profile.empty;
+                    ok = true;
                     n = i + 1;
                     FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
                 } else if (g_saveGame.Validate(i) == 2) {

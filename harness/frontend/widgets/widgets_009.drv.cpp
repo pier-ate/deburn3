@@ -40,13 +40,13 @@ struct CFeTextLayout
     CFeTextMetric *rows;                // +0x10
     CFeTextMetric *colv;                // +0x14
 };
-// esc400: each stand-in also stores through a pointer LTCG cannot resolve. With only the `*out` writes of the
-// real bodies, LTCG proved the caller's widget unchanged and kept &m_18[i] in ESI across the calls; the game
-// reloads m_18 and m_18[i] after both calls (0xED6C0 140 -> 96). The store writes no XMM register.
-static int *volatile g_wild9;
+// i8x: the sprite is pinned on the stack in both. Without that LTCG proves the caller's widget unchanged and keeps
+// &m_18[i] in ESI across the calls (73); the game reloads m_18 and m_18[i] after both. The pin replaces esc400's store
+// through an unknown pointer, which hid the same difference in the whole-program link (68 there until render2d_005.cpp
+// has the pins as well: 0).
 CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 {
-    *g_wild9 = 0;
+    CONV_STACK(text);
     CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
     if (!lay || index < 0 || index > lay->lines) {
         out->x = 0.0f;
@@ -65,7 +65,7 @@ CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 }
 CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
-    *g_wild9 = 0;
+    CONV_STACK(text);
     CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
     if (!lay || index < 0 || index > lay->lines) {
         out->x = 0.0f;

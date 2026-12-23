@@ -205,7 +205,7 @@ struct SLogTable
 typedef char CheckSize_SLogTable[sizeof(SLogTable) == 0x1A0 ? 1 : -1];
 #define CELL_CB(n) (Raw<SLogTable>(0x10).cellData[n])
 
-// FUNCTION: 0x000c1bd0 (NONMATCHING h14w 22 -> 20, the link's score: the driver's two draw callbacks no longer fold; 577 store orders: one point better at most, not kept; h6w: 16 store orders, 26-58, none better)
+// FUNCTION: 0x000c1bd0 (NONMATCHING i8x 20 -> 17: the first row's flag written off `this` (i8a found it with a `table ? table : 0` base: the same code); 96 forms with the extent copy's place and form: none better; h14w 22 -> 20, the link's score: the driver's two draw callbacks no longer fold; 577 store orders: one point better at most, not kept; h6w: 16 store orders, 26-58, none better)
 // h5w 38 -> 22: the cell callbacks indexed as cellData[i * 2 + k] (26: the row loop matches), the table header as one
 // typed struct (22 in this store order; a 420 s hill-climb over 14 store positions: 21, not kept). Left: the header
 // block only: the game computes &colData, &cellData, &rowData in ECX / EDX / EAX first and loads extent between the
@@ -261,7 +261,7 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
     table->colData[1].flag = true;
     table->rowData[0].gap = 1.0f;
     table->rowData[0].size = 23.0f;
-    table->rowData[0].flag = false;
+    Raw<SLogTable>(0x10).rowData[0].flag = false;   // i8x: off this, not `table` (20 -> 17)
     for (int i = 1; i < 10; i++) {
         table->rowData[i].gap = 1.0f;
         table->rowData[i].size = 23.0f;

@@ -821,6 +821,7 @@ struct CFeTextLayout
 // The top-left of character `index` inside a laid-out text sprite. (Xbox LTCG: index=EDI.)
 CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 {
+    CONV_STACK(text);       // i8x: 0xED6C0 reloads its members after the call: 68 -> 0 in the whole-program link
     CFeSpriteDef *text_0 = text;
     CFeTextLayout *lay = *(CFeTextLayout * *)& text_0->textScale;
     if (!lay) {
@@ -850,6 +851,7 @@ CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 // FUNCTION: 0x001c34a0
 CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
+    CONV_STACK(text);       // i8x: as in FeTextCharPos
     CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
     if (!lay || index < 0 || index > lay->lines) {
         out->x = 0.0f;

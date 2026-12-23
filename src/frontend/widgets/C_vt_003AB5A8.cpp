@@ -195,7 +195,21 @@ float g_feGlyphSize[8] = { 13, 15, 13, 15, 28, 28, 28, 28 };
 float g_feAtlasSize[8] = { 128, 32, 128, 32, 128, 64, 128, 64 };
 SFeGlyphUv g_feGlyphUv[4];
 
-// FUNCTION: 0x000cd7f0 ?Func_CD7F0@CB3OnScreenKeyboardComponent@@QAE_NXZ (NONMATCHING h11w 69 unchanged: the language cases are in the order of the game's jump-table arms now, 58 further forms neutral; older: prologue/switch/heap carve match; glyph UV blocks now unrolled per entry, y declared before x (x gets XMM4 as in the game); remaining diff: game keeps mn.x in a stack temp at [ebp-0x10] and interleaves the g_feGlyphUv stores with the computations, ours puts mn.x at -8; tried: loop with x/y locals, x*iw vs iw*x, y-first (kept, 208->184), ih-first, fully direct stores into g_feGlyphUv, CVec2 temporaries assigned directly, scalar mnx/mny/mxx/mxy locals, max-before-min, mx-before-mn, SFeGlyphUv local + struct copy; best score 184. Now a 4-pass loop (score 69): the first three unrolled passes agree; only the last differs, where the game reads x (o[6]) into XMM1, adds the glyph size to x (`addss xmm1,[g]`, the earlier passes do g + x), computes both reciprocals first and copies each uv field to g_feGlyphUv[3] right after it is computed (min.x, max.x, min.y, max.y); esc345 tried (x + g) in the loop (69, canonicalised) and a 3-pass loop plus an explicit 4th block in the game's order (72))
+// One glyph's UV rect: its pixel rect (x, y) + (w, h) over the atlas size. The corners are copied as two pairs.
+static __forceinline void GlyphUv(SFeGlyphUv &dst, float x, float y, float w, float h, float atlasW, float atlasH)
+{
+    SFeGlyphUv uv;
+    float iw = 1.0f / atlasW;
+    uv.min.x = iw * x;
+    float ih = 1.0f / atlasH;
+    uv.min.y = ih * y;
+    uv.max.x = (w + x) * iw;
+    uv.max.y = (h + y) * ih;
+    dst.min = uv.min;
+    dst.max = uv.max;
+}
+
+// FUNCTION: 0x000cd7f0 ?Func_CD7F0@CB3OnScreenKeyboardComponent@@QAE_NXZ (MATCH i8x 69 -> 0: a helper per glyph that copies the two corners as pairs, called in a loop of three and once more for the last glyph (a loop of four: 69; one struct copy: 69). History: h11w 69 unchanged:the language cases are in the order of the game's jump-table arms now, 58 further forms neutral; older: prologue/switch/heap carve match; glyph UV blocks now unrolled per entry, y declared before x (x gets XMM4 as in the game); remaining diff: game keeps mn.x in a stack temp at [ebp-0x10] and interleaves the g_feGlyphUv stores with the computations, ours puts mn.x at -8; tried: loop with x/y locals, x*iw vs iw*x, y-first (kept, 208->184), ih-first, fully direct stores into g_feGlyphUv, CVec2 temporaries assigned directly, scalar mnx/mny/mxx/mxy locals, max-before-min, mx-before-mn, SFeGlyphUv local + struct copy; best score 184. Now a 4-pass loop (score 69): the first three unrolled passes agree; only the last differs, where the game reads x (o[6]) into XMM1, adds the glyph size to x (`addss xmm1,[g]`, the earlier passes do g + x), computes both reciprocals first and copies each uv field to g_feGlyphUv[3] right after it is computed (min.x, max.x, min.y, max.y); esc345 tried (x + g) in the loop (69, canonicalised) and a 3-pass loop plus an explicit 4th block in the game's order (72))
 // f11b (69, no change): the statement order of the loop body is right for passes 1-3 (min.x and max.x adjacent, in
 // either reciprocal order: 209 / 218). No change (69): the size read into locals, `x += g; max.x = x * iw`, named
 // x1/y1 sums, min/max copied as two CVec2s; worse: pointer walk over o/size/atlas/uv (92), CVec2 mn/mx locals (94).
@@ -222,18 +236,9 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0()
         o = g_feGlyphOrigins[0];
         break;
     }
-    for (int i = 0; i < 4; i++) {
-        float y = o[2 * i + 1];
-        float x = o[2 * i];
-        SFeGlyphUv uv;
-        float iw = 1.0f / g_feAtlasSize[i * 2];
-        uv.min.x = iw * x;
-        float ih = 1.0f / g_feAtlasSize[i * 2 + 1];
-        uv.min.y = ih * y;
-        uv.max.x = (g_feGlyphSize[i * 2] + x) * iw;
-        uv.max.y = (g_feGlyphSize[i * 2 + 1] + y) * ih;
-        g_feGlyphUv[i] = uv;
-    }
+    for (int i = 0; i < 3; i++)
+        GlyphUv(g_feGlyphUv[i], o[2 * i], o[2 * i + 1], g_feGlyphSize[2 * i], g_feGlyphSize[2 * i + 1], g_feAtlasSize[2 * i], g_feAtlasSize[2 * i + 1]);
+    GlyphUv(g_feGlyphUv[3], o[6], o[7], g_feGlyphSize[6], g_feGlyphSize[7], g_feAtlasSize[6], g_feAtlasSize[7]);
     UTF16 *p = g_feTextHeap;
     g_feTextHeap += 0x40;
     Raw < UTF16 * > (0x30D4) = p;

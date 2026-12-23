@@ -3,6 +3,7 @@
 // write every global (standinaudit --leaf LEAF-OPAQUE).
 #pragma once
 #include "frontend/fetextpos.h"
+#include "core/conv.h"
 
 struct CFeTextMetric { float a, b, c; };
 struct CFeTextLayout
@@ -16,6 +17,7 @@ struct CFeTextLayout
 
 CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 {
+    CONV_STACK(text);                   // i8x: as proposed for render2d_005.cpp (0xED6C0 reloads after the call)
     CFeSpriteDef *text_0 = text;
     CFeTextLayout *lay = *(CFeTextLayout * *)& text_0->textScale;
     if (!lay) {
