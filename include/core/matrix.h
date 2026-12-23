@@ -19,6 +19,14 @@ struct __declspec(align(16)) CMatrix
 {
     CVec4 row[4];
 
+    // Sets x, y and z and leaves w alone: all three values are computed before the first store.
+    static __forceinline void SetXYZ(CVec4 &d, float x, float y, float z)
+    {
+        d.x = x;
+        d.y = y;
+        d.z = z;
+    }
+
     CMatrix() {}
 
     // 0x000116E0: affine product; the translation row of `this` picks up b's translation.
@@ -189,9 +197,8 @@ struct __declspec(align(16)) CMatrix
         diag = -diag + 1.0f;
         diag *= t;     // t * (1 - n^2) = 1 - (c + t n^2)
         CVec4 cross;
-        cross.x = n.z * n.y;
-        cross.y = n.z * n.x;
-        cross.z = n.x * n.y;
+        // h15c: all three products are computed before the first store (37 -> 0)
+        SetXYZ(cross, n.z * n.y, n.z * n.x, n.x * n.y);
         cross *= t;
         CVec4 ns = n * s;
 
@@ -352,10 +359,11 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
 inline CVec4 QuatRight(const CVec4 &q)
 {
     CVec4 s = q * SQRT2;
+    float w = s.w;
     CVec4 r;
-    r.x = 1.0f - s.y * s.y - s.z * s.z;
-    r.y = s.w * s.z + s.y * s.x;
-    r.z = s.z * s.x - s.w * s.y;
+    r.x = 1.0f - s.z * s.z - s.y * s.y;
+    r.y = s.x * s.y + w * s.z;
+    r.z = s.x * s.z - s.y * w;
     return r;
 }
 

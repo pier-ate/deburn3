@@ -97,7 +97,9 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
     }
 
 
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h12c: local names do not move the score (namesearch); h10c 190 -> 144: inline_depth(0) on the TransformPoint
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h15c 144 -> 123: the matrix pointer read again inside the
+// distance test, its rows copied through a row pointer, sphere.w stored in each arm; left: cm in ECX for the game's EAX,
+// i's slot, the two flag bytes' slots; about 1,000 climbed forms. h12c: local names do not move the score (namesearch); h10c 190 -> 144: inline_depth(0) on the TransformPoint
 // call alone, its result's x, y, z copied through the returned pointer inside the same full expression (comma form):
 // the game's `movss xmm0,[eax]; movss [esp+28],xmm0` pairs. Left: cm in ECX with &row[3] spilled (game cm EAX, copy temp
 // ECX, `[eax+0x30]` read again), and sphere / carPos in each other's slots. ~200 forms of the car position copy, the
@@ -113,9 +115,8 @@ void CEnvSlot::Update(float time)
         CONV_EXPOSE(i);     // esc437: the game keeps i in [esp+0x14] and rebuilds i*48 each pass (no pointer IVs)
         char *car = (char *)g_slotCars[i].car;
         if (!m_08) {
-            CMatrix *cm = *(CMatrix **)(car + 0x204);
             CVec4 sphere;
-            CVec4 carPos = cm->row[3];
+            CVec4 carPos = (*(CMatrix **)(car + 0x204))->row[3];
             CVec4 delta;
             delta.v = _mm_sub_ps(carPos.v, ((SEnvPoint *)m_00)->pos.v);   // w16c: m_00 is re-read at every use (the game never keeps it)
             // CVec4::Length open-coded (inline_depth(0) would call it)
@@ -129,14 +130,16 @@ void CEnvSlot::Update(float time)
             float dist;
             _mm_store_ss(&dist, lenV.v);
             if (15.0f > dist) {
+                CMatrix *cm = *(CMatrix **)(car + 0x204);
                 CAabb box;
                 box.a.v = ((CVec4 *)(car + 0x1d0))->v;
                 box.b.v = ((CVec4 *)(car + 0x1e0))->v;
                 CMatrix mat;
-                mat.row[0].v = cm->row[0].v;
-                mat.row[1].v = cm->row[1].v;
-                mat.row[2].v = cm->row[2].v;
-                mat.row[3].v = cm->row[3].v;
+                const CVec4 *src = cm->row;
+                mat.row[0].v = src[0].v;
+                mat.row[1].v = src[1].v;
+                mat.row[2].v = src[2].v;
+                mat.row[3].v = src[3].v;
                 NormaliseLook(&mat);
                 // h10c: depth 0 for this call alone (the game calls TransformPoint but expands the copy of its result)
 #pragma inline_depth(0)
@@ -145,17 +148,12 @@ void CEnvSlot::Update(float time)
                 centre = &TransformPoint(mat, ((SEnvPoint *)m_00)->pos),
                     sphere.x = centre->x, sphere.y = centre->y, sphere.z = centre->z;
 #pragma inline_depth()
-                float radius;
-                if (((SEnvPoint *)m_00)->kind == 4)
-                    radius = 1.3f;
-                else if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P)
-                    radius = 2.7f;
-                else {
-                    radius = 2.5f;
-                    if (g_fe_5A3759)
-                        radius = 2.7f;
-                }
-                sphere.w = radius;
+                if ((int)((SEnvPoint *)m_00)->kind == 4)
+                    sphere.w = 1.3f;
+                else if ((g_session && (void *)g_session == (void *)&g_game.crashSetup2P) || g_fe_5A3759)
+                    sphere.w = 2.7f;
+                else
+                    sphere.w = 2.5f;
                 if (SphereBoxClass(&box, &sphere)) {
                     SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);
                     bool flagA = mode->V40();

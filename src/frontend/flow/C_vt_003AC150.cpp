@@ -442,7 +442,8 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
     return 0;
 }
 
-// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING h10c: 15 after 150 forms (scopes, pins, the slot loop as an inline).
+// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING h15c 15 -> 8 (driver: PackPeer's
+// real body); left: two stack slots exchanged, 330 climbed forms. h10c: 15 after 150 forms (scopes, pins, the slot loop as an inline).
 // h5p 27 -> 15: the slot search is the inline FindSlotOf(pl) (numSlots / id registers); the i / out2 slots and the
 // msg[11] store are left. ~900 more forms (message fill through inlines, i and out2 at other scopes, without the
 // value / screen pins) stay at 15.

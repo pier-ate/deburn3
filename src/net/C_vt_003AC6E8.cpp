@@ -442,23 +442,26 @@ struct SPeerMsg
 
 // FUNCTION: 0x00102b80
 // Packs a peer record into its message form (record ECX, message EAX).
+// h15c: the message pointer in a local: stores through the parameter itself tell LTCG that the callee only fills *m, and
+// it then removes the caller's own message (0x6A130 175 -> 8). The code of this function does not change.
 void PackPeer(SPeerMsg *m, const SPeerRec *r)
 {
-    m->m_tag = 1;
-    m->m_a0 = r->m_a0;
-    m->m_a1 = r->m_a1;
-    m->m_a2 = r->m_a2;
-    m->m_04 = r->m_08;
-    m->m_08 = r->m_0C;
-    m->m_0C = r->m_3c;
-    m->m_10 = r->m_68;
-    m->m_1c = r->m_88;
-    m->m_18 = r->m_84;
-    m->m_20 = r->m_8c;
-    m->m_24 = r->m_90;
-    m->m_28 = r->m_94;
-    m->m_29 = r->m_95;
-    m->m_2c = r->m_98;
+    SPeerMsg *d = m;
+    d->m_tag = 1;
+    d->m_a0 = r->m_a0;
+    d->m_a1 = r->m_a1;
+    d->m_a2 = r->m_a2;
+    d->m_04 = r->m_08;
+    d->m_08 = r->m_0C;
+    d->m_0C = r->m_3c;
+    d->m_10 = r->m_68;
+    d->m_1c = r->m_88;
+    d->m_18 = r->m_84;
+    d->m_20 = r->m_8c;
+    d->m_24 = r->m_90;
+    d->m_28 = r->m_94;
+    d->m_29 = r->m_95;
+    d->m_2c = r->m_98;
 }
 
 // FUNCTION: 0x00102c00

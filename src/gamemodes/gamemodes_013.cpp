@@ -2144,7 +2144,10 @@ void C_vt_003AA240::V02()
     }
 }
 
-// FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z (NONMATCHING h13c 129 -> 116: the payload is
+// h15c 116 -> 17: the empty list is filled once in front of the loop (pointer walk), g_5A3768 read into a local before
+// the m_58 store, the message stamp / type stored before the pending flag. Left: EBX / EBP of the ids[2] / ids[3] copies
+// exchanged, the in-loop -1 copy two stores early, and the order of the last two global stores. About 650 climbed forms.
+// FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z (NONMATCHING h15c 17, see above; h13c 129 -> 116: the payload is
 // CNetPlayer::m_peers, sent from a local SPeerList whose ids are filled by one loop and copied by another; everything up to
 // the send loop is equal now. Left: the game makes the four -1 copies (ECX, EDI, EBX, EBP) once in front of the loop and
 // keeps self / clock / index in scratch registers. About 1,000 climbed forms. h5h: 129 holds; g_netClock escaped in the driver 163+ and three
@@ -2181,9 +2184,10 @@ bool __stdcall Func_2A180(CModeCOnline *mode)
     CONV_EXPOSE(numPlayers);            // f43k: numPlayers lives in [esp+0x10] (stored 0x2A235, reloaded 0x2A32E; the note above)
     int self = g_netSession.m_localPlayerId;
     if (g_5A376C) {
+        int leader = g_5A3768;
         mode->m_58 = g_5A3764;
         for (int i = 0; i < NET_MAX_PLAYERS; ++i) {
-            if (g_netSession.m_rankOrder[i] == g_5A3768) {
+            if (g_netSession.m_rankOrder[i] == leader) {
                 goto waiting;
             }
             if (g_netSession.m_rankOrder[i] == self) {
@@ -2205,7 +2209,8 @@ waiting :
     }
     int present = 0;
     for (int i = 0; i < g_netSession.m_numPlayers; ++i) {
-        if (g_netSession.m_players[i]) {
+        const CNetPlayer *peer = g_netSession.m_players[i];
+        if (peer) {
             present++;
         }
     }
@@ -2214,11 +2219,15 @@ waiting :
             return false;
         }
     }
-    mode->m_58 = mode->Slot44() ? (g_5A3718 + (10.0f)) : (g_5A3718 + (5.0f));
+    if (mode->Slot44())
+        mode->m_58 = g_5A3718 + 10.0f;
+    else
+        mode->m_58 = g_5A3718 + 5.0f;
+    SPeerList start;                    // an empty id list: filled once here, copied member by member per player
+    int *slot = start.ids;
+    for (int k = 8; k != 0; k--)
+        *slot++ = -1;
     for (int i = 0; i < numPlayers; i++) {
-        SPeerList start;                // an empty id list: filled by one loop, copied member by member
-        for (int k = 0; k < 8; k++)
-            start.ids[k] = -1;
         CNetPlayer *player = g_netSession.m_players[i];
         if (!player) {
             continue;
@@ -2238,9 +2247,9 @@ waiting :
         if (msg->flags & NETMSG_STALE) {
             msg->flags &= ~NETMSG_STALE;
         }
-        msg->flags |= NETMSG_PENDING;
         msg->stamp = clock;
         msg->type = 0x0B;
+        msg->flags |= NETMSG_PENDING;
         msg->reliable = 1;
     }
     g_5A3764 = mode->m_58;

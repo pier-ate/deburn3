@@ -143,13 +143,48 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     return true;
 }
 // 0x6A480 is the real body in the src file (p452). Its callee 0x102B80 PackPeer (msg=EAX, record=ECX):
-struct SPeerMsg;
-struct SPeerRec;
+// h15c: the real body (src/net/C_vt_003AC6E8.cpp, 0x102B80 still matches in this form). The message pointer is copied
+// into a local on purpose: with stores through the parameter itself LTCG knows that the callee only fills the
+// caller's dead msg and removes the calls and the msg stores from 0x6A130 (175); the game keeps them (8).
+struct SPeerMsg
+{
+    unsigned char m_tag, m_a0, m_a1, m_a2;                      // +0x00
+    int           m_04, m_08, m_0C, m_10, m_14, m_18, m_1c, m_20, m_24;
+    unsigned char m_28, m_29, pad2a[2];                         // +0x28
+    int           m_2c;                                         // +0x2C
+};
+struct SPeerRec
+{
+    int           m_00, m_04, m_08, m_0C;
+    char          pad10[0x3c - 0x10];
+    int           m_3c;                                         // +0x3C
+    char          pad40[0x68 - 0x40];
+    int           m_68;                                         // +0x68
+    char          pad6c[0x84 - 0x6c];
+    int           m_84, m_88, m_8c, m_90;                       // +0x84
+    unsigned char m_94, m_95, pad96[2];                         // +0x94
+    int           m_98;                                         // +0x98
+    char          pad9c[4];
+    unsigned char m_a0, m_a1, m_a2;                             // +0xA0
+};
 void PackPeer(SPeerMsg *m, const SPeerRec *r)
 {
-    g_onlSink[19] = (int)m;
-    g_onlSink[20] <<= (int)r;
-    g_onlClob();
+    SPeerMsg *d = m;
+    d->m_tag = 1;
+    d->m_a0 = r->m_a0;
+    d->m_a1 = r->m_a1;
+    d->m_a2 = r->m_a2;
+    d->m_04 = r->m_08;
+    d->m_08 = r->m_0C;
+    d->m_0C = r->m_3c;
+    d->m_10 = r->m_68;
+    d->m_1c = r->m_88;
+    d->m_18 = r->m_84;
+    d->m_20 = r->m_8c;
+    d->m_24 = r->m_90;
+    d->m_28 = r->m_94;
+    d->m_29 = r->m_95;
+    d->m_2c = r->m_98;
 }
 extern const char g_cpuNames[][10];
 const char g_cpuNames[][10] = { "CPU 1", "CPU 2" };     // 0x39213C

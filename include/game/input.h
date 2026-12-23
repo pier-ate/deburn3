@@ -47,7 +47,8 @@ struct CPadDevice                       // 0x120 bytes
 
     // Bounds-checked read and threshold test, used by the button loops. The two inline layers
     // matter for XMM register choice (flags-investigation.md rule 18).
-    float Get(int i) const { if (i >= 0 && i < kPadNumButtons) return value[i]; return 0.0f; }
+    // h15c: the test sits in a bool, which puts the zero arm in front of the load (0x19A10, 12 -> 2).
+    float Get(int i) const { bool valid = i >= 0 && i < kPadNumButtons; if (!valid) return 0.0f; return value[i]; }
     int   Down(int i) const;
 
     // Clear the device and set the default thresholds: CXInputPad::Init (0x001B5000, this=EDX;

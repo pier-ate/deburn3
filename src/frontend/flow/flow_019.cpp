@@ -65,7 +65,17 @@ static inline SFlowState1A8 *View1A8(C_vt_003AC1A8 *s)
 
 extern unsigned char g_fe_564900[];     // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
 
-// FUNCTION: 0x0006d100 ?OnMessage@C_vt_003AC1A8@@ (NONMATCHING esc301, with m_mode = 2 right after the g_fe_463B00 store: track as two dword stores into g_tourTrack 26, all four as dword stores 26, track+event as two CgsID locals 29 (no extra insns, the event copy takes EDX/ESI), 64-bit compose 52/54, patched-hi copy 39; m_mode late + dword stores 25; frame, dispatch, jump table and every call match; only the state-1 arm's four tour stores schedule differently: game loads 9C/B0, stores track.lo, loads B4, stores track.hi, loads B8, pushes the two screen constants, then stores event.lo/hi; ours interleaves with three registers and sinks the m_mode store to the call; tried: CgsID 64-bit compose (track: worse), lo/hi locals per pair, direct dword stores, event as one CgsID copy (same), m_mode=2 after the tour stores (26->25), escaping g_tourTrack/g_tourEvent/g_fe_463B00; suspect: scheduling/aliasing of the request block view; best score 25. esc110: the game's eax/ecx-only sequence is two back-to-back 64-bit copies (lo/hi load, store, next pair); the track built in a CgsID local and copied whole gives 22; with m_mode=2 right after the g_fe_463B00 store (where the game has it) the m_mode store lands right but the copies spread to EDX (26), and the local + early m_mode moves the msg-0 arm's registers (35))
+// A 64-bit id from its two halves (stored apart in the lobby records). The union form matters: a shift / or composes
+// the value in registers, dword stores into the target schedule differently (0x6D100 22 -> 0).
+static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
+{
+    union { CgsID id; unsigned half[2]; } r;
+    r.half[0] = lo;
+    r.half[1] = hi;
+    return r.id;
+}
+
+// FUNCTION: 0x0006d100 ?OnMessage@C_vt_003AC1A8@@ (h15c 22 -> 0: both ids through JoinId, m_mode stored first. Tried before: esc301, with m_mode = 2 right after the g_fe_463B00 store: track as two dword stores into g_tourTrack 26, all four as dword stores 26, track+event as two CgsID locals 29 (no extra insns, the event copy takes EDX/ESI), 64-bit compose 52/54, patched-hi copy 39; m_mode late + dword stores 25; frame, dispatch, jump table and every call match; only the state-1 arm's four tour stores schedule differently: game loads 9C/B0, stores track.lo, loads B4, stores track.hi, loads B8, pushes the two screen constants, then stores event.lo/hi; ours interleaves with three registers and sinks the m_mode store to the call; tried: CgsID 64-bit compose (track: worse), lo/hi locals per pair, direct dword stores, event as one CgsID copy (same), m_mode=2 after the tour stores (26->25), escaping g_tourTrack/g_tourEvent/g_fe_463B00; suspect: scheduling/aliasing of the request block view; best score 25. esc110: the game's eax/ecx-only sequence is two back-to-back 64-bit copies (lo/hi load, store, next pair); the track built in a CgsID local and copied whole gives 22; with m_mode=2 right after the g_fe_463B00 store (where the game has it) the m_mode store lands right but the copies spread to EDX (26), and the local + early m_mode moves the msg-0 arm's registers (35))
 // Message handler of the keyboard-result state: msg 0 clears the request block (g_screenMgr.m_s4BFC+4),
 // msg 3 resets the lobby session and reopens the keyboard, msg 5 acts on a screen result (a) by the
 // sub-state (m_mode): 0..2 go through the lobby list set-up, 3 returns to the previous screen.
@@ -92,14 +102,9 @@ void C_vt_003AC1A8::OnMessage(int msg, int context, int a, int b)
                 break;
             case 1:
                 g_fe_463B00 = FieldAt<int>(req, 0x14);
-                {
-                    CgsID track;
-                    ((unsigned *)&track)[0] = FieldAt<unsigned>(req, 0xC);
-                    ((unsigned *)&track)[1] = FieldAt<unsigned>(req, 0x20);
-                    g_tourTrack = track;
-                }
-                g_tourEvent = *(CgsID *)(req + 0x24);
                 View1A8(this)->m_mode = 2;
+                g_tourTrack = JoinId(FieldAt<unsigned>(req, 0xC), FieldAt<unsigned>(req, 0x20));
+                g_tourEvent = JoinId(FieldAt<unsigned>(req, 0x24), FieldAt<unsigned>(req, 0x28));
                 OpenOnlineScreen98E80(&g_screenMgr.m_s4CEC, req);
                 break;
             case 0:
@@ -222,7 +227,8 @@ void CLobbyFlowState::RejoinResult(int result)
 CgsID PickRandomTrackB();                               // 0x9AC40 (C_vt_003ABECC)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
-// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (NONMATCHING h12c: 80 holds, 366 climbed forms; h11c 122 -> 80: `prev` is the CState pointer, its id read at each
+// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (NONMATCHING h15c: 79, about 1,000 climbed forms (with both arms storing +0x13A8
+// before m_done the arms merge as in the game, but the scratch registers rotate from +0x27F: 114); h12c: 80 holds, 366 climbed forms; h11c 122 -> 80: `prev` is the CState pointer, its id read at each
 // compare (the game's `cmp [esi+8]`); both g_tourEvent words stored before Open; the 64-bit id tested as `!= 0`. Left: ApplyResult's
 // this in ECX (game EDX), EAX / ECX / EDX rotations, Joined's split load/or/store. esc420 193 -> 122: the c==2 arm ends in its own `return;` (143 -> 122: the game keeps the c==0 copy of Show(0x44F) and jumps back from c==2; without the return both arms are one block placed at c==2);case 5 calls RejoinResult, a second function with JoinResult's body (the game keeps the case 4 and 5 blocks apart; the linker folded the callees) 193 -> 156; the Joined block's m_done/0x13A8 stores written in the other order so it no longer merges whole with the first arm 156 -> 143 (the game cross-jumps only the tail from the 0x13A8 store; ours now keeps two full copies; either block reordered scores the same). Left: the game's Joined does load/or/store around the push where ours does `or [mem],1`; prev in ESI vs EAX in the kState compares; ApplyResult's this in ECX (game EDX; it is NONMATCHING in this TU). Tried for the c chain: goto into the c==0 arm (same), switch (jump table, worse). Before:
 // frame (and esp,-8, sub esp,0x1dc) and dispatch match; the game merges the c==2 Show(0x44F) into the c==0 block (je back), ours keeps a second copy; the lobby-record stores/loads schedule differs around GetGameParams (game: push before mov ecx; or [mem],1 directly in the first arm), all stand-in conventions read the same; tried: CONV_ALIGN_NEED, text[92]->[100] (frame size), CgsID without 64-bit compose, unsigned char info bytes)
@@ -503,7 +509,7 @@ void CLobbyFlowState::HandleResult(int result)
     }
 }
 
-// FUNCTION: 0x0006dd70 (NONMATCHING this arrives in ECX not EDX, so the m_done store is scheduled before the GetGameParams arg setup and push ebx is shrink-wrapped; tried: swapped params, dummy param, member, store order, asm clobber stand-in, > 2 / == 3 order, sv59_08: no copy local, lobby/params pointer locals (28), extra folded scr param (67); suspect: something live in ECX across the m_done store in the original arm 3; best score 28; esc298 at 21: removing the driver's extra direct g_state.ApplyResult call (the game has one site, in 0x6D4C0) changes nothing; m_done stored after GetGameParams (39))
+// FUNCTION: 0x0006dd70 (h15c 21 -> 0: both ids through JoinId, which also moves `this` to EDX. Before: this arrives in ECX not EDX, so the m_done store is scheduled before the GetGameParams arg setup and push ebx is shrink-wrapped; tried: swapped params, dummy param, member, store order, asm clobber stand-in, > 2 / == 3 order, sv59_08: no copy local, lobby/params pointer locals (28), extra folded scr param (67); suspect: something live in ECX across the m_done store in the original arm 3; best score 28; esc298 at 21: removing the driver's extra direct g_state.ApplyResult call (the game has one site, in 0x6D4C0) changes nothing; m_done stored after GetGameParams (39))
 // Applies a lobby request's result: 0..2 copies the tour settings, 3 reads the game parameters.
 void CLobbyFlowState::ApplyResult(int result)
 {
@@ -519,10 +525,8 @@ void CLobbyFlowState::ApplyResult(int result)
             }
         } else {
             g_fe_463B00 = scr->At<int>(0x12F4);
-            ((unsigned *)&g_tourTrack)[0] = scr->At<unsigned>(0x12EC);
-            ((unsigned *)&g_tourTrack)[1] = scr->At<unsigned>(0x1300);
-            ((unsigned *)&g_tourEvent)[0] = scr->At<unsigned>(0x1304);
-            ((unsigned *)&g_tourEvent)[1] = scr->At<unsigned>(0x1308);
+            g_tourTrack = JoinId(scr->At<unsigned>(0x12EC), scr->At<unsigned>(0x1300));
+            g_tourEvent = JoinId(scr->At<unsigned>(0x1304), scr->At<unsigned>(0x1308));
             m_done = 1;
             scr->Open(scr->At<int>(0x12E0));
             scr->At<char>(8) = 1;
