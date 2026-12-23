@@ -92,10 +92,11 @@ struct RwXbStartParams
     RwXbVideoMode *mode;
 };
 
-// FUNCTION: 0x0003d690 ?OpenRenderWare@CGraphicsManager@@QAEXXZ (MATCH: PAL_60Hz set keeps 60 Hz, and the PAL arms share one
+// FUNCTION: 0x0003d690 ?OpenRenderWare@CGraphicsManager@@QAEXHH@Z (MATCH: PAL_60Hz set keeps 60 Hz, and the PAL arms share one
 // Brings RenderWare up in the video mode the console is set to (PAL50/PAL60/NTSC, 480p HDTV,
 // widescreen), then clears and swaps the first two frames to blank the screen.
-void CGraphicsManager::OpenRenderWare()
+// Neither parameter is read (the flags are read again below); 0x3C8A0's code shows that something uses them.
+void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
 {
     m_bitsPerPixel = 32;
     m_width = 640;
@@ -240,17 +241,30 @@ static __forceinline void FixupInline(CPackedTable *t)
 }
 
 // Copies one packed image to `dst`, fixes up both tables and registers the resources (all inlined in 0x3C8A0).
-// The game calls Fixup out of line for the first image and expands it for the other two (the compiler's per-site
-// choice); w35's per-site flag that reproduced it (497) is not kept as implausible source: Fixup expanded at every
-// site scores 696 (h11b; 759 with a named copy of dst), called at every site 863 (w35, with that copy).
+// The game calls Fixup out of line for the first image and expands it for the other two, so there are two helpers.
+static __forceinline void CopyFirstResourceImage(const SResourceImage &img, char *&dst)
+{
+    CPackedTable *src = img.table;
+    memcpy(dst, src, img.size);
+    CPackedTable *&copy = (CPackedTable *&)dst;
+    src->Fixup();
+    copy->Fixup();
+    for (int i = 0; i < src->m_count; i++) {
+        const SPackedEntry &entry = src->m_entries[i];
+        D3DResource_Register((D3DResource *)entry.m_data, copy->m_entries[i].m_data);
+    }
+    dst += img.size;
+}
+
 static __forceinline void CopyResourceImage(const SResourceImage &img, char *&dst)
 {
     CPackedTable *src = img.table;
     memcpy(dst, src, img.size);
+    CPackedTable *&copy = (CPackedTable *&)dst;
     FixupInline(src);
-    FixupInline((CPackedTable *)dst);
+    FixupInline(copy);
     for (int i = 0; i < src->m_count; i++)
-        D3DResource_Register((D3DResource *)src->m_entries[i].m_data, ((CPackedTable *)dst)->m_entries[i].m_data);
+        D3DResource_Register((D3DResource *)src->m_entries[i].m_data, copy->m_entries[i].m_data);
     dst += img.size;
 }
 
@@ -258,34 +272,28 @@ static __forceinline void CopyResourceImage(const SResourceImage &img, char *&ds
 #define GM_VS(decl, fn, off) D3DDevice_CreateVertexShader(decl, fn, GM_FIELD(off), 0)
 #define GM_PS(def, off) D3DDevice_CreatePixelShader(&def, GM_FIELD(off))
 
-// FUNCTION: 0x0003c8a0 (NONMATCHING h11b 759 -> 696: `dst` used directly, no named copy; `target` before the raster store. With
-//   the first image in a helper of its own that CALLS Fixup (separate copy of CopyResourceImage, not kept) 420, and then every
-//   row left comes from `this`: ours homes it in EBP, and a parameter homed in EBP stays on the stack; the game has it in EBX.
-//   The constant 1 of the 27 inlined CreatePixelShader (2 stores each) and the image source outrank it for EBX: one store less
-//   per create in a scratch copy puts `this` in EAX / EBX. No effect: shader block, image block as inline members, typed fields,
-//   a gm local, one GM_PS helper, -inlT 48..90. An `inline` Fixup is expanded at all six sites from -inlT 63 up, never mixed. w35: harness 1203 -> 759 (497 with a per-site call-or-expand flag for Fixup, not kept; see CopyResourceImage). Left: `this` is on the stack in
-//   ours (`push ebx; push ebp; mov ebp,[esp+0xc]; ... ret 4`), EAX in the game (`push ecx; push ebx..; mov ebx,eax`), which
-//   renames every register and makes the last call a call instead of the game's `jmp Reset2DRenderState`. Same in the
-//   whole-program link (relink of ltcgfull_g22: 480). The `this` home flips with the BODY: the shader block alone (50 creates)
-//   or the image block + a third site gives the stack form, the body without the shader block and with <= 2 images keeps EAX.
-//   Tried without effect on it: no first store, no lock, `block` by value / by reference, Fixup call vs inline at every site,
-//   third image unconditional, a dummy volatile local, ALIGN_NEED InitBlurEffects stand-in + ALIGN_PROVIDER caller (harness/
-//   render/graphicsmgr.align.cpp). Also left: the `movzx eax,al; and eax,1; cmp eax,1; sete al` widescreen flag (ours `and al,1;
-//   dec al; neg al; sbb al,al; inc al`; a BYTE cast / local does not change it), CRenderTarget::CreateFromRasters 0x1C8CF0 and
-//   InitCubeProbe 0x40B90 are opaque cdecl in the harness (game: EBX/ESI/EDI register conventions).)
+// FUNCTION: 0x0003c8a0 (NONMATCHING i4b 696 -> 1: the masked video flags are used once more after the widescreen test, by something that
+//   leaves no code: OpenRenderWare takes them as parameters it never reads. That gives the game's `movzx eax,al; and eax,1;
+//   cmp eax,1; sete al`, keeps the 1 as a register constant from the top of the function, and with that `this` wins EBX and
+//   arrives in EAX (ours had it on the stack). The first image has its own helper that calls Fixup, the raster store comes
+//   before `target`, CreateFromRasters is the real body in the harness. Left: one [edi+ecx] / [ecx+edi] in the third image's
+//   register loop (0x3CB23); dead int locals move it, 20 spellings of the loop and of the call do not. Older attempts:
+//   docs/research/batches/w35.md, h11b.md.)
 // Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the packed shader images, every
 // vertex/pixel shader the game uses, the cube probe, the 640x480 frame target, and a 0.95 gamma ramp.
 void CGraphicsManager::Construct()
 {
     *GM_FIELD(0x3B8) = 0;
-    m_widescreen = (XGetVideoFlags() & XC_VIDEO_FLAGS_WIDESCREEN) == XC_VIDEO_FLAGS_WIDESCREEN;
+    BYTE videoFlags = (BYTE)XGetVideoFlags();
+    DWORD widescreen = videoFlags & XC_VIDEO_FLAGS_WIDESCREEN;
+    m_widescreen = widescreen == XC_VIDEO_FLAGS_WIDESCREEN;
     *GM_FIELD(0x4F8) = 640;
     *GM_FIELD(0x4FC) = 480;
-    OpenRenderWare();
+    OpenRenderWare(videoFlags, widescreen == XC_VIDEO_FLAGS_WIDESCREEN);
     CreateBlurTargets(this);
 
     char *block = (char *)TryAcquireInline(g_resourceLock, g_localOwnerId);
-    CopyResourceImage(g_resourceImages[0], block);
+    CopyFirstResourceImage(g_resourceImages[0], block);
     CopyResourceImage(g_resourceImages[2], block);
     if (g_resourceImages[1].table)
         CopyResourceImage(g_resourceImages[1], block);
@@ -353,8 +361,8 @@ void CGraphicsManager::Construct()
     *GM_FIELD(0x4F4) = 0;
     RwRaster *raster = RwRasterCreate(640, 480, 32, 0x85);
     RwRaster *zRaster = RwRasterCreate(640, 480, 32, 1);
-    CRenderTarget *target = (CRenderTarget *)GM_FIELD(0x8F0);
     *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
+    CRenderTarget *target = (CRenderTarget *)GM_FIELD(0x8F0);
     target->CreateFromRasters(raster, zRaster);
     target->m_90 = 1.0f;
 

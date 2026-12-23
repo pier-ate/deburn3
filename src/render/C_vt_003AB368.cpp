@@ -1693,7 +1693,8 @@ extern float g_bf4AC;  // 0x0054F4AC
 extern float g_bf4B8;  // 0x0054F4B8
 extern const float g_k3A795C;  // 0x003A795C
 extern CVec4 g_boostGlowTint;  // 0x003FCB00
-// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING h2f 222 -> 120: the colour first, the per-vertex stores in the order a hill climb over their positions found (~400 builds), the x of the cut fade kept in `x` itself; the frame is the game's 0x124 now. The same statements in tidy per-vertex x, y, u, v, colour orders (8 orders per vertex group, ~150 builds) reach only 210. w49ac (222, no change): the game's statement order is exactly the source's (fade, xEnd, yT, yB, uScale, c, clear, xs); tried `cols[k].v = c.v` for the four c stores and four per-use `.v = _mm_setzero_ps()` stores with no `clear` local (222 / 222, 154 insns): c is still spilled at its definition (frame 0x134) while the game spills uScale ([esp+8]) and fade ([esp+0xc]) and keeps c in XMM7; ours keeps the 1.0 constant (xmm7) and uScale (xmm4) in registers, i.e. the allocation order, not the source order or operator=, decides; w26a 228 -> 222: `CVec4 c` assigned after uScale and before `clear` (the game's `mulps xmm7,xmm0` comes right after the uScale divss and before the zero store); clear before c: 224; left: the game keeps c in XMM7 and `clear` in a stack slot (the slot below cols), ours the reverse (c in [esp+0x98]), so ours reloads clear (xmm4) for cols[n-2]/[n-1]; pts/uvs slots still swapped; older: structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores; esc425 at 228: ours now puts pts at +0x20 and uvs at +0x60 (game the reverse) whatever the declaration order (`CVec2 pts[8], uvs[8];` unchanged 228), and c is still spilled to +0x98 where the game keeps the zero temp)
+static __forceinline void PutPair(CVec2 &d, float x, float y) { d.x = x; d.y = y; }
+// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING i4b 120 -> 109: whole corner pairs written by one helper, `clear` first, the colour as an _mm_mul_ps assigned after yB, u at n - 3 read back from n - 4 (~2,300 climber builds, vertex by vertex forms 158). Left: the game has c / yT / the 1.0f temporary in XMM7 / 6 / 4, ours 6 / 4 / 7. h2f 222 -> 120:the colour first, the per-vertex stores in the order a hill climb over their positions found (~400 builds), the x of the cut fade kept in `x` itself; the frame is the game's 0x124 now. The same statements in tidy per-vertex x, y, u, v, colour orders (8 orders per vertex group, ~150 builds) reach only 210. w49ac (222, no change): the game's statement order is exactly the source's (fade, xEnd, yT, yB, uScale, c, clear, xs); tried `cols[k].v = c.v` for the four c stores and four per-use `.v = _mm_setzero_ps()` stores with no `clear` local (222 / 222, 154 insns): c is still spilled at its definition (frame 0x134) while the game spills uScale ([esp+8]) and fade ([esp+0xc]) and keeps c in XMM7; ours keeps the 1.0 constant (xmm7) and uScale (xmm4) in registers, i.e. the allocation order, not the source order or operator=, decides; w26a 228 -> 222: `CVec4 c` assigned after uScale and before `clear` (the game's `mulps xmm7,xmm0` comes right after the uScale divss and before the zero store); clear before c: 224; left: the game keeps c in XMM7 and `clear` in a stack slot (the slot below cols), ours the reverse (c in [esp+0x98]), so ours reloads clear (xmm4) for cols[n-2]/[n-1]; pts/uvs slots still swapped; older: structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores; esc425 at 228: ours now puts pts at +0x20 and uvs at +0x60 (game the reverse) whatever the declaration order (`CVec2 pts[8], uvs[8];` unchanged 228), and c is still spilled to +0x98 where the game keeps the zero temp)
 // One coloured strip over the bar from -g458 widths to the fill's end + g470, fading in and out over g4AC widths
 // at both ends (transparent ends; 6 points when the strip is shorter than two fades, else 8), texture
 // g_boostGlowTex[(int)(v * 25) % 20]. cdecl.
@@ -1701,66 +1702,51 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v)
 {
     CVec2 uvs[8], pts[8];
     CVec4 cols[8];
-    CVec4 c = g_boostGlowTint * spr->colour;
+    const CVec4 clear(_mm_setzero_ps());
     float yT = g_bf430 * spr->size.y;
-    CVec4 clear(_mm_setzero_ps());
     float xs = (0.0f - g_bf458) * spr->size.x;
-    float fade = g_bf4AC * spr->size.x;
-    float yB = (g_bf430 + g_bf4B8) * spr->size.y;
-    uvs[1].x = 0.0f;
-    uvs[1].y = 1.0f;
-    pts[0].y = yT;
-    pts[1].x = xs;
     float xEnd = (y + g_bf470) * spr->size.x;
-    float len = xEnd - xs;
-    uvs[0].x = 0.0f;
-    uvs[0].y = 0.0f;
+    float yB = (g_bf430 + g_bf4B8) * spr->size.y;
+    CVec4 c;
+    c.v = _mm_mul_ps(g_boostGlowTint.v, spr->colour.v);
+    float fade = g_bf4AC * spr->size.x;
     float uScale = (g_bf458 + g_bf470 + 1.0f) / spr->size.x;
-    pts[1].y = yB;
+    PutPair(pts[0], xs, yT);
+    PutPair(pts[1], xs, yB);
+    PutPair(uvs[0], 0.0f, 0.0f);
+    PutPair(uvs[1], 0.0f, 1.0f);
     cols[0] = clear;
-    pts[0].x = xs;
     cols[1] = clear;
+    float len = xEnd - xs;
     int n;
     float x;
-    if (fade * 2.0f >= len) {
+    if (2.0f * fade >= len) {
         x = (xEnd + xs) * 0.5f;
         n = 6;
     } else {
-        x = xs + fade;
-        pts[2].y = yT;
-        cols[2] = c;
-        uvs[2].x = (x - xs) * uScale;
-        pts[3].x = x;
-        pts[3].y = yB;
-        uvs[3].x = uvs[2].x;
-        uvs[3].y = 1.0f;
-        uvs[2].y = 0.0f;
-        pts[2].x = x;
+        float x0 = xs + fade;
+        PutPair(pts[2], x0, yT);
+        float u0 = (x0 - xs) * uScale;
+        PutPair(pts[3], x0, yB);
+        PutPair(uvs[2], u0, 0.0f);
+        PutPair(uvs[3], u0, 1.0f);
         cols[3] = c;
+        cols[2] = c;
         n = 8;
         x = xEnd - fade;
     }
-    pts[n - 4].x = x;
-    pts[n - 4].y = yT;
-    uvs[n - 4].x = (x - xs) * uScale;
-    uvs[n - 4].y = 0.0f;
+    PutPair(pts[n - 4], x, yT);
+    PutPair(uvs[n - 4], (x - xs) * uScale, 0.0f);
+    PutPair(uvs[n - 3], uvs[n - 4].x, 1.0f);
     cols[n - 4] = c;
-    pts[n - 3].x = x;
-    uvs[n - 3].x = (x - xs) * uScale;
-    uvs[n - 3].y = 1.0f;
+    PutPair(pts[n - 3], x, yB);
     cols[n - 3] = c;
-    pts[n - 3].y = yB;
-    pts[n - 2].x = xEnd;
-    float uEnd = len * uScale;
-    uvs[n - 1].x = uEnd;
-    uvs[n - 2].x = uEnd;
-    pts[n - 2].y = yT;
-    uvs[n - 2].y = 0.0f;
-    pts[n - 1].x = xEnd;
+    PutPair(pts[n - 2], xEnd, yT);
+    PutPair(uvs[n - 2], len * uScale, 0.0f);
+    PutPair(pts[n - 1], xEnd, yB);
+    PutPair(uvs[n - 1], len * uScale, 1.0f);
     cols[n - 2] = clear;
-    pts[n - 1].y = yB;
-    uvs[n - 1].y = 1.0f;
     cols[n - 1] = clear;
-    Set2DTexture(g_boostGlowTex[(int)(v * g_k3A795C) % 20]);
+    Set2DTexture(g_boostGlowTex[(int)(v * 25.0f) % 20]);
     Draw2DColouredVerts(&spr->pos, pts, n, uvs, cols);
 }

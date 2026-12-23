@@ -5,6 +5,7 @@
 #include <xtl.h>
 #include "render/graphicsmgr.h"
 #include "input/options.h"
+#include "../../src/cg1/movie/movie_002.cpp"    // the real CRenderTarget::CreateFromRasters (this ESI, raster EDI, z EBX)
 
 void CreateTiledSurface(DWORD tileIndex, D3DSurface *surface, UINT width, UINT height, D3DFORMAT format);
 void CreateSurface(D3DSurface *surface, UINT width, UINT height, D3DFORMAT format);
