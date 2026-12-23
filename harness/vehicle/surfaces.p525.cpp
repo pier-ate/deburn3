@@ -9,6 +9,7 @@
 #include "vehicle/surfaces.h"
 #include "vehicle/crashprops.h"
 #include "camera/cartables.h"
+#include "vehicle/vehiclesim.h"
 
 static int g_p525s;
 static int p525Sink(int x) { return g_p525s += x; }
@@ -33,12 +34,18 @@ float g_breakerRandScale = RtF(2.3283064e-10f);   // 0x0054F46C
 float g_worldTime;                          // 0x0060EA20
 void *volatile harness_escape_p525[] = { &g_40ADE0, &g_40ADF0, &g_worldTime, &g_breakerRandScale, g_blastTable };
 
-// 0x158A60 FindCarIndex: cdecl, the id as two stack dwords.
+// 0x158A60 FindCarIndex: the real body (src/camera/camera_005.cpp). It only reads, so 0x115130 keeps the racer's id over
+// it (h16v: the old stand-in stored a global, and the caller then read the id again).
+extern const CgsID g_carIds[NUM_CARS] = {
+#include "../../src/camera/carids.inc"
+};
 int FindCarIndex(CgsID id)
 {
-    g_p525s += (int)id + (int)(id >> 32);
-    g_p525clob(1);
-    return g_p525s;
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
 }
 
 // 0x127180: this=EAX, caller-pop, aligned frame.
@@ -70,10 +77,22 @@ void CSlotCar::Func_125100(int a, float b, void *c)
     g_p525s += (int)this;
 }
 
-// 0x10E610: target=ECX, car=EDX, caller-pop.
+// 0x10E610: target=ECX, car=EDX, caller-pop. The real body (src/vehicle/crashprops.cpp): a leaf that touches only
+// EAX, ECX, EDX and XMM0.
 void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 {
-    g_p525s <<= (int)target;
-    g_p525s += (int)car;
-    g_p525clob(7);
+    CPartState *s = (CPartState *)car->m_partState;
+    int *t = (int *)((char *)s + 0x1000);
+    t[0] = ((const int *)target)[0];
+    t[1] = ((const int *)target)[1];
+    t[2] = ((const int *)target)[2];
+    float time = g_worldTime;
+    s->m_flags |= 0x18;
+    s->m_targetTime = time;
+    ((CPartState *)car->m_partState)->m_dirty |= 0xF0;
+    s->m_flags &= 0xF9;
+    if (2 != s->m_mode) {
+        s->m_mode = 2;
+        s->m_flags |= 1;
+    }
 }

@@ -55,7 +55,9 @@ float g_debugColour[4];                 // 0x5A7F90
 float g_breakerRandScale = 1.0f;        // 0x54F46C
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x116520 went 88 -> 123 without them).
 void *volatile g_streamDbgEscape[] = { &g_raceState, g_worldStreams, &g_graphicsManager, &g_random478A38,
-                                       &g_debugVertCount, &g_debugVertCountB, g_debugVerts, g_debugColour };
+                                       &g_debugVertCountB, g_debugVerts, g_debugColour };
+// h16v: g_debugVertCount is not escaped: with its address stored here 0x116A10 loaded the count before the 0.0254
+// constant (6); without it 0 as in the whole-program link, nothing else in the TU changes.
 static volatile int g_wsSink;
 static void (*volatile g_wsFp)();
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)       // 0x1AD4A0 (ret 8)

@@ -999,11 +999,11 @@ void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, f
 // The nearest local racer (squared distance into m_1560 per racer) that is inside a world stream.
 // esc437: best and nearest are the caller's locals, updated through the pointers (the game keeps both in
 // their stack slots, initialised at entry: [esp+4] = FLT_MAX, [esp+0x10] = 0).
-static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *best, CRacer **nearest)
+static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *best, CRacer **nearest, int &i)
 {
     s->m_1558 = 0;
     s->m_155C = 1.0f;
-    for (int i = 0; i < g_raceState.numLocal; i++) {
+    for (i = 0; i < g_raceState.numLocal; i++) {
         CRacer *r = &g_raceState.racerPool[i];
         const CMatrix *m = car->m_matrix;
         CVec4 p;
@@ -1017,7 +1017,7 @@ static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *
         }
     }
 }
-// FUNCTION: 0x00105bd0 (NONMATCHING 71; h8v 75 -> 71: `d->m_2198 = a != 1.0f` through a re-read `d` gives the game's int 0/1 and
+// FUNCTION: 0x00105bd0 (NONMATCHING 51; h16v 71 -> 51: one function-wide loop counter for both racer loops fixes the loop slots; ~800 builds of the z decision, the result reads and the inits: no more. h8v 75 -> 71: `d->m_2198 = a != 1.0f` through a re-read `d` gives the game's int 0/1 and
 // its memory compares after the join. Left: z and the shared zero hold each other's registers (game zero ECX, z BL; ours EBX / CL),
 // which also moves the m_1568 load above the compare, and the loop slots (400 forms of the loop, z, the tests). h7v 284 -> 75: the whole tail (nearest / section / Func_105FC0 / result reads) stands in both arms and the "off" arm is the inner else, without a `found` flag (a flat else-if chain 247); `CRacer *r` declared in the loop fixes the induction variable order (112 -> 75); results read b, a, z, x; the harness links WorldSectionAt's real body (-20). Left: the loop counter's stack slot (0x1c, game 0x14, three slots rotated) and the != 1.0f store: the game has the int form (`mov eax,1` / `xor eax,eax`), which `m_2198 = a != 1.0f` gives, but then z leaves BL and the total is 124. Older: w51i 287 (unchanged): `out.x = out.y = out.z = false` and a local `int n = d->m_1920; if (n == 0)` compile identically; escadd.py --each over g_raceState/g_slotCars/g_worldStreams/g_nearRange* moved nothing; the zero web takes EDI in ours because the three byte stores are immediates (no byte register needed), the game's byte stores `mov [..],cl` put the whole zero web in a byte-capable scratch (ECX); the game's later `cmp byte [eax+0x245d],0` / `[eax+0x1b93]` are memory compares where ours loads BL first; w49k 287 (unchanged, 249 insns = game): the zero is the whole prologue difference: the game keeps it in ECX (xor ecx,ecx; `cmp edx,ecx` after a real `mov edx,[eax+0x1920]`; nearest, m_1558, the loop counter and the three byte stores `mov [..],cl`), ours in EDI, whose low byte cannot be stored, so the bytes are immediates and EDI is the racer pointer later; `CNearResult out = {0.0f, 0.0f, false, false, false}` instead of the six stores gave the same code (287); structure,both duplicated racer loops, pooled constants and the 0x105FC0 call shape match; differs in register allocation: the game keeps the racer pointer in EDI, the stream pointer in a stack slot and holds m_matrix in EBX across the Slot5 vcall (ours reloads it after the call and walks four induction variables), loads m_1920 first and stores best/out zeros in a different order, and reads the slot car's section as a dword; tried: single loop, helper-inlined loop in both arms, cached position reference, int section local; permuter candidate; esc437 328 -> 287: NearestRacer updates the caller's best/nearest through pointers (game slots [esp+4]/[esp+0x10] set at entry), `const CMatrix *m` held across Slot5 (instruction count 249 = game); left: the zero lives in EDI (game: ECX scratch with byte stores from cl), streams/racer pointer slots swapped)
 void CPlayerCar::Func_105BD0()
@@ -1026,6 +1026,7 @@ void CPlayerCar::Func_105BD0()
     CNearResult out;
     float best = FLT_MAX;
     CRacer *nearest = 0;
+    int i;                              // one counter for both racer loops (the game keeps both in [esp+0x14])
     out.a = 0.0f;
     out.b = 0.0f;
     out.x = false;
@@ -1036,7 +1037,7 @@ void CPlayerCar::Func_105BD0()
     // The same block stands in both arms, as in the game.
     if (s->m_1568->m_1920 == 0) {
         if (s->m_1568->m_27D9) {
-            NearestRacer(this, s, &best, &nearest);
+            NearestRacer(this, s, &best, &nearest, i);
             if (nearest) {
                 int sec = ((CNearSlotCarView *)g_slotCars[((CNearDriverView *)nearest)->m_19BC].car)->m_4ACC;
                 m_217 = (signed char)sec;
@@ -1057,7 +1058,7 @@ void CPlayerCar::Func_105BD0()
             b = 1.0f;
         }
     } else {
-        NearestRacer(this, s, &best, &nearest);
+        NearestRacer(this, s, &best, &nearest, i);
         if (nearest) {
             int sec = ((CNearSlotCarView *)g_slotCars[((CNearDriverView *)nearest)->m_19BC].car)->m_4ACC;
             m_217 = (signed char)sec;

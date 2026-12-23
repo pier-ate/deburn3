@@ -11,7 +11,15 @@ static int g_e685sink;
 // 0x15510 CRandomGen::Next (this=EAX, result EAX).
 int CRandomGen::Next() { g_e685sink = (int)this; g_e685fp(); return g_e685sink; }
 // 0x17390 CB3Game::Is390 (this=EAX).
-bool CB3Game::Is390() { g_e685sink = (int)this; g_e685fp(); return g_e685sink != 0; }
+// Real body (src/game/gameobj.cpp): a leaf that only touches EAX, so 0x10DD20 keeps `racer` in ECX over it (h16v).
+extern char g_specialModeE685[4];
+char g_specialModeE685[4];
+bool CB3Game::Is390()
+{
+    if (current && (void *)current == (void *)g_specialModeE685)
+        return true;
+    return false;
+}
 // 0x40AE0 NormaliseLook (m on the stack, ret 4).
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_e685sink = (int)m; g_e685fp(); }
 

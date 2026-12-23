@@ -941,15 +941,10 @@ struct SMvpCrashRec
     float f38;          // +0x38
 };
 
-// The game calls CVec4::operator= (0x116A0) out of line for the three TransformPoint results (esc254 recipe).
-#pragma inline_depth(0)
-static inline void CrashCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
-#pragma inline_depth()
-
 // h5v (193 holds, 32 forms): each point copy in its own block, the TransformPoint result named by reference (241-266), five
 // forms of CrashCopyVec4 (void 193, returning 233 / 388), one matrix per car (221), the quadrant test as an else-if chain
 // (230-259), four spellings of the record address (193). In the game la / lb rank above the call temporaries.
-// FUNCTION: 0x0010dd20 ?Func_10DD20@CSlotCar@@ (NONMATCHING h13v 167, no change: 177 forms of the la / lb / inv / q / p scopes and orders, the transform as a helper (by value or into a reference), the record's address. h11v 168 -> 167: the wall test's Dot is called on st.b with the car's forward row (argroles.py: ECX / EAX were exchanged); h8v 193 -> 175: Func_10D9E0's parameters are (pt, box, quadrant, edge); h3c 214 -> 193: la / lb at the pair arm's scope; the frame is 0x10 too big because the game puts the first TransformPoint temporary in lb's slot and the later ones apart (0x20 / 0x50 / 0xC0, operator= results 0x50 / 0xC0 / 0x50) where ours keeps one slot for all three; worse: named points (241-266), a point helper (642), q / p reusing la / lb (206-226), v at the outer scope (231). esc685 916 -> 214, harness-visible now: the game's convention (this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8), same instruction count +-2, and the caller Func_10DCA0 0x10DCA0 keeps its MATCH against the real body. What fixed the convention: the body follows the game's structure (pair arm first; one `inv` assigned twice; row-2 pointers fwd/fwdB kept; TransformPoint 0x13CA0 and operator= called out of line; the kick strength a float local stored once per arm; ClampF; the two tail arms each store the whole record) and the params are declared stack-first, EAX one last (esc224: declared (zeroA, slot, table, zeroB) slot took EAX). Left: 86 stack-slot rows (game frame 0xC8: lb/v/q share +0x20, la/p +0x40, temporaries +0x50/+0xC0, inv/st +0x60; ours la +0x50, lb +0x60, inv +0x70: a namesearch.py / scope job), `lea eax,[ecx+edx]` for the record address, lea order at the two Func_10D9E0 calls; 3 variants)
+// FUNCTION: 0x0010dd20 ?Func_10DD20@CSlotCar@@ (NONMATCHING h16v 167 -> 144: the harness's Is390 is a real leaf (164), la reused for the fast hit's point, lb in a block to the end of the arm, the three transforms with both calls out of line at the statement (the third site called a wrapper before). Left: slot roles, game {first transform's result, lb, v, q} at 0x20, {la, p} at 0x40, racer at 0x3c between them, frame 0xc8 (ours la / p at 0x20, frame 0xd8); flags / fwd and boxB / fwdB slots swapped; `lea eax,[ecx+edx]` for the record. h13v 167, no change: 177 forms of the la / lb / inv / q / p scopes and orders, the transform as a helper (by value or into a reference), the record's address. h11v 168 -> 167: the wall test's Dot is called on st.b with the car's forward row (argroles.py: ECX / EAX were exchanged); h8v 193 -> 175: Func_10D9E0's parameters are (pt, box, quadrant, edge); h3c 214 -> 193: la / lb at the pair arm's scope; the frame is 0x10 too big because the game puts the first TransformPoint temporary in lb's slot and the later ones apart (0x20 / 0x50 / 0xC0, operator= results 0x50 / 0xC0 / 0x50) where ours keeps one slot for all three; worse: named points (241-266), a point helper (642), q / p reusing la / lb (206-226), v at the outer scope (231). esc685 916 -> 214, harness-visible now: the game's convention (this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8), same instruction count +-2, and the caller Func_10DCA0 0x10DCA0 keeps its MATCH against the real body. What fixed the convention: the body follows the game's structure (pair arm first; one `inv` assigned twice; row-2 pointers fwd/fwdB kept; TransformPoint 0x13CA0 and operator= called out of line; the kick strength a float local stored once per arm; ClampF; the two tail arms each store the whole record) and the params are declared stack-first, EAX one last (esc224: declared (zeroA, slot, table, zeroB) slot took EAX). Left: 86 stack-slot rows (game frame 0xC8: lb/v/q share +0x20, la/p +0x40, temporaries +0x50/+0xC0, inv/st +0x60; ours la +0x50, lb +0x60, inv +0x70: a namesearch.py / scope job), `lea eax,[ecx+edx]` for the record address, lea order at the two Func_10D9E0 calls; 3 variants)
 // The crash start of a racer's car (this=EBX, crash=EAX, slot=ECX, table and pair on the stack, ret 8). Tells the
 // game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash
 // record: a car pair (pair != 0) picks a kick from the contact quadrants (Func_125380 + Func_125100 up the car), a
@@ -987,17 +982,28 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
         const CVec4 *fwdB;
         const CVec4 *boxB;
         int flags;
-        CVec4 la, lb;       // the contact point in each car's space (declared out here: h3c, 214 -> 193)
+        // TransformPoint and CVec4::operator= (0x116A0) are both out-of-line calls here, as in the game.
+        CVec4 la;           // the contact point in this car's space; reused for the fast hit's point
         {
             CMatrix inv;
             inv = *m;
             NormaliseLook(&inv);
-            CrashCopyVec4(la, TransformPoint(inv, *(const CVec4 *)pair));
+#pragma inline_depth(0)
+            la = TransformPoint(inv, *(const CVec4 *)pair);
+#pragma inline_depth()
+        }
+        {   // h16v: this block runs to the end of the arm; its scope decides the stack slots
+            CVec4 lb;       // the contact point in the other car's space
             mb = CrashAt<CMatrix *>(CrashAt<char *>(pair, 0x28), 4);
             fwdB = &mb->row[2];
-            inv = *mb;
-            NormaliseLook(&inv);
-            CrashCopyVec4(lb, TransformPoint(inv, *(const CVec4 *)pair));
+            {
+                CMatrix inv;
+                inv = *mb;
+                NormaliseLook(&inv);
+#pragma inline_depth(0)
+                lb = TransformPoint(inv, *(const CVec4 *)pair);
+#pragma inline_depth()
+            }
             boxB = CrashAt<const CVec4 *>(CrashAt<char *>(pair, 0x28), 8);
             Func_10D9E0(&la, CrashAt<const CVec4 *>(CrashAt<char *>((char *)zeroB, 0x24), 8), &rec->quadA, &rec->edgeA);
             Func_10D9E0(&lb, boxB, &rec->quadB, &rec->edgeB);
@@ -1038,7 +1044,6 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
                 else
                     rec->quadrant = 3;
             }
-        }
         char *t = (char *)table;
         CRandomGen *rng = (CRandomGen *)t;
         if (Func_10DAC0(flags, boxB, (SCrashModeObj *)t, (CCarView *)c, mb))
@@ -1064,17 +1069,19 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
             }
         }
         if (rec->fast && (unsigned)rng->Next() % 5 == 0) {
-            CVec4 q, p;
+            CVec4 q;
             float dx = boxB[0].x - boxB[1].x;
             float dy = boxB[0].y - boxB[1].y;
             q.y = dy;
             q.x = dx;
             q.z = dx;
-            p.x = 0.0f;
-            p.y = 0.0f;
-            p.z = boxB[0].x;
-            CrashCopyVec4(p, TransformPoint(*mb, p));
-            ((CCarView *)c)->Func_125490(&q, &p, fwdB);
+            la.x = 0.0f;
+            la.y = 0.0f;
+            la.z = boxB[0].x;
+#pragma inline_depth(0)
+            la = TransformPoint(*mb, la);
+#pragma inline_depth()
+            ((CCarView *)c)->Func_125490(&q, &la, fwdB);
             rec->kind = 2;
             goto tail;
         }
@@ -1127,6 +1134,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
             b = CrashAt<float>(t, 0x594) * b;
         ((CCarView *)c)->Func_125380(flags, b, 0);
         Func_125100(0x10, b, &CrashAt<CMatrix *>(c, 0x204)->row[1]);
+        }   // lb's block
     } else {
         CCrashState st;
         ((const CCrashState *)(c + 0x160))->CopyTo(&st);

@@ -999,7 +999,7 @@ static __forceinline void SetupVolume(CLightVolume &lv, void *vb, int mode, floa
     lv.SetType(type);
 }
 
-// FUNCTION: 0x001ace00 (NONMATCHING h13v 192 -> 3: the light-volume set-up through an inline helper with full member paths as arguments, one `short sec` reused, lists[sec][t][e] written out, the session read before g_streamIndex. Left: three SIB forms, game `[eax+esi]` (list + sec*4), ours `[esi+eax]`; 25 forms of the two reads all 3. Before: register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CB3GameMode::Slot44 thiscall, CONV_ALIGN16_OBJ; esc554 223 -> 192: the game loads rec+0x68, rec+0x64 and computes the SetType pointer BEFORE the g_lightVolume stores (esc540: loads above stores stay in source order), so they are locals read first (farR, nearR, type); left: the squares (game `mulss x,x` in place, ours `movaps` copy then mulss; `x *= x` identical), index in EBX vs ours reloaded from [esp+0x10] each pass)
+// FUNCTION: 0x001ace00 (h16v 3 -> 0: the session test through a named bool in front of the loops turns the three SIB forms. History: h13v 192 -> 3: the light-volume set-up through an inline helper with full member paths as arguments, one `short sec` reused, lists[sec][t][e] written out, the session read before g_streamIndex. Left: three SIB forms, game `[eax+esi]` (list + sec*4), ours `[esi+eax]`; 25 forms of the two reads all 3. Before: register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CB3GameMode::Slot44 thiscall, CONV_ALIGN16_OBJ; esc554 223 -> 192: the game loads rec+0x68, rec+0x64 and computes the SetType pointer BEFORE the g_lightVolume stores (esc540: loads above stores stay in source order), so they are locals read first (farR, nearR, type); left: the squares (game `mulss x,x` in place, ours `movaps` copy then mulss; `x *= x` identical), index in EBX vs ours reloaded from [esp+0x10] each pass)
 // The crash props (gm+0x5B): per light-volume type of the stream, the props still standing in the 17 linked
 // sections (state 2 = knocked loose, drawn as an object) and the loose ones. Skipped while the session's
 // mode object (slot 44) says so. this = the table (EDI); numLinks, the base section and the link offsets.
@@ -1008,7 +1008,8 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
     CONV_ALIGN16_OBJ();
     CB3GameMode *obj = Field<CB3GameMode *>(g_session, 0x1B8);
     SStreamIndex *index = g_streamIndex;
-    if (obj && obj->Slot44())
+    bool skip = obj && obj->Slot44();       // a named bool: with the test written in the if, three [list + sec*4] reads swap base and index
+    if (skip)
         return;
     for (int t = 0; t < typeCount; t++) {
 #define PROP_REC (Field<char *>(index, 0x3C) + t * 0x70)    // written out at each use
