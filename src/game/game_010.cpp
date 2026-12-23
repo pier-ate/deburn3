@@ -3,6 +3,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/hudwidget.h"
 #include "core/vec2.h"
+#include "core/byval.h"                 // Get
 #include "core/conv.h"
 #include "core/vec4.h"
 
@@ -632,6 +633,24 @@ static __forceinline void PromptGradientQuads(const CVec2 *dir, const CVec2 *spa
 // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
 CVec4 SinCosVec(float angle);           // 0x00048680 (render/C_vt_003AB368.cpp): (sin, cos, -, -)
 
+// The vector operators with the components of the first operand read by value (core/byval.h): VC 7.1 keeps the
+// written order of the operands, which the game shows at some call sites and not at others (i5p).
+static __forceinline CVec2 ScaleXY(const CVec2 &a, float s)
+{
+    CVec2 r;
+    r.x = Get(a.x) * s;
+    r.y = Get(a.y) * s;
+    return r;
+}
+
+static __forceinline CVec2 AddXY(const CVec2 &a, const CVec2 &b)
+{
+    CVec2 r;
+    r.x = Get(a.x) + b.x;
+    r.y = Get(a.y) + b.y;
+    return r;
+}
+
 // `p` in the frame of the two axes.
 static __forceinline CVec2 RotateBy(const CVec2 &xAxis, const CVec2 &yAxis, const CVec2 &p)
 {
@@ -649,7 +668,8 @@ static __forceinline void PromptAxes(const CVec4 &sc, float k, CVec2 &xAxis, CVe
     yAxis.y = sc.y;
 }
 
-// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING i2d 132 -> 113: the edge factors (scale * 0.036, 0.036) in a vector put 0.036 in XMM3; no gain from 13 forms of the rotated centre. h18d 265 -> 132: offB scaled, copied and then sheared in place, `pos` holds the rotated half first (~300 forms). Left: XMM3 / XMM4 of the rotation. h15d 497 -> 265: a walking corner pointer next to the counter (the game's two
+// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING 79; i5p 113 -> 79 (stack offsets masked 38 -> 20), ~3,700 climbed forms: the half size as a const reference
+// swaps XMM3 / XMM4 of the rotated centre to the game's. i2d 132 -> 113: the edge factors (scale * 0.036, 0.036) in a vector put 0.036 in XMM3; no gain from 13 forms of the rotated centre. h18d 265 -> 132: offB scaled, copied and then sheared in place, `pos` holds the rotated half first (~300 forms). Left: XMM3 / XMM4 of the rotation. h15d 497 -> 265: a walking corner pointer next to the counter (the game's two
 // induction pointers, -51), the axes stored member by member by a helper that takes the sin / cos vector by reference (the
 // products then copy the axis, not the vertex: -147), the rotated centre and the sum as named vectors, dir before span. Frame
 // and size agree now. Left: the slots (game: the counter [esp+0x14], pos [18], span / dir [20] / [28] shared with the loop's
@@ -697,7 +717,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         CVec2 *v = g_2dCorners;
         for (int i = 0; i < count; i++, v++)
             *v = xAxis * v->x + yAxis * v->y;
-        CVec2 h = spr->size * 0.5f;
+        const CVec2 &h = spr->size * 0.5f;
         pos = RotateBy(xAxis, yAxis, h);
         pos = h + spr->pos - pos;
         dir = xAxis * spr->size.x;
@@ -797,7 +817,8 @@ static __forceinline float HalfSum(float a, float b)
     return a;
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING h18d 526 -> 437: offB sheared in place as in PromptDrawA, inv / d / *p forms (~205 climbed). h15d 579 -> 526: the two colours in a struct (see SPromptColours; the array called
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 420; i5p 437 -> 420, ~1,800 climbed forms: the edge factors in a vector, inv before wh, products and sums by value.
+// h18d 526 -> 437: offB sheared in place as in PromptDrawA, inv / d / *p forms (~205 climbed). h15d 579 -> 526: the two colours in a struct (see SPromptColours; the array called
 // the constructor iterator in the whole-program link only, 654 there), the cosines written back into the angle vector, HalfSum
 // (the game's four products by 0.5), the edge widths from ShadowEdge, d / uv / g assigned, ~550 forms
 // climbed. Frame size agrees now. Left: the game keeps inv and c in memory and 2.0 / 1.5 / 1.0 in XMM6 / XMM5 / XMM7.
@@ -837,9 +858,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     cols.mid.v = LerpCall(g_colourWhite, cols.mid, view->m_0c).v;
     cols.lo.v = LerpCall(g_colourWhite, cols.lo, view->m_0c).v;
-    float ex = view->scale * 0.036f;
-    ex *= spr->size.x;
-    CVec2 offB(ex, spr->size.y * 0.036f);
+    CVec2 edge(view->scale * 0.036f, 0.036f);
+    CVec2 offB(spr->size.x * edge.x, spr->size.y * edge.y);
     CVec2 far2;
     far2 = offB * 2.777778f;
     float shear = view->scale / spr->size.y;
@@ -858,12 +878,14 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
     if (quads <= 0)
         return;
-    CVec2 c = CVec2(spr->size.x * t15, spr->size.y * 0.5f);
+    CVec2 c;
+    c.y = spr->size.y * 0.5f;
+    c.x = spr->size.x * t15;
     count = quads * 6 - 2;
     float amp = MaxF(0.8f - view->m_0c, 0.0f);
-    CVec2 wh(view->scale * spr->size.x, spr->size.y);
     CVec2 inv;
     inv = CVec2(1.0f / spr->size.x / view->scale, 1.0f / spr->size.y);
+    CVec2 wh(view->scale * spr->size.x, spr->size.y);
     CVec2 *p = g_2dCorners;
     if (count > 0) {
         CVec2 a = wh * amp;
@@ -871,14 +893,13 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
             for (int j = 4; j != 0; j--) {
                 CVec2 d = *p - c;
                 float nx = inv.x * d.x;
-                float ny = d.y * inv.y;
-                float r2 = ny * ny + nx * nx;
+                float ny = Get(inv.y) * d.y;
+                float r2 = Get(ny) * ny + Get(nx) * nx;
                 if (r2 < 2.5600002f) {
                     float b = 1.0f - r2 * 0.390625f;
                     float f = b * b * 1.5f + 1.0f;
-                    CVec2 s;
-                    s = wh * f;
-                    *p = CVec2(s.x * nx, s.y * ny) + c;
+                    CVec2 s = ScaleXY(wh, f);
+                    *p = CVec2(Get(nx) * s.x, Get(ny) * s.y) + c;
                 }
                 CVec2 uv;
                 uv = *p * inv;
@@ -889,8 +910,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 ang.w = PromptEase(view->m_0c) * 19.0f + uv.y;
                 ang = PromptCos4(ang);  // back into the angles, as in the game (0x5BC75..0x5BCF0)
                 CVec2 wobble(HalfSum(ang.y, ang.x), HalfSum(ang.w, ang.z));
-                p->x += a.x * wobble.x;
-                p->y += a.y * wobble.y;
+                *p += a * wobble;
                 p++;
             }
             p += 2;
@@ -904,11 +924,11 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o2 = offB + spr->pos;
+        CVec2 o2 = AddXY(offB, spr->pos);
         Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o3 = offA + spr->pos;
+        CVec2 o3 = AddXY(spr->pos, offA);
         Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
     }
     {
@@ -933,11 +953,11 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     float k = view->m_0c + 1.0f;
     CVec2 g;
     g = spr->size * grow * 0.5f;
-    g = g * (1.0f - k);
+    g = ScaleXY(g, 1.0f - k);
     p = g_2dCorners;
     for (int q = 0; q < count; q += 6) {
         for (int j = 0; j < 4; j++) {
-            *p = *p * k + g;
+            *p = AddXY(*p * k, g);
             p++;
         }
         p += 2;

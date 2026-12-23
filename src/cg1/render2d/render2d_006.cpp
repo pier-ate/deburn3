@@ -6,6 +6,7 @@
 #include <string.h>
 #include "core/ftoi.h"
 #include "core/maths.h"          // MinF
+#include "core/byval.h"          // Get
 #include "core/vec4.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "render/eatrax.h"              // CSpriteView
@@ -145,19 +146,44 @@ struct SRectCorners
     CVec2 lo, hi;
 };
 
-// The component minimum of two vectors, both copied first.
-static __forceinline CVec2 MinOne(const CVec2 &src, const CVec2 &w)
+// The component product, each factor read by value.
+static __forceinline CVec2 MulXY(const CVec2 &a, const CVec2 &b)
 {
-    CONV_ALIGN16_OBJ();
-    CVec2 m = w;
-    CVec2 v;
-    v = CVec2(src.x, src.y);
-    float x = MinF(v.x, m.x);
-    float y = MinF(v.y, m.y);
-    return CVec2(x, y);
+    CVec2 r;
+    r.x = Get(a.x) * Get(b.x);
+    r.y = Get(a.y) * Get(b.y);
+    return r;
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING i2d 147 unchanged, 45 forms of the minimum + a climb (152): no gain; the game stores 1.0f to two slots from one register. h15d 147, whole-program link 261 -> 149: the backdrop's corners in a struct and the minimum
+// A vector limited to (hx, hy). i5p: the assembler reads the two limits from their own parameter slots, so the same
+// 1.0f is stored twice as in the game (MinF copies the limit to one more slot).
+static __forceinline CVec2 MinXY(const CVec2 &src, float hx, float hy)
+{
+    CONV_ALIGN16_OBJ();
+    CVec2 v;
+    v = CVec2(src.x, src.y);
+#if defined(_M_IX86)
+    float x, y;
+    {
+        float t = v.x;
+        __asm movss xmm0, t
+        __asm minss xmm0, hx
+        __asm movss x, xmm0
+    }
+    {
+        float t = v.y;
+        __asm movss xmm0, t
+        __asm minss xmm0, hy
+        __asm movss y, xmm0
+    }
+    return CVec2(x, y);
+#else
+    return CVec2(MinF(v.x, hx), MinF(v.y, hy));
+#endif
+}
+
+// FUNCTION: 0x001c59a0 (NONMATCHING 126; i5p 147 -> 126 (stack offsets masked 45 -> 17), ~3,000 climbed forms: MinXY, products by value, vsize member by member. Left:
+// the frame is 0x10 smaller, and the game sets the second origin before the minimum. i2d 147 unchanged, 45 forms of the minimum + a climb (152): no gain; the game stores 1.0f to two slots from one register. h15d 147, whole-program link 261 -> 149: the backdrop's corners in a struct and the minimum
 // through MinOne. Left: frame 0x64, the game 0x74 (its 16 bytes lie below the lowest temporary), so most rows are stack
 // slots; no gain from 40 more forms of the minimum (limits as floats, exposed, by reference, swapped). h13d 157 -> 142: the vector of ones is copied to a local in the minimum too, the origin and colour
 // pointer before ratio (~400 forms climbed). h6d 193 -> 157, a climb over 1,200 forms: the minimum against a CVec2 of ones with both
@@ -184,35 +210,39 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     CFeCamera *cam = ctx->camera;
     const SFeViewport *vp = cam->m_fixed ? 0 : &cam->m_views[cam->m_cur];
     if (vp) {
-    CVec2 vsize((float)vp->width, (float)vp->height);
+    CVec2 vsize;
+    vsize.x = (float)vp->width;
+    vsize.y = (float)vp->height;
     CVec2 uvs[2];
     uvs[0].x = 0.0f;
     uvs[0].y = 0.0f;
     SetTexelBiasInline(0.1f, 0.1f);
     SetState8FInline(true);
     if (ctx->backdrop) {
-        CVec2 off = ctx->pivot * spr->size;
+        CVec2 off = MulXY(ctx->pivot, spr->size);
         SRectCorners rect;
         rect.lo = spr->pos - off;
         rect.hi = spr->size + spr->pos + off;
         CVec2 origin(0.0f, 0.0f);
         Draw2DFlatRects(&spr->colour, &origin, &rect.lo, 1);
     }
-    CVec2 origin(0.0f, 0.0f);
     const C2DColour *col = (const C2DColour *)&spr->colour;
     CVec2 ratio;
     ratio = spr->size / ctx->invSize;
-    CVec2 mn = MinOne(ctx->invSize, CVec2(1.0f, 1.0f));
     CVec2 corners[2];
-    corners[0] = spr->pos + ratio * uvs[0];
+    CVec2 mn;
+    mn = MinXY(ctx->invSize, 1.0f, 1.0f);
+    corners[0] = spr->pos + MulXY(ratio, uvs[0]);
+    CVec2 origin(0.0f, 0.0f);
     corners[1] = corners[0] + mn * ratio;
     uvs[1] = mn * vsize;
+    const CVec2 *uvsP = uvs;            // i5p: 132 -> 126
     if (g_2dBatchCount > 0)
         Flush2DInline();
     HudEndBatch();
     g_2dBoundTexture = (C2DTexture *)vp;
     Present2D();
-    Draw2DRects(col, &origin, corners, 1, uvs);
+    Draw2DRects(col, &origin, corners, 1, uvsP);
     SetTexelBiasInline(0.1f, 0.1f);
     SetState8FInline(false);
     } else

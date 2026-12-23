@@ -105,6 +105,8 @@ static inline float &OwnerFloat(void *base, int off) { return *(float *)((char *
 static inline CVec4 &VecAt(void *base, int off) { return *(CVec4 *)((char *)base + off); }
 static inline float &FloatAt(void *base, int off) { return *(float *)((char *)base + off); }
 static inline CMatrix &MatAt(void *base, int off) { return *(CMatrix *)((char *)base + off); }
+// The owner's eight part poses (+0x700), one matrix each.
+static __forceinline const CMatrix *PartRows(void *owner) { return (const CMatrix *)((char *)owner + 0x700); }
 // A small marker rect where the model's bound segment (ent[lo]..ent[hi]) meets the owner's line.
 static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour)
 {
@@ -134,7 +136,8 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
     return v;
 }
 
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 200; i2p 213 -> 200 (the second loop's shaft end), 620 forms of the first loop none better: order of s / q / r / p, q as a reference or a pointer, the owner or the row block in a local; h18a 226 -> 213: the arrow is set and drawn through one
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 181; i5p 200 -> 181: the poses as an array of matrices, the first loop's barbs scaled in h1 / h2 themselves, the model read before the owner for the
+// two boxes; ~1,950 climbed forms. Left: the game holds &q in EDI across the call to operator- 0x11570 and copies m.row[3] in the second loop. i2p 213 -> 200 (the second loop's shaft end), 620 forms of the first loop none better: order of s / q / r / p, q as a reference or a pointer, the owner or the row block in a local; h18a 226 -> 213: the arrow is set and drawn through one
 // pointer (the game's EDI across the calls); an inlined DrawArrow helper gives the same code, q / r as rows of one matrix
 // 254-267, the shaft start read before s 240, colour declaration orders no change; h11a no change, 369 climbed forms; h9a 315 -> 226 (~2400 climbed forms): the shaft and barb vectors
 // are declared once for both loops, the barbs are bound to const references, the first loop counts i < 8, and the tick
@@ -168,15 +171,15 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     CVec4 nr;
     for (int i = 0; i < 8; i++) {
         float s = FloatAt(dbg->m_model, 0xa70 + i * 4);
-        CVec4 &q = VecAt(dbg->m_owner, 0x720 + i * 0x40);
-        CVec4 &r = VecAt(dbg->m_owner, 0x700 + i * 0x40);
-        p = VecAt(dbg->m_owner, 0x730 + i * 0x40);
+        const CVec4 &q = PartRows(dbg->m_owner)[i].row[2];
+        const CVec4 &r = PartRows(dbg->m_owner)[i].row[0];
+        p = PartRows(dbg->m_owner)[i].row[3];
         d = Vec4Add(p, q * s);
-        const CVec4 &barb1 = Vec4Sub(r, q) * 0.2f * 0.3f;
-        h1 = Vec4Add(d, barb1);
+        h1 = Vec4Sub(r, q) * 0.2f * 0.3f;
+        h1 = Vec4Add(d, h1);
         nr = -r;
-        const CVec4 &barb2 = Vec4Sub(nr, q) * 0.2f * 0.3f;
-        h2 = Vec4Add(d, barb2);
+        h2 = Vec4Sub(nr, q) * 0.2f * 0.3f;
+        h2 = Vec4Add(d, h2);
         CDebugArrow *lines = &arrow;
         lines->Set(red, p, d, h1, h2);
         BeginDebugDraw();
@@ -186,8 +189,8 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     }
 
     {
-        void *o = dbg->m_owner;
         void *m = dbg->m_model;
+        void *o = dbg->m_owner;
         CVec4 a = PartAnchorAt(o, m, 3, 7, true);
         CVec4 b = PartAnchorAt(o, m, 0, 6, false);
         dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), a.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), a.z, &green);

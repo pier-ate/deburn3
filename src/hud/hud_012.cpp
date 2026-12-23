@@ -715,7 +715,10 @@ struct SBarBoxParams
     __forceinline SBarBoxParams() : x(1.5f), y(1.5f), size(30.0f), scale(-5.0f), font(g_font), a(0), b(-1) {}
 };
 
-// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING h14d 152 -> 159 = the whole-program link's score: the driver now links the real SetPromptText (hud_012.prompt.cpp; the stand-in never read pos / pivot / colour). ~2,400 forms: 125 at best with the game's `ret 0x10`; the 72-75 forms are false, they push `text` (ret 0x14) or give frame 0x38 for the game's 0x48. h7d 161 -> 152: the run-out test is `slide < 0`
+// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING 150 only because of CFeTexDict::Alloc's declared parameter order: i5p, with
+// `Alloc(int layer, int parent)` and `dict->Alloc(e->layer, (int)e->sprite)` here this body scores 0 (0x585B0, which wants the order of today, keeps its
+// 0 through a forwarder: merge item in the i5p report). i5p 159 -> 150: temporaries for the prompts' pos / pivot, the second length tests its first
+// character before the loop, the colours constructed. h14d 152 -> 159 = the whole-program link's score: the driver now links the real SetPromptText (hud_012.prompt.cpp; the stand-in never read pos / pivot / colour). ~2,400 forms: 125 at best with the game's `ret 0x10`; the 72-75 forms are false, they push `text` (ret 0x14) or give frame 0x38 for the game's 0x48. h7d 161 -> 152: the run-out test is `slide < 0`
 // with the free first. No gain: temporaries for pos / pivot, a sprite local, box constructor forms (~230 variants), the real
 // SetPromptText (159) or SetupTextBox body. h5h: no gain. The 161 is flattered: SetPromptText's
 // stand-in in hud_012.show.cpp never uses pos / pivot / colour, so LTCG drops them and the case 9-12 pushes with them;
@@ -747,9 +750,8 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         }
         switch (type) {
         case 1: {
-            CVec4 colour, colour2;
-            colour = LerpCall(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);   // w49n: temp + copy, as the game (frame 0x48)
-            colour2 = g_hudManager.colourHi;
+            CVec4 colour(LerpCall(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f).v);   // w49n: temp + copy, as the game (frame 0x48)
+            CVec4 colour2(g_hudManager.colourHi.v);
             CVec2 pos, pivot;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
@@ -763,12 +765,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         case 9: {
             CHudSprite *spr = (CHudSprite *)e->m_00;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
-            CVec2 pos, pivot;
-            pos.x = 0.0f;
-            pos.y = 0.0f;
-            pivot.x = 0.5f;
-            pivot.y = 0.0f;
-            spr->SetPromptText(g_font, &pos, &pivot, &g_hudManager.barColour, 4, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
+            spr->SetPromptText(g_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 4, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
         case 10:
@@ -776,12 +773,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         case 12: {
             CHudSprite *spr = (CHudSprite *)e->m_00;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
-            CVec2 pos, pivot;
-            pos.x = 0.0f;
-            pos.y = 0.0f;
-            pivot.x = 0.5f;
-            pivot.y = 0.0f;
-            spr->SetPromptText(g_font, &pos, &pivot, &g_hudManager.barColour, 1, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
+            spr->SetPromptText(g_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 1, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
         case 24: {
@@ -789,30 +781,28 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             int lenText = 0;
             while (a[lenText])
                 lenText++;
-            const UTF16 *c = buf;
             int lenBuf = 0;
-            while (*c) {
-                c++;
-                lenBuf++;
+            if (*buf) {
+                const UTF16 *c = buf;
+                do {
+                    c++;
+                    lenBuf++;
+                } while (*c);
             }
             if (lenText > lenBuf) {
                 // w49n: the box parameters are a function-local static with a constructor, built on first use
                 // (the guard bit at 0x754C60); the game writes pos/pivot after it, per arm
                 static SBarBoxParams s_box;
                 CVec2 pos, pivot;
-                pivot.x = 0.5f;
-                pivot.y = 0.0f;
-                pos.x = 0.0f;
-                pos.y = 0.0f;
-                CFeSpriteDef *spr = (CFeSpriteDef *)e->m_00;
-                spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
+                pivot.Set(0.5f, 0.0f);
+                pos.Set(0.0f, 0.0f);
+                ((CFeSpriteDef *)e->m_00)->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
                                                      &s_box, 3, 2);
             } else {
                 CVec2 pos, pivot;
-                pivot.x = 0.5f;
                 pivot.y = 0.0f;
-                pos.x = 0.0f;
-                pos.y = 0.0f;
+                pivot.x = 0.5f;
+                pos.Set(0.0f, 0.0f);
                 ((CFeSprite *)e->m_00)->SetText(&pos, &pivot, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, buf, 9, kBar_bb8);
             }
             break;
