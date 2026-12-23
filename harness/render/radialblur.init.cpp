@@ -9,8 +9,8 @@ static volatile int g_initSink;
 static const void *volatile g_initSinkP;
 
 struct CFont;
-struct SFontSlot { CFont *font; CTexDict *dict; int flags; };
-SFontSlot g_fontSlots[3];
+CFont *g_globalFont, *g_smallFont, *g_headFont;
+CTexDict *g_globalFontDict, *g_smallFontDict, *g_headFontDict;
 const char *g_globalFontName = "GlobalFont";
 const char *g_headFontName = "HeadFont";
 DWORD g_debugVertexShader;
@@ -33,12 +33,12 @@ static struct FontSlotsInit
 {
     FontSlotsInit()
     {
-        g_fontSlots[0].font = (CFont *)g_fontSrc;
-        g_fontSlots[0].dict = (CTexDict *)g_fontSrc;
-        g_fontSlots[1].font = (CFont *)g_fontSrc;
-        g_fontSlots[1].dict = (CTexDict *)g_fontSrc;
-        g_fontSlots[2].font = (CFont *)g_fontSrc;
-        g_fontSlots[2].dict = (CTexDict *)g_fontSrc;
+        g_globalFont = (CFont *)g_fontSrc;
+        g_globalFontDict = (CTexDict *)g_fontSrc;
+        g_smallFont = (CFont *)g_fontSrc;
+        g_smallFontDict = (CTexDict *)g_fontSrc;
+        g_headFont = (CFont *)g_fontSrc;
+        g_headFontDict = (CTexDict *)g_fontSrc;
     }
 } g_fontSlotsInit;
 

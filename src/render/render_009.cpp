@@ -343,11 +343,12 @@ struct SLightTypeA
 
 // B3_MVP_CULL_WORKAROUND (mvp_loop19r) is OFF since mvploop24: with the camera following the car (round 20)
 // and the physics fixes (round 22) the light chains draw with the original's CULLMODE; see the end of SetType.
-// FUNCTION: 0x000393c0 ?SetType@CLightVolume@@QAEXPAH@Z NONMATCHING
+// FUNCTION: 0x000393c0 ?SetType@CLightVolume@@QAEXPAH@Z (MATCH i9b 12 -> 0: only the harness was wrong, its
+// driver did not escape g_currentView; the link matched already. The notes below about 12 are history)
 // Each case sends its own pixel-shader constant (the game cross-jumps the calls' tails); the scroll
 // constant is built per arm as in SetTypeB, which also puts every stack slot where the game has it.
 // Case 8 sets pc.w in each arm (that places the pending pop after the w load, as the game does).
-// NONMATCHING (score 12): only the load order at the top of case 2 differs: the game loads g_currentView
+// Before i9b (score 12): only the load order at the top of case 2 differs: the game loads g_currentView
 // (ECX) and m_target (EAX) before the 0.5f / env loads, ours after them.
 // f12b (108 -> 12): case 2 keeps the view target in a named local declared first and calls
 // `target->m_placement.ToMatrix()`; that gives the game's ECX/EAX pair, which un-rotates the scratch

@@ -27,6 +27,7 @@ CEnvironment g_environment;             // 0x0060E040
 int *g_typeB;
 class CViewCamera;
 CViewCamera *g_currentView;             // 0x004D6520
+void *volatile g_viewEscape[] = { &g_currentView };     // i9b: escaped, as in the whole-program link (0x393C0 12 -> 0)
 static volatile unsigned g_oolSink;
 static void (*volatile g_oolFp)();
 static void __fastcall OolSink(int a, unsigned b) { g_oolSink = a + b; g_oolFp(); }

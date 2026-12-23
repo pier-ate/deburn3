@@ -49,6 +49,7 @@ struct SBlurParams;
 bool BlurSetup(int player, SBlurParams *p);
 CVec4 g_blurOne;                        // 0x003FC750
 CViewCamera *g_currentView;
+void *volatile g_viewEscape[] = { &g_currentView };     // i9b: escaped, as in the whole-program link (0x459C0 122 -> 114, the link's score)
 float g_audioTime, g_worldTime;
 CRaceState g_raceState;
 extern "C" char g_playerFlowsStorage[0xC50 * 2];

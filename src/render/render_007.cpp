@@ -593,7 +593,7 @@ void CStreak::Init(int defIndex)
     }
 }
 
-// FUNCTION: 0x00035a80  (NONMATCHING: esc304: the ddc body's dead copy in the else branch (`tmp1 = max; tmp1.y = 1`) removed, max stored x, y, z in both branches: same score 23; the limit built by an inline helper returning max by value gives a real copy but in integer moves with max and limit's slots swapped (30-line diffs for `limit = `, `limit.v = .v`, copy-init, d declared first); writing the Dir stores as three statements (direct or through c0) loses the d.y re-read alias and scores 33; earlier: Normalise out of line via the driver's /d2:-inlT60; left: the game keeps max at esp+0x30 (shared with the minps temps and d) while ours coalesces max with limit at +0x20, and the game re-reads d.y for Dir()[2] after the Dir()[1] store (ours reuses XMM0, so pops schedule differently); tried: limit declared first, `CVec4 d; d = dir;` (kept: movaps copy), max in its own block, `const CVec4 &n = d` for the Dir stores, inline SetDir(float*, const CVec4&) helper (all score 33); best score 23)
+// FUNCTION: 0x00035a80  (MATCH i9b, see the end of this note; older: esc304: the ddc body's dead copy in the else branch (`tmp1 = max; tmp1.y = 1`) removed, max stored x, y, z in both branches: same score 23; the limit built by an inline helper returning max by value gives a real copy but in integer moves with max and limit's slots swapped (30-line diffs for `limit = `, `limit.v = .v`, copy-init, d declared first); writing the Dir stores as three statements (direct or through c0) loses the d.y re-read alias and scores 33; earlier: Normalise out of line via the driver's /d2:-inlT60; left: the game keeps max at esp+0x30 (shared with the minps temps and d) while ours coalesces max with limit at +0x20, and the game re-reads d.y for Dir()[2] after the Dir()[1] store (ours reuses XMM0, so pops schedule differently); tried: limit declared first, `CVec4 d; d = dir;` (kept: movaps copy), max in its own block, `const CVec4 &n = d` for the Dir stores, inline SetDir(float*, const CVec4&) helper (all score 33); best score 23)
 // f38m (23 holds, 16 forms): max in its own block with the copy (also with d declared at its use) 23: VC still
 // merges max with limit; `limit.v = max.v` 23, `_mm_load_ps(&max.x)` 30, copy-init 54, a member-wise copy 55, an
 // __m128 limit 171, max declared first / limit last 23; the Dir stores as three statements 33 with every one.
@@ -614,8 +614,9 @@ void CStreak::Init(int defIndex)
 // helper: all 12; limit from a ternary of by-value helpers 50-103, assigned per arm 34; the Dir stores by const reference 22.
 // h18b 12 -> 4: `max` is a local of each arm, copied into `limit` there (all slot rows gone: max +0x30, limit +0x20).
 // Left: the game loads d.y again for Dir()[2] (+0x15c); 14 forms of the two stores (pointer, index, m128_f32, local) keep one load.
+// i9b 4 -> 0, a behaviour bug: Dir()[2] is d.z, not d.y again. The game's second `movss xmm0,[esp+0x34]` stands behind
+// `pop edi`, so it is the next slot. All the notes above about a "reload of d.y" come from that misreading.
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
-// The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CVec4 d;
@@ -646,9 +647,9 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
     d.y = Style()->dirY * dir.y;
     d.z = dir.z;
     d.Normalise();
-    float *c0 = Dir();
-    (*c0) = d.x;
-    Dir()[2] = c0[1] = d.y;
+    Dir()[0] = d.x;
+    Dir()[1] = d.y;
+    Dir()[2] = d.z;
 }
 
 // FUNCTION: 0x00035c00

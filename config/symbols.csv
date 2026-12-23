@@ -4557,7 +4557,12 @@ address,name,kind,convention,confidence,source,notes
 0x00040CF0,SetCubeFaceView,function,stdcall-ltcg,likely,p279_rend,face in EAX; probe and pos pushed; ret 8
 0x00040820,LoadWaterTextures,function,stdcall,likely,p279_rend,loads WaterFresnel + 17 Graphics/%d.bum bump maps; ret 4
 0x0002EF90,InitBlurEffects,function,stdcall,likely,p279_rend,CGraphicsManager blur/font setup; ret 4
-0x003E7B98,g_fontSlots,data,,likely,p279_rend,3 x {CFont*; CTexDict*; flags} stride 0xC
+0x003E7B98,g_globalFont,data,,likely,src/render/radialblur.cpp,CFont* of font 0 (was g_fontSlots; three fonts of separate variables: font; CTexDict*; size)
+0x003E7B9C,g_globalFontDict,data,,likely,src/render/radialblur.cpp,CTexDict* of font 0
+0x003E7BA4,g_smallFont,data,,likely,src/render/radialblur.cpp,CFont* of font 1
+0x003E7BA8,g_smallFontDict,data,,likely,src/render/radialblur.cpp,CTexDict* of font 1
+0x003E7BB0,g_headFont,data,,likely,src/render/radialblur.cpp,CFont* of font 2
+0x003E7BB4,g_headFontDict,data,,likely,src/render/radialblur.cpp,CTexDict* of font 2
 0x003C84C8,g_globalFontName,data,,likely,p279_rend,char* "GlobalFont"
 0x003C84CC,g_headFontName,data,,likely,p279_rend,char* "HeadFont"
 0x004A1D28,g_blurEffectsOn,data,,guess,p279_rend,byte set to 1 by InitBlurEffects

@@ -199,14 +199,15 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
 }
 
 struct CFont;
-// The bitmap fonts' slots (0x003E7B98, stride 0xC): font, its texture dictionary and a flag word.
-struct SFontSlot
-{
-    CFont    *font;
-    CTexDict *dict;
-    int       flags;
-};
-extern SFontSlot g_fontSlots[3];                                                // 0x003E7B98
+// The three linked-in bitmap fonts: font, texture dictionary (a packed image) and the image's size (read by
+// CGraphicsManager::Construct 0x3C8A0). i9b: nine separate variables, not an array of structs: VC moves the load of a
+// plain global over stores through pointers, but leaves the load of an array / struct element where it is written.
+extern CFont    *g_globalFont;                                                  // 0x003E7B98
+extern CTexDict *g_globalFontDict;                                              // 0x003E7B9C
+extern CFont    *g_smallFont;                                                   // 0x003E7BA4
+extern CTexDict *g_smallFontDict;                                               // 0x003E7BA8
+extern CFont    *g_headFont;                                                    // 0x003E7BB0
+extern CTexDict *g_headFontDict;                                                // 0x003E7BB4
 extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
 extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
 extern DWORD g_debugVertexShader;                                               // 0x00460764
@@ -253,7 +254,8 @@ static __forceinline void SetBlurTimes(SBlurEffectsView *v)
 
 // Loads one font of the font table: its texture comes from the slot's dictionary; a font file
 // that is still a file image gets its glyph table relocated (inlined) before the digits are equalised.
-static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char *name)
+// `name` by reference: the game reads the name behind the font stores.
+static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char *const &name)
 {
     CTexture *tex = dict->Find(name);
     char *f = (char *)*slot;
@@ -268,7 +270,9 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
-// FUNCTION: 0x0002ef90 (NONMATCHING h2f: 185 climber builds over statement order and operand forms, best 36, not landed. h1f (37 holds): font0 read at its store or through a reference 43, the font name
+// FUNCTION: 0x0002ef90 (NONMATCHING i9b 37 -> 22: the fonts are nine plain variables, not SFontSlot g_fontSlots[3]: the four early font
+// loads are then the game's. Left: the xorps in front of the four c0 stores, the font name's load three stores earlier, and
+// XMM1 / XMM2 alternating over the tune loads (f18 written after f10 gives that, but moves the g_globalFont load: 24). h2f: 185 climber builds over statement order and operand forms, best 36, not landed. h1f (37 holds): font0 read at its store or through a reference 43, the font name
 // through a reference 44, i38 as members 45-52, the v1c zeros before c0 43. f42k 45 -> 37: `g_blurTune.f18 = 1.0f` written after f10 (tools/stmtsweep.py; 27 of
 // 83 moves of the tune stores give the same 37): the emitted store order is unchanged, the 0.96 / 0.816 loads
 // alternate XMM2 / XMM1 as the game's; a second pass (c0[3] stored first) 35, not kept. esc638 56 -> 45: AssignRef on the v1c.x/v1c.y zero stores (54 single/pair
@@ -302,15 +306,14 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     v->b0c = 0;
     v->b0f = 0;
     v->v30 = v->v28;
-    CFont *font0 = g_fontSlots[0].font;
     g_blurTune.f00 = 0.039943766f;
     g_blurTune.f10 = 0.18357098f;
-    g_blurTune.f18 = 1.0f;              // f42k: source position only (the emitted store order stays f00, f10, f04, f14, f18..)
     g_blurTune.f04 = 0.96005625f;
     g_blurTune.f14 = 0.816429f;
+    g_blurTune.f18 = 1.0f;
     g_blurTune.f1c = 1.0f;
-    g_blurTune.f0c = 1.0f;
     g_blurTune.f08 = 1.0f;
+    g_blurTune.f0c = 1.0f;
     g_blurTune.b25 = 0;
     {
         int i = 0;
@@ -326,13 +329,13 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     *(float *)(0x300 + self) = 0.0f;
     *(float *)(self + 0x304) = 0.0f;
     *(float *)(self + 0x308) = 1.0f;
-    v->fonts[0] = font0;
-    v->fonts[1] = g_fontSlots[2].font;
-    v->fonts[2] = g_fontSlots[1].font;
+    v->fonts[0] = g_globalFont;
     *(unsigned char *)(self + 0x49) = 0;
-    LoadBlurFont(&v->fonts[0], g_fontSlots[0].dict, g_globalFontName);
-    LoadBlurFont(&v->fonts[1], g_fontSlots[2].dict, g_headFontName);
-    LoadBlurFont(&v->fonts[2], g_fontSlots[1].dict, "SmallFont");
+    v->fonts[1] = g_headFont;
+    v->fonts[2] = g_smallFont;
+    LoadBlurFont(&v->fonts[0], g_globalFontDict, g_globalFontName);
+    LoadBlurFont(&v->fonts[1], g_headFontDict, g_headFontName);
+    LoadBlurFont(&v->fonts[2], g_smallFontDict, "SmallFont");
     SetBlurTimes(v);
     gm_0->SetView(0);
     *(float *)(self + 0x37C) = -1.0f;
