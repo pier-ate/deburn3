@@ -1338,9 +1338,10 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     return true;
 }
 
-// FUNCTION: 0x0015f270 (NONMATCHING h12a 35 unchanged, 26 forms; h1g 137 -> 35; h8a unchanged, ~85 forms; 23 in the whole-program link: here the
-// WorldSectionAt stand-in pins `pos`; without the pin 25, but 0x1630D0 / 0x1631E0 / 0x162A90 lose their match. Left: the
-// `eye.y + h` sum loaded in front of the row copy and `add esp,0xc` one row early)
+// FUNCTION: 0x0015f270 ?Update@C_vt_003A94FC@@ (h16a MATCH, 35 -> 0: the eye height raised in place through `float &y = eye.y` (12: the same
+// `y += h` on a plain local or on eye.y itself is still 35), and the real WorldSectionAt loop in the driver, unpinned (0))
+// History, before h16a: 35, in the whole-program link 23; the stand-in without its pin on pos cost 0x1630D0 / 0x1631E0 /
+// 0x162A90 their match.
 // h3g (35 unchanged, about 50 forms): the snap result named or bound to a const reference 68-70, one variable shared by
 // at / d / off 35-37, y summed in a local before the store 34 (not used). The driver's WorldSectionAt stand-in without its
 // pin on pos: 25, but 0x162A90 / 0x1630D0 / 0x1631E0 lose their matches, also when CallSnap passes caller locals. Left: SnapToGroundShort's result has its own
@@ -1359,9 +1360,11 @@ void C_vt_003A94FC::Update(CCamOut *out, float dt)
     CFollowLive *live = car->m_live;
     CVec4 eye;
     SubjectEye((CShotSubject *)car, &eye);
-    float h = MinF(live->m_pos.y - eye.y, 5.5f - m_60);
+    float &y = eye.y;                   // h16a: raised in place through a reference
+    float h = MinF(live->m_pos.y - y, 5.5f - m_60);
     Mat().row[3].v = live->m_pos.v;
-    Mat().row[3].y = eye.y + h;
+    y += h;
+    Mat().row[3].y = y;
     float rad = m_50 * g_k3A1248;
     CVec4 off;
     off.x = Sin(rad);

@@ -440,7 +440,10 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING h12a 1092 -> 1082: E0 / E1 weight the cosines first, `(z extent) * (az * 0.3f)` (0x16DA90,
+// FUNCTION: 0x0016d420 (NONMATCHING h16a 1082 -> 993, link 1060 -> 1050: AILanePoint's driver stand-in no longer pins `out`
+// (1046), one set of vectors for both halves (every declaration order gives 1007). Not kept: Normalise() for b and c in the
+// second half, 994 here but 1307 in the whole-program link, which calls it. Worse:
+// `unsigned short node` 1262, the walk as while / for (;;) 1321; h12a 1092 -> 1082: E0 / E1 weight the cosines first, `(z extent) * (az * 0.3f)` (0x16DA90,
 // 0x16E19C, 0x16E2E7; another rounding than `z * az * 0.3f`). Read off the game, not yet reached: ONE set of five vectors for
 // both halves (d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60, frame 0x64) and five scalars [esp+0xc..0x1c], node [esp+0xc] / seg
 // [esp+0x10] in memory during the walk with dir in ESI. An inlined walk helper (seg by value, `unsigned short *at`,
@@ -461,6 +464,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     CRoadSeg *seg = (CRoadSeg *)map->m_racer->m_lane;
     __m128 bn, cn;
     unsigned node;                      // the walk's step helpers write it through an unsigned short pointer
+    CVec4 d, cr, b, c, pt;              // h16a: one set for both halves (frame 0x64), 1046 -> 1007
     float A, B, E0, E1, t0, t1, acc, s, lenL, lenR;
 
     if (side > 0.0f)
@@ -470,10 +474,10 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     {
         CRoadTrack *t = seg->m_track;
         if ((unsigned short)node >= t->m_count) {
-            if (!t->m_loops)
-                node = t->m_count - 1;
-            else
+            if (t->m_loops)
                 node -= t->m_count;
+            else
+                node = t->m_count - 1;
         }
     }
     unsigned f;
@@ -582,11 +586,6 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
 
 Common:
     {
-    CVec4 pt;                           // h11a: each half has its own vectors (harness 1252 -> 1092, with the declaration order)
-    CVec4 b;
-    CVec4 cr;
-    CVec4 c;
-    CVec4 d;
     {
         const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;
         pt.v = ((const CVec4 *)g_pickupState[4])[lk[node].m_b].v;
@@ -637,7 +636,7 @@ Common:
             float az = Abs(c.Dot(*at0));
             E0 = (box[0].z - box[1].z) * (az * 0.3f) + (box[0].x - box[1].x) * (ax * 0.5f);
         }
-        d.v = _mm_sub_ps((*p1).v, pt.v);
+        d = Vec4Sub(*p1, pt);
         d.y = 0.0f;
         s = d.Dot(cr);
         lenL = ((CAILaneView *)seg)->SegLength(node);
@@ -658,11 +657,6 @@ Common:
 
 NonCommon:
     {
-    CVec4 b;
-    CVec4 pt;
-    CVec4 d;
-    CVec4 cr;
-    CVec4 c;
     // The racer's lane does not reach the node: step along the road by `side` metres.
     if (!seg->m_track->ClearAhead(node, 1)) {
         int n = 0;
@@ -696,7 +690,7 @@ NonCommon:
     }
     AILanePoint((CAISegHolder *)seg, node, 2, &pt);
     seg->Point(node, &d);               // d is not live yet: the Point output goes through it, as the game's does through a dead row
-    cr.v = Vec4Cross(g_vecUp, d).v;
+    cr = Vec4Cross(g_vecUp, d);
     cr.y = 0.0f;
     cr.v = NormalisedV(cr.v);           // h11a: expanded in the game (0x16DD57..), the other four are calls; the whole-program link called it
     d = Vec4Sub(*p0, pt);
@@ -705,10 +699,10 @@ NonCommon:
     if (s > map->m_444 * 0.5f) {
         AILanePoint((CAISegHolder *)seg, node, 1, &b);
         seg->Point(node, &c);
-        c.v = Vec4Cross(c, g_vecUp).v;
+        c = Vec4Cross(c, g_vecUp);
         c.y = 0.0f;
         c.Normalise();
-        d.v = _mm_sub_ps((*p0).v, b.v);
+        d = Vec4Sub(*p0, b);
         d.y = 0.0f;
         float s2 = d.Dot(c);
         float len2 = c.Length();
@@ -733,7 +727,7 @@ NonCommon:
     }
     seg->Point(node, &b);
     seg->Point(node, &c);
-    c.v = Vec4Cross(c, g_vecUp).v;
+    c = Vec4Cross(c, g_vecUp);
     b.y = 0.0f;
     c.y = 0.0f;
     cn = NormalisedV(c.v);
@@ -743,7 +737,7 @@ NonCommon:
         float az = Abs(DotV(cn, *at0));
         E0 = (box[0].z - box[1].z) * (az * 0.3f) + (box[0].x - box[1].x) * (ax * 0.5f);
     }
-    d.v = _mm_sub_ps((*p1).v, pt.v);
+    d = Vec4Sub(*p1, pt);
     d.y = 0.0f;
     s = d.Dot(cr);
     lenL = AILaneLength(node, (CAISegHolder *)seg, node);

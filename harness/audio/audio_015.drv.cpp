@@ -52,9 +52,7 @@ extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A55F8 = 0.75f;
 extern const float g_k3A2928 = 100.0f;
 CTrackAudio g_trackAudio;
-float g_audio3EC410;
 float g_breakerRandScale;
-float g_audio3EC40C;
 int g_ambientFlag4A1DD0;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
 void *volatile harness_escape_ta[] = {&g_trackAudio, &g_ambientFlag4A1DD0};

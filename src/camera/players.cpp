@@ -17,7 +17,7 @@
 #pragma inline_depth(0)
 #define CopyMatrix(d, s) do { const CMatrix &s_ = (s); (d).row[0].v = s_.row[0].v; (d).row[1].v = s_.row[1].v;     (d).row[2].v = s_.row[2].v; (d).row[3].v = s_.row[3].v; } while (0)
 
-// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@ (NONMATCHING score 8; esc629: `look = ToMatrix()` and/or `look = CamLookAt(..)`
+// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@ (NONMATCHING score 20 in the harness, but 0 in the whole-program link (h16a, relink h16aL3): do not tune it in the harness; esc629: `look = ToMatrix()` and/or `look = CamLookAt(..)`
 // moved into `static __forceinline` helpers taking `CMatrix &look` (either one or both): 8, frame 0x138, no sharing;esc620: NOT an out-pointer API: with
 // `CMatrix *CamLookAtP(CMatrix *out, ..)` LTCG passes out in ESI (ret slot in a register, conv DIFF, Setup loses
 // EDI), while the game pushes the slot as the by-value hidden return (stack +4); so ToMatrix/CamLookAt are by
@@ -30,19 +30,24 @@
 // two block-scoped products (read from the slot), so a statement temporary shares with a LATER scoped one, never with
 // another statement temporary. One forceinline `SetM(CMatrix &d, const CMatrix &s)` expanded for both assignments: 8,
 // identical code (a by-value CMatrix parameter does not compile: C2719).
+// h16a: `d` is declared at the top and assigned (it was initialised at the call: 8 in the harness, 27 in the link). In the
+// whole-program link the ToMatrix and CamLookAt results share one slot (0xC0) as in the game and every row agrees; the
+// harness never shares them (frame 0x138 for 0xF8, cause not found: the real ToMatrix body changes nothing). With
+// `basis` in a block of its own the harness gives 1, but in the link `basis` then shares that slot too (frame 0xB8, 3).
 // The look-at pose from the followed car's matrix: distance, yaw and pitch (degrees) of the car's
 // position in the camera basis.
 #pragma inline_depth(255)
 void C_vt_003A9514::Setup(CCamOut *out)
 {
-    CMatrix basis;
     CMatrix look;
     const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
+    CVec4 d;
     look = ((CQuatPos *)&out->quat)->ToMatrix();
     look = CamLookAt(&look, (const CVec4 *)&car->row[3], &g_camUp);
+    CMatrix basis;
     basis = *car;
     NormaliseLook(&basis);
-    CVec4 d = TransformPoint(basis, look.row[3]);
+    d = TransformPoint(basis, look.row[3]);
     float l = d.Length();
     float s = d.y / l;
     m_50 = l;

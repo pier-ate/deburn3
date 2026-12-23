@@ -94,14 +94,22 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 // linked here): the callee of the part skin blend 0x12B390.
 CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
 {
+    // h16a: the real body (keep in step with src/traffic/C_vt_003B1188.cpp); the old opaque one stored both
+    // argument pointers, so the caller's vectors escaped: 0x12B390 389 -> 372.
     CMatrix m;
-    ALIGN_NEED();
-    g_p2a = (int)&a;
-    g_p2b = (int)&b;
-    g_fp();
-    m.row[0] = b;
-    m.row[2] = a;
-    m.row[1] = a;
+    m.row[0].v = a.v;
+    m.row[1].v = b.v;
+    __m128 a1 = _mm_shuffle_ps(m.row[0].v, m.row[0].v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(m.row[1].v, m.row[1].v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[2].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    m.row[2].Normalise();
+    a1 = _mm_shuffle_ps(m.row[2].v, m.row[2].v, 0xC9);
+    b1 = _mm_shuffle_ps(m.row[0].v, m.row[0].v, 0xD2);
+    a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[1].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     return m;
 }
 

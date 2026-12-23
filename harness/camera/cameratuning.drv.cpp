@@ -266,22 +266,41 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
     return g_fsink;
 }
 
-// The real 0x1AD4A0 reaches BlockContains 0x19D7F0, which clobbers XMM0..XMM3 (not XMM4+) and writes no memory.
-// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
+// 0x19D7F0 and 0x1AD4A0 (stream, pos on the stack, ret 8) with the bodies of src/world/worldstream.cpp and
+// src/debug/entitymgr.cpp (h16a: the short stand-in pinned `pos`, which made SnapToGroundShort's result share a slot
+// in 0x15F270: 12 -> 0; the three snap functions keep their matches only with the real loop).
+struct SBlockBoundsH { CVec4 x, z, offset; };
+bool BlockContainsH(const SBlockBoundsH *bounds, const CVec4 *pos)
+{
+    float x = pos->x;
+    float z = pos->z;
+    CVec4 v;
+    v.v = _mm_sub_ps(_mm_add_ps(_mm_mul_ps(bounds->x.v, _mm_load1_ps(&x)),
+                                _mm_mul_ps(bounds->z.v, _mm_load1_ps(&z))), bounds->offset.v);
+    if (v.x < 0.0f || v.y < 0.0f || v.z < 0.0f || v.w < 0.0f)
+        return false;
+    return true;
+}
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
-    CONV_STACK(stream);
-    CONV_STACK(pos);
-    // esc370 / f13b: read-only like the game's (no stores): PlaceAt keeps the matrix rows in XMM4/XMM6 across it.
-    if (!((const char *)stream)[0x44])
+    char *s = (char *)stream;
+    if (!*(char *)(s + 0x44))
         return -1;
-    int slot = ((const int *)stream)[0x4C / 4];
-    const float *b = ((const float *const *)stream)[0x17C / 4 + slot];
-    // Four float temporaries live at once = the XMM0..XMM3 clobber set of the game's BlockContains, in C (the
-    // __asm helper above counts as a memory writer).
-    float p = pos->x * b[0], q = pos->z * b[2], r = pos->x + b[2], s = pos->z + b[0];
-    if (p < q && r < s && q < r && p < s)
-        return (char)slot;
+    int first = *(int *)(s + 0x4C) - 4;
+    if (first < 0)
+        first += *(int *)(s + 0x0C);
+    int last = first + 9;
+    int slot;
+    if (first < last) {
+        int n = *(int *)(s + 0x0C);
+        int i = first;
+        do {
+            slot = i % n;
+            if (BlockContainsH((const SBlockBoundsH *)(*(char **)(s + 0x17C + slot * 4) + 0x70), pos))
+                return slot;
+            i++;
+        } while (i < last);
+    }
     return -1;
 }
 CWorldStream g_worldStreams[2];         // 0x007397C8

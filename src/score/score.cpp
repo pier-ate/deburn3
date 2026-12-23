@@ -1450,7 +1450,23 @@ static __forceinline bool MarkWithin(CRaceProgress *q, int off)
     return (RawAt<float>(RacerOf(q), off) < 0.0f || RawAt<float>(RacerOf(q), 0x10DC) > RawAt<float>(RacerOf(q), off) + 1.0f) ? false : true;
 }
 
-// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING esc658: the game's `mov ecx,(racers-0x4D8); lea eax,[ebp+0x4D8]; sub ecx,ebp` means its strength reduction saw the walker's start as the TREE p+0x4D8 (so the constant folds into the racers address), ours sees the `times` register; but with no `times` variable (a `#define times ((float *)((char *)p + 0x4D8))`, 74; an in-loop `float *fp = &..[i]` in the do / a for loop, 67; unguarded do 96) VC still walks the times and reads the victim as `[ebx*4+racers]`, with or without a `CRacer **racers` local in the guard / at the top / const / raw (67, in the loop 74), and the window add / 0x18FA test change shape; a `float (&times)[6]` reference or `float *const times` 7; the victim through `&times[i] - times` 83 (as bytes 7; with the macro 33 / 74, through an fp copy 24). esc566: still 7 with times
+// The world's racer slots seen as a member whose inner offset (+0x4D8) equals the takedown times' offset in
+// CRaceProgress. VC reduces the slot address onto the times pointer only when the two constants agree (h16a).
+struct CWorldRaceBlock4D8
+{
+    char    pad000[0x4D8];
+    CRacer *racers[kMaxRacers];         // +0x4D8 (0x73A1A8)
+};
+struct CWorldRaceView4D8
+{
+    char               pad00000[0x12B2D0];
+    CWorldRaceBlock4D8 race;            // +0x12B2D0 (0x739CD0)
+};
+
+// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z
+// matching (h16a, 7 -> 0): a plain for loop with a pointer to the current time, and the victim read through
+// CWorldRaceView4D8 (h3e's rule from 0x194A80). Either change alone stays at 7 or worse.
+// Older notes (formerly not matching: esc658: the game's `mov ecx,(racers-0x4D8); lea eax,[ebp+0x4D8]; sub ecx,ebp` means its strength reduction saw the walker's start as the TREE p+0x4D8 (so the constant folds into the racers address), ours sees the `times` register; but with no `times` variable (a `#define times ((float *)((char *)p + 0x4D8))`, 74; an in-loop `float *fp = &..[i]` in the do / a for loop, 67; unguarded do 96) VC still walks the times and reads the victim as `[ebx*4+racers]`, with or without a `CRacer **racers` local in the guard / at the top / const / raw (67, in the loop 74), and the window add / 0x18FA test change shape; a `float (&times)[6]` reference or `float *const times` 7; the victim through `&times[i] - times` 83 (as bytes 7; with the macro 33 / 74, through an fp copy 24). esc566: still 7 with times
 // from a 0x4D8 overlay member array, `(unsigned)p + 0x4D8`, a `CRacer **racers` local; an explicit int racer offset
 // against times (10) or `(racers - 0x4D8) - p` (36); permuter 600 s mix + 480 s own: 7; esc323: still 7 with `(float *)p + 0x4D8/4`, a hoisted `CRacer **racers` local; a 0x4D8 overlay struct 67, *times walker 73; the game's racer offset is (racers - 0x4D8) - p, ours racers - (p + 0x4D8): IV factoring tie; esc252 27 -> 7 (ddc's form): guarded do-while (`if (i < n) { times = ..; do .. while (++i < n); }`, times declared inside the guard: outside it 27) and the chained `a = b = false` flag clear; left: `sub ecx,ebp` (racers - 0x4D8 - p) where ours subtracts the times walker; esc114: 37 -> 31 with `times[i]` / `racers[i]` indexed off a loop-invariant `times` (the game then derives the racer address from the time walker, `racers - 0x4D8 - p`); left: the game forms that difference against p (`sub ecx,ebp`) after the jle and loads numRacers into EAX before the pushes, ours against times (`sub ecx,eax`) before the jle; victim kind lands in ECX not EAX; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp (37), lim local, !(lim>time); esc114: raw `p + 0x4D8 + i*4` / float-index / cast forms (70-77, everything indexed off EBX), an `n` local (78); esc223: 31 -> 27: the game re-tests the victim's kind after the first arm's `me` test fails (`jne` to `cmp ecx,2`), so the net-flag block is `if (victim kind 0 && me kind 2) A; else if (victim kind 2 && me kind 0) B;` (kind now in ECX like the game) with no `stamp` local (`*fp + window`; with the local the add operands flip); left: the entry (numRacers into EAX before the pushes, racer offset formed against p); a member-array overlay / raw index of the times is 67; hk6_02: outer `if (numRacers > 0)` guard 84, victim fetched before the timer test 62, `int n` bound local 83; esc278 (on the score-7 form): times as `(float *)p + 0x136` (7), times declared inside the do (93), a `CRacer **racers` local before/after times (7), victim through an explicit `&times[i] - p - 0x4D8` byte offset (83); best score 7)
 // f3a (13 forms, none kept): the loop in a __forceinline helper taking `times` as a parameter 27, `times` from an
@@ -1460,26 +1476,23 @@ static __forceinline bool MarkWithin(CRaceProgress *q, int off)
 // Pays out the takedowns whose window has closed (or that were confirmed) against every racer.
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
 {
-    int i = 0;
-    if (i < g_raceState.numRacers) {
-        float *times = (float *)((char *)p + 0x4D8);
-        do {
-            if (times[i] >= 0.0f) {
-                if (p->time >= times[i] + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
-                    if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
-                        CRacer *victim = g_raceState.racers[i];
-                        if (Func_198E60(victim, p)) {
-                            if (victim->progress.kind == 0 && ((CRacer *)RacerOf(p))->progress.kind == 2)
-                                NetFlag01_A(&g_netSession, RawAt<signed char>(RacerOf(p), 0x19BC));
-                            else if (victim->progress.kind == 2 && ((CRacer *)RacerOf(p))->progress.kind == 0)
-                                NetFlag01_B(&g_netSession, RawAt<signed char>(victim, 0x19BC));
-                        }
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        float *t = &RawAt<float>(p, 0x4D8 + i * 4);
+        if (*t >= 0.0f) {
+            if (p->time >= *t + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
+                if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
+                    CRacer *victim = ((CWorldRaceView4D8 *)&g_world)->race.racers[i];
+                    if (Func_198E60(victim, p)) {
+                        if (victim->progress.kind == 0 && ((CRacer *)RacerOf(p))->progress.kind == 2)
+                            NetFlag01_A(&g_netSession, RawAt<signed char>(RacerOf(p), 0x19BC));
+                        else if (victim->progress.kind == 2 && ((CRacer *)RacerOf(p))->progress.kind == 0)
+                            NetFlag01_B(&g_netSession, RawAt<signed char>(victim, 0x19BC));
                     }
-                    times[i] = -1.0f;
-                    RawAt<bool>(p, 0x4F6 + i) = RawAt<bool>(p, 0x4F0 + i) = false;
                 }
+                *t = -1.0f;
+                RawAt<bool>(p, 0x4F6 + i) = RawAt<bool>(p, 0x4F0 + i) = false;
             }
-        } while (++i < g_raceState.numRacers);
+        }
     }
     CRacer *last = RawAt<CRacer *>(p, 0x4D4);
     if (last && !RacerNoAwards(last))

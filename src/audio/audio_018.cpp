@@ -66,6 +66,8 @@ void CLayeredLoop::Start(int layer, CSound *sound)
 }
 
 // FUNCTION: 0x00152400 (NONMATCHING f9c 28 -> 23, see below)
+// (h16a, 23 holds: as a free function taking (loop, layer) the convention is the member's, (layer, loop) swaps ESI/EDX;
+// with the `life` local of f38m every order gives this=EDX, layer=ESI, so the tie is not the parameter order.)
 // (f9c 28 -> 23: this=ESI / layer=EDX now agree. `(m_volume * gain) * LifeScale()` gives the game's
 // m_volume * gain first (unparenthesised VC built life * m_volume). Left: the game computes life * 0.04 into XMM4
 // before the sample-rate branch (between the pitch and gain products) and multiplies by it last; ours converts

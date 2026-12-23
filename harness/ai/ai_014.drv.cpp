@@ -86,7 +86,7 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
 // 0x175390: seg=EAX, lane=ECX, two stack args, ret 8 (declared (lane, seg): the call sites set EAX first).
 void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
 {
-    CONV_STACK(side); CONV_STACK(out);
+    CONV_STACK(side);       // h16a: `out` unpinned (the pin made 0x16D420's point locals escape: 1082 -> 1046)
     g_s = seg;
     g_s = 1 << (int)lane;
     XmmBusy1();

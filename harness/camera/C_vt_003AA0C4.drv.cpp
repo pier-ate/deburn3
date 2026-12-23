@@ -58,28 +58,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlowTimer *t, int active, fl
 // esc174: the three originals are out-of-line COMDAT copies of header inlines (Length 0x13C10, operator-
 // 0x11570, Lerp 0x340E0), so the stand-ins are COMDATs too (`inline __declspec(noinline)`, emitted by
 // EmitPlain), with the originals' bodies: full clobbers for the caller (R8) and the originals' conventions.
-int g_lenClobEsc541;
-inline __declspec(noinline) float Vec4LengthPlain(const CVec4 &v) { g_lenClobEsc541 = 0; return v.Length(); }
-inline __declspec(noinline) CVec4 __stdcall Vec4NegPlain(const CVec4 &v)
-{
-    int sign = 0x80000000;
-    CVec4 r;
-    __asm {
-        mov     esi, v
-        movss   xmm0, sign
-        shufps  xmm0, xmm0, 0
-        xorps   xmm0, [esi]
-        movaps  r, xmm0
-    }
-    return r;
-}
+// h16a: Vec4LengthPlain and Vec4NegPlain removed: src/camera/C_vt_003AA0C4.cpp uses CVec4's own members since h15a.
 // 0x340E0 is vec4.h's LerpCall (esc383; was a Vec4LerpPlain stand-in with the same body).
 CVec4 g_plainVec[3];
 float g_plainLen;
 static __declspec(noinline) void EmitPlain()
 {
-    g_plainLen = Vec4LengthPlain(g_plainVec[0]);
-    g_plainVec[1] = Vec4NegPlain(g_plainVec[0]);
     g_plainVec[2] = LerpCall(g_plainVec[0], g_plainVec[1], g_plainLen);
 }
 void (*volatile g_emitPlain)() = &EmitPlain;
