@@ -53,6 +53,24 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 #include "cg1/fenode.h"
 #include "core/textbank.h"
 #include "track/texdict.h"
+
+// i5x: 0x1C1740, the real body: 0xBF860's TU-local FreeRootInline calls it (undefined it is an opaque cdecl call).
+void CGt2dFrame::FreeChildren()
+{
+    for (CFeBlock *k = kids.used; k; k = k->next)
+        ((CGt2dFrame *)(k + 1))->FreeChildren();
+    CFeBlock *head = kids.used;
+    if (head) {
+        CFeBlock *last = head;
+        while (last->next)
+            last = last->next;
+        last->next = kids.heap->freeList;
+        if (last->next)
+            last->next->prev = last;
+        kids.heap->freeList = head;
+        kids.used = 0;
+    }
+}
 CTextBank *g_textBank;                  // 0x004D532C
 CFont     *g_fontSmall;                 // 0x004D6188
 CTexDict  *g_feTextures;                // 0x004D41D0

@@ -37,9 +37,23 @@ extern CVec4 g_feListColour;        // 0x00557980
 
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
-static inline void FreeRootNodeInline(CGt2dFrame *node)
+// FreeChildren's own body is written out, as in the game (i5x: the whole-program link calls the real one
+// out of line; the same helper as in C_vt_003AB4D0.cpp and C_vt_003AB578.cpp).
+static __forceinline void FreeRootNodeInline(CGt2dFrame *node)
 {
-    node->FreeChildren();
+    for (CFeBlock *k = node->kids.used; k; k = k->next)
+        ((CGt2dFrame *)(k + 1))->FreeChildren();
+    CFeBlock *first = node->kids.used;
+    if (first) {
+        CFeBlock *last = first;
+        while (last->next)
+            last = last->next;
+        last->next = node->kids.heap->freeList;
+        if (last->next)
+            last->next->prev = last;
+        node->kids.heap->freeList = first;
+        node->kids.used = 0;
+    }
     CFeBlock *block = (CFeBlock *)node - 1;
     CFeBlockList *list = &node->parent->kids;
     if (block->next)
@@ -48,7 +62,7 @@ static inline void FreeRootNodeInline(CGt2dFrame *node)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next;
+        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
     }
     CFeBlock *head = list->heap->freeList;
     block->next = head;
@@ -57,7 +71,8 @@ static inline void FreeRootNodeInline(CGt2dFrame *node)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000ea640?Release@C_vt_003AB520@@UAEXXZ (NONMATCHING 4 regalloc in the root node's unlink: game loads list->heap into ECX then EDX, ours EDX then ECX; the trailing zero stores as a k<5 loop fixed pop edi placement; tried: count local vs reload, nested row loops, node->parent direct vs list local, freeList local, forceinline FreeRootNodeInline helper, plain inline helper, head local for list->heap->freeList (all 4), list declared before block (24); suspect: tie between ECX/EDX for the two heap loads (esc149: the same tie in 0xC3620, 0xB5AE0, 0x1C9DE0; a real FreeChildren body did not move 0xC3620); esc156: a second driver site (the game's four all pass this = 0x555A88): unchanged; esc318 class: scratch-register tie only (4 regalloc rows, the free-list push shared with 0xC3620/0xB5AE0/0x1C9DE0); esc563: still 4, the class is documented at 0xC3620 (game heap register = the else arm's next temp, ours EDX when the list is callee-saved; 10 game sites, none matched); f2d: 15 more helper forms tried on the twin 0xF0910 (its note), none moves the tie; best score 4)
+// FUNCTION: 0x000ea640
+// MATCH i5x: i4w's null test in the root node's unlink. Older note (4 regalloc in the root node's unlink: game loads list->heap into ECX then EDX, ours EDX then ECX; the trailing zero stores as a k<5 loop fixed pop edi placement; tried: count local vs reload, nested row loops, node->parent direct vs list local, freeList local, forceinline FreeRootNodeInline helper, plain inline helper, head local for list->heap->freeList (all 4), list declared before block (24); suspect: tie between ECX/EDX for the two heap loads (esc149: the same tie in 0xC3620, 0xB5AE0, 0x1C9DE0; a real FreeChildren body did not move 0xC3620); esc156: a second driver site (the game's four all pass this = 0x555A88): unchanged; esc318 class: scratch-register tie only (4 regalloc rows, the free-list push shared with 0xC3620/0xB5AE0/0x1C9DE0); esc563: still 4, the class is documented at 0xC3620 (game heap register = the else arm's next temp, ours EDX when the list is callee-saved; 10 game sites, none matched); f2d: 15 more helper forms tried on the twin 0xF0910 (its note), none moves the tie; best score 4)
 // Slot 1: frees the list's sprites (two with the out-of-line FeFree, the rest inlined), the row
 // pointers and the root node's block, then clears the node pointers.
 void C_vt_003AB520::Release()

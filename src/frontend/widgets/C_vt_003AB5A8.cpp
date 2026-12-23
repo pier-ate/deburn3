@@ -321,7 +321,15 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
     }
 }
 
-// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i2x 50 -> 48: Func_CF0D0 takes a by-value CFeIdPair, see Func_CE080; ~190 climbed forms; h1i 50, ~130 forms, no change: with a by-value pair copy in both 12 arms VC keeps the 12 in EDX and merges the arms, but into the second copy (70), the game into the first. Same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
+static __forceinline CFeIdPair MakePage(int type, int index)
+{
+    CFeIdPair page;
+    page.type = type;
+    page.index = index;
+    return page;
+}
+
+// FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i4x/i5x 48 -> 34: the 12 arms pass a pair built by MakePage, the first two type tests share a local, the 8 arm and the last arm go through the page pointer. Left: the game keeps the 12 in EDX for both `< 12` tests and re-reads the type in the merged 12 body; ours has two half-shared copies. `<= 11` in the first test is a stand-in: `< 12` there scores 68, `>= 2` for `> 1` in the 8 arm 46 (the game has both). 30 forms of one `||` test 78 and up; i2x 50 -> 48: Func_CF0D0 takes a by-value CFeIdPair, see Func_CE080; ~190 climbed forms; h1i 50, ~130 forms, no change: with a by-value pair copy in both 12 arms VC keeps the 12 in EDX and merges the arms, but into the second copy (70), the game into the first. Same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
 // f42d 80 -> 50: (1) a call in each arm; the 8 arm and the else arm pass m_page by value (ShowPage: both fields
 // re-read after the store), the two 12 arms pass the assignment's value (`Func_CF0D0(true, m_page.type,
 // m_page.index = 12)`): the 12 becomes a register value shared with the two `< 12` compares (the game's
@@ -337,24 +345,25 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
 // Step the page forward one: the counterpart of Func_CE080 (wraps modulo 15 to 1).
 void CB3OnScreenKeyboardComponent::Func_CE140()
 {
+    CFeIdPair *p = &m_page;
     Func_CF0D0(false, m_page);
-    if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
+    int type = m_page.type;
+    if (type == 3 && m_page.index >= 9 && m_page.index <= 11) {
         m_page.index = 12;
-        Func_CF0D0(true, m_page);
-    } else if (m_page.type == 4 && m_page.index > 7 && m_page.index < 12) {
+        Func_CF0D0(true, MakePage(m_page.type, 12));
+    } else if (type == 4 && m_page.index >= 8 && m_page.index < 12) {
         m_page.index = 12;
-        ShowAt(this, true, 4, m_page.index);
+        Func_CF0D0(true, MakePage(m_page.type, 12));
     } else if (m_page.type == 4 && m_page.index > 1 && m_page.index < 8) {
-        m_page.index = 8;
-        ShowAt(this, true, 4, m_page.index);
+        p->index = 8;
+        Func_CF0D0(true, *p);
     } else {
         m_page.index = (m_page.index + 1) % 15;
-        CFeIdPair *p = &m_page;
         if (p->type == 2 && p->index == 0xB)
             m_page.index = (m_page.index + 1) % 15;
-        if (m_page.index == 0)
-            m_page.index = 1;
-        Func_CF0D0(true, m_page);
+        if (p->index == 0)
+            p->index = 1;
+        Func_CF0D0(true, *p);
     }
 }
 

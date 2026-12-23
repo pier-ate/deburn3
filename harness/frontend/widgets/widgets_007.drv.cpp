@@ -63,8 +63,9 @@ CTexture *g_feArrowTexture[32];
 void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_feScreenPhase, &g_fe_557A60 };
 // 0x142480 CSfxPlayer::Func_142480: this=EAX, calls out.
 void CSfxPlayer::Func_142480() { g_ssSink[21] = (int)this; g_ssClob(); }
-// 0x1C1740 CGt2dFrame::FreeChildren (real body: the game inlines one level into 0xEA640).
-inline void CGt2dFrame::FreeChildren()
+// 0x1C1740 CGt2dFrame::FreeChildren (real body, out of line as in the link; the level the game expands
+// into 0xEA640 is written out in FreeRootNodeInline, i5x).
+void CGt2dFrame::FreeChildren()
 {
     for (CFeBlock *k = kids.used; k; k = k->next)
         ((CGt2dFrame *)(k + 1))->FreeChildren();
