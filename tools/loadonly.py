@@ -28,7 +28,7 @@ reader is marked LOSER when build/progress.json says MATCH and the whole-program
 native definition could win back), MATCH-FULL when both match.
 
 Usage:
-    python tools/loadonly.py [--standins build/ltcgfull_g20/standins] [--json build/ltcgfull_g20/ltcgfull.json]
+    python tools/loadonly.py [--standins build/ltcgfull_NAME/standins] [--json build/ltcgfull_NAME/ltcgfull.json]
                              [--all] [--min-loser 1]
 Output: build/reports/loadonly.tsv (every global, one row; candidates first) and a candidate table on stdout.
 Read only: no compile, ~15 s. The standins dir and json are only read (never write into another agent's ltcgfull dir).
@@ -67,6 +67,15 @@ def standin_globals(d):
     return sorted(out.items(), key=lambda kv: kv[1])
 
 
+def default_standins():
+    """The standins dir of the newest finished ltcgfull run of this checkout, or None (a fresh worktree has none)."""
+    runs = [d for d in glob.glob(os.path.join(ROOT, "build", "ltcgfull*"))
+            if os.path.exists(os.path.join(d, "ltcgfull.json")) and glob.glob(os.path.join(d, "standins", "*.cpp"))]
+    if not runs:
+        return None
+    return os.path.join(max(runs, key=lambda d: os.path.getmtime(os.path.join(d, "ltcgfull.json"))), "standins")
+
+
 def native_names():
     p = os.path.join(ROOT, "config", "data_native.csv")
     if not os.path.exists(p):
@@ -76,13 +85,22 @@ def native_names():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--standins", default=os.path.join(ROOT, "build", "ltcgfull_g20", "standins"))
-    ap.add_argument("--json", default=os.path.join(ROOT, "build", "ltcgfull_g20", "ltcgfull.json"))
+    ap.add_argument("--standins", help="stand-in sources of a finished ltcgfull run (default: the newest "
+                    "build/ltcgfull*/ of this checkout that has both a standins dir and an ltcgfull.json)")
+    ap.add_argument("--json", help="that run's ltcgfull.json (default: next to the standins dir)")
     ap.add_argument("--all", action="store_true", help="print every class, not only LOADONLY")
     ap.add_argument("--min-loser", type=int, default=0, help="only candidates with at least N loser readers")
     a = ap.parse_args()
+    a.standins = a.standins or default_standins()
+    if not a.standins:
+        sys.exit("loadonly: no finished whole-program link (build/ltcgfull*/ with standins/ and ltcgfull.json) in %s; "
+                 "give one with --standins DIR" % ROOT)
+    a.json = a.json or os.path.join(os.path.dirname(os.path.abspath(a.standins)), "ltcgfull.json")
 
     globs = standin_globals(a.standins)
+    if not globs:
+        sys.exit("loadonly: no stand-in globals (`T name;  // 0x<va>` lines) in %s" % a.standins)
+    print("stand-ins: %s (%d globals)" % (a.standins, len(globs)))
     names = [n for n, _ in globs]
     book, known = escapeaudit.address_book(names)
     known = sorted(set(known) | {v for _, v in globs})
@@ -137,7 +155,10 @@ def main():
         return "" if not best else "%s@0x%06X(%s) taken 0x%06X" % (best[1], best[2], best[3], best[4])
 
     harn = {}
-    prog = json.load(open(os.path.join(ROOT, "build", "progress.json")))
+    pj = os.path.join(ROOT, "build", "progress.json")
+    if not os.path.exists(pj):
+        print("note: no build/progress.json here: readers cannot be marked LOSER (run tools/progress.py)")
+    prog = json.load(open(pj)) if os.path.exists(pj) else {"files": {}}
     for r in prog["files"].values():
         for v, s in (r.get("results") or {}).items():
             harn[int(v, 16)] = s

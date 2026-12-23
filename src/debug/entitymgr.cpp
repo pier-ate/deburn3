@@ -716,20 +716,20 @@ static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, con
 
 // One quad of the walls ahead of the player (node `nd` of segment `rs`): the node's two road points dropped 5 and
 // raised 20; if the player is near, two wall triangles; then one coloured debug quad, faded outwards (along the
-// edge, at most 15 long) on whichever sides continue the road. d, e1, e2 are the caller's work vectors.
+// edge, at most 15 long) on whichever sides continue the road. d, e1, e2 are the caller's work vectors. Returns the node.
 template <class C>
-static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, unsigned short nd, const CVec4 &wall,
+static __forceinline const CRoadNode *GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, unsigned short nd, const CVec4 &wall,
                                      const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d, CVec4 &e1,
                                      CVec4 &e2)
 {
-    const unsigned short *pr = (const unsigned short *)rs->m_track->m_points + nd * 2;
-    if (pr[1] == pr[0])
-        return;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
-    q1.v = pts[pr[1]].v;
-    q3.v = q1.v;
-    q0.v = pts[pr[0]].v;
+    const unsigned short *pr = &((const unsigned short *)rs->m_track->m_points)[nd * 2];
+    unsigned short a = pr[0], b = pr[1];
+    if (b == a)
+        return &rs->m_track->m_nodes[nd];
+    q0.v = ((const CVec4 *)g_pickupState[4])[a].v;
+    q1.v = ((const CVec4 *)g_pickupState[4])[b].v;
     q2.v = q0.v;
+    q3.v = q1.v;
     q0.y -= 5.0f;
     q1.y -= 5.0f;
     q2.y += 20.0f;
@@ -751,7 +751,7 @@ static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg 
                 d.y = 0.0f;
                 if (30.0f > d.NormaliseLength()) {
                     EntityMgr_AddDebugQuad((SDebugTriBuffer *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
-                    return;
+                    return gn;
                 }
             }
             d.v = _mm_sub_ps(q1.v, q0.v);
@@ -774,24 +774,27 @@ static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg 
     } else {
         EntityMgr_AddDebugQuad((SDebugTriBuffer *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
     }
+    return gn;
 }
 
-// Splits from `idx` to `c`, the shorter way round the circuit.
+// Splits from `idx` to `c`, the shorter way round the circuit. (The differences written out again at the returns: a local
+// for them merges the two `return` tails, 0x1AB9D0.)
 static __forceinline int SplitsAhead(int c, int idx)
 {
     if (c >= idx) {
-        int dd = c - idx;
-        if (dd < g_raceState.numSplits / 2)
-            return dd;
+        if (c - idx < g_raceState.numSplits / 2)
+            return c - idx;
         return g_raceState.numSplits - c + idx;
     }
-    int dd = idx - c;
-    if (dd > g_raceState.numSplits / 2)
+    if (idx - c > g_raceState.numSplits / 2)
         return c - idx + g_raceState.numSplits;
-    return dd;
+    return idx - c;
 }
 
-// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING 278; i2v 1266 -> 278: rewritten from the game's code at normal inline depth (only Clamp, Normalise and the first quad's Vec4Cross in depth(0) helpers), the near normal's operands the other way round (the draft had it negated), the three vertices read before the stores, pr[] read again for the points, `dist` through two gotos, this pinned to ECX in the driver. Left: frame 0xc4 vs 0xa4: rs is spilled and hasB sits in BL where the game keeps rs in EBX, hasB at [esp+0x13] and nd * 10 in ESI. When the loop's quad returns &rs->m_track->m_nodes[nd] from each exit, frame (0xb4), rs, hasB and ESI are as in the game, but the scratch registers from the clamp on (game `movzx edx,[ecx+0xc]`, ours ecx) keep the early exit apart: 336-392. History: h12v 1374 -> 1266: the two constructors and the fade's clamp expanded, fade first. Older: whole body differs (766 of ~770 lines): this arrives in EAX (game ECX), frame 0x104 vs 0xa4, the SWallColour/CVec4 constructors and the AddDebugQuad calls stay out of line under inline_depth(0) (the game inlines the colour set-up as four movss stores and keeps the 0x754B30 guard bit); control flow written from the disassembly, not yet aligned; tried: 2 compiles (forceinline colour ctor: no change))
+// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING 211; i6v 278 -> 211: the clamp arm's count through a 16-bit local (one more scratch register, which turns the rotation of the
+// first quad), both point indices read into locals before the compare, the node returned by GatherQuad, SplitsAhead without a difference local, `goto ahead`
+// (about 700 climbed and 130 listed forms). Left: the second point is stored before the first is loaded, the near triangle's first corner in XMM0 (ours XMM2),
+// hasB in a slot in the loop's quad, nd * 10 in ESI, frame 0xb4 / 0xa4. i2v 1266 -> 278: rewritten from the game's code at normal inline depth (only Clamp, Normalise and the first quad's Vec4Cross in depth(0) helpers), the near normal's operands the other way round (the draft had it negated), the three vertices read before the stores, pr[] read again for the points, `dist` through two gotos, this pinned to ECX in the driver. Left: frame 0xc4 vs 0xa4: rs is spilled and hasB sits in BL where the game keeps rs in EBX, hasB at [esp+0x13] and nd * 10 in ESI. When the loop's quad returns &rs->m_track->m_nodes[nd] from each exit, frame (0xb4), rs, hasB and ESI are as in the game, but the scratch registers from the clamp on (game `movzx edx,[ecx+0xc]`, ours ecx) keep the early exit apart: 336-392. History: h12v 1374 -> 1266: the two constructors and the fade's clamp expanded, fade first. Older: whole body differs (766 of ~770 lines): this arrives in EAX (game ECX), frame 0x104 vs 0xa4, the SWallColour/CVec4 constructors and the AddDebugQuad calls stay out of line under inline_depth(0) (the game inlines the colour set-up as four movss stores and keeps the 0x754B30 guard bit); control flow written from the disassembly, not yet aligned; tried: 2 compiles (forceinline colour ctor: no change))
 // Per frame for local player `player` (car+0x1590, from PlayerCar update 0x117870): anchors the wall window at
 // the player's road position (re-anchoring when the split changed by a sensible step), sets the fade of the
 // wall colour from the distance (in track length) to the anchor, then walks the road graph from 15 nodes before
@@ -854,12 +857,14 @@ void SDebugWallBuffer::GatherWalls(int player)
     } else {
         int half = g_raceState.numSplits / 2;
         if (s2 >= idx) {
-            if (s2 - idx < half)
-                goto behind;
+            if (s2 - idx >= half)
+                goto ahead;
+            goto behind;
         } else if (idx - s2 > half) {
             goto behind;
         }
     }
+ahead:
     if (anchor >= pos)              // the anchor lies ahead of the player
         dist = anchor - pos;
     else
@@ -892,10 +897,13 @@ measured:
         n = rn->m_next[0];
     }
     int x = nd - 15;
-    if (rs->m_track->m_loops)
-        x = (x + rs->m_track->m_count) % rs->m_track->m_count;
-    else
-        x = WallClampCall(x, 0, rs->m_track->m_count - 1);
+    if (rs->m_track->m_loops) {
+        x += rs->m_track->m_count;
+        x %= rs->m_track->m_count;
+    } else {
+        unsigned short count = rs->m_track->m_count;    // 16 bits: the game takes a fresh register for it (0x1ABB9B)
+        x = WallClampCall(x, 0, count - 1);
+    }
     nd = (unsigned short)x;
     GatherQuad(SCrossCall(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
     rn = &rs->m_track->m_nodes[nd];
@@ -904,10 +912,9 @@ measured:
     while (s != 0xFF) {
         rs = &g_roadSegs[s];
         nd = n;
-        GatherQuad(SCrossInline(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
-        rn = &rs->m_track->m_nodes[nd];
-        s = rn->m_seg[1];
-        n = rn->m_next[1];
+        const CRoadNode *walked = GatherQuad(SCrossInline(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
+        s = walked->m_seg[1];
+        n = walked->m_next[1];
     }
     BuildWalls(player);
 }
