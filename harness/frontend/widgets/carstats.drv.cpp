@@ -16,8 +16,8 @@
 #include "camera/cartables.h"
 #include "track/texdict.h"
 
-CValueDB *g_valueDB;
-int           g_feNextLayer;
+// g_valueDB: carstats.vdbptr.nogl.cpp (i4x, i3a rule 1)
+int          g_feNextLayer;
 CFeWidget    *g_feWidgets;
 // 0x1AEF80 CValueRegistry::Find: this in EDI (arrives directly), var on the stack, ret 4.
 CValueEntry *CValueRegistry::Find(void *var)
@@ -207,4 +207,5 @@ void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_bfSink[4] = 1; 
 #include "common/pin.h"
 void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_bfSink[5] = (int)spr; }
 #pragma inline_depth()   // the SetImage stand-in needs its CVec2 operators inline (game body, size=ECX/uv1=EDX)
+#define FE_SETIMAGE_COLOUR_FREE         // i4x: the pin made Func_BFCB0's shared colour escape (4 -> MATCH)
 #include "frontend/widgets/fe_setimage.h"

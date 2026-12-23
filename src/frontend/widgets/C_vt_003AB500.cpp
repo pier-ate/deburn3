@@ -672,7 +672,7 @@ extern bool g_fe_463D4F;                // 0x00463D4F
 __declspec(selectany) void *volatile g_linkEscapeFe500[] = { &g_fe_463D4D };
 extern int  g_fe_463C98;               // 0x00463C98 bit flags of the rows to add (0xE6200 walks bits 1..0x200)
 
-// FUNCTION: 0x000e6200 ?Func_E6200@CB3PostEventComponent@@QAEXXZ (NONMATCHING esc202: 88 -> 14: FeFindRowSprite now takes index in EAX (its body keeps `index*2 + 0xEC` as an int), FeRowSetNames declared (w, a, index) (R9: both sites set EBX, EAX, ECX), and `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..} else E5B10` gives the game's arm order (the `||`/`&&` short-circuit, nested-if, goto and do-while forms all keep the E5B10 arm inline, 80); left: after SetRowType/FeRowSetText the game takes EAX first for the bank chain and g_fe_571A54 (ours ECX, EDX, EAX); esc195: 124 -> 88 with the FeRowNames/FeRowLabel wrappers (FeRowSetNames index now EBX, the label set-up is the game's); left: the FeFindRowSprite 0xE5B90 stand-in index ECX vs EAX and the spr2 branch layout (game `jne` to the E5B10 tail placed last); earlier: body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
+// FUNCTION: 0x000e6200 ?Func_E6200@CB3PostEventComponent@@QAEXXZ (i4x 14 -> MATCH: the row type set by an if / else into a local. History: esc202: 88 -> 14: FeFindRowSprite now takes index in EAX (its body keeps `index*2 + 0xEC` as an int), FeRowSetNames declared (w, a, index) (R9: both sites set EBX, EAX, ECX), and `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..} else E5B10` gives the game's arm order (the `||`/`&&` short-circuit, nested-if, goto and do-while forms all keep the E5B10 arm inline, 80); left: after SetRowType/FeRowSetText the game takes EAX first for the bank chain and g_fe_571A54 (ours ECX, EDX, EAX); esc195: 124 -> 88 with the FeRowNames/FeRowLabel wrappers (FeRowSetNames index now EBX, the label set-up is the game's); left: the FeFindRowSprite 0xE5B90 stand-in index ECX vs EAX and the spr2 branch layout (game `jne` to the E5B10 tail placed last); earlier: body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
 // f38e (14, nothing moved; 24 variants, build/agent_f38e/e6200*.py): ours is exactly one scratch turn ahead from the
 // bank chain on (game EAX, ECX, EDX then EAX for g_fe_571A54; ours ECX, EDX, EAX then ECX), every row before it
 // equal: the game's IL has one short-lived value fewer (or two more) in front. Not it: a named type / text / offset
@@ -700,7 +700,12 @@ void CB3PostEventComponent::Func_E6200()
             spr2 = FeFindRowSprite(m_138, this, bit, 1);
         if (!spr2) {
             int index = m_138;
-            SetRowType(index, 1, g_fe_463D4F ? 4 : 1);
+            int type;                   // i4x: an if / else, not `? :` in the call: the scratch rotation below follows it
+            if (g_fe_463D4F)
+                type = 4;
+            else
+                type = 1;
+            SetRowType(index, 1, type);
             FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
             FeRowLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
         } else

@@ -1468,7 +1468,7 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     return true;
 }
 
-// FUNCTION: 0x000ed140 ?Func_ED140@CB3TableComponent@@ (NONMATCHING only the second loop's start index differs: the game does not cl; movzx edi,cl; shr edi,4; and edi,1 with the row count already loaded in ECX, ours folds to shr ecx,4; and ecx,1 and compares against memory; tried: unsigned char flags, byte inv local, (flags&0x10)==0, ?: form, bool start local, int-from-byte local, while loop, guarded do-while with a count local, if-assigned start, unsigned start local: all the same score, m_flags re-read is worse; suspect: the start value's register web: the game builds it straight in EDI and keeps the count in ECX; best score 25; esc662: the count as esc660's 4-byte aggregate does not give the game's `mov ecx,[eax+8]` + `cmp edi,ecx` here: forceinline / plain inline by-value getters in the loop condition, a memcpy getter, a guarded do-while with an aggregate / memcpy / plain count local (declared before or after the start index), comma form: all 25 (9 forms))
+// FUNCTION: 0x000ed140 ?Func_ED140@CB3TableComponent@@ (i4x 25 -> MATCH: the second loop's start set by an if / else. History: only the second loop's start index differs: the game does not cl; movzx edi,cl; shr edi,4; and edi,1 with the row count already loaded in ECX, ours folds to shr ecx,4; and ecx,1 and compares against memory; tried: unsigned char flags, byte inv local, (flags&0x10)==0, ?: form, bool start local, int-from-byte local, while loop, guarded do-while with a count local, if-assigned start, unsigned start local: all the same score, m_flags re-read is worse; suspect: the start value's register web: the game builds it straight in EDI and keeps the count in ECX; best score 25; esc662: the count as esc660's 4-byte aggregate does not give the game's `mov ecx,[eax+8]` + `cmp edi,ecx` here: forceinline / plain inline by-value getters in the loop condition, a memcpy getter, a guarded do-while with an aggregate / memcpy / plain count local (declared before or after the start index), comma form: all 25 (9 forms))
 // Frees the box's sprites (this is also the widget's Release, vtable slot 1): the text sprite and
 // the panel, then the optional extra sprites picked by the m_flags bits (4: one more, 8: a row
 // of sprites), then the two arrow sprites while the arrows are enabled.
@@ -1495,8 +1495,13 @@ void CB3TableComponent::Func_ED140()
                 m_18[i] = 0;
             }
         } else {
-            unsigned char inv = ~flags;
-            for (int i = (inv >> 4) & 1; i < ((int *)m_20)[2]; i++) {
+            // i4x: written as an if / else, which VC turns into `not cl; movzx edi,cl; shr edi,4; and edi,1`
+            int first;
+            if (flags & 0x10)
+                first = 0;
+            else
+                first = 1;
+            for (int i = first; i < ((int *)m_20)[2]; i++) {
                 if (m_18[i])
                     g_feTexDict.Free(m_layer, m_18[i]);
                 m_18[i] = 0;
