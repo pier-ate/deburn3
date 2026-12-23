@@ -1658,16 +1658,18 @@ static inline bool UnlockPlayed(char level, unsigned flags)
     return (flags & 4) ? level == 3 : level > 0;
 }
 // Flag 8: the entries named by the keys played (all of them, or any with flag 0x10).
-static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e)
+// `any` belongs to the caller: one variable for both expansions, as the game's single stack slot.
+static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e, unsigned &any)
 {
     unsigned flags = e->flags;
     bool result = true;
-    unsigned any = flags & 0x10;
+    any = flags & 0x10;
     if (any)
         result = false;
     for (int k = 0; k < 4; k++) {
         if (e->keys[k] == 0xFF)
             continue;
+        int level = 0;
         bool played = false;
         CgsID id = FindVehicleIdByKey(e->keys[k]);
         if (id == 0) {
@@ -1677,7 +1679,6 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
             result = true;
             break;
         }
-        int level = 0;
         int ev = FindEvent(id);
         if (ev == -1) {
             int v = VehicleSlot(id);
@@ -1703,7 +1704,11 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
     return result;
 }
 
-// FUNCTION: 0x0001c340 (NONMATCHING 289, h16c)
+// FUNCTION: 0x0001c340 (NONMATCHING 189, i9v)
+// i9v (289 -> 189): g / c / i / group / cls / e once for both loops 282 (stack slots); a counter cleared between the memsets 261
+// (VC still stores it after the second one, as the game does); `any` one variable for both UnlockByKeys expansions 226;
+// `level` cleared before FindVehicleIdByKey 189: `any` then stays in its slot (the game's) instead of EBP. Left: that
+// `xor ebp,ebp` one call later in the game, `v` in EBP (ours EDI: it meets `level`), the head's zero in EAX for the counters too.
 // i1c (289 holds, about 500 climbed forms of UnlockByKeys, the loop heads and the 0x20 test together): 287 at best, with shared g / c / i.
 // h18c (289 holds, 17 forms of the head): both counters cleared before the second memset 271 (not kept, h9c's reason), through
 // references / pointers / a chained zero 289-297, one g / c / i for both loops 287, `g` as the zero 332.
@@ -1729,16 +1734,21 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 void __stdcall Profile_1C340(SProfileRecord *record)
 {
     SSelectView *r = (SSelectView *)record;
+    unsigned any;
+    int g, i, c;
+    CVehicleGroup *group;
+    CVehicleClass *cls;
+    SUnlockEntry *e;
     memset(g_eventUnlocked, 0, kNumEvents);
-    memset(g_unlocked, 0, kNumUnlockables);
     g_44D15C = 0;
+    memset(g_unlocked, 0, kNumUnlockables);
     g_44D160 = 0;
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
-            for (int i = 0; i < cls->numVehicles; i++) {
-                SUnlockEntry *e = &((SUnlockEntry *)cls->vehicles)[i];
+    for (g = 0; g < g_vehicleDb->numGroups; g++) {
+        group = &g_vehicleDb->groups[g];
+        for (c = 0; c < group->numClasses; c++) {
+            cls = &group->classes[c];
+            for (i = 0; i < cls->numVehicles; i++) {
+                e = &((SUnlockEntry *)cls->vehicles)[i];
                 int ev = FindEvent(e->info->id);
                 if (ev == -1)
                     continue;
@@ -1756,7 +1766,7 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                 if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
                     g_eventUnlocked[ev] = 1;
                 if (e->flags & 8)
-                    g_eventUnlocked[ev] = UnlockByKeys(r, e);
+                    g_eventUnlocked[ev] = UnlockByKeys(r, e, any);
                 if (e->flags & 0x20) {
                     unsigned flags = e->flags;
                     bool result = true;
@@ -1782,12 +1792,12 @@ void __stdcall Profile_1C340(SProfileRecord *record)
             }
         }
     }
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
-            for (int i = 0; i < cls->numVehicles; i++) {
-                SUnlockEntry *e = &((SUnlockEntry *)cls->vehicles)[i];
+    for (g = 0; g < g_vehicleDb->numGroups; g++) {
+        group = &g_vehicleDb->groups[g];
+        for (c = 0; c < group->numClasses; c++) {
+            cls = &group->classes[c];
+            for (i = 0; i < cls->numVehicles; i++) {
+                e = &((SUnlockEntry *)cls->vehicles)[i];
                 int v = VehicleSlot(e->info->id);
                 if (v == -1)
                     continue;
@@ -1805,7 +1815,7 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                 if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
                     g_unlocked[v] = 1;
                 if (e->flags & 8)
-                    g_unlocked[v] = UnlockByKeys(r, e);
+                    g_unlocked[v] = UnlockByKeys(r, e, any);
                 if (e->flags & 0x20) {
                     unsigned flags = e->flags;
                     bool result = true;
