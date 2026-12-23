@@ -3,6 +3,7 @@
 // artist, title and album slides in at the bottom of the screen, stays for a while and slides
 // away. Split correction: 0x2EB50 (CB3EATraxDisplay::Render, which calls Update) belongs here too; the
 // split put it at the start of radialblur.
+#include "core/byval.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/maths.h"
 #include "game/input.h"              // g_timeNow
@@ -64,7 +65,10 @@ static __forceinline void SetV(CVec2 *&cursor, float x, float y)
     v->y = y;
 }
 
-// FUNCTION: 0x0002df00  (NONMATCHING h16b 51 -> 13: one `size` for the logo and the text (they share a slot in the game), the text position in one expression, the SetPalette stand-in opaque. Left: the operand roles of `end + endWidth` (0x2E26D) and kLogoSizeX loaded before size.x (0x2E403); ~45 forms and 285 mutations all 13. h14b 455 -> 51 (~1,200 climber builds): vectors declared, then assigned from CVec2(..), and scaled in place (`r = r * discScale`: the game's stack temporaries); x and the segment width stepped before the vertex that uses them; one scale per text line; the disc's middle y and y radius named right before their vertex, so its two y sums are computed again as in the game (181 -> 51, and the XMM4-XMM7 roles agree); older: w60c 500 unchanged: kTexV0 / kTexV1 copied into locals (`float texV1 = kTexV1;` after centre, `float texV0 = kTexV0;` before the bar test, either or both) 498-500, same XMM numbering (the game loads kTexV1 right after the first centre product and kTexV0 between the barWidth comiss and its jbe; ours loads both before the first compare whatever the declaration point); the game's disc / logo arms use the literals 0.984375 / 0.015625 from the pool ([0x3865F0] / [0x38845C]), as the draft; w53b 609 -> 500 (insns 465 of 487): the game's `mov ecx,esi; movss [ecx],..; movss [ecx+4],..` pointer copy IS reproduced: SetV takes the cursor by reference and writes through a named local, `CVec2 *v = cursor++; v->x = x; v->y = y;` (a by-pointer SetV(corner++, ..) or CVec2::Set stores straight through the cursor register; the named copy keeps its own register, the cursor add sinks past the stores) 609 -> 523; the segment length is a phi of capWidth and barWidth: `float segWidth = capWidth; if (barWidth > capWidth) {cap} else {segWidth = barWidth;}` (the game's cap arm ends with `jmp`, the else arm is `movaps xmm3,xmm0`) 523 -> 500; tried (worse): segWidth = barWidth before the test 512, if/else assigning in both arms 524, placement new in SetV (null tests) 661, an out-of-module SetV body (not expanded, custom convention) 715, `CVec2(kBarLeft, 0.5f) * spr->size` 506; left: xmm numbering (game 0 in xmm7, kTexV1 xmm6, kTexV0 loaded after the first compare into xmm5; ours 0 in xmm5, kTexV0 early in xmm7), the cap arm's store order; older: w49a 683 -> 609 (insns 451 of 487): `if (slide <= 0.0f) return;` (the game's `comiss 0,slide; jae` epilogue jump; the nested `if (slide > 0)` gave `comiss slide,0; jbe`) 683 -> 680; the end-cap arm is four SetV(corner++/uv++) calls like the bar arm (the game adds 8 to the pointer between the two corner stores) 680 -> 648; the disc arm writes `*corner++ = ..` (CVec2 copy through the slot, as the game) with SetV(uv++, ..) for the UVs 648 -> 625; the logo arm `*corner++ = ..` + `uv[i].Set(..)` 625 -> 609 (skeleton diff 257 -> 176). Left: the 36 missing instructions are the game's `mov ecx,esi; movss [ecx],..; movss [ecx+4],..` pointer copy at every SetV (one per call, 12 sites + the uv stores): tried `CVec2::Set` (identical code), a non-inline / __fastcall / `inline __fastcall` SetV (not inlined or no copy), -inlT56 in the driver (no change): the copy is not reproduced by any inline form tried; plus the xmm assignment (the game keeps 0 in xmm7, kTexV1 in xmm6, bar scale xmm5 then kTexV0 loaded after the compare; ours 0 in xmm5, kTexV0 early in xmm7)); rectangle stores go through a copied pointer (`mov ecx,esi`) in the game
+// matching (i3b): the wrapper's two reference parameters are counted among DrawEATrax's symbols (see its note).
+static __forceinline CVec2 AddVec2(const CVec2 &a, const CVec2 &b) { return a + b; }
+
+// FUNCTION: 0x0002df00  (i3b 13 -> MATCH: every spr->size.x / .y read through the by-value Get() (i2p's find), which gives the operand roles of `end + endWidth` (13 -> 6); then the logo's x product, which loads kLogoSizeX first in the game: only a product through operator*(CVec2, CVec2) can turn round, and which of them does depends on the number of symbols (locals, inline parameters) of the function modulo 8. The logo size as a CVec2 product plus AddVec2 at the two far corners gives the right number; the same product with N dead int locals matches at N = 2, 4 or 3 depending on its form. Older notes: h16b 51 -> 13: one `size` for the logo and the text (they share a slot in the game), the text position in one expression, the SetPalette stand-in opaque. Left: the operand roles of `end + endWidth` (0x2E26D) and kLogoSizeX loaded before size.x (0x2E403); ~45 forms and 285 mutations all 13. h14b 455 -> 51 (~1,200 climber builds): vectors declared, then assigned from CVec2(..), and scaled in place (`r = r * discScale`: the game's stack temporaries); x and the segment width stepped before the vertex that uses them; one scale per text line; the disc's middle y and y radius named right before their vertex, so its two y sums are computed again as in the game (181 -> 51, and the XMM4-XMM7 roles agree); older: w60c 500 unchanged: kTexV0 / kTexV1 copied into locals (`float texV1 = kTexV1;` after centre, `float texV0 = kTexV0;` before the bar test, either or both) 498-500, same XMM numbering (the game loads kTexV1 right after the first centre product and kTexV0 between the barWidth comiss and its jbe; ours loads both before the first compare whatever the declaration point); the game's disc / logo arms use the literals 0.984375 / 0.015625 from the pool ([0x3865F0] / [0x38845C]), as the draft; w53b 609 -> 500 (insns 465 of 487): the game's `mov ecx,esi; movss [ecx],..; movss [ecx+4],..` pointer copy IS reproduced: SetV takes the cursor by reference and writes through a named local, `CVec2 *v = cursor++; v->x = x; v->y = y;` (a by-pointer SetV(corner++, ..) or CVec2::Set stores straight through the cursor register; the named copy keeps its own register, the cursor add sinks past the stores) 609 -> 523; the segment length is a phi of capWidth and barWidth: `float segWidth = capWidth; if (barWidth > capWidth) {cap} else {segWidth = barWidth;}` (the game's cap arm ends with `jmp`, the else arm is `movaps xmm3,xmm0`) 523 -> 500; tried (worse): segWidth = barWidth before the test 512, if/else assigning in both arms 524, placement new in SetV (null tests) 661, an out-of-module SetV body (not expanded, custom convention) 715, `CVec2(kBarLeft, 0.5f) * spr->size` 506; left: xmm numbering (game 0 in xmm7, kTexV1 xmm6, kTexV0 loaded after the first compare into xmm5; ours 0 in xmm5, kTexV0 early in xmm7), the cap arm's store order; older: w49a 683 -> 609 (insns 451 of 487): `if (slide <= 0.0f) return;` (the game's `comiss 0,slide; jae` epilogue jump; the nested `if (slide > 0)` gave `comiss slide,0; jbe`) 683 -> 680; the end-cap arm is four SetV(corner++/uv++) calls like the bar arm (the game adds 8 to the pointer between the two corner stores) 680 -> 648; the disc arm writes `*corner++ = ..` (CVec2 copy through the slot, as the game) with SetV(uv++, ..) for the UVs 648 -> 625; the logo arm `*corner++ = ..` + `uv[i].Set(..)` 625 -> 609 (skeleton diff 257 -> 176). Left: the 36 missing instructions are the game's `mov ecx,esi; movss [ecx],..; movss [ecx+4],..` pointer copy at every SetV (one per call, 12 sites + the uv stores): tried `CVec2::Set` (identical code), a non-inline / __fastcall / `inline __fastcall` SetV (not inlined or no copy), -inlT56 in the driver (no change): the copy is not reproduced by any inline form tried; plus the xmm assignment (the game keeps 0 in xmm7, kTexV1 in xmm6, bar scale xmm5 then kTexV0 loaded after the compare; ours 0 in xmm5, kTexV0 early in xmm7)); rectangle stores go through a copied pointer (`mov ecx,esi`) in the game
 // The panel's draw callback. `slide` runs from 0 to kSlideMax: first a disc pops out (overshooting),
 // then the bar grows to the right with an end cap, the logo pops in, and the text fades in last.
 void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
@@ -106,18 +110,18 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
 
     CVec2 size;                         // the logo's full size, later the text's (the game's one slot)
     CVec2 centre;
-    centre = CVec2(spr->size.x * kBarLeft, spr->size.y * 0.5f);
+    centre = CVec2(Get(spr->size.x) * kBarLeft, Get(spr->size.y) * 0.5f);
     CVec2 *corner = g_2dCorners;
     CVec2 *uv = g_2dUVs;
-    float barWidth = spr->size.x * kBarWidth * barScale;
+    float barWidth = Get(spr->size.x) * kBarWidth * barScale;
     float x = centre.x;
     if (barWidth > 0.0f) {
-        float segWidth = spr->size.x * kCapWidth;
+        float segWidth = Get(spr->size.x) * kCapWidth;
         if (barWidth > segWidth) {
             SetV(corner, x, 0.0f);
             SetV(uv, 0.6796875f, kTexV0);
             x = (barWidth - segWidth) + x;
-            SetV(corner, x, spr->size.y);
+            SetV(corner, x, Get(spr->size.y));
             SetV(uv, 0.78125f, kTexV1);
         } else {
             segWidth = barWidth;
@@ -125,20 +129,20 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
         SetV(corner, x, 0.0f);
         SetV(uv, 0.78125f, kTexV0);
         x = segWidth + x;
-        SetV(corner, x, spr->size.y);
+        SetV(corner, x, Get(spr->size.y));
         SetV(uv, 0.83203125f, kTexV1);
     }
     if (discScale > 0.5f) {
-        float end = MaxF(x, (discScale * discScale - 0.125f) * (kDiscRadius * 0.98f) * spr->size.x + centre.x);
-        float endWidth = spr->size.x * kEndWidth;
+        float end = MaxF(x, (discScale * discScale - 0.125f) * (kDiscRadius * 0.98f) * Get(spr->size.x) + centre.x);
+        float endWidth = Get(spr->size.x) * kEndWidth;
         SetV(corner, end, 0.0f);
         SetV(uv, 0.83203125f, kTexV0);
-        SetV(corner, end + endWidth, spr->size.y);
+        SetV(corner, end + endWidth, Get(spr->size.y));
         SetV(uv, 0.93359375f, kTexV1);
     }
     if (discScale > 0.0f) {
         CVec2 r;
-        r = CVec2(spr->size.x * kDiscRadius, spr->size.y * 0.5f);
+        r = CVec2(Get(spr->size.x) * kDiscRadius, Get(spr->size.y) * 0.5f);
         r = r * discScale;
         *corner++ = centre - r;
         SetV(uv, 0.4296875f, 0.015625f);
@@ -148,16 +152,16 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
         float radiusY = r.y;
         SetV(corner, centre.x, centre.y - radiusY);
         SetV(uv, 0.671875f, 0.984375f);
-        *corner++ = r + centre;
+        *corner++ = AddVec2(r, centre);
         SetV(uv, 0.4296875f, 0.015625f);
     }
     if (logoScale > 0.0f) {
-        size = CVec2(kLogoSizeX * spr->size.x, spr->size.y * kLogoSize);
+        size = spr->size * CVec2(kLogoSizeX, kLogoSize);
         CVec2 r;
         r = size * logoScale;
         *corner++ = centre - r;
         uv[0].Set(0.0078125f, 0.109375f);
-        *corner++ = r + centre;
+        *corner++ = AddVec2(r, centre);
         uv[1].Set(0.3984375f, 0.890625f);
         uv += 2;
     }
@@ -166,9 +170,9 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
 
     if (textAlpha > 0.0f) {
         CFont *font = g_font;
-        size.x = spr->size.x * 0.23272729f;
-        size.y = spr->size.y;
-        float maxWidth = spr->size.x * kTextWidth;
+        size.x = Get(spr->size.x) * 0.23272729f;
+        size.y = Get(spr->size.y);
+        float maxWidth = Get(spr->size.x) * kTextWidth;
         CVec4 colour;
         colour.v = _mm_setzero_ps();
         colour.w = spr->colour.w * textAlpha;
@@ -179,12 +183,12 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
             CVec2 scale = size * kLine1Scale;
             DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[0], maxWidth);
         }
-        pos.y = (kLine2Y - kLine1Y) * spr->size.y + pos.y;
+        pos.y = (kLine2Y - kLine1Y) * Get(spr->size.y) + pos.y;
         {
             CVec2 scale = size * kLine2Scale;
             DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[1], maxWidth);
         }
-        pos.y = (kLine3Y - kLine2Y) * spr->size.y + pos.y;
+        pos.y = (kLine3Y - kLine2Y) * Get(spr->size.y) + pos.y;
         {
             CVec2 scale = size * kLine3Scale;
             DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[2], maxWidth);
