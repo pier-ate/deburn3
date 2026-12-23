@@ -3876,7 +3876,9 @@ struct __declspec(align(16)) CRacerViewRec
 // h3d 0x1A20F0, 159 -> 148: progress[0] stored before leadLap, +0x363A0 read at both uses, the inactive racer's flags
 // stored after its position. About 270 forms: `pos` as a CVec4 local or a pointer 193-268 (it is an __m128), the
 // lane-car loop with its own count local, for loops or a bitmap pointer (all 148-160).
-// FUNCTION: 0x001a20f0 (NONMATCHING h19c 72 -> 61: `word++` in the lane-car loop's increment (after base) and the
+// FUNCTION: 0x001a20f0 (NONMATCHING i5v 61 -> 49: the inactive arm reads the physics pointer before the position. Left: the active
+// arm's `mov edx,[eax+0xe80]` order (m_69 stored before the pointer is read costs 118) and `xor edx,edx; mov dl` for Advance's flag;
+// h19c 72 -> 61: `word++` in the lane-car loop's increment (after base) and the
 // entity pointer read once before the arms, which puts i in [esp+0x14] and the cursor in [esp+0x18] as in the game.
 // Left there: the game reads the entity pointer after +0x1920 and into EDI, and arm 1 stores m_69 before it reads the
 // body pointer; 250 forms of the head, the arm's reads and its stores: 61. h17c 95 -> 72 (link 217 -> 192): the entity position read in each arm of the racer
@@ -3963,8 +3965,8 @@ void TrafficUpdate_1A20F0(void *traffic)
             }
         } else {
             CVec4 pos;
+            const char *phys = *(char **)(car + 0x50);      // i5v: read before pos in this arm (61 -> 49)
             pos = *(const CVec4 *)(ent + 0xB0);
-            const char *phys = *(char **)(car + 0x50);
             int x = *(int *)(phys + 0xE80);
             int z = *(int *)(phys + 0xE88);
             view[i].active = 0;

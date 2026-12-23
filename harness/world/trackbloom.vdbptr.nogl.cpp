@@ -1,0 +1,2 @@
+// g_valueDB defined without /GL, as in the game's link (config/data_native.csv; ltcg-matching.md "t5").
+#include "../audio/audio_014.vdbptr.nogl.cpp"

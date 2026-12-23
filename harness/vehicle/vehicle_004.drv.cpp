@@ -11,12 +11,39 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 static void (*volatile g_fp)();
 static volatile int g_sink;
 
-// 0x38C00: matrix, dst, src and count on the stack, caller-pop (non-LTCG-looking, called out of line).
-static const void *volatile g_sinkP;
+// 0x38C00: matrix, dst, src and count on the stack, caller-pop. i5v: the real body (src/render/render_008.cpp). The stand-in
+// that was here stored its pointers and called out: CollideHulls 0x10AC20 then scored 115 here and 213 in the whole-program
+// link; with this body it is 213 here too.
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
-    g_sinkP = m; g_sinkP = dst; g_sinkP = src; g_sinkP = (const void *)count;
-    g_fp();
+    __asm {
+        mov     esi, m
+        movaps  xmm4, [esi]
+        movaps  xmm5, [esi + 0x10]
+        movaps  xmm6, [esi + 0x20]
+        movaps  xmm7, [esi + 0x30]
+        mov     esi, src
+        mov     edi, dst
+        mov     ecx, count
+    next:
+        movss   xmm0, [esi]
+        shufps  xmm0, xmm0, 0
+        mulps   xmm0, xmm4
+        addps   xmm0, xmm7
+        movss   xmm1, [esi + 4]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, xmm5
+        addps   xmm0, xmm1
+        movss   xmm1, [esi + 8]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, xmm6
+        addps   xmm0, xmm1
+        movaps  [edi], xmm0
+        add     edi, 0x10
+        add     esi, 0x10
+        dec     ecx
+        jnz     next
+    }
 }
 PIN_FUNC(TransformPointsSSE);
 

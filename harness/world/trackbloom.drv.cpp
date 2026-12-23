@@ -13,7 +13,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-CValueDB *g_valueDB;                    // 0x004A1E94
+extern CValueDB *g_valueDB;             // 0x004A1E94 (defined in trackbloom.vdbptr.nogl.cpp)
 int       g_localOwnerId;               // 0x003FA644
 // The three lock slots are 16-byte CLocks (the unit reads ->pad at +8): give each its full size (dds1, from ddc).
 // (esc694: world/trackbloom.h declares them as CLock, so no alias is needed.)
