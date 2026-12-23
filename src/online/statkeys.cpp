@@ -27,8 +27,8 @@ void __stdcall ShowLobbyError(int code)
 
 // 0xB4B10: submit the finished race's ranking record.
 extern int   g_profileCar;                  // 0x0044D12C car index (-1 = none)
-extern int   g_fe_44D1F8, g_fe_44D220, g_fe_44D1D0;     // 0x0044D1F8, 0x0044D220, 0x0044D1D0
-extern int   g_fe_44D20C, g_fe_44D234, g_fe_44D1E4;     // 0x0044D20C, 0x0044D234, 0x0044D1E4
+struct SRegionCount { int byLevel[4]; int total; };     // as in profile_001.cpp, which fills them
+extern SRegionCount g_regionSplit[6];       // 0x0044D1C4 [2 * region] events, [2 * region + 1] vehicles; sent as race / crash events
 extern int   g_44D1BC;                      // 0x0044D1BC gold medals
 extern int   g_numGoalsDoneB;               // 0x0044D148
 extern int   g_numGoalsDone;                // 0x0044D158
@@ -42,6 +42,9 @@ extern void (*g_onlineFree)(void *mem);     // 0x007593D8
 // `float lap` local (the local held the RSURVDIST value out of EBX); the three-mode sums are written in address
 // order (the harness data check caught the game's load order). One CRASHEXTRA call after the mode-2/mode-4
 // if/else-if fixed the shared tail (33 -> 3).
+// i6p: the three counts of each sum are the `byLevel[3]` of g_regionSplit's rows (they were separate ints here). In some
+// whole-program links the first sum is `add eax,ecx; add eax,edi` for the game's `add ecx,eax; add ecx,edi`: it comes
+// with the size of the link, not with one object, and no source form changed it (ltcgfull_i5: score 11).
 void C_vt_003ABE64::Func_B4B10()
 {
     char name[12];
@@ -88,8 +91,9 @@ void C_vt_003ABE64::Func_B4B10()
     TagFieldSetNumber(results, 0x428, "DRIFTCAR", idx);
     TagFieldSetNumber(results, 0x428, "ONLINERACES", *(int *)((char *)g_profile + 0x334));
     TagFieldSetNumber(results, 0x428, "ONLINECRASHES", *(int *)((char *)g_profile + 0x338));
-    TagFieldSetNumber(results, 0x428, "RACEEVENTSCOM", g_fe_44D1D0 + g_fe_44D1F8 + g_fe_44D220);
-    TagFieldSetNumber(results, 0x428, "CRASHEVENTSCOM", g_fe_44D1E4 + g_fe_44D20C + g_fe_44D234);
+    TagFieldSetNumber(results, 0x428, "RACEEVENTSCOM", g_regionSplit[0].byLevel[3] + g_regionSplit[2].byLevel[3] + g_regionSplit[4].byLevel[3]);
+    TagFieldSetNumber(results, 0x428, "CRASHEVENTSCOM",
+                      g_regionSplit[1].byLevel[3] + g_regionSplit[3].byLevel[3] + g_regionSplit[5].byLevel[3]);
     TagFieldSetNumber(results, 0x428, "GOLDS", g_44D1BC);
     TagFieldSetNumber(results, 0x428, "SIGTDCOM", g_numGoalsDoneB);
     TagFieldSetNumber(results, 0x428, "TROPHIES", g_numGoalsDone);

@@ -56,7 +56,9 @@ SProfileRecord *g_profile;
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 int g_fe_463B00, g_fe_463B70, g_fe_463B74;
 CgsID g_tourEvent, g_tourTrack, g_fe_463B78;
-int g_profileCar, g_fe_44D1F8, g_fe_44D220, g_fe_44D1D0, g_fe_44D20C, g_fe_44D234, g_fe_44D1E4;
+int g_profileCar;
+struct SRegionCount { int byLevel[4]; int total; };
+SRegionCount g_regionSplit[6];          // 0x0044D1C4
 int g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCompletion;
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";

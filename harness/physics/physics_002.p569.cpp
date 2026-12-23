@@ -18,18 +18,9 @@ void CVehicleTables::Init()
     g_p569Fp();
 }
 
-// 0x156AB0: this=EBX, two stack arguments, ret 8.
-bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
-{
-    CONV_STACK(out);
-    CONV_STACK(bones);
-    // esc609: this=EAX here (game EBX). Held across calls `this` gets ESI; with ESI/EDI taken by two held
-    // values it is homed in EBX but passed on the stack (esc456/esc498: aligned ancestors), also with an
-    // aligned frame of its own. 0x12E4D0's score is 250-251 in every form, so the minimal form stays.
-    g_p569S = (int)this;
-    g_p569Fp();
-    return g_p569S != 0;
-}
+// 0x156AB0: this=EBX, two stack arguments, ret 8. i6p: the real body. No stand-in took `this` in EBX (esc609), and with
+// `this` in EAX every callee-saved register of Func_12E4D0 is another one than the game's (315 -> 26 with SkinPoints).
+#include "../../src/assets/assets_003.cpp"
 
 // 0xFF160: a=EAX, b=ECX, result XMM0.
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); ClampedDotR is

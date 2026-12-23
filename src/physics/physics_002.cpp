@@ -3523,7 +3523,12 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 {
     EdgeDots(a, b, c, o, n);
 }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 315; i4p 235 -> 315, taken on purpose: the
+// i6p: the same for CSkinData::Skin 0x156AB0 (this=EBX in the game, pushed when called straight from this body).
+static __forceinline void SkinPoints(CSkinData *skin, const CMatrix *bones) { skin->Skin(g_partSkinPoints, bones); }
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 26; i6p 315 -> 26, all registers and the frame are the game's
+// now: SkinPoints gives Skin its EBX parameter, which moves `this` to EDI, s to EBX and ka to ESI (the harness links Skin's real body;
+// no stand-in took EBX). Left: the slots of sa / sb and of n1 / n2, base / index order of five partInput accesses.
+// Older notes: i4p 235 -> 315, taken on purpose: the
 // SolveHitHinge / RunHitStep wrappers give 0x12D640 its EBX parameter (508 -> 257) and put `this` in EBX here, where the game has EDI (s is
 // EBX and ka ESI in the game; ours ESI and EDI: nearly every row left is this rotation). h18a lead: a __forceinline wrapper round the
 // Func_12D640 call here plus one round both calls of this function (0x12F820, 0x12FA40; wrapping only one loses 0x12F820) gives
@@ -3652,9 +3657,10 @@ void CPartDyn::Func_12E4D0()
             Func_12B390(fx);
             HitPartLoad(this, fx->m_17c, fx->m_180);
         }
-        if ((*(unsigned int *)((char *)fx->def->model + 0x1074) >> 1) & 1) {
+        // CSkinData::flags bit 1, tested as a byte after the shift
+        if ((unsigned char)(*(unsigned int *)((char *)fx->def->model + 0x1074) >> 1) & 1) {
             fx->m_045 = 1;
-            ((CSkinData *)((char *)fx->def->model + 0x1060))->Skin(g_partSkinPoints, fx->damage->partResult);
+            SkinPoints((CSkinData *)((char *)fx->def->model + 0x1060), fx->damage->partResult);
             char *owner = (char *)fx->m_01c + 0x220;
             CopyTrailState((CTrailState *)owner, (const CTrailState *)((char *)fx->def->model + 0x1060));
             ((CVehicleTables *)((char *)fx->m_01c + 0x220))->Init();
