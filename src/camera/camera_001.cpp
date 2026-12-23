@@ -50,11 +50,16 @@ int FindTrackIndex(CgsID id)
 }
 
 // FUNCTION: 0x00158680
+// The result is written through a pointer: LTCG then does not treat the call as pure (h17d: 0x81BB0 11 -> 0 in the link).
 int GetTrackNameId(int index)
 {
+    int id;
+    int *result = &id;
     if (index > -1)
-        return g_trackNameIds[index];
-    return 0x4EA;
+        *result = g_trackNameIds[index];
+    else
+        *result = 0x4EA;
+    return id;
 }
 
 // FUNCTION: 0x001586a0

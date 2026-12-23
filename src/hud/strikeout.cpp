@@ -1003,7 +1003,7 @@ struct CBarSlotRef
     short pool;
 };
 
-// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING h15d 3 unchanged, 24 forms (memset local elsewhere, SetRef / ClearRef helpers, whole-struct copy, store orders): the zero register stays EAX, the game's is EDX. h13d 18 -> 3: the root through a slot, the pool
+// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING h17d 3 unchanged, 14 more forms of the cleared pair. h15d 3 unchanged, 24 forms (memset local elsewhere, SetRef / ClearRef helpers, whole-struct copy, store orders): the zero register stays EAX, the game's is EDX. h13d 18 -> 3: the root through a slot, the pool
 // id read before the first pair, the second pair copied from a memset pair (the game's fresh `xor edx,edx`: only a
 // memset local escapes the EBX zero). Left: that zero is in EAX, the game's in EDX. Tried h13d: ~100 forms (memset
 // straight into the members 13-16 with a `lea`, value-initialised structs 13-17, every order of the tail stores >= 3).

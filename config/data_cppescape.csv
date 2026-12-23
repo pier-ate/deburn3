@@ -51,3 +51,7 @@ address,name,evidence
 0x0044D1BC,g_44D1BC,h5f: 0x81BB0 208 -> 11 (relink h5f_b; profile block like its neighbours; no match by itself)
 0x0073A1C0,g_numLocalRacers,h4h: escaping it keeps 0x10d1c0 0x142690 0x14d2c0 0x14d5f0 0x14d8a0 0x14db50 0x14ddf0 0x14f130 (relink of ltcgfull_h2; its only address-taking was 0x152F30's volatile read)
 0x0055966C,g_fe55966C,g22: 0x63050 (relink g22_a; exported together with 0x559668)
+0x0044D168,g_44D168,h17d: with 0x44D1C0 and 0x44D23C 0x7C210 12 -> 0 (relink h17d2 of ltcgfull_h17; profile block)
+0x0044D1C0,g_44D1C0,h17d: 0x7C210 (relink h17d2; exported together with 0x44D168)
+0x004D539C,g_textBankBuffer,h17d: with 0x4D53A0 0x774B0 18 -> 0 (relink h17d2; g_game+0x2E1FC)
+0x004D53A0,g_headBankBuffer,h17d: 0x774B0 (relink h17d2; g_game+0x2E200; exported together with 0x4D539C)

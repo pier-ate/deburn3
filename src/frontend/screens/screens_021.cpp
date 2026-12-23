@@ -190,6 +190,9 @@ static __forceinline const UTF16 *GoalBankText(int id)
 }
 
 // FUNCTION: 0x00081bb0 FormatGoalText
+// h17d: 11 in the whole-program link, where LTCG sees the call-free SelectedTrackA/B -> FindTrackIndex ->
+// GetTrackNameId chain as pure. GetTrackNameId 0x158680 (camera/camera_001.cpp) writing its result through a pointer to
+// its own local makes it 0 there too (relinked).
 // h4l 106 -> MATCH: cases 19, 21, 22 and 24 set `text` and break to one WStrCopy after the switch; VC then merges case
 // 22's car lookup into case 19's and leaves case 25, which copies for itself, alone. Tried before (97-274): a copy in
 // every case, a goto into case 19, the lookup as one inline helper, if / else instead of early returns.

@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/screens/C_vt_003ABE6C.cpp.
+// HARNESS-ORDER: drv-first
 #define SS_R7B
 #define SS_GLOBALS
 #define SS_FADE
@@ -99,6 +100,14 @@ static __declspec(noinline) void ProviderActivate()
 {
     ALIGN_PROVIDER();
     g_screenMgr.m_s0D10.Activate();         // 0x6731E / 0x6AB1F (mov esi,0x55A0A0)
+}
+// h17d: LTCG's alignment walk goes from the roots in link order and the first visitor of a provider-capable function
+// decides its frame (ltcg-matching.md "esc698"). In the game that is OnMessage 0x672C0, a root that is not aligned:
+// Func_76110 is reached unaligned and realigns (`and esp,-16`), Activate still gets its aligned entry from the
+// second caller. Hence this root before HarnessEntry, and the driver linked first.
+extern "C" __declspec(dllexport) void OnMessageActivate()
+{
+    g_ssSink[9] = g_screenMgr.m_s0D10.Activate();
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

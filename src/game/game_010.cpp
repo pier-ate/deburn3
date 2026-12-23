@@ -513,7 +513,7 @@ static const float kPromptScale3 = 1.0f;
 static const float kPromptOffset0 = -0.175f;
 static const float kPromptOffset2 = 0.0f;
 
-// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING h9d, 1166 -> 34 with g_2dCorners / g_2dUVs declared as one object
+// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING h17d 34 unchanged, 17 forms of the pen.x step (34 at best). h9d, 1166 -> 34 with g_2dCorners / g_2dUVs declared as one object
 // (cg1/twod.h; see build/reports/h9d.txt), 0x5AA60 still MATCH: every point in CVec2 operator form with walking pointers set
 // before the static tables, `scale->y` read again for spread and half (that keeps scale in EAX), `pen` one CVec2 with y stored
 // first, tr before bl. Left: the game keeps pen.x in xmm3 over the loop end and forms the sum in a copy of glyphScale.x

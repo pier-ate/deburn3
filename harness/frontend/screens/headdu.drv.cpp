@@ -10,6 +10,11 @@
 #include "screen_standins.h"
 #include "frontend/screenload.h"
 #include "input/options.h"
+#define BGO_NO_LISTCOLOUR
+#define BGO_NO_FRONTEND
+#define BGO_NO_SETUPRECT
+#define BGO_NO_ALLOC
+#include "backgroundopen_standins.h"    // h17d: what the expanded CB3BackgroundComponent::Open refers to
 
 CB3FrontEnd  g_frontEnd;
 CLoadQueue g_loadQueue;

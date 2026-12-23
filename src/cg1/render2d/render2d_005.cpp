@@ -320,7 +320,7 @@ static __forceinline void SetXY(CVec2 &p, float x, float y)
     p.y = y;
 }
 
-// FUNCTION: 0x001c1cb0 (NONMATCHING h9d 242 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h; 169 with two arrays):
+// FUNCTION: 0x001c1cb0 (NONMATCHING h17d 8 unchanged, 20 forms (c[1] / c[3] through references, corner helpers, the step order). h9d 242 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h; 169 with two arrays):
 // c, u and n set right after the first lookup, walking pointers, `bottom = size.y; bottom += pos.y`, the skew helper with x by
 // reference and y by value, c[0] = c[1] after the second skew. Left: the pointers of c[1] and c[3] are advanced in the other
 // order, as in 0x4E960. h8d 409 -> 242: the four skews through an inlined helper on `CVec2 &`, after all corners
@@ -1130,7 +1130,7 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
 // return x * texSize`), which gives the game's XMM2 sum; left: only the scratch register `next` is loaded into at the
 // four returns (game EAX/EAX/ECX/ECX at +0x157/+0x182/+0x19a/+0x1d1, ours ECX/ECX/EDX/EAX) and the early exit's two
 // stores (game *cursor then *next; that source order gave 47 here); best score 15)
-// FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING convention, block layout and arithmetic follow the game (score 47,
+// FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING h17d 15 unchanged with h15w's parameter order, 31 forms of the six `next` stores (an EndLine helper, references, value before store): 15 at best. Convention, block layout and arithmetic follow the game (score 47,
 // from 265 as drafted); left: register picks only: the early exit and the newline return load `next` into ECX
 // (game EAX), and the flag/limit return builds its sum in XMM0 (game XMM2, the x register); tried (M6): text
 // walked in place (no separate p: gives cursor=ECX/text=EDX), a reference alias (made text a stack param), one
