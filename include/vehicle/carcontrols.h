@@ -11,6 +11,8 @@ struct CControlPacket
     unsigned char buttons;              // [2] button bits (low 5) | extra << 5
     signed char   aux;                  // [3] aux * 127 (8-byte form)
     int           value;                // [4] (8-byte form)
+
+    void *Data() { return this; }       // the packet as raw stream bytes
 };
 
 struct CCarControls                     // 0x20 bytes

@@ -162,7 +162,7 @@ struct CVehicleBank
 static __forceinline float DotXY(const CVec2 &a, const CVec2 &b) { return a.x * b.x + a.y * b.y; }
 static __forceinline float LenSq(const CVec2 &a) { return a.x * a.x + a.y * a.y; }
 
-// FUNCTION: 0x0010fce0 (NONMATCHING 109; h10v 212 -> 109: d2 is copied, then reduced (`d2 = *s; d2 -= *r;`); older: h7v 385 -> 212: one variable per role across both halves (w, e, a1 / a2, len, n, sq) gives the game's frame and most slots; `1.0f / len` is written in both ClampF arguments (a named `inv` is sunk past the second difference), n is read before the second w. Left: d2.x keeps no register in ours (XMM roles of d1 / d2, slots -0x40 / -0x3c), the zero stored again between the two clamps. Older: w51a 385, no change: the game's frame has one more 8-byte slot (0x3c vs 0x34): its slots bottom to top -0x38 first operator result r (shared by r1/r2 and by the products), -0x30 d1 (reused for a1), -0x28 d2 (reused for w, dead after its registers load), -0x20/-0x10 the sum results, -8/-4 the e copy; ours packs r1 with d2 and puts r2 apart (-0x28/-0x20/-0x18). All operator expansions, the clamp stores and the copy-out through EBX are row-for-row the same, so it is slot packing only; w23a (385, no change): the game's first dot product has the d2.y term first (copy of d2.y times d1.y, then the d1.x copy times d2.x) with d1.x in XMM2 / d1.y in XMM1, ours does the d1.x term first; the operand orders `d2.y*d1.y + d1.x*d2.x` (388) and `d1.x*d2.x + d1.y*d2.y` (386) do not move it; the inlined CVec2 operator- results share one slot in the game (-0x38) but sit in 3 slots in ours; same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate; esc442 (385): the game
+// FUNCTION: 0x0010fce0 (NONMATCHING 89; h12v 109 -> 89: `best = sq` in front of the tA / tB stores; h10v 212 -> 109: d2 is copied, then reduced (`d2 = *s; d2 -= *r;`); older: h7v 385 -> 212: one variable per role across both halves (w, e, a1 / a2, len, n, sq) gives the game's frame and most slots; `1.0f / len` is written in both ClampF arguments (a named `inv` is sunk past the second difference), n is read before the second w. Left: d2.x keeps no register in ours (XMM roles of d1 / d2, slots -0x40 / -0x3c), the zero stored again between the two clamps. Older: w51a 385, no change: the game's frame has one more 8-byte slot (0x3c vs 0x34): its slots bottom to top -0x38 first operator result r (shared by r1/r2 and by the products), -0x30 d1 (reused for a1), -0x28 d2 (reused for w, dead after its registers load), -0x20/-0x10 the sum results, -8/-4 the e copy; ours packs r1 with d2 and puts r2 apart (-0x28/-0x20/-0x18). All operator expansions, the clamp stores and the copy-out through EBX are row-for-row the same, so it is slot packing only; w23a (385, no change): the game's first dot product has the d2.y term first (copy of d2.y times d1.y, then the d1.x copy times d2.x) with d1.x in XMM2 / d1.y in XMM1, ours does the d1.x term first; the operand orders `d2.y*d1.y + d1.x*d2.x` (388) and `d1.x*d2.x + d1.y*d2.y` (386) do not move it; the inlined CVec2 operator- results share one slot in the game (-0x38) but sit in 3 slots in ours; same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate; esc442 (385): the game
 // uses ONE operator- result slot (-0x38) for every difference and gives d2 and the later w the same slot (-0x28), frame
 // 0x3c vs ours 0x34 (two result slots); all 385: d1/d2 declared then assigned, w (both uses) in its own block, w declared
 // then assigned)
@@ -197,9 +197,9 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
     if (best > sq) {
         *outA = a2;
         *outB = *s;
+        best = sq;
         *tA = sS;
         *tB = 1.0f;
-        best = sq;
     }
     len = DotXY(d2, d2);
     w = *p - *r;
@@ -214,9 +214,9 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
     if (best > sq) {
         *outA = *p;
         *outB = a1;
-        *tB = tP;
         best = sq;
         *tA = 0.0f;
+        *tB = tP;
     }
     e = *q - a2;
     sq = LenSq(e);
@@ -1318,21 +1318,29 @@ static __forceinline bool CrashedPairHulls(const CEntitySlot *b, const CCarObjec
     return CrashedHullTest(&m, hullB, hullA);
 }
 
+// A racer's slot (kinds 0 to 2). It takes the slot, so each inlined test reads the type again.
+static __forceinline bool SlotIsRacer(const CEntitySlot *s)
+{
+    return s->type == 2 || s->type == 0 || s->type == 1;
+}
+
 // operator* is called out of line in the game.
 #pragma inline_depth(1)
 // h5v (40 holds, 27 forms): helper signatures, named or re-read slot pointers, matrix parameters by reference: 40 or more;
 // the pins of HandleCrashedPair (54) and Func_113960 (50) have to stay.
 // h8v: 40 -> 33, Func_1084E0's parameters are (b, c, a, s1, pt, dir) (47 in the whole-program relink).
-// FUNCTION: 0x00113890 (NONMATCHING h3c 40 unchanged: CrashedPairHulls taking (a, b), (a, b, objA), the pair or the car's matrix, hulls read before / after / inside: 40-50; CrashKindIsLow for the type test 67. w49s: 40 (w49r) re-measured after the harness fix; the game loads objA, adds 0x70 and pushes it, then reads hullA through a copy of pair->a (edx) and hullB, ours reads both hulls before the objA spill; `CEntitySlot *a = pair->a` / `*b` locals, hulls inside the call, hullB before hullA: 40, 40, 47, 47 (no change or worse); left: 6 moved + 6 regalloc rows (the pair->a reload in edx vs eax, hull load order); earlier: frame and copy shape: game frame 0x84, ours 0x94; game keeps objA in a stack slot [esp+8] before the matrix call and reads it after (ours keeps it in a register); game copies tmp to prod with inline movaps rows, ours too but at other offsets; tried: hull locals before/after the matrix, hulls inline in the call, objA after the matrix, prod = tmp (operator=, 96), CMatrix prod(tmp) and copy-ctor prod = tmp (84), block-scoped tmp (84), prod from the call directly (102); suspect: a missing local/slot that holds objA across the call; best score 84. esc348: the call to 0x114730 now matches (slot=ESI, world=EAX); what is left is Func_1084E0's c, which our build pushes (game ECX) since Func_111CD0 calls this through CrashedPairCall: 60 without that wrapper but then 0x114730 is 209 (Init vec on the stack), 74 with it; a forceinline wrapper around the Func_1084E0 call inside CrashedPairHulls (needs depth 2, which would inline operator*) is untried; esc367: score now 74, scorebisect confirms the 68 -> 74 step is esc348 (2d6a0f27), the deliberate trade for 0x114730 192 -> 159)
+// FUNCTION: 0x00113890
+// (h12v 33 -> MATCH: the two hulls are read through the pair's slot array (slots[0] / slots[1]: the game's copy of pair->a
+// in EDX), the type test is the inlined SlotIsRacer. History: h3c 40 unchanged: CrashedPairHulls taking (a, b), (a, b, objA), the pair or the car's matrix, hulls read before / after / inside: 40-50; CrashKindIsLow for the type test 67. w49s: 40 (w49r) re-measured after the harness fix; the game loads objA, adds 0x70 and pushes it, then reads hullA through a copy of pair->a (edx) and hullB, ours reads both hulls before the objA spill; `CEntitySlot *a = pair->a` / `*b` locals, hulls inside the call, hullB before hullA: 40, 40, 47, 47 (no change or worse); left: 6 moved + 6 regalloc rows (the pair->a reload in edx vs eax, hull load order); earlier: frame and copy shape: game frame 0x84, ours 0x94; game keeps objA in a stack slot [esp+8] before the matrix call and reads it after (ours keeps it in a register); game copies tmp to prod with inline movaps rows, ours too but at other offsets; tried: hull locals before/after the matrix, hulls inline in the call, objA after the matrix, prod = tmp (operator=, 96), CMatrix prod(tmp) and copy-ctor prod = tmp (84), block-scoped tmp (84), prod from the call directly (102); suspect: a missing local/slot that holds objA across the call; best score 84. esc348: the call to 0x114730 now matches (slot=ESI, world=EAX); what is left is Func_1084E0's c, which our build pushes (game ECX) since Func_111CD0 calls this through CrashedPairCall: 60 without that wrapper but then 0x114730 is 209 (Init vec on the stack), 74 with it; a forceinline wrapper around the Func_1084E0 call inside CrashedPairHulls (needs depth 2, which would inline operator*) is untried; esc367: score now 74, scorebisect confirms the 68 -> 74 step is esc348 (2d6a0f27), the deliberate trade for 0x114730 192 -> 159)
 void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
 {
     CONV_STACK(pair);           // h9v: pushed in the game; without this the whole-program link passes it in EBX (0x111CD0)
     CCarObject *objA = pair->a->obj;
-    int hullA = *(int *)((char *)pair->a + 8);
-    void *hullB = *(void **)((char *)pair->b + 8);
-    if (CrashedPairHulls(pair->b, objA, hullB, hullA)) {
-        char type = pair->a->type;
-        if (type == 2 || type == 0 || type == 1)
+    CEntitySlot *const *slots = &pair->a;       // the pair's two slots as an array: a, b
+    int hullA = *(int *)((char *)slots[0] + 8);
+    void *hullB = *(void **)((char *)slots[1] + 8);
+    if (CrashedPairHulls(slots[1], objA, hullB, hullA)) {
+        if (SlotIsRacer(pair->a))
             ScoreTakedownEvent(&objA->racer->progress);
         if (Func_114730(world, pair->b)) {
             if (pair->a->type < 8) {
@@ -1374,14 +1382,9 @@ struct CTrafficHitRules
 
 extern void *g_raceMode4D5370;  // 0x004D5370
 
-// A racer's slot (kinds 0 to 2). It takes the slot, so each inlined test reads the type again.
-static __forceinline bool SlotIsRacer(const CEntitySlot *s)
-{
-    return s->type == 2 || s->type == 0 || s->type == 1;
-}
 // h9v 222 -> 215: the racer test of the crash path through SlotIsRacer(pair->a). About 230 other builds (the six points
 // through helpers, box and model read again at each use, no slotB local, other orders): none better.
-// FUNCTION: 0x00112e70 ?Func_112E70@@ (NONMATCHING 215; older: h7v 375 -> 222: one shared `!canCrash` test (the plain arm jumps into the else arm; two separate tests 249), `sep` assigned, then reduced (its box read through slotB again), `speed` starting as mph, the six points declared before f in the order outA outB qa pb qb pa, f * row in all four products. Left: pair=ESI / slotB=EDI swapped, the box sums recomputed per component (ours CSEs them; an inline helper with pointers 237, a CVec2 constructor 355, box re-read through the slot 222). Older: w59e 409 -> 381: the crash-path dispatch `type == 2 || type == 0 || type == 1` is a bool first (`bool racerCar = ..; if (racerCar)`, w48f: a direct || chain laid the Func_10E580 arm first, the game has the CrashStart arm first and the same two tails; the conv DIFF lines for 0x10DCA0/0x10E580 were that layout swap, not a stand-in convention); tried again, worse: the sep box read through the slotB local (the game reads it from slotB's spill slot [esp+0x2c], but the frame then shrinks 0x2b4 -> 0x2a4: 398; pair->b is what keeps the frame the game's); left: pair=ESI/slotB=EDI swap (both webs 7 uses, game loads pair->a before pair->b, ours pair->b first), the extra 16-byte frame slot, box[6]+box[0] recomputed per component; w49s 439 -> 409 under the faithful ApplyImpulseCapped stand-in (w49r; its old 391 was tuned against the wrong convention, frame 0x10 short): the abs check reads `pair->b->model` and the `sep` box read `pair->b + 8` instead of the slotB local (the frame is then exactly the game's 0x2b4 and the objRef slot [esp+0x9c] agrees; replacing the other three slotB reads (Category, mb, box) or Func_114910's argument cost 2-35: 411-474); tried, no change or worse: hull/`res` declared first, rules after car, slotA local, slotB declared late/first, ints/operand order of pa.x / pb.x, qa/qb through a float pointer, box CSE variants, `ta` in the crash-path chain (452), inverted crash-path if (409); left: the game's pair=ESI/slotB=EDI (ours the other way, whatever slotB's uses; first row `mov esi,[ebp+0xc]`), the crash-path layout (game: CrashStart block then Func_10E580 block; ours the reverse), box[6]+box[0] recomputed per component (ours CSEs), spill slot order (slotB/rules/objB at 0x20/0x40/0x58 in the game, packed low in ours); earlier: draft from the disassembly (mvploop63), harness-visible since p565; esc443 400 -> 391: `bool canCrash = Generate.. && table[..][..];` (the game stores 1, then 0 on either failure); tried: objB = slotB->obj before objRef 427, qa/qb stored through a float pointer 391 (no change); left: the game swaps pair=ESI/slotB=EDI against ours, recomputes box[6]+box[0] / box[2]-box[0] for each component after the qa.x/qb.x stores (ours CSEs them), ApplyImpulseCapped stand-in convention DIFF (esc356: fixing it cost 400 -> 411))
+// FUNCTION: 0x00112e70 ?Func_112E70@@ (NONMATCHING 210; h12v 215 -> 210: slotB declared in front of plain; older: h7v 375 -> 222: one shared `!canCrash` test (the plain arm jumps into the else arm; two separate tests 249), `sep` assigned, then reduced (its box read through slotB again), `speed` starting as mph, the six points declared before f in the order outA outB qa pb qb pa, f * row in all four products. Left: pair=ESI / slotB=EDI swapped, the box sums recomputed per component (ours CSEs them; an inline helper with pointers 237, a CVec2 constructor 355, box re-read through the slot 222). Older: w59e 409 -> 381: the crash-path dispatch `type == 2 || type == 0 || type == 1` is a bool first (`bool racerCar = ..; if (racerCar)`, w48f: a direct || chain laid the Func_10E580 arm first, the game has the CrashStart arm first and the same two tails; the conv DIFF lines for 0x10DCA0/0x10E580 were that layout swap, not a stand-in convention); tried again, worse: the sep box read through the slotB local (the game reads it from slotB's spill slot [esp+0x2c], but the frame then shrinks 0x2b4 -> 0x2a4: 398; pair->b is what keeps the frame the game's); left: pair=ESI/slotB=EDI swap (both webs 7 uses, game loads pair->a before pair->b, ours pair->b first), the extra 16-byte frame slot, box[6]+box[0] recomputed per component; w49s 439 -> 409 under the faithful ApplyImpulseCapped stand-in (w49r; its old 391 was tuned against the wrong convention, frame 0x10 short): the abs check reads `pair->b->model` and the `sep` box read `pair->b + 8` instead of the slotB local (the frame is then exactly the game's 0x2b4 and the objRef slot [esp+0x9c] agrees; replacing the other three slotB reads (Category, mb, box) or Func_114910's argument cost 2-35: 411-474); tried, no change or worse: hull/`res` declared first, rules after car, slotA local, slotB declared late/first, ints/operand order of pa.x / pb.x, qa/qb through a float pointer, box CSE variants, `ta` in the crash-path chain (452), inverted crash-path if (409); left: the game's pair=ESI/slotB=EDI (ours the other way, whatever slotB's uses; first row `mov esi,[ebp+0xc]`), the crash-path layout (game: CrashStart block then Func_10E580 block; ours the reverse), box[6]+box[0] recomputed per component (ours CSEs), spill slot order (slotB/rules/objB at 0x20/0x40/0x58 in the game, packed low in ours); earlier: draft from the disassembly (mvploop63), harness-visible since p565; esc443 400 -> 391: `bool canCrash = Generate.. && table[..][..];` (the game stores 1, then 0 on either failure); tried: objB = slotB->obj before objRef 427, qa/qb stored through a float pointer 391 (no change); left: the game swaps pair=ESI/slotB=EDI against ours, recomputes box[6]+box[0] / box[2]-box[0] for each component after the qa.x/qb.x stores (ours CSEs them), ApplyImpulseCapped stand-in convention DIFF (esc356: fixing it cost 400 -> 411))
 // w18a 391 -> 390: the crash-path type dispatch is the game's `== 2 || == 0 || == 1` chain (not a switch), and
 // `res->point.v = pos.v` (the CVec4 assignment was an out-of-line call; the game copies with movaps); tried, no change:
 // qa/qb as a CVec2 array. Left: slot numbers of the stack temporaries (the game's qa/qb/pa/pb sit at other offsets
@@ -1397,10 +1400,10 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
 {
     CTrafficHitRules *rules = *(CTrafficHitRules **)((char *)g_raceMode4D5370 + 0x1B8);
     char *car = (char *)pair->a->obj;
+    CEntitySlot *slotB = pair->b;
     bool plain = false;
     CCarObject *&objRef = pair->b->obj;
     char *objB = (char *)objRef;
-    CEntitySlot *slotB = pair->b;
     char ta = pair->a->type;
     if ((ta == 2 || ta == 0 || ta == 1) && (TrafAt<unsigned char>(car, 0x1353) & 2))
         return;

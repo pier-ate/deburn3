@@ -1615,7 +1615,9 @@ void CModelBase::Slot2()
     }
 }
 
-// FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z (NONMATCHING esc407: 146 -> 27, f9b 27 -> 18, notes below)
+// FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z
+// (h12v 18 -> MATCH: every node read in the loop goes through the segment's own accessor, s->Node(n)->field, with no local
+// for the node array. History: esc407: 146 -> 27, f9b 27 -> 18, notes below)
 // f9b: the segment index as ONE int local `k = next` used by both `&g_roadSegs[k]` and the flag read: VC then
 // keeps the zero-extended index and uses `[k*8 + ..]` twice as the game does instead of sharing `next*8`
 // (shl eax,3). Left (18): the game keeps k in EBX (s's register) across the m_nodes load, ours in EAX with the
@@ -1659,15 +1661,14 @@ inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadS
         int k = next;
         s = &g_roadSegs[k];
         unsigned short n = nextNode;
-        unsigned char f = g_roadSegs[k].m_track->m_nodes[n].m_flags;
+        unsigned char f = s->Node(n)->m_flags;
         int kind = f & 7;
         if (kind != 7 && kind != 5 && (f & 0xC0) && IsRacerIdFree(self, (int)s, n)) {
             found = true;
             break;
         }
-        nodes = s->m_track->m_nodes;
-        next = nodes[n].m_seg[dir];
-        nextNode = nodes[n].m_next[dir];
+        next = s->Node(n)->m_seg[dir];
+        nextNode = s->Node(n)->m_next[dir];
     }
     if (found) {
         *outSeg = s;

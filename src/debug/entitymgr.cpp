@@ -744,7 +744,7 @@ static __forceinline float ClampFi(float x, float lo, float hi) { return ClampF(
     } while (0)
 
 #pragma inline_depth(0)             // the game calls Clamp, Vec4Cross, Normalise, NormaliseLength out of line here
-// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING whole body differs (766 of ~770 lines): this arrives in EAX (game ECX), frame 0x104 vs 0xa4, the SWallColour/CVec4 constructors and the AddDebugQuad calls stay out of line under inline_depth(0) (the game inlines the colour set-up as four movss stores and keeps the 0x754B30 guard bit); control flow written from the disassembly, not yet aligned; tried: 2 compiles (forceinline colour ctor: no change))
+// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING 1266; h12v 1374 -> 1266: the two constructors and the fade's clamp expanded, fade first. Older: whole body differs (766 of ~770 lines): this arrives in EAX (game ECX), frame 0x104 vs 0xa4, the SWallColour/CVec4 constructors and the AddDebugQuad calls stay out of line under inline_depth(0) (the game inlines the colour set-up as four movss stores and keeps the 0x754B30 guard bit); control flow written from the disassembly, not yet aligned; tried: 2 compiles (forceinline colour ctor: no change))
 // Per frame for local player `player` (car+0x1590, from PlayerCar update 0x117870): anchors the wall window at
 // the player's road position (re-anchoring when the split changed by a sensible step), sets the fade of the
 // wall colour from the distance (in track length) to the anchor, then walks the road graph from 15 nodes before
@@ -752,9 +752,11 @@ static __forceinline float ClampFi(float x, float lo, float hi) { return ClampF(
 // chain, and finally builds the wall triangles (BuildWalls).
 void SDebugWallBuffer::GatherWalls(int player)
 {
-    CONV_STACK(player);
-    static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
+    CONV_STACK(player);                 // the game passes `this` in ECX (0x117890), ours in EAX; CONV_STACK_THIS puts it on the stack
+#pragma inline_depth()                  // h12v: the game expands both colour constructors and the fade's clamp
     SWallColour fade(0.5f, 0.0f, 0.0f, 0.0f);
+    static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
+#pragma inline_depth(0)
     struct { CVec4 p0, p1, p2, p3; } qs;
     CVec4 &q0 = qs.p0, &q1 = qs.p1, &q2 = qs.p2, &q3 = qs.p3;
     CVec4 d, e1, e2;
@@ -828,7 +830,9 @@ void SDebugWallBuffer::GatherWalls(int player)
         wallColour.w = 0.0f;
         fadeIn = false;
     } else {
+#pragma inline_depth()
         wallColour.w = ClampFi((20.0f - dist) * 0.05f, 0.0f, 0.2f);
+#pragma inline_depth(0)
         fadeIn = rec->m_18FA == 0;
     }
     // Walk to the end of the first link chain, then back 15 nodes.

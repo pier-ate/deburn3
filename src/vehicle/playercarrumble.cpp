@@ -268,7 +268,8 @@ static __forceinline void CopyXYZ(float *d, const CVec4 *s)
 static __forceinline float PadButton17(CPad *pad) { float v = pad->Value(17); if (v > 1.0f) v = 1.0f; return v; }
 static __forceinline float PadButton18(CPad *pad) { float v = pad->Value(18); if (v > 1.0f) v = 1.0f; return v; }
 
-// FUNCTION: 0x00118410 (NONMATCHING 149; h10v 353 -> 149: one `q` and one `rot` at function scope, each used in two arms, give the game's frame 0x124 (the frame note below is solved); one reassigned `ang`, whole statements per twoPlayerCrash arm, a `boosting` value apart from `hold`, the two Dots without a cosA local. Left: fwd / want / pos slots exchanged, `add esp` after each cdecl call where the game merges them; about 400 forms of the last blocks tried. Older: w51a 358, no change (the whole score is the frame: 0x124 vs 0xd4 makes [esp+disp8] rows disp32 in the game, 0x9f6 vs 0x9c3 bytes, 66 slot + 96 operand rows; instruction count 570 vs 568): m2 moved to function scope (frame still 0xd4: slot sharing is by liveness, not scope: m2 and rot still overlay); in the game m2 (0xb0..0xf0, stored 117..125, one lea at 123 for GetQuatOf, no later use) does NOT share with rot (0x60..0xa0) and q/uq (0x20) does not share with the UnpackQuat temp + fwd (0x30): three slots that ours overlays; slot table via build/agent_w50a/slotrefs2.py on gdis output: game up S=0x94, m2 0xa4, ToMatrix buffer 0xe4; ours up 0x44, m2/rot 0x54, buffer 0x94; w16d 399 -> 351, BEHAVIOUR FIX: the second steer-assist rotation (`m_3A78 += lim * -0.5f`, |d| <= 17) turns about the car matrix's row 2 (`mov eax,[esi+0x204]; add eax,0x20; call Rotation 0x11900`), not the world up vector (359; `pos` then shares up's slot as in the game); `Vec4Add(want * ax, fwd * st)` (the arguments are evaluated right to left: 351); left: slot ORDER (game: q/uq 0x20, UnpackQuat temp + fwd 0x30, want/pkt 0x40, ClampF temps 0x58/0x5c, rot 0x60, up/pos 0xa0, m2 0xb0, ToMatrix buffer 0xf0 = frame 0x124; ours: q/uq/temp/fwd one slot 0x20, want/pkt 0x30, up 0x50, m2 and rot one slot 0x60, buffer 0xa0 = frame 0xd4: the game's m2 does not share rot's slot and ranks above up; function-scope m2, uq declared after fwd/want, `CQuat uq = UnpackQuat()` (407) and a plain-float scalar order change nothing or lose), the cue block layout (the game's `g_60EA24 = 4` arm sits out of line after the haveHold test, so its set/clear tail follows the non-replay arm; a goto form with a late label 812, reverted), st/ax param temps (game stores both float temps at 0x14/0x18 before either product; `_mm_load1_ps(&st/&ax)` 367), pkt pointer re-lea before Write (ptr copy); namesearch.py INSENSITIVE (14 builds); earlier: esc517 427 -> 399 (had drifted from esc445's 399): the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc445 447 -> 399, BEHAVIOUR FIX: the steer-assist angle is measured against the car's velocity direction (+0xC0), not the quaternion's fwd row: the game calls Cross(up, want) (ecx = up at [esp+0xa0], pushed want) and then CVec4::Dot 0x13C60 twice with ECX = car+0xC0 (turn = dir.side, cosA = dir.want), where the source had side = fwd x want, cosA = fwd.want, turn = side.up; left: frame 0xE4 vs 0x124: the game places up above rot (0xA0), m2 at 0xB0 and the ToMatrix/Rotation temporary at 0xF0 (no slot sharing between m2 and rot) and its low slots sit 0x10 higher; tried esc445: side written into fwd (the game's slot reuse, 424), m2 declared at function scope (399, no change); esc218 803 -> 447: UnpackQuat `.v` and ToMatrix/TransformDirection results through a pointer to the temporary (game reads [eax]; dword copies into m_B0), twoPlayerCrash as one bool expression with hold=false hoisted, replay arms in the game's order (replay first, shared clearMark tail last), Button17/18/16 bodies as inline helpers (an in-body clamp is jump-threaded), racer re-read from car after the pad reads, AddAward(racer+0x19BC signed char), memset 0x20, `>= 8`, `boost < 5`, Abs(steer)+Abs(aux), packed want/t (Vec4Add + operator*(float)), both clamps ClampF (maxss/minss), char hold; left: frame 0x124 vs ours (separate slots for the quaternion/matrix temporaries), st/ax store order before the want products (temp product local: same), the m_matrix row[3] save (`add eax,0x20` in the game), scratch regalloc; best score 447. Earlier: esc183: Vec4Cross/TransformDirection .v form 817 -> 816;instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
+// FUNCTION: 0x00118410 (NONMATCHING 147; h12v 149 -> 147: the packet is written through pkt.Data(), as in CCarControls::Receive
+// 0x18FFB0; h10v 353 -> 149: one `q` and one `rot` at function scope, each used in two arms, give the game's frame 0x124 (the frame note below is solved); one reassigned `ang`, whole statements per twoPlayerCrash arm, a `boosting` value apart from `hold`, the two Dots without a cosA local. Left: fwd / want / pos slots exchanged, `add esp` after each cdecl call where the game merges them; about 400 forms of the last blocks tried. Older: w51a 358, no change (the whole score is the frame: 0x124 vs 0xd4 makes [esp+disp8] rows disp32 in the game, 0x9f6 vs 0x9c3 bytes, 66 slot + 96 operand rows; instruction count 570 vs 568): m2 moved to function scope (frame still 0xd4: slot sharing is by liveness, not scope: m2 and rot still overlay); in the game m2 (0xb0..0xf0, stored 117..125, one lea at 123 for GetQuatOf, no later use) does NOT share with rot (0x60..0xa0) and q/uq (0x20) does not share with the UnpackQuat temp + fwd (0x30): three slots that ours overlays; slot table via build/agent_w50a/slotrefs2.py on gdis output: game up S=0x94, m2 0xa4, ToMatrix buffer 0xe4; ours up 0x44, m2/rot 0x54, buffer 0x94; w16d 399 -> 351, BEHAVIOUR FIX: the second steer-assist rotation (`m_3A78 += lim * -0.5f`, |d| <= 17) turns about the car matrix's row 2 (`mov eax,[esi+0x204]; add eax,0x20; call Rotation 0x11900`), not the world up vector (359; `pos` then shares up's slot as in the game); `Vec4Add(want * ax, fwd * st)` (the arguments are evaluated right to left: 351); left: slot ORDER (game: q/uq 0x20, UnpackQuat temp + fwd 0x30, want/pkt 0x40, ClampF temps 0x58/0x5c, rot 0x60, up/pos 0xa0, m2 0xb0, ToMatrix buffer 0xf0 = frame 0x124; ours: q/uq/temp/fwd one slot 0x20, want/pkt 0x30, up 0x50, m2 and rot one slot 0x60, buffer 0xa0 = frame 0xd4: the game's m2 does not share rot's slot and ranks above up; function-scope m2, uq declared after fwd/want, `CQuat uq = UnpackQuat()` (407) and a plain-float scalar order change nothing or lose), the cue block layout (the game's `g_60EA24 = 4` arm sits out of line after the haveHold test, so its set/clear tail follows the non-replay arm; a goto form with a late label 812, reverted), st/ax param temps (game stores both float temps at 0x14/0x18 before either product; `_mm_load1_ps(&st/&ax)` 367), pkt pointer re-lea before Write (ptr copy); namesearch.py INSENSITIVE (14 builds); earlier: esc517 427 -> 399 (had drifted from esc445's 399): the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc445 447 -> 399, BEHAVIOUR FIX: the steer-assist angle is measured against the car's velocity direction (+0xC0), not the quaternion's fwd row: the game calls Cross(up, want) (ecx = up at [esp+0xa0], pushed want) and then CVec4::Dot 0x13C60 twice with ECX = car+0xC0 (turn = dir.side, cosA = dir.want), where the source had side = fwd x want, cosA = fwd.want, turn = side.up; left: frame 0xE4 vs 0x124: the game places up above rot (0xA0), m2 at 0xB0 and the ToMatrix/Rotation temporary at 0xF0 (no slot sharing between m2 and rot) and its low slots sit 0x10 higher; tried esc445: side written into fwd (the game's slot reuse, 424), m2 declared at function scope (399, no change); esc218 803 -> 447: UnpackQuat `.v` and ToMatrix/TransformDirection results through a pointer to the temporary (game reads [eax]; dword copies into m_B0), twoPlayerCrash as one bool expression with hold=false hoisted, replay arms in the game's order (replay first, shared clearMark tail last), Button17/18/16 bodies as inline helpers (an in-body clamp is jump-threaded), racer re-read from car after the pad reads, AddAward(racer+0x19BC signed char), memset 0x20, `>= 8`, `boost < 5`, Abs(steer)+Abs(aux), packed want/t (Vec4Add + operator*(float)), both clamps ClampF (maxss/minss), char hold; left: frame 0x124 vs ours (separate slots for the quaternion/matrix temporaries), st/ax store order before the want products (temp product local: same), the m_matrix row[3] save (`add eax,0x20` in the game), scratch regalloc; best score 447. Earlier: esc183: Vec4Cross/TransformDirection .v form 817 -> 816;instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
 // The per-frame control update of a player car: pad -> CCarControls (or the replayed/recorded packet), the boost
 // and music hooks, then the steer-assist rotation of the velocity. car on the stack, ret 4.
 void __stdcall UpdatePlayerControls(CCtlCarView *car)
@@ -343,7 +344,7 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
             if (s->m_cur > s->m_high)
                 s->m_high = s->m_cur;
             car->m_controls.PackFull(&pkt, 0);
-            CtlStreamWrite(s, &pkt, 8);
+            CtlStreamWrite(s, pkt.Data(), 8);
             g_snapshot.f80++;
         }
         memset(&car->m_controls, 0, sizeof(car->m_controls));     // esc218: all 0x20 bytes (8 stores in the game)
@@ -686,12 +687,12 @@ struct CCarResetView
     char    m_216;                      // +0x216
     char    m_217;                      // +0x217
     char    pad218[0x1390 - 0x218];
-    int     m_1390;                     // +0x1390
+    float   m_1390;                     // +0x1390 the drift blend's start value
     char    pad1394[0x141C - 0x1394];
     float   m_141C, m_1420, m_1424, m_1428, m_142C;
-    int     m_1430;                     // +0x1430 = m_1390
+    float   m_1430;                     // +0x1430 = m_1390
     float   m_1434, m_1438, m_143C;
-    int     m_1440;                     // +0x1440 = m_1390
+    float   m_1440;                     // +0x1440 = m_1390
     char    m_1444, m_1445, m_1446;
     char    pad1447[0x1524 - 0x1447];
     int     m_1524;                     // +0x1524
@@ -705,37 +706,38 @@ struct CCarResetView
 // h5v 28 -> 20: the harness links the real QueryB 0x19D360 (playercarrumble.worldstream.cpp), the whole-program score. Left:
 // the second copy of m_1390 in ECX and the xorps before the 0x1440 store: AssignRef on either store 20, m_1440 read
 // back from m_1430 or m_1390 (also through an untyped access) 23-30.
-// FUNCTION: 0x0011f890 ?Func_11F890@CVehicle@@QAE_N_NH@Z (NONMATCHING esc622 133 -> 123: m_1430/m_1440 through
+// h12v 20 -> MATCH: the first six vector zeros are plain `.v =` stores (12), and +0x1390 / +0x1430 / +0x1440 are floats,
+// each copied straight from +0x1390 (a float copied from memory to memory goes through an integer register; the second
+// read of the same field becomes `mov ecx,eax`). A float local, or +0x1440 read from +0x1430: 24. The notes above and
+// below are from before the match.
+// FUNCTION: 0x0011f890 ?Func_11F890@CVehicle@@QAE_N_NH@Z (history: esc622 133 -> 123: m_1430/m_1440 through
 // `int *` slots; left: the game copies t to ECX for m_1440 and loads m_matrix into EDX (ours m into ECX), the second
 // xorps before m_1440; no effect: a float* over m_141C..m_142C, `*p40 = *p30` (127), `= c->m_1430` (134), a t2
 // copy (123). History: esc445 417 -> 133: the QueryB failure path is the fall-through with its own `return false` (`if (!QueryB) {..; return false;} else {..}`: 197); CONV_EXPOSE(zero) keeps the zero local's store after m_120 (190); the vector stores are `_mm_store_ps` (an intrinsic store is a scheduling barrier for VC7.1: the game loads m_217/m_matrix and g_frameTime only after them, and `m_c0` reads the first m_matrix load: 145 -> 133 with the m_f0..m_130 and seg stores); `int t = m_1390` read first; left: the 0x1430/0x1440 int stores still go before the float zeros (with `_mm_store_ss` for the nine float zeros they keep the game's order: 130, not kept: one xorps short and the m_1440 copy comes from EAX where the game copies it to ECX), g_frameTime still loads before the m_f0.. stores; earlier tries: chained vs separate stores, CVec4 operator= vs .v, early m local, one view struct for m_216/m_217, `m_1440 = m_1430` (145), seg via operator= (137))
 bool CVehicle::Func_11F890(bool a, int b)
 {
     CCarResetView *c = (CCarResetView *)this;
-    int t = c->m_1390;
     CMatrix *m = c->m_matrix;
     c->m_141C = 0.0f;
     c->m_1420 = 0.0f;
     c->m_1424 = 0.0f;
     c->m_1428 = 0.0f;
     c->m_142C = 0.0f;
-    int *p30 = &c->m_1430;              // esc622: the two int copies through slots (133 -> 123)
-    *p30 = t;
+    c->m_1430 = c->m_1390;
     c->m_1434 = 0.0f;
     c->m_1438 = 0.0f;
     c->m_143C = 0.0f;
-    int *p40 = &c->m_1440;
-    *p40 = t;
+    c->m_1440 = c->m_1390;
     c->m_1444 = 0;
     c->m_1445 = 0;
     c->m_1446 = 0;
     c->m_1524 = 0;
-    _mm_store_ps(&c->m_d0.x, _mm_setzero_ps());
-    _mm_store_ps(&c->m_e0.x, _mm_setzero_ps());
-    _mm_store_ps(&c->m_f0.x, _mm_setzero_ps());
-    _mm_store_ps(&c->m_100.x, _mm_setzero_ps());
-    _mm_store_ps(&c->m_110.x, _mm_setzero_ps());
-    _mm_store_ps(&c->m_120.x, _mm_setzero_ps());
+    c->m_d0.v = _mm_setzero_ps();
+    c->m_e0.v = _mm_setzero_ps();
+    c->m_f0.v = _mm_setzero_ps();
+    c->m_100.v = _mm_setzero_ps();
+    c->m_110.v = _mm_setzero_ps();
+    c->m_120.v = _mm_setzero_ps();
     CVec4 zero;
     zero.v = _mm_setzero_ps();
     CONV_EXPOSE(zero);
@@ -1879,7 +1881,10 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
     return lo == kLo && hi == kHi;
 }
 
-// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CCarSlot9Base@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; esc135: writing +0x1440 through a pointer taken after the +0x1430 store puts the store after the 0x152B bytes as in the game (13 -> 6; the same store through the late `basis` pointer, 11); left: the game's `mov ecx,eax` copy before it (a local v, a re-read of 0x1390, a forceinline store helper: all 6); esc323: the 0x40 clear as a byte loop (esc318 lea-first rule; 6), an int loop (153), a 4-byte struct copy for +0x1440 (6), a float copy (38); class: register-copy tie (a pointless `mov ecx,eax`), skip; best score 6; esc566: no-op casts on the value
+// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CCarSlot9Base@@
+// (h12v 6 -> MATCH: +0x1430 and +0x1440 are two float copies, both read from +0x1390, and the +0x13FC byte is cleared in
+// front of the first one (after it, the second read is a reload: 44). VC moves a float from memory to memory through an
+// integer register, and the second read of the same field becomes the `mov ecx,eax` copy. History: only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; esc135: writing +0x1440 through a pointer taken after the +0x1430 store puts the store after the 0x152B bytes as in the game (13 -> 6; the same store through the late `basis` pointer, 11); left: the game's `mov ecx,eax` copy before it (a local v, a re-read of 0x1390, a forceinline store helper: all 6); esc323: the 0x40 clear as a byte loop (esc318 lea-first rule; 6), an int loop (153), a 4-byte struct copy for +0x1440 (6), a float copy (38); class: register-copy tie (a pointless `mov ecx,eax`), skip; best score 6; esc566: no-op casts on the value
 // (void *, (__int64), float pun, char *), a local + unsigned copy, an inline ResetBasisRows(basis, v) store+memset
 // helper (11), a read through state - 0xB0 (39): all >= 6; the ui64 suffixes dropped so the permuter parses
 // the body (same code), permuter 600 s mix: 6; esc657 (6 unless noted; the value is a float, so is +0x1390, but
@@ -1917,9 +1922,8 @@ bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // esc681: the car base's ow
         CarAt<float>(this, 0x1D0) = limit;
     }
     car->Func_1203A0();
-    CarAt<int>(this, 0x1430) = CarAt<int>(this, 0x1390);
-    char *state = (char *)this + 0x14E0;    // esc135: a pointer taken here and used for +0x1440 keeps that store late (13 -> 6)
     CarAt<char>(this, 0x13FC) = 0;
+    CarAt<float>(this, 0x1430) = CarAt<float>(this, 0x1390);
     CarAt<float>(this, 0x1400) = 0.0f;
     CarAt<float>(this, 0x1404) = 0.0f;
     CarAt<float>(this, 0x1408) = 0.0f;
@@ -1942,7 +1946,7 @@ bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // esc681: the car base's ow
     CarAt<char>(this, 0x152A) = 0;
     CarAt<char>(this, 0x152B) = 0;
     char *basis = (char *)this + 0x14E0;
-    *(int *)(state - 0xA0) = CarAt<int>(this, 0x1430);
+    CarAt<float>(this, 0x1440) = CarAt<float>(this, 0x1390);
     memset(basis, 0, 0x40);
     SetIdentityRows(basis);
     CarAt<float>(this, 0x152C) = -1.0f;
@@ -3345,7 +3349,12 @@ void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; prog
 static __forceinline float SlotDotOutOfLine(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
 #pragma inline_depth()
 
-// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 292 (h9v: the flags are not volatile); older: w60g 392 -> 319 (insns 571 of 573): the function-wide inline_depth(0) is gone: the first Dot (0x13C60 out of line in the game) goes through the depth-0 forwarding wrapper SlotDotOutOfLine, and the brakeTh clamp (`MaxF(brakeTh, 0.1f)`), the two fabs (`Abs`) and the powerslide dot product (`CVec4::Dot`) are the maths.h / vec4.h inlines instead of `__asm` / intrinsics copies; left: the flag bytes sit at [esp+0xd..0xf] in ours vs the game's 0xd/0xe/0xf with another meaning (nearB/nearA/useAlt order), spd is loaded into XMM3 before the gear loads in the game, the rival pointer is kept in a register (`mov ecx,eax`) where the game reloads it; w49e 594 -> 392 (insns 548 -> 569 of 573): (1) the Step call written whole in BOTH wheel arms, `if (9fc > abc) Step(.., 9fc, autoBox) else Step(.., abc, autoBox)` with autoBox computed inside each (the game pushes each wheel value from its own integer register and jumps to a shared `push ecx; movss [esp],xmm0; call` tail: 594 -> 513), plus the harness Step stand-in (harness/vehicle/playercarrumble.p517.cpp) returning in ST0 like the game's `fstp [+0x1520]` (an unsigned -> float conversion of m_result: -> 507); (2) arms in the game's polarity: steer slew `if (steer > last) {d > rate} else if (d < -rate)` (495), `steer > 0.9f && c1400 > 30/spd` += frameTime else 0, `held = spd > 43 && t > th` (450); (3) `int lockMax` (the game copies the three lock values 0x13F0/0x190 through EAX), the +0x141C store as an if/else with a bit copy arm (the ternary forced XMM; 426); (4) the 0x152A/0x152B launch tests as `if (left < 0.5f) { if (A && !B) {..} else if (A && B && x > 0.8f) {..} }` (the game re-tests A and B in the else-if: 487 -> 469); (5) CListCursor::Next/Prev `extern inline` (esc514: the game re-creates xmm4 with `xorps` after both calls, ours kept it: 426 -> 392). (w60g: the brakeTh clamp, the two Abs and the powerslide Dot are plain header inlines now (`MaxF`, `Abs`, `CVec4::Dot`) because the function-wide inline_depth(0) is gone; only the first Dot sits behind a depth-0 forwarding wrapper); left: flag byte slots and their init order (game stores 0xd/0xe/0xf, ours 0x11/0x12/0x13 plus a different spd/mph load order at entry), `cmp [0x14c0],edx` vs the game's load + test in the gear buttons. Older: this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
+// The rival's distance record at `at` (+0x1598 or +0x1690 of the racer it points to): unset, or passed by more than `slack`.
+static __forceinline bool NoGap(const char *rival, int at) { return 0.0f > FAT(float, rival, at); }
+static __forceinline bool PastGap(const char *rival, int at, float slack) { return FAT(float, rival, 0x10DC) > FAT(float, rival, at) + slack; }
+
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 246; h12v 292 -> 246: spd read after the flags, nearB's
+// two arms written whole (no shared tail, no goto), the first gap test through NoGap / PastGap; older: 292 (h9v: the flags are not volatile); older: w60g 392 -> 319 (insns 571 of 573): the function-wide inline_depth(0) is gone: the first Dot (0x13C60 out of line in the game) goes through the depth-0 forwarding wrapper SlotDotOutOfLine, and the brakeTh clamp (`MaxF(brakeTh, 0.1f)`), the two fabs (`Abs`) and the powerslide dot product (`CVec4::Dot`) are the maths.h / vec4.h inlines instead of `__asm` / intrinsics copies; left: the flag bytes sit at [esp+0xd..0xf] in ours vs the game's 0xd/0xe/0xf with another meaning (nearB/nearA/useAlt order), spd is loaded into XMM3 before the gear loads in the game, the rival pointer is kept in a register (`mov ecx,eax`) where the game reloads it; w49e 594 -> 392 (insns 548 -> 569 of 573): (1) the Step call written whole in BOTH wheel arms, `if (9fc > abc) Step(.., 9fc, autoBox) else Step(.., abc, autoBox)` with autoBox computed inside each (the game pushes each wheel value from its own integer register and jumps to a shared `push ecx; movss [esp],xmm0; call` tail: 594 -> 513), plus the harness Step stand-in (harness/vehicle/playercarrumble.p517.cpp) returning in ST0 like the game's `fstp [+0x1520]` (an unsigned -> float conversion of m_result: -> 507); (2) arms in the game's polarity: steer slew `if (steer > last) {d > rate} else if (d < -rate)` (495), `steer > 0.9f && c1400 > 30/spd` += frameTime else 0, `held = spd > 43 && t > th` (450); (3) `int lockMax` (the game copies the three lock values 0x13F0/0x190 through EAX), the +0x141C store as an if/else with a bit copy arm (the ternary forced XMM; 426); (4) the 0x152A/0x152B launch tests as `if (left < 0.5f) { if (A && !B) {..} else if (A && B && x > 0.8f) {..} }` (the game re-tests A and B in the else-if: 487 -> 469); (5) CListCursor::Next/Prev `extern inline` (esc514: the game re-creates xmm4 with `xorps` after both calls, ours kept it: 426 -> 392). (w60g: the brakeTh clamp, the two Abs and the powerslide Dot are plain header inlines now (`MaxF`, `Abs`, `CVec4::Dot`) because the function-wide inline_depth(0) is gone; only the first Dot sits behind a depth-0 forwarding wrapper); left: flag byte slots and their init order (game stores 0xd/0xe/0xf, ours 0x11/0x12/0x13 plus a different spd/mph load order at entry), `cmp [0x14c0],edx` vs the game's load + test in the gear buttons. Older: this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
 // per use (RIVAL), nearB's two arms tested on useAlt first as the game does. Left: xmm4/xmm5 swapped, the flag byte
 // slots;
 // w18a 770 -> 594 (this is in EBX now): the shift stores written in both arms (no thr/brk locals; the game lays the
@@ -3375,7 +3384,6 @@ void CCarSlot9Base::Slot9()
 {
     char *c = (char *)this;
     float mph = FAT(float, c, 0xBC) * 2.2374146f;
-    float spd = FAT(float, c, 0xBC);
     float a = FAT(float, c, 0x13E0);
     float b = FAT(float, c, 0x13E8);
     float cc = FAT(float, c, 0x13E4);
@@ -3385,12 +3393,13 @@ void CCarSlot9Base::Slot9()
     bool nearB = false;
     bool nearA = false;
     bool useAlt = false;
-    int lockMax;                        // a float copied as bits: the game moves it through EAX
+    float spd = FAT(float, c, 0xBC);
+    int lockMax;                       // a float copied as bits: the game moves it through EAX
     if (c[0x215] != 3) {
         char *racer = FAT(char *, c, 0x13F4);
         // the game re-reads racer->+0x1198 at every use (esc427/esc467), so no local for it
 #define RIVAL FAT(char *, racer, 0x1198)
-        if (0.0f > FAT(float, RIVAL, 0x1598) || FAT(float, RIVAL, 0x10DC) > FAT(float, RIVAL, 0x1598) + cc) {
+        if (NoGap(RIVAL, 0x1598) || PastGap(RIVAL, 0x1598, cc)) {
             a *= 0.6f;
             cc *= 0.6f;
             if (0.0f > FAT(float, RIVAL, 0x1690)) {
@@ -3407,25 +3416,25 @@ void CCarSlot9Base::Slot9()
         }
         char contact = c[0x212];
         if (!contact) {
-            float x;
+            char *rival = RIVAL;
             if (!useAlt) {
-                if (0.0f > FAT(float, RIVAL, 0x1598)) {
+                if (0.0f > FAT(float, rival, 0x1598)) {
                     nearB = false;
-                    goto nearDone;
+                } else {
+                    nearB = false;
+                    if (!(FAT(float, RIVAL, 0x10DC) > FAT(float, RIVAL, 0x1598) + a))
+                        nearB = true;
                 }
-                x = FAT(float, RIVAL, 0x1598);
             } else {
-                if (0.0f > FAT(float, RIVAL, 0x1690)) {
+                if (0.0f > FAT(float, rival, 0x1690)) {
                     nearB = false;
-                    goto nearDone;
+                } else {
+                    nearB = false;
+                    if (!(FAT(float, RIVAL, 0x10DC) > FAT(float, RIVAL, 0x1690) + a))
+                        nearB = true;
                 }
-                x = FAT(float, RIVAL, 0x1690);
             }
-            nearB = false;
-            if (!(FAT(float, RIVAL, 0x10DC) > x + a))
-                nearB = true;
         }
-    nearDone:
 #undef RIVAL
         if (nearA && !contact) {
             if (nearB)

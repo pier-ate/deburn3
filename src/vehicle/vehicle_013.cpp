@@ -56,7 +56,10 @@ static __forceinline void StreamSeek(CMemStream *s, int pos)
 
 // h5v (64 holds, 18 forms): the tail laid out with goto or a switch, the Write pointer forms: 64 or worse; the left byte
 // count as a local 142, the copy in an inline helper 127.
-// FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z (NONMATCHING esc518 200 -> 64: StreamSeek
+// FUNCTION: 0x0018ffb0 ?Receive@CCarControls@@QAE_NPAUCSnapshotBuffer@@_N@Z
+// (h12v 64 -> MATCH: two returns at the end, `if (extra) return false; return true;`, not a stored bool (55 -> 0), and
+// the stream calls take pkt.Data(), an inline that returns `this` (64 -> 55: VC does not merge it with the &pkt PackFull
+// gets, so the full arm takes the address again). History: esc518 200 -> 64: StreamSeek
 // through (CMemStream *)&snap->f60 with StreamTell through s (two access paths: cl does not fold base - base, the game's
 // rewind), `bool ok = extra == 0` before f7c++ (the game's load/inc/store), basic[4] (the game's dword load of the
 // 3-byte packet); left: the shared `return false` block sits after the full check in the game (ours after the basic
@@ -77,7 +80,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
     if (full) {
         if ((unsigned)(s->m_size - StreamTell(s)) < 8)
             return false;
-        s->Read(&pkt, 8);
+        s->Read(pkt.Data(), 8);
     } else {
         if ((unsigned)(s->m_size - StreamTell(s)) < 3)
             return false;
@@ -89,7 +92,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
             // the game's unfolded (base - base) + cur - 8
             StreamSeek((CMemStream *)&snap->f60, StreamTell(s) - 8);
             PackFull(&pkt, 0);
-            s->Write(&pkt, 8);
+            s->Write(pkt.Data(), 8);
         } else {
             StreamSeek((CMemStream *)&snap->f60, StreamTell(s) - 3);
             Pack((CControlPacket *)basic, 0);
@@ -103,7 +106,8 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
         extra = Unpack(&pkt);
     else
         extra = UnpackBasic((CControlPacket *)basic);
-    bool ok = extra == 0;
     snap->f7c++;
-    return ok;
+    if (extra)
+        return false;
+    return true;
 }
