@@ -18,7 +18,10 @@ struct CFlareUV { float u, v; };
 extern const float g_k395BE0;  // 0x00395BE0
 #include "core/rdataconst.h"            // g_k3B168C (1.0f, opaque pool read)
 
-// FUNCTION: 0x00032930 (NONMATCHING i1b 203 -> 196, a climb over statement order and parentheses. h16b: 203 holds, ~150 more climber builds with the products written as the game multiplies them (row references, all sum forms): best 232. h9b: 203 holds, 146 climber builds of a rewrite in the natural order, best 235. h2f 236 -> 203: the rows copy-constructed (`CVec4 a(m->row[0])`), inv declared after the first scale, det summed with `+=` in the game's y, z, x order; 196 with x before z, not landed because it is not the game's sum. ~390 climber builds of element order, operand order, sign-vector order. w51k re-measured 236, no change: det's three products in any source order (`a.x*row0.x + y*b.x + z*c.x`, operands swapped, all identical asm: VC canonicalises the commutative order, the game's y,z,x vs ours z,x,y follows from ours hoisting c.x into XMM1 early) and swapping the one/neg declaration order (only the .rdata layout moves) change nothing; the game's inv lives in the slot [esp+0xc] that the later `operator*=(float)` temporaries reuse (stores xmm3 back to it), i.e. its range is split by pressure at the det (a.y/a.z in XMM4/5 there, b.y/c.y/b.z/c.z in XMM0-3); ours loads b.y,b.z right after the b copy (game: b.z, c.y, c.z, b.y in use order) and so frees no register for it; slot order a/b/c = 0x10/0x20/0x30 in the game, b/c/a in ours (all nine elements are read once after value numbering: a tie by last use, not a source form found); w49o 242 -> 236: the sign vectors and inv take their 1.0f / -1.0f from the opaque pool objects `g_k3B168C[0]` / `g_k3B16C0` (harness/render/render_006.consts.nogl.cpp): the game loads both into XMM0/XMM1 at entry, a literal -1.0f was loaded late into XMM4. Left: the row copies sit at 0x30/0x10/0x20 in ours, 0x10/0x20/0x30 in the game (declaration order of a/b/c does not move them; a separate `CVec4 a; a = row0;` is 367), inv in a stack slot, the divide's 1.0 reloaded from memory (`g_k3B168C[0] / det` scored the same). older: esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
+// FUNCTION: 0x00032930
+// i6b 196 -> MATCH: the elements are read through the by-value accessors GetX() .. GetZ() and written in their natural order (196 -> 30: VC
+// then multiplies in the written order), plain literals instead of the opaque g_k3B168C / g_k3B16C0 (30 -> 4), the translation in a local (4 -> 0).
+// Superseded notes (i1b 203 -> 196, a climb over statement order and parentheses. h16b: 203 holds, ~150 more climber builds with the products written as the game multiplies them (row references, all sum forms): best 232. h9b: 203 holds, 146 climber builds of a rewrite in the natural order, best 235. h2f 236 -> 203: the rows copy-constructed (`CVec4 a(m->row[0])`), inv declared after the first scale, det summed with `+=` in the game's y, z, x order; 196 with x before z, not landed because it is not the game's sum. ~390 climber builds of element order, operand order, sign-vector order. w51k re-measured 236, no change: det's three products in any source order (`a.x*row0.x + y*b.x + z*c.x`, operands swapped, all identical asm: VC canonicalises the commutative order, the game's y,z,x vs ours z,x,y follows from ours hoisting c.x into XMM1 early) and swapping the one/neg declaration order (only the .rdata layout moves) change nothing; the game's inv lives in the slot [esp+0xc] that the later `operator*=(float)` temporaries reuse (stores xmm3 back to it), i.e. its range is split by pressure at the det (a.y/a.z in XMM4/5 there, b.y/c.y/b.z/c.z in XMM0-3); ours loads b.y,b.z right after the b copy (game: b.z, c.y, c.z, b.y in use order) and so frees no register for it; slot order a/b/c = 0x10/0x20/0x30 in the game, b/c/a in ours (all nine elements are read once after value numbering: a tie by last use, not a source form found); w49o 242 -> 236: the sign vectors and inv take their 1.0f / -1.0f from the opaque pool objects `g_k3B168C[0]` / `g_k3B16C0` (harness/render/render_006.consts.nogl.cpp): the game loads both into XMM0/XMM1 at entry, a literal -1.0f was loaded late into XMM4. Left: the row copies sit at 0x30/0x10/0x20 in ours, 0x10/0x20/0x30 in the game (declaration order of a/b/c does not move them; a separate `CVec4 a; a = row0;` is 367), inv in a stack slot, the divide's 1.0 reloaded from memory (`g_k3B168C[0] / det` scored the same). older: esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
 // In-place inverse of an affine matrix (rows 0-2 by adjugate / determinant, row 3 = -(t * R^-1)); `this` in EAX.
 extern inline void MatrixInverse(CMatrix *m)     // h1f: a COMDAT in the game: 0x33130 reloads EAX = &m after it
 {
@@ -26,40 +29,39 @@ extern inline void MatrixInverse(CMatrix *m)     // h1f: a COMDAT in the game: 0
     CVec4 a(m->row[0]);
     CVec4 b(m->row[1]);
     CVec4 c(m->row[2]);
-    float one = g_k3B168C[0];
-    sp.z = one;
-    float neg = g_k3B16C0;
-    sn.x = neg;
-    sp.y = neg;
-    sn.z = neg;
-    sn.y = one;
-    sp.x = one;
+    sp.x = 1.0f;
+    sp.y = -1.0f;
+    sp.z = 1.0f;
+    sn.x = -1.0f;
+    sn.y = 1.0f;
+    sn.z = -1.0f;
+    float inv = 1.0f;
 
-    m->row[0].x = b.y * c.z - c.y * b.z;
-    m->row[0].y = c.z * a.y - (c.y * a.z);
-    float inv = g_k3B168C[0];
-    m->row[0].z = b.z * a.y - b.y * a.z;
+    m->row[0].x = b.GetY() * c.GetZ() - b.GetZ() * c.GetY();
+    m->row[0].y = a.GetY() * c.GetZ() - a.GetZ() * c.GetY();
+    m->row[0].z = a.GetY() * b.GetZ() - a.GetZ() * b.GetY();
     m->row[0] *= sp;
-    float det = m->row[0].y * b.x;
-    det += c.x * m->row[0].z;
-    det += m->row[0].x * a.x;
+    float det = m->row[0].y * b.GetX();
+    det += c.GetX() * m->row[0].z;
+    det += m->row[0].x * a.GetX();
     if (!IsNearZero(det))
-        inv = g_k3B168C[0] / det;
+        inv = 1.0f / det;
     m->row[0] *= inv;
 
-    m->row[1].z = b.z * a.x - a.z * b.x;
-    m->row[1].x = (c.z * b.x) - b.z * c.x;
-    m->row[1].y = c.z * a.x - a.z * c.x;
+    m->row[1].x = b.GetX() * c.GetZ() - b.GetZ() * c.GetX();
+    m->row[1].y = a.GetX() * c.GetZ() - a.GetZ() * c.GetX();
+    m->row[1].z = a.GetX() * b.GetZ() - a.GetZ() * b.GetX();
     m->row[1] *= sn;
     m->row[1] *= inv;
 
-    m->row[2].z = b.y * a.x - (a.y * b.x);
-    m->row[2].y = (c.y * a.x) - c.x * a.y;
-    m->row[2].x = c.y * b.x - c.x * b.y;
+    m->row[2].x = b.GetX() * c.GetY() - b.GetY() * c.GetX();
+    m->row[2].y = a.GetX() * c.GetY() - a.GetY() * c.GetX();
+    m->row[2].z = a.GetX() * b.GetY() - a.GetY() * b.GetX();
     m->row[2] *= sp;
     m->row[2] *= inv;
 
-    m->row[3] = -Vec4Add(Vec4Add(m->row[0] * m->row[3].x, m->row[1] * m->row[3].y), m->row[2] * m->row[3].z);
+    CVec4 pos = Vec4Add(Vec4Add(m->row[0] * m->row[3].x, m->row[1] * m->row[3].y), m->row[2] * m->row[3].z);
+    m->row[3] = -pos;
 }
 
 // FUNCTION: 0x00032c40
