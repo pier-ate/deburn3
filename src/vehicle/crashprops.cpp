@@ -326,7 +326,6 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
 // FUNCTION: 0x0010d9e0
 void __stdcall Func_10D9E0(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge)
 {
-    CONV_STACK(pt);
     CVec4 dead;
     float u = (pt->x - box[1].x) / (box->x - box[1].x);
     float v = (pt->z - box[1].z) / (box->z - box[1].z);
@@ -940,11 +939,17 @@ struct SMvpCrashRec
     int   i34;          // +0x34
     float f38;          // +0x38
 };
+// The crash table's per-slot records (i8p: indexed as a typed array, not by byte arithmetic: 0x10DD20 139 -> 63).
+struct SMvpCrashTable
+{
+    char         pad000[0x110];
+    SMvpCrashRec recs[1];   // +0x110, one per slot
+};
 
 // h5v (193 holds, 32 forms): each point copy in its own block, the TransformPoint result named by reference (241-266), five
 // forms of CrashCopyVec4 (void 193, returning 233 / 388), one matrix per car (221), the quadrant test as an else-if chain
 // (230-259), four spellings of the record address (193). In the game la / lb rank above the call temporaries.
-// FUNCTION: 0x0010dd20 ?Func_10DD20@CSlotCar@@ (NONMATCHING i3v 144 -> 140, frame 0xC8 as in the game: lb's block ends with lb's last use; left: the slots {la} 0x20 and {lb, v, q} 0x40 are exchanged (about 400 forms of the scopes, orders and reuse), the record's address. h16v 167 -> 144: the harness's Is390 is a real leaf (164), la reused for the fast hit's point, lb in a block to the end of the arm, the three transforms with both calls out of line at the statement (the third site called a wrapper before). Left: slot roles, game {first transform's result, lb, v, q} at 0x20, {la, p} at 0x40, racer at 0x3c between them, frame 0xc8 (ours la / p at 0x20, frame 0xd8); flags / fwd and boxB / fwdB slots swapped; `lea eax,[ecx+edx]` for the record. h13v 167, no change: 177 forms of the la / lb / inv / q / p scopes and orders, the transform as a helper (by value or into a reference), the record's address. h11v 168 -> 167: the wall test's Dot is called on st.b with the car's forward row (argroles.py: ECX / EAX were exchanged); h8v 193 -> 175: Func_10D9E0's parameters are (pt, box, quadrant, edge); h3c 214 -> 193: la / lb at the pair arm's scope; the frame is 0x10 too big because the game puts the first TransformPoint temporary in lb's slot and the later ones apart (0x20 / 0x50 / 0xC0, operator= results 0x50 / 0xC0 / 0x50) where ours keeps one slot for all three; worse: named points (241-266), a point helper (642), q / p reusing la / lb (206-226), v at the outer scope (231). esc685 916 -> 214, harness-visible now: the game's convention (this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8), same instruction count +-2, and the caller Func_10DCA0 0x10DCA0 keeps its MATCH against the real body. What fixed the convention: the body follows the game's structure (pair arm first; one `inv` assigned twice; row-2 pointers fwd/fwdB kept; TransformPoint 0x13CA0 and operator= called out of line; the kick strength a float local stored once per arm; ClampF; the two tail arms each store the whole record) and the params are declared stack-first, EAX one last (esc224: declared (zeroA, slot, table, zeroB) slot took EAX). Left: 86 stack-slot rows (game frame 0xC8: lb/v/q share +0x20, la/p +0x40, temporaries +0x50/+0xC0, inv/st +0x60; ours la +0x50, lb +0x60, inv +0x70: a namesearch.py / scope job), `lea eax,[ecx+edx]` for the record address, lea order at the two Func_10D9E0 calls; 3 variants)
+// FUNCTION: 0x0010dd20 ?Func_10DD20@CSlotCar@@ (NONMATCHING 63; i8p 140 -> 63: the slot's record as an element of a typed array, Func_10D9E0 without its pin; only stack slots differ now. i3v 144 -> 140, frame 0xC8 as in the game: lb's block ends with lb's last use; left: the slots {la} 0x20 and {lb, v, q} 0x40 are exchanged (about 400 forms of the scopes, orders and reuse), the record's address. h16v 167 -> 144: the harness's Is390 is a real leaf (164), la reused for the fast hit's point, lb in a block to the end of the arm, the three transforms with both calls out of line at the statement (the third site called a wrapper before). Left: slot roles, game {first transform's result, lb, v, q} at 0x20, {la, p} at 0x40, racer at 0x3c between them, frame 0xc8 (ours la / p at 0x20, frame 0xd8); flags / fwd and boxB / fwdB slots swapped; `lea eax,[ecx+edx]` for the record. h13v 167, no change: 177 forms of the la / lb / inv / q / p scopes and orders, the transform as a helper (by value or into a reference), the record's address. h11v 168 -> 167: the wall test's Dot is called on st.b with the car's forward row (argroles.py: ECX / EAX were exchanged); h8v 193 -> 175: Func_10D9E0's parameters are (pt, box, quadrant, edge); h3c 214 -> 193: la / lb at the pair arm's scope; the frame is 0x10 too big because the game puts the first TransformPoint temporary in lb's slot and the later ones apart (0x20 / 0x50 / 0xC0, operator= results 0x50 / 0xC0 / 0x50) where ours keeps one slot for all three; worse: named points (241-266), a point helper (642), q / p reusing la / lb (206-226), v at the outer scope (231). esc685 916 -> 214, harness-visible now: the game's convention (this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8), same instruction count +-2, and the caller Func_10DCA0 0x10DCA0 keeps its MATCH against the real body. What fixed the convention: the body follows the game's structure (pair arm first; one `inv` assigned twice; row-2 pointers fwd/fwdB kept; TransformPoint 0x13CA0 and operator= called out of line; the kick strength a float local stored once per arm; ClampF; the two tail arms each store the whole record) and the params are declared stack-first, EAX one last (esc224: declared (zeroA, slot, table, zeroB) slot took EAX). Left: 86 stack-slot rows (game frame 0xC8: lb/v/q share +0x20, la/p +0x40, temporaries +0x50/+0xC0, inv/st +0x60; ours la +0x50, lb +0x60, inv +0x70: a namesearch.py / scope job), `lea eax,[ecx+edx]` for the record address, lea order at the two Func_10D9E0 calls; 3 variants)
 // The crash start of a racer's car (this=EBX, crash=EAX, slot=ECX, table and pair on the stack, ret 8). Tells the
 // game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash
 // record: a car pair (pair != 0) picks a kick from the contact quadrants (Func_125380 + Func_125100 up the car), a
@@ -959,8 +964,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
     char *racer = CrashAt<char *>(c, 0x13F4);
     (*(IMvpCrashMode **)((char *)g_session + 0x1B8))->S18(c, (void *)zeroA);
     ((IMvpCrashCar *)c)->S2(slot, (void *)zeroA);
-    char *e = (char *)table + slot * 0x3C;
-    SMvpCrashRec *rec = (SMvpCrashRec *)(e + 0x110);
+    SMvpCrashRec *rec = &((SMvpCrashTable *)table)->recs[slot];
     rec->kind = 0;
     if (CrashAt<signed char>(racer, 0x19BC) != slot) {
         if (CrashAt<int>(racer, 0x1920) != 0)
@@ -969,7 +973,7 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
         ((IMvpCrashFlow *)&g_playerFlows[CrashAt<int>(racer, 0x27D0)])->Slot3(0x13, rec);
         return;
     }
-    if (CrashAt<float>(e, 0x130) > g_k3B16E0)   // rec->time, read through the table entry
+    if (((SMvpCrashTable *)table)->recs[slot].time > g_k3B16E0)     // not rec->time: the game reads it from the table entry
         return;
     CrashAt<char>(table, 0xD) = 0;
     char *r2 = CrashAt<char *>(c, 0x13F4);

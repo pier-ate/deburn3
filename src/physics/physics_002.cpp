@@ -3066,7 +3066,8 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 336; i7p: 508 in the whole-program link, which calls the
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 372; i8p: four named vectors, 336 -> 372 in the harness but without the
+// constructor-iterator call in the whole-program link; raw buffer, __m128, struct and CMatrix forms 375-384, scopes of the locals nothing. i7p: 508 in the whole-program link, which calls the
 // vector constructor iterator for `CVec4 axes[4]` (the game does not); four named vectors `ax, ay, az, ao` assigned from the constants
 // score 376 there but 372 here (a struct or a CMatrix 375, declaration order nothing): not applied. i4p 349 -> 336 (11 rows once stack offsets are
 // masked, 26 before; ~700 forms): B at the top, the part position stored straight from TransformPoint, the wheel loop walks its weight
@@ -3080,14 +3081,14 @@ void __stdcall Func_12B390(void *record)
     SCarPartFx *fx = (SCarPartFx *)record;
     if (!fx->model || !*(int *)((char *)fx->model + 0xAC0))
         return;
-    CVec4 axes[4];                              // h11a: the rest basis is one array (four slots in a row, 0x130-0x160 in the game)
+    CVec4 axisX, axisY, axisZ, axisO;           // the rest basis; not an array: the whole-program link would construct it through the vector iterator
     float sum;
     CMatrix B;
     CVec4 mp, dir, c;                           // i2p: declared here, not in the loop (their slots follow it)
-    axes[0].v = g_vecX.v;                      // w36c: the game loads the four basis constants with movaps (not dword copies)
-    axes[1].v = g_vecY.v;
-    axes[2].v = g_vecZ.v;
-    axes[3].v = g_vecOrigin.v;
+    axisX = g_vecX;
+    axisY = g_vecY;
+    axisZ = g_vecZ;
+    axisO = g_vecOrigin;
     for (int i = 0; i < ((SCarPartModel *)fx->def->model)->numParts; i++) {   // w48a: the game re-reads def->model->numParts at the bottom
         if (fx->damage->partState[i] == 3)
             continue;
@@ -3121,15 +3122,15 @@ void __stdcall Func_12B390(void *record)
             }
         }
         float rest = 1.0f - sum;
-        A.row[0] = Vec4Add(A.row[0], axes[0] * rest);
-        A.row[1] = Vec4Add(A.row[1], axes[1] * rest);
-        A.row[2] = Vec4Add(A.row[2], axes[2] * rest);
-        A.row[3] = Vec4Add(A.row[3], axes[3] * rest);
+        A.row[0] = Vec4Add(A.row[0], axisX * rest);
+        A.row[1] = Vec4Add(A.row[1], axisY * rest);
+        A.row[2] = Vec4Add(A.row[2], axisZ * rest);
+        A.row[3] = Vec4Add(A.row[3], axisO * rest);
         if (mirror) {
-            B.row[0] += axes[0] * rest;
-            B.row[1] += axes[1] * rest;
-            B.row[2] += axes[2] * rest;
-            B.row[3] += axes[3] * rest;
+            B.row[0] += axisX * rest;
+            B.row[1] += axisY * rest;
+            B.row[2] += axisZ * rest;
+            B.row[3] += axisO * rest;
         }
         CVec4 pos;
         pos.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
@@ -3187,10 +3188,10 @@ void __stdcall Func_12B390(void *record)
             AddScaled(A, R, w);
         }
         float rest = 1.0f - sum;
-        A.row[0] = Vec4Add(A.row[0], axes[0] * rest);
-        A.row[1] = Vec4Add(A.row[1], axes[1] * rest);
-        A.row[2] = Vec4Add(A.row[2], axes[2] * rest);
-        A.row[3] = Vec4Add(A.row[3], axes[3] * rest);
+        A.row[0] = Vec4Add(A.row[0], axisX * rest);
+        A.row[1] = Vec4Add(A.row[1], axisY * rest);
+        A.row[2] = Vec4Add(A.row[2], axisZ * rest);
+        A.row[3] = Vec4Add(A.row[3], axisO * rest);
         CVec4 pos;
         pos.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
         float oldY = fx->damage->body[k].row[3].y;

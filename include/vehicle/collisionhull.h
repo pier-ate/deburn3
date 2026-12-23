@@ -92,16 +92,16 @@ bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body);
 
 // Appends the edges of `hull` whose endpoints both lie on the positive side of `axis` (using the
 // transformed vertices `xv`) to `out` (0x0010B210: axis in EAX, count in ESI, 3 stack arguments).
-void HullEdgesOnPositiveSide(const CVec4 *axis, int *count, CVec4 *out, const CHull *hull, const CVec4 *xv);
+void HullEdgesOnPositiveSide(int *count, const CVec4 *axis, CVec4 *out, const CHull *hull, const CVec4 *xv);
 
 // The plane of `planes` that `pos` is closest to (0x0010C000: planes in EDX, pos in ESI, count on the stack).
 unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned char count);
 
 // Squared distance below which two bodies at the same place don't generate contacts (0.0009).
 // Bounds-centre of `count` points (0x0010B310: points in EAX, count in ECX, result on the stack).
-void HullPointsCentre(const CVec4 *pts, int count, CVec4 *centre);
+void HullPointsCentre(CVec4 *centre, const CVec4 *pts, int count);
 // Min, max and centre of `count` points (0x0010B400: points in EAX, count in ECX, 3 outputs on the stack).
-void HullPointsBounds(const CVec4 *pts, int count, CVec4 *centre, CVec4 *mn, CVec4 *mx);
+void HullPointsBounds(CVec4 *centre, CVec4 *mn, CVec4 *mx, const CVec4 *pts, int count);
 
 // Componentwise min/max in inline asm; the operand addresses are spilled and reloaded into ESI/EDI
 // (the same shape as core/vec4.h's Lerp), and the result goes through a stack slot.

@@ -54,7 +54,7 @@ int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
 }
 
 #pragma inline_depth(0)
-int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list, CVec4 *outSum)
+int ClipPolyToPlanes(const CVec4 *src, CVec4 *dst, int n, const CPlaneList *list, CVec4 *outSum)
 {
     __declspec(align(16)) char localStorage[32 * sizeof(CVec4)];
     CVec4 *local = (CVec4 *)localStorage;

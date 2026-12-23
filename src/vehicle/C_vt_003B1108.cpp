@@ -591,7 +591,9 @@ static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
     return w;
 }
 
-// FUNCTION: 0x0010a490 (NONMATCHING 6; h8v 25 -> 6: ca / cb declared together outside w's block, the sum initialised from
+// FUNCTION: 0x0010a490
+// i8p 6 -> MATCH: one block from the box tensor to the two cross products, one `d` for both spaces, `tmp` declared in that block.
+// Older notes: (6; h8v 25 -> 6: ca / cb declared together outside w's block, the sum initialised from
 // Vec4Add(ca, cb) after it (the game's two movaps copies), force written with the intrinsic. Left: only r and tmp hold each
 // other's slots; 65 forms tried (declaration orders, names, chained copies, inline helpers, second temps). h4e 133 -> 25: d and w each in their own block (disjoint lifetimes: they share the
 // game's slot 0x30, a function-scope matrix never does) and one `rxn` for both arms (99), then the order of the two
@@ -609,24 +611,20 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     float y = MaxF(a->m_1d4, 0.0f - a->m_1e4);
     float z = MaxF(a->m_1d8, 0.0f - a->m_1e8);
     CMatrix *m = a->m_matrix;
-    CMat3 r, rt, tmp;
-    CMat3 *res;
+    CMat3 r, rt;
+    float vn;
+    CVec4 ca, cb;                       // each body's angular part of the denominator
     {
-        CMat3 d;                        // the inverse inertia in box space
+        CMat3 d;                        // the inverse inertia in box space, then in the world
+        CMat3 tmp;                      // in this block: at function scope it changes places with r
         SetRow3(d.row[0], 1.0f / ((y * y + z * z) * b->m_mass * 0.5f), 0.0f, 0.0f);
         SetRow3(d.row[1], 0.0f, 1.0f / ((x * x + z * z) * b->m_mass * 0.5f), 0.0f);
         SetRow3(d.row[2], 0.0f, 0.0f, 1.0f / ((x * x + y * y) * b->m_mass * 0.5f));
         r = *(CMat3 *)m;
         rt = r;
         Mat3Transpose(&rt);
-        res = Mat3Mul(&tmp, rt, d);
-    }
-    float vn;
-    CVec4 ca, cb;                       // each body's angular part of the denominator
-    {
-        CMat3 w;                       // and in the world
-        w = *res;
-        w = *Mat3Mul(&tmp, w, r);
+        d = *Mat3Mul(&tmp, rt, d);
+        d = *Mat3Mul(&tmp, d, r);
         vn = normal->Dot(*vel);
         CVec4 ra = Vec4Sub(*point, m->row[3]);
         CVec4 rb = Vec4Sub(*point, b->m_a0);
@@ -639,7 +637,7 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
         __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
         __m128 ra2 = _mm_shuffle_ps(ra1, ra1, 0xD2);
         rxn = Vec4Cross(rb, *normal);
-        CVec4 wb = HitRotate(w, rxn);
+        CVec4 wb = HitRotate(d, rxn);
         cb = Vec4Cross(wb, rb);
         ca.v = _mm_sub_ps(_mm_mul_ps(wa1, ra1), _mm_mul_ps(wa2, ra2));
     }

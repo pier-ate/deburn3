@@ -107,7 +107,7 @@ int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst);
 // against every plane of the list in turn, ping-ponging through a local buffer so the result lands in dst;
 // outSum (optional) receives the normalised sum of the planes. Returns the corner count, 0 when less than a
 // triangle is left.
-int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list, CVec4 *outSum);
+int ClipPolyToPlanes(const CVec4 *src, CVec4 *dst, int n, const CPlaneList *list, CVec4 *outSum);
 
 // 0x001B06E0 (sphere=EAX, frustum=ESI; p115_cg1, placeholder name): the sphere (xyz centre, w radius)
 // against the frustum at g_graphicsManager+0x680 (callers 0x314F0, 0x1A4710). Returns 0 when fully

@@ -64,9 +64,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(const CVec4 *pts, int n, CVec
                                                    CCollisionBody *a, CCollisionBody *b, bool flag)
 {
     g_sink = GenerateContacts(pair);
-    HullPointsCentre(pts, n, out);
-    HullPointsBounds(pts, n, out, mn, mx);
-    HullEdgesOnPositiveSide(mn, cnt, out, hull, pts);
+    HullPointsCentre(out, pts, n);
+    HullPointsBounds(out, mn, mx, pts, n);
+    HullEdgesOnPositiveSide(cnt, mn, out, hull, pts);
     *cnt = FindClosestPlane(hull->planes, mn, hull->numPlanes);
     // 0x112230: push 0; push ecx(pair); mov ecx, esi; mov edx, ebx
     g_sink = SetupPair(pair, flag, a, b);

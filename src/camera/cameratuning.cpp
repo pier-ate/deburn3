@@ -232,7 +232,7 @@ static __forceinline CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 148; i5p 440 -> 148 (~2,100 climbed forms + 60 by hand): mode 1 keeps the eye and the
+// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 103; i8p 148 -> 103: RoadWalk without its pin; one `look` for both modes 117, the tail of mode 0 in a helper 153. i5p 440 -> 148 (~2,100 climbed forms + 60 by hand): mode 1 keeps the eye and the
 // pose in one matrix as V04 0x15DCB0 does (`look = CamLookAt(&look, ..)`), the way ahead is scaled and added in d itself; mode 0 reads both node indices
 // before the first search, takes both BlendKeys results before subtracting the racer's position, adds the lane point last; the yaw reads d.GetZ(), `rel` is a const
 // reference, the roll is named (its Rotation result then has a slot of its own: frame 0x234). Left: the game reads m_1C / m_18 / m_08 again after mode 0's
@@ -1687,7 +1687,7 @@ struct CRoadTrackView
 // (dist < 0) the same in reverse. The remainder moves *frac on.
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane)
 {
-    CONV_STACK(road);   // h18a: frac and idx keep the stack without a pin, and 0x15F5E0's locals then stay in registers (506 -> 474)
+    // i8p: no CONV_STACK pin on any pointer: they keep the stack without one, and a pin moves 0x15F5E0's locals (148 -> 103)
     while (dist > 0.0f) {
         CRoadSeg *seg = *road;
         unsigned short i = *idx;
