@@ -232,7 +232,9 @@ static __forceinline CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 103; i8p 148 -> 103: RoadWalk without its pin; one `look` for both modes 117, the tail of mode 0 in a helper 153. i5p 440 -> 148 (~2,100 climbed forms + 60 by hand): mode 1 keeps the eye and the
+// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 103; i9p unchanged, 16 forms: references or
+// pointers to m_08 / m_18, m_1C == 0 written otherwise, the lim product in 3 operand orders (all 103); ShotLanePoint inline in the
+// body 208, its arguments by reference 163. The callees write what the game's do. i8p 148 -> 103: RoadWalk without its pin; one `look` for both modes 117, the tail of mode 0 in a helper 153. i5p 440 -> 148 (~2,100 climbed forms + 60 by hand): mode 1 keeps the eye and the
 // pose in one matrix as V04 0x15DCB0 does (`look = CamLookAt(&look, ..)`), the way ahead is scaled and added in d itself; mode 0 reads both node indices
 // before the first search, takes both BlendKeys results before subtracting the racer's position, adds the lane point last; the yaw reads d.GetZ(), `rel` is a const
 // reference, the roll is named (its Rotation result then has a slot of its own: frame 0x234). Left: the game reads m_1C / m_18 / m_08 again after mode 0's
