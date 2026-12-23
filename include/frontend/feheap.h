@@ -68,7 +68,8 @@ struct CFeTexDict
             block->prev->next = block->next;
             block->prev = 0;
         } else {
-            list->used = block->next;
+            // matching (i4w): VC folds the null test away, but it sets the ECX / EDX order of the push below
+            list->used = block->next ? block->next : 0;
         }
         block->next = list->heap->freeList;
         if (block->next)

@@ -28,7 +28,7 @@ void FeFreeRootSprite(CFeSpriteDef *def)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next;
+        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
     }
     block->next = list->heap->freeList;
     if (block->next)

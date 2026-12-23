@@ -144,7 +144,7 @@ inline void FeListFree(CFeBlockList *list, CFeBlock *block)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next;
+        list->used = block->next ? block->next : 0;     // i4w: as render2d_005.cpp
     }
     block->next = list->heap->freeList;
     if (block->next)

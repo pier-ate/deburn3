@@ -149,7 +149,9 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
     CVec2 off = *scale * ext;
     m_origin = *origin - off;
     m_extent = ext;
-    m_color = *color;
+    // matching (i4w): the address of `color` is taken, so a caller's colour local counts as escaping (0xDAED0)
+    const CVec4 *const &c = color;
+    m_color = *c;
     m_update = UpdateUiList;
 }
 
