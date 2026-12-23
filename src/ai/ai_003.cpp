@@ -44,17 +44,30 @@ struct CAIUpdTarget
 };
 
 #define OWN ((CAIUpdOwner *)m_owner)
-// Ends the task: state 5 (cooling down) for `dur` seconds (-1: no end time), everything about the attack cleared.
-static __forceinline void BeginCoolDown(CAIBehaviour *b, float dur)
+// The run-until timer inside the behaviour (+0x2C end time, +0x30 start time). TODO(merge): CAIBehaviour's m_endTime /
+// m_startTime are this object; ai_002's Start and ai_004 set it too.
+struct CAITimer
 {
-    b->m_state = 5;
-    b->m_startTime = g_worldTime;
-    float e = -1.0f;
-    if (dur != -1.0f)
-        e = dur + b->m_startTime;
-    b->m_endTime = e;
+    float m_end;                        // -1 = no end
+    float m_start;
+
+    // `dur` seconds from now, -1 = no end time
+    __forceinline void Set(float dur)
+    {
+        m_start = g_worldTime;
+        if (dur != -1.0f)
+            m_end = dur + m_start;
+        else
+            m_end = -1.0f;
+    }
+};
+static __forceinline CAITimer &TaskTimer(CAIBehaviour *b) { return *(CAITimer *)&b->m_endTime; }
+
+// Everything about the attack cleared (the state is 5, cooling down). The owner is read before the timer is set.
+static __forceinline void ClearAttack(CAIBehaviour *b, CAIUpdOwner *owner)
+{
     b->m_20 = false;
-    ((CAIUpdOwner *)b->m_owner)->m_1bf1 = 0;
+    owner->m_1bf1 = 0;
     b->m_21 = false;
     b->m_22 = false;
     b->m_target = 0;
@@ -63,6 +76,28 @@ static __forceinline void BeginCoolDown(CAIBehaviour *b, float dur)
     b->m_40 = false;
     b->m_41 = false;
     b->m_42 = false;
+}
+// Ends the task: state 5 (cooling down) for `dur` seconds (-1: no end time).
+static __forceinline void BeginCoolDown(CAIBehaviour *b, float dur)
+{
+    CAIUpdOwner *owner = (CAIUpdOwner *)b->m_owner;
+    b->m_state = 5;
+    b->m_startTime = g_worldTime;
+    if (dur != -1.0f)
+        b->m_endTime = b->m_startTime + dur;
+    else
+        b->m_endTime = -1.0f;
+    ClearAttack(b, owner);
+}
+// How long to wait between two attacks.
+static __forceinline float WaitTime(CAIBehaviour *b)
+{
+    return ((CAIUpdOwner *)b->m_owner)->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+}
+// Whether the behaviour keeps its target and only waits a second (state 2) in place of cooling down for `dur`.
+static __forceinline bool KeepsTarget(CAIBehaviour *b, float dur)
+{
+    return (dur < 0.1f || ((CAIUpdOwner *)b->m_owner)->m_2450 != 0) && b->m_target && !((CAIUpdTarget *)b->m_target)->m_18fa;
 }
 // The steer-out step the states 1 and 2 share when the target is still lined up (m_40): a long wait since the last
 // steer (m_38 > 2.5) goes straight to the slam (returns true), otherwise it enters state 3 with `dur` its time.
@@ -74,8 +109,182 @@ static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
     b->m_state = 3;
     return false;
 }
+// The state machine: runs the attack / block state (0 idle, 1 pick, 2 wait, 3/4 steer out and slam, 5 cooling down, 6 steer
+// in, 7 line up). `expired` = the state's time is over. Returns true if the task is running whatever the local racers did.
+static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
+{
+    float dur;
+    switch (b->m_state) {
+    case 0:
+        b->m_20 = false;
+        if (AIBehaviour_PickTarget(b)) {
+            b->m_21 = true;
+            dur = g_aiTuning.m_maxTimeTryGetIntoSlamming;
+            b->m_state = 1;
+            goto setTimer;
+        }
+        return false;
+    case 1:
+        if (b->TryAttack())
+            return true;
+        b->m_22 = b->m_42;
+        if (b->m_40) {
+            if (SteerOutGoesToSlam(b, dur))
+                goto slam;
+            goto setTimer;
+        }
+        if (AIBehaviour_StartPass(b) && AIBehaviour_SimilarProgress(b)) {
+            float mn = g_aiTuning.m_minTimeTryBlockSeconds;
+            dur = (g_aiTuning.m_maxTimeTryBlockSeconds - mn) * ((CAIUpdOwner *)b->m_owner)->m_23e0 + mn;
+            b->m_state = 7;
+            goto setTimer;
+        }
+        return false;
+    case 2:
+        if (b->TryAttack())
+            return true;
+        b->m_22 = b->m_42;
+        if (!expired) {
+            if (b->m_40) {
+                if (SteerOutGoesToSlam(b, dur))
+                    goto slam;
+                goto setTimer;
+            }
+            AIBehaviour_StartPass(b);
+            return false;
+        } else {
+            if (b->m_40) {
+                if (SteerOutGoesToSlam(b, dur))
+                    goto slam;
+                goto setTimer;
+            }
+            float wait = WaitTime(b);
+            if (KeepsTarget(b, wait))
+                goto waitAgain;
+            // BeginCoolDown with the end time built in a local (the game stores it once here, 0x1697EC, and twice in the
+            // other states; with the helper VC merges the copies early and lays the post-switch block out elsewhere).
+            CAIUpdOwner *owner = (CAIUpdOwner *)b->m_owner;
+            b->m_state = 5;
+            b->m_startTime = g_worldTime;
+            float end = -1.0f;
+            if (wait != -1.0f) {
+                end = b->m_startTime;
+                end += wait;
+            }
+            b->m_endTime = end;
+            ClearAttack(b, owner);
+            return false;
+        }
+    case 3:
+        b->m_22 = b->m_42;
+        if (expired) {
+            *((char *)g_slotCars[((CAIUpdTarget *)b->m_target)->m_slot].car + 0x153d) = 0;
+        slam:
+            dur = g_aiTuning.m_slamTimeSeconds;
+            b->m_state = 4;
+        setTimer:
+            TaskTimer(b).Set(dur);
+        } else {
+            CAIUpdOwner *owner = (CAIUpdOwner *)b->m_owner;
+            CVec4 *row = owner->m_row;
+            CVec4 d;
+            d.v = _mm_sub_ps(owner->m_row[3].v, ((CAIUpdTarget *)b->m_target)->m_pos.v);
+            // The side the owner is on (+-1); one read of the bit pattern, as in the game.
+            MATCH_VOLATILE union { float f; unsigned u; } s;
+            s.f = d.Dot(row[0]);
+            s.u = (s.u & 0xbf800000) | 0x3f800000;
+            float side = s.f;
+            b->m_34 = side;
+            CVec4 pos;
+            pos.v = _mm_add_ps(row[3].v, (row[2] * (owner->m_car->m_speed * 0.15f)).v);
+            pos.v = _mm_add_ps(pos.v, ((row[0] * g_aiTuning.m_steerOutDistanceMeters) * side).v);
+            b->m_10 = pos;
+            b->m_20 = AIBehaviour_CanOvertake(0, b);
+        }
+        return false;
+    case 4:
+        b->m_22 = true;
+        ((CAIUpdOwner *)b->m_owner)->m_1bf1 = 1;
+        if (expired) {
+            float wait = WaitTime(b);
+            if (KeepsTarget(b, wait))
+                goto waitAgain;
+            BeginCoolDown(b, wait);
+        } else {
+            AIBehaviour_Steer(b);
+        }
+        return false;
+    case 6:
+        b->m_22 = false;
+        if (expired) {
+            float wait = WaitTime(b);
+            if (KeepsTarget(b, wait)) {
+            waitAgain:
+                b->m_state = 2;
+                b->m_startTime = g_worldTime;
+                b->m_endTime = b->m_startTime + 1.0f;
+            } else {
+                BeginCoolDown(b, wait);
+            }
+        } else {
+            CAIUpdOwner *owner = (CAIUpdOwner *)b->m_owner;
+            CVec4 *row = owner->m_row;
+            MATCH_VOLATILE union { float f; unsigned u; } s;
+            s.f = 0.0f - b->m_34;
+            s.u = (s.u & 0xbf800000) | 0x3f800000;
+            CVec4 pos;
+            pos.v = _mm_add_ps(row[3].v, (row[2] * (owner->m_car->m_speed * 0.15f)).v);
+            float side = s.f;
+            pos.v = _mm_add_ps(pos.v, ((row[0] * g_aiTuning.m_steerOutDistanceMeters) * side).v);
+            b->m_10 = pos;
+            b->m_20 = AIBehaviour_CanOvertake(0, b);
+        }
+        return false;
+    case 7:
+        b->m_22 = false;
+        b->m_21 = true;
+        if (b->TryAttack())
+            return true;
+        if (expired || !AIBehaviour_AimAtTarget(b)) {
+            dur = g_aiTuning.m_maxTimeTryGetIntoSlamming;
+            b->m_state = 1;
+        } else {
+            if (!b->m_40)
+                return true;
+            if (b->m_38 > 1.0f) {
+                dur = g_aiTuning.m_slamTimeSeconds;
+                b->m_state = 4;
+            } else {
+                dur = g_aiTuning.m_steerOutTimeSeconds;
+                b->m_state = 3;
+            }
+        }
+        b->m_startTime = g_worldTime;
+        if (dur != -1.0f)
+            b->m_endTime = dur + b->m_startTime;
+        else
+            b->m_endTime = -1.0f;
+        return true;
+    case 5:                                 // esc526: laid out last in the game (jump table 0x169BB0: 0,1,2,3,4,6,7,5)
+        if (expired)
+            AIBehaviour_End(b);
+        return false;
+    }
+    return true;                            // any other state (the game's `ja` at the dispatch lands here)
+}
+static __forceinline void SetRunning(CAIBehaviour *b, bool running)
+{
+    if (running)
+        b->m_23 = true;
+    else
+        b->m_23 = false;
+    b->m_24 = false;
+}
 
-// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING 424; i1a unchanged: the state switch in an inlined member that
+// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING 39; i9a 424 -> 39, block layout and instruction count as in the game: the switch is
+// an inlined bool function, m_23/m_24 set by an inlined SetRunning, the timer at +0x2C a sub-object with an inlined Set, the owner read
+// before the timer is set; left: one add in case 2's cool-down, `movss xmm1,[esi+0x30]; addss xmm1,xmm0` at 0x1697E3 (ours adds in xmm0
+// and copies; the other rows are the jumps this shifts); operand order, timer forms and duration variables do not move it. Older: 424; i1a unchanged: the state switch in an inlined member that
 // returns whether the car is flagged 440, the local-racer test as an inlined bool helper 573-680 (8 forms); h9a, ~2200 climbed forms, nothing kept: an inlined
 // SetState(b, state, dur) everywhere, a HitByLocalRacer helper and block-local `dur`s give the game's XMM0 for dur and 417 with
 // one shared `waitAgain` block, but ~70 of its rows are the post-switch block, which the game lays behind case 2's StartPass
@@ -85,7 +294,6 @@ static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
 // and sets m_23 (task running) / m_24.
 void CAIBehaviour::Update()
 {
-    float dur;
     if ((OWN->m_1920 == 0 && OWN->m_134c != 3) || OWN->m_134c == 0) {
         m_20 = false;
         m_24 = false;
@@ -96,204 +304,29 @@ void CAIBehaviour::Update()
     if (m_endTime != -1.0f && m_endTime <= g_worldTime)
         flag = true;
     if (m_target && ((CAIUpdTarget *)m_target)->m_18fa) {
-        dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        CAIUpdOwner *owner = OWN;
+        float dur = WaitTime(this);
         m_state = 5;
-        m_startTime = g_worldTime;
-        float e = -1.0f;
-        if (dur != -1.0f)
-            e = m_startTime + dur;
-        m_endTime = e;
-        m_20 = false;
-        ((CAIUpdOwner *)m_owner)->m_1bf1 = 0;
-        m_21 = false;
-        m_22 = false;
-        m_target = 0;
-        m_38 = 0.0f;
-        m_3c = 0.0f;
-        m_40 = false;
-        m_41 = false;
-        m_42 = false;
+        TaskTimer(this).Set(dur);
+        ClearAttack(this, owner);
     }
     UpdateGaps();
-    CAIUpdTarget *t;
-    switch (m_state) {
-    case 0:
-        m_20 = false;
-        if (AIBehaviour_PickTarget(this)) {
-            m_21 = true;
-            dur = g_aiTuning.m_maxTimeTryGetIntoSlamming;
-            m_state = 1;
-            goto setTimer;
-        }
-        break;
-    case 1:
-        if (TryAttack())
-            goto flagged;
-        m_22 = m_42;
-        if (m_40) {
-            if (SteerOutGoesToSlam(this, dur))
-                goto slam;
-            goto setTimer;
-        }
-        if (AIBehaviour_StartPass(this) && AIBehaviour_SimilarProgress(this)) {
-            float mn = g_aiTuning.m_minTimeTryBlockSeconds;
-            dur = (g_aiTuning.m_maxTimeTryBlockSeconds - mn) * ((CAIUpdOwner *)m_owner)->m_23e0 + mn;
-            m_state = 7;
-            goto setTimer;
-        }
-        break;
-    case 2:
-        if (TryAttack())
-            goto flagged;
-        m_22 = m_42;
-        if (!flag) {
-            if (m_40) {
-                if (SteerOutGoesToSlam(this, dur))
-                    goto slam;
-                goto setTimer;
-            }
-            AIBehaviour_StartPass(this);
-            break;
-        } else {
-            if (m_40) {
-                if (SteerOutGoesToSlam(this, dur))
-                    goto slam;
-                goto setTimer;
-            }
-            dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-            if ((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa)
-                goto waitBlock;
-            BeginCoolDown(this, dur);
-            break;
-        }
-    case 3:
-        t = (CAIUpdTarget *)m_target;
-        m_22 = m_42;
-        if (flag) {
-            *((char *)g_slotCars[t->m_slot].car + 0x153d) = 0;
-            goto slam;
-        } else {
-            CAIUpdOwner *ow = (CAIUpdOwner *)m_owner;
-            CVec4 *row = ow->m_row;
-            CVec4 d;
-            d.v = _mm_sub_ps(ow->m_row[3].v, t->m_pos.v);
-            float dot = d.Dot(row[0]);
-            union { float f; unsigned u; } s;
-            s.f = dot;
-            s.u = (s.u & 0xbf800000) | 0x3f800000;
-            m_34 = s.f;
-            float sign = s.f;
-            CVec4 A;
-            A.v = _mm_add_ps(row[3].v, (row[2] * (ow->m_car->m_speed * 0.15f)).v);
-            A.v = _mm_add_ps(A.v, ((row[0] * g_aiTuning.m_steerOutDistanceMeters) * sign).v);
-            m_10 = A;
-            m_20 = AIBehaviour_CanOvertake(0, this);
-        }
-        break;
-    slam:
-        dur = g_aiTuning.m_slamTimeSeconds;
-        m_state = 4;
-    setTimer:
-        m_startTime = g_worldTime;
-        {
-            float e = -1.0f;
-            if (dur != -1.0f)
-                e = m_startTime + dur;
-            m_endTime = e;
-        }
-        break;
-    case 4:
-        m_22 = true;
-        ((CAIUpdOwner *)m_owner)->m_1bf1 = 1;
-        if (flag) {
-            dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-            if ((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa)
-                goto waitBlock;
-            BeginCoolDown(this, dur);
-        } else {
-            AIBehaviour_Steer(this);
-        }
-        break;
-    case 6:
-        m_22 = false;
-        if (flag) {
-            dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-            if (!((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa)) {
-                BeginCoolDown(this, dur);
-                break;
-            }
-        waitBlock:
-            m_state = 2;
-            m_startTime = g_worldTime;
-            m_endTime = m_startTime + 1.0f;
-        } else {
-            CAIUpdOwner *ow = (CAIUpdOwner *)m_owner;
-            float sign;
-            {
-                union { float f; unsigned u; } s;
-                s.f = 0.0f - m_34;
-                s.u = (s.u & 0xbf800000) | 0x3f800000;
-                sign = s.f;
-            }
-            CVec4 A;
-            A.v = _mm_add_ps(ow->m_row[3].v, (ow->m_row[2] * (ow->m_car->m_speed * 0.15f)).v);
-            A.v = _mm_add_ps(A.v, ((ow->m_row[0] * g_aiTuning.m_steerOutDistanceMeters) * sign).v);
-            m_10 = A;
-            m_20 = AIBehaviour_CanOvertake(0, this);
-        }
-        break;
-    case 7:
-        m_22 = false;
-        m_21 = true;
-        if (TryAttack())
-            goto flagged;
-        if (flag || !AIBehaviour_AimAtTarget(this)) {
-            dur = g_aiTuning.m_maxTimeTryGetIntoSlamming;
-            m_state = 1;
-        } else {
-            if (!m_40)
-                goto flagged;
-            if (m_38 > 1.0f) {
-                dur = g_aiTuning.m_slamTimeSeconds;
-                m_state = 4;
-            } else {
-                dur = g_aiTuning.m_steerOutTimeSeconds;
-                m_state = 3;
-            }
-        }
-        m_startTime = g_worldTime;
-        {
-            float e = -1.0f;
-            if (dur != -1.0f)
-                e = dur + m_startTime;
-            m_endTime = e;
-        }
-        goto flagged;
-    case 5:                                 // esc526: laid out last in the game (jump table 0x169BB0: 0,1,2,3,4,6,7,5)
-        if (flag)
-            AIBehaviour_End(this);
-        break;
-    default:
-        goto flagged;
+    if (UpdateState(this, flag)) {
+        SetRunning(this, true);
+        return;
     }
+    // Running while a local racer hit something not long ago.
     flag = false;
     if (g_raceState.numLocal > 0) {
         CRacer *r = g_raceState.racerPool;
-        CAIUpdOwner *oo = (CAIUpdOwner *)m_owner;
+        CAIUpdOwner *owner = (CAIUpdOwner *)m_owner;
         for (int n = g_raceState.numLocal; n != 0; n--, r++) {
-            float v = oo->m_15e0[((CAIUpdTarget *)r)->m_slot] + g_aiTuning.m_longAfterHittingSomethingDisableImmunity;
-            if (v > oo->m_10dc)
+            float v = owner->m_15e0[((CAIUpdTarget *)r)->m_slot] + g_aiTuning.m_longAfterHittingSomethingDisableImmunity;
+            if (v > owner->m_10dc)
                 flag = true;
         }
-        if (flag)
-            goto flagged;
     }
-    m_23 = false;
-    m_24 = false;
-    return;
-flagged:
-    m_23 = true;
-    m_24 = false;
+    SetRunning(this, flag);
 }
 #undef OWN
 

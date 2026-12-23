@@ -2567,8 +2567,8 @@ struct SNearVec2
 
     SNearVec2() {}
     SNearVec2(float ax, float ay) : x(ax), y(ay) {}
-    SNearVec2 operator+(const SNearVec2 &o) const { SNearVec2 r; r.x = x + o.x; r.y = y + o.y; return r; }
-    SNearVec2 operator-(const SNearVec2 &o) const { SNearVec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
+    SNearVec2 operator+(const SNearVec2 &o) const { SNearVec2 r(x + o.x, y + o.y); return r; }
+    SNearVec2 operator-(const SNearVec2 &o) const { return SNearVec2(x - o.x, y - o.y); }
     SNearVec2 operator*(const float &s) const { SNearVec2 r; r.x = x * s; r.y = y * s; return r; }
     SNearVec2 &operator*=(float s) { x *= s; y *= s; return *this; }
     float Dot(const SNearVec2 &o) const { return x * o.x + y * o.y; }
@@ -2578,13 +2578,15 @@ struct SNearVec2
 // `c` in the frame of the axes a / b, moved to `at`.
 static __forceinline SNearVec2 PlaceNear(const SNearVec2 &c, const SNearVec2 &a, const SNearVec2 &b, const SNearVec2 &at)
 {
-    SNearVec2 r;
-    r.x = c.x * a.x + c.y * b.x + at.x;
-    r.y = c.x * a.y + c.y * b.y + at.y;
-    return r;
+    float rx = c.x * a.x + c.y * b.x + at.x;
+    float ry = c.x * a.y + c.y * b.y + at.y;
+    return SNearVec2(rx, ry);
 }
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING i3a 563 -> 489, ~1,400 climbed forms: half and centre assigned after their
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 407; i9a 489 -> 407, ~900 generated forms: operator- and the placing helper
+// build their result in the constructor, boxMin's fields assigned, B before A, thalf / tcentre assigned after their declaration, the
+// racer's length first in `reach`. Left: `centre` (and own.y) in memory at [esp+0x18] in the game's transforms, ours in XMM: the game
+// adds half + min into a fresh register (`movaps xmm0,xmm3; addss xmm0,xmm2`), ours into min's. Older: i3a 563 -> 489, ~1,400 climbed forms: half and centre assigned after their
 // declaration, the racer's box centre placed by an inlined helper, one edge vector for all four tests, the lengths through Dot. h18a unchanged, 75 forms: SNearVec2's operators through the constructor 637-743,
 // half scaled in place 629, B built in one statement 582, own.y first 592; h11a 707 -> 563 (~3000 climbed forms, h10a's body): the four
 // half axes are read whole into A / B / C / D and scaled in place, the transforms use them; one dot product member.
@@ -2609,32 +2611,37 @@ bool DetectNormalNearMiss(char *p, char *tc)
     if (d4.y > 4.0f || -4.0f > d4.y)
         return false;
     const char *mb = *(char **)(r + 0x50);                     // the racer's model: box max +0xE80, min +0xE90
-    SNearVec2 boxMin = SNearVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98));
+    SNearVec2 boxMin;
+    boxMin.x = NM_F(mb, 0xE90);
+    boxMin.y = NM_F(mb, 0xE98);
     SNearVec2 half;
     half = SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - boxMin;
     half = half * 0.5f;
     SNearVec2 centre;
-    centre = half + boxMin;
-    SNearVec2 A(NM_F(r, 0x10), NM_F(r, 0x18));                 // own axes (row 0, row 2), scaled to half axes below
-    SNearVec2 B(NM_F(r, 0x30), NM_F(r, 0x38));
+    centre = boxMin + half;
+    SNearVec2 B(NM_F(r, 0x30), NM_F(r, 0x38));                 // own axes (row 2, row 0), scaled to half axes below
+    SNearVec2 A(NM_F(r, 0x10), NM_F(r, 0x18));
     SNearVec2 own = PlaceNear(centre, A, B, SNearVec2(NM_F(r, 0x40), NM_F(r, 0x48)));
-    A *= half.x;
     B *= half.y;
+    A *= half.x;
     const char *tb = *(char **)(tc + 0xB0);
     SNearVec2 tboxMin = SNearVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98));
-    SNearVec2 thalf = (SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - tboxMin) * 0.5f;
-    SNearVec2 tcentre = thalf + tboxMin;
+    SNearVec2 thalf;
+    thalf = SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - tboxMin;
+    thalf = thalf * 0.5f;
+    SNearVec2 tcentre;
+    tcentre = thalf + tboxMin;
     SNearVec2 D(NM_F(tc, 0x90), NM_F(tc, 0x98));               // the traffic car's axes
     SNearVec2 C(NM_F(tc, 0x70), NM_F(tc, 0x78));
     SNearVec2 tw;
     tw.x = tcentre.y * D.x + tcentre.x * C.x + NM_F(tc, 0xA0);
     tw.y = C.y * tcentre.x + D.y * tcentre.y + NM_F(tc, 0xA8);
+    C.y *= thalf.x;
     C.x *= thalf.x;
-    C.y = C.y * thalf.x;
     D *= thalf.y;
     SNearVec2 d;
     d = tw - own;
-    float reach = Sqrt(thalf.Dot(thalf)) + Sqrt(half.Dot(half)) + g_nearTrafficMargin;
+    float reach = g_nearTrafficMargin + (Sqrt(half.Dot(half)) + Sqrt(thalf.Dot(thalf)));
     if (reach < Sqrt(d.Dot(d)))
         return false;
     if (0.0f > d.Dot(A)) { A *= -1.0f; }                       // own axes towards the traffic car
