@@ -110,3 +110,5 @@ address,name,evidence
 0x003EC0DC,g_vehicleAudioRowMark,g23: 0x137f50 (relink H; the game hoists `cmp [0x3EC0DC],-1` above the surface-row byte stores)
 0x003F7108,g_camScanSpeedMid,h6a: not address-taken in the game; escaping it in the harness gives the same two differing rows 0x159750 has in the ltcgfull_h4 link (6)
 0x003F7318,g_trailMemoryUsed,f42c: not address-taken (four references in the image: load 0x362EE and store 0x36396 in CTrailPool::Init; stores 0x17E8A5 and 0x17EDEB); the game keeps it in ESI across the four inlined AllocTrailGroups of 0x36250 (escaped: reloaded and stored per allocation); escblame relink deny1 on a build/ltcgfull_f42 snapshot gains 0x36250 (+1 -0 on top of f42b's two)
+0x004A1D80,g_globeMesh,h14b: not address-taken (34 references in the image: loads / stores / compares only); exported it is re-read after every vertex store; not exported 0xF31E0 2430 -> 1364 / 0xF5D50 444 -> 132 / 0xF59B0 170 -> 54 in the link and 0 lost
+0x0056FBE8,g_fe_56FBE8,h14w: not address-taken (one load in 0xB7E60; one store by the initialiser at the end of .text); escaping it gives 0xB7E60 the link's 29 in its harness; deny relink gains 0xB7E60

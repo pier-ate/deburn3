@@ -107,10 +107,49 @@ static __forceinline void NormaliseOutOfLine(CVec4 &v)
 }
 #pragma inline_depth()
 
+// core/matrix.h's TransformPointsInline as a forced inline: the whole-program link calls that one out of line in
+// LightVolumeDrawInstancesLit, where the game has the loop (and the EBX frame that comes with it).
+// HAND-ASM: Criterion's inline asm, as in core/matrix.h.
+static __forceinline void TransformPointsForced(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
+{
+#if defined(_M_IX86)
+    __asm {
+        mov     esi, m
+        movaps  xmm4, [esi]
+        movaps  xmm5, [esi + 0x10]
+        movaps  xmm6, [esi + 0x20]
+        movaps  xmm7, [esi + 0x30]
+        mov     esi, src
+        mov     edi, dst
+        mov     ecx, count
+    next:
+        movss   xmm0, [esi]
+        shufps  xmm0, xmm0, 0
+        mulps   xmm0, xmm4
+        addps   xmm0, xmm7
+        movss   xmm1, [esi + 4]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, xmm5
+        addps   xmm0, xmm1
+        movss   xmm1, [esi + 8]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, xmm6
+        addps   xmm0, xmm1
+        movaps  [edi], xmm0
+        add     edi, 0x10
+        add     esi, 0x10
+        dec     ecx
+        jnz     next
+    }
+#else
+    TransformPointsInline(m, dst, src, count);
+#endif
+}
+
 extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8
 extern unsigned      g_d3dVSConstShadow64[12];  // 0x00360438 (shadow of VS registers 0x64..0x66)
 
-// FUNCTION: 0x0003AAD0 (NONMATCHING h11b 222 -> 169: the three normalised axes are the rows of one CMatrix, which puts C below M in the frame as in the game (its three slots -0xc0 / -0xd0 / -0xe0 run downwards though, ours upwards). `C = lv->matrix * M` scores 161 but the game passes C (`lea edx,[ebp-0xb0]`). ~450 climber builds over copies, helpers, scopes. w51l 222 re-measured, not edited (no new lever: the notes below already cover the frame order, 175 with &M, and every copy/association form); w49ab 222 re-measured, not edited (f21a's 55 variants cover the source forms; the frame order t1/t2 below M / C above a,b,c is still the whole diff: slot order did not follow declaration order or block scope in the sister 0x182CB0 either, but a named local read twice moved the instruction count there); f27a 222, unchanged: re-measured, 136 of the differing rows are the frame order alone (game from the top: M -0x60, t1/t2 -0x64/-0x68, C -0xb0, then a/b/c; ours M, a/b/c, C -0xd0 with t1/t2 above M) plus the row-3 register kept from the distance. Tried f27a: `k[0] *= 0.5f` 222, a named `spun` product copied into C 234, one named `half` for both scales 236; `C = lv->matrix * M` 175 again (not the game's argument, f21a). f21a 243 -> 222 (insns 310 vs 311): W's rows are `_mm_store_ps(&W.row[i].x, M.row[i].v)` (the game's `lea reg,[W.row]; movaps [reg],xmm`; CVec4 operator= / `.v =` / a row pointer store directly). Left: (1) the frame: the game's priority order from the top is m, dst, inst, n, d2, M, t1, t2 (the two `* 0.5f` temporaries, at -0x64/-0x68), C, a, b, c, light, here, pc, k, W, P, corners, product temp; ours d2 before n, t1/t2 ABOVE M (so the frame is 16 smaller) and a/b/c above C. Diagnostic only: passing &M instead of &C to either the spin product or TransformPointsInline gives the game's frame size, n/d2 and t1/t2 slots (175, 311 insns) but the game passes &C to both, and C still sits below a/b/c; removing reads moves an object DOWN (no swaps: a/b/c below W; half the xyz copies: C below pc). (2) the game keeps M.row[3] in XMM2 from the distance to W.row[3] (reloaded at the end of the spin block and after FrustumTest) and M.row[0] in XMM7 from W to `a` across XGMatrixMultiply (ours keeps row 2 in XMM7 for c). (3) the 3x3 transpose swaps use three registers in the game with other load order, and `test dirty,0x10` is hoisted above them. No change (222): the instance copy as a POD / XGMATRIX assignment, C built row by row or through a reference, the xyz copies through CopyXyz / CopyRot helpers, float pointers or XGMATRIX members, a/b/c by `.v`, constructor or a GetAxes helper, k[2] through operators, every association of its sum (220-223), pc filled by statements, M at function scope; worse: `M = *(CMatrix *)inst` (324), `CMatrix C = M` / memcpy (369), XGVECTOR4 row copies (292), saved-float transpose (226); a/b/c as one array moves here/pc to the game's slots (212) but not a/b/c. Earlier: w32d 686 -> 243 (insns 308 vs the game's 311; mnemonic skeleton diff 298 -> 35 of 619): the distance is `CVec4 here = *(CVec4 *)eye` (dword copy, per iteration) + Vec4Sub(here, M.row[3]) + LengthSq (the game's subps/mulps/shufps + the [ebp-0x14] store/reload); `CMatrix C; C = M` (4 movaps, not rep movsd); the 12 xyz copies from the product written out (a loop was a GPR dword loop); W is a CMatrix built row by row with .w stored after (0/0/0/1), not an XGMATRIX built by element; type 9: CVec4 light = dword copy of the environment light row, a/b/c assigned from M rows (movaps), Normalise out of line through a forwarding wrapper under inline_depth(0) (the game calls 0x11640 three times), k[2] = L*a + L*b + L*c as three mulps (the game computes it BEFORE k[0]/k[1]), k[0] = w column * 0.5, k[1] = k[0] * 0.5 as CVec4::operator*(float) (the temp-slot lea/movss/shufps), then the game's inline `if (!(D3D dirty flags & 0x10)) copy 12 dwords to 0x360438` before the SetVertexShaderConstantNotInlineFast call; `if (n <= 0) return; inst = m` (the `mov esi,ecx` after the jle). Harness: the SetVertexShaderConstant4 stand-in is now a call-free MMX leaf like the game's 0x34F8F0 (pinned, ecx=reg edx=data): 268 -> 243 (an opaque call made XMM values reload). Left (243): the frame (game 0x288, ours 0x278: the game puts C at -0xb0 above a/b/c, light and eye; ours puts a/b/c next to M: slot order follows IL reference counts), n/d2 slots swapped ([ebp-0x10]/[-0x14]), the game keeps M.row[0] in XMM7 and row 3 in XMM2 across the W build and the XGMatrixMultiply call (ours reloads), W's rows go through `lea reg; movaps [reg]` in the game (CVec4::operator= through a pointer) and direct in ours; older: (draft: written from the disassembly, never matched; p557 made it harness-visible;
+// FUNCTION: 0x0003AAD0 (NONMATCHING h14b 169 -> 132; in the whole-program link 610 -> 138 with TransformPointsForced: the axes copied row 2 first, k[2] built with `= / += / +=`, the first two swaps started from the lower row (1,600 climber builds). Left: 50 slot rows (the frame order looks like reference count / size: M needs one more reference, C about two, to come above the two 0.5f temporaries and the axes). h11b 222 -> 169:the three normalised axes are the rows of one CMatrix, which puts C below M in the frame as in the game (its three slots -0xc0 / -0xd0 / -0xe0 run downwards though, ours upwards). `C = lv->matrix * M` scores 161 but the game passes C (`lea edx,[ebp-0xb0]`). ~450 climber builds over copies, helpers, scopes. w51l 222 re-measured, not edited (no new lever: the notes below already cover the frame order, 175 with &M, and every copy/association form); w49ab 222 re-measured, not edited (f21a's 55 variants cover the source forms; the frame order t1/t2 below M / C above a,b,c is still the whole diff: slot order did not follow declaration order or block scope in the sister 0x182CB0 either, but a named local read twice moved the instruction count there); f27a 222, unchanged: re-measured, 136 of the differing rows are the frame order alone (game from the top: M -0x60, t1/t2 -0x64/-0x68, C -0xb0, then a/b/c; ours M, a/b/c, C -0xd0 with t1/t2 above M) plus the row-3 register kept from the distance. Tried f27a: `k[0] *= 0.5f` 222, a named `spun` product copied into C 234, one named `half` for both scales 236; `C = lv->matrix * M` 175 again (not the game's argument, f21a). f21a 243 -> 222 (insns 310 vs 311): W's rows are `_mm_store_ps(&W.row[i].x, M.row[i].v)` (the game's `lea reg,[W.row]; movaps [reg],xmm`; CVec4 operator= / `.v =` / a row pointer store directly). Left: (1) the frame: the game's priority order from the top is m, dst, inst, n, d2, M, t1, t2 (the two `* 0.5f` temporaries, at -0x64/-0x68), C, a, b, c, light, here, pc, k, W, P, corners, product temp; ours d2 before n, t1/t2 ABOVE M (so the frame is 16 smaller) and a/b/c above C. Diagnostic only: passing &M instead of &C to either the spin product or TransformPointsInline gives the game's frame size, n/d2 and t1/t2 slots (175, 311 insns) but the game passes &C to both, and C still sits below a/b/c; removing reads moves an object DOWN (no swaps: a/b/c below W; half the xyz copies: C below pc). (2) the game keeps M.row[3] in XMM2 from the distance to W.row[3] (reloaded at the end of the spin block and after FrustumTest) and M.row[0] in XMM7 from W to `a` across XGMatrixMultiply (ours keeps row 2 in XMM7 for c). (3) the 3x3 transpose swaps use three registers in the game with other load order, and `test dirty,0x10` is hoisted above them. No change (222): the instance copy as a POD / XGMATRIX assignment, C built row by row or through a reference, the xyz copies through CopyXyz / CopyRot helpers, float pointers or XGMATRIX members, a/b/c by `.v`, constructor or a GetAxes helper, k[2] through operators, every association of its sum (220-223), pc filled by statements, M at function scope; worse: `M = *(CMatrix *)inst` (324), `CMatrix C = M` / memcpy (369), XGVECTOR4 row copies (292), saved-float transpose (226); a/b/c as one array moves here/pc to the game's slots (212) but not a/b/c. Earlier: w32d 686 -> 243 (insns 308 vs the game's 311; mnemonic skeleton diff 298 -> 35 of 619): the distance is `CVec4 here = *(CVec4 *)eye` (dword copy, per iteration) + Vec4Sub(here, M.row[3]) + LengthSq (the game's subps/mulps/shufps + the [ebp-0x14] store/reload); `CMatrix C; C = M` (4 movaps, not rep movsd); the 12 xyz copies from the product written out (a loop was a GPR dword loop); W is a CMatrix built row by row with .w stored after (0/0/0/1), not an XGMATRIX built by element; type 9: CVec4 light = dword copy of the environment light row, a/b/c assigned from M rows (movaps), Normalise out of line through a forwarding wrapper under inline_depth(0) (the game calls 0x11640 three times), k[2] = L*a + L*b + L*c as three mulps (the game computes it BEFORE k[0]/k[1]), k[0] = w column * 0.5, k[1] = k[0] * 0.5 as CVec4::operator*(float) (the temp-slot lea/movss/shufps), then the game's inline `if (!(D3D dirty flags & 0x10)) copy 12 dwords to 0x360438` before the SetVertexShaderConstantNotInlineFast call; `if (n <= 0) return; inst = m` (the `mov esi,ecx` after the jle). Harness: the SetVertexShaderConstant4 stand-in is now a call-free MMX leaf like the game's 0x34F8F0 (pinned, ecx=reg edx=data): 268 -> 243 (an opaque call made XMM values reload). Left (243): the frame (game 0x288, ours 0x278: the game puts C at -0xb0 above a/b/c, light and eye; ours puts a/b/c next to M: slot order follows IL reference counts), n/d2 slots swapped ([ebp-0x10]/[-0x14]), the game keeps M.row[0] in XMM7 and row 3 in XMM2 across the W build and the XGMatrixMultiply call (ours reloads), W's rows go through `lea reg; movaps [reg]` in the game (CVec4::operator= through a pointer) and direct in ours; older: (draft: written from the disassembly, never matched; p557 made it harness-visible;
 // esc459: m now arrives in ECX, ret 8 (convention as the game) by walking a copy `inst` (the game spills it to
 // [ebp-0xc]); score 686 unchanged. Next: the game copies the eye (gm+0x660 = 0x4D67D0) per iteration with integer
 // moves and does the distance as a CVec4 subtract from M.row[3] (movaps [ebp-0x30]); our scalar dx/dy/dz differ)
@@ -130,8 +169,8 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
     int n = count;
     if (n <= 0)
         return;
-    const float *inst = m;              // esc459: a walking copy (the game spills it to [ebp-0xc]; m itself arrives in ECX)
-    for (; n > 0; n--, inst += 16) {
+    const CMatrix *inst = (const CMatrix *)m;   // esc459: a walking copy (the game spills it to [ebp-0xc]; m itself arrives in ECX)
+    for (; n > 0; n--, inst++) {
         CMatrix M;
         memcpy(&M, inst, sizeof(M));
         CVec4 here = *(const CVec4 *)eye;
@@ -165,13 +204,14 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
         }
         if (!all) {
             CVec4 corners[8];
-            TransformPointsInline(&C, corners, lv->corners, 8);     // the game inlines the SSE asm transform
+            TransformPointsForced(&C, corners, lv->corners, 8);     // the game inlines the SSE asm transform
             if (!FrustumTest((void *)(gm + 0x680), corners))
                 continue;
         }
         CMatrix W;
         XGMATRIX P;
-        _mm_store_ps(&W.row[0].x, M.row[0].v);      // f21a: the game stores each row through a `lea`'d pointer
+        const CVec4 &right = M.row[0];
+        _mm_store_ps(&W.row[0].x, right.v);     // f21a: the game stores each row through a `lea`'d pointer
         _mm_store_ps(&W.row[1].x, M.row[1].v);
         _mm_store_ps(&W.row[2].x, M.row[2].v);
         _mm_store_ps(&W.row[3].x, M.row[3].v);
@@ -183,23 +223,23 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
         XGMatrixTranspose(&P, &P);
         D3DDevice_SetVertexShaderConstant4(0x70, &P);
         if (*lv->type == 9) {
-            int view = F<int>(&g_environment, 0x130);
-            const float *L = (const float *)((char *)&g_environment + 0xB0 + view * 0x40);
-            CVec4 light = *(const CVec4 *)L;
+            CVec4 light = *(const CVec4 *)((const char *)&g_environment + 0xB0 + F<int>(&g_environment, 0x130) * 0x40);
             CMatrix axes;
-            axes.row[0] = M.row[0];
-            axes.row[1] = M.row[1];
             axes.row[2] = M.row[2];
+            axes.row[1] = M.row[1];
+            axes.row[0] = M.row[0];
             NormaliseOutOfLine(axes.row[0]);
             NormaliseOutOfLine(axes.row[1]);
             NormaliseOutOfLine(axes.row[2]);
             // the 3x3 transposed in place (w lanes untouched)
             float t;
-            t = axes.row[0].y; axes.row[0].y = axes.row[1].x; axes.row[1].x = t;
-            t = axes.row[0].z; axes.row[0].z = axes.row[2].x; axes.row[2].x = t;
+            t = axes.row[1].x; axes.row[1].x = axes.row[0].y; axes.row[0].y = t;
+            t = axes.row[2].x; axes.row[2].x = axes.row[0].z; axes.row[0].z = t;
             t = axes.row[1].z; axes.row[1].z = axes.row[2].y; axes.row[2].y = t;
             CVec4 k[3];
-            k[2].v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(light.v, axes.row[0].v), _mm_mul_ps(light.v, axes.row[1].v)), _mm_mul_ps(light.v, axes.row[2].v));
+            k[2] = light * axes.row[0];
+            k[2] += light * axes.row[1];
+            k[2] += light * axes.row[2];
             k[0].x = M.row[0].w;
             k[0].y = M.row[1].w;
             k[0].z = M.row[2].w;

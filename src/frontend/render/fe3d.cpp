@@ -199,13 +199,6 @@ static __forceinline void FlushGlobeStrip(int prim, int count)
     RwXbDrawWithState(prim, count, (int)g_globeMesh->quad, 0x20);
 }
 
-// DrawGlobeQuads' own flush (w58b): the quad address as an integer offset from the mesh.
-static __forceinline void FlushGlobeQuad(CGlobeMesh *mesh)
-{
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
-    RwXbDrawWithState(6, 4, (int)mesh->quad, 0x20);
-}
-
 // FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING w48l 1490 -> 1368 (skeleton diff 463 -> 151, 2075 insns vs the game's 2094, frame 0x374 = the game's: cA is ONE function-scope CVec4 reused for the billboard strip colour (`cA = g_feColourSelected` in place of a block-scope `sel`; the game's 0x2B0 slot holds both, ranked low and not shared with the Lerp temporaries) 1490 -> 1427; the V coordinate `float v = (float)cnt * k;` computed BEFORE the first vertex of each pair in the texture-strip loop and the three billboard loops (the game's cvtsi2ss + mulss sit at the top of the iteration and v stays in a register) 1427 -> 1379; `count >= 0x40` for the long-lines flush (game `cmp 0x40; jl`) -3; tried, no gain: cB at function scope (same score), alpha computed after `cA = spr->colour` (+2); left: cB game 0x220 shared with the vertex `d` temporaries (ours 0x90), loop IVs of the long-lines / texture loops anchor as pointers in ours (game: integer index IV, `lea esi,[edx+ecx-0x860]; shl esi,4`), the `d` slots of the first loops game 0xA0/0xB0 vs ours 0x1F0/0x210) | w46a 1708 -> 1490 (stack-slot rows 683 -> 515, skeleton diff 485 -> 463: the four per-vertex scratch vectors are SEPARATE function-scope CVec4 locals tp, tq, ts, tr passed as reference parameters, not members of one GlobeTemps struct: the game's frame has p 0x10, q 0x20, five spill slots, s 0x50, r 0x60, a struct kept them adjacent and the spill slots below; a struct of references to separate locals is not resolved (1689); left: frame 0x364 vs 0x374 (the game's lat/lon CVec4 sit at 0xA0/0xB0 next to the spill slots, ours at 0x1F0/0x210; cA/cB game 0x2B0/0x220 ours 0x90/0xA0; one 16-byte object at the top), the billboard loops take ONE `lea` of &tq and &m for both vertices where ours takes two (tq/m lea counts game 13, ours 16; a pair helper GlobeUpPair did not change it: 1502, reverted), c in a local slot [0x84] in the game and a spill slot in ours, slotrefs.py mis-attributes slots read after a call with pushed args still on the stack) | w39a 2347 -> 1708 (skeleton diff 848 -> 485, 2081 insns vs the game's 2094; 683 stack-slot rows, 408 moved, 150 operand, 48 regalloc left): THE BIG ONE was the long-lines loop's row index hoisted into a local, `int row = r * 65;` before the inner c loop and `i = row + c` (2286 -> 1711: count moves into EBX as the game's, the mesh is loaded per outer iteration, 12-instruction insert/delete pairs vanish; `r * 65 + c` inside the loop left count in a stack slot and the mesh in EBX); GlobeTemps member order p, q, s, r (-3); the same `col = k + 1` hoist in the texture loop: no change; cA/cB at function scope: no change. Earlier stages: the three billboard loops `cnt > -1; cnt--, r++` (the game: dec, add row, `cmp -1; jg`; `cnt >= 0` gives jns, `cnt >= 0` with `cnt--, r++` gives jge cmp 0) 2347 -> 2331; texture strip flush `count >= 3` (game cmp 3; jl) -> 2329; `phase < 0xFF` compute-first rowLim arm (game jae to the zero arm) -> 2317; the tail flush reads g_2dBatchCount once into a local (`pending`, the game keeps it in EBX and passes it to RwXbDrawWithState) -> 2286. Tried: escaping g_globeMesh in the driver again: 2693 (count then lands in EBX as in the game, but every vertex store reloads the global, the game's IV pointers vanish). Left: stack-slot order (the game's p/q temporaries sit at 0x10/0x20, s/r at 0x50/0x60 with the int spill slots 0x3C..0x4C between; ours p/q 0x30/0x40; frame 0x364 vs 0x374; cA/cB game 0x2B0/0x220), 408 moved rows (scheduling of the Lerp/Transform expansions), the lat-loop 16-byte slot packing; the texture loop's k IV anchors on pos (cmp 0x11030) where the game anchors on dir (cmp 0x410). w13c 2514 -> 2347, 2120 instructions vs the game's 2094: `switch (signed char mode)` with the cases in the game's physical order 2, 1, 0; vertex stores as `float *pos = &quad[vi].x` (x, y, z) + `quad[vi].colour` + `float *uv = &quad[vi].u` (u, v), which gives the game's three induction pointers (EAX x, EDX colour, ECX uv; three plain `.x/.y/.z` members give four); the second vertex of a pair indexed `(3 + k) * 65 + c` so the loop IV anchors on the first vertex (cmp 0x11850 / 0x18A10 as the game, `i + 65` gave 0x11C60 / 0x18E20); the texture strip loop `cnt >= 0` (cmp -1; jg); Flush2D expanded in place at the tail (TU-local Flush2DInline + harness stand-ins). Left: count lives in a stack slot and the mesh in EBX over the polar / texture / mode loops (the game keeps count in EBX and reloads `g_globeMesh` at each outer iteration and each flush; it started when the stores went through `quad[vi]`: `&quad[count++]` pointers kept count in EBX but gave one pointer), the long-lines loop anchors on dir (cmp 0x861) where the game anchors on pos (0x1923), frame 0x364 vs 0x374 and the slot order of cA/cB (game 0x2B0 / 0x220, ours low), the mode loops are 2-4 instructions longer, texture strip loop 5 shorter. Tried without gain: escaping g_globeMesh in the driver (2753: DrawGlobeQuads/Backdrop reload per store), `r * 65 + (c + 1)` for the long-lines second vertex, esc495 2524 -> 2514: 1/65535 read from the .rdata object g_k3B1EBC (constset: the literal, even through a float local, folded `pitch * 180 * k` / `yaw * 360 * k` into 0.0027466 / 0.0054932, which the game's pool lacks; the game keeps k in XMM1 from 0xF32D4); ours has ~100 fewer instructions than the game in this build (1997 vs 2094); esc433: latScale = `0.0f - latK` with the product named first (one expression folded to * -1.1428572f), 2535 -> 2524; first full body, 2093 instructions = the game's count; frame 0x364 vs the game's 0x374, ctx in EBX (game EDI, with the zero kept in EBX), the per-vertex 16-byte temporaries pack differently (the game's `d` slots differ per loop), the game inlines Flush2D at the tail (ours calls it), scalar set-up scheduled differently; tried: function-scope shared temps (GlobeTemps q/p/s/r: frame 0x434 -> 0x364), cA/cB block-scoped and cC = t.r (no change), CVec4 assignment copies)
 void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 {
@@ -535,6 +528,7 @@ extern void *g_fe_4645C4;
 
 void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
 {
+    CONV_STACK(colour);                 // the game reads it from [ebp+8] (0xF5D9E); the whole-program link takes it in a register without the pin
     float scale;
     CVec2 size;
     scale = g_k3A2808 / where->z;
@@ -656,7 +650,7 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
     DrawGlobeQuad();
 }
 
-static inline void SetQuadVertex(CGlobeMesh *const mesh, int i, float x, float y, float z, unsigned colour)
+static __forceinline void SetQuadVertex(CGlobeMesh *const mesh, int i, float x, float y, float z, const unsigned &colour)
 {
     mesh->quad[i].x = x;
     mesh->quad[i].y = y;
@@ -664,7 +658,30 @@ static inline void SetQuadVertex(CGlobeMesh *const mesh, int i, float x, float y
     AssignRef(mesh->quad[i].colour, colour);    // keeps each vertex's stores together (core/assign.h)
 }
 
-// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING h8p 234 -> 134: each vertex's colour is stored through AssignRef, which
+// A vertex at (x, y, 0) from `where`.
+static __forceinline void SetQuadVertexAt(CGlobeMesh *const mesh, int i, float x, float y, const CVec4 &where,
+                                          const unsigned &colour)
+{
+    CVec4 t;
+    t.x = x;
+    t.y = y;
+    t.z = 0.0f;
+    t += where;
+    SetQuadVertex(mesh, i, t.x, t.y, t.z, colour);
+}
+
+// The four vertices of the rectangle (x0, y0) - (x1, y1).
+static __forceinline void SetQuadBand(CGlobeMesh *const mesh, const float &x0, const float &y0, const float &x1,
+                                      const float &y1, float z, const unsigned &colour)
+{
+    SetQuadVertex(mesh, 0, x0, y0, z, colour);
+    SetQuadVertex(mesh, 1, x1, y0, z, colour);
+    SetQuadVertex(mesh, 2, x0, y1, z, colour);
+    SetQuadVertex(mesh, 3, x1, y1, z, colour);
+}
+
+// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING h14b 134 -> 54: one mesh pointer per strip, the two bands through
+// SetQuadBand, the third strip through SetQuadVertexAt, the draw's helper reads the mesh again. h8p 234 -> 134: each vertex's colour is stored through AssignRef, which
 // keeps the vertex's four stores together, `size` is assigned after its declaration, CONV_STACK(where) dropped (`where`
 // still arrives on the stack). The mesh is in ESI from the second strip on; left: the first strip still hoists
 // `lea esi,[eax+0x19230]`, and the XMM choices around the 0.704 / -0.717 products. Older notes: w58b 269 -> 234: the four vertex stores of each quad vertex go through one file-local `SetQuadVertex(mesh, i, x, y, z, colour)` and the draw through a file-local `FlushGlobeQuad(mesh)` (269 -> 264 -> 261 -> 234 as the three strips were converted; a local `mesh = g_globeMesh` per strip changes nothing; the quad address as `(int)mesh + offsetof(quad)` instead of `mesh->quad` changes nothing); left: the game keeps the mesh in ESI across the vertex-shader-constant call and does `add esi,0x19230` at the push, ours hoists `lea ebx,[eax+0x19230]` above the call and keeps that in EBX (the game's `where` is EBX loaded first, colour EDI, mesh ESI; ours edi/esi/ebx), the game stores x, y, z, colour of each vertex in source order where ours stores y first, 174 vs 176 insns; esc433: CONV_STACK(where) (the game reads it from [ebp+8]; ours took it in EDI) 290 -> 269, frame 0x24 = the game's; left: the game stores each vertex x, y, z, colour in source order with the mesh in ESI and `add esi,0x19230` only at the draw push, ours clusters stores by value (q0.y, q1.y first) and hoists `lea ebx,[mesh+0x19230]`. Earlier: instruction mix, constants and calls agree; game keeps the mesh pointer in ESI, the colour in EDI and a 0x24 frame (the CVec4 temp at +0x14 holds the third strip), ours puts the quad address in EBX and a 0x18 frame, and orders the vertex stores differently; tried: CRGBA vs unsigned vertex colour, quad pointer local vs direct member stores, escaped g_globeMesh (reloads every store), CVec4 temp reuse)
@@ -672,6 +689,7 @@ static inline void SetQuadVertex(CGlobeMesh *const mesh, int i, float x, float y
 // view (scaled 0.704 / -0.717 of its height) and a band around `where` (x, y, scale in z).
 void DrawGlobeQuads(const CVec4 *where)
 {
+    CONV_STACK(where);                  // the game reads it from [ebp+8]; the whole-program link takes it in EDI without the pin
     CVec2 size;
     size = g_currentView->m_viewWindow;
     CRGBA black;
@@ -680,51 +698,28 @@ void DrawGlobeQuads(const CVec4 *where)
     black.g = 0;
     black.a = 0;
     BindShadowTexture(0);
-    unsigned packed = *(unsigned *)&black;
     float nx = -size.x;
     CGlobeMesh *mesh = g_globeMesh;
-    SetQuadVertex(mesh, 0, size.x, size.y, 1.0f, packed);
-    SetQuadVertex(mesh, 1, nx, size.y, 1.0f, packed);
     float top = size.y * 0.704166651f;
-    SetQuadVertex(mesh, 2, size.x, top, 1.0f, packed);
-    SetQuadVertex(mesh, 3, nx, top, 1.0f, packed);
-    FlushGlobeQuad(mesh);
-    mesh = g_globeMesh;
+    SetQuadBand(mesh, size.x, size.y, nx, top, 1.0f, *(unsigned *)&black);
+    DrawGlobeQuad();
     float bottom = size.y * -0.716666639f;
-    SetQuadVertex(mesh, 0, size.x, bottom, 1.0f, packed);
-    SetQuadVertex(mesh, 1, nx, bottom, 1.0f, packed);
-    SetQuadVertex(mesh, 2, size.x, -size.y, 1.0f, packed);
-    SetQuadVertex(mesh, 3, nx, -size.y, 1.0f, packed);
-    FlushGlobeQuad(mesh);
+    mesh = g_globeMesh;
+    float ny = -size.y;
+    SetQuadBand(mesh, size.x, bottom, nx, ny, 1.0f, *(unsigned *)&black);
+    DrawGlobeQuad();
     float sx = where->z * size.x;
-    float sy = where->z * size.y;
+    float sy = size.y * where->z;
     float y0 = sy * 1.08333337f;
     float y1 = sy * -1.08333337f;
-    float x0 = sx * 0.8125f;
     float x1 = sx * -0.8125f;
-    CVec4 t;
-    t.x = x0;
-    t.y = y0;
-    t.z = 0.0f;
-    t += *where;
-    SetQuadVertex(mesh, 0, t.x, t.y, t.z, packed);
+    float x0 = sx * 0.8125f;
     mesh = g_globeMesh;
-    t.x = x1;
-    t.y = y0;
-    t.z = 0.0f;
-    t += *where;
-    SetQuadVertex(mesh, 1, t.x, t.y, t.z, packed);
-    t.x = x0;
-    t.y = y1;
-    t.z = 0.0f;
-    t += *where;
-    SetQuadVertex(mesh, 2, t.x, t.y, t.z, packed);
-    t.x = x1;
-    t.y = y1;
-    t.z = 0.0f;
-    t += *where;
-    SetQuadVertex(mesh, 3, t.x, t.y, t.z, packed);
-    FlushGlobeQuad(mesh);
+    SetQuadVertexAt(mesh, 0, x0, y0, *where, *(unsigned *)&black);
+    SetQuadVertexAt(mesh, 1, x1, y0, *where, *(unsigned *)&black);
+    SetQuadVertexAt(mesh, 2, x0, y1, *where, *(unsigned *)&black);
+    SetQuadVertexAt(mesh, 3, x1, y1, *where, *(unsigned *)&black);
+    DrawGlobeQuad();
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

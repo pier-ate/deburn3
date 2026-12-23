@@ -309,7 +309,7 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
     v[3].x = x1; v[3].y = y0; v[3].z = 0.9f; v[3].rhw = 1.0f;
 }
 
-// FUNCTION: 0x00033740 (NONMATCHING h13b 189 -> 141: the ghost loop's flicker is kept unshifted and shifted at each
+// FUNCTION: 0x00033740 (NONMATCHING h14b 141 -> 131: the ghost quad's top edge named before the corners call. Older: h13b 189 -> 141: the ghost loop's flicker is kept unshifted and shifted at each
 // product (`r * (flicker << 6)`), the screen centre and the corners written in place, uvSet read before the blue channel.
 // Left: the game multiplies a copy of each channel by the flicker, ours a copy of the flicker by the channel (26 forms of
 // the product, helpers and channel types: all 141 or worse). h1f 389 -> 356: BlurSlotSet as a COMDAT gives the `xor ecx,ecx` reloads; w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
@@ -405,7 +405,8 @@ void FlushFlareC()
             int cg = (int)((float)((int)(g * (flicker << 6)) / 0xff00) * gh->g);
             int uvSet = gh->uvSet;
             int cb = (int)((float)((int)(b * (flicker << 6)) / 0xff00) * gh->b);
-            FlareCorners(g_flareSunVerts, px - sx, py - sy, px + sx, py + sy);
+            float top = py - sy;
+            FlareCorners(g_flareSunVerts, px - sx, top, px + sx, py + sy);
             for (int k = 0; k < 4; k++)
                 *(CVec2 *)&g_flareSunVerts[k].u = g_flareGhostUV[uvSet].uv[k];
             unsigned int ghost = g_flareAlpha << 24 | (cr & 0xff) << 16 | (cg & 0xff) << 8 | (cb & 0xff);
