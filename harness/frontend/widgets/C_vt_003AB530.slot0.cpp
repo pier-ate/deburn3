@@ -39,10 +39,12 @@ void CSprite::SetScale(float x, float y)
     scale1 = (unsigned short)(y * 65535.0f);
 }
 
-float FloorF(float x)
+// i2w: a COMDAT, as the game's out-of-line copy of the header inline: the caller keeps no XMM register across it.
+extern inline float FloorF(float x)
 {
     return Floor(x);
 }
+float FloorUser(float x) { return FloorF(x); }
 
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_s0Sink[1] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"

@@ -507,7 +507,22 @@ static __forceinline void OptionValueDigits(UTF16 *p, unsigned n)
 // `call; movss xmm4, 0.5`), and hoists the 0.5 into XMM5 before the branch, so x takes XMM6. Tried: arm-6
 // declaration order (no change; the slots already swap per arm as in the game), xr computed after the arms
 // (x back on the stack, 579).
-// FUNCTION: 0x000ef600 (NONMATCHING h14w 341 -> 333: driver globals with storage of their own; older: h12w 412 -> 341: Find("volumebar") inside each SetImage argument list (412 -> 345),
+// i2w 333 -> 44: each SetImage call has a block of its own that writes its pairs in reverse parameter order (uv1, uv0,
+// size, pivot, pos), with pos / pivot / uv1 shared by the function; the style test indexes Items() itself and `it`
+// comes after it; the three layers are sums of the member; `text` is re-read from the item's buffer (it lives in ESI).
+// Left: frame 0x48 (game 0x40: one pair too many), the XMM reload order after the type 5 call, and the shortening
+// loop's `ell + w`, which the game adds in a copy of ell.
+
+// The length of a text (inlined in front of the shortening loop).
+static __forceinline int TextLen(const unsigned short *s)
+{
+    int n = 0;
+    while (s[n] != 0)
+        n++;
+    return n;
+}
+
+// FUNCTION: 0x000ef600 (NONMATCHING i2w 333 -> 44; older: h14w 341 -> 333:driver globals with storage of their own; older: h12w 412 -> 341: Find("volumebar") inside each SetImage argument list (412 -> 345),
 // text = 0 at its declaration, w + ell, y before the layers; the four CVec2 groups stay named locals (w51d). Left: frame
 // 0x50 vs 0x40 (the game shares slots between the arms), text in ESI in the game. Older: 412; w50i took it to 371 by passing the four volume-bar SetImage calls of cases 7/8 through a `static __forceinline SetImageRef(const CVec2 &..)` wrapper with expression temporaries, but that form costs DrawSplitBar 0x48430 its MATCH in the whole-program link (w51d bisect by relink.py: only this file restores it; both cases must be in the named-local form; a noinline wrapper loses too; mechanism not identified, DrawSplitBar has no direct callers): reverted to the named locals; docs/research/batches/w51d.md; older: MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call; esc69: two SetupText arms give x XMM5 (finallink_esc69: all 13 callers masked-equal); the body still differs: frame 0x50 vs 0x40 (the game shares slots: pivX with uv1.y, the layer+4 temp with size.y; case 7/8 look like one inline helper expanded twice, with Find("volumebar") evaluated inside the SetImage argument list), `text` lives in ESI in the game and in the value slot here, IntToWStr is called with 3 pushes (game: buf in EAX, 2 pushes))
 // The value column of item `item` (x = its column, g_fe_572104[type]; game: this on the stack, x in XMM5,
@@ -519,28 +534,32 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     CONV_STACK_THIS();
     CONV_STACK_ASM(item);
     CONV_STACK_ASM(value);
-    int layer = m_layer;
-    float y = (float)item * 32.0f + Raw<float>(0xE4);
-    int layerLevel = layer + 4;         // esc69: the game computes all three layers up front (+4, +3, +2)
-    int layerText = layer + 3;
-    int layerBox = layer + 2;
+    float y = (float)item * 32.0f;
+    y += Raw<float>(0xE4);
+    int layerLevel = m_layer + 4;       // esc69: the game computes all three layers up front (+4, +3, +2)
+    int layerText = m_layer + 3;
+    int layerBox = m_layer + 2;
     float pivX = 0.0f;
+    CVec2 pos;                          // i2w: the position, pivot and lower-right uv pairs the sprite calls share
+    CVec2 uv1;
+    CVec2 pivot;
     float xr = x + 5.0f;
     if (m_lists[1][item] == 0)
         m_lists[1][item] = g_feTexDict.Alloc(m_D8, layerBox);
     // esc69: two arms, each with its own pivot/anchor and SetupText call (the game has two call sites). One
     // shared call made x the second XMM value after xr (XMM6, game XMM5), which the callers see.
     if (Items()[item].type == 6) {
-        CVec2 pivot(0.0f, 0.5f);
+        CVec2 boxPivot(0.0f, 0.5f);
         CVec2 anchor(x, y);
-        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&anchor, &pivot, (const CVec2 *)g_fe_408A40, 5, 0.0f);
+        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&anchor, &boxPivot, (const CVec2 *)g_fe_408A40, 5, 0.0f);
     } else {
-        CVec2 pivot(0.0f, 0.5f);
-        CVec2 anchor(x, y);
-        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&anchor, &pivot, &g_fe_408A28, 5, 0.0f);
+        CVec2 boxPivot(0.0f, 0.5f);
+        pos.x = x;
+        pos.y = y;
+        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&pos, &boxPivot, &g_fe_408A28, 5, 0.0f);
     }
+    int style = Items()[item].disabled ? 2 : (Raw<int>(0xDC) == item);
     CItem4C8 *it = &Items()[item];
-    int style = it->disabled ? 2 : (Raw<int>(0xDC) == item);
     const unsigned short *text = 0;
     // The game tests the types one by one (cmp cl,1 / 2 / 3 ...), 7 and 8 each with their own copy.
     unsigned char type = it->type;
@@ -554,71 +573,96 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         OptionValueDigits((UTF16 *)m_extra[item], value);
         text = (const unsigned short *)m_extra[item];
     } else if (type == 6) {
-        text = value == 0 ? g_textBank->strings[0x698 / 4] : g_textBank->strings[0x69C / 4];
-        xr = g_fe_408A40[0] * 0.5f + x;
+        if (value == 0)
+            text = g_textBank->strings[0x698 / 4];
+        else
+            text = g_textBank->strings[0x69C / 4];
         pivX = 0.5f;
+        xr = g_fe_408A40[0] * 0.5f + x;
     } else if (type == 7) {
         if (m_lists[2][item] == 0)
             m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
-        CVec2 pos(xr, y);
-        CVec2 pivot(0.0f, 0.5f);
-        CVec2 uv0(0.0f, 0.5f);
-        CVec2 uv1(0.9375f, 1.0f);
-        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style),
-                                                  g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
+        {
+            uv1.x = 0.9375f;
+            uv1.y = 1.0f;
+            CVec2 uv0(0.0f, 0.5f);
+            pivot.x = 0.0f;
+            pivot.y = 0.5f;
+            pos.x = xr;
+            pos.y = y;
+            ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style),
+                                                      g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
+        }
         if (m_lists[3][item] == 0)
             m_lists[3][item] = g_feTexDict.Alloc(m_D8, layerLevel);
-        if (style == 1)
-            style = 0x11;
-        CVec2 nuv0(0.0f, 0.0f);
-        CVec2 nuv1((float)value * 0.046875f, 0.5f);
-        CVec2 size((float)value * g_fe_5720D0, 16.0f);
-        ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &pivot, &size, FeShade(style),
-                                                  g_hudTextures->Find("volumebar"), &nuv0, &nuv1, 0);
+        {
+            float u = (float)value * 0.046875f;
+            if (style == 1)
+                style = 0x11;
+            uv1.x = u;
+            uv1.y = 0.5f;
+            CVec2 uv0(0.0f, 0.0f);
+            CVec2 size((float)value * g_fe_5720D0, 16.0f);
+            pivot.x = 0.0f;
+            pivot.y = 0.5f;
+            pos.x = xr;
+            pos.y = y;
+            ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &pivot, &size, FeShade(style),
+                                                      g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
+        }
         return;
     } else if (type == 8) {
         if (m_lists[2][item] == 0)
             m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
-        CVec2 pos(xr, y);
-        CVec2 pivot(0.0f, 0.5f);
-        CVec2 uv0(0.0f, 0.5f);
-        CVec2 uv1(0.890625f, 1.0f);
-        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style),
-                                                  g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
+        {
+            uv1.x = 0.890625f;
+            uv1.y = 1.0f;
+            CVec2 uv0(0.0f, 0.5f);
+            pivot.x = 0.0f;
+            pivot.y = 0.5f;
+            pos.x = xr;
+            pos.y = y;
+            ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style),
+                                                      g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
+        }
         if (m_lists[3][item] == 0)
             m_lists[3][item] = g_feTexDict.Alloc(m_D8, layerLevel);
         if (style == 1)
             style = 0x11;
-        CVec2 nuv0(0.0f, 0.0f);
-        CVec2 nuv1(0.046875f, 0.5f);
-        CVec2 npos(((float)value + 9.0f) * g_fe_5720A4 + xr, y);
-        ((CFeSprite *)m_lists[3][item])->SetImage(&npos, &pivot, (const CVec2 *)g_fe_408A38, FeShade(style),
-                                                  g_hudTextures->Find("volumebar"), &nuv0, &nuv1, 0);
+        {
+            uv1.x = 0.046875f;
+            uv1.y = 0.5f;
+            CVec2 uv0(0.0f, 0.0f);
+            CVec2 levelPivot(0.0f, 0.5f);
+            pos.x = ((float)value + 9.0f) * g_fe_5720A4 + xr;
+            pos.y = y;
+            ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &levelPivot, (const CVec2 *)g_fe_408A38, FeShade(style),
+                                                      g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
+        }
         return;
     }
     if (text != 0 && *text != 0) {
         if (m_lists[2][item] == 0)
             m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
-        UTF16 *buf = *(UTF16 **)((char *)&Items()[item] + 4);   // the game re-reads m_10 here
         float avail = ((CFeSpriteDef *)m_lists[1][item])->size.x - 10.0f;
-        if (buf != 0 && HudFontTextWidth(g_fontSmall, text) * 26.0f > avail) {
-            WStrCopy(buf, (const UTF16 *)text);
+        const unsigned short *own = *(const unsigned short **)((char *)&Items()[item] + 4);
+        if (own != 0 && HudFontTextWidth(g_fontSmall, text) * 26.0f > avail) {
+            WStrCopy((UTF16 *)own, (const UTF16 *)text);
+            text = *(const unsigned short **)((char *)&Items()[item] + 4);
             float ell = HudFontTextWidth(g_fontSmall, g_feEllipsis) * 26.0f;
-            int n = 0;
-            while (buf[n] != 0)
-                n++;
-            float w = HudFontTextWidth(g_fontSmall, buf) * 26.0f;
-            while (n > 1 && w + ell > avail) {
+            int n = TextLen(text);
+            float w = HudFontTextWidth(g_fontSmall, text) * 26.0f;
+            while (n > 1 && ell + w > avail) {
                 n--;
-                buf[n] = 0;
-                w = HudFontTextWidth(g_fontSmall, buf) * 26.0f;
+                ((UTF16 *)text)[n] = 0;
+                w = HudFontTextWidth(g_fontSmall, text) * 26.0f;
             }
-            WStrCat(buf, (const UTF16 *)g_feEllipsis);
-            text = buf;
+            WStrCat((UTF16 *)text, (const UTF16 *)g_feEllipsis);
         }
-        CVec2 anchor(xr, y);
-        CVec2 pivot(pivX, 0.5f);
-        ((CFeSpriteDef *)m_lists[2][item])->SetupFontText(26.0f, g_fontSmall, &anchor, &pivot, FeShade(style), text, (PFN_FeSpriteDraw)Draw2DTextB);
+        CVec2 textPivot(pivX, 0.5f);
+        pos.x = xr;
+        pos.y = y;
+        ((CFeSpriteDef *)m_lists[2][item])->SetupFontText(26.0f, g_fontSmall, &pos, &textPivot, FeShade(style), text, (PFN_FeSpriteDraw)Draw2DTextB);
         return;
     }
     if (m_lists[2][item] != 0) {
@@ -699,11 +743,10 @@ static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, C
 static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i, float x0, CVec2 &bp)
 {
     CFeSpriteDef *box = (CFeSpriteDef *)w->m_lists[1][i];
-    bp.x = box->pos.x;
-    bp.y = box->pos.y;
-    bp.x = g_fe_572104[w->Items()[i].type];
-    bp.x += x0;
-    box->pos = bp;
+    bp = box->pos;
+    bp.x = g_fe_572104[w->Items()[i].type] + x0;
+    box->pos.x = bp.x;
+    box->pos.y = bp.y;
     if (((CFeListPos *)w->m_0C)->pos == i)
         w->Func_EFC60(((CFeListPos *)w->m_0C)->pos, bp.x);
     CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
@@ -761,7 +804,7 @@ static __forceinline void OptionsMoveCue()
 // and in the 3/4 loop the item type is read before the box position (ours after) with other float slots. Tried, no gain:
 // function-scope t / x0, a named type before the pair copy, the pair read through a reference. The 3/4 loop as a
 // do-while over a pointer at m_lists[2] inside an explicit `count > 0` guard gives the game's +0x5C base.
-// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING h14w 88 -> 78, the link's score: the driver gives six tuning floats storage of their own; the bar's sum in 7 forms, the slid value's copy in 9, the last arm in 4: 78 or worse; older: h13w 108 -> 88: C4C8SlideValue adds the column before it copies the position pair; w60b 499 -> 369 (insns 614 -> 604 of 602, frame 0x54 -> 0x44 as the game): the label / value-box / value-text / volume-level position writes share ONE function-scope `CVec2 tmp` passed by reference into SetPosX / C4C8PlaceValue (the game writes all four through one [esp+0x38] pair; named per-helper locals and `CVec2(x, y)` expression temporaries each got their own slot: 5 pairs), the value / level pairs are `tmp.x = x; tmp.y = y; val->pos = tmp;` and `tmp.x = x; lvl->pos = tmp;` (y is still stored from the value write, as the game's single store); `bp = CVec2(x, y)` instead of the field stores is an expression temporary again (518); the bar's `CVec2(..)` temporaries (game [esp+0x40], shared with the CVec4 `c`) stay expressions; tried, no change: `float rx = ra->pos.x; ra->pos = CVec2(rx + d, ..)` (the game loads pos.x, adds d from a register; ours folds `addss xmm2,[esi]`); w48k 653 -> 499 (insns 614 of 602): (1) harness: 0x141400 CSfxPlayer::Func_141400 (this=EAX) was an opaque cdecl call (UNRES-REGS), now a stand-in in the driver (653 -> 652 only, the conv line was the lead); (2) case 2 reads n, computes `step = 0.9f / n` and only then reads t, and x0 = (1 - t) * 320 is declared INSIDE the loop (VC hoists it to the preheader after the guard `cmp n, 0; jle`, as the game does: 652 -> 580); (3) case 5 uses Items()[sel] at every use (no `old`/`cur` pointer locals: the game loads the list pointer first and the items address inside each `if (v)`), `if (Raw<float>(0xE0) < 0.0f) return; e0 = dt + Raw<float>(0xE0)` (dt first), `if (!(0.4f > e0)) f = -1.0f` (580 -> 499). Tried, no change: `g_fe_572104[0] + x0` for the bar x; tried, worse (580): SetPosX as `s->pos = CVec2(x, s->pos.y)`. Left (499): the CVec2 temporaries do not share one slot (game: label / box / value / level writes all at [esp+0x38..0x3c], bar's at 0x40; ours five distinct pairs, frame 0x54 vs 0x44; the game shares the CVec4 `c` with the bar temp), the 3/4 loop's induction pointer is lists[1] (game lists[2]: the game's base is the SECOND distinct array accessed in the loop, both here and in 0xF1410 where it is sprites[9], ours the first), rate / 0.4 / -1 constant homes in the e0 block; older: w43a 1576 -> 653 (instructions 510 -> 609 of 602; skeleton diff 650 -> 99): the game lays the arms out as case 2, case 5 (the whole selection-change + flash body), then case 3/4 (the table is 2 -> 0xEFFB7, 3/4 -> 0xF05C6, 5 -> 0xF0215); the sprite pos writes go through CVec2 temporaries (SetPosX, `bar->pos = CVec2(x, y)`, `la->pos = CVec2(la->pos.x - d, la->pos.y)`); the slide-in clamp is ClampF; C4C8PlaceValue takes the slide offset and adds it to the column x inside (`x = g_fe_572104[type]; if (slide) x += x0`) with the box pos read first, no cached `it`; the m_0C list pointer is re-read at every use (ListOf(this), no `list` local); the 0xEF450 label argument is the integer 0x42880000 (a float local made a stack constant); the selection shades are `__m128 c = shade[2]; if (!disabled) c = shade[style]` (movaps in both arms; a ternary of the two .v values or of references gives a pointer select `mov edx, imm`); `0.5 > t` arm first; `labelX = 68 - x0` named before the 3/4 loop; the keep arm returns after its own MoveBar when a < 0 (the game duplicates the tail). Left: the 3/4 loop's induction pointer is lists[1] in ours, lists[2] in the game; the y copy through a stack temporary in the box store; the keep sprite's `m_2C` address (game `add eax,0x20` + `[eax+0xc]`); frame 0x44 vs 0x64; register homes. Older notes: mvploop11 draft, harness-visible p568)
+// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING i2w 78 -> 58: the bar's x written out in the call, the value box's x and y stored one by one; behaviour: case 5 dims the old entry after either branch (0xF0382); left: the 3/4 loop's float slots and compare direction, the case 2 y copy; older: h14w 88 -> 78, the link's score: the driver gives six tuning floats storage of their own; the bar's sum in 7 forms, the slid value's copy in 9, the last arm in 4: 78 or worse; older: h13w 108 -> 88: C4C8SlideValue adds the column before it copies the position pair; w60b 499 -> 369 (insns 614 -> 604 of 602, frame 0x54 -> 0x44 as the game): the label / value-box / value-text / volume-level position writes share ONE function-scope `CVec2 tmp` passed by reference into SetPosX / C4C8PlaceValue (the game writes all four through one [esp+0x38] pair; named per-helper locals and `CVec2(x, y)` expression temporaries each got their own slot: 5 pairs), the value / level pairs are `tmp.x = x; tmp.y = y; val->pos = tmp;` and `tmp.x = x; lvl->pos = tmp;` (y is still stored from the value write, as the game's single store); `bp = CVec2(x, y)` instead of the field stores is an expression temporary again (518); the bar's `CVec2(..)` temporaries (game [esp+0x40], shared with the CVec4 `c`) stay expressions; tried, no change: `float rx = ra->pos.x; ra->pos = CVec2(rx + d, ..)` (the game loads pos.x, adds d from a register; ours folds `addss xmm2,[esi]`); w48k 653 -> 499 (insns 614 of 602): (1) harness: 0x141400 CSfxPlayer::Func_141400 (this=EAX) was an opaque cdecl call (UNRES-REGS), now a stand-in in the driver (653 -> 652 only, the conv line was the lead); (2) case 2 reads n, computes `step = 0.9f / n` and only then reads t, and x0 = (1 - t) * 320 is declared INSIDE the loop (VC hoists it to the preheader after the guard `cmp n, 0; jle`, as the game does: 652 -> 580); (3) case 5 uses Items()[sel] at every use (no `old`/`cur` pointer locals: the game loads the list pointer first and the items address inside each `if (v)`), `if (Raw<float>(0xE0) < 0.0f) return; e0 = dt + Raw<float>(0xE0)` (dt first), `if (!(0.4f > e0)) f = -1.0f` (580 -> 499). Tried, no change: `g_fe_572104[0] + x0` for the bar x; tried, worse (580): SetPosX as `s->pos = CVec2(x, s->pos.y)`. Left (499): the CVec2 temporaries do not share one slot (game: label / box / value / level writes all at [esp+0x38..0x3c], bar's at 0x40; ours five distinct pairs, frame 0x54 vs 0x44; the game shares the CVec4 `c` with the bar temp), the 3/4 loop's induction pointer is lists[1] (game lists[2]: the game's base is the SECOND distinct array accessed in the loop, both here and in 0xF1410 where it is sprites[9], ours the first), rate / 0.4 / -1 constant homes in the e0 block; older: w43a 1576 -> 653 (instructions 510 -> 609 of 602; skeleton diff 650 -> 99): the game lays the arms out as case 2, case 5 (the whole selection-change + flash body), then case 3/4 (the table is 2 -> 0xEFFB7, 3/4 -> 0xF05C6, 5 -> 0xF0215); the sprite pos writes go through CVec2 temporaries (SetPosX, `bar->pos = CVec2(x, y)`, `la->pos = CVec2(la->pos.x - d, la->pos.y)`); the slide-in clamp is ClampF; C4C8PlaceValue takes the slide offset and adds it to the column x inside (`x = g_fe_572104[type]; if (slide) x += x0`) with the box pos read first, no cached `it`; the m_0C list pointer is re-read at every use (ListOf(this), no `list` local); the 0xEF450 label argument is the integer 0x42880000 (a float local made a stack constant); the selection shades are `__m128 c = shade[2]; if (!disabled) c = shade[style]` (movaps in both arms; a ternary of the two .v values or of references gives a pointer select `mov edx, imm`); `0.5 > t` arm first; `labelX = 68 - x0` named before the 3/4 loop; the keep arm returns after its own MoveBar when a < 0 (the game duplicates the tail). Left: the 3/4 loop's induction pointer is lists[1] in ours, lists[2] in the game; the y copy through a stack temporary in the box store; the keep sprite's `m_2C` address (game `add eax,0x20` + `[eax+0xc]`); frame 0x44 vs 0x64; register homes. Older notes: mvploop11 draft, harness-visible p568)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
 // redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
@@ -784,7 +827,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
             float v = ClampF(t, off, g_fe_5720FC + off);
             CFeSpriteDef *label = (CFeSpriteDef *)m_lists[0][i];
             SetPosX(label, 68.0f - (1.0f - (v - off) * g_fe_572060) * 320.0f, tmp);
-            PlaceOptionsBar((CFeSpriteDef *)m_D4, x0, Raw<float>(0xE4));
+            PlaceOptionsBar((CFeSpriteDef *)m_D4, (1.0f - t) * 320.0f, Raw<float>(0xE4));
             if (m_lists[1][i])
                 C4C8SlideValueIn(this, i, x0, tmp);
         }
@@ -803,6 +846,9 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
                 }
             } else {
                 Func_EF450(sel, labelBits, false);
+            }
+            {
+                // (runs for sel < 0 too: the game jumps here after the loop, 0xF0372, and reads the entry before the list)
                 CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
                 if (v && Items()[sel].type != 7 && Items()[sel].type != 8)
                     SetShade(v, Items()[sel].disabled, 0);

@@ -326,12 +326,12 @@ static __forceinline void GlobeMoveCue()
 static inline void SetCamPos(CB3GlobeComponent *g, const CVec4 &v) { TGPOS(g) = v; }
 #pragma inline_depth()
 // The turn is done: snap to the new region (m_60 is cleared right after this in state 3, after the strip in state 4).
-static __forceinline void TurnDoneSnap(CB3GlobeComponent *g)
+static __forceinline void TurnDoneSnap(CB3GlobeComponent *g, float &pitch, float &yaw)
 {
     g->m_58 = g->m_5c;
     SetCamPos(g, kGlobeCamA);
-    float pitch = kGlobePitch[g->m_58];
-    float yaw = kGlobeYaw[g->m_58];
+    yaw = kGlobeYaw[g->m_58];
+    pitch = kGlobePitch[g->m_58];
     { SGlobeData *d_ = TGD(g); d_->pos = *(SGlobeVec3 *)&TGPOS(g); }
     TG(g)->Sp()->SetAngles(pitch, yaw);
     TG(g)->b34 = 0xff;
@@ -352,7 +352,9 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             case 1: uv0 = kUvSel[1].uv0; uv1 = kUvSel[1].uv1; break;
             case 2: uv0 = kUvSel[2].uv0; uv1 = kUvSel[2].uv1; break;
             }
-            white.x = white.y = white.z = 1.0f;
+            white.x = 1.0f;
+            white.y = 1.0f;
+            white.z = 1.0f;
             white.w = 0.0f;
             CVec2 pivot(0.5f, 0.5f);
             ((CFeSprite *)g->m_blk[1])->SetImage(&kIcon1Pos, &pivot, &kIcon1Sz, &white, g_feTexture4645C8, &uv0, &uv1, 0);
@@ -360,7 +362,9 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
         if (g->m_blk[2]) {
             CVec4 white;
             CVec2 uv1(1.0f, 1.0f), uv0(0.0f, 0.0f);
-            white.x = white.y = white.z = 1.0f;
+            white.x = 1.0f;
+            white.y = 1.0f;
+            white.z = 1.0f;
             white.w = 0.0f;
             CVec2 pivot(0.5f, 0.5f);
             ((CFeSprite *)g->m_blk[2])->SetImage(&kIcon2Pos, &pivot, &kIcon2Sz, &white, g_feTexture464504, &uv0, &uv1, 0);
@@ -384,7 +388,9 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
                                                             &g_feFade.colour, g_font);
         }
         CVec4 white;
-        white.x = white.y = white.z = 1.0f;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
         white.w = 0.0f;
         SetStripColours4(g->m_blk, white, white);
     }
@@ -398,24 +404,22 @@ static __forceinline void TurnDoneEnd(CB3GlobeComponent *g)
 }
 
 // Turning: blend the pitch and yaw between the old and the new region, the shorter way round (`back`: state 4).
-static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back)
+static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitch, float &yaw)
 {
-    float angle = g->m_60 * 720.0f;
-    angle *= g_k3A1248;
+    float angle = g->m_60 * 720.0f * g_k3A1248;
     float b = (Cos(angle) + 1.0f) * 0.5f;
-    float pitch = kGlobePitch[g->m_5c] * (1.0f - b) + kGlobePitch[g->m_58] * b;
-    float yaw;
+    float inv = 1.0f - b;
+    pitch = kGlobePitch[g->m_5c] * inv + kGlobePitch[g->m_58] * b;
     if (!back) {
-        float by = b * kGlobeYaw[g->m_58];
         if (kGlobeYaw[g->m_5c] > kGlobeYaw[g->m_58])
-            yaw = (1.0f - b) * kGlobeYaw[g->m_5c] + by;
+            yaw = kGlobeYaw[g->m_5c] * inv + kGlobeYaw[g->m_58] * b;
         else
-            yaw = (kGlobeYaw[g->m_5c] + 360.0f) * (1.0f - b) + by;
+            yaw = (kGlobeYaw[g->m_5c] + 360.0f) * inv + kGlobeYaw[g->m_58] * b;
     } else {
         if (kGlobeYaw[g->m_58] > kGlobeYaw[g->m_5c])
-            yaw = b * kGlobeYaw[g->m_58] + (1.0f - b) * kGlobeYaw[g->m_5c];
+            yaw = kGlobeYaw[g->m_5c] * inv + kGlobeYaw[g->m_58] * b;
         else
-            yaw = (kGlobeYaw[g->m_58] + 360.0f) * b + (1.0f - b) * kGlobeYaw[g->m_5c];
+            yaw = kGlobeYaw[g->m_5c] * inv + (kGlobeYaw[g->m_58] + 360.0f) * b;
     }
     SetCamPos(g, kGlobeCamA);
     { SGlobeData *d_ = TGD(g); d_->pos = *(SGlobeVec3 *)&TGPOS(g); }
@@ -426,7 +430,9 @@ static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back)
     TG(g)->Sp()->SetScale(1.0f, 0.0f);
     float c = ClampF(g->m_60 * 4.0f, 0.0f, 1.0f);
     CVec4 white;
-    white.x = white.y = white.z = 1.0f;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
     white.w = 1.0f - c;
     CVec4 tint = g_feFade.colour;
     tint.w = white.w;
@@ -446,7 +452,11 @@ static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
 // h9w 839 -> 748: state 2's `* -0.25f` and `* -0.75f` as statements of their own (else VC folds the sign into a
 // subtraction), the opaque whites' four stores one by one. Tried on top: the same split of `c * 0.5f + 0.5f`, the angle
 // steps in place, whites declared before the tints or per state. Left: the white / tint slots and the scratch registers.
-// FUNCTION: 0x000c6720 (NONMATCHING w48j 895 -> 851 (865 from the first lever; then state 0's `m_60 * (2/3) * 180 + 180` reads 2/3 from .rdata 0x386EF4 as `g_k386EF4[0]` (harness rdata.nogl.cpp defines it; a literal 0.6666667f * 180.0f folds to 120.0f and the compiler then factors the sum as (x*K + 1) * 180) and splits `deg = m_60 * g_k386EF4[0] * 180.0f; rad = (deg + 180.0f) * g_k3A1248`: 872 for the line alone, 851 with the split; the same split at case 2's `(x * 180 + 180)` site measured 855, worse, not kept): `int parent = g_feTexDict.m_textureId;` is read at the top, before `if (!m_sprite)` (the game loads [0x557A34] into ECX ahead of `push edi; xor edi,edi; cmp eax,edi`); the late read had the position copy in the first states rotate its scratch registers (EDX/EAX/ECX instead of EAX/ECX/EDX): those rows now agree, what is left is the 8-byte-higher slot numbering ([esp+0x18]/[esp+0x14] where the game has [esp+0x10]/[esp+0xc]) and case 8's -100.0 (loaded first, stored after the dt multiply; only an AssignRef-style store lever moves it: not used); older w46b 1230 -> 895, insns 1227 -> 1230 (game 1240), skeleton 215 -> 106: (1) the SetupStyledTextB stand-in (harness slot0.cpp) takes `this` on the stack (CONV_STACK_THIS: conv SAME, 974 -> 877); (2) case 5/6's three alpha values are `float a = 1.0f; if (m_60 > 0.25f) a = 0; else if (m_60 > 0) a = ..` with m_60 re-read per compare (the game's loads are per block; a `float t = m_60` local with nested ternaries: 1058 -> 987), `deg = a * 180.0f` as its own statement (987 -> 974); (3) TurnDoneStrip: icon-1 uv1/uv0 have no default initialisers (the game stores none: 1230 -> 1186), `pivot` is declared in each arm after the white fill (1178 -> 1124), each SetImage arm has its own `white` and the final SetStripColours4 a fresh one (an address-escaped local is reloaded before every sprite colour store: 1124 -> 1068); (4) TurnBlend's `by = b * yaw[m_58]` shared by both yaw arms (1068 -> 1058); (5) AL 0xff idiom SOLVED: SGlobeData::b37 is a signed `char` while b34/b35/b36 are unsigned char: the game keeps 255 in AL for the three unsigned stores and the signed -1 for b37 stays an immediate (the compiler shares equal constants, and 255 != -1); score 877 -> 895 only because the scratch-register rotation now starts one register off, the instruction stream is 7 closer. Left: case 2's out-of-line else arm (game: after the case's colour code, jumping back into the v store), states 0 and 5/6's per-arm white / tint words 0 and 3 with the tail copying words 1, 2 (StripFade9 expanded in both arms with return: 1343, no cross-jump), registers. Older: w40b 1341 -> 1230(insns 1267 -> 1227, game 1240; skeleton 241 -> 215): states 0 and 5/6 end in ONE shared nine-colour store (`stripAlpha = ..; break;` out of the switch, then white/tint/SetStripColours9 once: the game's `jmp 0xc79c6` from state 0 into the tail state 5/6 falls into; 1341 -> 1251), and state 0's alpha is written straight into stripAlpha instead of a local `s` copied (the cos arithmetic then stays x87 as the game's: 1251 -> 1230). Tried, worse: white/tint as switch-level CVec4 locals filled per state (1300); case 2's `if (m_60 <= 0.6f) {B} else {A}` to put the game's far arm (+0x4b2, after the colour code) last (1266). Left: case 2's else arm is out of line in the game; the AL 0xff idiom; slots/registers. Older: w36b 2194 -> 1341, insns 987 -> 1267 (game 1240), skeleton diff 515 -> 241: states 3 and 4 are two separate blocks of the game's jump table (the draft's `case 3: case 4:` was one block with an `m_54 == 3` test): TurnDoneSnap / TurnDoneStrip / TurnDoneEnd / TurnBlend(back) TU-local forceinline helpers, with m_60 cleared right after the snap in state 3 and after the strip in state 4 (the game's two done blocks differ in that store, which is why the compiler does not cross-jump the whole block: with identical text it merged them, 1886); CVec4::operator= (0x116A0) out of line in both turn blocks through SetCamPos under #pragma inline_depth(0) (esc254, moviegains.cpp CopyVec4: 1968 -> 1886); left: the game keeps 0xff in AL for the b34/b35 stores of cases 8/0/1/3/4 (`a = b = 0xff` chains and separate stores both give immediates), cases 0 and 5/6 share the nine-colour store tail (jmp 0xc79c6) with the tint words 0 and 3 loaded before the jump and 1, 2 in the tail, ours expands it twice, scratch registers and slots; older: convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
+// i2w 748 -> 505: pitch / yaw are one pair for the whole function (game [esp+0x10] / [esp+0xc] in every state), the strip
+// fade of states 0 and 5/6 is stored by a copy in each (the game's shared tail is a jump into the second one), state 2
+// computes its level step by step in `v`, every white is stored field by field, TurnBlend names `inv`; harness: FloorF
+// (0x1AF40) is a COMDAT. Left: the shared tail itself (0xC79C6), the text / scale slots, the scratch-register order.
+// FUNCTION: 0x000c6720 (NONMATCHING i2w 748 -> 505; older: w48j 895 -> 851 (865 from the first lever; then state 0's `m_60 * (2/3) * 180 + 180` reads 2/3 from .rdata 0x386EF4 as `g_k386EF4[0]` (harness rdata.nogl.cpp defines it; a literal 0.6666667f * 180.0f folds to 120.0f and the compiler then factors the sum as (x*K + 1) * 180) and splits `deg = m_60 * g_k386EF4[0] * 180.0f; rad = (deg + 180.0f) * g_k3A1248`: 872 for the line alone, 851 with the split; the same split at case 2's `(x * 180 + 180)` site measured 855, worse, not kept): `int parent = g_feTexDict.m_textureId;` is read at the top, before `if (!m_sprite)` (the game loads [0x557A34] into ECX ahead of `push edi; xor edi,edi; cmp eax,edi`); the late read had the position copy in the first states rotate its scratch registers (EDX/EAX/ECX instead of EAX/ECX/EDX): those rows now agree, what is left is the 8-byte-higher slot numbering ([esp+0x18]/[esp+0x14] where the game has [esp+0x10]/[esp+0xc]) and case 8's -100.0 (loaded first, stored after the dt multiply; only an AssignRef-style store lever moves it: not used); older w46b 1230 -> 895, insns 1227 -> 1230 (game 1240), skeleton 215 -> 106: (1) the SetupStyledTextB stand-in (harness slot0.cpp) takes `this` on the stack (CONV_STACK_THIS: conv SAME, 974 -> 877); (2) case 5/6's three alpha values are `float a = 1.0f; if (m_60 > 0.25f) a = 0; else if (m_60 > 0) a = ..` with m_60 re-read per compare (the game's loads are per block; a `float t = m_60` local with nested ternaries: 1058 -> 987), `deg = a * 180.0f` as its own statement (987 -> 974); (3) TurnDoneStrip: icon-1 uv1/uv0 have no default initialisers (the game stores none: 1230 -> 1186), `pivot` is declared in each arm after the white fill (1178 -> 1124), each SetImage arm has its own `white` and the final SetStripColours4 a fresh one (an address-escaped local is reloaded before every sprite colour store: 1124 -> 1068); (4) TurnBlend's `by = b * yaw[m_58]` shared by both yaw arms (1068 -> 1058); (5) AL 0xff idiom SOLVED: SGlobeData::b37 is a signed `char` while b34/b35/b36 are unsigned char: the game keeps 255 in AL for the three unsigned stores and the signed -1 for b37 stays an immediate (the compiler shares equal constants, and 255 != -1); score 877 -> 895 only because the scratch-register rotation now starts one register off, the instruction stream is 7 closer. Left: case 2's out-of-line else arm (game: after the case's colour code, jumping back into the v store), states 0 and 5/6's per-arm white / tint words 0 and 3 with the tail copying words 1, 2 (StripFade9 expanded in both arms with return: 1343, no cross-jump), registers. Older: w40b 1341 -> 1230(insns 1267 -> 1227, game 1240; skeleton 241 -> 215): states 0 and 5/6 end in ONE shared nine-colour store (`stripAlpha = ..; break;` out of the switch, then white/tint/SetStripColours9 once: the game's `jmp 0xc79c6` from state 0 into the tail state 5/6 falls into; 1341 -> 1251), and state 0's alpha is written straight into stripAlpha instead of a local `s` copied (the cos arithmetic then stays x87 as the game's: 1251 -> 1230). Tried, worse: white/tint as switch-level CVec4 locals filled per state (1300); case 2's `if (m_60 <= 0.6f) {B} else {A}` to put the game's far arm (+0x4b2, after the colour code) last (1266). Left: case 2's else arm is out of line in the game; the AL 0xff idiom; slots/registers. Older: w36b 2194 -> 1341, insns 987 -> 1267 (game 1240), skeleton diff 515 -> 241: states 3 and 4 are two separate blocks of the game's jump table (the draft's `case 3: case 4:` was one block with an `m_54 == 3` test): TurnDoneSnap / TurnDoneStrip / TurnDoneEnd / TurnBlend(back) TU-local forceinline helpers, with m_60 cleared right after the snap in state 3 and after the strip in state 4 (the game's two done blocks differ in that store, which is why the compiler does not cross-jump the whole block: with identical text it merged them, 1886); CVec4::operator= (0x116A0) out of line in both turn blocks through SetCamPos under #pragma inline_depth(0) (esc254, moviegains.cpp CopyVec4: 1968 -> 1886); left: the game keeps 0xff in AL for the b34/b35 stores of cases 8/0/1/3/4 (`a = b = 0xff` chains and separate stores both give immediates), cases 0 and 5/6 share the nine-colour store tail (jmp 0xc79c6) with the tint words 0 and 3 loaded before the jump and 1, 2 in the tail, ours expands it twice, scratch registers and slots; older: convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
 // Remaining differences seen: (1) the game keeps 0xff in AL for the 0x34/0x35 byte stores but stores 0x37 as an immediate; (2) the
 // position copy uses ECX/EDX/ECX in the game (ours EDX/EAX/ECX); (3) case 8 loads -100.0 first and stores it after the dt multiply;
 // (4) the Lerp (0x340E0) and CVec4::operator= (0x116A0) calls are out of line in states 3-6 but inlined (movaps) in states 0 and 7;
@@ -476,7 +486,7 @@ void CB3GlobeComponent::Slot0(int arg)
 #define COPY_POS() { SGlobeData *d_ = GD; d_->pos = *(SGlobeVec3 *)&POS; }
 #define SET_B3637(a, b) { SGlobeData *d_ = GD; d_->b37 = (a); d_->b36 = (b); }
 #define SPRITE_FLAGS() { GS->b34 = 0xff; GS->b35 = 0xff; SET_B3637(0xff, 0); }
-    float stripAlpha;                   // the strip fade of states 0 and 5/6, stored by their shared tail
+    float pitch, yaw;                   // the globe's angles, one pair for every state
     switch (m_54) {
     case 8:
         m_60 = 0.0f;
@@ -494,8 +504,8 @@ void CB3GlobeComponent::Slot0(int arg)
     case 0: {
         m_60 = m_60 + dt;
         POS = kGlobeCamA;
-        float pitch = kGlobePitch[m_58];
-        float yaw = kGlobeYaw[m_58];
+        pitch = kGlobePitch[m_58];
+        yaw = kGlobeYaw[m_58];
         if (m_60 > 1.5f) {
             GlobeMoveCue();
             m_60 = 0.0f;
@@ -508,14 +518,22 @@ void CB3GlobeComponent::Slot0(int arg)
         }
         float deg = m_60 * g_k386EF4[0] * 180.0f;
         float rad = (deg + 180.0f) * g_k3A1248;
-        stripAlpha = (Cos(rad) + 1.0f) * 0.5f;
+        float stripAlpha = (Cos(rad) + 1.0f) * 0.5f;
         COPY_POS();
         GS->Sp()->SetAngles(pitch, yaw);
         GS->b34 = 0xff;
         GS->b35 = (unsigned char)(stripAlpha * 255.0f);
         SET_B3637(0xff, 0);
         GS->Sp()->SetScale(1.0f, 0.0f);
-        break;
+        CVec4 white;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = stripAlpha;
+        CVec4 tint = g_feFade.colour;
+        tint.w = stripAlpha;
+        SetStripColours9(m_blk, white, tint);
+        return;
     }
     case 1: {
         CVec4 tint = g_feFade.colour;
@@ -533,16 +551,20 @@ void CB3GlobeComponent::Slot0(int arg)
         float v;
         if (m_60 > 0.6f) {
             float x = (m_60 - 0.6f) * 1.6666666f;
-            float frac = x - (float)(int)FloorF(x);
-            float c = Cos(frac * 360.0f * g_k3A1248);
-            v = c * 0.5f + 0.5f;
+            x -= (float)(int)FloorF(x);
+            v = Cos(x * 360.0f * g_k3A1248);
+            v *= 0.5f;
+            v += 0.5f;
             v *= -0.25f;                    // h9w: its own statement, else VC folds the sign away (0xC6B29)
             v += 0.5f;
         } else {
             float x = m_60 * 1.6666666f;
             if (x > 0.0f) {
-                float c = Cos((x * 180.0f + 180.0f) * g_k3A1248);
-                v = (c + 1.0f) * 0.5f;
+                x *= 180.0f;
+                x += 180.0f;
+                v = Cos(x * g_k3A1248);
+                v += 1.0f;
+                v *= 0.5f;
                 v *= -0.75f;
                 v += 1.0f;
             } else {
@@ -551,10 +573,13 @@ void CB3GlobeComponent::Slot0(int arg)
         }
         if (FLD(float, 0x6c) < 0.25f) {
             CVec4 tint = g_feFade.colour;
+            float fade = FLD(float, 0x6c) * 4.0f;
             CVec4 white;
-            white.x = white.y = white.z = 1.0f;
-            white.w = FLD(float, 0x6c) * 4.0f;
-            tint.w = white.w;
+            white.x = 1.0f;
+            white.y = 1.0f;
+            white.z = 1.0f;
+            white.w = fade;
+            tint.w = fade;
             SetStripColours4(m_blk, white, tint);
         } else {
             CVec4 tint = g_feFade.colour;
@@ -568,8 +593,8 @@ void CB3GlobeComponent::Slot0(int arg)
         FLD(float, 0x6c) = FLD(float, 0x6c) + dt;
         m_60 = m_60 + dt;
         POS = kGlobeCamA;
-        float pitch = kGlobePitch[m_58];
-        float yaw = kGlobeYaw[m_58];
+        pitch = kGlobePitch[m_58];
+        yaw = kGlobeYaw[m_58];
         COPY_POS();
         GS->Sp()->SetAngles(pitch, yaw);
         GS->b34 = 0xff;
@@ -581,24 +606,24 @@ void CB3GlobeComponent::Slot0(int arg)
     case 3:
         m_60 = m_60 + dt;
         if (m_60 > 0.25f) {
-            TurnDoneSnap(this);
+            TurnDoneSnap(this, pitch, yaw);
             m_60 = 0.0f;
             TurnDoneStrip(this);
             TurnDoneEnd(this);
             return;
         }
-        TurnBlend(this, false);
+        TurnBlend(this, false, pitch, yaw);
         return;
     case 4:
         m_60 = m_60 + dt;
         if (m_60 > 0.25f) {
-            TurnDoneSnap(this);
+            TurnDoneSnap(this, pitch, yaw);
             TurnDoneStrip(this);
             m_60 = 0.0f;
             TurnDoneEnd(this);
             return;
         }
-        TurnBlend(this, true);
+        TurnBlend(this, true, pitch, yaw);
         return;
     case 5:
     case 6: {
@@ -639,18 +664,24 @@ void CB3GlobeComponent::Slot0(int arg)
         COPY_POS();
         GS->b34 = (unsigned char)(bb * 255.0f);
         GS->Sp()->SetScale((cs + 1.0f) * 0.5f, 0.0f);
-        stripAlpha = 1.0f - m_60 * 3.3333333f;
-        break;
+        float stripAlpha = 1.0f - m_60 * 3.3333333f;
+        CVec4 white;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = stripAlpha;
+        CVec4 tint = g_feFade.colour;
+        tint.w = stripAlpha;
+        SetStripColours9(m_blk, white, tint);
+        return;
     }
     case 7:
         POS = kGlobeCamB;
-        {
-            float pitch = kGlobePitch[m_58];
-            float yaw = kGlobeYaw[m_58];
-            m_60 = 0.0f;
-            COPY_POS();
-            GS->Sp()->SetAngles(pitch, yaw);
-        }
+        pitch = kGlobePitch[m_58];
+        yaw = kGlobeYaw[m_58];
+        m_60 = 0.0f;
+        COPY_POS();
+        GS->Sp()->SetAngles(pitch, yaw);
         GS->b34 = 0;
         GS->b35 = 0xff;
         SET_B3637(0xff, 0);
@@ -660,13 +691,6 @@ void CB3GlobeComponent::Slot0(int arg)
         m_60 = 0.0f;
         return;
     }
-    // states 0 and 5/6: the strip fades with the same nine-block colour store
-    CVec4 white;
-    white.x = white.y = white.z = 1.0f;
-    white.w = stripAlpha;
-    CVec4 tint = g_feFade.colour;
-    tint.w = stripAlpha;
-    SetStripColours9(m_blk, white, tint);
 #undef GS
 #undef POS
 #undef COPY_POS
