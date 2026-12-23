@@ -198,8 +198,11 @@ struct CEnvRaw
     unsigned char numSlots;                         // +0x58C
 };
 
-extern const char *g_pickupNames[9];                // 0x003F7344
-extern int g_pickupSplineCount;                     // 0x0073A160
+// 0x003F7344: the texture of each pickup kind.
+const char *g_pickupNames[9] = {
+    "pickup_boost", "pickup_score01", "pickup_score02", "pickup_score03", "pickup_multiplier_skull",
+    "pickup_multiplierx2", "pickup_multiplierx4", "pickup_gamebreaker", "pickup_stealer",
+};
 
 extern CLock g_lockA;                               // 0x003FA4C4
 extern CLock g_lockB;                               // 0x003FA004
@@ -212,7 +215,8 @@ struct SWorldPickupView
 {
     char      m_pad00[0x2C];
     CRoadSeg  roadSegs[64];                         // +0x2C (g_roadSegs)
-    char      m_pad22C[0x12B764 - 0x22C];
+    char      m_pad22C[0x12B760 - 0x22C];
+    int       numPaths;                             // +0x12B760 (0x73A160: the number of g_trafficPaths)
     int       pickupState[10];                      // +0x12B764 (g_pickupState)
 };
 // An accessor, not a local pointer or reference: with those the segment loop does not match (136 against 47).
@@ -231,7 +235,8 @@ static __forceinline void AddSlot(CEnvRaw *e, char *rec)
     e->numSlots++;
 }
 
-// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (h13c 47 -> MATCH: AddSlot called once per arm of an if / else-if chain, its stores
+// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (h14c: the path count of case 13 is a field of g_world
+// too; as a global of its own it did not alias e->splines in the whole-program link (39 there). h13c 47 -> MATCH: AddSlot called once per arm of an if / else-if chain, its stores
 // in ascending order (the merge turns them round). h12c 140 -> 47: case 15 writes the road segments and the pickup
 // state through g_world (SWorldPickupView): the segment loop and the eight stores above it are equal now.
 // h9c 140 unchanged:`e->trackData = e->splines; e->trackData += size;`
@@ -369,7 +374,7 @@ bool CB3GameData::Prepare()
         ((CTrackSplines *)e->splines)->Relocate((int)e->splines);
         for (int i = 0; i < ((CTrackSplines *)e->splines)->numRecs; i++)
             *(char **)&g_trafficPaths[i] = (char *)((CTrackSplines *)e->splines)->recs + i * 0x14;
-        g_pickupSplineCount = ((CTrackSplines *)e->splines)->numRecs;
+        WorldPickups()->numPaths = ((CTrackSplines *)e->splines)->numRecs;
         e->trackData = e->splines + *(int *)(e->buf564 + 0x3CC);
         {
             int off = *(int *)(e->buf564 + 0x3D8);

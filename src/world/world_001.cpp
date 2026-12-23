@@ -213,7 +213,10 @@ static __forceinline CRandom *FireRng(SFxFireSys *sys)
     return (CRandom *)((char *)sys + 0xF0);
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h12c 596 -> 525: the weights written whole
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h14c 525 -> 427: the
+// car's axes copied into a three-vector struct and scaled there after the box position (its unread y copy keeps a slot, game
+// 0x1E0 / 0x200), the spark count unsigned with a counted loop, `l > 0` with the empty slot in the else, the velocity in two
+// steps; ~3,000 forms. Left: frame 0x1E4 against 0x214, the skew in the weights' slot. h12c 596 -> 525: the weights written whole
 // for each use, the world position as nested Vec4Add calls (arguments evaluated right to left, as in the game), q1 and
 // range1 used again for the sparks, a walked slot pointer; 2,100 climbed forms. Left: frame 0x1C4 against 0x214, the
 // skew in the weights' slot, vel copied once more after the interval test. h9c 653 -> 596:the generator derived at each use instead of one local (653 -> 624) and `count` read before the streak index (-> 596); orders of the scalar stores give 590 at best; w53b 653 unchanged: tried (reverted) the box weights and the skew as expression temporaries through a `Vec3Weights(x, y, z)` forceinline helper 671 (temporaries get slots 0x34 / 0x84 / 0x34, the game one slot 0x24 for all three), and ONE named weight vector with all three lanes rewritten at each of its three uses (weights for pa, for centre, the skew) 664 (insns 501 vs 496; the opening 40 instructions then agree with the game's apart from slot addresses: wgt/half/centre at 0x04/0x24/0x74 here, 0x24/0x84/0xB4 in the game, frame 0x1F4 vs 0x214, so two 16-byte locals the game has are still missing); w48i 747 -> 653 (insns 496 = the game's, frame 0x1F4 vs 0x214): the direction is ONE vector written through a reference (SphereDirInto(p, ..), the by-value SphereDir returned a second slot and a copy), scaled in place (`p *= rad`, `out = p * velScale`) and turned into the world position in the same vector (`p = TransformPoint(box, p)`: the game's dword copy lands in the slot the three scalar stores wrote, [esp+0x10]); the sparks loop likewise (`sv`); 747 -> 705 -> 653; `seg->inner = 0` stored before `seg->outer = q2.x` as the game does (747 -> 742); tried: the skew vector reusing wgt's slot as the game seems to (0x24 in both uses) 685 (reverted); `seg->time` moved before the pos stores: no change, VC sinks the time store (xmm2) to just before `v`, the game stores it right after pos[2]; left: frame 0x1F4 vs 0x214 (two 16-byte locals fewer than the game), the wgt/half/centre slots (game wgt 0x24, half 0x84, centre 0xB4), the t-copy slot (game 0x50, ours 0x20), prologue scheduling (the game loads b after the first product; 1.0 is loaded early into xmm4), `l <= 0.0f` in the spark slot scan is `comiss xmm1,[0.0]` in the game and a hoisted xorps register in ours; earlier w45b 762 -> 747 (insns 492, game 496, frame 0x204 vs 0x214): SphereDir / SphereDirOf take ySquash as `const float &` (the game loads rec->ySquash at the product, after the sin / cos; by value it sat in xmm1 across them) and the products are `t.x * t.w`, `t.y * t.w` (762 -> 753 -> 747; the `t.w * t.x` form puts t.x in a register); the guarded statics already match (0x754B74 bits, 0x754B70/6C loads agree); left: the `world` sum (pos + cx + cy + cz) is scheduled after the ax scale in ours, the game stores it (0x134) before; the game's dir `d` shares the low slot 0x10 with the trig arg copy (ours its own 0x180); frame 16 bytes short; hi1/lo1/range constants built in other slots; tried: swapped d.y operands (same score); earlier esc461: CONV_STACK(vecs), conv now SAME (ours took vecs in EAX), 875 -> 858; tried esc461: two scoped wgt temporaries (865), `static float s = PI / 10.0f` (folded, no guard emitted: the game's guarded statics need a non-constant initializer, untried: a const float variable); esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
@@ -248,17 +251,20 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     skew.y = 1.0f;
     skew.z = ratio;
     half.v = _mm_mul_ps(half.v, skew.v);
-    half *= 0.5f;
+    half = half * 0.5f;
 
-    CVec4 world = Vec4Add(Vec4Add(Vec4Add(m->pos, m->row[0] * centre.x), m->row[1] * centre.y), m->row[2] * centre.z);
-    CVec4 ax = m->row[0] * half.x;
-    CVec4 ay = m->row[1] * half.y;
-    CVec4 az = m->row[2] * half.z;
+    struct { CVec4 x, y, z; } axes;     // the car's axes, then scaled to the box's half extents
+    axes.x = m->row[0];
+    axes.y = m->row[1];
+    axes.z = m->row[2];
     CMatrix box;
-    box.row[0] = ax;
-    box.row[1] = ay;
-    box.row[2] = az;
-    box.row[3] = world;
+    box.row[3] = Vec4Add(Vec4Add(Vec4Add(m->pos, axes.x * centre.x), axes.y * centre.y), axes.z * centre.z);
+    axes.x *= half.x;
+    axes.y *= half.y;
+    axes.z *= half.z;
+    box.row[0] = axes.x;
+    box.row[1] = axes.y;
+    box.row[2] = axes.z;
 
     CVec4 up;
     up.x = 0.0f; up.y = 1.0f; up.z = 0.0f;
@@ -292,18 +298,16 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             float t = (float)i * inv;
             float w = t * 2.0f - t * t;
             float dh = rec->radHi - rec->radLo;
-            float time = rec->timeScale * w + g_fxEpoch + rec->timeBase;
+            float time = (w * rec->timeScale + g_fxEpoch) + rec->timeBase;
             float rad = dh * w + rec->radLo;
             CVec4 p;                    // w48i: the direction, then the world position, in one vector
-            SphereDirInto(p, q1.x, q1.y, g_fxCarFireRecs[r].ySquash);
+            SphereDirInto(p, q1.x, q1.y, rec->ySquash);
             p *= rad;
             CVec4 out;
             out = p * rec->velScale;
             p = TransformPoint(box, p);
-            CVec4 vel;
-            vel.v = _mm_add_ps(_mm_add_ps(_mm_add_ps((ax * out.x).v, (up * out.y).v),
-                                          (az * out.z).v),
-                               (*v * q1.z).v);
+            CVec4 dir = Vec4Add(Vec4Add(axes.x * out.x, up * out.y), axes.z * out.z);
+            CVec4 vel = Vec4Add(dir, *v * q1.z);
             CStreakList *list = &streak->lists[1];
             CStreakSegment *seg = &list->segs[list->next];
             if (!g_fxFlameTune.m48) {
@@ -333,38 +337,37 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     static float s_pitchLo = g_k39BF24 / 10.0f;         // 0x754B70 (pi/10, from 0x3B1DAC; esc208: was 0.314159f)
     static float s_pitchHi = g_k39BF24 * 2.0f / 5.0f;   // 0x754B6C (2pi/5, from 0x3B1DA8; esc208: was 1.25664f)
     CRandom *sparkRng = FireRng(sys);
-    int n = (sparkRng->Int() & 3) + 1;
+    unsigned n = (sparkRng->Int() & 3) + 1;
     CVec4 hi3;
     hi3.x = 6.28318548f; hi3.y = s_pitchHi; hi3.z = 30.0f;
     CVec4 lo3;
     lo3.x = 0.0f; lo3.y = s_pitchLo; lo3.z = 12.5f;
     range1.base = lo3;
     range1.scale.v = _mm_sub_ps(hi3.v, lo3.v);
-    if (n != 0) {
-        do {
-            q1 = RandPointInRange(FireRng(sys), &range1);
-            CVec4 sv;
-            SphereDirInto(sv, q1.x, q1.y, 1.0f);
-            sv *= q1.z;
-            SFxFireSlot *slot = (SFxFireSlot *)sys;
-            SFxFireSlot *pick = 0;
-            float best = 3.40282347e+38f;   // FLT_MAX (0x7F7FFFFF at 0x3B172C; esc208: was 3.40282e+38f)
-            for (int j = 0; j < 5; j++, slot++) {
-                float l = slot->life;
-                if (l <= 0.0f) {
-                    pick = slot;
-                    break;
-                }
+    for (unsigned k = 0; k < n; k++) {
+        q1 = RandPointInRange(FireRng(sys), &range1);
+        CVec4 sv;
+        SphereDirInto(sv, q1.x, q1.y, 1.0f);
+        sv *= q1.z;
+        SFxFireSlot *pick = 0;
+        float best = 3.40282347e+38f;   // FLT_MAX (0x7F7FFFFF at 0x3B172C; esc208: was 3.40282e+38f)
+        SFxFireSlot *slot = (SFxFireSlot *)sys;
+        for (int j = 0; j < 5; j++, slot++) {
+            float l = slot->life;
+            if (l > 0.0f) {
                 if (best > l) {
                     best = l;
                     pick = slot;
                 }
+            } else {
+                pick = slot;
+                break;
             }
-            pick->pos = box.row[3];
-            pick->vel = sv;
-            pick->life = 1.0f;
-            pick->dead = false;
-        } while (--n);
+        }
+        pick->pos = box.row[3];
+        pick->vel = sv;
+        pick->life = 1.0f;
+        pick->dead = false;
     }
     g_trackAudio.Func_1516C0(&m->pos);
 }

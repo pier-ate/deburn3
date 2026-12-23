@@ -113,12 +113,7 @@ CgsID g_tourEvent;
 // esc312: re-escaped g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_onlineAddrs[] = { g_onlineOwner, &g_tourEvent };
 // 0x1AEAA0 CgsIDFromString: name=EAX.
-CgsID CgsIDFromString(const char *name)
-{
-    CgsID id = (unsigned char)*name;
-    g_fp();
-    return id * 3;
-}
+// (real body in eventrecords.cgsid.cpp since h14c)
 // 0x1582D0: cdecl (the __int64 is on the stack), preserves EBX/EDI.
 CgsID GetEventTrack(CgsID event)
 {
@@ -177,8 +172,4 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_found = FindEvent(&g_key);            // 0x66de1 (key=ESI)
 }
 
-// PickEventCar 0x5EC40: body disabled in src (see the note there); a stub keeps SetupMultiRace's shape.
-#ifndef B3_FINAL_DRAFTS
-SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
-{ CONV_STACK(request); SCarId r; *(volatile int *)&r = (int)picks - stage; *(volatile int *)&r = (int)request + slot; return r; }   // h2k: `picks - stage` first gives the game's picks=EAX, stage=ECX (122 -> 118). esc411: request on the stack as in the game (was EDX). f12b: the game has picks=EAX, stage=ECX, this stub the reverse; `stage + (int)picks + ..` changes nothing, the esc224 order (request, slot, stage, picks) scores SetupSingleRace 142 (was 122)
-#endif
+// PickEventCar 0x5EC40 is the real body in src since h14c (its stub is gone).

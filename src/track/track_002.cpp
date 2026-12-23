@@ -37,6 +37,11 @@ typedef char CheckSize_SRoadDbgNode[sizeof(SRoadDbgNode) == sizeof(CRoadNode) ? 
 
 struct SRoadDbgLink { unsigned short m_a, m_b; };
 
+// Structs of vectors, not CVec4 arrays: an array of a class with a constructor goes through the vector constructor iterator
+// (0x11000), which the game does not call here.
+struct SRoadPair { CVec4 hi, lo; };                         // upper / lower end of a ribbon
+struct SRoadQuad { CVec4 nearLo, farLo, nearHi, farHi; };   // both ends of a link, 5 below and 20 above it
+
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50
 extern float g_shadowConst[4];          // 0x004D6730
 
@@ -70,7 +75,9 @@ static __forceinline const SRoadDbgNode &LinkNode(const CRoadSeg *seg, int node)
     return ((const SRoadDbgNode *)seg->m_track->m_nodes)[node];
 }
 
-// FUNCTION: 0x0002c640 (NONMATCHING h13c 162 -> 4: 16-byte aligned vertices, and one array for the two green colours, reused for
+// FUNCTION: 0x0002c640 (NONMATCHING h14c: 4 holds, but the whole-program link falls from 283: the vectors as members of two structs
+// instead of CVec4 arrays (the link calls the array constructor iterator, the game does not; the harness hid it). 100 more
+// forms of the ribbon sums: 4. h13c 162 -> 4: 16-byte aligned vertices, and one pair for the two green colours, reused for
 // the ribbon's ends. Left: only the slots of the two scaled-`dir` temporaries in the loop's last arm (0x158 / 0x15c) are
 // exchanged; about 240 forms. h12c 207 -> 162: one `dir` for the function, the link's node record read afresh for the
 // flags and the next link. h11c 1036 -> 207: the picked link and the loop are two hand-written copies in the game;
@@ -82,14 +89,14 @@ void DrawTrafficDebug2C640()
     if (!g_trafficSystem.m_data || g_trafficFrozen)
         return;
 
-    CVec4 ends[2];                      // the two greens, then the upper [0] / lower [1] end of a fade-out ribbon
+    SRoadPair ends;                     // the two greens, then the upper / lower end of a fade-out ribbon
     CRGBA colour0;
     CRGBA colour1;
-    ends[0].x = 0.0f; ends[0].y = 0.5f; ends[0].z = 0.0f; ends[0].w = 0.0f;
-    ends[1].x = 0.0f; ends[1].y = 0.5f; ends[1].z = 0.0f; ends[1].w = 0.5f;
-    colour0.Set(ends[0]);
-    colour1.Set(ends[1]);
-    CVec4 p[4];                         // near / far end of the link, 5 below and 20 above it
+    ends.hi.x = 0.0f; ends.hi.y = 0.5f; ends.hi.z = 0.0f; ends.hi.w = 0.0f;
+    ends.lo.x = 0.0f; ends.lo.y = 0.5f; ends.lo.z = 0.0f; ends.lo.w = 0.5f;
+    colour0.Set(ends.hi);
+    colour1.Set(ends.lo);
+    SRoadQuad p;
     SRoadDbgVertex v[6];
     CVec4 dir;
 
@@ -116,13 +123,13 @@ void DrawTrafficDebug2C640()
 
         // The link of the picked split.
         {
-            RoadLinkEnds(seg, node, p[0], p[1]);
-            p[2] = p[0];
-            p[3] = p[1];
-            p[0].y -= 5.0f;
-            p[1].y -= 5.0f;
-            p[2].y += 20.0f;
-            p[3].y += 20.0f;
+            RoadLinkEnds(seg, node, p.nearLo, p.farLo);
+            p.nearHi = p.nearLo;
+            p.farHi = p.farLo;
+            p.nearLo.y -= 5.0f;
+            p.farLo.y -= 5.0f;
+            p.nearHi.y += 20.0f;
+            p.farHi.y += 20.0f;
             if ((LinkNode(seg, node).m_flags & 7) == 5) {
                 const SRoadDbgNode *n = &LinkNode(seg, node);
                 bool hasPrev = false;
@@ -133,45 +140,45 @@ void DrawTrafficDebug2C640()
                     hasNext = true;
                 if (hasPrev) {
                     // Fade-out ribbon at the start of the link, pointing along it (at most 5 long).
-                    dir = Vec4Sub(p[1], p[0]);
+                    dir = Vec4Sub(p.farLo, p.nearLo);
                     dir.y = 0.0f;
                     float len = dir.NormaliseLength();
                     if (len > 5.0f)
                         len = 5.0f;
-                    ends[1] = Vec4Add(p[0], dir * len);
-                    ends[0] = Vec4Add(p[2], dir * len);
-                    SetDbgVertex(&v[0], p[0], colour0);
-                    SetDbgVertex(&v[1], ends[1], colour0);
-                    SetDbgVertex(&v[2], p[2], colour1);
-                    SetDbgVertex(&v[3], p[2], colour1);
-                    SetDbgVertex(&v[4], ends[1], colour0);
-                    SetDbgVertex(&v[5], ends[0], colour0);
+                    ends.lo = Vec4Add(p.nearLo, dir * len);
+                    ends.hi = Vec4Add(p.nearHi, dir * len);
+                    SetDbgVertex(&v[0], p.nearLo, colour0);
+                    SetDbgVertex(&v[1], ends.lo, colour0);
+                    SetDbgVertex(&v[2], p.nearHi, colour1);
+                    SetDbgVertex(&v[3], p.nearHi, colour1);
+                    SetDbgVertex(&v[4], ends.lo, colour0);
+                    SetDbgVertex(&v[5], ends.hi, colour0);
                     DrawRoadStrip((int)v, 6);
                 }
                 if (hasNext) {
                     // The same at the far end, pointing back along the link.
-                    dir = Vec4Sub(p[0], p[1]);
+                    dir = Vec4Sub(p.nearLo, p.farLo);
                     dir.y = 0.0f;
                     float len = dir.NormaliseLength();
                     if (len > 5.0f)
                         len = 5.0f;
-                    ends[1] = Vec4Add(p[1], dir * len);
-                    ends[0] = Vec4Add(p[3], dir * len);
-                    SetDbgVertex(&v[0], ends[1], colour0);
-                    SetDbgVertex(&v[1], p[1], colour1);
-                    SetDbgVertex(&v[2], ends[0], colour0);
-                    SetDbgVertex(&v[3], ends[0], colour0);
-                    SetDbgVertex(&v[4], p[1], colour1);
-                    SetDbgVertex(&v[5], p[3], colour1);
+                    ends.lo = Vec4Add(p.farLo, dir * len);
+                    ends.hi = Vec4Add(p.farHi, dir * len);
+                    SetDbgVertex(&v[0], ends.lo, colour0);
+                    SetDbgVertex(&v[1], p.farLo, colour1);
+                    SetDbgVertex(&v[2], ends.hi, colour0);
+                    SetDbgVertex(&v[3], ends.hi, colour0);
+                    SetDbgVertex(&v[4], p.farLo, colour1);
+                    SetDbgVertex(&v[5], p.farHi, colour1);
                     DrawRoadStrip((int)v, 6);
                 }
             } else {
-                SetDbgVertex(&v[0], p[0], colour1);
-                SetDbgVertex(&v[1], p[1], colour1);
-                SetDbgVertex(&v[2], p[2], colour1);
-                SetDbgVertex(&v[3], p[2], colour1);
-                SetDbgVertex(&v[4], p[1], colour1);
-                SetDbgVertex(&v[5], p[3], colour1);
+                SetDbgVertex(&v[0], p.nearLo, colour1);
+                SetDbgVertex(&v[1], p.farLo, colour1);
+                SetDbgVertex(&v[2], p.nearHi, colour1);
+                SetDbgVertex(&v[3], p.nearHi, colour1);
+                SetDbgVertex(&v[4], p.farLo, colour1);
+                SetDbgVertex(&v[5], p.farHi, colour1);
                 DrawRoadStrip((int)v, 6);
             }
         }
@@ -182,13 +189,13 @@ void DrawTrafficDebug2C640()
         while (nextSeg != 0xFF) {
             seg = &g_roadSegs[nextSeg];
             {
-                RoadLinkEnds(seg, node, p[0], p[1]);
-                p[2] = p[0];
-                p[3] = p[1];
-                p[0].y -= 5.0f;
-                p[1].y -= 5.0f;
-                p[2].y += 20.0f;
-                p[3].y += 20.0f;
+                RoadLinkEnds(seg, node, p.nearLo, p.farLo);
+                p.nearHi = p.nearLo;
+                p.farHi = p.farLo;
+                p.nearLo.y -= 5.0f;
+                p.farLo.y -= 5.0f;
+                p.nearHi.y += 20.0f;
+                p.farHi.y += 20.0f;
                 const SRoadDbgNode *n = &LinkNode(seg, node);
                 if ((LinkNode(seg, node).m_flags & 7) == 5) {
                     bool hasPrev = false;
@@ -198,44 +205,44 @@ void DrawTrafficDebug2C640()
                     if (n->m_seg[1] != 0xFF)
                         hasNext = true;
                     if (hasPrev) {
-                        dir = Vec4Sub(p[1], p[0]);
+                        dir = Vec4Sub(p.farLo, p.nearLo);
                         dir.y = 0.0f;
                         float len = dir.NormaliseLength();
                         if (len > 5.0f)
                             len = 5.0f;
-                        ends[1] = Vec4Add(p[0], dir * len);
-                        ends[0] = Vec4Add(p[2], dir * len);
-                        SetDbgVertex(&v[0], p[0], colour1);     // colour0 for the picked link
-                        SetDbgVertex(&v[1], ends[1], colour0);
-                        SetDbgVertex(&v[2], p[2], colour1);
-                        SetDbgVertex(&v[3], p[2], colour1);
-                        SetDbgVertex(&v[4], ends[1], colour0);
-                        SetDbgVertex(&v[5], ends[0], colour0);
+                        ends.lo = Vec4Add(p.nearLo, dir * len);
+                        ends.hi = Vec4Add(p.nearHi, dir * len);
+                        SetDbgVertex(&v[0], p.nearLo, colour1);     // colour0 for the picked link
+                        SetDbgVertex(&v[1], ends.lo, colour0);
+                        SetDbgVertex(&v[2], p.nearHi, colour1);
+                        SetDbgVertex(&v[3], p.nearHi, colour1);
+                        SetDbgVertex(&v[4], ends.lo, colour0);
+                        SetDbgVertex(&v[5], ends.hi, colour0);
                         DrawRoadStrip((int)v, 6);
                     }
                     if (hasNext) {
-                        dir = Vec4Sub(p[0], p[1]);
+                        dir = Vec4Sub(p.nearLo, p.farLo);
                         dir.y = 0.0f;
                         float len = dir.NormaliseLength();
                         if (len > 5.0f)
                             len = 5.0f;
-                        ends[1] = Vec4Add(p[1], dir * len);
-                        ends[0] = Vec4Add(p[3], dir * len);
-                        SetDbgVertex(&v[0], ends[1], colour0);
-                        SetDbgVertex(&v[1], p[1], colour1);
-                        SetDbgVertex(&v[2], ends[0], colour0);
-                        SetDbgVertex(&v[3], ends[0], colour0);
-                        SetDbgVertex(&v[4], p[1], colour1);
-                        SetDbgVertex(&v[5], p[3], colour1);
+                        ends.lo = Vec4Add(p.farLo, dir * len);
+                        ends.hi = Vec4Add(p.farHi, dir * len);
+                        SetDbgVertex(&v[0], ends.lo, colour0);
+                        SetDbgVertex(&v[1], p.farLo, colour1);
+                        SetDbgVertex(&v[2], ends.hi, colour0);
+                        SetDbgVertex(&v[3], ends.hi, colour0);
+                        SetDbgVertex(&v[4], p.farLo, colour1);
+                        SetDbgVertex(&v[5], p.farHi, colour1);
                         DrawRoadStrip((int)v, 6);
                     }
                 } else {
-                    SetDbgVertex(&v[0], p[0], colour1);
-                    SetDbgVertex(&v[1], p[1], colour1);
-                    SetDbgVertex(&v[2], p[2], colour1);
-                    SetDbgVertex(&v[3], p[2], colour1);
-                    SetDbgVertex(&v[4], p[1], colour1);
-                    SetDbgVertex(&v[5], p[3], colour1);
+                    SetDbgVertex(&v[0], p.nearLo, colour1);
+                    SetDbgVertex(&v[1], p.farLo, colour1);
+                    SetDbgVertex(&v[2], p.nearHi, colour1);
+                    SetDbgVertex(&v[3], p.nearHi, colour1);
+                    SetDbgVertex(&v[4], p.farLo, colour1);
+                    SetDbgVertex(&v[5], p.farHi, colour1);
                     DrawRoadStrip((int)v, 6);
                 }
             }

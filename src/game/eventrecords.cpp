@@ -232,7 +232,7 @@ static inline const SStageRec **StageTable(CEventRequest *request)
 }
 
 // The scan of g_vehicleList (CIdList::Contains) and of g_carIds (FindCarIndex), written out by the game.
-static inline bool InVehicleList(CgsID id)
+static __forceinline bool InVehicleList(CgsID id)
 {
     for (int i = 0; i < g_vehicleList.count; i++) {
         if (g_vehicleList.ids[i] == id)
@@ -263,75 +263,89 @@ static inline CgsID CarIdAt(int index)
     return g_carIds[index];
 }
 
-// Disabled at p239's integration: defining PickEventCar for real changes the load order of data->track in the
-// matching caller 0x5F4A0 SetupMultiRace (a stub keeps it MATCH). Re-enable once the callee matches.
+// How many more of the first `slot` slots may use the car (three at most).
+static __forceinline int UsesLeft(const CEventRequest *request, int slot, CgsID id)
+{
+    int left = 3;
+    for (int k = 0; k < slot; k++) {
+        if (*(const CgsID *)&request->m_cars[k] == id)
+            left--;
+    }
+    return left;
+}
+
+// A car that is not in the table counts as unlocked.
+static __forceinline bool IsUnlocked(CgsID id)
+{
+    int car = CarIndexOf(id);
+    if (car == -1)
+        return true;
+    return g_vehicleUnlocked[car];
+}
+
+// h14c: PickEventCar is on in every build now. Until then it was B3_MVP-only, because its real body changed the load
+// order of data->track in its caller 0x5F4A0 SetupMultiRace; the driver's stand-in for CgsIDFromString was the cause
+// (it called opaque code; the real one 0x1AEAA0 is a leaf that writes no memory). The older notes below predate that.
 // esc28 bisect: the trigger is CarIdAt() (the 64-bit `index == -1 || index >= NUM_CARS ? g_carIds[0] : g_carIds[index]`
 // select) inside a loop in PickEventCar: that alone flips SetupMultiRace's `data->track = request->m_track` copy from
 // the game's lo=EBP (store lo, then load hi=EDI) to lo=EDI/hi=EBP with both loads hoisted. The same select in a driver
 // function (even over g_carIds), plain g_carIds[i] loops, and one select without a loop do not flip it; a struct
 // copy of the halves and dropping the driver's direct Setup* calls do not fix it. 0x5F7B0 has the same lo/hi symptom.
-// On in the MVP link only (mvploop61: the harness reason above does not apply there; it was a trap).
 // esc481 (drafts build): SetupMultiRace 0x5F4A0 differs only by the order of the two loads of data->track
 // (0x4D45D8 lo -> ESI first in the game, hi -> EDX first here, +0x272); not fixed by moving PickEventCar to the end of
 // the file, and splitting the track into lo/hi locals in SetupMultiRace costs 65.
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // p534: frame arithmetic (all locals): result.lo/n share [esp+0x10], hi [esp+0x14], name 0x18, prefix 0x28, joined 0x38..0x58, list 0x58..0xF8, list2 0xF8..0x310 = 0x300; not re-run in the harness (p239/p463 already show the 0x5F4A0 regression).
 // esc487 (drafts build, annotation temporarily FUNCTION to score it): 285 -> 264 with `base = car` after the cls
 // arm (the game's `jne` to the car/cls block, the base copy on the fall-through); loop-local `i` neutral. Still
 // costs SetupMultiRace (2): the lo/hi load order there sits in the preheader of the inlined FindTrackIndexInList
 // loop (0x5F712 lo, 0x5F718 hi), which no PickEventCar-side change moved: CarIdAt as two dword reads (559, no
 // change), a two-dword FindTrackIndexInList copy for SetupMultiRace alone (24 in both builds).
-// DISABLED-FUNCTION: 0x0005ec40 (NONMATCHING w58a re-measure as an enabled FUNCTION with the driver stub removed: PickEventCar 264, SetupSingleRace 0x5F0A0 122 -> 119, SetupMultiRace 0x5F4A0 MATCH -> 2 (the lo/hi load order of data->track in the FindTrackIndexInList preheader, the game loads lo first); CarIdAt as an index clamp (`index = 0`) 524 and the same loss; whole-program link: 0x5F4A0 and 0x5F0A0 already differ in build/ltcgfull_w55 (PickEventCar is undefined there), so a `|| defined(B3_WHOLE_PROGRAM)` guard (invisible to the harness) is the lead to try with the next ltcgfull run; frame is 0x2F0 here, 0x300 in the game (the game keeps name/prefix/joined apart, loop index in EBP, candidate hi in EBX); register homes differ throughout; tried: joined[16]/[32], local declaration orders, car/cls locals, out-of-line Contains)
-// p463 re-check: enabling it in the harness (driver stub removed) regresses SetupMultiRace 0x5F4A0 from MATCH to
-// differs (TU 5/10 -> 4/11 with the new function), so it stays B3_MVP-only.
+// FUNCTION: 0x0005ec40 ?PickEventCar@@ (h14c 264 -> MATCH: car and cls set in all three arms (no pick, no own car, own car), then
+// one test of cls; the unlock test and the slot count as inlines; the three texts in one struct. Older: w58a re-measure as an enabled FUNCTION with the driver stub removed: PickEventCar 264, SetupSingleRace 0x5F0A0 122 -> 119, SetupMultiRace 0x5F4A0 MATCH -> 2 (the lo/hi load order of data->track in the FindTrackIndexInList preheader, the game loads lo first); CarIdAt as an index clamp (`index = 0`) 524 and the same loss; whole-program link: 0x5F4A0 and 0x5F0A0 already differ in build/ltcgfull_w55 (PickEventCar is undefined there), so a `|| defined(B3_WHOLE_PROGRAM)` guard (invisible to the harness) is the lead to try with the next ltcgfull run; frame is 0x2F0 here, 0x300 in the game (the game keeps name/prefix/joined apart, loop index in EBP, candidate hi in EBX); register homes differ throughout; tried: joined[16]/[32], local declaration orders, car/cls locals, out-of-line Contains)
 // A random car for slot `slot`: the event's own car (a car and a class prefix make one id), else a
 // random unlocked car of the stage's class that fewer than three slots use, then any car of the
 // class, then any unlocked car, then any car outside categories 5 and 6.
 SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
 {
+    // One struct: as three separate arrays the compiler lets `joined` and `prefix` share a slot, the game does not.
+    struct { char name[16]; char prefix[16]; char joined[32]; } text;
     CgsID base = StageTable(request)[stage]->id;
-    CgsID result;
-    char joined[32];
-    char name[16];
-    char prefix[16];
     CgsID list[20];
     CgsID list2[NUM_CARS];
     int n;
-
+    CgsID result;
+    CgsID car;
+    CgsID cls;
     if (picks != 0) {
-        CgsID car = picks[slot].car;
-        CgsID cls = picks[slot].prefix;
-        if (car != 0) {
-            if (cls != 0) {
-                CgsIDToString(car, joined);
-                CgsIDToString(cls, joined + 4);
-                result = CgsIDFromString(joined);
-                goto picked;
-            }
-            base = car;
+        car = picks[slot].car;
+        cls = picks[slot].prefix;
+        if (car == 0) {
+            car = base;
+            cls = 0;
         }
+    } else {
+        car = base;
+        cls = 0;
     }
-    CgsIDToString(base, prefix);
+    if (cls != 0) {
+        CgsIDToString(car, text.joined);
+        CgsIDToString(cls, text.joined + 4);
+        result = CgsIDFromString(text.joined);
+        goto picked;
+    }
+    CgsIDToString(car, text.prefix);
     n = 0;
     for (int i = 0; i < NUM_CARS; i++) {
         CgsID id = CarIdAt(i);
         if (!g_vehicleList.Contains(id))
             continue;
-        int c = CarIndexOf(id);
-        if (c != -1 && !g_vehicleUnlocked[c])
+        if (!IsUnlocked(id))
             continue;
-        CgsIDToString(id, name);
-        if (_strnicmp(name, prefix, 4) != 0)
+        CgsIDToString(id, text.name);
+        if (_strnicmp(text.name, text.prefix, 4) != 0)
             continue;
-        int uses = 3;
-        if (slot > 0) {
-            for (int k = 0; k < slot; k++) {
-                if (request->m_cars[k].lo == (unsigned)id && request->m_cars[k].hi == (unsigned)(id >> 32))
-                    uses--;
-            }
-            if (uses <= 0)
-                continue;
-        }
+        if (UsesLeft(request, slot, id) <= 0)
+            continue;
         list[n++] = id;
         if (n >= 20)
             break;
@@ -339,18 +353,11 @@ SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *r
     if (n == 0) {
         for (int i = 0; i < NUM_CARS; i++) {
             CgsID id = CarIdAt(i);
-            CgsIDToString(id, name);
-            if (_strnicmp(name, prefix, 4) != 0)
+            CgsIDToString(id, text.name);
+            if (_strnicmp(text.name, text.prefix, 4) != 0)
                 continue;
-            int uses = 3;
-            if (slot > 0) {
-                for (int k = 0; k < slot; k++) {
-                    if (request->m_cars[k].lo == (unsigned)id && request->m_cars[k].hi == (unsigned)(id >> 32))
-                        uses--;
-                }
-                if (uses <= 0)
-                    continue;
-            }
+            if (UsesLeft(request, slot, id) <= 0)
+                continue;
             list[n++] = id;
             if (n >= 20)
                 break;
@@ -359,37 +366,36 @@ SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *r
     result = list[g_feRandom.Int() % n];
 picked:
     if (result != 0)
-        return AsCarId(result);
+        return *(const SCarId *)&result;
 
     n = 0;
     for (int i = 0; i < NUM_CARS; i++) {
-        if (g_vehicleCategory[i] == 5 || g_vehicleCategory[i] == 6)
+        int cat = g_vehicleCategory[i];
+        if (cat == 5 || cat == 6)
             continue;
         CgsID id = CarIdAt(i);
         if (!InVehicleList(id))
             continue;
-        int c = CarIndexOf(id);
-        if (c != -1 && !g_vehicleUnlocked[c])
+        if (!IsUnlocked(id))
             continue;
         list2[n++] = CarIdAt(i);
     }
     if (n > 0) {
         result = list2[g_feRandom.Int() % n];
         if (result != 0)
-            return AsCarId(result);
+            return *(const SCarId *)&result;
     }
     n = 0;
     for (int i = 0; i < NUM_CARS; i++) {
-        if (g_vehicleCategory[i] == 5 || g_vehicleCategory[i] == 6)
+        int cat = g_vehicleCategory[i];
+        if (cat == 5 || cat == 6)
             continue;
         list2[n++] = CarIdAt(i);
     }
-    if (n <= 0)
-        return AsCarId(result);
-    return AsCarId(list2[g_feRandom.Int() % n]);
+    if (n > 0)
+        return AsCarId(list2[g_feRandom.Int() % n]);
+    return *(const SCarId *)&result;
 }
-#endif
-SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);
 
 // FUNCTION: 0x0005f0a0 (NONMATCHING h8d 77 -> 68: the car compare on whole 64-bit ids (168 before the pins); a climb over
 // 575 forms of the colour search gives nothing lower. h5h: 77 holds; without either CONV_EXPOSE 93-112, seven forms of the car compare and three of the
@@ -502,6 +508,9 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 }
 
 // FUNCTION: 0x0005f4a0
+// h14c: in the whole-program link the two loads of data->track at 0x5F712 / 0x5F718 are exchanged (2). The harness shows
+// the same with the real PickEventCar 0x5EC40 and a stand-in CgsIDFromString; with that one's real body too it matches.
+// ~40 forms of the track copies, the finder and PickEventCar's helpers leave the 2.
 // The multi-car race set-up (mode 1): the local car, then the request's other cars as team B.
 CRaceSetup *SetupMultiRace(CEventRequest *request)
 {
