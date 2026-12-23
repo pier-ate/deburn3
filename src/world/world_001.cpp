@@ -182,29 +182,29 @@ typedef char CheckSize_SFxFireSlot[sizeof(SFxFireSlot) == 0x30 ? 1 : -1];
 // The car's basis: three axes and the position (SFxCarVec30 as the game sees it).
 struct SFxCarBasis { CVec4 row[3]; CVec4 pos; };
 
-// t = (sin yaw, cos yaw, sin pitch, cos pitch) passed by value (the game copies it into the argument slot).
-struct SFxTrig { float x, y, z, w; };
-// w45b: ySquash by const reference (the game reads rec->ySquash where the product needs it, after the sin / cos
-// of the angles, not into a register at the call: 762 -> 747), and the products as `t.x * t.w`, `t.y * t.w`
-// (the game's `movaps xmm3,xmm1; mulss xmm3,[t.x]` shape, d.x).
-// w48i: the direction is written into the caller's vector, which is then scaled in place and (streak loop) turned
-// into the world position in the same vector: the game has one 16-byte local there (0x18A170 747 -> 705 -> 653);
-// a function returning the CVec4 by value kept a second slot and a copy.
-static __forceinline void SphereDirOfInto(CVec4 &d, SFxTrig t, const float &ySquash)
+// (sin yaw, cos yaw, sin pitch, cos pitch) by value: the game copies the 16-byte result once with four integer moves.
+static __forceinline CVec4 SinCosPair(float yaw, float pitch)
 {
-    d.x = t.x * t.w;
-    d.y = t.z * ySquash;
-    d.z = t.y * t.w;
-}
-
-static __forceinline void SphereDirInto(CVec4 &d, float yaw, float pitch, const float &ySquash)
-{
-    SFxTrig t;
+    CVec4 t;
     t.x = Sin(yaw);
     t.y = Cos(yaw);
     t.z = Sin(pitch);
     t.w = Cos(pitch);
-    SphereDirOfInto(d, t, ySquash);
+    return t;
+}
+
+// w45b: ySquash by const reference (the game reads rec->ySquash where the product needs it, after the sin / cos
+// of the angles, not into a register at the call).
+// w48i: the direction is written into the caller's vector, which is then scaled in place and (streak loop) turned
+// into the world position in the same vector: the game has one 16-byte local there.
+// h18c: d.z in two steps gives the game's order of the three products (0x18A605-0x18A636, 0x18AA6B-0x18AA78).
+static __forceinline void SphereDirInto(CVec4 &d, float yaw, float pitch, const float &ySquash)
+{
+    CVec4 t = SinCosPair(yaw, pitch);
+    d.z = t.y;
+    d.x = t.x * t.w;
+    d.y = t.z * ySquash;
+    d.z *= t.w;
 }
 
 // The fire system's random generator, derived at each use (h9c: a local kept across the function costs a register).
@@ -213,7 +213,26 @@ static __forceinline CRandom *FireRng(SFxFireSys *sys)
     return (CRandom *)((char *)sys + 0xF0);
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h16c 427 -> 399:
+// The car's three axes, later scaled to the box (0x1E0-0x20F in the game's frame; its y copy is never read).
+struct SFxAxes { CVec4 x, y, z; };
+
+// a * x + b * y + c * z, the weights by value (the game stores all three before the first product, 0x18A6FD-0x18A71E).
+static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVec4 &c, float x, float y, float z)
+{
+    CVec4 r;
+    r.v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(a.v, _mm_load1_ps(&x)), _mm_mul_ps(b.v, _mm_load1_ps(&y))),
+                     _mm_mul_ps(c.v, _mm_load1_ps(&z)));
+    return r;
+}
+
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h18c 399 -> 295,
+// instruction count = the game's: the axes are one struct, loaded one by one with their product for the box position, the
+// box rows are the products and the axes are read back from them; the skew goes into `wgt`; one `out` for velocity
+// scale, velocity and the sparks' direction, copied to `vel` after the interval test; CombineAxes; the trig vector is a
+// by-value CVec4. Left: nearly only stack slots. Frame 0x1F4 against 0x214: the game keeps p (0x10) apart from wgt (0x30, which
+// it shares with TransformPoint's result) and out (0xA0) apart from the row-1 product (0xB0, q2's slot); ours shares p / wgt
+// and out / product. No effect: names of ten locals, p / q1 / q2 at function scope, the box set-up as a helper or in a
+// block of its own, the world position through a named copy. And XMM1 / XMM2 swapped in the spark slot scan. h16c 427 -> 399:
 // the box position reads the matrix rows, not the copies, and the copies are three vectors taken z first (about 900 climbed
 // forms; the skew written into `wgt`, whose slot the game uses, is still +6). h14c 525 -> 427: the
 // car's axes copied into a three-vector struct and scaled there after the box position (its unread y copy keeps a slot, game
@@ -238,8 +257,8 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     const SFxCarBasis *m = (const SFxCarBasis *)vecs;
 
     // box centre and half extents in car space
-    CVec4 axisX, axisY, axisZ;
-    CVec4 wgt;
+    CVec4 wgt;                          // weights of the two box rows, then the skew
+    CVec4 out;                          // scaled direction, velocity; the sparks' direction
     wgt.x = 0.5f; wgt.z = 0.5f; wgt.y = 0.0f;
     CVec4 pa = a * wgt;
     wgt.x = 0.5f; wgt.y = 1.0f; wgt.z = 0.5f;       // all three lanes are written for each use, as in the game
@@ -248,32 +267,34 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     half.v = _mm_sub_ps(a.v, centre.v);
     float ratio = half.x / half.z * 0.5f;
     ratio += 0.5f;
-    CVec4 skew;
-    skew.x = 1.0f / ratio;
-    skew.y = 1.0f;
-    skew.z = ratio;
-    half.v = _mm_mul_ps(half.v, skew.v);
+    wgt.x = 1.0f / ratio;
+    wgt.y = 1.0f;
+    wgt.z = ratio;
+    half.v = _mm_mul_ps(half.v, wgt.v);
     half = half * 0.5f;
 
-    // the car's axes, then scaled to the box's half extents. h16c: y last scores 399, x, y, z (the order of the game's
-    // products, 0x18A2EB / 0x18A312 / 0x18A330) 468.
-    axisZ = m->row[2];
-    axisY = m->row[1];
-    axisX = m->row[0];
+    // the box: its centre in the world, the car's axes scaled to the half extents
     CMatrix box;
-    box.row[3] = Vec4Add(Vec4Add(Vec4Add(m->pos, m->row[0] * centre.x), m->row[1] * centre.y), m->row[2] * centre.z);
-    axisX *= half.x;
-    axisZ *= half.z;
-    axisY *= half.y;
-    box.row[0] = axisX;
-    box.row[1] = axisY;
-    box.row[2] = axisZ;
+    SFxAxes axes;
+    axes.z = m->row[2];
+    CVec4 oz = axes.z * centre.z;
+    axes.y = m->row[1];
+    CVec4 oy = axes.y * centre.y;
+    axes.x = m->row[0];
+    CVec4 ox = axes.x * centre.x;
+    box.row[3] = Vec4Add(Vec4Add(Vec4Add(m->pos, ox), oy), oz);
+    box.row[0] = axes.x * half.x;
+    box.row[1] = axes.y * half.y;
+    box.row[2] = axes.z * half.z;
+    axes.x = box.row[0];
 
     CVec4 up;
     up.x = 0.0f; up.y = 1.0f; up.z = 0.0f;
 
     CVec4 hi1;                          // angle range 1: yaw, pitch, radius-ish
     hi1.x = g_k39BF24; hi1.y = g_k39BF24;   // the game reads pi from the .rdata object 0x39BF24 (esc208)
+    axes.y = box.row[1];
+    axes.z = box.row[2];
     CVec4 lo1;
     lo1.x = -3.14159274f; lo1.y = 0.0f; lo1.z = 0.0f;   // 0xC0490FDB at 0x3B1874 (3.14159f is 0x40490FD0)
     SFxRandRange range1;
@@ -306,24 +327,26 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             CVec4 p;                    // w48i: the direction, then the world position, in one vector
             SphereDirInto(p, q1.x, q1.y, rec->ySquash);
             p *= rad;
-            CVec4 out;
             out = p * rec->velScale;
             p = TransformPoint(box, p);
-            CVec4 dir = Vec4Add(Vec4Add(axisX * out.x, up * out.y), axisZ * out.z);
-            CVec4 vel = Vec4Add(dir, *v * q1.z);
+            CVec4 dir = CombineAxes(axes.x, up, axes.z, out.x, out.y, out.z);
+            out = Vec4Add(dir, *v * q1.z);
             CStreakList *list = &streak->lists[1];
             CStreakSegment *seg = &list->segs[list->next];
             if (!g_fxFlameTune.m48) {
                 if (list->interval > streak->time - seg->time)
                     break;
             }
-            seg->time = time;
+            CVec4 vel;
+            vel.v = out.v;
             seg->pos[0] = p.x;
             seg->pos[1] = p.y;
             seg->pos[2] = p.z;
-            seg->colour[0] = vel.x;
-            seg->colour[1] = vel.y;
-            seg->colour[2] = vel.z;
+            seg->time = time;
+            float *colour = seg->colour;    // keeps seg->time in front of the three stores, as in Spawn 0x189D50
+            colour[0] = vel.x;
+            colour[1] = vel.y;
+            colour[2] = vel.z;
             seg->alpha = q2.z;
             seg->inner = 0.0f;
             seg->outer = q2.x;
@@ -349,17 +372,15 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     range1.scale.v = _mm_sub_ps(hi3.v, lo3.v);
     for (unsigned k = 0; k < n; k++) {
         q1 = RandPointInRange(FireRng(sys), &range1);
-        CVec4 sv;
-        SphereDirInto(sv, q1.x, q1.y, 1.0f);
-        sv *= q1.z;
-        SFxFireSlot *pick = 0;
+        SphereDirInto(out, q1.x, q1.y, 1.0f);
+        out *= q1.z;
         float best = 3.40282347e+38f;   // FLT_MAX (0x7F7FFFFF at 0x3B172C; esc208: was 3.40282e+38f)
+        SFxFireSlot *pick = 0;
         SFxFireSlot *slot = (SFxFireSlot *)sys;
-        for (int j = 0; j < 5; j++, slot++) {
-            float l = slot->life;
-            if (l > 0.0f) {
-                if (best > l) {
-                    best = l;
+        for (int j = 0; j < 5; slot++, j++) {
+            if (slot->life > 0.0f) {
+                if (best > slot->life) {
+                    best = slot->life;
                     pick = slot;
                 }
             } else {
@@ -368,7 +389,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             }
         }
         pick->pos = box.row[3];
-        pick->vel = sv;
+        pick->vel = out;
         pick->life = 1.0f;
         pick->dead = false;
     }

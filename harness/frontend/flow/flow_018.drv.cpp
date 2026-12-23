@@ -251,7 +251,9 @@ bool C_vt_003ABE2C::Activate()
 bool g_fe_463D4C, g_fe_463D4D, g_fe_463D51, g_fe_463D52;
 bool g_fe_5A3759;
 bool g_raceOver;
-void *volatile g_escOnMsg[] = { &g_fe_463D4C, &g_fe_463D4D, &g_fe_463D51, &g_fe_463D52, &g_fe_5A3759, &g_raceOver };
+// h18c: g_language and g_flowMessage escape as well: 0x6BC40 keeps both flag stores in order around the language load.
+void *volatile g_escOnMsg[] = { &g_fe_463D4C, &g_fe_463D4D, &g_fe_463D51, &g_fe_463D52, &g_fe_5A3759, &g_raceOver,
+                                &g_language, &g_flowMessage };
 C_vt_003AC1C4 g_state240;
 C_vt_003AC120 g_state4B8;
 // 0x172F0: this=EAX, one stack arg (ret 4).

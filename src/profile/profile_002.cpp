@@ -422,7 +422,16 @@ static inline int TeamScore(int player)
     return me->progress.score + g_raceState.racers[me->progress.slot == 0]->progress.score;
 }
 
-// FUNCTION: 0x0001edb0 (NONMATCHING h10c: 4 after 88 forms of the slot test, the racer and its score as inlines with and without a local; only reg choice, esc317 class: register tie (skip):racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index, unsigned slot local, other declared first, me before flag check, int index sum split, inverted index (30), sum via me first, raw idx byte/score reads, pool-first split, other-pointer local, non-1 arm first (102), flag loop without early return (59), unsigned loop counter (10: signed jl needed), idx helper (build fail); m35: racer pointer local + racer value first in the sum: unchanged 4 lines; sv40: sum split into two statements, ternary index, named other-index local, two value locals: all score 4; sv64: typed CRaceProgress::score/slot, !slot, other-first sum, TeamScore inline helper: all 4, ternary/if index/bool local/swapped arms worse; esc149: sum through the raw idx, other-racer pointer local, named score local (all 4), racer pointer for both arms (20); suspect: allocator tie or caller SubmitRaceRecords shape; best score 4; esc660, 19 forms: typed `me` pointer, other-index / racer-pointer / racers-base / progress-pointer locals, the sum written directly in the call in either order, unsigned index (all 4), ternary racer (34), bool index (35), aggregate copies (the 0x18510 lever) of the racer pointer (9), the other score (14), the slot byte (5), the sum or the index (4). By esc642's count the game's index value does not advance the ECX/EDX rotation and ours does; f3d: 23 more forms, all 4 unless noted: `&racers[i]` pointer local, byte-scaled racers address, mode reused as the index, progress reference, flag local, index/own-score/other-score locals in every statement order, one score local shared by both arms, inline helpers returning the index (by idx or by player) or the racer pointer; the own score loaded above the mode test 38, a switch on mode 105, a bool-returning index helper 35)
+// A pool racer by its byte offset (the game scales the player once, 0x1EDB2, for both arms).
+static __forceinline CRacer *RacerAtOffset(int offset)
+{
+    return (CRacer *)((char *)g_raceState.racerPool + offset);
+}
+
+// FUNCTION: 0x0001edb0
+// h18c 4 -> MATCH: the two racers in an array `team[2]` (separate pointer locals stay 4: VC folds them before register
+// allocation, an array element only later, so the other racer's pointer reuses ECX), and every read through racerPool.
+// Older notes (h10c: 4 after 88 forms of the slot test, the racer and its score as inlines with and without a local; only reg choice, esc317 class: register tie (skip):racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index, unsigned slot local, other declared first, me before flag check, int index sum split, inverted index (30), sum via me first, raw idx byte/score reads, pool-first split, other-pointer local, non-1 arm first (102), flag loop without early return (59), unsigned loop counter (10: signed jl needed), idx helper (build fail); m35: racer pointer local + racer value first in the sum: unchanged 4 lines; sv40: sum split into two statements, ternary index, named other-index local, two value locals: all score 4; sv64: typed CRaceProgress::score/slot, !slot, other-first sum, TeamScore inline helper: all 4, ternary/if index/bool local/swapped arms worse; esc149: sum through the raw idx, other-racer pointer local, named score local (all 4), racer pointer for both arms (20); suspect: allocator tie or caller SubmitRaceRecords shape; best score 4; esc660, 19 forms: typed `me` pointer, other-index / racer-pointer / racers-base / progress-pointer locals, the sum written directly in the call in either order, unsigned index (all 4), ternary racer (34), bool index (35), aggregate copies (the 0x18510 lever) of the racer pointer (9), the other score (14), the slot byte (5), the sum or the index (4). By esc642's count the game's index value does not advance the ECX/EDX rotation and ours does; f3d: 23 more forms, all 4 unless noted: `&racers[i]` pointer local, byte-scaled racers address, mode reused as the index, progress reference, flag local, index/own-score/other-score locals in every statement order, one score local shared by both arms, inline helpers returning the index (by idx or by player) or the racer pointer; the own score loaded above the mode test 38, a switch on mode 105, a bool-returning index helper 35)
 // w49f: the diff is the pair (racer pointer, its score): game ptr ECX (reuses the index's register) + score EDX, ours
 // ptr EDX + score ECX; esc642's reading: the game's setcc index does not advance the EAX/ECX/EDX rotation (a cross-
 // block or 2+-use value would not), ours does. The index is computed after the g_fe_463D4E test in the game, so it
@@ -433,20 +442,19 @@ static inline int TeamScore(int player)
 // Submit this player's result for an event; true if it ranked.
 bool SubmitEventResult(int mode, int player, SEventRecords *ev)
 {
-    int idx = player * 0x27e0;
+    int offset = player * sizeof(CRacer);
     if (mode == 1) {
         if (g_fe_463D4E)
             return false;
-        int *pool = (int *)((char *)&g_73B938 + idx);
-        int score = *pool;
-        score += g_raceState.racers[(((char *)g_raceState.racerPool + 0x19bc)[idx] == 0)]->progress.score;
-        InsertResult((SResultTableV *)&ev->results, score, player, 3);
+        // The team score: this player's racer and the one in the other slot.
+        CRacer *team[2] = { RacerAtOffset(offset), g_raceState.racers[RacerAtOffset(offset)->progress.slot == 0] };
+        InsertResult((SResultTableV *)&ev->results, team[1]->progress.score + team[0]->progress.score, player, 3);
         for (int i = 0; i < 5; i++)
             if (ev->results.rows[i].player == player)
                 return true;
         return false;
     }
-    InsertRecord(&ev->times, *(int *)((char *)&g_73B938 + idx), player, 3);
+    InsertRecord(&ev->times, RacerAtOffset(offset)->progress.score, player, 3);
     for (int i = 0; i < 5; i++)
         if (ev->times.rows[i].player == player)
             return true;

@@ -391,7 +391,9 @@ struct SBootPadBits
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
-// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING h13c 103 -> 53: the orientation is copied from the
+// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING h18c 53 -> 52: pos / dir assigned, not initialised, in both
+// spawn blocks; matrix before body, both from a `racer` local, or the quaternion result initialised / by reference:
+// 109-238. h13c 103 -> 53:the orientation is copied from the
 // product into a second matrix (`orient = both`, assigned, not initialised: 396). Left: CVec4 slots (game pos 0x20, dir and
 // keep 0x30, the quaternion results and axis 0x50; ours shares the results' slot with pos) and the two homes below; 30,000
 // climbed forms. h12c 196 -> 103: the wheel spins and the fade table are indexed
@@ -445,8 +447,9 @@ void CBootTask::Update()
     if (OnlinePadAxis1Latch((char *)this)) {
         CVec4 right;
         right.v = QuatRight(BtVecAt(this, 0x1f0)).v;
-        CVec4 pos = right * 3.0f;
-        CVec4 dir = right * -1.5f;
+        CVec4 pos, dir;
+        pos = right * 3.0f;
+        dir = right * -1.5f;
         dir.y = -0.5f;
         dir.Normalise();
         SpawnDebrisPiece((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
@@ -459,8 +462,9 @@ void CBootTask::Update()
     if (OnlinePadAxis15Latch((char *)this)) {
         CVec4 up;
         up.v = QuatUp(BtVecAt(this, 0x1f0)).v;
-        CVec4 pos = up * 2.0f;
-        CVec4 dir = up * -1.0f;
+        CVec4 pos, dir;
+        pos = up * 2.0f;
+        dir = up * -1.0f;
         SpawnDebrisPiece((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
                          (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
                          d->m_240 * 10000.0f, 0);

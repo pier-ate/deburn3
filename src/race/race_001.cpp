@@ -954,7 +954,7 @@ static __forceinline bool FlowAboveKey(unsigned short idx, CFlowKeyTable2 *table
     return ok;
 }
 
-// FUNCTION: 0x00166c90 (NONMATCHING 18; h5a unchanged: KeyLookup without its unused first parameter, idx / table read again (24 forms, 18 or worse); h3g 28 -> 18: FlowBlendKeys' v[2] array puts the two points in the game's XMM
+// FUNCTION: 0x00166c90 (NONMATCHING 18; h18c: info / table / index in array elements, 9 forms, 18;h5a unchanged: KeyLookup without its unused first parameter, idx / table read again (24 forms, 18 or worse); h3g 28 -> 18: FlowBlendKeys' v[2] array puts the two points in the game's XMM
 // registers. Left: only the EAX/ECX/EDX step after KeyLookup (game table EDX, idx ECX, row EAX; ours ECX, EAX, EDX).
 // About 80 forms of it all 18: info / table / row / rows locals or none, idx copied first or last, the unused test as an
 // inline helper, the driver chain written twice, the KeyLookup call in a helper; an int copy of idx 43.

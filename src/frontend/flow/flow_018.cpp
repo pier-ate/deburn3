@@ -540,7 +540,12 @@ struct SHintFlags
     bool seenA;     // +0x1A the "983" hint was shown
 };
 
-// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING h13c 93 holds, about 580 climbed forms (sum order and
+// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING h18c 93 -> 2: the counter sum in two array elements (eight
+// and one: VC does not reassociate across them, so all nine load through registers and the last is added alone); the
+// language read between the two flag stores; g_language and g_flowMessage escaped in the driver (the game reads the
+// language after the flag store and does not thread the jump past `if (flags->show)`). Left, 2 rows: `!seenA` in DL for
+// the game's AL (0x6BD04; the other arm agrees); about 60 forms of the sum, the flag and the arms before it: 2.
+// h13c 93 holds, about 580 climbed forms (sum order and
 // grouping x compare x show re-read x message setter). h9c 93 unchanged, about 165 forms: AssignRef on the g_flowMessage
 // stores gives the game's jump target but turns EAX / EDX around in the sum (113). h1l 113 -> 93: the three flags as fields of one struct
 // instead of three `bool &` locals (the counter sum gets the game's EAX / EDX). Still 93: the sum as statements, per row,
@@ -576,13 +581,16 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
         bool kindA = g_gameMode == 0 ? *(int *)((char *)g_seriesTable[0] + 0x14) == 6 : g_gameSubMode == 3;
         flags->show = false;
         if (kindA) {
+            // The last counter is added to the sum of the other eight after they are done (0x6BCE5).
+            int played[2] = { g_fe_44D208 + g_fe_44D204 + g_fe_44D234 + g_fe_44D230 + g_fe_44D22C + g_fe_44D1E4 +
+                              g_fe_44D1E0 + g_fe_44D1DC, g_fe_44D20C };
             g_flowMessage.textId = 0x983;
             g_flowMessage.value = kH2_A;
-            if (g_fe_44D20C + g_fe_44D208 + g_fe_44D204 + g_fe_44D234 + g_fe_44D230 + g_fe_44D22C + g_fe_44D1E4 +
-                g_fe_44D1DC + g_fe_44D1E0 == 0) {
+            if (played[1] + played[0] == 0) {
                 flags->show = !flags->seenA;
+                int language = g_language;
                 flags->seenA = true;
-                switch (g_language) {   // cases in the game's arm order (jump table 0x6C0FC)
+                switch (language) {   // cases in the game's arm order (jump table 0x6C0FC)
                 case 10: g_flowMessage.style = 0x0A; break;
                 case 11: g_flowMessage.style = 0x11; break;
                 case 5:  g_flowMessage.style = 0x10; break;
@@ -594,13 +602,15 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
                 }
             }
         } else {
+            int played[2] = { g_fe_44D1F4 + g_fe_44D1F0 + g_fe_44D220 + g_fe_44D21C + g_fe_44D218 + g_fe_44D1D0 +
+                              g_fe_44D1CC + g_fe_44D1C8, g_fe_44D1F8 };
             g_flowMessage.textId = 0x982;
             g_flowMessage.value = kH2_B;
-            if (g_fe_44D1F8 + g_fe_44D1F4 + g_fe_44D1F0 + g_fe_44D220 + g_fe_44D21C + g_fe_44D218 + g_fe_44D1D0 +
-                g_fe_44D1CC + g_fe_44D1C8 == 0) {
+            if (played[1] + played[0] == 0) {
                 flags->show = !flags->seenB;
+                int language = g_language;
                 flags->seenB = true;
-                switch (g_language) {   // jump table 0x6C124
+                switch (language) {   // jump table 0x6C124
                 case 10: g_flowMessage.style = 0x12; break;
                 case 11: g_flowMessage.style = 0x19; break;
                 case 5:  g_flowMessage.style = 0x18; break;
