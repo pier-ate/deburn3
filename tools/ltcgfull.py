@@ -489,6 +489,10 @@ def _imm_at(b, sec_va, i, value):
 
 def _pick(syms, objof, name, src):
     cand = [s for s in syms if name in s]
+    if len(cand) > 1 and name in syms:
+        # wave i: a full decorated name that exists is the function itself; the others only contain it (the constructor of
+        # an unnamed local struct, `??0__unnamed@?2??<name>@..`: 0x1AC430 and 0x1AB820 counted as "ambiguous")
+        return [name]
     if len(cand) > 1:   # same name in several TUs (overloads, header inlines): prefer this TU's own copy
         mine = os.path.basename(_obj_path(src)).lower()     # (h12w) relink.py's replaced objects are lower case
 
