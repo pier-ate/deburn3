@@ -1677,7 +1677,8 @@ extern int g_3F7530[];            // 0x003F7530 (score per award step: 100, 250,
 static __forceinline int GmMin(int a, int b) { return Min(a, b); }
 static __forceinline int GmMax(int a, int b) { return Max(a, b); }
 #pragma inline_depth()
-// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z (NONMATCHING h16c: 18 after 16 forms of the kind
+// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z (NONMATCHING h19c: 18 after 46 more forms of the
+// kind copy (switch getters, small arrays, wrapper structs with operators, unions, update helpers). h16c: 18 after 16 forms of the kind
 // copy (aggregate, AssignRef, inline setters, `prev` reused 23). h8p 31 -> 18: Max called directly
 // for +0x1328 instead of through GmMax; left: the game's `mov edx,eax; mov [esi],edx` copy of the kind before the `*last`
 // store, which also rotates the third ScoreFlags() site's registers (190 forms of the three sites and the store). A

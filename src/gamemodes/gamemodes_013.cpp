@@ -732,16 +732,6 @@ static __forceinline SNetSlot *FindLocalSlot()
     return 0;
 }
 
-// The same search with the slot count read by the caller.
-static __forceinline SNetSlot *FindSlotAmong(int id, int numSlots)
-{
-    for (int i = 0; i < numSlots; i++) {
-        if (id == g_netSession.m_slots[i].id)
-            return &g_netSession.m_slots[i];
-    }
-    return 0;
-}
-
 // BreakerKind and BreakerScale expanded.
 static __forceinline int GmBreakerKind(unsigned char a, unsigned char b)
 {
@@ -781,6 +771,10 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 }
 
 // FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
+// h19c 40 -> 21 (about 480 forms of the score block): the two racers' scores in an array, the session read before the
+// slot store, the other racer's block found before the slot search. Left: the slot count / peer reference load order and
+// the racer index in ECX for EAX (0x2A817-0x2A83A). With FindSlotAmong(ref->id, numSlots) after `prog` those rows agree but for
+// the late id load, and EAX / EDX swap at the first AddScore instead (26).
 // h12c (40 holds): g_73B938 through the end block or the racer pool 40; the id read before the slot count 53, prog early 78.
 // h5h (40 holds, ~270 forms): FindSlotAmong's argument order, a flag local, prog before the search, score-move helpers.
 // h2k 85 -> 40: the slot search is an inlined helper that receives the peer id and the slot count (FindSlotAmong), both
@@ -834,14 +828,14 @@ bool Func_2A720()
     }
     CRacerEndBlock *eb = (CRacerEndBlock *)&g_block73B8A0;
     if (eb->Func_198250(true, &g_raceState.racerPool[0])) {
-        int numSlots = g_netSession.m_numSlots;
-        int id = g_localPeerRef->id;
-        CRacer *other = g_raceState.racers[POOL0(unsigned char, 0x19bc) == 0];
-        SNetSlot *slot = FindSlotAmong(id, numSlots);
-        CRacerEndBlock *prog = (CRacerEndBlock *)((char *)other + 0x16d0);
-        slot->m_44 += prog->f98 - g_73B938;
+        CRacerEndBlock *prog =
+            (CRacerEndBlock *)((char *)g_raceState.racers[POOL0(unsigned char, 0x19bc) == 0] + 0x16d0);
+        SNetSlot *slot = FindLocalSlot();
+        int score[2] = { g_73B938, prog->f98 };     // the first racer's and the other one's
+        void *session = g_session;
+        slot->m_44 += score[1] - score[0];
         int old = g_73B938;
-        GmLink()->AddScore(-prog->f98);
+        (*(CGmLinkView **)((char *)session + 0x1b8))->AddScore(-prog->f98);
         GmLink()->AddScore(old);
         PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);
     }
@@ -1246,7 +1240,7 @@ bool C_vt_003A98A0::V01()
     return true;
 }
 
-// FUNCTION: 0x0002b690 (NONMATCHING h16c: 18 after 12 forms that store or read `value` through aggregates, AssignRef and
+// FUNCTION: 0x0002b690 (NONMATCHING h19c: 18 after 18 forms of the lap compare (arrays, references, inline tests). h16c: 18 after 12 forms that store or read `value` through aggregates, AssignRef and
 // reference helpers. h10c: 18 after 15 forms of the lap test as inlines / a 4-byte view of value; f5c 34 -> 18: the game's frame has ONE slot ([esp+0x10]) that holds both the
 // V62() result here and state 6's query result (whose address is taken: 0x2B910), so both are one function-scope
 // `int value`: memory-resident without volatile, with `mode` read first (ESI, before the V62 call) and the 0xB /

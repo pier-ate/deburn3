@@ -99,7 +99,11 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 
 // h17c 98 -> 92: SphereBoxClass takes (sphere, box), the order this call sets them up in (0x17C2E8). 28 more forms of i, its
 // exposure, the flags, the matrix copy: no change.
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h16c 123 -> 98: the 2.5 arm comes first (the game loads 2.5
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h19c, 92 holds, about 200 forms: the CONV_EXPOSE(i) pin is
+// what puts i at 0x10 and cm in ECX. Without it (243) those rows are the game's, but VC walks two pointers for i * 48 and
+// i * 3. A second store to i inside the loop stops that: `i = numRacers; break;` for case 8's return gives 70, but the game
+// has a plain `je` to the epilogue there (0x17CA57), so it is not used; loop forms, getters, an inline body, i++ per arm: 243
+// or worse. h16c 123 -> 98: the 2.5 arm comes first (the game loads 2.5
 // before the g_fe_5A3759 jump, 0x17C2D6), and the NormaliseLook stand-in takes its argument on the stack as the game's.
 // Left: i in [esp+0x10] with the two flag bytes above it (game i 0x14, bytes 0x12 / 0x13), cm in ECX because i stays live in
 // EAX (the game reloads i at the loop end); 45 more forms of the flags, the distance, the car position and i: 98. h15c 144 -> 123: the matrix pointer read again inside the

@@ -510,27 +510,39 @@ void FlowStepC(CFlowSel1D4 *self)
 extern int g_gameMode;                  // 0x00463AF4
 extern int g_gameSubMode;               // 0x00463AF8 (0..3)
 extern int g_seriesTable[];             // 0x00463C1C
-// Profile counters (two groups of nine: the race kinds played); all zero = the first time, show the hint.
-// They are the first three ints of the cells of g_settingsCol12 (C_vt_003AB5C8.cpp); w25d: the struct form
-// (`col[0].a + ..`) scores 133 against 93 for the separate globals.
-extern int g_fe_44D1C8;            // 0x0044D1C8
-extern int g_fe_44D1CC;            // 0x0044D1CC
-extern int g_fe_44D1D0;            // 0x0044D1D0
-extern int g_fe_44D1F0;            // 0x0044D1F0
-extern int g_fe_44D1F4;            // 0x0044D1F4
-extern int g_fe_44D1F8;            // 0x0044D1F8
-extern int g_fe_44D218;            // 0x0044D218
-extern int g_fe_44D21C;            // 0x0044D21C
-extern int g_fe_44D220;            // 0x0044D220
-extern int g_fe_44D1DC;            // 0x0044D1DC
-extern int g_fe_44D1E0;            // 0x0044D1E0
-extern int g_fe_44D1E4;            // 0x0044D1E4
-extern int g_fe_44D204;            // 0x0044D204
-extern int g_fe_44D208;            // 0x0044D208
-extern int g_fe_44D20C;            // 0x0044D20C
-extern int g_fe_44D22C;            // 0x0044D22C
-extern int g_fe_44D230;            // 0x0044D230
-extern int g_fe_44D234;            // 0x0044D234
+// The profile's result tallies per region (profile_001.cpp's SProfileStats, C_vt_003AB5C8.cpp): entries by best
+// level, 1..3 = bronze, silver, gold.
+struct SRegionCount { int byLevel[4]; int total; };
+extern SRegionCount g_regionSplit[6];   // 0x0044D1C4 [2 * region] events, [2 * region + 1] vehicles
+
+// One tally of a region (0 US, 1 EU, 2 Asia); kind 0 = events, 1 = vehicles. The switch folds away, but its result
+// variable keeps every value in a register of its own.
+static __forceinline int MedalCount(int region, int kind, int level)
+{
+    int n;
+    switch (region) {
+    case 0:  n = g_regionSplit[0 + kind].byLevel[level]; break;
+    case 1:  n = g_regionSplit[2 + kind].byLevel[level]; break;
+    case 2:  n = g_regionSplit[4 + kind].byLevel[level]; break;
+    default: n = 0; break;
+    }
+    return n;
+}
+static __forceinline void AddRegionMedals(int &n, int region, int kind)
+{
+    n += MedalCount(region, kind, 1);
+    n += MedalCount(region, kind, 2);
+    n += MedalCount(region, kind, 3);
+}
+// All medals of one kind; the game reads US, Asia, EU (0x6BC9A, 0x6BD9A).
+static __forceinline int TotalMedals(int kind)
+{
+    int n = 0;
+    AddRegionMedals(n, 0, kind);
+    AddRegionMedals(n, 2, kind);
+    AddRegionMedals(n, 1, kind);
+    return n;
+}
 
 // The hint state's own bytes (C_vt_003AC120 +0x18).
 struct SHintFlags
@@ -540,28 +552,11 @@ struct SHintFlags
     bool seenA;     // +0x1A the "983" hint was shown
 };
 
-// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING h18c 93 -> 2: the counter sum in two array elements (eight
-// and one: VC does not reassociate across them, so all nine load through registers and the last is added alone); the
-// language read between the two flag stores; g_language and g_flowMessage escaped in the driver (the game reads the
-// language after the flag store and does not thread the jump past `if (flags->show)`). Left, 2 rows: `!seenA` in DL for
-// the game's AL (0x6BD04; the other arm agrees); about 60 forms of the sum, the flag and the arms before it: 2.
-// h13c 93 holds, about 580 climbed forms (sum order and
-// grouping x compare x show re-read x message setter). h9c 93 unchanged, about 165 forms: AssignRef on the g_flowMessage
-// stores gives the game's jump target but turns EAX / EDX around in the sum (113). h1l 113 -> 93: the three flags as fields of one struct
-// instead of three `bool &` locals (the counter sum gets the game's EAX / EDX). Still 93: the sum as statements, per row,
-// forward, through inline getters / adders, as unsigned, as a named total or bool before or after the message stores; the
-// flag stores through a reference. `last == -rest` 90 (not kept: other branches); inline style functions 133; MVP draft, mvploop11; esc478 651 -> 113: outer arms in the
-// game's order 0, 3, 5, 2 with g_eventRequest.Start() called in case 3 and case 5 (the merged call block lands after case 5,
-// 0x6BFBF), language cases in jump-table order 10, 11, 5, 3, 4, 6, 2, `switch (b)` for case 5. Left: the nine-counter
-// sums (the game loads all nine into registers and adds the 20C/1F8 one last; ours reassociates and folds one memory add
-// (22C / 1D0), parenthesising `20C + (...)` changes nothing) and `show = !seenA` is stored before the language load in
-// the game. esc578: the sums are written in the order that loads the game's globals at the game's positions (VC loads
-// the last two operands in source order, then the rest backwards: tools/datacheck.py --report); the score (113) cannot
-// see it because the harness masks addresses, the final link can). w25d: the nine counters are the first three ints of
-// the cells of g_settingsCol12 (0x44D1C8, C_vt_003AB5C8.cpp: col 1 at +0 / col 2 at +0x14 of each 0x28 row; the sum order
-// is row 0, 2, 1); one chain `col[0].a + .b + .c + col[4].. + col[2]..` over that struct table (data.nogl.cpp as one table)
-// scored 133 against these separate globals' 93 (its chain runs through EDX; the memory-operand add stays either way), so
-// the globals stay; the game adds all nine through registers)
+// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@
+// Matching (h19c): the tallies are read through an inline getter with a switch and a result local (all nine load through
+// registers and add in source order; a plain indexed getter gives 96), one `n +=` per tally; the "first time" value sits
+// in a bool local, stored after the seen flag (the other order leaves `sete dl`). Arms in the game's order 0, 3, 5, 2 with
+// Start() called in case 3 and case 5; language cases in jump-table order.
 // State at g_menuFlow+0x4B8, entered when an event starts: the first time a kind of event is played
 // (the profile counters are all 0) it shows a hint message (0x86F70) and waits for it; otherwise, and
 // when the message is closed, it starts the event (CEventRequest::Start).
@@ -581,16 +576,14 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
         bool kindA = g_gameMode == 0 ? *(int *)((char *)g_seriesTable[0] + 0x14) == 6 : g_gameSubMode == 3;
         flags->show = false;
         if (kindA) {
-            // The last counter is added to the sum of the other eight after they are done (0x6BCE5).
-            int played[2] = { g_fe_44D208 + g_fe_44D204 + g_fe_44D234 + g_fe_44D230 + g_fe_44D22C + g_fe_44D1E4 +
-                              g_fe_44D1E0 + g_fe_44D1DC, g_fe_44D20C };
+            int medals = TotalMedals(1);
             g_flowMessage.textId = 0x983;
             g_flowMessage.value = kH2_A;
-            if (played[1] + played[0] == 0) {
-                flags->show = !flags->seenA;
-                int language = g_language;
+            if (medals == 0) {
+                bool first = !flags->seenA;
                 flags->seenA = true;
-                switch (language) {   // cases in the game's arm order (jump table 0x6C0FC)
+                flags->show = first;
+                switch (g_language) {   // cases in the game's arm order (jump table 0x6C0FC)
                 case 10: g_flowMessage.style = 0x0A; break;
                 case 11: g_flowMessage.style = 0x11; break;
                 case 5:  g_flowMessage.style = 0x10; break;
@@ -602,15 +595,14 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
                 }
             }
         } else {
-            int played[2] = { g_fe_44D1F4 + g_fe_44D1F0 + g_fe_44D220 + g_fe_44D21C + g_fe_44D218 + g_fe_44D1D0 +
-                              g_fe_44D1CC + g_fe_44D1C8, g_fe_44D1F8 };
+            int medals = TotalMedals(0);
             g_flowMessage.textId = 0x982;
             g_flowMessage.value = kH2_B;
-            if (played[1] + played[0] == 0) {
-                flags->show = !flags->seenB;
-                int language = g_language;
+            if (medals == 0) {
+                bool first = !flags->seenB;
                 flags->seenB = true;
-                switch (language) {   // jump table 0x6C124
+                flags->show = first;
+                switch (g_language) {   // jump table 0x6C124
                 case 10: g_flowMessage.style = 0x12; break;
                 case 11: g_flowMessage.style = 0x19; break;
                 case 5:  g_flowMessage.style = 0x18; break;

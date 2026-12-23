@@ -84,7 +84,7 @@ static __forceinline void TmSplineBasis(const CVec4 *a, const CVec4 *b, const CV
 #pragma inline_depth()
 
 // h3d (3 holds, 8 forms): the square / cube stepped through a `float &` 3 or 17.
-// FUNCTION: 0x0019ffa0 (NONMATCHING h10c: 3 after 41 forms of the square / the whole {t^3, t^2, t} set-up as inlines; h2d 239 -> 3: the four blended points are one array in an inner block (slots), `idx = i + k - 1; idx = Clamp(idx, ..)` on one variable (the game's dead store of idx, i spilled), `count - 1` written at each use instead of a `last` local, maths.h Clamp / vec4.h Lerp instead of the TU-local copies, t squared in place. Left, 3 rows: ours squares the copy (y in XMM1, stored after z), the game squares t itself (y in XMM0, stored before z). Tried about 150 orders of the {t^3, t^2, t} block: storing z after the product gives t in XMM1 and the lat.x store below its load (14-17))
+// FUNCTION: 0x0019ffa0 (NONMATCHING h19c: 3 after 90 more forms of that set-up, small arrays included. h10c: 3 after 41 forms of the square / the whole {t^3, t^2, t} set-up as inlines; h2d 239 -> 3: the four blended points are one array in an inner block (slots), `idx = i + k - 1; idx = Clamp(idx, ..)` on one variable (the game's dead store of idx, i spilled), `count - 1` written at each use instead of a `last` local, maths.h Clamp / vec4.h Lerp instead of the TU-local copies, t squared in place. Left, 3 rows: ours squares the copy (y in XMM1, stored after z), the game squares t itself (y in XMM0, stored before z). Tried about 150 orders of the {t^3, t^2, t} block: storing z after the product gives t in XMM1 and the lat.x store below its load (14-17))
 // Frame of the route at parameter t, shifted sideways by m_34: samples the lane-edge vertices of the four
 // path points around t, blends them across the lane, fits the cubic spline and builds the frame from it.
 __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
@@ -482,7 +482,7 @@ extern bool g_752D80;                   // 0x00752D80
 // h3d (44 holds, 10 forms): case-5 spellings, `m_section && edgebits`, `(int)stage`, a negated case 7: 44; `m_stage++`
 // in case 1 46; `unsigned char &stage` 103.
 // h16c (44, 14 forms): the section and record lookups as inlines, named locals or scaled adds 44-47, pointers to them 134+.
-// FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI), stage declared before section (78), no section local (60), int section / stage after rec / unsigned section (all 58 tie), CLoadData local (build error); suspect: StepLaneSpan convention (its src body puts span in ECX, game EAX; StepLaneSpan itself 670) + regalloc tie of the section/stage bytes; best score 58)
+// FUNCTION: 0x001a3ae0 (NONMATCHING h19c: 44 after 40 forms of section / stage in small arrays and inline getters. near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI), stage declared before section (78), no section local (60), int section / stage after rec / unsigned section (all 58 tie), CLoadData local (build error); suspect: StepLaneSpan convention (its src body puts span in ECX, game EAX; StepLaneSpan itself 670) + regalloc tie of the section/stage bytes; best score 58)
 // f39c (44 today, conventions of all four callees agree; 8 more forms, none better): the compare operands swapped
 // 48, stage read before rec 66, `int stage` 100; a `sections` local, `switch (world->m_stage)`, `sections + n`,
 // `++stage` in case 1, pre-increment in case 7: all the same 44.
@@ -3876,8 +3876,11 @@ struct __declspec(align(16)) CRacerViewRec
 // h3d 0x1A20F0, 159 -> 148: progress[0] stored before leadLap, +0x363A0 read at both uses, the inactive racer's flags
 // stored after its position. About 270 forms: `pos` as a CVec4 local or a pointer 193-268 (it is an __m128), the
 // lane-car loop with its own count local, for loops or a bitmap pointer (all 148-160).
-// FUNCTION: 0x001a20f0 (NONMATCHING h17c 95 -> 72 (link 217 -> 192): the entity position read in each arm of the racer
-// loop. Left there: the game keeps i in [esp+0x14] and the entity-slot cursor in [esp+0x18] (ours exchanged) and loads m_69 before the body pointer;
+// FUNCTION: 0x001a20f0 (NONMATCHING h19c 72 -> 61: `word++` in the lane-car loop's increment (after base) and the
+// entity pointer read once before the arms, which puts i in [esp+0x14] and the cursor in [esp+0x18] as in the game.
+// Left there: the game reads the entity pointer after +0x1920 and into EDI, and arm 1 stores m_69 before it reads the
+// body pointer; 250 forms of the head, the arm's reads and its stores: 61. h17c 95 -> 72 (link 217 -> 192): the entity position read in each arm of the racer
+// loop;
 // the forms that give arm 1 exactly put the slot pointer in EDI and split the matrix / velocity tail (118-241); about 40
 // hand forms, 269 climbed. h15c 140 -> 95 (link 239 -> 217): the bitmap word counters are unsigned short and
 // the first loop declares b, nb, bits in that order; about 350 more climbed forms of the racer view and progress parts.
@@ -3938,10 +3941,11 @@ void TrafficUpdate_1A20F0(void *traffic)
     int count = g_raceState.numRacers;
     for (int i = 0; i < count; i++) {
         char *car = (char *)g_raceState.racers[i];
-        // h17c: the entity's position is read in each arm (VC hoists the common load above the test, as in the game).
+        // The entity's position is read in each arm (VC hoists the common load above the test, as in the game).
+        const char *ent = *(char **)((char *)g_entitySlots + 0xC + i * 0x30);
         if (*(int *)(car + 0x1920) == 0) {
             CVec4 pos;
-            pos = *(CVec4 *)(*(char **)((char *)g_entitySlots + 0xC + i * 0x30) + 0xB0);
+            pos = *(const CVec4 *)(ent + 0xB0);
             const char *phys = *(char **)(car + 0x50);
             view[i].m_69 = car[0x18FD];
             int z = *(int *)(phys + 0xE88);
@@ -3959,7 +3963,7 @@ void TrafficUpdate_1A20F0(void *traffic)
             }
         } else {
             CVec4 pos;
-            pos = *(CVec4 *)(*(char **)((char *)g_entitySlots + 0xC + i * 0x30) + 0xB0);
+            pos = *(const CVec4 *)(ent + 0xB0);
             const char *phys = *(char **)(car + 0x50);
             int x = *(int *)(phys + 0xE80);
             int z = *(int *)(phys + 0xE88);
@@ -3981,7 +3985,7 @@ void TrafficUpdate_1A20F0(void *traffic)
     char *laneCar = tw + 0x2A4D0;
     int n = 0;
     unsigned short word = 0;
-    for (int base = 0; base < 0xFE; base += 0x20) {
+    for (int base = 0; base < 0xFE; base += 0x20, word++) {
         unsigned b = 1;
         unsigned char nb = 0x20;
         unsigned bits = TW_AT(unsigned, 0x36300 + word * 4);
@@ -3994,7 +3998,6 @@ void TrafficUpdate_1A20F0(void *traffic)
             b <<= 1;
             laneCar += 0x50;
         } while (--j);
-        word++;
     }
     int hudCars = g_hudCarCount;
     for (int i = 0; i < n; i++)

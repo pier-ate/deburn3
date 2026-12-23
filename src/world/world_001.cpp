@@ -216,17 +216,25 @@ static __forceinline CRandom *FireRng(SFxFireSys *sys)
 // The car's three axes, later scaled to the box (0x1E0-0x20F in the game's frame; its y copy is never read).
 struct SFxAxes { CVec4 x, y, z; };
 
-// a * x + b * y + c * z, the weights by value (the game stores all three before the first product, 0x18A6FD-0x18A71E).
-static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVec4 &c, float x, float y, float z)
+// a * w.x + b * w.y + c * w.z, the weights copied first (the game stores all three before the first product,
+// 0x18A6FD-0x18A71E).
+static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVec4 &c, const CVec4 &w)
 {
+    float x = w.x;
+    float y = w.y;
+    float z = w.z;
     CVec4 r;
     r.v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(a.v, _mm_load1_ps(&x)), _mm_mul_ps(b.v, _mm_load1_ps(&y))),
                      _mm_mul_ps(c.v, _mm_load1_ps(&z)));
     return r;
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h18c 399 -> 295,
-// instruction count = the game's: the axes are one struct, loaded one by one with their product for the box position, the
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h19c 295 -> 87:
+// frame 0x214 as in the game with three separate weight vectors (row a, row b, the skew; one shared `wgt` had cost 32 bytes)
+// and `p` at function scope; CombineAxes takes the weights as a vector (x copied first, 0x18A6E0). Left: the slots of the
+// trig vector and its copy (game 0x70 -> 0x50, ours 0x50 -> 0x70) and of the loop counters, two jumps to padded loop
+// heads, XMM1 / XMM2 in the spark slot scan; 550 forms of the trig helpers, the scan and the locals' scopes: 87.
+// h18c 399 -> 295, instruction count = the game's: the axes are one struct, loaded one by one with their product for the box position, the
 // box rows are the products and the axes are read back from them; the skew goes into `wgt`; one `out` for velocity
 // scale, velocity and the sparks' direction, copied to `vel` after the interval test; CombineAxes; the trig vector is a
 // by-value CVec4. Left: nearly only stack slots. Frame 0x1F4 against 0x214: the game keeps p (0x10) apart from wgt (0x30, which
@@ -257,20 +265,22 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     const SFxCarBasis *m = (const SFxCarBasis *)vecs;
 
     // box centre and half extents in car space
-    CVec4 wgt;                          // weights of the two box rows, then the skew
+    CVec4 wgt;                          // weights of box row a
     CVec4 out;                          // scaled direction, velocity; the sparks' direction
     wgt.x = 0.5f; wgt.z = 0.5f; wgt.y = 0.0f;
     CVec4 pa = a * wgt;
-    wgt.x = 0.5f; wgt.y = 1.0f; wgt.z = 0.5f;       // all three lanes are written for each use, as in the game
-    CVec4 centre = Vec4Add(b * wgt, pa);
+    CVec4 wgtB;
+    wgtB.x = 0.5f; wgtB.y = 1.0f; wgtB.z = 0.5f;
+    CVec4 centre = Vec4Add(b * wgtB, pa);
     CVec4 half;
     half.v = _mm_sub_ps(a.v, centre.v);
     float ratio = half.x / half.z * 0.5f;
     ratio += 0.5f;
-    wgt.x = 1.0f / ratio;
-    wgt.y = 1.0f;
-    wgt.z = ratio;
-    half.v = _mm_mul_ps(half.v, wgt.v);
+    CVec4 skew;
+    skew.x = 1.0f / ratio;
+    skew.y = 1.0f;
+    skew.z = ratio;
+    half.v = _mm_mul_ps(half.v, skew.v);
     half = half * 0.5f;
 
     // the box: its centre in the world, the car's axes scaled to the half extents
@@ -301,6 +311,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     range1.base = lo1;
     CVec4 hi2;
     hi2.y = 1.0f;
+    CVec4 p;                            // a segment's direction, then its world position
     CVec4 q1, q2;
     for (int r = 0; r < 5; r++) {
         const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
@@ -324,12 +335,11 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             float dh = rec->radHi - rec->radLo;
             float time = (w * rec->timeScale + g_fxEpoch) + rec->timeBase;
             float rad = dh * w + rec->radLo;
-            CVec4 p;                    // w48i: the direction, then the world position, in one vector
             SphereDirInto(p, q1.x, q1.y, rec->ySquash);
             p *= rad;
             out = p * rec->velScale;
             p = TransformPoint(box, p);
-            CVec4 dir = CombineAxes(axes.x, up, axes.z, out.x, out.y, out.z);
+            CVec4 dir = CombineAxes(axes.x, up, axes.z, out);
             out = Vec4Add(dir, *v * q1.z);
             CStreakList *list = &streak->lists[1];
             CStreakSegment *seg = &list->segs[list->next];
