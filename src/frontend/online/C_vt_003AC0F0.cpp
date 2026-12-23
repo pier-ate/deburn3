@@ -31,7 +31,15 @@ struct CFriendsScreenView
     UTF16   *m_d44;                     // +0xD44 0x10 characters
     UTF16   *m_d48;                     // +0xD48 0x20 characters
 };
-// FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z (NONMATCHING f38u (all 8 or worse): the count read through a bit-field view (signed 8, unsigned 18), an enum cast, a bool view, a wchar_t cast, `& 0xFFFF`, pos + count as one dword store 11; w54b:`list` at the top / first local 8, count direct on self + list for pos 8 (the 16-bit `movzx cx` stays), pos and count both direct 16 (`mov eax,esi` moves above the count store, so the count takes ECX), pos direct + list late 14; the g_textBank load rotation (game ECX/EDX/EAX, ours EDX/EAX/ECX) follows the count's register; only the count load/store register (game movzx eax,byte + mov [..+0xca6],ax; ours movzx cx,byte + cx) and the g_textBank load registers after CloseWidgets (game ecx/edx/eax, ours edx/eax/ecx); tried: a CFeListPos* local (fixed the mov eax,esi placement, 16->8), int/unsigned int/unsigned short count locals, pos-first order (worse), an int-param forceinline ResetListPos helper (same), a non-constant return in the Func_CD7F0 stand-in (same); esc274: an int-returning count getter (same), &g_textBank escaped (same), g_fe_57C390 unescaped (62); in both spots ours avoids the register the next call pins (EAX for CloseWidgets' this, EAX/ECX for SetText) and the game does not; suspect: register preference, maybe a SetText stand-in convention detail; esc324: a second driver call site like the game's tail jump 0x6EA28 (callsiteaudit: game 2 sites, ours 1) = same 8; the game's own SetText call sites rotate the textbank load registers (edx/eax/ecx, ecx/edx/eax, eax/ecx/edx) by context, so class: regalloc tie; esc576: `& 0xFF`, `(unsigned int)` / `(short)` casts, an int local (all 8: every form gives a 16-bit `movzx cx` where the game has a 32-bit `movzx eax`), a ternary (23), permuter 500 s mix (8); best score 8)
+// The list record's position and count, as ints (the inline setter of the other online screens).
+static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
+{
+    list->pos = pos;
+    list->count = count;
+}
+
+// FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z (MATCH i9o, 8 -> 0: SetListPos, position first, the count an int
+// parameter. Older: f38u (all 8 or worse): the count read through a bit-field view (signed 8, unsigned 18), an enum cast, a bool view, a wchar_t cast, `& 0xFFFF`, pos + count as one dword store 11; w54b:`list` at the top / first local 8, count direct on self + list for pos 8 (the 16-bit `movzx cx` stays), pos and count both direct 16 (`mov eax,esi` moves above the count store, so the count takes ECX), pos direct + list late 14; the g_textBank load rotation (game ECX/EDX/EAX, ours EDX/EAX/ECX) follows the count's register; only the count load/store register (game movzx eax,byte + mov [..+0xca6],ax; ours movzx cx,byte + cx) and the g_textBank load registers after CloseWidgets (game ecx/edx/eax, ours edx/eax/ecx); tried: a CFeListPos* local (fixed the mov eax,esi placement, 16->8), int/unsigned int/unsigned short count locals, pos-first order (worse), an int-param forceinline ResetListPos helper (same), a non-constant return in the Func_CD7F0 stand-in (same); esc274: an int-returning count getter (same), &g_textBank escaped (same), g_fe_57C390 unescaped (62); in both spots ours avoids the register the next call pins (EAX for CloseWidgets' this, EAX/ECX for SetText) and the game does not; suspect: register preference, maybe a SetText stand-in convention detail; esc324: a second driver call site like the game's tail jump 0x6EA28 (callsiteaudit: game 2 sites, ours 1) = same 8; the game's own SetText call sites rotate the textbank load registers (edx/eax/ecx, ecx/edx/eax, eax/ecx/edx) by context, so class: regalloc tie; esc576: `& 0xFF`, `(unsigned int)` / `(short)` casts, an int local (all 8: every form gives a 16-bit `movzx cx` where the game has a 32-bit `movzx eax`), a ternary (23), permuter 500 s mix (8); best score 8)
 // Makes the friends screen the current one: text buffers for the persona list, the title widgets
 // and the first screen state (this=EAX, no stack arguments).
 bool OnlineFriendsActivate(void *screen)
@@ -69,9 +77,7 @@ bool OnlineFriendsActivate(void *screen)
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     self->Func_ACB90();
     g_widgetMgr.m_w0F40.Func_CD7F0();
-    CFeListPos *list = &self->m_nameList;
-    list->count = g_fe_57C390;
-    list->pos = 0;
+    SetListPos(&self->m_nameList, 0, g_fe_57C390);
     self->m_state = COnlineScreen3AC0F0::STATE_0;
     self->CloseWidgets();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2AF]);

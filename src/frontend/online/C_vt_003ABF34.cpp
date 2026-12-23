@@ -1186,10 +1186,9 @@ static inline int OnlineCountPlayers()
     return count;
 }
 
-// FUNCTION: 0x000a16e0 ?UpdateLatency@CB3OnlineLobbyPage@@ (NONMATCHING esc337 26 -> 14: the no-player tail is
-// SetRowBars(row, -1) through the shared OnlineNoBars helper (black built first, callback clears after it);
-// left: `shl eax,4` of row*0x50 after the black stores (game right after lea eax*5, the ClearRow 0xA2C20
-// residue) and the loop's `xorps xmm0` one row late; tried: bar offset first / `(row*5)<<4` helper (worse),
+// FUNCTION: 0x000a16e0 ?UpdateLatency@CB3OnlineLobbyPage@@ (MATCH i9o, 8 -> 0: OnlineNoBars takes black by value from
+// OnlineBlack(). Older: esc337 26 -> 14: the no-player tail is
+// SetRowBars(row, -1) through the shared OnlineNoBars helper; tried: bar offset first / `(row*5)<<4` helper (worse),
 // level as one expression with `sum +=` (worse); esc259 56 -> 26 with ddc's body (8 moved rows left, no register or operand diffs); earlier: depends on SetRowBars' convention (level=ESI in the game); loop/count/divide structure and the inlined SetRowBars(row,-1) tail match, but we keep `this` and the float constants in registers across the calls (the game reloads `this` from [ebp+8] and the constants each time) and the inlined tail copies the colour with four integer moves instead of movaps)
 // w54a: same `shl eax,4` residue as ClearRow; `int off = row * 0x50` first and a `char *r` row pointer in
 // OnlineClearBars changed nothing (VC re-schedules both to the same order).
@@ -1236,16 +1235,22 @@ void CB3OnlineLobbyPage::UpdateLatency()
 // so the CVec4 does not count as the caller's own aligned object (esc198, R11: SetRowStyle /
 // SetPlayerHeadsetStatus / CheckCarClassLimit keep their register params; written out they lose their MATCH).
 // i2o: every store computes its own address (no `bar` / `r` pointer local) and the clears come first in the
-// source: that puts `shl eax,4` right after the lea and the clears after the colour build.
+// source: that puts the clears after the colour build.
+// i9o: the colour comes from a helper that returns it by value; with a local built in place `shl eax,4` slips
+// below the first three component stores (ClearRow 8 -> 0, UpdateLatency 8 -> 0, RebuildList 10 -> 2).
+static __forceinline CVec4 OnlineBlack()
+{
+    CVec4 black;
+    black.x = 0.0f; black.y = 0.0f; black.z = 0.0f; black.w = 1.0f;
+    return black;
+}
 static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row)
 {
     if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
         *(void **)((char *)s + row * 0x48 + 0x1A0) = 0;
         *(void **)((char *)s + row * 0x48 + 0x1A4) = 0;
-        CVec4 black;
-        black.x = 0.0f; black.y = 0.0f; black.z = 0.0f; black.w = 1.0f;
         *(int *)((char *)s + row * 0x50 + 0xF68) = -1;
-        *(CVec4 *)((char *)s + row * 0x50 + 0xF20) = black;
+        *(CVec4 *)((char *)s + row * 0x50 + 0xF20) = OnlineBlack();
     }
 }
 
@@ -1259,7 +1264,7 @@ static __forceinline void OnlineClearStyle(CB3OnlineLobbyPage *s, int row)
     }
 }
 
-// FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING esc301 24 -> 12: SetRowBars(row, -1) through the call-free OnlineClearBars helper (colour built first, `.v` copy) puts the callback clears after the colour build; written out in ClearRow's body the CVec4 is ClearRow's own aligned object and SetRowStyle 0xA28F0 / SetPlayerHeadsetStatus 0xA2760 lose their MATCH (esc198); left: `shl eax,4` of row*0x50 scheduled after the lea ecx (game right after lea eax*5) and ECX/EAX swapped in the final flag clears; tried: bar pointer first (35), flag stores swapped (19), the flags as a SetRowBlocked-style helper (12, reverted); earlier, best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
+// FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (MATCH i9o, 8 -> 0: OnlineNoBars takes black by value from OnlineBlack(). Older: esc301 24 -> 12: SetRowBars(row, -1) through the call-free OnlineClearBars helper (colour built first, `.v` copy) puts the callback clears after the colour build; written out in ClearRow's body the CVec4 is ClearRow's own aligned object and SetRowStyle 0xA28F0 / SetPlayerHeadsetStatus 0xA2760 lose their MATCH (esc198); left: `shl eax,4` of row*0x50 scheduled after the lea ecx (game right after lea eax*5) and ECX/EAX swapped in the final flag clears; tried: bar pointer first (35), flag stores swapped (19), the flags as a SetRowBlocked-style helper (12, reverted); earlier, best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
 // f38w (12, unchanged): the two clears at the end are the row's draw callbacks (the pair RebuildList sets to
 // DrawFeIcon / FeDrawIconTextAt), typed void * now; `row * 0x48 + K` operand order 12; one 64-bit store of 0 over
 // both 17 (a single lea: the game's two index forms, row*9 and row*9+0x2d, mean two separate stores).
@@ -1349,7 +1354,7 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
     return BuddyApiFind(client->m_ref, name);
 }
 
-// FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING i2o 399 -> 10: SetRowStyle not `inline` (called at all four sites, as in the game), the player loop bottom-tested with its counter in memory, the slot search / count clamp / buddy cell / BuddyApiFind call in inline helpers (each arm then computes its own cell addresses), the found-slot arm first, the cursor sum in one local; left: `xor edx,edx` / `shl eax,4` order after OnlineNoBars, and ECX for EDX in the copy of g_widgetMgr.m_w49D0's block pointer; tried: 24 OnlineNoBars forms, 11 forms of the pager set-up)
+// FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING i9o 10 -> 2, black by value (OnlineBlack); left: only the m_w49D0 block pointer in ECX, game EDX, 16 more forms neutral. Older: i2o 399 -> 10: SetRowStyle not `inline` (called at all four sites, as in the game), the player loop bottom-tested with its counter in memory, the slot search / count clamp / buddy cell / BuddyApiFind call in inline helpers (each arm then computes its own cell addresses), the found-slot arm first, the cursor sum in one local; left: `xor edx,edx` / `shl eax,4` order after OnlineNoBars, and ECX for EDX in the copy of g_widgetMgr.m_w49D0's block pointer; tried: 24 OnlineNoBars forms, 11 forms of the pager set-up)
 // Rebuilds every visible row of the lobby list from the session's players: label, value (ping),
 // vehicle icon, style, buddy-block icon and voice cell, then fixes the selection window and the
 // scroll widget.
@@ -1608,13 +1613,16 @@ static __forceinline void AppendLimitText(UTF16 *p, int limit)
     UTF16 buf[0x80];
     const UTF16 *const *strings = g_textBank->strings;
     const UTF16 *format = strings[0xEBC / 4];
-    s.text = strings[g_fe_limitTextIds[limit]];
     s.empty[0] = 0;
+    s.text = strings[g_fe_limitTextIds[limit]];
     WStrFormat(buf, format, s.text ? s.text : s.empty, 0, 0, 0);
     WStrNCat(p, 0x100, buf);
 }
 
-// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@ (NONMATCHING i5o 300 -> 66: SetText 0xCAD00's stand-in
+// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@ (NONMATCHING i9o 66 -> 54: the
+// empty string before the text pointer in AppendLimitText. The game's 0x5AD / 0x47B are string numbers (0x5AD * 4 =
+// 0x16B4, 0x47B * 4 = 0x11EC), not other fields; about 40 forms of the vehicle arm, the head and the lap count: none
+// below 54. i5o 300 -> 66: SetText 0xCAD00's stand-in
 // is an 8-aligned callee (the call-by-call `add esp,4` is the alignment mode, not a source form); the record in its own block
 // shares its slot with the limit line's 0x40-byte { empty, text } (the 0x80 buffer is separate); each WStrNCat whole in its
 // arm; the limit test is signed. Left: the vehicle arm (game: `add eax,0x5ad` / `mov eax,0x47b` kept beside a load per arm),

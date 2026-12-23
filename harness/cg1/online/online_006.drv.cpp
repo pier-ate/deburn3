@@ -11,7 +11,7 @@ struct CFeedbackScreen { char m_pad[0x44]; unsigned short m_reason; char m_pad2[
 // 0x97EE0: `mov ecx, [esi + 0x4C]; movzx eax, word [esi + 0x44]; push ecx; push 0x57BCFC; call`.
 extern "C" __declspec(dllexport) void HarnessReport(CFeedbackScreen *screen)
 {
-    g_lobbyClient.ReportPlayer(screen->m_reason, screen->m_persona);
+    g_lobbyClient.ReportPlayer(screen->m_persona, screen->m_reason);
     g_sink++;
 }
 

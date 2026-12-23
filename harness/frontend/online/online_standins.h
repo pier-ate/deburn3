@@ -496,7 +496,7 @@ PIN_FUNC(LobbyApiRequest);
 
 #ifdef ONL_REPORT
 // 0x1BD630 CLobbyClient::ReportPlayer: feedback=EAX, this and persona on the stack, ret 8.
-void CLobbyClient::ReportPlayer(int feedback, const char *persona)
+void CLobbyClient::ReportPlayer(const char *persona, int feedback)
 {
     CONV_STACK_THIS();
     CONV_STACK(persona);

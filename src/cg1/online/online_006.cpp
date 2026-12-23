@@ -6,7 +6,7 @@
 // FUNCTION: 0x001bd630
 // persona is reloaded from its stack slot at every use in the game, as if its address escaped
 // (debug code, presumably); a volatile parameter reproduces that (MATCH_VOLATILE: plain pointer differs).
-void CLobbyClient::ReportPlayer(int feedback, const char *MATCH_VOLATILE persona)
+void CLobbyClient::ReportPlayer(const char *MATCH_VOLATILE persona, int feedback)
 {
     const char *type;
     switch (feedback) {

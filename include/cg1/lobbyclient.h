@@ -280,7 +280,7 @@ public:
                      int language);
     int  LeaveGame();                                                   // 0x1BD550
     int  MoveToLobby();                                                 // 0x1BD5F0
-    void ReportPlayer(int feedback, const char *persona);               // 0x1BD630 (feedback=EAX, this on the stack)
+    void ReportPlayer(const char *persona, int feedback);             // 0x1BD630 (feedback=EAX, this on the stack)
     int  ReceiveWebText();                                              // 0x1BD6F0
     void FreeWebText();                                                 // 0x1BD830
     void GetGameInfo(struct SLobbyGameInfo *out);                       // 0x1BC710 (this=ECX, ret 4; W4C: added, placeholder name)

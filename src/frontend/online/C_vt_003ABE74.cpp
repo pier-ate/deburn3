@@ -324,7 +324,10 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 }
 
 #pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
-// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (w55b 374 -> 93: (1) the five-row colour
+// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (i9o 93 -> 19: the "no games" box is
+// ShowTextPanel's caption arm (textpanel.h, the sprite re-read from its member), and the list set-up stand-in 0xE2880
+// uses the list first. Left: a scratch-register rotation from the colour loop on; 45 forms, none below 19.
+// w55b 374 -> 93: (1) the five-row colour
 // loop is a do-while (VC 7.1 fully unrolled the `for (k < 5)` form, the game's loop is rolled: 374 -> 274);
 // (2) harness stand-ins in C_vt_003ABE74.results.cpp now have the game's conventions: SetupFontText 0x1C1B20
 // this=ESI font=EAX height=XMM2 ret 0x14 (the stub took only the font in EAX, ours had no pushes: 274 -> 244; a
@@ -354,19 +357,8 @@ bool COnlineScreen3ABE74::ShowResults()
         }
         if (g_widgetMgr.m_w6078.m_active)
             g_widgetMgr.m_w6078.Release();
-        const unsigned short *text = g_textBank->strings[0x74];
-        int texture = g_feTexDict.m_textureId;
-        g_widgetMgr.m_w4A30.m_active = true;
-        g_widgetMgr.m_w4A30.m_0B = false;
-        CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
-        box->SetupFontText(32.0f, g_font, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
-        CFeTextScale scale = { 2.0f / box->size.x, 2.0f / box->size.y };
-        box->textScale = scale;
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-        panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+        g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_joinBoxPos, &s_joinBoxPivot, &s_joinPanelAnchor, &g_fe_4A3050,
+                                          &s_joinPanelSize, (int)g_textBank->strings[0x74], 32.0f, false, 0.0f, 0, 0);
         CFeWidget *prompt = &g_widgetMgr.m_w0D80;
         if (prompt->m_active)
             prompt->Release();

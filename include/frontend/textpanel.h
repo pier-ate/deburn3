@@ -21,6 +21,19 @@
 #include "frontend/online/screens_C_vt_003AC0C0.h"  // g_feTextBoxParams
 #include <float.h>
 
+#ifndef FE_STYLED_TEXT_INLINE
+#define FE_STYLED_TEXT_INLINE
+// CFeSpriteDef::SetupStyledTextB (0x1C4EE0) as the caption arm expands it: the text, then textScale = scale / size.
+static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float height, int style, const unsigned short *text,
+                                                const CVec2 &scale, const CVec2 *anchor, const CVec2 *pivot,
+                                                const CVec4 *colour, CFont *font)
+{
+    sprite->SetupFontText(height, font, anchor, pivot, colour, text, g_2dTextDrawB[style]);
+    CVec2 ts(scale.x / sprite->size.x, scale.y / sprite->size.y);
+    sprite->textScale = *(CFeTextScale *)&ts;
+}
+#endif
+
 // esc153: the box height a8 (ShowTextPanel's `unused`) is a const reference: the game reads a global height
 // (g_fe_56F024 in 0xAA2F0, 0x98E80, 0x9C360) after the text sprite's Alloc, right at the SetupTextBox call
 // (`movss xmm6,[..]` after `call 0x1C6850`); a by-value float loaded it before the Alloc. Computed heights
@@ -50,11 +63,11 @@ inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec
         Raw<CFeSpriteDef *>(0x30) = spr;
         ((CHudSprite *)spr)->SetPromptText(g_font, textPos, textPivot, (const CVec4 *)g_feCameraTarget, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
     } else {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
-        Raw<CFeSpriteDef *>(0x30) = spr;
-        spr->SetupFontText(height, g_font, textPos, textPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
-        CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
-        spr->textScale = *(CFeTextScale *)&ts;
+        // i9s / i9o: the sprite is stored first and re-read from its member for the inline SetupStyledTextB. The game
+        // then keeps a second copy of the pointer (`mov edi,esi`); a local pointer loses it (0xB4770, 0x9CB60).
+        Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, m_layer + 1);
+        SetupStyledTextInline(Raw<CFeSpriteDef *>(0x30), height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
+                              &g_feFade.colour, g_font);
     }
     Raw<void *>(0x34) = 0;
     return true;

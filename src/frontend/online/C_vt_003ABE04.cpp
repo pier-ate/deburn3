@@ -152,7 +152,7 @@ void COnlineScreen3ABE04::PollList()
             FeSetPrompt(7, g_textBank->strings[0xD3F], 5, false);
             m_state = 1;
         } else {
-            g_netSession.m_lobby.ReportPlayer(m_list.pos, m_persona);
+            g_netSession.m_lobby.ReportPlayer(m_persona, m_list.pos);
             FeSetPrompt(2, g_textBank->strings[0x3B7], 0xf, false);
             m_state = 2;
         }
@@ -200,7 +200,7 @@ static __forceinline void TagFieldStartString(char *buf, int size, const char *t
     TagFieldSetString(buf, size, tag, value);
 }
 
-// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: w54b re-tried (all 22): `int pos = m_list.pos;` before ReportPlayer, persona/pos locals in both arms, the record start written as `*rec = 0` + TagFieldSetString; the diff is only arm 1's persona/record register pair and arm 2's persona push before the pos movzx; esc79: registers now right (this=ESI) since the record start is an inlined TagFieldStartString whose args are read before the clear; left: both arms' first push (m_persona) is hoisted above `cmp m_mode,1`, the game loads it in each arm; tried: persona local, SendReportByHand(persona) helper; sv62_02: TagFieldSetString(TagFieldClear(rec),..) 55 and cost 0x977D0, arms swapped `m_mode != 1` 68, plain `g_lobbyRecord[0] = 0;` statement 79/79 insns but this=EBX + cost 0x977D0 MATCH 55; suspect: the hoisted push is IL head-merging the inline form allows; best score 27. esc149: a `char *rec = g_lobbyRecord;` local for the first field only stops the hoist (22; arm heads now differ), left: arm 1 loads rec into EAX and persona into ECX (game the reverse), arm 2 pushes persona before the movzx of m_list.pos (game holds it in ECX), FeSetPrompt's g_textBank load in ECX (game EDX); tried with it: persona local before rec (22), rec for all three uses (40), persona local in arm 2 (22), Func_CCC90 in each arm (30); best score 22. esc177: the record start as an inline member with the record as `this` (`((CTagRec *)g_lobbyRecord)->StartString(size, "PERS", persona)`) gives arm 1 the game's registers (persona EAX, record ECX), but arm 2's persona is then also EAX and the post-RA head merge hoists the common `mov eax,[esi+0x4C]; push eax` again (27); tried as well: inline/forceinline ReportPlayer wrapper, both arms through helpers (45), switch on the result (35), pos/persona locals with the member form; the FeSetPrompt block (g_textBank in ECX, game EDX) is a register symptom, not the helper. Earlier: the padding slot (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); tried: local references, branch orders)
+// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (MATCH, i9o 22 -> 0: ReportPlayer takes (persona, feedback). Older: w54b re-tried (all 22): `int pos = m_list.pos;` before ReportPlayer, persona/pos locals in both arms, the record start written as `*rec = 0` + TagFieldSetString; the diff is only arm 1's persona/record register pair and arm 2's persona push before the pos movzx; esc79: registers now right (this=ESI) since the record start is an inlined TagFieldStartString whose args are read before the clear; left: both arms' first push (m_persona) is hoisted above `cmp m_mode,1`, the game loads it in each arm; tried: persona local, SendReportByHand(persona) helper; sv62_02: TagFieldSetString(TagFieldClear(rec),..) 55 and cost 0x977D0, arms swapped `m_mode != 1` 68, plain `g_lobbyRecord[0] = 0;` statement 79/79 insns but this=EBX + cost 0x977D0 MATCH 55; suspect: the hoisted push is IL head-merging the inline form allows; best score 27. esc149: a `char *rec = g_lobbyRecord;` local for the first field only stops the hoist (22; arm heads now differ), left: arm 1 loads rec into EAX and persona into ECX (game the reverse), arm 2 pushes persona before the movzx of m_list.pos (game holds it in ECX), FeSetPrompt's g_textBank load in ECX (game EDX); tried with it: persona local before rec (22), rec for all three uses (40), persona local in arm 2 (22), Func_CCC90 in each arm (30); best score 22. esc177: the record start as an inline member with the record as `this` (`((CTagRec *)g_lobbyRecord)->StartString(size, "PERS", persona)`) gives arm 1 the game's registers (persona EAX, record ECX), but arm 2's persona is then also EAX and the post-RA head merge hoists the common `mov eax,[esi+0x4C]; push eax` again (27); tried as well: inline/forceinline ReportPlayer wrapper, both arms through helpers (45), switch on the result (35), pos/persona locals with the member form; the FeSetPrompt block (g_textBank in ECX, game EDX) is a register symptom, not the helper. Earlier: the padding slot (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); tried: local references, branch orders)
 // The "send report?" prompt: 4 sends the report (by hand for mode 1), 5 goes back to the list.
 void COnlineScreen3ABE04::PollPrompt()
 {
@@ -209,12 +209,11 @@ void COnlineScreen3ABE04::PollPrompt()
     if (result == 4) {
         g_widgetMgr.m_w0E70.Func_CCC90();
         if (m_mode == 1) {
-            char *rec = g_lobbyRecord;
-            TagFieldStartString(rec, LOBBY_RECORD_SIZE, "PERS", m_persona);
+            TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", m_persona);
             TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
             LobbyApiRequest(g_netSession.m_lobby.m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
         } else {
-            g_netSession.m_lobby.ReportPlayer(m_list.pos, m_persona);
+            g_netSession.m_lobby.ReportPlayer(m_persona, m_list.pos);
         }
         FeSetPrompt(2, g_textBank->strings[0x3B7], 0xf, false);
         m_state = 2;
