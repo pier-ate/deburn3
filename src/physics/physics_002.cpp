@@ -3063,7 +3063,7 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 372; h16a 389 -> 372: MakeBasis's real body in the driver, the old stand-in kept both argument pointers; h12a 389 unchanged, 13 forms: the basis as a CMatrix 427 (it removes the `??_H`
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 349; i2p 372 -> 349: mp / dir / c declared at the top AND mp's x through GetX / SetX (either alone 372); h16a 389 -> 372: MakeBasis's real body in the driver, the old stand-in kept both argument pointers; h12a 389 unchanged, 13 forms: the basis as a CMatrix 427 (it removes the `??_H`
 // vector-constructor call the whole-program link makes for `CVec4 axes[4]`), as __m128[4] 433, one position local 408; h11a 842 -> 389 (~900 climbed forms): the bone matrix copied into one
 // local R for both sides (593 -> 494), the rest basis as one array, `sum` shared by both loops, the transformed point as a local
 // (403 -> 388), the damage pointer kept from the direction to the stores; `CMatrix R = ..` 922. Left: fx in EDX (game EBX), slots; w48a 862 -> 842: the part loop is counted against the field (`i < fx->def->model->numParts`, re-read at the bottom with movsx; the entry test `mov al,[..+0xc]; test al,al; jle` is the rotated guard) and the type is re-read at `== 6` and the kind tests (no `type`/`kind` locals there); tried, not kept: `wt = (float*)(model+0xB14+i*8)` / `bone = model+0xAE2+i*2` locals before the j loop (the game's reload of fx->model after the mirror block, `lea edi,[eax+edi*8+0xb14]; add eax,ecx` then appears and the skeleton falls 289 -> 256, but fx moves to EDX, two pointers spill and the score rises 853 -> 876; `*wt++` 875; bone alone 880); left: the game keeps only A.row[0..1] in XMM6/7 (rows 2,3 and all of B read-modify-write through memory, R rows loaded up front) where ours keeps four A rows + B.row[3] in registers; frame 0x294 vs ours 0x2a4. w36c 1296 -> 862 (skeleton 375 -> 294, insns 660 -> 599 of 597): no `m` / `d` locals, the game re-reads fx->model and fx->damage at every use (1164 -> 862); the four basis constants and the pos / mp / p rows are loaded with `.v =` (movaps) instead of CVec4 copies (dword moves: 1296 -> 1164); left: regalloc / slot order of the blend rows, the MakeBasis / LookBasis arms' temp slots; esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
@@ -3074,7 +3074,8 @@ void __stdcall Func_12B390(void *record)
         return;
     CVec4 axes[4];                              // h11a: the rest basis is one array (four slots in a row, 0x130-0x160 in the game)
     float sum;
-    axes[0].v = g_vecX.v;                       // w36c: the game loads the four basis constants with movaps (not dword copies)
+    CVec4 mp, dir, c;                           // i2p: declared here, not in the loop (their slots follow it)
+    axes[0].v = g_vecX.v;                      // w36c: the game loads the four basis constants with movaps (not dword copies)
     axes[1].v = g_vecY.v;
     axes[2].v = g_vecZ.v;
     axes[3].v = g_vecOrigin.v;
@@ -3127,11 +3128,9 @@ void __stdcall Func_12B390(void *record)
         fx->damage->partBase[i].row[3] = moved;
         if (!mirror)
             continue;
-        CVec4 mp;
         mp.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
-        mp.x = -mp.x;
+        mp.SetX(-mp.GetX());
         SCarDamage *dmg = fx->damage;           // h11a: the game keeps this one for the stores below, the calls re-read it
-        CVec4 dir;
         dir = Vec4Sub(dmg->partBase[i].row[3], TransformPoint(B, mp));
         if (2.3283064e-10f > LengthSq(dir)) {
             dir.x = 1.0f;
@@ -3149,7 +3148,6 @@ void __stdcall Func_12B390(void *record)
         } else {
             if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 2)
                 continue;
-            CVec4 c;
             c = Vec4Cross(dir, dmg->partBase[i].row[1]);
             c.Normalise();
             CMatrix r = LookBasisCall(c, fx->damage->partBase[i].row[1]);

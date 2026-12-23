@@ -507,7 +507,9 @@ typedef char CheckSize_SFxWheelRec[sizeof(SFxWheelRec) == 0xC0 ? 1 : -1];
 // The effects object's per-frame fields the wheel code reads.
 struct SFxWheelFx { char pad00[0x6457C]; float step; float vscale; };
 
-// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z (NONMATCHING h5b 358 -> 3: 0x3B350 as a CSkidMgr member, `active` read twice from the record (doAdd and active each `= w->active`), the surface kind a 16-bit bit-field, `flag && wet` and `c * 2.0f` written in the call, positions declared then assigned, the push its own vector, `vl *= step` a statement of its own. Left: only the load order of the three colour bytes in the `!(a | b | c)` test (game 1, 0, 2; ours 2, 1, 0): all 6 orders x plain / grouped / named bytes / members / inline helpers / unsigned char, sum and mask forms give 3 or worse, 96 climber builds too. Older notes, superseded: w49h: no change (358; conv agrees; slotrefs: the whole frame order differs, 0x84 vs 0x94, not just old/new/vel); w18b: `unsigned short kind : 8` (+0xB0, esc557) in SFxWheelRec gives the game's `xor edx,edx; mov dl,[w+0xb0]; .. and edx,0xff` load but the score goes 368 -> 401 (kind then lands in EAX/ESI, `wet` is not kept in CL: `cmp byte [eax+0x215],1; sete [esp+0xf]`), so the plain byte stays; combine with the game's EDI for kind and ESI for sk only after the registers agree; structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names; esc438: wet read before active 351 -> 345; the game loads kind as `xor edx,edx; mov dl,[ebx+0xb0]` plus a redundant `and edx,0xff` into EDI: `unsigned kind = w->kind & 0xFF` (351) and `(unsigned char)` cast (351) do not produce it)
+// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z
+// i2p MATCH (3 -> 0): `t0 = sk->t0; t0 *= scale;` and the wheel's spin and radius in two locals before their product; each change alone
+// scores 107 / 9, both together put the three colour bytes in the game's order. History: (h5b 358 -> 3: 0x3B350 as a CSkidMgr member, `active` read twice from the record (doAdd and active each `= w->active`), the surface kind a 16-bit bit-field, `flag && wet` and `c * 2.0f` written in the call, positions declared then assigned, the push its own vector, `vl *= step` a statement of its own. Left: only the load order of the three colour bytes in the `!(a | b | c)` test (game 1, 0, 2; ours 2, 1, 0): all 6 orders x plain / grouped / named bytes / members / inline helpers / unsigned char, sum and mask forms give 3 or worse, 96 climber builds too. Older notes, superseded: w49h: no change (358; conv agrees; slotrefs: the whole frame order differs, 0x84 vs 0x94, not just old/new/vel); w18b: `unsigned short kind : 8` (+0xB0, esc557) in SFxWheelRec gives the game's `xor edx,edx; mov dl,[w+0xb0]; .. and edx,0xff` load but the score goes 368 -> 401 (kind then lands in EAX/ESI, `wet` is not kept in CL: `cmp byte [eax+0x215],1; sete [esp+0xf]`), so the plain byte stays; combine with the game's EDI for kind and ESI for sk only after the registers agree; structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names; esc438: wet read before active 351 -> 345; the game loads kind as `xor edx,edx; mov dl,[ebx+0xb0]` plus a redundant `and edx,0xff` into EDI: `unsigned kind = w->kind & 0xFF` (351) and `(unsigned char)` cast (351) do not produce it)
 // Per-wheel crash effects: skid points for the surface the wheel runs on, then the colour fades
 // and the spark/smoke streaks along the wheel's last-frame path.
 void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int wheelIdx, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel)
@@ -553,7 +555,8 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
     if (active) {
         if ((unsigned)wheelIdx > 1)
             kindIdx = sk->sel;
-        t0 = sk->t0 * scale;
+        t0 = sk->t0;
+        t0 *= scale;
         t1 = sk->t1;
         t2 = sk->t2;
     } else {
@@ -577,7 +580,8 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
     }
     float fade = 1.0f;
     if ((unsigned)wheelIdx >= 2) {
-        float f = w->m_5c * w->m_50;
+        float spin = w->m_5c, radius = w->m_50;
+        float f = spin * radius;            // speed of the tread
         const CVec4 *up = (const CVec4 *)(((SFxCrashCar *)car)->def + 0x20);
         CVec4 push;
         push = (*up * f) * 0.2f;

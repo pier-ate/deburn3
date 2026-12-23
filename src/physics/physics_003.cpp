@@ -134,7 +134,7 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
     return v;
 }
 
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 213; h18a 226 -> 213: the arrow is set and drawn through one
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 200; i2p 213 -> 200 (the second loop's shaft end), 620 forms of the first loop none better: order of s / q / r / p, q as a reference or a pointer, the owner or the row block in a local; h18a 226 -> 213: the arrow is set and drawn through one
 // pointer (the game's EDI across the calls); an inlined DrawArrow helper gives the same code, q / r as rows of one matrix
 // 254-267, the shaft start read before s 240, colour declaration orders no change; h11a no change, 369 climbed forms; h9a 315 -> 226 (~2400 climbed forms): the shaft and barb vectors
 // are declared once for both loops, the barbs are bound to const references, the first loop counts i < 8, and the tick
@@ -205,7 +205,7 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
             CMatrix m;
             m = r;
             float s = FloatAt(dbg->m_owner, 0xf30 + j * 4);
-            d = Vec4Add(m.row[3], m.row[2] * s);
+            d = Vec4Add(m.row[2] * s, m.row[3]);        // i2p 213 -> 200: the product first here, last in the loop above
             const CVec4 &barb1 = Vec4Sub(m.row[0], m.row[2]) * 0.2f * 0.3f;
             h1 = Vec4Add(d, barb1);
             nr = -m.row[0];

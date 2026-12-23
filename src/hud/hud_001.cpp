@@ -2,6 +2,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/crashbreakerwidget.h"
 #include "core/conv.h"
+#include "core/byval.h"
 
 #include <float.h>
 
@@ -128,7 +129,8 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x0004f220  (NONMATCHING h17d 14 unchanged, 20 forms of grow / size / pos (sum helpers by reference, component sums, an offset local): 14 at best. esc506 113 -> 14: the closing counter update keeps the scaled size in a local and writes through m_counter at each use (the game reloads it after the size store; one shared `counter` let VC cross-jump the pulse arm's root->pos store into this tail, 113 -> 22), and the driver escapes g_padTime (the game reloads it after the m_size/m_centre stores, 22 -> 14). Left: one instruction: the game adds m_size.x as a memory operand (`movaps xmm1,xmm0; addss xmm1,[edi+0x50]`), ours loads it early; tried esc506: m_size + grow, member-wise sums in all four operand orders (19-28), m_root re-read in the copy arm (18). Older: g_padTime volatile vs plain, per-branch multiply. esc515: the game's x sum is grow.x + [m_size.x] (memory form) and its y sum m_size.y + grow.y; pos temp first (30), a size local, `*&m_size` (14), an off local (25), m_size + grow, a base copy (33): none moved it. Permuter candidate.)
+// FUNCTION: 0x0004f220
+// i2p MATCH (14 -> 0): `grow` read through the by-value Get() in the pulse's offset (core/byval.h; named locals 14, a member accessor 30). History: (h17d 14 unchanged, 20 forms of grow / size / pos (sum helpers by reference, component sums, an offset local): 14 at best. esc506 113 -> 14: the closing counter update keeps the scaled size in a local and writes through m_counter at each use (the game reloads it after the size store; one shared `counter` let VC cross-jump the pulse arm's root->pos store into this tail, 113 -> 22), and the driver escapes g_padTime (the game reloads it after the m_size/m_centre stores, 22 -> 14). Left: one instruction: the game adds m_size.x as a memory operand (`movaps xmm1,xmm0; addss xmm1,[edi+0x50]`), ours loads it early; tried esc506: m_size + grow, member-wise sums in all four operand orders (19-28), m_root re-read in the copy arm (18). Older: g_padTime volatile vs plain, per-branch multiply. esc515: the game's x sum is grow.x + [m_size.x] (memory form) and its y sum m_size.y + grow.y; pos temp first (30), a size local, `*&m_size` (14), an off local (25), m_size + grow, a base copy (33): none moved it. Permuter candidate.)
 void CB3HUDCrashStyle::Update(float dt)
 {
     CRacer *racer = ProgressRacer(m_progress);
@@ -181,7 +183,7 @@ void CB3HUDCrashStyle::Update(float dt)
             s = t * 0.4f;
         CVec2 grow = m_size * s;
         root->size = grow + m_size;
-        root->pos = CVec2(grow.x * -165.0f, grow.y * -0.5f) + m_centre;
+        root->pos = CVec2(Get(grow.x) * -165.0f, Get(grow.y) * -0.5f) + m_centre;
         return;
     }
     if (m_time > 0.0f) {
