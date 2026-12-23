@@ -280,7 +280,19 @@ static __forceinline void AddItemInline(COnlineScreen3AC0F0 *s, int value, bool 
     s->m_numItems++;
 }
 
-// FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@ (NONMATCHING i1o 73 unchanged: 16 forms of item 2's enabled flag (best 72, not applied); the game reuses the flags of `cmp cl, bl` for `sete cl`. Older: prologue, widget closes, the four roster flags, the AddItem/inline sites 0-1 and the branch layout match (one shared copy of the blocked item); left: item 2 (game loads m_connected into CL once and reuses its cmp for `enabled = !connected` after the text store; ours folds it to a constant false or re-reads memory) and the g_textBank load register order in the inline sites; tried: separate item-1 copies, shared copy, !connected re-read, online local; esc345: an `offline = !online` local before the test (folded, 73), `offline = !m_connected` before a test that reads the global again (134))
+// The menu widget's backing panel, made on first use (the layer is read before the test, so it is an argument).
+static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
+{
+    if (!g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60))
+        g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xa8), layer);
+    return g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
+}
+
+// FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@ (NONMATCHING i7o 73 -> 22: the panel helper takes the layer; the list
+// record set through a pointer, count first; item 2's flag `online != true` survives folding (the game: `cmp cl,bl; sete`, ours
+// `cmp cl,1; setne`). Left: that compare and the two `!m_connected` exits of items 0/1 (the game jumps past item 2; 6-byte jumps,
+// so every later displacement differs). `online == (this == 0)` gives the game's compare (16) but is no source form. 60 forms.
+// Older notes: i1o 73 unchanged: 16 forms of item 2's enabled flag (best 72, not applied); the game reuses the flags of `cmp cl, bl` for `sete cl`. Older: prologue, widget closes, the four roster flags, the AddItem/inline sites 0-1 and the branch layout match (one shared copy of the blocked item); left: item 2 (game loads m_connected into CL once and reuses its cmp for `enabled = !connected` after the text store; ours folds it to a constant false or re-reads memory) and the g_textBank load register order in the inline sites; tried: separate item-1 copies, shared copy, !connected re-read, online local; esc345: an `offline = !online` local before the test (folded, 73), `offline = !m_connected` before a test that reads the global again (134))
 // Closes the widgets and builds the persona menu from what the buddy list reports (pending, invited,
 // blocked, flagged), then lays it out with the vertical menu widget and a backing panel.
 void COnlineScreen3AC0F0::BuildMenu()
@@ -312,19 +324,17 @@ void COnlineScreen3AC0F0::BuildMenu()
     }
     bool online = g_buddyClient.m_connected;
     if (online && pending)
-        AddItemInline(this, 2, !online, 0x1c);
+        AddItemInline(this, 2, online != true, 0x1c);   // always false here; `!online` folds, the game compares again
     AddItemInline(this, 3, false, 0x4f);
     if (!flagged && g_buddyClient.m_connected)
         AddItemInline(this, 4, false, 0x1f);
     AddItemInline(this, 5, false, 0x42b);
-    m_menuList.pos = 0;
-    m_menuList.count = m_numItems;
+    CFeListPos *list = &m_menuList;
+    list->count = m_numItems;
+    list->pos = 0;
     g_widgetMgr.m_w0AC4.Setup(g_fe_56F1AC, g_fe_56F140, 26.0f, 34.0f, &m_menuList, m_items, true,
                               g_fe_56F154, false);
-    CFeSpriteSetup *&panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
-    if (!panel)
-        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xa8), g_widgetMgr.m_w0AC4.m_layer);
-    panel->SetupPanelEx(&g_fe_405AB0, &g_fe_4A3088, &g_fe_405AB8, 0x1f, 0);
+    MenuBackPanel(g_widgetMgr.m_w0AC4.m_layer)->SetupPanelEx(&g_fe_405AB0, &g_fe_4A3088, &g_fe_405AB8, 0x1f, 0);
 }
 
 // FUNCTION: 0x000ac170 ?Func_AC170@COnlineScreen3AC0F0@@
@@ -678,12 +688,6 @@ struct SOnlineAxis3AC0F0
     float a, b;
     bool  flag;
 };
-static __forceinline void SetAxis(SOnlineAxis3AC0F0 &e, float a, float b)
-{
-    e.a = a;
-    e.b = b;
-    e.flag = false;
-}
 // One cell: the two draw callbacks and their context (0xC bytes; a row is four of them).
 struct SOnlineCell3AC0F0
 {
@@ -692,10 +696,7 @@ struct SOnlineCell3AC0F0
     void *data;
 };
 
-// FUNCTION: 0x000acb90 ?Func_ACB90@COnlineScreen3AC0F0@@QAEXXZ (NONMATCHING 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsBlocked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
-// Lays the 11 x 4 table out: the row and column extents, the title and caption labels, ten rows of
-// two labels and an icon, the arrow icon, and the 11 x 4 grid of cell callbacks (row 0 is the header;
-// rows 1.. show the friend's icons when the buddy library knows the name).
+// (Func_ACB90's notes while it differed: 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsBlocked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
 #include <stddef.h>
 // The table's records, laid over the screen (COnlineScreen3AC0F0 keeps them as padding in m_18).
 struct SOnlineCellRow3AC0F0             // a row of the grid: four cells (0x30 bytes)
@@ -723,9 +724,9 @@ struct SOnlineIconRec3AC0F0             // 0x40 bytes: an icon's sprite record
     int         texture;                // +0x30
     char        m_34[0xC];
 };
-struct SOnlineTable3AC0F0               // +0x10 .. +0xD4C of the screen (16-aligned for the CVec4 colours)
+struct SOnlineTable3AC0F0               // the screen up to +0xD48 (16-aligned for the CVec4 colours)
 {
-    char        m_10[8];
+    char        m_00[0x18];
     CVec2       m_extent;               // +0x18
     int         m_rowCount;             // +0x20
     int         m_colCount;             // +0x24
@@ -747,45 +748,86 @@ struct SOnlineTable3AC0F0               // +0x10 .. +0xD4C of the screen (16-ali
     UTF16      *m_extra[10];            // +0xD1C
     UTF16      *m_d44;                  // +0xD44
 };
-typedef char CheckOffset_SOnlineTable3AC0F0_cells[offsetof(SOnlineTable3AC0F0, m_cells) == 0xEC - 0x10 ? 1 : -1];
-typedef char CheckOffset_SOnlineTable3AC0F0_labelA[offsetof(SOnlineTable3AC0F0, m_labelA) == 0x300 - 0x10 ? 1 : -1];
-typedef char CheckOffset_SOnlineTable3AC0F0_names[offsetof(SOnlineTable3AC0F0, m_names) == 0xCF4 - 0x10 ? 1 : -1];
-typedef char CheckOffset_SOnlineTable3AC0F0_d44[offsetof(SOnlineTable3AC0F0, m_d44) == 0xD44 - 0x10 ? 1 : -1];
+typedef char CheckOffset_SOnlineTable3AC0F0_cells[offsetof(SOnlineTable3AC0F0, m_cells) == 0xEC ? 1 : -1];
+typedef char CheckOffset_SOnlineTable3AC0F0_labelA[offsetof(SOnlineTable3AC0F0, m_labelA) == 0x300 ? 1 : -1];
+typedef char CheckOffset_SOnlineTable3AC0F0_names[offsetof(SOnlineTable3AC0F0, m_names) == 0xCF4 ? 1 : -1];
+typedef char CheckOffset_SOnlineTable3AC0F0_d44[offsetof(SOnlineTable3AC0F0, m_d44) == 0xD44 ? 1 : -1];
+// Whether the named friend has blocked us (0 = the flag is set, 5 = no such friend; the same shape as
+// CBuddyClient::GetBuddyFlag 0x1BDD50).
+static __forceinline int FriendIsBlocked3AC0F0(const char *name, bool *out)
+{
+    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
+    if (entry == 0) {
+        *out = false;
+        return 5;
+    }
+    *out = BuddyRosterIsBlocked(entry) == 1;
+    return 0;
+}
+// FUNCTION: 0x000acb90 ?Func_ACB90@COnlineScreen3AC0F0@@QAEXXZ
+// i7o 666 -> MATCH: the view struct starts at `this`; the header stores in the order found by an order search on the head
+// alone; m_4c before text; each cell through m_cells[row].m_col[col] with draw before drawText and the data store AFTER the
+// if (VC copies it into both arms); row 0 as `row == 0 && col == n` tests in one else-if chain; the blocked flag through an
+// out pointer (its unread stack store).
+// Lays the 11 x 4 table out: the row and column extents, the title and caption labels, ten rows of
+// two labels and an icon, the arrow icon, and the 11 x 4 grid of cell callbacks (row 0 is the header;
+// rows 1.. show the friend's icons when the buddy library knows the name).
 void COnlineScreen3AC0F0::Func_ACB90()
 {
-    SOnlineTable3AC0F0 *t = &RawAt<SOnlineTable3AC0F0>(this, 0x10);
-    t->m_extent = CVec2(-1.0f, -1.0f);
-    t->m_rowCount = 11;
-    t->m_colCount = 4;
+    SOnlineTable3AC0F0 *t = (SOnlineTable3AC0F0 *)this;
     t->m_rowAxis = t->m_rows;
     t->m_colAxis = t->m_cols;
     t->m_cellTable = &t->m_cells[0][0];
     t->m_textBuffer = t->m_d44;
-    t->m_rows[0].a = 0.0f;
-    t->m_rows[0].b = 24.0f;
-    t->m_rows[0].flag = false;
-    SetAxis(t->m_rows[1], 1.0f, 24.0f);
-    SetAxis(t->m_rows[2], 1.0f, 24.0f);
-    SetAxis(t->m_rows[3], 1.0f, 24.0f);
-    SetAxis(t->m_rows[4], 1.0f, 24.0f);
-    SetAxis(t->m_rows[5], 1.0f, 24.0f);
-    SetAxis(t->m_rows[6], 1.0f, 24.0f);
-    SetAxis(t->m_rows[7], 1.0f, 24.0f);
-    SetAxis(t->m_rows[8], 1.0f, 24.0f);
-    SetAxis(t->m_rows[9], 1.0f, 24.0f);
-    SetAxis(t->m_rows[10], 1.0f, 24.0f);
-    t->m_cols[0].a = 7.0f;
+    t->m_rowCount = 11;
+    t->m_colCount = 4;
+    t->m_extent = CVec2(-1.0f, -1.0f);
     t->m_cols[0].b = 24.0f;
+    t->m_cols[0].a = 7.0f;
     t->m_cols[0].flag = false;
-    t->m_cols[1].a = 10.0f;
     t->m_cols[1].b = 21.0f;
+    t->m_cols[1].a = 10.0f;
     t->m_cols[1].flag = false;
+    t->m_cols[2].flag = false;
     t->m_cols[2].a = 10.0f;
     t->m_cols[2].b = 464.0f;
-    t->m_cols[2].flag = false;
     t->m_cols[3].a = 0.0f;
     t->m_cols[3].b = 0.0f;
     t->m_cols[3].flag = false;
+    t->m_rows[0].b = 24.0f;
+    t->m_rows[0].a = 0.0f;
+    t->m_rows[0].flag = false;
+    // written out: through a setter (SetAxis) VC fills the rows in another order (194 against 96)
+    t->m_rows[1].a = 1.0f;
+    t->m_rows[1].b = 24.0f;
+    t->m_rows[1].flag = false;
+    t->m_rows[2].a = 1.0f;
+    t->m_rows[2].b = 24.0f;
+    t->m_rows[2].flag = false;
+    t->m_rows[3].a = 1.0f;
+    t->m_rows[3].b = 24.0f;
+    t->m_rows[3].flag = false;
+    t->m_rows[4].a = 1.0f;
+    t->m_rows[4].b = 24.0f;
+    t->m_rows[4].flag = false;
+    t->m_rows[5].a = 1.0f;
+    t->m_rows[5].b = 24.0f;
+    t->m_rows[5].flag = false;
+    t->m_rows[6].a = 1.0f;
+    t->m_rows[6].b = 24.0f;
+    t->m_rows[6].flag = false;
+    t->m_rows[7].a = 1.0f;
+    t->m_rows[7].b = 24.0f;
+    t->m_rows[7].flag = false;
+    t->m_rows[8].a = 1.0f;
+    t->m_rows[8].b = 24.0f;
+    t->m_rows[8].flag = false;
+    t->m_rows[9].a = 1.0f;
+    t->m_rows[9].b = 24.0f;
+    t->m_rows[9].flag = false;
+    t->m_rows[10].a = 1.0f;
+    t->m_rows[10].b = 24.0f;
+    t->m_rows[10].flag = false;
 
     // The title and the caption.
     t->m_title.colour = g_feFade.colour;
@@ -808,15 +850,15 @@ void COnlineScreen3AC0F0::Func_ACB90()
         t->m_labelA[i].colour = g_feFade.colour;
         t->m_labelA[i].height = 24.0f;
         t->m_labelA[i].font = g_fontSmall;
-        t->m_labelA[i].text = t->m_names[i];
         t->m_labelA[i].m_4c = 0;
+        t->m_labelA[i].text = t->m_names[i];
         t->m_labelA[i].pivot = CVec2(0.0f, 0.0f);
         t->m_labelB[i].colour = g_feFade.colour;
         t->m_labelB[i].height = 24.0f;
         t->m_labelB[i].font = g_fontSmall;
+        t->m_labelB[i].m_4c = 0;
         t->m_labelB[i].text = t->m_extra[i];
         t->m_labelB[i].pivot = CVec2(1.0f, 0.0f);
-        t->m_labelB[i].m_4c = 0;
         t->m_icons[i].size = CVec2(20.0f, 22.0f);
         t->m_icons[i].colour = g_feFade.colour;
         t->m_icons[i].texture = g_fe_464618;
@@ -835,61 +877,62 @@ void COnlineScreen3AC0F0::Func_ACB90()
         t->m_arrow.colour = white;
     }
     t->m_arrow.texture = (int)g_feTexture46469C;
-    t->m_arrow.uv = g_feIconUVs[4];
+    t->m_arrow.uv.uv0 = g_feIconUVs[4].uv0;
+    t->m_arrow.uv.uv1 = g_feIconUVs[4].uv1;
     t->m_arrow.pivot = CVec2(0.0f, 0.5f);
 
     // The grid of cell callbacks.
     for (int row = 0; row < 11; row++) {
         for (int col = 0; col < 4; col++) {
-            if (row == 0) {
-                if (col == 2) {
-                    t->m_cells[row][col].draw = (void (*)())DrawFeCellFitB;
-                    t->m_cells[row][col].drawText = (void (*)())FeDrawCellText;
-                    t->m_cells[row][col].data = &t->m_title;
-                } else if (col == 0) {
-                    t->m_cells[row][col].draw = 0;
-                    t->m_cells[row][col].drawText = 0;
-                } else if (col == 1) {
-                    t->m_cells[row][col].draw = 0;
-                    t->m_cells[row][col].drawText = 0;
-                } else if (col == 3) {
-                    t->m_cells[row][col].draw = 0;
-                    t->m_cells[row][col].drawText = 0;
-                    t->m_cells[row][col].data = &t->m_caption;
-                }
-                continue;
-            }
-            BuddyRosterT *entry = 0;
-            if (col == 0) {
+            if (row == 0 && col == 2) {
+                t->m_cells[row].m_col[col].draw = (void (*)())DrawFeCellFitB;
+                t->m_cells[row].m_col[col].drawText = (void (*)())FeDrawCellText;
+                t->m_cells[row].m_col[col].data = &t->m_title;
+            } else if (row == 0 && col == 0) {
+                t->m_cells[row].m_col[col].draw = 0;
+                t->m_cells[row].m_col[col].drawText = 0;
+            } else if (row == 0 && col == 1) {
+                t->m_cells[row].m_col[col].draw = 0;
+                t->m_cells[row].m_col[col].drawText = 0;
+            } else if (row == 0 && col == 3) {
+                t->m_cells[row].m_col[col].draw = 0;
+                t->m_cells[row].m_col[col].drawText = 0;
+                t->m_cells[row].m_col[col].data = &t->m_caption;
+            } else if (col == 0) {
+                bool blocked = false;
                 if (g_buddyClient.m_connected && row - 1 < g_fe_57C390)
-                    entry = BuddyApiFind(g_buddyClient.m_ref, g_fe_57C2F0 + (unsigned char)(row - 1) * 16);
-                if (entry && BuddyRosterIsBlocked(entry) == 1) {
-                    t->m_cells[row][col].draw = (void (*)())DrawFeIcon;
-                    t->m_cells[row][col].drawText = (void (*)())FeDrawIconTextAt;
+                    FriendIsBlocked3AC0F0(g_fe_57C2F0 + (unsigned char)(row - 1) * 16, &blocked);
+                if (!blocked) {
+                    t->m_cells[row].m_col[col].draw = 0;
+                    t->m_cells[row].m_col[col].drawText = 0;
                 } else {
-                    t->m_cells[row][col].drawText = 0;
-                    t->m_cells[row][col].draw = 0;
+                    t->m_cells[row].m_col[col].draw = (void (*)())DrawFeIcon;
+                    t->m_cells[row].m_col[col].drawText = (void (*)())FeDrawIconTextAt;
                 }
-                t->m_cells[row][col].data = &t->m_icons[row - 1];
+                t->m_cells[row].m_col[col].data = &t->m_icons[row - 1];
             } else if (col == 1) {
-                if (g_buddyClient.m_connected && row - 1 < g_fe_57C390)
-                    entry = BuddyApiFind(g_buddyClient.m_ref, g_fe_57C2F0 + (unsigned char)(row - 1) * 16);
-                if (entry && BuddyRosterHasMessage(entry) != 0) {
-                    t->m_cells[row][col].draw = (void (*)())DrawFeIcon;
-                    t->m_cells[row][col].drawText = (void (*)())FeDrawIconTextAt;
-                } else {
-                    t->m_cells[row][col].drawText = 0;
-                    t->m_cells[row][col].draw = 0;
+                int message = 0;
+                if (g_buddyClient.m_connected && row - 1 < g_fe_57C390) {
+                    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_fe_57C2F0 + (unsigned char)(row - 1) * 16);
+                    if (entry)
+                        message = BuddyRosterHasMessage(entry);
                 }
-                t->m_cells[row][col].data = &t->m_arrow;
+                if (message == 0) {
+                    t->m_cells[row].m_col[col].draw = 0;
+                    t->m_cells[row].m_col[col].drawText = 0;
+                } else {
+                    t->m_cells[row].m_col[col].draw = (void (*)())DrawFeIcon;
+                    t->m_cells[row].m_col[col].drawText = (void (*)())FeDrawIconTextAt;
+                }
+                t->m_cells[row].m_col[col].data = &t->m_arrow;
             } else if (col == 2) {
-                t->m_cells[row][col].drawText = (void (*)())FeDrawCellText;
-                t->m_cells[row][col].draw = (void (*)())DrawFeCellFitB;
-                t->m_cells[row][col].data = &t->m_labelA[row - 1];
+                t->m_cells[row].m_col[col].draw = (void (*)())DrawFeCellFitB;
+                t->m_cells[row].m_col[col].drawText = (void (*)())FeDrawCellText;
+                t->m_cells[row].m_col[col].data = &t->m_labelA[row - 1];
             } else if (col == 3) {
-                t->m_cells[row][col].drawText = 0;
-                t->m_cells[row][col].draw = 0;
-                t->m_cells[row][col].data = &t->m_labelB[row - 1];
+                t->m_cells[row].m_col[col].draw = 0;
+                t->m_cells[row].m_col[col].drawText = 0;
+                t->m_cells[row].m_col[col].data = &t->m_labelB[row - 1];
             }
         }
     }

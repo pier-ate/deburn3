@@ -10,6 +10,8 @@ extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...
     g_crClob();
     return 0;
 }
+static volatile double g_crCeil;
+extern "C" double __cdecl ceil(double x) { g_crCeil = x; g_crClob(); return g_crCeil; }
 extern "C" char *__cdecl strncpy(char *dst, const char *src, unsigned int n)
 {
     g_crEsc[2] = dst;

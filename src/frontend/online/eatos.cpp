@@ -871,44 +871,46 @@ static __forceinline void RefreshDobMenu(SEaDobScreen *s)
     g_widgetMgr.m_w0B9C.SetSeparatorOn(7, ((bool *)s->date)[0xD5]);
 }
 
+static __forceinline void SetViewRows(CFeListPos *v, unsigned short pos, unsigned short count)
+{
+    v->pos = pos;
+    v->count = count;
+}
+
 // Builds the menu bodies again and shows them.
 static __forceinline void RebuildDobMenu(SEaDobScreen *s)
 {
-    COption *b = (COption *)&s->body[0];
-    b[0].InitChoice(0x3DB, s_monthIds, 12, 0, 0);
-    b[1].InitRange((const COptionRange *)&s->minDay, 0x3DC, 0, 0);
-    b[2].InitRange((const COptionRange *)&s->minYear, 0x3DD, 0, 0);
-    b[3].InitChoice(0x3DE, s_dayIds, 2, 0, 0);
-    b[4].InitChoice(0x3E1, s_countryIds, 11, 0, 0);
-    b[5].InitChoice(0x3ED, s_languageIds, 10, 0, 0);
-    b[6].InitAction(0x3C9, 0, 0);
+    ((COption *)&s->body[0])->InitChoice(0x3DB, s_monthIds, 12, 0, 0);
+    ((COption *)&s->body[1])->InitRange((const COptionRange *)&s->minDay, 0x3DC, 0, 0);
+    ((COption *)&s->body[2])->InitRange((const COptionRange *)&s->minYear, 0x3DD, 0, 0);
+    ((COption *)&s->body[3])->InitChoice(0x3DE, s_dayIds, 2, 0, 0);
+    ((COption *)&s->body[4])->InitChoice(0x3E1, s_countryIds, 11, 0, 0);
+    ((COption *)&s->body[5])->InitChoice(0x3ED, s_languageIds, 10, 0, 0);
+    ((COption *)&s->body[6])->InitAction(0x3C9, 0, 0);
     ((SEaEntry *)&s->body[7])->Init(0x3F8, 0, 0);
-    b[8].InitAction(0x3F9, ((char *)s->date)[0xD5] == 0, 0);
-    s->list.pos = 0;
-    s->list.count = 9;
+    ((COption *)&s->body[8])->InitAction(0x3F9, ((char *)s->date)[0xD5] == 0, 0);
+    SetViewRows(&s->list, 0, 9);
     RefreshDobMenu(s);
-}
-
-static __forceinline void SetViewRows(CFeListPos *v, int pos, int count)
-{
-    v->pos = (unsigned short)pos;
-    v->count = (unsigned short)count;
 }
 
 // Registers the entered account (the date-of-birth screen's accept): the birth date as YYYYMMDD, the
 // gender letter, the country and language codes and the two opt-in flags.
-static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &account, const char *parentMail)
+// The caller passes the record and the two strings: they are locals of Slot0 itself (as locals of this helper
+// they share the pads array's slots).
+static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &account, char *born, char *gender, bool withParent)
 {
     SEaDate *d = s->date;
-    char born[9];
     _snprintf(born, 9, "%4d%02d%02d", d->year, d->month, d->day);
-    unsigned short gender = (unsigned short)('F' + (((char *)s->date)[0xD4] ? 7 : 0));
+    if (((char *)s->date)[0xD4])
+        *(unsigned short *)gender = 'M';                // the letter and its terminator in one store
+    else
+        *(unsigned short *)gender = 'F';
     account.m_name = s->date->m_0c;
     account.m_password = (const char *)s->date + 0x2C;
     account.m_mail = (const char *)s->date + 0x4C;
-    account.m_parentMail = parentMail;
+    account.m_parentMail = withParent ? s->date->email : 0;
     account.m_born = born;
-    account.m_gender = (const char *)&gender;
+    account.m_gender = gender;
     account.m_from = (const char *)s->date + 0xCC;
     account.m_lang = (const char *)s->date + 0xCF;
     account.m_spamA = ((bool *)s->date)[0xD2];
@@ -916,7 +918,9 @@ static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &acco
     g_netSession.m_lobby.RegisterAccount(&account);
 }
 
-// FUNCTION: 0x0008f580 ?Slot0@COnlineScreen3ABF3C@@UAEXXZ (NONMATCHING full structurally faithful body (frame and, switch tables, call order, branch layout agree); differs in frame size (game 0x48, ours 0x38: the game keeps the pads array and the account block in separate slots), the RegisterAccount block store order, scheduling of the e-mail buffer store (game copies the buffer to ECX), and cascading jump displacements; tried: jl/jle split of the web-text length (fixed), gender word via 'F'+7 (fixed neg/sbb form), pads and account hoisted to function scope (no frame change))
+// FUNCTION: 0x0008f580 ?Slot0@COnlineScreen3ABF3C@@UAEXXZ
+// i7o 640 -> MATCH: the stand-ins of its callees repaired first (the game's registers for the box's Setup, the scroll bar's Init
+// and the Release calls; the real COption bodies; NumRows calls ceil), then the record and its two strings as locals here.
 // Per-frame update of the date-of-birth screen in phase 5. First the terms download is polled; then by
 // state: 0 the date list (up/down move, left/right edit the entry, accept on the last row creates the
 // account or opens the terms), 1 the keyboard, 2 waits for the account request, 3 the error prompt,
@@ -932,9 +936,8 @@ void COnlineScreen3ABF3C::Slot0()
         if (length < 0) {
             s->m_e6 = 1;
         } else if (length > 0) {
-            char *buffer = (char *)g_fe_57C1C4;
-            s->m_cc = buffer;
-            buffer[length - 1] = 0;
+            s->m_cc = (char *)g_fe_57C1C4;
+            s->m_cc[length - 1] = 0;
             if (*s->m_cc != 0) {
                 char *body = SkipBlockHeader(s->m_cc);
                 s->wide = (unsigned short *)g_onlineAlloc(length * 2 + 2, 0);
@@ -948,6 +951,8 @@ void COnlineScreen3ABF3C::Slot0()
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     CPad *pads[kNumPads];
     SLobbyAccount account;
+    char born[9];
+    char gender[2];
     switch (s->state) {
     case 0:
         if (g_game.input.MenuUp(0) && s->list.Prev()
@@ -966,7 +971,7 @@ void COnlineScreen3ABF3C::Slot0()
             case 8: {
                 if (s->body[8].m_0e != 0)
                     return;
-                RegisterEaAccount(s, account, 0);
+                RegisterEaAccount(s, account, born, gender, false);
                 s->state = 2;
                 s->m_dd = 2;
                 const unsigned short **strings = g_textBank->strings;
@@ -985,15 +990,12 @@ void COnlineScreen3ABF3C::Slot0()
             case 6: {
                 g_widgetMgr.m_w0B9C.Release();
                 if (s->m_e6 != 0) {
-                    const unsigned short *text;
                     s->state = 5;
                     if (s->m_cc != 0 && *s->m_cc != 0)
-                        text = s->wide;
+                        g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, s->wide, 0x65);
                     else
-                        text = g_textBank->strings[0x3CB];
-                    g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, text, 0x65);
-                    s->view.pos = 0;
-                    s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+                        g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0x3CB], 0x65);
+                    SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
                     g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
                     g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
                     g_widgetMgr.m_w4A70.PlaceCursor();
@@ -1001,8 +1003,7 @@ void COnlineScreen3ABF3C::Slot0()
                 }
                 s->state = 4;
                 g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0xBF7], 0x65);
-                s->view.pos = 0;
-                s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+                SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
                 g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
                 g_widgetMgr.m_w0D80.Func_D5DA0(1, 3);
                 return;
@@ -1094,11 +1095,11 @@ void COnlineScreen3ABF3C::Slot0()
         case 0:
             return;
         case 2:
-            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
+            g_fe_557A6C = g_game.input.m_b38;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -1162,12 +1163,14 @@ void COnlineScreen3ABF3C::Slot0()
             return;
         }
         if (s->m_e6 != 0) {
-            g_widgetMgr.m_w4A70.Release();
             s->state = 5;
-            g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, *s->m_cc != 0 ? s->wide : g_textBank->strings[0x3CB], 0x65);
+            g_widgetMgr.m_w4A70.Release();
+            if (*s->m_cc == 0)
+                g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0x3CB], 0x65);
+            else
+                g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, s->wide, 0x65);
             g_widgetMgr.m_w4A70.PlaceCursor();
-            s->view.pos = 0;
-            s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+            SetViewRows(&s->view, 0, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
             g_widgetMgr.m_w6078.Release();
             g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
             g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
@@ -1183,11 +1186,14 @@ void COnlineScreen3ABF3C::Slot0()
             return;
         }
         if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
-            SetViewRows(&s->view, s->view.pos - 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+            int pos = s->view.pos;
+            SetViewRows(&s->view, pos - 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
             return;
         }
-        if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown())
-            SetViewRows(&s->view, s->view.pos + 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+        if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
+            int pos = s->view.pos;
+            SetViewRows(&s->view, pos + 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+        }
         return;
     case 6:
         if (g_game.input.MenuUp(0) && s->list.Prev()
@@ -1202,23 +1208,26 @@ void COnlineScreen3ABF3C::Slot0()
         }
         if (g_game.input.MenuAccept(0)) {
             g_sfx.Func_141440();
-            if (s->list.pos != 1)
+            switch (s->list.pos) {
+            case 1: {
+                if (s->body[1].m_0e != 0)
+                    return;
+                RegisterEaAccount(s, account, born, gender, true);
+                s->state = 2;
+                s->m_dd = 2;
+                const unsigned short **strings = g_textBank->strings;
+                const unsigned short *text = strings[0xA2];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[0].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                if (g_promptButtons[0].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+                g_widgetMgr.m_w0D80.Release();
                 return;
-            if (s->body[1].m_0e != 0)
-                return;
-            RegisterEaAccount(s, account, s->date->email);
-            s->state = 2;
-            s->m_dd = 2;
-            const unsigned short **strings = g_textBank->strings;
-            const unsigned short *text = strings[0xA2];
-            const unsigned short *button1 = 0;
-            const unsigned short *button2 = 0;
-            if (g_promptButtons[0].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-            if (g_promptButtons[0].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
-            g_widgetMgr.m_w0D80.Release();
+            }
+            }
             return;
         }
         if (g_game.input.MenuBack(0)) {
@@ -1226,7 +1235,7 @@ void COnlineScreen3ABF3C::Slot0()
             RebuildDobMenu(s);
             g_widgetMgr.m_w4A30.Release();
             s->state = 0;
-            return;
+            break;                      // not return: decides which of the two equal tails (case 3's) VC keeps
         }
         if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
             if (s->list.pos != 0)

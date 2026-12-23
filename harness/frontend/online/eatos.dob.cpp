@@ -60,15 +60,14 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     CONV_STACK(text);
     CONV_STACK(mode);
     char *p = (char *)this;
-    // esc504 tried: this body gives regs ESI/EDI where the game has this=EDI pos=EBX (its body pushes ESI for
-    // a local and never writes EBX). A local `int k = g_dbSink[18]` used once after each of three g_dbClob() calls
-    // takes ESI and gives the game's EDI/EBX (conv SAME, the call sites load the same registers), but 0x8F580
-    // 640 -> 670 (+30 operand: jump displacements after code motion elsewhere); one use of k gave this=ESI
-    // pos=EBX (670). Not kept, as esc356/esc366's conv fixes here.
+    // esc504: a local used after each of three calls takes ESI and gives the game's this=EDI, pos=EBX.
+    int k = g_dbSink[18];
     g_dbClob();
-    g_dbSink[8] = (int)pos->x;
+    g_dbSink[8] = (int)pos->x + k;
     g_dbClob();
-    g_dbSink[9] = (int)pos->y;
+    g_dbSink[9] = (int)pos->y + k;
+    g_dbClob();
+    g_dbSink[9] = k;
     g_dbSink[10] = p[8] + p[9] + p[10];
     g_dbEsc[1] = (void *)size;
     g_dbEsc[1] = (void *)text;
@@ -80,8 +79,8 @@ void C_vt_003AB498::PlaceCursor() { ALIGN_NEED(); g_dbSink[12] = (int)this; g_db
 void C_vt_003AB498::Release() { g_dbSink[13] <<= (int)this; g_dbClob(); }
 bool C_vt_003AB498::ScrollUp() { ALIGN_NEED(); g_dbSink[14] <<= (int)this; g_dbClob(); return g_dbSink[15] != 0; }
 bool C_vt_003AB498::ScrollDown() { ALIGN_NEED(); g_dbSink[16] = (int)this; g_dbClob(); return g_dbSink[17] != 0; }
-// 0xD06D0 NumRows (this=EAX).
-int C_vt_003AB4D8::NumRows() { return (int)(m_panel->size.y * (1.0f / 27.0f)) + 1; }
+// 0xD06D0 NumRows (this=EAX): the real body; its call of ceil makes it opaque to memory, so callers reload.
+int C_vt_003AB4D8::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
 void *volatile g_dbPin[] = { &g_widgetMgr.m_w4A30.m_active };
 // 0xF0CB0 SetItemOn, the int overload: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall DbSinkFast2(int a, int b) { g_dbSink[27] = a + b; g_dbClob(); }
@@ -98,6 +97,8 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
+    g_dbSink[18] = (int)list;
+    g_dbSink[19] <<= (int)pivot;            // a shift count: pivot in ECX, as in the game
     g_dbSink[18] = list->pos;
     g_dbSink[19] = (int)pivot->x;
     g_dbSink[21] = (int)(height * height);  // esc352: used before the call = XMM0 (after it: the stack)
@@ -106,31 +107,34 @@ bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListP
     return true;
 }
 // 0xE2CE0 C_vt_003AB5D8::Release, 0xD5AD0 CB3PromptsComponent::Release, 0xF0910 CB3VOptionsSelectComponent::Release, 0xEDD80 C_vt_003AB550::Release.
-// esc356 tried: this=ECX (the game's) via shift counts in the three g_dbClob() forms: SAME, but 0x8F580
-// 640 -> 706 (on top of InitAction's fix). Kept the register-free bodies.
-void C_vt_003AB5D8::Release() { g_dbSink[21] = 2; g_dbClob(); }
+// this=ECX (the game's) through a shift count.
+void C_vt_003AB5D8::Release() { g_dbSink[21] <<= (int)this; g_dbClob(); }
 void CB3PromptsComponent::Release() { g_dbSink[22] = 1 << (int)this; }
-void CB3VOptionsSelectComponent::Release() { g_dbSink[23] = 1; g_dbClob(); }
-void C_vt_003AB550::Release() { g_dbSink[24] = 3; g_dbClob(); }
+void CB3VOptionsSelectComponent::Release() { g_dbSink[23] <<= (int)this; g_dbClob(); }
+void C_vt_003AB550::Release() { g_dbSink[24] <<= (int)this; g_dbClob(); }
 
 // COption records: 0x78D50 InitChoice (this=EAX, five on the stack, ret 0x14), 0x78D90 InitRange (this=EAX,
 // range=ECX, textId=ESI, two on the stack, ret 8), 0x7A4B0 InitAction (this=EAX, three on the stack, ret 0xC).
-// esc366 tried: the real bodies (src/frontend/screens/C_vt_003AC0F8.cpp): both conventions SAME, but 0x8F580
-// 640 -> 642 with both, 640 with InitChoice alone (neutral): reverted
+// InitChoice and InitRange are the real bodies (src/frontend/screens/C_vt_003AC0F8.cpp).
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
 {
-    CONV_STACK(textId); CONV_STACK(choices); CONV_STACK(count); CONV_STACK(b); CONV_STACK(c);
-    m_04 = textId;                    // esc356 tried: g_dbSink[27] = (int)this first: still ECX
+    label = g_textBank->strings[textId];
     m_08 = choices;
-    this->count = count + b + c;
+    this->count = count;
+    kind = OPTION_CHOICE;
+    m_0e = b;
+    m_10 = c;
+    m_04 = 0;
 }
 void COption::InitRange(const COptionRange *range, int textId, char b, int c)
 {
-    CONV_STACK(b); CONV_STACK(c);
-    g_dbSink[25] = (int)range;        // esc356 tried: textId read after the call: range moved to EDX, still ret 0xC
-    g_dbSink[26] = textId;
-    m_04 = b + c;
-    g_dbClob();
+    label = g_textBank->strings[textId];
+    m_08 = range;
+    count = range->max - range->min;
+    kind = OPTION_RANGE;
+    m_0e = b;
+    m_10 = c;
+    m_04 = 0;
 }
 void COption::InitAction(int textId, char b, int c)
 {

@@ -1094,12 +1094,12 @@ inline void CB3OnlineLobbyPage::SetRowLabel(int row, const char *name, bool flag
                 OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feColourSelected);
         } else if (flagA) {
             if (flagB)
-                At<CVec4>(0x390 + row * 0x50) = g_feRowColours[2];
+                At<CVec4>(0x390 + row * 0x50).v = g_feRowColours[2].v;      // (i7o) `.v`: `=` stays a call in the link
             else
                 OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feColourHighlight);
         } else {
             if (flagB)
-                At<CVec4>(0x390 + row * 0x50) = g_feRowColours[0];
+                At<CVec4>(0x390 + row * 0x50).v = g_feRowColours[0].v;
             else
                 OnlineCopyColour(&At<CVec4>(0x390 + row * 0x50), g_feFade.colour);
         }

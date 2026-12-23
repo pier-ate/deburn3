@@ -38,8 +38,9 @@ enum
 };
 
 // FUNCTION: 0x00075950 ??4CFeTextRecord@@
-// Not inline: the three callers (0x759F0 here, 0x96FE0, 0xCF5F9) all call it.
-CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
+// The three callers (0x759F0 here, 0x96FE0, 0xCF5F9) all call it. A COMDAT in the game (i6o: 0x96FE0 keeps no register
+// over the call although this leaf leaves EAX alone), so it is inline there with every expansion refused.
+extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
     m_00 = o.m_00;
     m_10 = o.m_10;
