@@ -17,15 +17,14 @@ static __forceinline void SetV3W(float *d, float x, float y, float z, float w)
     d[3] = w;
 }
 
-// FUNCTION: 0x00043fc0 ?Add@CSparkPool@@  (NONMATCHING h8b 49 -> 44: the bounce arm in one expression with `pz` read first, as CTrail::AddPoint 0x365D0. With py and pz both locals every XMM register is the game's (height XMM5) but pos arrives in EBX and vel in EAX (74): 24 parameter orders, vel.y locals and struct copies do not move that. In the whole-program link this XMM4 / XMM5 costs FxGlassSpray183140 0x183140 its registers (6 -> 79). Older: esc499 216 -> 49, regs SAME (pos=EAX, vel=EDI, this/time on the stack): driver call through an esc44 wrapper (AddSpark; alone 221, regs[ebx]), then the copies as SetV3W(float *d, x, y, z, w) writing the vector and landY/landVelY (the game loads x via ESI, y/z via XMM before any store; SetV3 + separate landY 140, a `float &` for w 92 vs float* 57), then `half = gravity * 0.5f; half *= t; half *= t;` (one expression let gravity*t CSE with gt) 49; left: height XMM4 vs the game's XMM5 and the else arm's XMM numbering; a `float py = pos.y` (one load, as the game) swapped the homes (109); esc515: the same one-load form through a forceinline Land(d, x, y, z, h, b, t, g) helper gives the game's height=XMM5 but pos=EBX direct / vel=EAX->ESI (game pos EAX->ESI, vel EDI), also 109; ly/half statement orders 49-52; earlier: LTCG put the pool in EAX; the game passes it on the stack, pos in EAX; esc105: CONV_STACK_THIS puts the pool on the stack (225 -> 216), pos/vel still arrive on the stack where the game has pos=EAX, vel=EDI, height=XMM5; tried: driver without its align(16) temp (221, reverted); esc424: esc224 order Add(time, height, vel, pos) + CONV_STACK(time) (everything on the stack, 216), a second driver call site (216); the game's callers 0x1830E9/0x1834BD push pool then time and are themselves aligned frames)
+// FUNCTION: 0x00043fc0 ?Add@CSparkPool@@  (NONMATCHING i1b 44 -> 29: `pos.x` read first in the else arm and landY built in steps give the game's XMM registers (height XMM5); the block pointer is taken from next / 4 directly. Left: the game loads pos.y once and copies pos.x through ESI. ~2,700 builds. h8b 49 -> 44: the bounce arm in one expression with `pz` read first, as CTrail::AddPoint 0x365D0. With py and pz both locals every XMM register is the game's (height XMM5) but pos arrives in EBX and vel in EAX (74): 24 parameter orders, vel.y locals and struct copies do not move that. In the whole-program link this XMM4 / XMM5 costs FxGlassSpray183140 0x183140 its registers (6 -> 79). Older: esc499 216 -> 49, regs SAME (pos=EAX, vel=EDI, this/time on the stack): driver call through an esc44 wrapper (AddSpark; alone 221, regs[ebx]), then the copies as SetV3W(float *d, x, y, z, w) writing the vector and landY/landVelY (the game loads x via ESI, y/z via XMM before any store; SetV3 + separate landY 140, a `float &` for w 92 vs float* 57), then `half = gravity * 0.5f; half *= t; half *= t;` (one expression let gravity*t CSE with gt) 49; left: height XMM4 vs the game's XMM5 and the else arm's XMM numbering; a `float py = pos.y` (one load, as the game) swapped the homes (109); esc515: the same one-load form through a forceinline Land(d, x, y, z, h, b, t, g) helper gives the game's height=XMM5 but pos=EBX direct / vel=EAX->ESI (game pos EAX->ESI, vel EDI), also 109; ly/half statement orders 49-52; earlier: LTCG put the pool in EAX; the game passes it on the stack, pos in EAX; esc105: CONV_STACK_THIS puts the pool on the stack (225 -> 216), pos/vel still arrive on the stack where the game has pos=EAX, vel=EDI, height=XMM5; tried: driver without its align(16) temp (221, reverted); esc424: esc224 order Add(time, height, vel, pos) + CONV_STACK(time) (everything on the stack, 216), a second driver call site (216); the game's callers 0x1830E9/0x1834BD push pool then time and are themselves aligned frames)
 // Same first-bounce precomputation as CShapeParticlePool::AddParticle (0x3C0D0), with gravity and
 // restitution from the pool's config.
 void CSparkPool::Add(const RwV3d &pos, const RwV3d &vel, float height, float time)
 {
     CONV_STACK_THIS();
-    int index = next;
-    CSparkBlock *block = &blocks[index / 4];
-    int slot = index & 3;
+    CSparkBlock *block = &blocks[next / 4];
+    int slot = next & 3;
     CSpark *s = &block->spark[slot];
     if (++next == kMaxSparks)
         next = 0;
@@ -38,11 +37,18 @@ void CSparkPool::Add(const RwV3d &pos, const RwV3d &vel, float height, float tim
         SetV3W(&s->pos.x, pos.x, pos.y, pos.z, pos.y);
         SetV3W(&s->vel.x, vel.x, vel.y, vel.z, vel.y);
     } else {
+        float px = pos.x;                           // i1b: read first, height then arrives in XMM5 as in the game
         float t = (Sqrt(disc) + vy) * (-1.0f / config->gravity);
         float gt = config->gravity * t;
         float bounceVy = 0.0f - (gt + vy) * config->restitution - gt;
+        float landY = pos.y - height;
         float pz = pos.z;                           // h8b: read before the drop below, as in CTrail::AddPoint 0x365D0
-        SetV3W(&s->pos.x, pos.x, pos.y, pz, pos.y - height - bounceVy * t - t * (t * (config->gravity * 0.5f)));
+        landY -= bounceVy * t;
+        landY -= t * (t * (config->gravity * 0.5f));
+        s->pos.x = px;
+        s->pos.y = pos.y;
+        s->pos.z = pz;
+        s->landY = landY;
         SetV3W(&s->vel.x, vel.x, vel.y, vel.z, bounceVy);
     }
     block->startTime[slot] = time;

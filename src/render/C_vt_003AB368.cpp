@@ -1613,26 +1613,27 @@ extern float g_bf4B4;                   // 0x0054F4B4 side tiles: start beyond t
 extern C2DTexture *g_boostTileTex[30];  // 0x004607C8 animated flame tiles
 extern const CVec4 g_boostTileTint;     // 0x003FCAF0
 
-// FUNCTION: 0x00049ad0 BoostFlameSide1 (NONMATCHING h2f 48 -> 39: `cols` declared first, then inv, black, yBot and cols[0] last; the parentheses around tile's product count (50 without them). Left: g_bf43C in XMM4 (game XMM5), inv in XMM1 (game XMM4), black's zero loaded early, the tint product after yBot; 92 orders of the four statements and ~340 climber builds give 39 or more. Convention (y,v stack, spr=EDI) and frame 0xCC match; ~172 diff lines of load scheduling/operand order (game loads the tuning floats first and multiplies in XMM3/XMM2); f10b 66 -> 48: `inv = 1 / tile` declared after origin, before the colours (the divide now sits after the origin stores). Left: g_bf3F0 / g_bf43C live in XMM7 / XMM5 in the game with inv in XMM4, ours XMM5 / XMM4 with inv in XMM1, and xmin's multiply is two rows late. inv right after tile gives the game's three registers but the divide 12 rows early (59); inv after yTop 84; x after rate 69, x after origin 89)
+// FUNCTION: 0x00049ad0 BoostFlameSide1 (MATCH i1b, 39 -> 0: the parentheses in xmin, tile, stride and yTop, the operand
+// order of origin's product and the order of the set-up statements all count)
 // spr=EDI. Animated flame tiles from the fill's end (y) back to the left limit: one textured rectangle per tile
 // (texture g_boostTileTex[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
 // left limit also gets a strip fading to black over the part beyond it.
 void BoostFlameSide1(float y, float v, CHudSprite *spr)
 {
-    CVec4 cols[4];
     float x = (g_bf43C + g_bf4B4 + y) * spr->size.x;
-    float xmin = spr->size.x * g_bf3E4;
+    float xmin = (spr->size.x * g_bf3E4);
     float tile = (spr->size.x * g_bf44C);
-    float stride = (g_bf44C - g_bf450) * spr->size.x;
-    float yTop = g_bf3F0 * spr->size.y;
-    float rate = 30.0f;
-    CVec2 origin(spr->pos.x - spr->size.x * g_bf43C, spr->pos.y);
     float inv = 1.0f / tile;
-    CVec4 black;
-    black.x = 0.0f;  black.y = 0.0f;  black.z = 0.0f;  black.w = 1.0f;
+    float stride = (spr->size.x * (g_bf44C - g_bf450));
+    float yTop = (g_bf3F0 * spr->size.y);
+    float rate = 30.0f;
     float yBot = (g_bf418 + g_bf3F0) * spr->size.y;
+    CVec2 origin(spr->pos.x - (g_bf43C * spr->size.x), spr->pos.y);
+    CVec4 cols[4];
     cols[0] = g_boostTileTint * spr->colour;
     cols[1] = cols[0];
+    CVec4 black;
+    black.x = 0.0f;  black.y = 0.0f;  black.z = 0.0f;  black.w = 1.0f;
     cols[2] = cols[0] * black;
     cols[3] = cols[2];
     while (x > xmin) {
