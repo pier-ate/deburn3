@@ -481,6 +481,7 @@ extern bool g_752D80;                   // 0x00752D80
 
 // h3d (44 holds, 10 forms): case-5 spellings, `m_section && edgebits`, `(int)stage`, a negated case 7: 44; `m_stage++`
 // in case 1 46; `unsigned char &stage` 103.
+// h16c (44, 14 forms): the section and record lookups as inlines, named locals or scaled adds 44-47, pointers to them 134+.
 // FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI), stage declared before section (78), no section local (60), int section / stage after rec / unsigned section (all 58 tie), CLoadData local (build error); suspect: StepLaneSpan convention (its src body puts span in ECX, game EAX; StepLaneSpan itself 670) + regalloc tie of the section/stage bytes; best score 58)
 // f39c (44 today, conventions of all four callees agree; 8 more forms, none better): the compare operands swapped
 // 48, stage read before rec 66, `int stage` 100; a `sections` local, `switch (world->m_stage)`, `sections + n`,
@@ -680,6 +681,7 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 // no-aligned-object wrapper so the callee keeps its convention.
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
+// h16c (29, 25 forms): the model searches as an inline helper 73 (second) / 339 (first), nine orders of the m_0C sum 29-67.
 // FUNCTION: 0x001a2b20 (NONMATCHING h13c 29 holds, 44 forms. The first search's shape is the second one's: with its count
 // read through g_trafficSystem instead of `this` everything but that address and the last m_0C sum is equal (4; not kept,
 // the game reads [esi+0x34450]). So only the number of `this` uses is wrong: read through `this`, ESI goes to another value
@@ -1629,6 +1631,9 @@ static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 static __forceinline float DotCall(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
 #pragma inline_depth()
 
+// h16c: Func_111750's parameters are (mgr, other, racer, zero) in the game (0x19F824, 0x19F9EB). In that order, with both
+// calls in a forceinline BrakeForRacer(racer, by), a climb reaches 357 with the game's frame and homes for drv and c; in
+// today's order 372 (link 462 -> 466), so nothing changed here: first reorder the parameters in vehicle/surfaces.cpp.
 // FUNCTION: 0x0019f560 (NONMATCHING h13c 371 holds: the BrakeForRacer wrapper on this form 472, with the racer loop's length
 // called out of line as in the game 414 (the call alone 400), 396 after a climb of about 100 builds; c still takes EBX there,
 // the game keeps drv in EBX and c in ESI. h12c 505 -> 371: one `d` for the function, the racer count kept in numFlow, the lateral
@@ -2428,6 +2433,8 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 // both finds, but without it the best is 77, with `while (end = hi, node->.. <= hi)`: path EBX and node EDI as in the
 // game, `start` stored too early and the frame 4 larger. The clamp through a by-value Min 54, by-reference Min 104, a
 // `?:` on next 75, an `int &` 216, one RunLink per arm 346.
+// h16c (52, 28 forms): `end` declared outside, the test as for / for(;;) with a local all 52; the clamp as an if 216, lo carried
+// as the start 216, `end = hi` at the loop's end 139.
 // FUNCTION: 0x001a3470 (NONMATCHING 52; older notes: w49ai 169 (older numbers below are stale: the span convention matches now): rows differ only in registers/slots from the FindLink calls on: the game keeps lo in ESI across both FindLink calls (`end` = lo coalesced, node EDI, next EBP) and so lets nextPoint share lo's slot [esp+0x14]; path at [esp+0x18], end spill [0x1C], pos [0x20]; ours reloads lo into EBP after the calls, nextPoint [0x18], pos [0x1C], path [0x20], end [0x24]; also the game loads node->m_links->point[point] into EBX for the loop test (`cmp ebx,esi`), ours folds the load into the cmp; w49ai tried: point/nextPoint/pos declaration order (169, slot order follows reference counts), lo as the carried variable (`RunLink(.., lo, end, ..); lo = end`, no `end` local: 276); span arrives in ECX instead of EAX (game: `mov cx,[eax]`, ours `mov ax,[ecx]`), so every span load and the lo/hi arms differ; the game's pushes are ebx,ebp,esi,edi with the span in EAX; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded (expanded matches the game inline); node->m_links check moved before the FindLinkAfter call (670 -> 660); `kind` read inline from span instead of a local (660 -> 549, kept); lo/hi ternaries (552, worse); start hoisted above the calls (679, worse); suspect: the span register param's home (ECX vs EAX) under LTCG, not the return-value reads; best score 549)
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
@@ -2984,7 +2991,9 @@ static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks
 static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) { s->Register(id); }
 
 #define tw this
-// FUNCTION: 0x001a13f0 (NONMATCHING h12c: 5 holds over a climb of SetDefaults' store orders and the callers' forms; h11c 716 -> 5: ids as whole CgsIDs, m_data read at every use, ClearAxle / ResetCarFields
+// FUNCTION: 0x001a13f0 (NONMATCHING h16c: 5 after 55 forms: length, force, damping, height with a literal 5000.0f is 1 row
+// (not used, see f39d below), the same order with g_k3A3408 7; the m_110 clear as a pointer, a do loop or an inline 5-34.
+// h12c: 5 holds over a climb of SetDefaults' store orders and the callers' forms; h11c 716 -> 5: ids as whole CgsIDs, m_data read at every use, ClearAxle / ResetCarFields
 // / TrackIndexOf inlined, the unsigned 0xFF bytes of the junctions (one EBX constant), memset for the light queue, the lock
 // taken in both arms. Left: the spring block's base register is the length field in the game (edi-0x98), the damping
 // field here: with the length first and a literal 5000.0f instead of g_k3A3408 it is 1 row, but that literal
@@ -3398,6 +3407,8 @@ static __forceinline float LodDist2(float lod)
     return d * d;
 }
 
+// h16c: 428 holds over 33 single changes and two climbs (LOD test shape, list entries through an inline, the glow pointer,
+// matrix rows, light loop, sort keys).
 // FUNCTION: 0x001a4710 (NONMATCHING h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the
 // near list's matrix as one CMatrix copy, the effect loops' car pointer moved to the frame (+0x70 / +0x1360). About 700

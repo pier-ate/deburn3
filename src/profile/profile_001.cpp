@@ -1665,8 +1665,8 @@ static inline bool UnlockPlayed(char level, unsigned flags)
 static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e)
 {
     unsigned flags = e->flags;
-    unsigned any = flags & 0x10;
     bool result = true;
+    unsigned any = flags & 0x10;
     if (any)
         result = false;
     for (int k = 0; k < 4; k++) {
@@ -1707,7 +1707,10 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
     return result;
 }
 
-// FUNCTION: 0x0001c340 (NONMATCHING draft from the disassembly, mvploop12)
+// FUNCTION: 0x0001c340 (NONMATCHING 289, h16c)
+// h16c (301 -> 289, about 45 forms): UnlockByKeys sets `result` before it reads flag 0x10 (the game stores the byte first:
+// 0x1C474 / 0x1C479, 0x1C7A3 / 0x1C7A8), e->flags read again for the 0x20 test (-2). Not better: one counter shared by both
+// loops 295, each loop in an inline helper 291, no `cls` / `group` pointer 340 / 313, `any` as int / after the test 291.
 // h9c (301, no change): g_44D15C cleared before the second memset 283, with e->flags re-read in the vehicle loop 281; not kept,
 // the game clears both counters after the two memsets.
 // h8p (301, no change): 516 climbed forms (g / c / i shared or per loop, UnlockByKeys with a bool / unsigned / re-read
@@ -1755,8 +1758,8 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                     g_eventUnlocked[ev] = 1;
                 if (e->flags & 8)
                     g_eventUnlocked[ev] = UnlockByKeys(r, e);
-                unsigned flags = e->flags;
-                if (flags & 0x20) {
+                if (e->flags & 0x20) {
+                    unsigned flags = e->flags;
                     bool result = true;
                     for (int j = 0; j < i; j++) {
                         int ev2 = FindEvent(((SUnlockEntry *)cls->vehicles)[j].info->id);
@@ -1804,8 +1807,8 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                     g_unlocked[v] = 1;
                 if (e->flags & 8)
                     g_unlocked[v] = UnlockByKeys(r, e);
-                unsigned flags = e->flags;
-                if (flags & 0x20) {
+                if (e->flags & 0x20) {
+                    unsigned flags = e->flags;
                     bool result = true;
                     for (int j = 0; j < i; j++) {
                         int v2 = VehicleSlot(((SUnlockEntry *)cls->vehicles)[j].info->id);

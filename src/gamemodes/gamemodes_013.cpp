@@ -1245,7 +1245,8 @@ bool C_vt_003A98A0::V01()
     return true;
 }
 
-// FUNCTION: 0x0002b690 (NONMATCHING h10c: 18 after 15 forms of the lap test as inlines / a 4-byte view of value; f5c 34 -> 18: the game's frame has ONE slot ([esp+0x10]) that holds both the
+// FUNCTION: 0x0002b690 (NONMATCHING h16c: 18 after 12 forms that store or read `value` through aggregates, AssignRef and
+// reference helpers. h10c: 18 after 15 forms of the lap test as inlines / a 4-byte view of value; f5c 34 -> 18: the game's frame has ONE slot ([esp+0x10]) that holds both the
 // V62() result here and state 6's query result (whose address is taken: 0x2B910), so both are one function-scope
 // `int value`: memory-resident without volatile, with `mode` read first (ESI, before the V62 call) and the 0xB /
 // 0xF constants kept in EDI / EBX. Left (3 rows + the loop-head pad that follows the size): the game stores the
@@ -2144,6 +2145,9 @@ void C_vt_003AA240::V02()
     }
 }
 
+// h16c 17 -> 4 (0 in the whole-program link h16cL2: the EBX / EBP exchange is the harness's): the start time read into a local before the leader is stored (0x2A418 .. 0x2A426, -6), and the ids copied
+// in two groups of four (-7; splits 1+7 .. 3+5 9-10, 5+3 .. 7+1 11). Left: EBX / EBP of the ids[2] / ids[3] copies exchanged;
+// about 100 forms of the fill, the copy and the header stores.
 // h15c 116 -> 17: the empty list is filled once in front of the loop (pointer walk), g_5A3768 read into a local before
 // the m_58 store, the message stamp / type stored before the pending flag. Left: EBX / EBP of the ids[2] / ids[3] copies
 // exchanged, the in-loop -1 copy two stores early, and the order of the last two global stores. About 650 climbed forms.
@@ -2237,7 +2241,10 @@ waiting :
         start.time = mode->m_58;
         peers->id = start.id;
         peers->time = start.time;
-        for (int k = 0; k < 8; k++)
+        // Two groups of four, as the game's stores show: +0x08..+0x14 come before the second group's own -1 copy (0x2A3C9).
+        for (int k = 0; k < 4; k++)
+            peers->ids[k] = start.ids[k];
+        for (int k = 4; k < 8; k++)
             peers->ids[k] = start.ids[k];
         unsigned short clock = g_netClock;
         if (clock == 0xFFFF) {
@@ -2252,8 +2259,9 @@ waiting :
         msg->flags |= NETMSG_PENDING;
         msg->reliable = 1;
     }
-    g_5A3764 = mode->m_58;
+    float when = mode->m_58;
     g_5A3768 = self;
+    g_5A3764 = when;
     g_5A376C = true;
     return true;
 }

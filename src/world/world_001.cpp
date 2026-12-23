@@ -213,7 +213,9 @@ static __forceinline CRandom *FireRng(SFxFireSys *sys)
     return (CRandom *)((char *)sys + 0xF0);
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h14c 525 -> 427: the
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING h16c 427 -> 399:
+// the box position reads the matrix rows, not the copies, and the copies are three vectors taken z first (about 900 climbed
+// forms; the skew written into `wgt`, whose slot the game uses, is still +6). h14c 525 -> 427: the
 // car's axes copied into a three-vector struct and scaled there after the box position (its unread y copy keeps a slot, game
 // 0x1E0 / 0x200), the spark count unsigned with a counted loop, `l > 0` with the empty slot in the else, the velocity in two
 // steps; ~3,000 forms. Left: frame 0x1E4 against 0x214, the skew in the weights' slot. h12c 596 -> 525: the weights written whole
@@ -236,10 +238,10 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     const SFxCarBasis *m = (const SFxCarBasis *)vecs;
 
     // box centre and half extents in car space
+    CVec4 axisX, axisY, axisZ;
     CVec4 wgt;
     wgt.x = 0.5f; wgt.z = 0.5f; wgt.y = 0.0f;
-    CVec4 pa;
-    pa.v = _mm_mul_ps(a.v, wgt.v);
+    CVec4 pa = a * wgt;
     wgt.x = 0.5f; wgt.y = 1.0f; wgt.z = 0.5f;       // all three lanes are written for each use, as in the game
     CVec4 centre = Vec4Add(b * wgt, pa);
     CVec4 half;
@@ -253,18 +255,19 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     half.v = _mm_mul_ps(half.v, skew.v);
     half = half * 0.5f;
 
-    struct { CVec4 x, y, z; } axes;     // the car's axes, then scaled to the box's half extents
-    axes.x = m->row[0];
-    axes.y = m->row[1];
-    axes.z = m->row[2];
+    // the car's axes, then scaled to the box's half extents. h16c: y last scores 399, x, y, z (the order of the game's
+    // products, 0x18A2EB / 0x18A312 / 0x18A330) 468.
+    axisZ = m->row[2];
+    axisY = m->row[1];
+    axisX = m->row[0];
     CMatrix box;
-    box.row[3] = Vec4Add(Vec4Add(Vec4Add(m->pos, axes.x * centre.x), axes.y * centre.y), axes.z * centre.z);
-    axes.x *= half.x;
-    axes.y *= half.y;
-    axes.z *= half.z;
-    box.row[0] = axes.x;
-    box.row[1] = axes.y;
-    box.row[2] = axes.z;
+    box.row[3] = Vec4Add(Vec4Add(Vec4Add(m->pos, m->row[0] * centre.x), m->row[1] * centre.y), m->row[2] * centre.z);
+    axisX *= half.x;
+    axisZ *= half.z;
+    axisY *= half.y;
+    box.row[0] = axisX;
+    box.row[1] = axisY;
+    box.row[2] = axisZ;
 
     CVec4 up;
     up.x = 0.0f; up.y = 1.0f; up.z = 0.0f;
@@ -306,7 +309,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             CVec4 out;
             out = p * rec->velScale;
             p = TransformPoint(box, p);
-            CVec4 dir = Vec4Add(Vec4Add(axes.x * out.x, up * out.y), axes.z * out.z);
+            CVec4 dir = Vec4Add(Vec4Add(axisX * out.x, up * out.y), axisZ * out.z);
             CVec4 vel = Vec4Add(dir, *v * q1.z);
             CStreakList *list = &streak->lists[1];
             CStreakSegment *seg = &list->segs[list->next];

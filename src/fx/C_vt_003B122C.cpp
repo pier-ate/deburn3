@@ -97,7 +97,10 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
     }
 
 
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h15c 144 -> 123: the matrix pointer read again inside the
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h16c 123 -> 98: the 2.5 arm comes first (the game loads 2.5
+// before the g_fe_5A3759 jump, 0x17C2D6), and the NormaliseLook stand-in takes its argument on the stack as the game's.
+// Left: i in [esp+0x10] with the two flag bytes above it (game i 0x14, bytes 0x12 / 0x13), cm in ECX because i stays live in
+// EAX (the game reloads i at the loop end); 45 more forms of the flags, the distance, the car position and i: 98. h15c 144 -> 123: the matrix pointer read again inside the
 // distance test, its rows copied through a row pointer, sphere.w stored in each arm; left: cm in ECX for the game's EAX,
 // i's slot, the two flag bytes' slots; about 1,000 climbed forms. h12c: local names do not move the score (namesearch); h10c 190 -> 144: inline_depth(0) on the TransformPoint
 // call alone, its result's x, y, z copied through the returned pointer inside the same full expression (comma form):
@@ -150,10 +153,10 @@ void CEnvSlot::Update(float time)
 #pragma inline_depth()
                 if ((int)((SEnvPoint *)m_00)->kind == 4)
                     sphere.w = 1.3f;
-                else if ((g_session && (void *)g_session == (void *)&g_game.crashSetup2P) || g_fe_5A3759)
-                    sphere.w = 2.7f;
-                else
+                else if (!(g_session && (void *)g_session == (void *)&g_game.crashSetup2P) && !g_fe_5A3759)
                     sphere.w = 2.5f;
+                else
+                    sphere.w = 2.7f;
                 if (SphereBoxClass(&box, &sphere)) {
                     SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);
                     bool flagA = mode->V40();

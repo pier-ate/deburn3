@@ -436,8 +436,10 @@ int CB3OnlineStage::GetLapCount() { return m_lapCount; }
 static __forceinline CVec2 RaceMsgScreenScale()
 {
     CVec2 r;
-    r.x = (float)g_graphicsManager.m_width * 0.0015625f;
-    r.y = (float)g_graphicsManager.m_height * 0.0020833334f;
+    r.x = (float)g_graphicsManager.m_width;
+    r.y = (float)g_graphicsManager.m_height;
+    r.x *= 0.0015625f;                              // 1 / 640
+    r.y *= 0.0020833334f;                           // 1 / 480
     return r;
 }
 
@@ -490,13 +492,17 @@ static __forceinline void RaceMsgDigits(UTF16 *p, unsigned n)
 
 // The prompt's position and pivot are expression temporaries in the game (w50b: by-reference parameters, then the
 // address, so VC packs their slots).
-static __forceinline void RaceMsgPrompt(CHudSprite *spr, const CVec4 &tint, const CVec2 &pivot, float height,
+static __forceinline void RaceMsgPrompt(CHudSprite *spr, const CVec2 &pivot, const CVec4 &tint, float height,
                                         const UTF16 *msg, const CVec2 &pos)
 {
     spr->SetPromptText(g_font, &pos, &pivot, &tint, 1, 2, 0, height, (const wchar_t *)msg, 0, 3.402823466e+38f);
 }
 
-// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING h9c 49 unchanged, 88 forms: 46 with r.y stored before r.x in the scale
+// FUNCTION: 0x0001a1e0 DrawRaceMessages
+// h16c 49 -> MATCH: the screen scale is read whole and then scaled (`r.x = w; r.y = h; r.x *= k; r.y *= k2;`: both
+// conversions leave before the unit's stores, 49 -> 23), the tint is `colour * unit` (6), and RaceMsgPrompt takes the pivot
+// before the tint (0).
+// Older notes: h9c 49 unchanged, 88 forms: 46 with r.y stored before r.x in the scale
 // helper, not kept because the game stores x first. h5p 149 -> 49: the unit as nested by-value inlines before the sprite and the scale, `unit * colour`, RaceMsgPrompt's parameters reordered (the argument evaluation order places the temporaries), locals declared colour, msg, height. Left: the game converts m_height for the scale before it builds (1,1,1,1), so XMM0 / XMM1 trade places from there on. History: w50i 168 -> 149: the SetPromptText pos / pivot / tint as expression temporaries through RaceMsgPrompt (const-reference parameters): frame 0xB8 = the game's (was 0xD8); left: the (1,1,1,1)/255 divps is computed late (game: before the scale builder; moving the unit above `scale` 172), colour in XMM1 vs the game's XMM3; w49ai: the 0x20 frame difference is slot sharing: in the game the (1,1,1,1) temp is stored at [esp+0x10] (the arms' colour slot, rows +24B..+25D) and the 255 splat source at [esp+0x20] (shared with the scale builder), ours puts them at [esp+0x60..0x6C] / [0x38]; an explicit `{ CVec4 one; ..; unit.v = div }` block around the unit computation does not make them share (168; unit before scale 170), so sequential-block sharing is not triggered for the forceinline helpers' locals; esc523: 361 -> 180: the colour is a register value built per arm
 // (RaceMsgColour), scaled by (1,1,1,1)/255 into a separate `tint` object, g_worldTime read after the second CanRestart,
 // arm 3's `!(d < 1 && d >= 0)`, the screen scale a named-result CVec2 made before SetPromptText; left: frame 0xD8 vs 0xB8
@@ -554,7 +560,7 @@ void DrawRaceMessages(CRacer *racer)
     CVec4 unit = RaceMsgDiv(RaceMsgVec4(1.0f, 1.0f, 1.0f, 1.0f), 255.0f);
     CHudSprite spr;
     CVec2 scale = RaceMsgScreenScale();
-    RaceMsgPrompt(&spr, unit * colour, CVec2(0.5f, 0.0f), height, msg,
+    RaceMsgPrompt(&spr, CVec2(0.5f, 0.0f), colour * unit, height, msg,
                   CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_9b4 - g_graphicsManager.m_9b0) * 0.5f,
                         180.0f));
     SRaceMsgQuad tmp;   // 0x20 bytes at [esp+0x50] (the game's frame is 0xB8)
