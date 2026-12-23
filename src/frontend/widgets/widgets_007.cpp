@@ -995,8 +995,8 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
 static __forceinline void ListSigned(UTF16 *dst, int v)
 {
     if (v < 0) {
+        v = -v;                         // i6x: before the sign is stored (the game's `neg` sits between load and store)
         *dst++ = g_minusSign;
-        v = -v;
     }
     IntToWStr(dst, v, 1, g_thousandSep);
 }
@@ -1040,12 +1040,17 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
     CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, w->Raw<short>(8) + 1);
     CVec2 size(g_fe_571BE4, 2.0f);
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(g_fe_571AA8 - 5.0f, 160.0f);
+    CVec2 anchor;                       // i6x: x and y set around the sprite store give the game's three slots
+    anchor.x = g_fe_571AA8 - 5.0f;
     w->Raw<CFeSpriteDef *>(0x5C) = spr;
+    anchor.y = 160.0f;
     SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING f43i 435 -> 396 (CONV_EXPOSE(cur): the game parks spills in cur's slot [ebp+8]); f42h 435 unchanged: tools/diffiv.py rates it SAME 2/2, both inlined WStrCmp loops already hang g_defaultRecordName off the row walker (`mov r,0x3C83D4; sub r,row`), nothing to share. The `cur` EBX homing comes from mode 0's `default: rec = (char *)cur`: with the arm deleted (rec unset) cur stays on the stack, k sits in [ebp+8] as in the game and the score is 394, but the game's `mov edi,[ebp+8]` at 0xEB30F (the default arm's load of cur into rec) is then missing, so the arm stays; `rec = *(char **)&cur` 435 (same code), the loop counter written as `cur` itself 450 (394 with rec unset); the game reads cur from memory at the `cmp eax,3` and again at the default arm, i.e. never enregisters it. w49w 437 -> 435: the mode 3/4 text ids through one `const int *ids = &g_modeTextIds3[cur * 5]` (cur read once); cur is still homed in EBX from entry (`mov ebx,[ebp+8]` at +0x11 and a reload after the free loop; the game keeps it on the stack: it reads [ebp+8] only at the mode 0 switch and the mode 3/4 tail and reuses the slot as a spill in modes 1/2) so the frame stays 0x94 vs 0xa4; FindTrackIndex / FindVehicleIndex conventions are SAME now and moved nothing. esc404: 417 -> 437 when Func_EBE20 got the game's convention (page=ECX, w on the stack): ours now homes `cur` in EBX from entry (frame 0x94 vs the game's 0xa4), the game reads it from [ebp+8] into EDX only in the mode 3/4 tail and reuses [ebp+8] as a spill slot in mode 0; the tail's text ids are indexed [cur*5*4 + table] in ours vs the game's lea eax,[cur+cur*4] + [eax*4+table] (a 2D g_modeTextIds3[4][5] was neutral); esc402 1190 -> 417, convention now the
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING i6x 291 -> 4: anchor.y stored after the sprite,
+// array declaration order cellA, cellB, carIdx, titles, frames, texts, mode 1's name read back from cellA[k], mode 0's loop
+// as do / while with k++ in front of the record step, `first = cur * 5` for modes 3 / 4. Left: the base / index order of two
+// [r+r] accesses in mode 1's inlined string loops and the place of mode 0's `add ebx,0x20`. Older: f43i 435 -> 396 (CONV_EXPOSE(cur): the game parks spills in cur's slot [ebp+8]); f42h 435 unchanged: tools/diffiv.py rates it SAME 2/2, both inlined WStrCmp loops already hang g_defaultRecordName off the row walker (`mov r,0x3C83D4; sub r,row`), nothing to share. The `cur` EBX homing comes from mode 0's `default: rec = (char *)cur`: with the arm deleted (rec unset) cur stays on the stack, k sits in [ebp+8] as in the game and the score is 394, but the game's `mov edi,[ebp+8]` at 0xEB30F (the default arm's load of cur into rec) is then missing, so the arm stays; `rec = *(char **)&cur` 435 (same code), the loop counter written as `cur` itself 450 (394 with rec unset); the game reads cur from memory at the `cmp eax,3` and again at the default arm, i.e. never enregisters it. w49w 437 -> 435: the mode 3/4 text ids through one `const int *ids = &g_modeTextIds3[cur * 5]` (cur read once); cur is still homed in EBX from entry (`mov ebx,[ebp+8]` at +0x11 and a reload after the free loop; the game keeps it on the stack: it reads [ebp+8] only at the mode 0 switch and the mode 3/4 tail and reuses the slot as a spill in modes 1/2) so the frame stays 0x94 vs 0xa4; FindTrackIndex / FindVehicleIndex conventions are SAME now and moved nothing. esc404: 417 -> 437 when Func_EBE20 got the game's convention (page=ECX, w on the stack): ours now homes `cur` in EBX from entry (frame 0x94 vs the game's 0xa4), the game reads it from [ebp+8] into EDX only in the mode 3/4 tail and reuses [ebp+8] as a spill slot in mode 0; the tail's text ids are indexed [cur*5*4 + table] in ours vs the game's lea eax,[cur+cur*4] + [eax*4+table] (a 2D g_modeTextIds3[4][5] was neutral); esc402 1190 -> 417, convention now the
 // game's (this=ESI, ret 4): the stack `this` came from a hoisted `char *buf = m_cc` local (the game re-reads
 // [esi+0xcc] at every cell use: ListCell), which took a callee-saved register; plus `case 3: case 4:` (jump
 // table), ListSigned as a function (value read before the cell address), SRecords struct indexing in modes
@@ -1084,12 +1089,12 @@ void C_vt_003AB520::FeListScroll(int cur)
         Raw<void *>(0x5C) = 0;
     }
     // i3x: the pointer arrays have six entries (the game's slots -0xA0, -0x60, -0x48), the two int ones five
-    const UTF16 *texts[6];
-    int frames[5];
     const UTF16 *cellA[6];
     const UTF16 *cellB[6];
     int carIdx[5];
     const UTF16 *titles[3];
+    int frames[5];
+    const UTF16 *texts[6];
     switch (Raw<int>(0xC8)) {
     case 1: {
         int idx = FindVehicleIndex(Raw<CgsID>(0x10));
@@ -1099,16 +1104,16 @@ void C_vt_003AB520::FeListScroll(int cur)
         titles[1] = g_textBank->strings[0x997];
         const SRecordRow *rows = ((const SRecords *)&g_progress)->events[idx].times.rows;
         for (int k = 0; k < 5; k++) {
-            frames[k] = (unsigned char)rows[k].colour;
             cellA[k] = rows[k].name;
             carIdx[k] = (unsigned char)rows[k].car;
+            frames[k] = (unsigned char)rows[k].colour;
             if (WStrCmpInline(g_defaultRecordName, cellA[k]) == 0) {
                 WStrCpy(ListCell(this, k), (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
                 frames[k] = -999;
             } else {
-                cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, rows[k].name);
+                cellA[k] = FeFitText((unsigned short (*)[9])this, k, 0, cellA[k]);
                 LS_SIGNED(ListCell(this, k), rows[k].value);
             }
             cellB[k] = ListCell(this, k);
@@ -1163,20 +1168,21 @@ void C_vt_003AB520::FeListScroll(int cur)
             rec = base;
             break;
         case 1:
-            titles[1] = g_textBank->strings[0x2A8];
             rec = base + 0x8C;
+            titles[1] = g_textBank->strings[0x2A8];
             signedFmt = true;
             break;
         case 2:
-            titles[1] = g_textBank->strings[0x2AA];
             rec = base + 0x118;
+            titles[1] = g_textBank->strings[0x2AA];
             break;
         case 3:
-            titles[1] = g_textBank->strings[0x2AA];
             rec = base + 0x1A4;
+            titles[1] = g_textBank->strings[0x2AA];
             break;
         }
-        for (int k = 0; k < 5; k++) {
+        int k = 0;
+        do {
             const UTF16 *name = (const UTF16 *)rec;
             cellA[k] = name;
             carIdx[k] = (unsigned char)rec[0x12];
@@ -1209,17 +1215,18 @@ void C_vt_003AB520::FeListScroll(int cur)
                 }
             }
             cellB[k] = ListCell(this, k);
+            k++;
             rec += 0x1C;
-        }
+        } while (k < 5);
         Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
         break;
     }
     case 3:
     case 4: {   // esc402 BEHAVIOUR FIX: was `default:`; the game's table (0xEB5B0) has cases 0-4 and `ja` skips modes > 4
         const UTF16 *list[6];           // i3x: cellB's slot -0x48 (six entries, 390 -> 324 alone)
-        const int *ids = &g_modeTextIds3[cur * 5];
+        int first = cur * 5;
         for (int j = 0; j < 5; j++)
-            list[j] = g_textBank->strings[ids[j]];
+            list[j] = g_textBank->strings[g_modeTextIds3[first + j]];
         Func_EBE20(cur, this, 5, list);
         break;
     }
