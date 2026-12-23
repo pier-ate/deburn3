@@ -1,6 +1,7 @@
 // Online game session object (config/tu_split.csv tu 356, 0xFC300-0xFDB40; g_netSession, 0x572980).
 #include "net/netsession_min.h"
 #include <stdio.h>
+#include <string.h>
 #include "core/conv.h"
 #include "cg1/netpeers.h"
 #include "cg1/buddyclient.h"
@@ -194,26 +195,81 @@ static __forceinline CNetPlayer *FindPlayerInline(CNetSession *s, int id)
     return 0;
 }
 
-// FUNCTION: 0x000fce80 (NONMATCHING logic follows the original block for block, but register allocation differs everywhere: the game keeps `this` in EBX at entry (pushes ebx, loads it from the stack, then reloads this from [esp+0x78] inside the loops and holds refId in EDI) while ours keeps this in EDI; stack slot order A/B/refId also differs; tried: locals hoisted/declared in slot order, candA/candB assigned late, hostPlayer else-branch, function-wide loop counter, lid copy of m_localPlayerId)
+// True if `a` stands before `b` in the session's rank order (false if neither is listed).
+static __forceinline bool RankedBefore(CNetSession *s, int a, int b)
+{
+    for (int i = 0; i < NET_MAX_PLAYERS; i++) {
+        if (s->m_rankOrder[i] == a)
+            return true;
+        if (s->m_rankOrder[i] == b)
+            return false;
+    }
+    return false;
+}
+
+// The next player after `refId` in rank order that is still in the session (or the local player).
+static __forceinline int NextRanked(CNetSession *s, int refId)
+{
+    int local = s->m_localPlayerId;
+    if (s->IsLastRanked())
+        return local;
+    int j;
+    for (j = 0; j < NET_MAX_PLAYERS; j++)
+        if (s->m_rankOrder[j] == refId)
+            break;
+    for (j++; j < NET_MAX_PLAYERS; j++) {
+        int id = s->m_rankOrder[j];
+        if (id == local)
+            break;
+        if (FindPlayerInline(s, id))
+            break;
+    }
+    return s->m_rankOrder[j];
+}
+
+// The low half of the network clock; 0xFFFF means "no stamp" and is skipped.
+static __forceinline unsigned short NetClock16()
+{
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xFFFF)
+        clock = 0;
+    return clock;
+}
+
+static __forceinline void QueueOrderMsg(CNetMsgHeader *msg, unsigned short clock)
+{
+    if (msg->flags & NETMSG_STALE)
+        msg->flags &= ~NETMSG_STALE;
+    msg->type = 0x10;
+    msg->stamp = clock;
+    msg->flags |= NETMSG_PENDING;
+}
+
+// Queues the order message (a player id and a list of eight ids) unless one is still waiting.
+static __forceinline void SendOrder(CNetPlayer *p, int first, const SNetIdBlock &list)
+{
+    if (p->m_orderMsg.flags & NETMSG_PENDING)
+        return;
+    p->m_orderFirst = first;
+    int *dst = p->m_orderIds;                           // indexing the member itself changes the store order
+    for (int i = 0; i < NET_MAX_PLAYERS; i++)
+        dst[i] = list.ids[i];
+    QueueOrderMsg(&p->m_orderMsg, NetClock16());
+}
+
+// FUNCTION: 0x000fce80 (i6s 718 -> MATCH: rewritten from inlined helpers; the last list is a memset, which VC turns into eight registers copied from one -1)
 // Collects the rank votes and order messages the players sent: works out which of the two newest
 // ranks wins, forwards the id list to every player that is not in it, and falls back to the next
 // player in rank order when nobody reported.
 void CNetSession::Func_FCE80(bool b)
 {
-    SNetIdBlock grid;
-    SNetIdBlock copy;
-    int first;
-    CNetPlayer *hostPlayer;
-    int refId;
-    int candA;
-    int candB;
     bool notified = false;
     if (m_30DC8) {
         unsigned short t = (unsigned short)g_netClock;
         if (t == 0xFFFF)
             t = 0;
         m_30DC8 = false;
-        t += (g_pal50Hz ? -100 : 0) + 600;
+        t += g_pal50Hz ? 500 : 600;
         m_30DC6 = t;
         if (t == 0xFFFF)
             m_30DC6 = 0;
@@ -223,68 +279,27 @@ void CNetSession::Func_FCE80(bool b)
         hostId = m_hostPlayerId;
     else
         hostId = m_lobby.GetHostPlayerId();
-    refId = m_localPlayerId;
-    if (hostId != refId) {
-        hostPlayer = FindPlayerInline(this, hostId);
-        if (hostPlayer)
-            refId = hostPlayer->id;
-    } else {
-        hostPlayer = 0;
-    }
-    candA = -1;
-    candB = -1;
-    if (m_numPlayers > 0) {
-        for (int i = 0; i < m_numPlayers; i++) {
-            CNetPlayer *p = m_players[i];
-            if (!p)
-                continue;
-            int newA = candA;
-            if (p->m_voteMsg.flags & NETMSG_PENDING) {
-                first = p->m_voteId;
-                p->m_voteMsg.flags &= ~NETMSG_PENDING;
-                unsigned short clock = (unsigned short)g_netClock;
-                if (clock == 0xFFFF)
-                    clock = 0;
-                m_30DC6 = clock;
-                int j = 0;
-                bool seen = false;
-                do {
-                    if (m_rankOrder[j] == first) {
-                        seen = true;
-                        break;
-                    }
-                    if (m_rankOrder[j] == refId)
-                        break;
-                    j++;
-                } while (j < NET_MAX_PLAYERS);
-                if (!seen) {
-                    newA = first;
-                    if (candA != -1) {
-                        j = 0;
-                        do {
-                            newA = candA;
-                            if (m_rankOrder[j] == first)
-                                break;
-                            newA = first;
-                            if (m_rankOrder[j] == candA)
-                                break;
-                            j++;
-                        } while (j < NET_MAX_PLAYERS);
-                    }
-                }
-            }
-            candA = newA;
-            if (p->TakeGrid(&first, grid.ids) && first != refId) {
-                if (candB != -1) {
-                    int j = 0;
-                    do {
-                        if (m_rankOrder[j] == first)
-                            goto nextPlayer;
-                        if (m_rankOrder[j] == candB)
-                            break;
-                        j++;
-                    } while (j < NET_MAX_PLAYERS);
-                }
+    CNetPlayer *hostPlayer = FindPlayerInline(this, hostId);
+    int refId = hostPlayer ? hostPlayer->id : m_localPlayerId;
+    int i;
+    int candA = -1;
+    int candB = -1;
+    SNetIdBlock grid;
+    SNetIdBlock copy;
+    for (i = 0; i < m_numPlayers; i++) {
+        CNetPlayer *p = m_players[i];
+        if (!p)
+            continue;
+        int first;
+        if (p->m_voteMsg.flags & NETMSG_PENDING) {
+            first = p->m_voteId;
+            p->m_voteMsg.flags &= ~NETMSG_PENDING;
+            m_30DC6 = NetClock16();
+            if (!RankedBefore(this, first, refId) && (candA == -1 || !RankedBefore(this, first, candA)))
+                candA = first;
+        }
+        if (p->TakeGrid(&first, grid.ids) && first != refId) {
+            if (candB == -1 || !RankedBefore(this, first, candB)) {
                 candB = first;
                 copy = grid;
                 for (int j = 0; j < NET_MAX_PLAYERS; j++) {
@@ -294,119 +309,48 @@ void CNetSession::Func_FCE80(bool b)
                     }
                 }
             }
-        nextPlayer:;
         }
-        if (candB != -1) {
-            for (int i = 0; i < m_numPlayers; i++) {
-                CNetPlayer *p = m_players[i];
-                if (!p)
-                    continue;
-                int j = 0;
-                do {
-                    if (grid.ids[j] == p->id)
-                        break;
-                    j++;
-                } while (j < NET_MAX_PLAYERS);
-                if (j == NET_MAX_PLAYERS && !(p->m_orderMsg.flags & NETMSG_PENDING)) {
-                    p->m_orderFirst = candB;
-                    p->m_orderIds[0] = copy.ids[0];
-                    p->m_orderIds[1] = copy.ids[1];
-                    p->m_orderIds[2] = copy.ids[2];
-                    p->m_orderIds[3] = copy.ids[3];
-                    p->m_orderIds[4] = copy.ids[4];
-                    p->m_orderIds[5] = copy.ids[5];
-                    p->m_orderIds[6] = copy.ids[6];
-                    p->m_orderIds[7] = copy.ids[7];
-                    unsigned short clock = (unsigned short)g_netClock;
-                    if (clock == 0xFFFF)
-                        clock = 0;
-                    if (p->m_orderMsg.flags & NETMSG_STALE)
-                        p->m_orderMsg.flags &= ~NETMSG_STALE;
-                    p->m_orderMsg.stamp = clock;
-                    p->m_orderMsg.flags |= NETMSG_PENDING;
-                    p->m_orderMsg.type = 0x10;
-                }
-            }
-        }
-        int sel;
-        if (candA == -1) {
-            sel = candB;
-            if (candB == -1)
-                goto done;
-        } else {
-            sel = candA;
-            if (candB != -1) {
-                int j = 0;
-                do {
-                    sel = candB;
-                    if (m_rankOrder[j] == candA)
-                        break;
-                    sel = candA;
-                    if (m_rankOrder[j] == candB)
-                        break;
-                    j++;
-                } while (j < NET_MAX_PLAYERS);
-            }
-        }
-        {
-            int j = 0;
-            do {
-                if (m_rankOrder[j] == sel)
-                    goto done;
-                if (m_rankOrder[j] == refId)
-                    break;
-                j++;
-            } while (j < NET_MAX_PLAYERS);
-        }
-        notified = true;
-        Func_FCD60(sel);
     }
-done:
-    if (!hostPlayer) {
+    if (candB != -1) {
+        for (i = 0; i < m_numPlayers; i++) {
+            CNetPlayer *p = m_players[i];
+            if (!p)
+                continue;
+            int j;
+            for (j = 0; j < NET_MAX_PLAYERS; j++)
+                if (grid.ids[j] == p->id)
+                    break;
+            if (j == NET_MAX_PLAYERS)
+                SendOrder(p, candB, copy);
+        }
+    }
+    if (candA != -1 || candB != -1) {
+        int sel;
+        if (candA == -1)
+            sel = candB;
+        else if (candB == -1)
+            sel = candA;
+        else
+            sel = !RankedBefore(this, candA, candB) ? candA : candB;
+        if (!RankedBefore(this, sel, refId)) {
+            notified = true;
+            Func_FCD60(sel);
+        }
+    }
+    if (hostPlayer) {
+        if (!notified && !Func_FCC90(b)) {
+            int target = NextRanked(this, refId);
+            SNetIdBlock none;
+            memset(&none, 0xFF, sizeof(none));          // every id -1 (free)
+            for (i = 0; i < m_numPlayers; i++) {
+                CNetPlayer *p = g_netSession.m_players[i];
+                if (p)
+                    SendOrder(p, target, none);
+            }
+            Func_FCD60(target);
+        }
+    } else {
         Func_FCBF0();
-    } else if (!notified && !Func_FCC90(b)) {
-        int target = m_localPlayerId;
-        if (!IsLastRanked()) {
-            int j = 0;
-            do {
-                if (m_rankOrder[j] == refId)
-                    break;
-                j++;
-            } while (j < NET_MAX_PLAYERS);
-            j++;
-            while (j < NET_MAX_PLAYERS) {
-                int id = m_rankOrder[j];
-                if (id == target)
-                    break;
-                if (FindPlayerInline(this, id))
-                    break;
-                j++;
-            }
-            target = m_rankOrder[j];
-        }
-        for (int i = 0; i < m_numPlayers; i++) {
-            CNetPlayer *p = g_netSession.m_players[i];
-            if (p && !(p->m_orderMsg.flags & NETMSG_PENDING)) {
-                unsigned short clock = (unsigned short)g_netClock;
-                p->m_orderFirst = target;
-                p->m_orderIds[0] = -1;
-                p->m_orderIds[1] = -1;
-                p->m_orderIds[2] = -1;
-                p->m_orderIds[3] = -1;
-                p->m_orderIds[4] = -1;
-                p->m_orderIds[5] = -1;
-                p->m_orderIds[6] = -1;
-                p->m_orderIds[7] = -1;
-                if (clock == 0xFFFF)
-                    clock = 0;
-                if (p->m_orderMsg.flags & NETMSG_STALE)
-                    p->m_orderMsg.flags &= ~NETMSG_STALE;
-                p->m_orderMsg.flags |= NETMSG_PENDING;
-                p->m_orderMsg.type = 0x10;
-                p->m_orderMsg.stamp = clock;
-            }
-        }
-        Func_FCD60(target);
     }
 }
 

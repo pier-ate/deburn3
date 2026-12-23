@@ -4662,10 +4662,10 @@ address,name,kind,convention,confidence,source,notes
 0x005727F8,g_fePanelUvA,data,CVec2[2],low,p306_net,panel UV pair A
 0x005727E0,g_fePanelUvB,data,CVec2[2],low,p306_net,panel UV pair B
 0x00572838,g_fePanelUvC,data,CVec2[2],low,p306_net,panel UV pair C
-0x00572814,g_fePanelShade,data,float,low,p306_net,half-extent factor
-0x00572808,g_fePanelWideScale,data,float,low,p306_net,scale in wide mode
-0x00409800,g_fePanelEdge32,data,CVec2,low,p306_net,edge scale 32,32
-0x00409808,g_fePanelEdge16,data,CVec2,low,p306_net,edge scale 16,16
+0x00572814,g_fePanelEdge,data,float,medium,p306_net,DrawFePanelEx: the frame's edge offset factor (1.0)
+0x00572808,g_fePanelLineW,data,float,medium,p306_net,DrawFePanelEx: line width in pixels of the wide style (1.9)
+0x00409800,g_fePanelCorner,data,CVec2[2],medium,p306_net,DrawFePanelEx: corner size in pixels (32;32) then (16;16)
+0x00409808,g_fePanelCorner16,data,CVec2,medium,p306_net,g_fePanelCorner[1] (16;16)
 0x0054FB64,kStrike_64,data,none,medium,p307_hud,static float 0.0625f TU constant used as the score text outline offset factor (strikeout.cpp)
 0x0019B890,CTrafficJunction::Update,function,member-edi-this-stack2,medium,p305_worl,junction state machine (3 states; flag + now on stack; ret 8)
 0x0019BF30,CTrafficJunction::StepLane,function,stdcall-this-stack,low,p305_worl,per-lane queue/hold step (this and lane on the stack; ret 8; not decompiled)
