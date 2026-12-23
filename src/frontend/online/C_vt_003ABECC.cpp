@@ -404,6 +404,70 @@ static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
     return 0;
 }
 
+// The same test with the table (and the mode) in locals: only the base / index order of the last load differs
+// (i2o, Func_9B530 4 -> MATCH).
+static __forceinline char BodyDisabledT(const SMenuBody *b, int mode)
+{
+    const char *table = (const char *)b->m_10;
+    if (table && mode >= 0 && mode <= b->style)
+        return table[mode];
+    return 0;
+}
+
+static __forceinline char BodyDisabledTM(const SMenuBody *b, int mode)
+{
+    const char *table = (const char *)b->m_10;
+    int m = mode;
+    if (table && m >= 0 && m <= b->style)
+        return table[m];
+    return 0;
+}
+
+// InitBodyChoice with an int count (the dword load of m_count in the game).
+static __forceinline void InitBodyChoiceN(SMenuBody *b, const unsigned short *title, void *items, int count, unsigned char disabled, int choices)
+{
+    b->title = title;
+    b->items = items;
+    b->style = count;
+    b->kind = 4;
+    b->m_0e = disabled;
+    b->m_10 = choices;
+    b->m_04 = 0;
+}
+
+// An on/off entry (kind 6).
+static __forceinline void InitBodyToggle(SMenuBody *b, const unsigned short *title, unsigned char disabled, int choices)
+{
+    b->title = title;
+    b->items = 0;
+    b->style = 0;
+    b->kind = 6;
+    b->m_0e = disabled;
+    b->m_10 = choices;
+    b->m_04 = 0;
+}
+
+// A text entry (kind 1): one line of text instead of a choice.
+static __forceinline void InitBodyText(SMenuBody *b, const unsigned short *title, const unsigned short *text, unsigned char disabled, int choices)
+{
+    b->title = title;
+    b->items = (void *)text;
+    b->style = 1;
+    b->kind = 1;
+    b->m_0e = disabled;
+    b->m_10 = choices;
+    b->m_04 = 0;
+}
+
+// SProfileRecord::IsTrackOpen (0x1BCC0) inlined: an unknown track counts as open.
+static __forceinline bool TrackIsOpen(CgsID id)
+{
+    int t = TrackIndexOf(id);
+    if (t == -1)
+        return true;
+    return g_trackOpen[t];
+}
+
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 // esc575: Func_9A3A0 and Func_9A8D0 sit under aligned callers; their direct g_sfx calls carried the aligned context
@@ -717,16 +781,12 @@ void COnlineScreen3ABECC::Func_9A8D0()
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
 }
 
-// FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@ (NONMATCHING i1o 114 -> 76: every body through the inlined InitChoice / InitRange, one whole call per arm for body3. Left: the header keeps 5 in ECX and still stores the unchanged row in the else arm, the first style store does not forward 5 to BodyDisabled, m_count is read as a dword; tried: a SetColumns helper with 4 parameter types, style int / ushort, header->columns read back, 3 other BodyDisabled forms. esc414 184 -> 114: body3's then-arm calls BodyDisabled FIRST (`char d3 = ..` before the title store; with it first in both arms' shared statements ours hoisted title/style above the branch, 136), and each body's style source (+0x11C, +0x210) read into a local before the title store, as the game schedules it (121, 114); same score: `if (n < 5) count = n; else count = 4`. Left: ours drops the `count = n` store as redundant (the game keeps `jb; mov [edi],4; jmp; mov [edi],ax`), the first BodyDisabled forwards the stored 5 (the game re-reads [ebx+0xc]), and the register homes that follow (5 in EDX vs ECX))
+// FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@
+// i2o 76 -> MATCH: the row and body 0 are read through one base (m_list / p + 8) and written through another (header /
+// body), so VC neither drops the unchanged row's store nor forwards the stored style; SetItemEnabled once per arm.
 // Rebuilds the five-column option menu of the track page (mode 0 of the first column): the region list
 // (one entry per region that has an open track, at +0xFC / +0x10C, count +0x11C), the header and the five
 // bodies, then redraws the item values and sets the hint. Called from 0x995F0, 0x9A8D0 and 0x9AA39.
-// The region loop (first ~100 instructions) agrees with the game. Differs: the game keeps the constant 5
-// in ECX (header->columns and body->style) and re-reads the style byte from [ebx+0xc] in BodyDisabled
-// where ours forwards 5 (same unresolved pattern as 0x9BBA0); the game lays the header count out as
-// `jb else; mov [edi],4; jmp; else: mov [edi],ax` where ours moves the ax store out of line; the later
-// bodies' stores follow. Tried: BodyDisabled stored first vs in field order with a hoisted local per
-// body, `n < 5 ? n : 4` (worse: movzx/mov eax,4).
 void COnlineScreen3ABECC::Func_9AFE0()
 {
     CONV_STACK_THIS();
@@ -771,22 +831,24 @@ void COnlineScreen3ABECC::Func_9AFE0()
         }
     }
     SMenuHeader *header = (SMenuHeader *)(p + 4);
-    unsigned short n = header->count;
-    header->columns = 5;
-    if (n >= 5)
+    unsigned short n = m_list.pos;
+    if (n >= 5) {
+        header->columns = 5;
         header->count = 4;
-    else
+    } else {
+        header->columns = 5;
         header->count = n;
+    }
     SMenuBody *body = (SMenuBody *)(p + 8);
-    InitBodyChoice(body, g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
-    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2ad], p + 0x10c, *(int *)(p + 0x11c), BodyDisabled(body, m_mode), 0);
+    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
+    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2ad], p + 0x10c, *(int *)(p + 0x11c), BodyDisabled((SMenuBody *)(p + 8), m_mode), 0);
     if (*(int *)(p + 0x210) > 1)
         InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), BodyDisabled(body, m_mode), 0);
     else
         InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), 1, 0);
     InitBodyRange((SMenuBody *)(p + 0x44), (const SMenuRange *)(p + 0x94), g_textBank->strings[0x2bc], BodyDisabled(body, m_mode), 0);
     BuildOptionList();
-    InitBodyChoice((SMenuBody *)(p + 0x58), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
+    InitBodyChoiceN((SMenuBody *)(p + 0x58), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
     if (g_widgetMgr.m_w0B9C.m_active)
         g_widgetMgr.m_w0B9C.Release();
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
@@ -801,19 +863,17 @@ void COnlineScreen3ABECC::Func_9AFE0()
     type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
-    bool on;
     if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
-        on = false;
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
     } else {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, g_fe_572104[type]);
-        on = !BodyDisabled(body, m_mode);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, !BodyDisabled(body, m_mode));
     }
-    g_widgetMgr.m_w0B9C.SetItemEnabled(3, on);
     type = g_widgetMgr.m_w0B9C.Items()[4].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
@@ -833,26 +893,14 @@ void COnlineScreen3ABECC::Func_9AFE0()
     }
 }
 
-// FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@ (NONMATCHING i1o 283 -> 131 with 0x9AFE0's inlined InitChoice / InitRange calls. esc414 322 -> 283 with 0x9afe0's body fixes: BodyDisabled first in body3's then-arm, style sources read before the title stores)
-// NONMATCHING: the game holds the constant 0 in ESI from entry (cmp eax,esi in the region loops, so
-// g_game.trackList.count is reloaded each pass; ours hoists it into ESI), re-reads the body style byte from
-// [ebx+0xc] in BodyDisabled where ours folds the constant 5, and computes the disabled byte before the
-// title/style stores of the body3 then-arm; same unresolved pattern as 0x9AFE0/0x9BBA0.
-// tried: volatile style read inside BodyDisabled (no gain); 9AFE0's region loop shape.
-// w55b (283 unchanged): the same zero-register split in all three of 0x9B530 / 0x9BBA0 / 0x9BF20: the game has the
-// zero constant in a callee-saved register (ESI here, EBX there) from entry and compares through it (`cmp eax,esi`
-// for `f < 0`, `cmp byte [..],bl`, region = 0 stored from the register), so nothing else (count) gets the register;
-// ours takes the zero late (`xor esi,esi` after the loops) and loads count into ESI. conv of every callee is SAME,
-// stand-ins are not the cause. Not tried: a source form that makes the zero a shared value from entry.
-// w58d (283 unchanged): the competitor for ESI is the hoisted g_game.trackList.count (ours `mov esi,[count]` before the
-// region loop); VC hoists a global across an opaque call in a probe too, and the driver's escape of &g_game.trackList does not
-// matter. In 0xCF2E0 the zero formed once the OTHER web that held the register was changed (batches/w58d.md): look for a
-// source form that makes the three loops re-read count, not for more zero uses.
+// FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@
+// i2o 131 -> MATCH: the ID search and the open test through the inlined list helpers (the zero then takes ESI and the
+// loops re-read count), row 0 written through `p + 8` and read back through `body` (no forwarding of its style), the column
+// count stored in both arms of the clamp (keeps 7 in ECX), SetItemEnabled once per arm.
 // Rebuilds the seven-column option menu of the track page (region list as in 0x9AFE0, then the header and
 // the seven bodies, the item values and the hint). Called from 0x995F0, 0x9A3A0 and 0x9A8D0.
 void COnlineScreen3ABECC::Func_9B530()
 {
-    CONV_STACK_THIS();
     char *p = (char *)this;
     *(int *)(p + 0xfc) = 3;
     *(int *)(p + 0x10c) = 0x2cb;
@@ -860,23 +908,9 @@ void COnlineScreen3ABECC::Func_9B530()
     for (int region = 0; region < 3; region++) {
         for (int i = 0; i < g_game.trackList.count; i++) {
             CgsID id = g_game.trackList.ids[i];
-            int f = -1;
-            for (int j = 0; j < g_game.trackList.count; j++) {
-                if (g_game.trackList.ids[j] == id) {
-                    f = j;
-                    break;
-                }
-            }
-            if (f < 0)
+            if (IdListIndexOf(&g_game.trackList, id) < 0)
                 continue;
-            int t = -1;
-            for (int j = 0; j < kNumTrackVariants; j++) {
-                if (g_trackVariants[j] == id) {
-                    t = j;
-                    break;
-                }
-            }
-            if (t == -1 || g_trackOpen[t]) {
+            if (TrackIsOpen(id)) {
                 if (TrackIdRegion(id) == region) {
                     *(int *)(p + 0xfc + *(int *)(p + 0x11c) * 4) = region;
                     int text;
@@ -894,32 +928,26 @@ void COnlineScreen3ABECC::Func_9B530()
         }
     }
     SMenuHeader *header = (SMenuHeader *)(p + 4);
-    unsigned short n = header->count;
-    header->columns = 7;
-    if (n >= 7)
+    unsigned short n = m_list.pos;
+    if (n >= 7) {
+        header->columns = 7;
         header->count = 6;
-    else
+    } else {
+        header->columns = 7;
         header->count = n;
+    }
     SMenuBody *body = (SMenuBody *)(p + 8);
-    InitBodyChoice(body, g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
-    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2ad], p + 0x10c, *(int *)(p + 0x11c), BodyDisabled(body, m_mode), 0);
+    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
+    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2ad], p + 0x10c, *(int *)(p + 0x11c), BodyDisabled((SMenuBody *)(p + 8), m_mode), 0);
     if (*(int *)(p + 0x210) > 1)
         InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), BodyDisabled(body, m_mode), 0);
     else
         InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), 1, 0);
     InitBodyRange((SMenuBody *)(p + 0x44), (const SMenuRange *)(p + 0x94), g_textBank->strings[0x2bc], BodyDisabled(body, m_mode), 0);
     BuildOptionList();
-    InitBodyChoice((SMenuBody *)(p + 0x58), g_textBank->strings[0x2bf], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
-    InitBodyChoice((SMenuBody *)(p + 0x6c), g_textBank->strings[0x2c0], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
-    SMenuBody *body7 = (SMenuBody *)(p + 0x80);
-    char d7 = BodyDisabled(body, m_mode);
-    body7->title = g_textBank->strings[0x2c3];
-    body7->items = 0;
-    body7->style = 0;
-    body7->kind = 6;
-    body7->m_0e = d7;
-    body7->m_10 = 0;
-    body7->m_04 = 0;
+    InitBodyChoiceN((SMenuBody *)(p + 0x58), g_textBank->strings[0x2bf], p + 0xa0, m_count, BodyDisabledTM(body, m_mode), 0);
+    InitBodyChoiceN((SMenuBody *)(p + 0x6c), g_textBank->strings[0x2c0], p + 0xa0, m_count, BodyDisabledT(body, m_mode), 0);
+    InitBodyToggle((SMenuBody *)(p + 0x80), g_textBank->strings[0x2c3], BodyDisabledT(body, m_mode), 0);
     if (g_widgetMgr.m_w0B9C.m_active)
         g_widgetMgr.m_w0B9C.Release();
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
@@ -936,31 +964,28 @@ void COnlineScreen3ABECC::Func_9B530()
     type = g_widgetMgr.m_w0B9C.Items()[2].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
-    bool on;
     if (g_game.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
-        on = false;
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
     } else {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, g_fe_572104[type]);
-        on = !BodyDisabled(body, m_mode);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, !BodyDisabledTM(body, m_mode));
     }
-    g_widgetMgr.m_w0B9C.SetItemEnabled(3, on);
     type = g_widgetMgr.m_w0B9C.Items()[4].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
     type = g_widgetMgr.m_w0B9C.Items()[5].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(5, m_6f8, g_fe_572104[type]);
-    type = g_widgetMgr.m_w0B9C.Items()[6].type;
     if (m_6fc == 1) {
-        if (type == 6)
+        if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
             g_widgetMgr.m_w0B9C.SetItem(6, 0, g_fe_572104[6]);
     } else {
-        if (type == 6)
+        if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
             g_widgetMgr.m_w0B9C.SetItem(6, 1, g_fe_572104[6]);
     }
     CB3PromptsComponent &w = g_widgetMgr.m_w0D80;
@@ -979,12 +1004,9 @@ void COnlineScreen3ABECC::Func_9B530()
     }
 }
 
-// FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@ (NONMATCHING i1o 342 -> 121 with 0x9AFE0's inlined InitChoice / InitRange calls. Older: block structure matches; game keeps 0 in EBX (cmp [mem],bl) and re-reads the body style byte from [ebp+0xc] where ours forwards the constant 5 and uses ESI/DL, header pointer in ESI vs direct [edi+4] stores, IsLocked loop temps (bl/test) differ; tried: do-while loop (rolled like the game), IsLocked helper, char-valued BodyDisabled, mode2 store-0-then-1)
-// w55b (342 unchanged): conv of every callee is SAME (PickRandomUnlocked's 7-byte stand-in vs the real 0x8D630 is not
-// the cause: the real body, harness/flow/flow_019.drv.cpp's, was not linked). The game's IsLocked loop is
-// `cmp byte [eax+0x44D068],bl; sete cl; cmp cl,bl` with the zero in EBX from entry (`xor ebx,ebx` before the mode
-// test, mode2's initial store `mov [esp+0x13],bl`); the matching PickRandomUnlocked 0x8D630 has `mov bl,[..];
-// test bl,bl` instead, so the zero register is specific to this function (see 0x9B530's note).
+// FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@
+// i2o 121 -> MATCH: the bodies as in 0x9AFE0, the column count stored in both arms of the row clamp (that third use
+// keeps the 4 in ECX), the vehicle id copied as one CgsID.
 // Rebuilds the four-column option menu of the vehicle page (modes 2-4): the unlocked-vehicle table, the
 // header and the four bodies, then redraws the item values and sets the hint for the current mode.
 void COnlineScreen3ABECC::Func_9BBA0()
@@ -1002,43 +1024,30 @@ void COnlineScreen3ABECC::Func_9BBA0()
     do {
         if (IsLocked(i))
             continue;
-        int n = *(int *)(p + 0x6e0);
-        CgsID id = g_vehicleIds[i];
-        ((COptionPair *)(p + 0x218))[n].a = (int)id;
-        ((COptionPair *)(p + 0x218))[n].b = (int)(id >> 32);
+        ((CgsID *)(p + 0x218))[*(int *)(p + 0x6e0)] = g_vehicleIds[i];
         *(int *)(p + 0x548 + *(int *)(p + 0x6e0) * 4) = i >= 0 ? 0x5ad + i : 0x47b;
         (*(int *)(p + 0x6e0))++;
     } while (++i < 100);
     SMenuHeader *header = (SMenuHeader *)(p + 4);
-    unsigned short n = header->count;
-    header->columns = 4;
-    if (n < 4)
-        header->count = n;
-    else
+    unsigned short n = m_list.pos;
+    if (n >= 4) {
+        header->columns = 4;
         header->count = 3;
+    } else {
+        header->columns = 4;
+        header->count = n;
+    }
     SMenuBody *body = (SMenuBody *)(p + 8);
-    body->title = g_textBank->strings[0x2b9];
-    body->items = (void *)g_fe_393758;
-    body->style = 5;
-    body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = (int)(p + 0x98);
-    body->m_04 = 0;
-    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2bb], p + 0x548, *(int *)(p + 0x6e0), BodyDisabled(body, m_mode), 0);
+    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
+    InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2bb], p + 0x548, *(int *)(p + 0x6e0), BodyDisabled((SMenuBody *)(p + 8), m_mode), 0);
     SMenuBody *body3 = (SMenuBody *)(p + 0x30);
     if (mode2) {
-        body3->title = g_textBank->strings[0x2bd];
-        body3->items = (void *)g_textBank->strings[0x3a7];
-        body3->style = 1;
-        body3->kind = 1;
-        body3->m_0e = 1;
-        body3->m_10 = 0;
-        body3->m_04 = 0;
+        InitBodyText(body3, g_textBank->strings[0x2bd], g_textBank->strings[0x3a7], 1, 0);
     } else {
-        InitBodyRange(body3, (const SMenuRange *)(p + 0x94), g_textBank->strings[0x2bd], BodyDisabled(body, m_mode), 0);
+        InitBodyRange((SMenuBody *)(p + 0x30), (const SMenuRange *)(p + 0x94), g_textBank->strings[0x2bd], BodyDisabled(body, m_mode), 0);
     }
     BuildOptionList();
-    InitBodyChoice((SMenuBody *)(p + 0x44), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
+    InitBodyChoiceN((SMenuBody *)(p + 0x44), g_textBank->strings[0x2be], p + 0xa0, m_count, BodyDisabled(body, m_mode), 0);
     if (g_widgetMgr.m_w0B9C.m_active)
         g_widgetMgr.m_w0B9C.Release();
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
@@ -1074,7 +1083,32 @@ void COnlineScreen3ABECC::Func_9BBA0()
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
-// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (NONMATCHING w34b: the game's tail is CIdList::IsEnabled expanded (`return enabled[i] != 0` in the find loop, `return true` when absent: setne al / test al,al / je, no `idx < 0` test); writing it that way (forceinline helper or a bool flag) gives the tail's shape but moves the zero into EBX and the track loop's i/count into registers: 214 -> 258, reverted; `list[i]` instead of the walked pointer in the first loop 233. Older: esc424: the harness's conv DIFF on CgsIDToString 0x1AECC0 (ours regs[edx ebx edi]) is a false positive: our real body reads EDX/EBX after __aulldvrm, which returns the remainder in EBX:ECX; not a stand-in lever. In the track loop the game loads tid (esi/ebx) before the count and does not pad the inner find loop's head (ours: count first, `jmp` over a pad into the loop). Older: path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
+// CIdList::IsEnabled (0x1575A0) inlined: an absent ID counts as enabled.
+static __forceinline bool IdListIsEnabled(const CIdList *list, CgsID id)
+{
+    for (int i = 0; i < list->count; i++) {
+        if (list->ids[i] == id)
+            return list->enabled[i] != 0;
+    }
+    return true;
+}
+
+// The text id of a track variant (0x4E9 for an unknown one).
+static __forceinline int TrackTextId(CgsID id)
+{
+    int t = TrackIndexOf(id);
+    return t > -1 ? g_optionTextIds[t] : 0x4e9;
+}
+
+// BodyDisabled over a bool table: the byte is passed on without a test.
+static __forceinline bool RowDisabled(const SMenuBody *b, int mode)
+{
+    if (b->m_10 && mode >= 0 && mode <= b->style)
+        return ((const bool *)b->m_10)[mode];
+    return false;
+}
+
+// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (NONMATCHING i2o 214 -> 2: every search through the inlined list helpers, bottom-tested track loop, bool table. Left: before the last loop the game loads id's low half (EBX) first, ours the high half (EDI); 100 compare / helper forms neutral. Before that, w34b:the game's tail is CIdList::IsEnabled expanded (`return enabled[i] != 0` in the find loop, `return true` when absent: setne al / test al,al / je, no `idx < 0` test); writing it that way (forceinline helper or a bool flag) gives the tail's shape but moves the zero into EBX and the track loop's i/count into registers: 214 -> 258, reverted; `list[i]` instead of the walked pointer in the first loop 233. Older: esc424: the harness's conv DIFF on CgsIDToString 0x1AECC0 (ours regs[edx ebx edi]) is a false positive: our real body reads EDX/EBX after __aulldvrm, which returns the remainder in EBX:ECX; not a stand-in lever. In the track loop the game loads tid (esi/ebx) before the count and does not pad the inner find loop's head (ours: count first, `jmp` over a pad into the loop). Older: path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
 // w55b (214 unchanged; its score is mostly branch-offset rows): `g_game.trackList.Find(tid) < 0` for the find loop
 // calls CIdList::Find out of line (331, the game expands the loop); the head difference of the track loop is that
 // ours keeps i/count in registers across the back edge (jumps into the loop after the reloads) where the game
@@ -1087,10 +1121,8 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
 {
     char *p = (char *)screen;
     if (screen->m_mode != 0 && screen->m_mode != 1) {
-        COptionPair *list = (COptionPair *)(p + 0x218);
-        COptionPair *q = list + 1;
-        for (int i = 1; i < *(int *)(p + 0x6e0); i++, q++) {
-            if (*(CgsID *)q == id) {
+        for (int i = 1; i < *(int *)(p + 0x6e0); i++) {
+            if (((CgsID *)(p + 0x218))[i] == id) {
                 unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
                 if (type != 0 && type != 6)
                     g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
@@ -1100,10 +1132,8 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
         }
         return;
     }
-    int *langs = (int *)(p + 0xfc);
-    int *lq = langs;
-    for (int k = 0; k < 4; k++, lq++) {
-        if (*lq == TrackIdRegion(id)) {
+    for (int k = 0; k < 4; k++) {
+        if (*(int *)(p + 0xfc + k * 4) == TrackIdRegion(id)) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
             if (type != 0 && type != 6)
                 g_widgetMgr.m_w0B9C.SetItem(1, k, g_fe_572104[type]);
@@ -1113,57 +1143,28 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     }
     int region = *(int *)(p + 0xfc + screen->m_6e8 * 4);
     *(int *)(p + 0x210) = 1;
-    for (int i = 0; i < g_game.trackList.count; i++) {
-        CgsID tid = g_game.trackList.ids[i];
-        int f = -1;
-        for (int j = 0; j < g_game.trackList.count; j++) {
-            if (g_game.trackList.ids[j] == tid) {
-                f = j;
-                break;
-            }
-        }
-        if (f < 0)
-            continue;
-        int t = -1;
-        for (int j = 0; j < kNumTrackVariants; j++) {
-            if (g_trackVariants[j] == tid) {
-                t = j;
-                break;
-            }
-        }
-        if (t == -1 || g_trackOpen[t]) {
-            if (TrackIdRegion(tid) == region) {
-                COptionPair *pairs = (COptionPair *)(p + 0x120);
-                int n = *(int *)(p + 0x210);
-                pairs[n].a = (int)tid;
-                pairs[n].b = (int)(tid >> 32);
-                int t2 = -1;
-                for (int j = 0; j < kNumTrackVariants; j++) {
-                    if (g_trackVariants[j] == tid) {
-                        t2 = j;
-                        break;
-                    }
+    // The game's loop is bottom-tested with both the index and the count reloaded at its head (i2o: a `for` keeps them
+    // in registers across the back edge).
+    int track = 0;
+    if (g_game.trackList.count > 0) {
+        do {
+            CgsID tid = g_game.trackList.ids[track];
+            if (IdListIndexOf(&g_game.trackList, tid) < 0)
+                continue;
+            if (TrackIsOpen(tid)) {
+                if (TrackIdRegion(tid) == region) {
+                    ((CgsID *)(p + 0x120))[*(int *)(p + 0x210)] = tid;
+                    int text = TrackTextId(tid);
+                    *(int *)(p + 0x1c0 + *(int *)(p + 0x210) * 4) = text;
+                    (*(int *)(p + 0x210))++;
                 }
-                int text = t2 > -1 ? g_optionTextIds[t2] : 0x4e9;
-                *(int *)(p + 0x1c0 + *(int *)(p + 0x210) * 4) = text;
-                (*(int *)(p + 0x210))++;
             }
-        }
+        } while (++track < g_game.trackList.count);
     }
-    char disabled = BodyDisabled((const SMenuBody *)(p + 8), screen->m_mode);
-    SMenuBody *body3 = (SMenuBody *)(p + 0x30);
-    body3->title = g_textBank->strings[0x2ba];
-    body3->items = p + 0x1c0;
-    body3->style = (unsigned char)*(int *)(p + 0x210);
-    body3->kind = 4;
-    body3->m_0e = disabled;
-    body3->m_10 = 0;
-    body3->m_04 = 0;
+    InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), BodyDisabledT((const SMenuBody *)(p + 8), screen->m_mode), 0);
     g_widgetMgr.m_w0B9C.SetItemEnabled(2, true);
-    COptionPair *pairs = (COptionPair *)(p + 0x120);
-    COptionPair *pq = pairs + 1;
-    for (int i = 1; i < *(int *)(p + 0x210); i++, pq++) {
-        if (*(CgsID *)pq == id) {
+    for (int i = 1; i < *(int *)(p + 0x210); i++) {
+        if (*(CgsID *)&screen->m_pairs[i] == id) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
             if (type != 0 && type != 6)
                 g_widgetMgr.m_w0B9C.SetItem(2, i, g_fe_572104[type]);
@@ -1171,18 +1172,11 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
             break;
         }
     }
-    int idx = -1;
-    for (int j = 0; j < g_game.trackList.count; j++) {
-        if (g_game.trackList.ids[j] == id) {
-            idx = j;
-            break;
-        }
-    }
-    if (idx < 0 || g_game.trackList.enabled[idx] != 0) {
+    if (IdListIsEnabled(&g_game.trackList, id)) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(3, BodyDisabled((const SMenuBody *)(p + 8), screen->m_mode) != 0);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, RowDisabled((const SMenuBody *)(p + 8), screen->m_mode));
     } else {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
@@ -1205,6 +1199,15 @@ static __forceinline CgsID OnlGameTrack(void *game)
     return u.id;
 }
 
+// The lobby game's vehicle id: low dword at +0x24, high dword at +0x28.
+static __forceinline CgsID OnlGameVehicle(void *game)
+{
+    union { struct { unsigned lo, hi; } p; CgsID id; } u;
+    u.p.lo = ONL_GAME(unsigned, game, 0x24);
+    u.p.hi = ONL_GAME(unsigned, game, 0x28);
+    return u.id;
+}
+
 // The tail shared by the first-open paths: the picked track against the unlocked list, then the pick bar item.
 static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
 {
@@ -1221,15 +1224,30 @@ static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
     }
 }
 
-// FUNCTION: 0x000995f0 ?OpenOnlineScreen995F0@@YG_NPAX0_N@Z (NONMATCHING prologue, heap bump, every call and the switch/jump-table layout follow the disassembly; differs in: the game stores the SetCurrentScreen globals right after the heap bump and before the +0xEC store/textBank load (ours sinks them below), the zero register is ESI in the game (EDI here, request/2 swap), Func_9BF20/FindTrackIndex get the two track dwords pushed straight from the record (+0xC/+0x20) where ours still or-combines a 64-bit value, and the two copies of the pick tail (flag arm / non-flag arm) are laid out differently; tried: heap local, union id build, SetCurrentScreen first)
+// FUNCTION: 0x000995f0 ?OpenOnlineScreen995F0@@YG_NPAX0_N@Z
+// i2o 292 -> MATCH: `break` (not `return true`) after the two pick tails and the last Func_9BF20 call, the region search as a
+// plain for loop with the hit inside, both ids built from their two dwords, the screen globals stored through references.
 // Opens the online game-setup screen for the lobby game record `request` (EAX); `screen` and `flag` are on the
 // stack (ret 8). flag: host / join caption and result code. Returns true.
 bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
 {
     COnlineScreen3ABECC *screen = (COnlineScreen3ABECC *)screenArg;
-    SetCurrentScreen(screen);
+    // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves, and the
+    // four stores go through references, which keeps them in this order in front of the title store (i2o).
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
     unsigned short *title = g_feTextHeap;
     g_feTextHeap += 3;
+    void *&current = *(void **)&g_feCurrentScreen;
+    bool &flag27F = g_feFlag_55927F;
+    float &timer = g_feScreenTimer;
+    int &phase = g_feScreenPhase;
+    current = screen;
+    flag27F = false;
+    timer = 0.0f;
+    phase = 2;
     ONL_FLD(unsigned short *, screen, 0xEC) = title;
     if (flag) {
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
@@ -1295,7 +1313,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
         case 1:
             *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
             OpenScreenPickTail(screen);
-            return true;
+            break;
         case 2:
         case 3:
         case 4:
@@ -1314,35 +1332,32 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
             } else if (screen->m_702) {
                 void *game = ONL_FLD(void *, screen, 0xF0);
                 int region = GetTrackRegion(FindTrackIndex(OnlGameTrack(game)));
-                CgsID pick = PickRandomTrackInRegion(region);
+                CgsID pick;
+                pick = PickRandomTrackInRegion(region);
                 *(CgsID *)&screen->m_pairs[0] = pick;
-                int i = 0;
-                const int *regions = &ONL_FLD(int, screen, 0xFC);
-                do {
-                    if (regions[i] == g_game.trackList.GetRegion(pick))
+                for (int i = 0; i < 4; i++) {
+                    if (ONL_FLD(int, screen, 0xFC + i * 4) == g_game.trackList.GetRegion(*(CgsID *)&screen->m_pairs[0])) {
+                        unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+                        if (type != 0 && type != 6)
+                            g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
+                        screen->m_6e8 = i;
                         break;
-                    i++;
-                } while (i < 4);
-                if (i < 4) {
-                    unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
-                    if (type != 0 && type != 6)
-                        g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
-                    screen->m_6e8 = i;
+                    }
                 }
                 g_widgetMgr.m_w0B9C.SetItemEnabled(1, true);
             } else {
                 Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
             }
             OpenScreenPickTail(screen);
-            return true;
+            break;
         case 2:
         case 3:
         case 4:
             if (screen->m_702)
                 *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
             else
-                Func_9BF20(screen, ONL_GAME(CgsID, ONL_FLD(void *, screen, 0xF0), 0x24));
-            return true;
+                Func_9BF20(screen, OnlGameVehicle(ONL_FLD(void *, screen, 0xF0)));
+            break;
         }
     }
     return true;

@@ -824,12 +824,19 @@ void COnlineScreen3AC0F0::Func_ACB90()
         t->m_icons[i].uv.uv1 = g_feIconUVs[0].uv1;
         t->m_icons[i].pivot = CVec2(0.5f, 0.5f);
     }
-    // The arrow icon.
+    // The arrow icon (white, pivot on its left edge: 0xADA59..0xADA76 and 0xADAB1..0xADAD1; found by i3n).
     t->m_arrow.size = CVec2(21.0f, 14.0f);
-    t->m_arrow.colour = g_feFade.colour;
+    {
+        CVec4 white;
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = 1.0f;
+        t->m_arrow.colour = white;
+    }
     t->m_arrow.texture = (int)g_feTexture46469C;
     t->m_arrow.uv = g_feIconUVs[4];
-    t->m_arrow.pivot = CVec2(0.5f, 0.5f);
+    t->m_arrow.pivot = CVec2(0.0f, 0.5f);
 
     // The grid of cell callbacks.
     for (int row = 0; row < 11; row++) {

@@ -439,7 +439,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 extern CVec4 g_feColourSelected;                // 0x00557890
 
-// FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ (NONMATCHING esc424 211 -> 163: v1/v2 are constructed AFTER the item loop (the game stores them right before the row loop); the three CVec2 now live in stack slots. Left: slot order: game v0 0x18, v1 0x20, v2 0x28; ours v0 0x28, v2 0x18 (v2 before/after v1: same 163; v2/v1 declared uninitialised before v0 and assigned later: 196; a separate `pos` local for 560,240: same 163); EDI=0x1C3750 preload. Older:)
+// FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ (NONMATCHING i2o 158 -> 42: cells and rows indexed per store instead of through a / b / r pointers (the game computes each address again), the CVec2 filled field by field, header stores reordered; left: the slot order below and the place of two header stores; ~1,000 generated forms (helpers, block scopes, separate locals for the ECB60 arguments, header order); esc424 211 -> 163: v1/v2 are constructed AFTER the item loop (the game stores them right before the row loop); the three CVec2 now live in stack slots. Left: slot order: game v0 0x18, v1 0x20, v2 0x28; ours v0 0x28, v2 0x18 (v2 before/after v1: same 163; v2/v1 declared uninitialised before v0 and assigned later: 196; a separate `pos` local for 560,240: same 163); EDI=0x1C3750 preload. Older:)
 // Frame (sub esp,0x38), loop structure, ECB60/ED140/UpdateList call sequence and the cell/row stores are in
 // the game's shape; differs: the three function-scope CVec2 (v0 -1,-1 then 560,240 / v1 / v2) are
 // scalar-replaced here (the game keeps them in the slots +0x18/+0x20/+0x28 and copies v0 into the list
@@ -451,18 +451,22 @@ extern CVec4 g_feColourSelected;                // 0x00557890
 // shows the scrolling text box (g_widgetMgr+0x49D0) over it and fills the rows.
 bool COnlineScreen3AC094::Func_AF090()
 {
-    m_c1c = 2;
+    CVec2 v0;
+    CVec2 v2;
+    CVec2 v1;
+    m_list.count = 7;
     m_list.mode = 2;
     m_list.rows = m_list.rowArr;
-    m_list.items = m_list.itemArr;
     m_list.m_1c = m_440;
-    CVec2 v0(-1.0f, -1.0f);
+    m_list.items = m_list.itemArr;
+    m_c1c = 2;
+    v0.y = -1.0f;
+    v0.x = -1.0f;
     *(CVec2 *)&m_list.posX = v0;
     m_list.footer = &m_list.footerObj;
     m_list.footerObj.a = 48.0f;
     m_list.footerObj.b = 304.0f;
     m_list.footerObj.e = 176.0f;
-    m_list.count = 7;
     m_list.footerObj.c = false;
     m_list.footerObj.d = 0.0f;
     m_list.footerObj.f = false;
@@ -471,8 +475,10 @@ bool COnlineScreen3AC094::Func_AF090()
         m_list.itemArr[i].y = 24.0f;
         m_list.itemArr[i].flag = false;
     }
-    CVec2 v2(1.0f, 0.5f);
-    CVec2 v1(0.0f, 0.5f);
+    v1.x = 0.0f;
+    v1.y = 0.5f;
+    v2.x = 1.0f;
+    v2.y = 0.5f;
     for (int i = 0; i < 7; i++) {
         CVec4 colour;
         if (i == 3) {
@@ -481,36 +487,33 @@ bool COnlineScreen3AC094::Func_AF090()
             colour = g_feFade.colour;
             colour.w = 1.0f - AbsInt(i - 3) * g_fe_56F230;
         }
-        CListCell *a = &m_cellA[i];
-        a->pivot = v1;
-        a->colour = colour;
-        a->text = m_text[i];
-        a->height = g_fe_56F228;
-        a->font = g_fontSmall;
-        a->style = 0;
-        CListCell *b = &m_cellB[i];
-        b->pivot = v2;
-        b->colour = colour;
-        b->text = m_other[i];
-        b->height = g_fe_56F228;
-        b->font = g_fontSmall;
-        b->style = 0;
-        CListRow *r = &m_list.rowArr[i];
-        r->draw0 = (void *)DrawFeCellFitB;
-        r->text0 = (void *)FeDrawCellText;
-        r->cell0 = a;
-        r->draw1 = (void *)DrawFeCellFitB;
-        r->text1 = (void *)FeDrawCellText;
-        r->cell1 = b;
+        m_cellA[i].pivot = v1;
+        m_cellA[i].colour = colour;
+        m_cellA[i].text = m_text[i];
+        m_cellA[i].height = g_fe_56F228;
+        m_cellA[i].font = g_fontSmall;
+        m_cellA[i].style = 0;
+        m_cellB[i].pivot = v2;
+        m_cellB[i].colour = colour;
+        m_cellB[i].text = m_other[i];
+        m_cellB[i].height = g_fe_56F228;
+        m_cellB[i].font = g_fontSmall;
+        m_cellB[i].style = 0;
+        m_list.rowArr[i].draw0 = (void *)DrawFeCellFitB;
+        m_list.rowArr[i].text0 = (void *)FeDrawCellText;
+        m_list.rowArr[i].cell0 = &m_cellA[i];
+        m_list.rowArr[i].draw1 = (void *)DrawFeCellFitB;
+        m_list.rowArr[i].text1 = (void *)FeDrawCellText;
+        m_list.rowArr[i].cell1 = &m_cellB[i];
     }
     if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
+    v2.x = 0.0f;
+    v2.y = 0.0f;
     v0.x = 560.0f;
     v0.y = 240.0f;
     v1.x = 40.0f;
     v1.y = 128.0f;
-    v2.x = 0.0f;
-    v2.y = 0.0f;
     g_widgetMgr.m_w49D0.Func_ECB60(&v1, &v0, 0, &v2, true, &m_list, m_sprites);
     UpdateList();
     return true;

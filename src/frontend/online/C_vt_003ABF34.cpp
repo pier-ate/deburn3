@@ -245,8 +245,9 @@ static __forceinline void CopyUV(CFeUVRect &dst, const CFeUVRect &src)
 // with the constants in registers; ours schedules the stores in source order and re-loads constants.
 // Tried: loop-form prologue vs straight-line width table, int vs char loop counters. Not tried: CVec2 locals per store,
 // per-sprite helper structs. Offsets are TODO(merge): the screen's cell/sprite records are padding in
-// the header (m_pad04 / m_pad890). Two CVec2 temporaries whose second component the game never writes (+0x54,
-// +0x94) are left unstored.
+// the header (m_pad04 / m_pad890).
+// i2o (values found by i3n, read again at 0xA200E..0xA2099, one push deep before the `add esp,4` at 0xA20A7): the row
+// pivot +0x580 is (1, 0) and the icon sizes +0x7E8 / +0xA20 / +0xA60 / +0xAA0 are 42x21, 13x15, 10x16, 21x16.
 void CB3OnlineLobbyPage::Func_A1AC0()
 {
     // The list widget parameters.
@@ -366,21 +367,21 @@ void CB3OnlineLobbyPage::Func_A1AC0()
         RawAt<float>(this, 0x590 + 0x50 * r) = 24.0f;
         RawAt<CFont *>(this, 0x594 + 0x50 * r) = g_fontSmall;
         RawAt<int>(this, 0x598 + 0x50 * r) = RawAt<int>(this, 0x135C + 4 * r);
-        RawAt<CVec2>(this, 0x580 + 0x50 * r) = CVec2(g_fe_56EBDC, 0.0f);
-        RawAt<CVec2>(this, 0x7E8 + 0x20 * r) = CVec2(15.0f, 21.0f);
+        RawAt<CVec2>(this, 0x580 + 0x50 * r) = CVec2(1.0f, 0.0f);
+        RawAt<CVec2>(this, 0x7E8 + 0x20 * r) = CVec2(42.0f, 21.0f);
         RawAt<CVec2>(this, 0x7E0 + 0x20 * r) = CVec2(0.5f, 0.5f);
-        RawAt<CVec2>(this, 0xA20 + 0xC0 * r) = CVec2(1.0f, 13.0f);
+        RawAt<CVec2>(this, 0xA20 + 0xC0 * r) = CVec2(13.0f, 15.0f);
         RawAt<int>(this, 0x59C + 0x50 * r) = 0;
         RawAt<CVec4>(this, 0xA10 + 0xC0 * r) = g_feFade.colour;
         RawAt<int>(this, 0xA40 + 0xC0 * r) = (int)g_feTexture46469C;
         CopyUV(RawAt<CFeUVRect>(this, 0xA30 + 0xC0 * r), g_feIconUVs[5]);
         RawAt<CVec2>(this, 0xA28 + 0xC0 * r) = CVec2(0.5f, 0.5f);
-        RawAt<float>(this, 0xA60 + 0xC0 * r) = 10.0f;
+        RawAt<CVec2>(this, 0xA60 + 0xC0 * r) = CVec2(10.0f, 16.0f);
         RawAt<CVec4>(this, 0xA50 + 0xC0 * r) = g_feFade.colour;
         RawAt<int>(this, 0xA80 + 0xC0 * r) = (int)g_feTexture46469C;
         CopyUV(RawAt<CFeUVRect>(this, 0xA70 + 0xC0 * r), g_feIconUVs[6]);
         RawAt<CVec2>(this, 0xA68 + 0xC0 * r) = CVec2(0.5f, 0.5f);
-        RawAt<float>(this, 0xAA0 + 0xC0 * r) = 21.0f;
+        RawAt<CVec2>(this, 0xAA0 + 0xC0 * r) = CVec2(21.0f, 16.0f);
         RawAt<CVec4>(this, 0xA90 + 0xC0 * r) = g_feFade.colour;
         RawAt<int>(this, 0xAC0 + 0xC0 * r) = (int)g_feTexture46469C;
         CopyUV(RawAt<CFeUVRect>(this, 0xAB0 + 0xC0 * r), g_feIconUVs[4]);
@@ -676,7 +677,7 @@ unsigned OnlineAveragePing()
 // FUNCTION: 0x000a28f0 ?SetRowStyle@CB3OnlineLobbyPage@@
 // Gives the visible row `row` its draw callbacks and the colour block for `flags` (4, 2 or 1; none
 // clears the callbacks).
-inline void CB3OnlineLobbyPage::SetRowStyle(int row, unsigned char flags)
+void CB3OnlineLobbyPage::SetRowStyle(int row, unsigned char flags)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         if (flags & 4) {
@@ -1206,20 +1207,30 @@ void CB3OnlineLobbyPage::UpdateLatency()
         OnlineNoBars(this, At<int>(0x138C));
 }
 
-// SetRowBars(row, -1) as ClearRow inlines it: the black colour is built first and copied through .v,
-// so the callback clears land after the colour build (esc301). A call-free forceinline helper, so the
-// CVec4 does not count as ClearRow's own aligned object (esc198: SetRowStyle/SetPlayerHeadsetStatus
-// keep their register params; written out in ClearRow both lose their MATCH).
-static __forceinline void OnlineClearBars(CB3OnlineLobbyPage *s, int row)
+// SetRowBars(row, -1) as ClearRow, UpdateLatency and RebuildList inline it. A call-free forceinline helper,
+// so the CVec4 does not count as the caller's own aligned object (esc198, R11: SetRowStyle /
+// SetPlayerHeadsetStatus / CheckCarClassLimit keep their register params; written out they lose their MATCH).
+// i2o: every store computes its own address (no `bar` / `r` pointer local) and the clears come first in the
+// source: that puts `shl eax,4` right after the lea and the clears after the colour build.
+static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row)
 {
     if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
-        CVec4 black;
-        black.x = 0.0f; black.y = 0.0f; black.z = 0.0f; black.w = 1.0f;
         *(void **)((char *)s + row * 0x48 + 0x1A0) = 0;
         *(void **)((char *)s + row * 0x48 + 0x1A4) = 0;
-        char *bar = (char *)s + row * 0x50;
-        *(int *)(bar + 0xF68) = -1;
-        ((CVec4 *)(bar + 0xF20))->v = black.v;
+        CVec4 black;
+        black.x = 0.0f; black.y = 0.0f; black.z = 0.0f; black.w = 1.0f;
+        *(int *)((char *)s + row * 0x50 + 0xF68) = -1;
+        *(CVec4 *)((char *)s + row * 0x50 + 0xF20) = black;
+    }
+}
+
+// SetRowStyle(row, 0) as ClearRow inlines it (SetRowStyle itself is called out of line everywhere else, i2o).
+static __forceinline void OnlineClearStyle(CB3OnlineLobbyPage *s, int row)
+{
+    if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
+        s->m_rows[row].m_draw = 0;
+        s->m_rows[row].m_drawText = 0;
+        s->m_rows[row].m_ctx = (char *)s + row * 0xC0 + 0xA10;
     }
 }
 
@@ -1248,8 +1259,8 @@ void CB3OnlineLobbyPage::ClearRow(int row)
         }
         SetPlayerHeadsetStatus(row, -1, false, false);
         SetRowIcon(row, (CgsID)-1, 0);
-        SetRowStyle(row, 0);
-        OnlineClearBars(this, row);
+        OnlineClearStyle(this, row);
+        OnlineNoBars(this, row);
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
             At<void *>(row * 0x48 + 0x164) = 0;
             At<void *>(row * 0x48 + 0x168) = 0;
@@ -1270,39 +1281,50 @@ struct SLobbyEntry
     bool  m_flag;                       // +0x32
 };
 
-// SetRowBars(row, -1) as RebuildList inlines it. The black colour is built in an aligned local;
-// it lives in this call-free helper so RebuildList's callees keep their register parameters (R11).
-static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row)
+// The first empty player slot of the session, -1 if none.
+static __forceinline int OnlineFreeSlot()
 {
-    if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
-        CVec4 black;
-        black.x = 0.0f;
-        black.y = 0.0f;
-        black.z = 0.0f;
-        black.w = 1.0f;
-        char *r = (char *)s + row * 0x48;
-        *(void **)(r + 0x1A0) = 0;
-        *(void **)(r + 0x1A4) = 0;
-        char *bar = (char *)s + row * 0x50;
-        *(int *)(bar + 0xF68) = -1;
-        *(CVec4 *)(bar + 0xF20) = black;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        if (g_netSession.m_players[i] == 0)
+            return i;
+    }
+    return -1;
+}
+
+// A {cursor, count} pair for a list of `n` entries: the cursor is kept inside the list.
+static __forceinline void OnlineSetCount(unsigned short *pos, int n)
+{
+    unsigned short cur = pos[0];
+    pos[1] = (unsigned short)n;
+    if (cur >= n)
+        cur = (unsigned short)(n - 1);
+    pos[0] = cur;
+}
+
+// The same, with an empty list shown as one entry.
+static __forceinline void OnlineSetCountMin1(unsigned short *pos, int n)
+{
+    if (n == 0) {
+        pos[0] = 0;
+        pos[1] = 1;
+    } else {
+        OnlineSetCount(pos, n);
     }
 }
 
-// FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING 399)
-// w55a (no source change): the biggest block of the diff (457 insns vs 438) is SetRowStyle: the game calls 0xA28F0 at all four
-// sites of this function (loop + the style switch arms: `mov bl,1/4/2; mov ecx,esi; call; xor ebx,ebx`, ClearRow inlines it)
-// while ours expands the three constant-argument arms (the 0xA10/0xA50/0xA90 ctx stores). Dropping `inline` from the
-// definition makes the TU lose Open 0x9EA20 (33/47) and worsens ClearRow/UpdateSelectPlayerPageMode, so it stays inline;
-// tools/tsweep.py: a driver `-inlT64` (no `HARNESS-LINK` today) gives 399 -> 378 with 0 lost (T40..T56 lose 0xA2640), not applied
-// (flag policy). Layout left: the voice-style block after the scroll tail in the game.
-// Frame 0x74, every call, convention and the whole per-player loop (labels, values, icons, buddy flag) agree; what differs:
-// the game lays the voice-style block (found-slot branch) out AFTER the scroll-widget tail and jumps back, ours places it
-// inline before the ED6C0 test (tried `if (slot > -1)` vs inverted, switch vs flag); the blocked-icon callback LEAs are
-// computed inside each arm in the game, hoisted above the `cmp blocked` here; the black-bar colour build is scheduled
-// before the callback stores here (after them in the game); BuddyApiFind's ref goes through ECX (EAX here); slot-search
-// loop alignment. Tried: SetRowStyle through a flags variable (costs 3 matches: R11/EBX), CVec4 built in a call-free helper
-// (OnlineNoBars, keeps SetRowStyle/CheckCarClassLimit/SetPlayerHeadsetStatus matching), pointer vs At<> forms for the icon stores.
+// The draw callbacks of a visible row's buddy cell.
+static __forceinline void OnlineSetRowDraw(CB3OnlineLobbyPage *s, int row, void *draw, void *text)
+{
+    *(void **)((char *)s + row * 0x48 + 0x164) = draw;
+    *(void **)((char *)s + row * 0x48 + 0x168) = text;
+}
+
+static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const char *name)
+{
+    return BuddyApiFind(client->m_ref, name);
+}
+
+// FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING i2o 399 -> 10: SetRowStyle not `inline` (called at all four sites, as in the game), the player loop bottom-tested with its counter in memory, the slot search / count clamp / buddy cell / BuddyApiFind call in inline helpers (each arm then computes its own cell addresses), the found-slot arm first, the cursor sum in one local; left: `xor edx,edx` / `shl eax,4` order after OnlineNoBars, and ECX for EDX in the copy of g_widgetMgr.m_w49D0's block pointer; tried: 24 OnlineNoBars forms, 11 forms of the pager set-up)
 // Rebuilds every visible row of the lobby list from the session's players: label, value (ping),
 // vehicle icon, style, buddy-block icon and voice cell, then fixes the selection window and the
 // scroll widget.
@@ -1320,7 +1342,8 @@ void CB3OnlineLobbyPage::RebuildList()
     At<char>(0x13AB) = 0;
     for (int i = 0; i < ONLINE_VISIBLE_ROWS; i++)
         ClearRow(i);
-    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+    int i = 0;
+    if (g_netSession.m_numPlayers > 0) do {
         CNetPlayer *player = g_netSession.m_players[i];
         bool flagA = false;
         SLobbyEntry *e;
@@ -1362,7 +1385,7 @@ void CB3OnlineLobbyPage::RebuildList()
         OnlineNoBars(this, At<int>(0x1388));
         SetRowStyle(At<int>(0x1388), e->m_style);
         if (g_buddyClient.m_connected) {
-            BuddyRosterT *buddy = BuddyApiFind(g_buddyClient.m_ref, e->m_name);
+            BuddyRosterT *buddy = OnlineFindBuddy(&g_buddyClient, e->m_name);
             if (buddy == 0)
                 blocked = false;
             else
@@ -1370,36 +1393,20 @@ void CB3OnlineLobbyPage::RebuildList()
         }
         int row = At<int>(0x1388);
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-            if (blocked) {
-                At<void *>(row * 0x48 + 0x164) = (void *)DrawFeIcon;
-                At<void *>(row * 0x48 + 0x168) = (void *)FeDrawIconTextAt;
-            } else {
-                At<void *>(row * 0x48 + 0x164) = 0;
-                At<void *>(row * 0x48 + 0x168) = 0;
-            }
+            if (blocked)
+                OnlineSetRowDraw(this, row, (void *)DrawFeIcon, (void *)FeDrawIconTextAt);
+            else
+                OnlineSetRowDraw(this, row, 0, 0);
         }
         At<int>(0x1388)++;
-    }
+    } while (++i < g_netSession.m_numPlayers);
     int visible = Min(At<int>(0x1388) - m_top, ONLINE_VISIBLE_ROWS);
     if (!(At<char>(0x13AB) && At<char>(0x13AA)))
         At<char>(0x13A5) = 0;
     if (!foundSelf)
         At<char>(0x50) = 0;
-    int slot = -1;
-    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-        if (g_netSession.m_players[i] == 0) {
-            slot = i;
-            break;
-        }
-    }
-    if (!(slot > -1)) {
-        int row = At<int>(0x138C);
-        if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-            m_rows[row].m_ctx = (char *)this + 0xA10 + row * 0xC0;
-            m_rows[row].m_draw = 0;
-            m_rows[row].m_drawText = 0;
-        }
-    } else {
+    int slot = OnlineFreeSlot();
+    if (slot > -1) {
         int style;
         if (g_netComms.m_voip == 0) {
             style = 0;
@@ -1437,19 +1444,17 @@ void CB3OnlineLobbyPage::RebuildList()
             break;
         }
         }
+    } else {
+        int row = At<int>(0x138C);
+        if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+            m_rows[row].m_ctx = (char *)this + 0xA10 + row * 0xC0;
+            m_rows[row].m_draw = 0;
+            m_rows[row].m_drawText = 0;
+        }
     }
     if (m_state == 1 && g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED6C0();
-    if (At<int>(0x1388) == 0) {
-        At<unsigned short>(0x1280) = 0;
-        At<unsigned short>(0x1282) = 1;
-    } else {
-        unsigned short cur = At<unsigned short>(0x1280);
-        At<unsigned short>(0x1282) = (unsigned short)At<int>(0x1388);
-        if (cur >= At<int>(0x1388))
-            cur = (unsigned short)(At<int>(0x1388) - 1);
-        At<unsigned short>(0x1280) = cur;
-    }
+    OnlineSetCountMin1(&At<unsigned short>(0x1280), At<int>(0x1388));
     if (At<int>(0x1388) == 0) {
         if (m_state == 1) {
             if (g_widgetMgr.m_w4A10.m_active) {
@@ -1466,11 +1471,7 @@ void CB3OnlineLobbyPage::RebuildList()
     } else {
         if (m_state == 1) {
             unsigned short *p = &At<unsigned short>(4);
-            unsigned short sel = *p;
-            p[1] = (unsigned short)visible;
-            if (sel >= visible)
-                sel = (unsigned short)(visible - 1);
-            *p = sel;
+            OnlineSetCount(p, visible);
             C_vt_003AB590 &w = g_widgetMgr.m_w4A10;
             void *block = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
             g_widgetMgr.m_w4A10.m_active = true;
@@ -1483,10 +1484,11 @@ void CB3OnlineLobbyPage::RebuildList()
             int count = At<int>(0x1388);
             unsigned short cursor = *p;
             At<short>(0x1282) = (short)count;
-            if (cursor + top < count)
-                At<unsigned short>(0x1280) = (unsigned short)(cursor + top);
+            if (cursor + top >= count)
+                cursor = (unsigned short)(count - 1);
             else
-                At<unsigned short>(0x1280) = (unsigned short)(count - 1);
+                cursor = (unsigned short)(cursor + top);
+            At<unsigned short>(0x1280) = cursor;
         }
     }
 }
@@ -1929,7 +1931,17 @@ void CB3OnlineLobbyPage::Slot0()
     }
 }
 
-// FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@ (NONMATCHING 238; w55a 302 -> 238: the player's two 8-int tables at +0x500 and +0x520 are INLINE arrays (`PlayerAt<int[8]>(a, 0x500)[k]`, game `lea edx,[ecx+0x520]; cmp [edx-0x20], ..; cmp [edx],4`), not pointers read from those offsets (a stale `PlayerAt<int *>`: it loaded `mov ecx,[esi+0x500]` per iteration; CNetPlayer in net/netsession_min.h still has pad500[0x80], merge item: declare int m_ids500[8] / m_state520[8]); the `isHost` ternary for the owner/host guard 241 (not kept); left: the else (host id) guard's early `pop..ret` sits in the middle of the pair loops in the game, the `push 3` before the i>j choice. Earlier notes: register homes and block layout: the game keeps this in EBP and the first player count in EBX (the re-read count in EDI), compares the state with an immediate 3 (ours hoists 3 into ESI and keeps this in EBX), and shares one `push 3` before the i>j choice; structure and calls agree; tried: CONV_STACK_THIS, who-pointer vs ternary slot-2 call, per-arm Func_1BC900 calls, found-flag vs break forms; esc213: AllPeersReady pinned (__stdcall) and SendPlayerList's dummy dropped (p=EDX) in the driver: 330 -> 302; left: the second loop's `!= 3` hoisted into EDX in ours and the g_fe_5A375A/host-id block order; best score 302)
+// Reports the player (its vtable slot 2: the lobby id) to the lobby with reason 3.
+static __forceinline void NatReportPlayer(CNetPlayer *p)
+{
+    g_netSession.m_lobby.Func_1BC900(((PFN_PlayerSlot2)((void **)p->vtable)[2])(p), 3);
+}
+
+// FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@
+// i2o 238 -> MATCH: the pair searches leave with `k = -1` and one report after both; the host test is IsSessionHost
+// (net/sessionhost.h: its `if (==) return true; return false;` puts the compare after the first pair loop); the search
+// with a second player reads +0x580/+0x5A0 of both (it read +0x500/+0x520 of `a` before: a behaviour bug).
+// Earlier notes (w55a 302 -> 238): the player's two 8-int tables at +0x500 and +0x520 are INLINE arrays (`PlayerAt<int[8]>(a, 0x500)[k]`, game `lea edx,[ecx+0x520]; cmp [edx-0x20], ..; cmp [edx],4`), not pointers read from those offsets (a stale `PlayerAt<int *>`: it loaded `mov ecx,[esi+0x500]` per iteration; CNetPlayer in net/netsession_min.h still has pad500[0x80], merge item: declare int m_ids500[8] / m_state520[8]); the `isHost` ternary for the owner/host guard 241 (not kept); left: the else (host id) guard's early `pop..ret` sits in the middle of the pair loops in the game, the `push 3` before the i>j choice. Earlier notes: register homes and block layout: the game keeps this in EBP and the first player count in EBX (the re-read count in EDI), compares the state with an immediate 3 (ours hoists 3 into ESI and keeps this in EBX), and shares one `push 3` before the i>j choice; structure and calls agree; tried: CONV_STACK_THIS, who-pointer vs ternary slot-2 call, per-arm Func_1BC900 calls, found-flag vs break forms; esc213: AllPeersReady pinned (__stdcall) and SendPlayerList's dummy dropped (p=EDX) in the driver: 330 -> 302; left: the second loop's `!= 3` hoisted into EDX in ours and the g_fe_5A375A/host-id block order; best score 302)
 // Per-frame NAT check of the lobby: sends every player the player list, notes (+0x13A4) whether
 // all are ready, and when this machine is the host and not everyone is, reports every pair of
 // players that has no confirmed link yet to the lobby.
@@ -1960,12 +1972,8 @@ void CB3OnlineLobbyPage::UpdateNATData()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if (!lobby->IsConnected() && !g_fe_5A3759)
         return;
-    if (g_fe_5A375A) {
-        if (!lobby->IsGameOwner())
-            return;
-    } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
+    if (!IsSessionHost(lobby))
         return;
-    }
     if (At<char>(0x13A4))
         return;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -1981,24 +1989,27 @@ void CB3OnlineLobbyPage::UpdateNATData()
                 for (k = 0; k < 8; k++) {
                     if ((PlayerAt<int[8]>(a, 0x500)[k] == a->id && PlayerAt<int[8]>(a, 0x520)[k] == 4) ||
                         (a->m_blockA[k] == g_netSession.m_localPlayerId && a->m_blockB[k] == 4)) {
-                        g_netSession.m_lobby.Func_1BC900(((PFN_PlayerSlot2)((void **)a->vtable)[2])(a), 3);
+                        k = -1;
                         break;
                     }
                 }
-                if (k < 8)
-                    break;
             } else {
                 for (k = 0; k < 8; k++) {
-                    if ((PlayerAt<int[8]>(a, 0x500)[k] == b->id && PlayerAt<int[8]>(a, 0x520)[k] == 4) ||
+                    if ((a->m_blockA[k] == b->id && a->m_blockB[k] == 4) ||
                         (b->m_blockA[k] == a->id && b->m_blockB[k] == 4)) {
-                        g_netSession.m_lobby.Func_1BC900(
-                            i > j ? ((PFN_PlayerSlot2)((void **)a->vtable)[2])(a)
-                                  : ((PFN_PlayerSlot2)((void **)b->vtable)[2])(b), 3);
+                        k = -1;
                         break;
                     }
                 }
-                if (k < 8)
-                    break;
+            }
+            if (k == -1) {
+                if (b == 0)
+                    NatReportPlayer(a);
+                else if (i > j)
+                    NatReportPlayer(a);
+                else
+                    NatReportPlayer(b);
+                break;
             }
         }
     }
@@ -2267,7 +2278,32 @@ static CVec2 s_popupAnchor = CVec2(544.0f, 176.0f);    // 0x4054E8
 extern CVec2 g_fe_4A2FD8;                              // 0x004A2FD8 (0, 0)
 extern float g_fe_56EB58, g_fe_56EB20, g_fe_56EBB8;    // 0x0056EB58 / 0x0056EB20 / 0x0056EBB8 (the pop-up menu's width, y, x)
 
-// FUNCTION: 0x000a01f0 ?Func_A01F0@CB3OnlineLobbyPage@@ (NONMATCHING the id-8 entry: game keeps `link` in CL and stores `enabled` with `sete cl` from the test flags (no fold); ours folds `link == 0` in the arm to a constant 0 store, and the post-AddEntry reload of m_connected lands in AL; also the g_textBank reload (game [0x4d532c], ours a kept register) differs; tried: global re-read in arm, local bool + !, offline-flag form, enabled-first order, int / unsigned char local, `!link`, `link ? false : true`, ternary Setup floats, volatile global read after AddEntry (reloads, still AL, score unchanged); suspect: VC folds a value-range fact the game's compiler did not; best score 43)
+// AddEntry as Func_A01F0 inlines it.
+static __forceinline void OnlineAddItem(CB3OnlineLobbyPage *page, int text, int id, bool enabled)
+{
+    CMenuItem *item = &page->m_items[page->m_count];
+    item->text = g_textBank->strings[text];
+    item->enabled = enabled;
+    item->highlight = false;
+    page->m_ids[page->m_count] = id;
+    page->m_count++;
+}
+
+// The same with the opposite flag: the entry is enabled when `off` is 0. The `char` parameter keeps the compare
+// (`sete cl`) although the caller has just tested the byte.
+static __forceinline void OnlineAddItemOff(CB3OnlineLobbyPage *page, int text, int id, char off)
+{
+    CMenuItem *item = &page->m_items[page->m_count];
+    item->text = g_textBank->strings[text];
+    item->enabled = off == 0;
+    item->highlight = false;
+    page->m_ids[page->m_count] = id;
+    page->m_count++;
+}
+
+// FUNCTION: 0x000a01f0 ?Func_A01F0@CB3OnlineLobbyPage@@
+// i2o 43 -> MATCH: three entries through the inline helpers above, the count in a byte local stored after `pos`, the
+// panel's layer read before the test.
 // Builds the pop-up for the chosen player (state 3): closes the front end's other widgets, queries the
 // buddy roster for the player's name, lists the entries that apply (add buddy, ...) and shows them.
 void CB3OnlineLobbyPage::Func_A01F0()
@@ -2328,31 +2364,14 @@ void CB3OnlineLobbyPage::Func_A01F0()
     } else {
         if (!invited && !blocked && !pending && g_buddyClient.m_connected)
             AddEntry(0x4E, 7, false);
-        unsigned char link = g_buddyClient.m_connected;
-        if (link) {
-            CMenuItem *item = &m_items[m_count];
-            item->text = g_textBank->strings[0x1C];
-            item->highlight = false;
-            item->enabled = !link;
-            m_ids[m_count] = 8;
-            m_count++;
-        }
-        CMenuItem *item = &m_items[m_count];
-        item->text = g_textBank->strings[0x4F];
-        item->enabled = false;
-        item->highlight = false;
-        m_ids[m_count] = 9;
-        m_count++;
+        if (g_buddyClient.m_connected)
+            OnlineAddItemOff(this, 0x1C, 8, g_buddyClient.m_connected);
+        OnlineAddItem(this, 0x4F, 9, false);
         if (!flagged && g_buddyClient.m_connected)
             AddEntry(0x1F, 0xA, false);
-        item = &m_items[m_count];
-        item->text = g_textBank->strings[0x42B];
-        item->enabled = false;
-        item->highlight = false;
-        m_ids[m_count] = 0xB;
-        m_count++;
+        OnlineAddItem(this, 0x42B, 0xB, false);
         if (g_netSession.IsGameOwner()) {
-            item = &m_items[m_count];
+            CMenuItem *item = &m_items[m_count];
             item->text = g_textBank->strings[0x398];
             item->enabled = false;
             item->highlight = false;
@@ -2361,15 +2380,18 @@ void CB3OnlineLobbyPage::Func_A01F0()
         }
     }
     CFeListPos &list = At<CFeListPos>(0x1284);
-    list.count = m_count;
+    unsigned char count;
+    count = m_count;
     list.pos = 0;
+    list.count = count;
     if (m_count == 7)
         g_widgetMgr.m_w0AC4.Setup(g_fe_56EBB8, g_fe_56EB20, 22.0f, 30.0f, &list, m_items, true, g_fe_56EB58, false);
     else
         g_widgetMgr.m_w0AC4.Setup(g_fe_56EBB8, g_fe_56EB20, 26.0f, 34.0f, &list, m_items, true, g_fe_56EB58, false);
     CFeSpriteSetup *panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
+    int layer = g_widgetMgr.m_w0AC4.m_layer;
     if (!panel) {
-        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), g_widgetMgr.m_w0AC4.m_layer);
+        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), layer);
         g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = panel;
     }
     panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);
