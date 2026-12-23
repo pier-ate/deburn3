@@ -45,7 +45,8 @@ int CB3HUDPrimaryMessageHandler::IsDone()
 // guard; an identity inline reproduces that (as gamemodes_007.cpp does).
 static inline float StaticInit(float v) { return v; }
 
-// FUNCTION: 0x00055150 (NONMATCHING h2k 147 -> 79: `origin` is ONE vector declared before the loop (pos + half) whose x is the running x (128: the game's x slot is the origin the draw call takes), and the scalar hx is computed before the vectors (79); every stack slot now agrees. Left: the game converts ctx->count from memory (ours from EBX), stores hx/origin.y after the zeros, forms scale in XMM1 (ours XMM0) and does `mulss h.x, cos` then falls through to a re-read of h.x (ours loads the cosine first and jumps over the reload). No gain (about 190 variants): scale/cosine/phase named or merged, h.x * cos orders, one half vector for both, count named or read again, for loop 193, `h = h * scale` 171; permuter 600 s: 55 only by dropping the cosine product (wrong code, not applied). w26a 173 -> 147:`corners[1] = spr->size` and `int n = ctx->count` are the first statements (the game loads size.x/size.y and the count into EAX/ECX/EBX before the xorps; 173 -> 163 -> 147); left: the loop keeps x in XMM6 (movaps) and spills it after the comiss, the game stores x at once and uses no XMM6; the temporaries' slots (game 0x38/0x3c, ours 0x28/0x2c); esc428 269 -> 168: the pip loop is a do-while (the game has no zero-trip test: `jmp` into the body, `dec ebx; jne` at the bottom), uv/corners are hoisted and written element by element like StrikePipDrawFar's (uv[1] = 1 first, corners[1] = spr->size, zeros after; the loop overwrites corners), half.x is a scalar `spr->size.x * 0.5f` (the game keeps it in XMM1, separate from the CVec2 half), x from `(float)ctx->count` before n. Left: the CVec2 temporaries' copy chain for half/centre (ours 11 more insns) and the slot layout. Older: ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
+// FUNCTION: 0x00055150 (NONMATCHING h13d 79 -> 67: both corner / uv pairs are set before the half size (~750 more forms of the
+// set-up order, the running values, scale, cosine and negation climbed: 67 at best). h2k 147 -> 79: `origin` is ONE vector declared before the loop (pos + half) whose x is the running x (128: the game's x slot is the origin the draw call takes), and the scalar hx is computed before the vectors (79); every stack slot now agrees. Left: the game converts ctx->count from memory (ours from EBX), stores hx/origin.y after the zeros, forms scale in XMM1 (ours XMM0) and does `mulss h.x, cos` then falls through to a re-read of h.x (ours loads the cosine first and jumps over the reload). No gain (about 190 variants): scale/cosine/phase named or merged, h.x * cos orders, one half vector for both, count named or read again, for loop 193, `h = h * scale` 171; permuter 600 s: 55 only by dropping the cosine product (wrong code, not applied). w26a 173 -> 147:`corners[1] = spr->size` and `int n = ctx->count` are the first statements (the game loads size.x/size.y and the count into EAX/ECX/EBX before the xorps; 173 -> 163 -> 147); left: the loop keeps x in XMM6 (movaps) and spills it after the comiss, the game stores x at once and uses no XMM6; the temporaries' slots (game 0x38/0x3c, ours 0x28/0x2c); esc428 269 -> 168: the pip loop is a do-while (the game has no zero-trip test: `jmp` into the body, `dec ebx; jne` at the bottom), uv/corners are hoisted and written element by element like StrikePipDrawFar's (uv[1] = 1 first, corners[1] = spr->size, zeros after; the loop overwrites corners), half.x is a scalar `spr->size.x * 0.5f` (the game keeps it in XMM1, separate from the CVec2 half), x from `(float)ctx->count` before n. Left: the CVec2 temporaries' copy chain for half/centre (ours 11 more insns) and the slot layout. Older: ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
 // Draw callback of a marker with count > 0 (ctx = the sprite's +0x20 block): `count` pips in a row, each
 // one a textured square that pops in (grows and wobbles) in turn as the timer passes its own phase.
 void StrikePipDrawNear(CHudSprite *spr, void *vctx)
@@ -54,18 +55,18 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
     Set2DTexture(ctx->tex);
     CVec2 corners[2];
+    CVec2 uv[2];
     corners[1] = spr->size;
     int n = ctx->count;
-    CVec2 uv[2];
     uv[1].x = 1.0f;
     uv[1].y = 1.0f;
-    float hx = spr->size.x * 0.5f;
-    CVec2 half = spr->size * 0.5f;
-    CVec2 origin = spr->pos + half;
     corners[0].x = 0.0f;
     corners[0].y = 0.0f;
     uv[0].x = 0.0f;
     uv[0].y = 0.0f;
+    float hx = spr->size.x * 0.5f;
+    CVec2 half = spr->size * 0.5f;
+    CVec2 origin = spr->pos + half;
     origin.x = (float)ctx->count * hx + origin.x;
     float f = ctx->time - (float)n * step;
     do {
@@ -994,7 +995,18 @@ static __forceinline CGt2dFrame *StrikeAddChild(CGt2dFrame *parent)
     return n;
 }
 
-// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING esc626 36 -> 20: the tail int stores m_c0/m_c4/m_138/m_13c through slots (they had sunk below `pop edi`); left: the m_poolId load before the c0 store, the game's fresh `xor edx,edx` for m_138/m_13c; tried: `*p13c = *p138 = 0` with plain c0 (worse), an id local read first (22); f7b: m_c0/m_c4 and m_138/m_13c are two (int, short) pairs with the same shape and the game writes the second pair from one fresh zero (`xor edx,edx; mov [138],edx; mov [13c],dx`); every form folds the zero into EBX: a short / bool / int zero local, `*p13c = (short)(*p138 = 0)`, `*p13c = (short)*p138` (20), `Set(v, pool)` / `Clear(v)` helpers on pointers (36) or on a struct view (22), four AssignRef stores (20, same as the slots), without the slots 36; esc613 162 -> 36: StrikeAddChild in the
+// An (id, pool) pair of the score widget (+0xC0 / +0xC4 and +0x138 / +0x13C).
+struct CBarSlotRef
+{
+    int   id;
+    short pool;
+};
+
+// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING h13d 18 -> 3: the root through a slot, the pool
+// id read before the first pair, the second pair copied from a memset pair (the game's fresh `xor edx,edx`: only a
+// memset local escapes the EBX zero). Left: that zero is in EAX, the game's in EDX. Tried h13d: ~100 forms (memset
+// straight into the members 13-16 with a `lea`, value-initialised structs 13-17, every order of the tail stores >= 3).
+// Older: esc626 36 -> 20: the tail int stores m_c0/m_c4/m_138/m_13c through slots (they had sunk below `pop edi`); left: the m_poolId load before the c0 store, the game's fresh `xor edx,edx` for m_138/m_13c; tried: `*p13c = *p138 = 0` with plain c0 (worse), an id local read first (22); f7b: m_c0/m_c4 and m_138/m_13c are two (int, short) pairs with the same shape and the game writes the second pair from one fresh zero (`xor edx,edx; mov [138],edx; mov [13c],dx`); every form folds the zero into EBX: a short / bool / int zero local, `*p13c = (short)(*p138 = 0)`, `*p13c = (short)*p138` (20), `Set(v, pool)` / `Clear(v)` helpers on pointers (36) or on a struct view (22), four AssignRef stores (20, same as the slots), without the slots 36; esc613 162 -> 36: StrikeAddChild in the
 // esc612 form (`if (!block) block = 0;`, parent/pos/size block-relative with size through CVec2*, block++, colour)
 // 148, `(mask & 1) == 1` (the game's dec/neg/sbb/inc) 132, m_progress = &m_racer->progress read back 71 (the
 // player/mask home swap below went with it), m_total/m_slot[0]/m_slot[1] in the game's store order 69, the reset's
@@ -1041,7 +1053,8 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_slot[0] = 0;
     m_slot[1] = 0;
     m_2c = 0;
-    CGt2dFrame *n = StrikeAddChild((CGt2dFrame *)m_root);
+    CHudSprite **root = &m_root;        // h13d: through a slot, so it is loaded after the zero stores (18 -> 10)
+    CGt2dFrame *n = StrikeAddChild((CGt2dFrame *)*root);
     m_node = n;
     CGt2dFrame *r = m_node;
     r->pos.x = 0.0f;        // the game's own reset of the new node's rectangle
@@ -1054,14 +1067,18 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
     m_b4 = 0.0f;
+    CBarSlotRef none;                   // h13d: the second pair is copied from a cleared one (a zero of its own)
+    memset(&none, 0, sizeof(none));
+    short *poolId = &m_poolId;
+    short pool = *poolId;               // read before the first pair is written
     int *c0 = &m_c0;                    // esc626: slots on c0/c4/138/13c keep them above `pop edi` (36 -> 20)
     *c0 = 0;
     short *c4 = &m_c4;
-    *c4 = m_poolId;
+    *c4 = pool;
     int *p138 = &m_138;
     short *p13c = &m_13c;
-    m_138 = 0;
-    *p13c = (short)*p138;               // h5h: the pair's second half read back from the first (20 -> 18)
+    *p138 = none.id;
+    *p13c = none.pool;
     m_130 = -5.0f;
     m_134 = 0;
     m_118 = g_k3A7950;

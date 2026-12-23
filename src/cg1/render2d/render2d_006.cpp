@@ -110,18 +110,17 @@ static __forceinline void SetTexelBiasInline(float x, float y)
     g_2dTexelBias.y = y;
 }
 
-// Component-wise MinF (the vector arrives by value: the game copies it to a local first).
-static __forceinline CVec2 Vec2MinS(const CVec2 &v, const CVec2 &m)
+// Component-wise MinF (both vectors arrive by value: the game copies them to locals first).
+static __forceinline CVec2 Vec2MinS(const CVec2 &v, const CVec2 &w)
 {
     CONV_ALIGN16_OBJ();
     CVec2 a;
     a = CVec2(v.x, v.y);
+    CVec2 m;
+    m = CVec2(w.x, w.y);
     float x = MinF(a.x, m.x);
     float y = MinF(a.y, m.y);
-    CVec2 r;
-    r.x = x;
-    r.y = y;
-    return r;
+    return CVec2(x, y);
 }
 
 static __forceinline void SetState8FInline(bool enable)
@@ -139,7 +138,8 @@ static __forceinline void SetState8FInline(bool enable)
     }
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING h6d 193 -> 157, a climb over 1,200 forms: the minimum against a CVec2 of ones with both
+// FUNCTION: 0x001c59a0 (NONMATCHING h13d 157 -> 142: the vector of ones is copied to a local in the minimum too, the origin and colour
+// pointer before ratio (~400 forms climbed). h6d 193 -> 157, a climb over 1,200 forms: the minimum against a CVec2 of ones with both
 // results in floats before the stores (the game has 1.0f in two slots), ratio and mn declared then assigned, `corners[0] + ratio *
 // mn`. Left: the frame and the slots of the minimum's temporaries. History: esc555 253 -> 193: a named `col` (&spr->colour) declared after the second origin
 // gives the game's EBX = &spr->colour, ctx=EDI, spr=ESI and vp spilled (register homes now agree; declared at the top
@@ -177,16 +177,14 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
         CVec2 origin(0.0f, 0.0f);
         Draw2DFlatRects(&spr->colour, &origin, rect, 1);
     }
-    CVec2 ratio;
-    ratio = spr->size / ctx->invSize;
     CVec2 origin(0.0f, 0.0f);
     const C2DColour *col = (const C2DColour *)&spr->colour;
-    CVec2 one(1.0f, 1.0f);
-    CVec2 mn;
-    mn = Vec2MinS(ctx->invSize, one);
+    CVec2 ratio;
+    ratio = spr->size / ctx->invSize;
+    CVec2 mn = Vec2MinS(ctx->invSize, CVec2(1.0f, 1.0f));
     CVec2 corners[2];
     corners[0] = spr->pos + ratio * uvs[0];
-    corners[1] = corners[0] + ratio * mn;
+    corners[1] = corners[0] + mn * ratio;
     uvs[1] = mn * vsize;
     if (g_2dBatchCount > 0)
         Flush2DInline();
@@ -1236,7 +1234,8 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
 
 // Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
 // off-screen rectangle disables drawing (mode 2). hi=EAX, lo=ECX.
-// FUNCTION: 0x001c8510 (NONMATCHING h6d (88 kept): a climb over 500 forms gives 84 at best, by dropping CONV_ALIGN_NEED(), which the
+// FUNCTION: 0x001c8510 (NONMATCHING h13d 88 -> 78: the order of the edges and clamps climbed, ~470 forms (the mode store stays after
+// SetScissors as in the game, 0x1C8602). h6d (88 kept): a climb over 500 forms gives 84 at best, by dropping CONV_ALIGN_NEED(), which the
 // game's aligned entry contradicts: not kept. h3g (88 unchanged): 9 Min / Max / ternary spellings of the clamps 109-148. esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); esc237: the game's frame is exactly y0, y1, a zero and the D3DRECT (0x1C bytes) and it sets up `xor edi,edi` (top) and the memory zero before the first test: `zero`/`top` declared before the if 108-113, `left = x0 < zero ? zero : x0` 140; esc385: rect stores in the game's x1, x2, y1, y2 order 115, `volatile int zero` 123; best score 108; f12c 108 -> 88: the four clipped edges declared BEFORE the visibility test as the viewport's own edges (`bottom = Height, right = Width, left = 0, top = 0`) and each replaced by the corner inside its own `if`: right/top/bottom are then cmov'd in place on the viewport / zero registers as in the game (`cmovle ecx,edx`, `cmovge edi,eax`, `cmovle esi,ebp`). Left: the game keeps y0, y1 and left's zero in MEMORY ([esp+0x10/0x14/0x18]) while EBX/EBP are still free, and clamps left as `mov ebx,eax; cmovl ebx,[esp+0x18]`; ours keeps them in registers (two `xor`s). Tried f12c: `left = x0; if (x0 < 0) left = zero` with a zero local (109), `left = x0 < 0 ? left : x0` (88), rect stores x1, x2, y1, y2 (99), X/Y operands swapped (88), vpW/vpH locals beside right/bottom (98), in-place clamps of x0..y1 (138), const-reference MaxRef/MinRef helpers again (152-160, frame 0x34))
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 {
@@ -1248,25 +1247,27 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
     int y0 = (int)(lo->y + 0.5f);
     int y1 = (int)(hi->y - 0.5f);
     // The clipped edges start as the viewport's (0, 0, width, height) and take the corner where it lies inside.
-    int bottom = g_2dViewport.Height;
-    int right = g_2dViewport.Width;
     int left = 0;
+    int right = g_2dViewport.Width;
+    int bottom = g_2dViewport.Height;
     int top = 0;
     if (x0 < right && x1 > 0 && y0 < bottom && y1 > 0) {
-        if (x0 >= 0)
-            left = x0;
-        if (x1 <= right)
-            right = x1;
         if (y0 >= 0)
             top = y0;
+        if (x1 <= right)
+            right = x1;
+        if (x0 >= 0)
+            left = x0;
         if (y1 <= bottom)
             bottom = y1;
         if (left != right && top != bottom) {
             D3DRECT r;
-            r.x1 = g_2dViewport.X + left;
-            r.y1 = g_2dViewport.Y + top;
-            r.x2 = g_2dViewport.X + right;
-            r.y2 = g_2dViewport.Y + bottom;
+            int x = g_2dViewport.X;
+            int y = g_2dViewport.Y;
+            r.x2 = right + x;
+            r.y1 = top + y;
+            r.x1 = left + x;
+            r.y2 = bottom + y;
             D3DDevice_SetScissors(1, FALSE, &r);
             g_2dModeB = 1;
             return;

@@ -149,7 +149,13 @@ void CLetterboxWidget::Rebuild(int mode)
     }
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING h10d 79 -> 61: `t * 0.0f` written at each use, the top line's x read before the bar's store,
+static __forceinline void MoveBack(CVec2 &p, float dx, float dy)
+{
+    p.x -= dx;
+    p.y -= dy;
+}
+
+// FUNCTION: 0x00050f60  (NONMATCHING h13d 61 -> 55: the shift through an inlined helper, both line positions as named vectors. h10d 79 -> 61: `t * 0.0f` written at each use, the top line's x read before the bar's store,
 // the prompt's position stored before its alpha. h8d 82 -> 79: the top bar's shift in two floats, colour set one component at a time;
 // about 570 forms climbed, none lower. h5h 132 -> 82: the prompt's position is one vector updated in place (pos += move; pos -= size) and
 // bottomMove.y is loaded, then scaled. Left: one shared `at` for the three positions gives every slot of the game
@@ -170,11 +176,12 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
 
     float drop = s_topSize.y * t;
     CVec2 topAt = s_topPos;
-    topAt.x -= t * 0.0f;
-    topAt.y -= drop;
-    float topLineX = s_topPos.x;
+    MoveBack(topAt, t * 0.0f, drop);
+    CVec2 topLine;
+    topLine.x = s_topPos.x;
+    topLine.y = topAt.y + s_topSize.y;
     m_topBar->pos = topAt;
-    m_topLine->pos = CVec2(topLineX, topAt.y + s_topSize.y);
+    m_topLine->pos = topLine;
 
     CVec2 bottomMove;
     bottomMove.x = t * 0.0f;
@@ -183,7 +190,8 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
     CVec2 bottomAt = s_bottomPos;
     bottomAt += bottomMove;     // in place: the game stores x before it computes y
     m_bottomBar->pos = bottomAt;
-    m_bottomLine->pos = CVec2(s_bottomPos.x, bottomAt.y - 2.0f);
+    CVec2 bottomLine(s_bottomPos.x, bottomAt.y - 2.0f);
+    m_bottomLine->pos = bottomLine;
     m_bottomBar->pos = bottomAt + bottomMove;
 
     if (!(view->pools[pool].flags & 1)) {

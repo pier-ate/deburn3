@@ -352,7 +352,7 @@ static __forceinline int RowArg(int pick)
     return 0;
 }
 
-// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z (NONMATCHING h10d 168 -> 148: `most` set after the player count, `any` right
+// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z (NONMATCHING h13d 148 -> 142: the flag byte read through a reference, the maximum as ?: (~790 forms climbed). h10d 168 -> 148: `most` set after the player count, `any` right
 // before the second loop, the breaker flag read last, a walked flag pointer. h8d 312 -> 168: the player indices picked again in
 // the split-screen arm (-> 245 alone), PickRow on bytes, the flag bytes in locals, rb in if / else, the first loop
 // indexed. Left: the game keeps rowKind in EBP and spills players; `most = 0` is stored after players there. w50f 392 -> 312 (338 vs 344 insns; `bool any = false; int most = 0;` declared FIRST in the function (before the splitScreen if/else) gives the game's frame slots [esp+0xf] any / [esp+0x10] most / [esp+0x14] players: declared before loop 2 (353) or before the max loop (327-340) the slots and homes differ, and `bool any; ... any = false;` later is 353 again); `Kind[a + start] = q->splitScreen ? 0xA : 9` is an if/else of two stores (the ternary made setne/add), and idxA/idxB are one if/else assigning both (the ternaries made setne/sete): the second half now has the game's branch shapes; the pointer-walked first loop keeps start in BL as the game. Tried w50f: start declared first (404), most declared first (366), `m` read at each PickRow call (370), the first loop indexed (388, zero register ebx hoisted), `char any`. Still: the game keeps players in EAX (spilled to [esp+0x14], most [esp+0x10]), rowKind in EBP, any in [esp+0xf] and start in EBX through loop 2; ours has players EDX, rowKind EAX, start in BL plus a spill copy at [esp+0xf], `most = 0` through a zero register (the game stores the immediate) and any in DL. Earlier note: the game keeps rowKind in EBP and spills players/most/any, with start in EBX after the first loop; ours keeps players in EBX, spills rowKind and start, and emits cmovg for the max; the logic, branch shapes and constants agree; tried: players/rowKind as setne vs if/else, start declared first vs after the max loop, == 2 compare in PickRow)
@@ -371,9 +371,8 @@ void C_vt_003AC0A4::Func_73490(bool flag)
     }
     unsigned char start = q->count;
     int most = 0;
-    unsigned char *fp = &g_73B934;
-    for (int p = 0; p < players; p++, fp += 0x27e0) {
-        unsigned char f = *fp;
+    for (int p = 0; p < players; p++) {
+        const unsigned char &f = (&g_73B934)[p * 0x27e0];
         int n = 0;
         if (f & 1)
             n++;
@@ -381,11 +380,10 @@ void C_vt_003AC0A4::Func_73490(bool flag)
             n++;
         if (f & 2)
             n++;
-        if (n > most)
-            most = n;
+        most = n > most ? n : most;
     }
     for (int j = 0; j < most; j++)
-        Kind(this)[start + j] = rowKind;
+        Kind(this)[j + start] = rowKind;
     bool any = false;
     for (int i = 0; i < players; i++) {
         int a = 0;

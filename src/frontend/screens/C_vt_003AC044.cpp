@@ -383,7 +383,25 @@ struct CCarShowState
 // `CgsID id = s->m_owner` for the CarShowIndexInClass call (the game loads the lo word into ECX before the class stores, hi after, `push 0`
 // after both; ours hi first, `push 0` first: unchanged). The Func_BD5E0 loads: the game reads m_class AFTER the `mov [ebx+0x24],idx`
 // store, ours hoists it above the idx pushes.
-// FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING w49z 90; w49w 371 -> 118, 237 insns = the game's: the harness conventions are the game's now (w49t), so the
+// The first entry of the list's shown page.
+static __forceinline int CarShowPageBase()
+{
+    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
+        return *(int *)((char *)&g_widgetMgr.m_w61C0 + 0x24C);   // 0x55633C
+    return g_widgetMgr.m_w61C0.m_count;                         // 0x556338
+}
+
+// The car the view shows (0 = none) and its lobby slot.
+static __forceinline void CarShowSetCar(CgsID id, int slot)
+{
+    g_widgetMgr.m_w60C0.m_vehicle = id;
+    g_widgetMgr.m_w60C0.m_a0 = (char)slot;
+    g_widgetMgr.m_w60C0.m_e8 = 0;
+}
+
+// FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING h13d 80 -> 37: the page base and the shown car set by two inlined helpers, the fader's
+// layer indices read before its stores, the shown class stored first, the list's index read back from the member (~870 forms
+// climbed). w49z 90; w49w 371 -> 118, 237 insns = the game's: the harness conventions are the game's now (w49t), so the
 // body was re-tuned: CarShowFillList gets isTeam / flag plain (the `!= 0` made setne/test pairs the game does not have: 371 -> 318);
 // the screen's fields through a file-local CCarShowState overlay instead of `int &` references into one raw pointer (the
 // references alias, so VC re-read cls / owner after every store; members let it forward: 180 -> 120); the owner tests read
@@ -399,26 +417,27 @@ struct CCarShowState
 // The car-show screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
 // header, the car list (CB3CarouselComponent::Func_BD5E0) and the car stats; `owner` (a lobby car) picks the
 // class from the car, otherwise `shade` is the class (9 = the event's car, given by `car`).
-void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
+bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour)
 {
     SetCurrentScreen(screen);
     CCarShowState *s = (CCarShowState *)screen;
     s->m_class = shade;
     s->m_owner = owner;
-    s->m_one = one;
     int helpMode = 0;
     s->m_35 = true;
+    s->m_one = one;
     CallSetScreenHeader(shade, owner);
-    g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
-    g_widgetMgr.m_w0000.m_active = true;
-    g_widgetMgr.m_w0000.m_0B = false;
-    g_widgetMgr.m_w0000.m_style = 0xB;
-    g_widgetMgr.m_w0000.m_fade = -1.0f;
-    g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
-    g_widgetMgr.m_w0000.m_68 = false;
+    CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 0xB;
+    fader.m_fadeTime = -1.0f;
+    fader.m_fade = -1.0f;
+    fader.m_68 = false;
     g_feTexDict.m_layers[hi].mode = 0x10;
     g_feTexDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
@@ -430,11 +449,11 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     bool notOwner;
     if (s->m_owner != 0) {
         int c = GetVehicleClass(s->m_owner);
-        s->m_class = c;
         s->m_shownClass = c;
+        s->m_class = c;
         int idx = CarShowIndexInClass(s->m_owner);
         s->m_shownIndex = idx;
-        CarShowFillList(s->m_shownClass, s->m_class, idx, idx, isTeam, flag, colour);
+        CarShowFillList(s->m_shownClass, s->m_class, idx, s->m_shownIndex, isTeam, flag, colour);
         notOwner = false;
     } else if (s->m_class != 9) {
         helpMode = 3;
@@ -455,20 +474,13 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     }
     g_widgetMgr.m_w60C0.Func_BFCB0(false, notOwner);
     g_widgetMgr.m_w6428.Open(s->m_owner != 0);
-    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
-        s->m_pageBase = *(int *)((char *)&g_widgetMgr.m_w61C0 + 0x24C);   // 0x55633C
-    else
-        s->m_pageBase = g_widgetMgr.m_w61C0.m_count;                      // 0x556338
+    s->m_pageBase = CarShowPageBase();
     int sel = g_feLobby.m_selected;
     CgsID slotCar = g_feLobby.SlotCar(sel);
     if (slotCar != 0) {
-        g_widgetMgr.m_w60C0.m_a0 = (char)g_feLobby.SlotIndex(sel);
-        g_widgetMgr.m_w60C0.m_vehicle = slotCar;
-        g_widgetMgr.m_w60C0.m_e8 = 0;
+        CarShowSetCar(slotCar, g_feLobby.SlotIndex(sel));
     } else {
-        g_widgetMgr.m_w60C0.m_vehicle = 0;
-        g_widgetMgr.m_w60C0.m_a0 = 0;
-        g_widgetMgr.m_w60C0.m_e8 = 0;
+        CarShowSetCar(0, 0);
     }
     g_widgetMgr.m_w60C0.m_ec = 0.0f;
     s->m_08 = 0;
@@ -487,4 +499,5 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     g_widgetMgr.m_w0D80.Func_D4700(PromptMask(s->m_flags, 0), helpMode);
     if (g_soundMgr.m_musicMode != 4)
         g_soundMgr.m_musicMode = 4;
+    return true;
 }

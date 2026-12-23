@@ -34,78 +34,67 @@ static __forceinline void FeAlign16Frame()
     CONV_ALIGN16_OBJ();
 }
 
-// FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ (NONMATCHING esc684: 122 unchanged in the harness with the 16-aligned frame from FeAlign16Frame and float-pair rectangles (the whole-program form, see above); the game keeps zero in EBX (xor ebx,ebx at entry, bl stores, push ebx) and loads g_feTextureId (ESI) / g_feHeapLayers (EDI) up front; ours puts `true` in EBX and loads them later; frame is and esp,-16 but sub 0x18 vs 0x24; same cause as Func_77BC0; tried: return in case 0, texId/layers locals, zero local, dead CVec4. esc394 (122, frame now 0x24 as the game): the convention verdict flags Func_CB5F0 0xCB5F0 (game this=EBX, ours ESI): ours keeps `true` in EBX live to the final `mov al,bl`, so EBX is not free for the callee's `this`; the game's EBX is the zero, dead after `push ebx`; the C_vt_003AC06C.drv.cpp stand-in shape (16-aligned array, two values across the clobbers) left it at ESI; the game also reloads g_feTexDict.m_layers for the second mode store (no `layers` local) but loads it up front in case 1; w59a probes (build/agent_w59a/q4.cpp, same structure compiled alone): the `mov ebx,1` is a constant-1 web that wins EBX against the zero web as soon as one arm has >= 3 byte stores of 1 (case 1: [55927D], m_active, m_64) plus `return true`; with only 2 of the 3 constant (a probe with one store from a variable) or 4 zero byte stores in the entry block the zero web forms (xor ebx,ebx, bl stores); the game has all 3 one-stores and still the zero web, so its zero count or the one-stores' blocks differ in a way the source does not show yet)
+// Shows the full-screen fader in its loading style; `backdrop` keeps the picture behind it.
+static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backdrop)
+{
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    int texId = g_feTexDict.m_textureId;
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = 6;
+    w->m_64 = backdrop;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    g_feTexDict.m_layers[hi].mode = 0x10;
+    g_feTexDict.m_layers[lo].mode = 8;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
+    w->m_handle = (int)spr;
+    float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
+    float pivot[2] = { 0.0f, 0.0f };
+    float anchor[2] = { 0.0f, 0.0f };
+    spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feListColour);
+}
+
+// FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ (NONMATCHING in the harness only: h13d 122 -> 60, and
+// 108 -> 0 in the whole-program link (build/relink/h13d), so the rest is the driver's (Func_CB5F0's stand-in takes this in ESI,
+// the real one in EBX). m_0B stored before m_active scores 50 here but 12 there: not kept. Both arms are one inlined helper that takes the backdrop flag, the layer array is read again for the second mode store, the current screen
+// and the load mode are read into locals first (~2,600 forms climbed). Older: esc684: 122 unchanged in the harness with the 16-aligned frame from FeAlign16Frame and float-pair rectangles (the whole-program form, see above); the game keeps zero in EBX (xor ebx,ebx at entry, bl stores, push ebx) and loads g_feTextureId (ESI) / g_feHeapLayers (EDI) up front; ours puts `true` in EBX and loads them later; frame is and esp,-16 but sub 0x18 vs 0x24; same cause as Func_77BC0; tried: return in case 0, texId/layers locals, zero local, dead CVec4. esc394 (122, frame now 0x24 as the game): the convention verdict flags Func_CB5F0 0xCB5F0 (game this=EBX, ours ESI): ours keeps `true` in EBX live to the final `mov al,bl`, so EBX is not free for the callee's `this`; the game's EBX is the zero, dead after `push ebx`; the C_vt_003AC06C.drv.cpp stand-in shape (16-aligned array, two values across the clobbers) left it at ESI; the game also reloads g_feTexDict.m_layers for the second mode store (no `layers` local) but loads it up front in case 1; w59a probes (build/agent_w59a/q4.cpp, same structure compiled alone): the `mov ebx,1` is a constant-1 web that wins EBX against the zero web as soon as one arm has >= 3 byte stores of 1 (case 1: [55927D], m_active, m_64) plus `return true`; with only 2 of the 3 constant (a probe with one store from a variable) or 4 zero byte stores in the entry block the zero web forms (xor ebx,ebx, bl stores); the game has all 3 one-stores and still the zero web, so its zero count or the one-stores' blocks differ in a way the source does not show yet)
 // Becomes the current screen and sets up the loading overlay for the front-end's load mode
 // (g_fe_463AF0): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also arms the
 // car-slot wait.
 bool C_vt_003AC014::Activate()
 {
     CONV_STACK_THIS();
-    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+    void *current = g_feCurrentScreen;
+    if (current == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
         g_feFlag_55927D = false;
     }
     g_feCurrentScreen = this;
+    int mode = g_fe_463AF0;
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
     FeAlign16Frame();
     CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
-    switch (g_fe_463AF0) {
+    switch (mode) {
     case 0:
         g_raceMusicId = 0x94413FA75E03E9D1ui64;
         break;
     case 1:
-    case 3: {
-        int layer = g_widgetMgr.m_w0000.m_layer;
-        int lo = g_widgetMgr.m_w0000.m_layer + 1;
-        int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        int texId = g_feTexDict.m_textureId;
-        CFeHeapLayer *layers = g_feTexDict.m_layers;
+    case 3:
         g_feFlag_55927D = true;
-        w->m_active = true;
-        w->m_0B = false;
-        w->m_style = 6;
-        w->m_64 = true;
-        w->m_fade = -1.0f;
-        w->m_fadeTime = -1.0f;
-        w->m_68 = false;
-        layers[hi].mode = 0x10;
-        layers[lo].mode = 8;
-        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
-        float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
-        float pivot[2] = { 0.0f, 0.0f };
-        float anchor[2] = { 0.0f, 0.0f };
-        w->m_handle = (int)spr;
-        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feListColour);
+        ShowLoadBackdrop(w, true);
         g_widgetMgr.m_w0F08.Func_CB5F0(0);
         break;
-    }
-    case 2: {
-        int layer = g_widgetMgr.m_w0000.m_layer;
-        int lo = g_widgetMgr.m_w0000.m_layer + 1;
-        int hi = g_widgetMgr.m_w0000.m_layer + 2;
-        int texId = g_feTexDict.m_textureId;
-        CFeHeapLayer *layers = g_feTexDict.m_layers;
-        w->m_64 = g_feFlag_55927D;
+    case 2:
         g_feFlag_55927C = true;
-        w->m_active = true;
-        w->m_0B = false;
-        w->m_style = 6;
-        w->m_fade = -1.0f;
-        w->m_fadeTime = -1.0f;
-        w->m_68 = false;
-        layers[hi].mode = 0x10;
-        layers[lo].mode = 8;
-        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
-        float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
-        float pivot[2] = { 0.0f, 0.0f };
-        float anchor[2] = { 0.0f, 0.0f };
-        w->m_handle = (int)spr;
-        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feListColour);
+        ShowLoadBackdrop(w, g_feFlag_55927D);
         g_widgetMgr.m_w0F08.Func_CB5F0(1);
         break;
-    }
     }
     return true;
 }

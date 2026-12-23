@@ -44,13 +44,14 @@ bool IsTeamEvent()
 // 0x717B0 (C_vt_003AC044::Show): this and nine arguments on the stack, ret 0x28.
 // esc394: the header declares isTeam/flag/one as bool now (the old int declaration made our call site
 // widen both with movzx; an alternatename to a bool-typed body could not undo that).
-void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
+bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour)
 {
     CONV_STACK(screen); CONV_STACK(shade); CONV_STACK(owner); CONV_STACK(isTeam);
     CONV_STACK(flag); CONV_STACK(one); CONV_STACK(car); CONV_STACK(colour);
     g_clob();
     g_sink[0] = shade + isTeam + flag + one + colour + (int)owner + (int)car;
+    return true;
 }
 
 C_vt_003AC1B8 g_state120;

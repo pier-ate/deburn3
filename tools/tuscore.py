@@ -2,7 +2,7 @@
 
 usage: python tools/tuscore.py <tu, e.g. game/game_010.cpp> [dll dir | dll,map] [--save F.json] [--cmp F.json]
 
-Default dir: build/harness/src__<tu> (the TU's last harness build). Any dir holding case/game/x .dll + .map
+Default dir: build/harness/src__<tu> (the TU's last harness build; harness__<tu>.drv for a drv-first driver). Any dir holding case/game/x .dll + .map
 works (ltcgfull, ebxhunt sub). Prints `va score name` per function and the matched count.
 --save F.json writes {va: score}; --cmp F.json compares against a saved table and prints the functions that
 changed (LOST = was 0, GAIN = now 0, better / worse) plus a verdict line: the before/after table for a harness
@@ -34,7 +34,15 @@ def candidates(syms, deco, name):
 
 
 def default_dir(tu):
-    return os.path.join(ROOT, 'build', 'harness', 'src__' + os.path.splitext(tu)[0].replace('/', '__'))
+    """The TU's last harness build. harness.py names it after its first file, which is the driver for a TU whose
+    driver has `HARNESS-ORDER: drv-first` (progress.tu_files); src__<tu> is then an old build."""
+    stem = os.path.splitext(tu)[0]
+    drv = os.path.join(ROOT, 'harness', stem + '.drv.cpp')
+    if os.path.exists(drv):
+        with open(drv, encoding='utf-8', errors='replace') as f:
+            if '// HARNESS-ORDER: drv-first' in f.read():
+                return os.path.join(ROOT, 'build', 'harness', 'harness__' + stem.replace('/', '__') + '.drv')
+    return os.path.join(ROOT, 'build', 'harness', 'src__' + stem.replace('/', '__'))
 
 
 def scores(tu, d=None):
