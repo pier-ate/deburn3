@@ -23,7 +23,7 @@ CRacerSlotRec  g_slotCars[8];
 void *volatile harness_escape_drive[] = { g_trafficDrivers, g_flowCars, &g_raceState, &g_carMgr, g_slotCars };
 
 // 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.
-CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
+CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
 {
     CONV_STACK(other); CONV_STACK(zero);
     // esc144 shape (gamemodes_007.drv.cpp): the game never writes EBX/ESI (racer/mgr direct) and keeps two

@@ -937,7 +937,7 @@ void C_vt_003A9170::OnV21(CRacer *racer, CRacer *other)
         RawField<bool>(racer, 0x153F) = true;
         RawField<unsigned char>(racer, 0x1353) = state;
         RawField<float>(racer, 0x1538) = g_worldTime;
-        CSlotCar *car = Func_111750(racer, &g_carMgr, other, 0);
+        CSlotCar *car = Func_111750(&g_carMgr, other, racer, 0);
         KickSlotCar(car);
         m_44 = g_worldTime + 0.05f;
         m_52 = true;

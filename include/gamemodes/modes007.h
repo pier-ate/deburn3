@@ -56,7 +56,7 @@ extern int   g_3C84B4[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrite
 extern float g_3C84A8[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
 struct CCarMgr;
 // 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0; ret 8; returns the slot car; not decompiled).
-CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero);
+CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);
 
 // esc680: the slot-pair base's own slot 23, 0x278B0 (esc56's dead base-class virtual). Both slot-23 overrides of the
 // family call it qualified: 0x26B90 (six vtables) is a bare `jmp 0x278B0`, 0x273F0 (three vtables) calls it first.

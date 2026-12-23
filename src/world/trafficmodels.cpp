@@ -1617,7 +1617,7 @@ bool CTrafficCar::SettleOnLane()
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"
 #include "traffic/trafficcar.h"
-CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero);   // 0x111750 (gamemodes/modes007.h)
+CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);   // 0x111750 (gamemodes/modes007.h)
 
 namespace {
 struct SCarBodyView { char m_pad0[0xE88]; float halfLength; };                              // body +0xE88
@@ -1681,7 +1681,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                     }
                     float lat = DotCall(d, fr->m.row[0]);
                     if (-latLimit < lat && lat < latLimit && Abs(d.y) < 2.0f && m_2C > 10.0f) {
-                        Func_111750((CRacer *)c, &g_carMgr, (CRacer *)drv, 1);
+                        Func_111750(&g_carMgr, (CRacer *)drv, (CRacer *)c, 1);
                         break;
                     }
                 }
@@ -1704,7 +1704,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                             }
                             float lat = DotCall(d, fr->m.row[0]);
                             if (-latLimit < lat && lat < latLimit && Abs(d.y) < 2.0f && m_2C > 10.0f) {
-                                Func_111750((CRacer *)g_slotCars[i].car, &g_carMgr, (CRacer *)drv, 1);
+                                Func_111750(&g_carMgr, (CRacer *)drv, (CRacer *)g_slotCars[i].car, 1);
                                 break;
                             }
                         }

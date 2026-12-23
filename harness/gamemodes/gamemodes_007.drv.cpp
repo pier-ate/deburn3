@@ -345,7 +345,7 @@ void CAIPlanner::Reset() { g_sink = (int)this; g_fp(); }
 // 0x17ACE0: effect=EAX.
 void Func_17ACE0(void *effect) { g_sink = (int)effect; g_fp(); }
 // 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.
-CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
+CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
 {
     CONV_STACK(other); CONV_STACK(zero);
     // esc144: the game never writes EBX/ESI (racer/mgr direct) and keeps two values in EBP/EDI across calls.

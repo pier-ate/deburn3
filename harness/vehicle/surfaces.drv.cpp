@@ -246,13 +246,13 @@ typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int)
 PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
 extern "C" __declspec(dllexport) CSlotCar *HarnessEntry6(CRacer *racer, CRacer *other)
 {
-    return Func_111750(racer, (CCarMgr *)&g_entityTable, other, 0);   // 0x26ADB C_vt_003A9170::OnV21 (zero 0)
+    return Func_111750((CCarMgr *)&g_entityTable, other, racer, 0);   // 0x26ADB C_vt_003A9170::OnV21 (zero 0)
 }
 // 0x111750 from CTrafficCar::UpdateSpeed (+0x2CE, b3_world_trafficmodels): racer=EBX, other pushed, zero 1.
 extern "C" __declspec(dllexport) void HarnessEntry6b(CRacer *racer, CRacer **others, int n)
 {
     for (int i = 0; i < n; i++)
-        Func_111750(racer, (CCarMgr *)&g_entityTable, others[i], 1);
+        Func_111750((CCarMgr *)&g_entityTable, others[i], racer, 1);
 }
 
 // 0x111850: table=ESI (single caller 0x1AA907: lea esi,[ebp+0x3C910]; call).
