@@ -1248,8 +1248,7 @@ static __forceinline unsigned MinU(unsigned a, unsigned b)
 // the batch is flushed when its 255-vertex buffer fills. eax=tris, ecx=colour, the rest on the stack.
 void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
 {
-    CONV_STACK(origin);
-    CONV_STACK(pts);
+    CONV_STACK(pts);                    // (origin is on the stack without a pin; with one BoostFlameEdge 0x48C00's local escapes, i7t)
     CONV_STACK(uvs);
     int remaining = tris * 3;
     if (g_2dModeB == 2)
