@@ -70,7 +70,7 @@ extern CVec4 g_zeroVec4;
 // 0x001B0420 (box=ECX, sphere=EAX; p99_cg1): true when the sphere (xyz centre, w radius) reaches the box.
 bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere);
 // 0x001B1F90 (sphere=EAX, box=ECX; p268_cg1, placeholder name): 0 apart, 1 touching, 2 sphere fully inside the box.
-int SphereBoxClass(const CAabb *box, const CVec4 *sphere);
+int SphereBoxClass(const CVec4 *sphere, const CAabb *box);
 
 // A quantised mesh header (callers 0x1B24A0, 0x1B26F0, 0x1B2940; p99_cg1, placeholder names): vertices are
 // three 16-bit components scaled by 1000/65536 and offset by the signed-byte origin at +0x0A times 500.

@@ -98,7 +98,7 @@ void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int 
 static void *volatile g_esNorm;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_esNorm = m; g_esOp(); }
 // 0x1B1F90: sphere=EAX, box=ECX.
-int SphereBoxClass(const CAabb *box, const CVec4 *sphere)
+int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
 {
     g_esSink = (int)sphere;
     g_esSink <<= (int)box;

@@ -2145,13 +2145,14 @@ void C_vt_003AA240::V02()
     }
 }
 
+// h17c 4 -> MATCH: the driver's PIN_FUNC(Func_2A180) dropped (it exchanged EBX / EBP). The notes below are history.
 // h16c 17 -> 4 (0 in the whole-program link h16cL2: the EBX / EBP exchange is the harness's): the start time read into a local before the leader is stored (0x2A418 .. 0x2A426, -6), and the ids copied
 // in two groups of four (-7; splits 1+7 .. 3+5 9-10, 5+3 .. 7+1 11). Left: EBX / EBP of the ids[2] / ids[3] copies exchanged;
 // about 100 forms of the fill, the copy and the header stores.
 // h15c 116 -> 17: the empty list is filled once in front of the loop (pointer walk), g_5A3768 read into a local before
 // the m_58 store, the message stamp / type stored before the pending flag. Left: EBX / EBP of the ids[2] / ids[3] copies
 // exchanged, the in-loop -1 copy two stores early, and the order of the last two global stores. About 650 climbed forms.
-// FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z (NONMATCHING h15c 17, see above; h13c 129 -> 116: the payload is
+// FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z (MATCH h17c, see above; h15c 17; h13c 129 -> 116: the payload is
 // CNetPlayer::m_peers, sent from a local SPeerList whose ids are filled by one loop and copied by another; everything up to
 // the send loop is equal now. Left: the game makes the four -1 copies (ECX, EDI, EBX, EBP) once in front of the loop and
 // keeps self / clock / index in scratch registers. About 1,000 climbed forms. h5h: 129 holds; g_netClock escaped in the driver 163+ and three

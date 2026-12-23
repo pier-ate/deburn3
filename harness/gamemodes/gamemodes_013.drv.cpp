@@ -470,9 +470,7 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
     g_sink13 += cmp(base, (char *)base + size);
 }
 PIN_FUNC(qsort);
-// f12b: 0x2A180 takes its mode on the stack (ret 4) and loads it into ESI only after the Func_FCE80 call (RULES f8:
-// a fixed convention lets the parameter load sink); the pin replaces the `volatile` parameter the draft used.
-PIN_FUNC(Func_2A180);
+// h17c: no PIN_FUNC(Func_2A180): with the h16c body the pin only exchanged EBX / EBP (score 4); without it 0x2A180 matches.
 
 #define HAVE_V02_GLOBALS
 #define HAVE_V02_FCE80

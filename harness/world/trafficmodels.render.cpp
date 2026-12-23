@@ -134,7 +134,7 @@ void SetupModelBlur(SModelBlurLights *s)
 void ResetBlurDeviceState() { g_fpR(); }
 
 // 0x303D0: lod=EAX, three stack args, ret 0xC.
-void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block)
+void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod)
 {
     ALIGN_NEED();
     g_sR = lod;

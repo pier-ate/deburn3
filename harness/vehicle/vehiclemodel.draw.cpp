@@ -19,7 +19,7 @@ static volatile int g_sDraw;
 static void *volatile g_pDraw;
 
 // 0x303D0: lod=EAX, three stack args, ret 0xC, aligned frame.
-void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block)
+void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod)
 {
     ALIGN_NEED();
     g_sDraw = lod;

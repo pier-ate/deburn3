@@ -148,7 +148,7 @@ float g_worldTime;                      // 0x0060EA20
 CViewCamera *g_currentView;             // 0x004D6520
 void *g_currentView2;                   // 0x004D6524
 struct CModelBlurState;
-void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block);
+void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod);
 char g_modelBlurStateStorage[0x400];    // 0x004D6C90
 char g_carBlock[0x1100];
 // esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -157,7 +157,7 @@ void __stdcall RenderLoadingFrame(float progress);   // 0x2F650 (stdcall, ret 4;
 extern "C" __declspec(dllexport) void HarnessEntry2(int lod)
 {
     RenderLoadingFrame((float)lod);
-    DrawModelAtLod(lod, (CModelBlurState *)g_modelBlurStateStorage, (CMatrix *)(g_carBlock + 0x10), g_carBlock + 0x90);
+    DrawModelAtLod((CModelBlurState *)g_modelBlurStateStorage, (CMatrix *)(g_carBlock + 0x10), g_carBlock + 0x90, lod);
 }
 PIN_FUNC(RwCameraBeginUpdate);
 PIN_FUNC(RwCameraEndUpdate);

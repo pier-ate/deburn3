@@ -97,6 +97,8 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
     }
 
 
+// h17c 98 -> 92: SphereBoxClass takes (sphere, box), the order this call sets them up in (0x17C2E8). 28 more forms of i, its
+// exposure, the flags, the matrix copy: no change.
 // FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING h16c 123 -> 98: the 2.5 arm comes first (the game loads 2.5
 // before the g_fe_5A3759 jump, 0x17C2D6), and the NormaliseLook stand-in takes its argument on the stack as the game's.
 // Left: i in [esp+0x10] with the two flag bytes above it (game i 0x14, bytes 0x12 / 0x13), cm in ECX because i stays live in
@@ -157,7 +159,7 @@ void CEnvSlot::Update(float time)
                     sphere.w = 2.5f;
                 else
                     sphere.w = 2.7f;
-                if (SphereBoxClass(&box, &sphere)) {
+                if (SphereBoxClass(&sphere, &box)) {
                     SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);
                     bool flagA = mode->V40();
                     bool flagB = mode->V39();

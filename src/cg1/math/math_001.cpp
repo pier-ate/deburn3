@@ -1101,7 +1101,7 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
 // Sphere (xyz centre, w radius) against a box: 0 when they don't touch, 2 when the sphere lies fully inside,
 // 1 otherwise. (sphere=EAX, box=ECX; the only caller is CEnvSlot::Update 0x17C170.) The box distance is
 // the squared per-axis overshoot, built with the 0/1 step trick (|x| * FLT_MAX clamped to 1) of the inline asm helpers.
-int SphereBoxClass(const CAabb *box, const CVec4 *sphere)
+int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
 {
     CVec4 one;
     one.x = 1.0f;
