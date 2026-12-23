@@ -8,6 +8,7 @@
 #include "core/conv.h"
 #include "cg1/xnetlink.h"
 #include "cg1/lobbyclient.h"
+#include "net/ipoctets.h"
 
 typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
 void NetSendHook(const void *buf);             // 0x1B7450 (not decompiled)
@@ -1067,26 +1068,25 @@ void CNetPlayer::Func_1B7040(CNetMsgHeader *msg, int size)
 
 // Stamps a message for sending: the flags byte is zeroed while the xor checksum of the whole message is
 // formed, then flag bits 0 and 1 are put back (inlined twice in Func_1B6E10).
-// The flags byte's two low bits as the sealing code sees them.
-struct SMsgFlagBits
-{
-    unsigned char sent    : 1;
-    unsigned char pending : 1;
-    unsigned char rest    : 6;
-};
 static __forceinline void SealMsg(CNetMsgHeader *m, int size)
 {
-    // esc414: the game masks both bits in place (`and dl,1` / `and bl,2` on two byte reads) and merges them
-    // back with `and al,0xfe; or al,dl; and al,0xfd; or al,bl`: plain masks, not bitfield members.
-    unsigned char keep0 = ((SMsgFlagBits *)m)->sent;
-    unsigned char keep1 = m->flags & 2;
+    // i3n: the game reads the flags byte twice (`mov dl,[ecx]; mov bl,[ecx]`): the first read goes through the
+    // header's first word, so VC does not share it with the second.
     unsigned char sum = 0;
-    m->flags = 0;
+    const unsigned char keep0 = *(const int *)m & 1;
+    const unsigned char keep1 = m->flags & 2;
+    m->flags = sum;
     for (int k = 0; k < size; k++)
         sum ^= ((unsigned char *)m)[k];
-    sum = (sum & 0xfe) | keep0;
-    sum = (sum & 0xfd) | keep1;
-    m->flags = sum;
+    m->flags = (unsigned char)((((sum & 0xfe) | keep0) & 0xfd) | keep1);
+}
+
+// Marks a message as waiting to be sent; the type hook sees every message bigger than a bare header.
+static __forceinline void MarkMsg(CNetMsgHeader *msg, int size)
+{
+    if (size > 16)
+        g_netTypeHook(msg->type);
+    msg->flags |= 2;
 }
 
 // The transport as Func_1B6E10 calls it: slot 1 takes the port as a full dword (the declared CNetTransport::SendTo
@@ -1102,63 +1102,51 @@ static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
     return (CNetSession *)((int *)p)[3];
 }
 
-// FUNCTION: 0x001b6e10 (NONMATCHING w55d analysis, no change (181): BL carries keep1 in the game (`mov dl,[ecx]; mov bl,[ecx]`), which is why the seal loop counter spills to [esp+0x24]; the game's `size` has a memory home from its load (`mov [esp+0x20],eax`) and EBX is free for keep1; look for a form that gives `size` a stack home before another SealMsg mask form; esc414 184 -> 181: SealMsg keeps the two flag bits as plain masks (`flags & 1`, `flags & 2`, merged back with `(s & 0xfe) | k0`, `(s & 0xfd) | k1`: the game's `or byte [ebp],2` RMW now matches, 182), the address printed through a byte union (the game stores it to a dead slot, 181); worse/no change: the bitfield read for keep0 (182), `(ip & 0xff000000) >> 24` masks (189), `int *` view of ip (182); left: the game reads the flags byte twice (ours CSEs it), keeps size and the out loop's seal counter in memory, and swaps EBP/EBX (offset/c0) in the out loop; earlier note: structure, calls and SendTo dword port match; frame is 0x28 vs 0x2c and the message size/loop counters/seal-loop counter sit in other registers or stack slots (the original keeps size in [esp+0x20] and the seal loop counter in memory, rereads the flags byte twice for keep0/keep1, and runs a separate i + (0xA0+i*0x14) pair in the out loop); tried: cached session/transport locals, WORD vs DWORD port (CNetTransportRaw view), PlayerSession() reread per use)
+// FUNCTION: 0x001b6e10 (NONMATCHING i3n 181 -> 22: two separate reads of the flags byte in SealMsg, SIpOctets, one loop counter for both loops; left: from `m->ack = owner` to the g_netTypeHook call the scratch registers are one step off (the game loads `hello` into CL before it stores ack, and `id` into EDX before the pushes of Func_1B80C0); ~200 forms of those statements all give 22)
 // Transmit pass of one player: sends every in-slot message that is waiting, then every out-queue entry
 // whose peer stamp is stale, through the player's transport.
 void CNetPlayer::Func_1B6E10()
 {
+    int i;                      // one counter for both loops (one stack slot in the game)
     int localId = PlayerSession(this)->m_localPlayerId;
-    int hello = ((CNetSessionView *) PlayerSession(this))->m_8C;
     int owner = id;
-    for (int i = 0; i < m_numMsgSlots; i++) {
+    unsigned hello = ((CNetSessionView *) PlayerSession(this))->m_8C;
+    for (i = 0; i < m_numMsgSlots; i++) {
         CNetMsgHeader *m = m_inSlots[i].msg;
         if (m->flags & 1) {
             if (!(m->flags & 2)) {
                 m->seq = localId;
                 m_inSlots[i].msg->ack = owner;
                 m_inSlots[i].msg->dest = hello;
-                int size = m_inSlots[i].m_04;
                 CNetMsgHeader *msg = m_inSlots[i].msg;
+                int size = m_inSlots[i].m_04;
                 if (msg->reliable & 1) {
                     PlayerSession(this)->Func_1B80C0(id, (const unsigned char *) msg, size);
                     m_inSlots[i].msg->flags &= 0xfe;
                     continue;
                 }
-                if (size > 16) {
-                    g_netTypeHook(msg->type);
-                }
-                msg->flags |= 2;
+                MarkMsg(msg, size);
                 SealMsg(m_inSlots[i].msg, size);
                 (*(CNetTransportRaw * *)((char *) this + 4))->SendTo(m_inSlots[i].msg, m_inSlots[i].m_04, ((DWORD *) this)[9], ((DWORD *) this)[10]);
             }
         }
     }
-    {
-        int i = 0;
-        while (i < 32) {
-            CNetSession *c0 = PlayerSession(this);
-            if (NetPeerStampStale(i, c0, id)) {
-                SNetOutEntry &e = ((CNetSessionView *) c0)->m_out[i];
-                CNetMsgHeader *msg = e.msg;
-                int size = e.m_04;
-                if (!(msg->flags & 2)) {
-                    if (size > 16) {
-                        g_netTypeHook(msg->type);
-                    }
-                    msg->flags |= 2;
-                }
-                e.msg->flags |= 1;
-                SealMsg(e.msg, size);
-                (*(CNetTransportRaw * *)((char *) this + 4))->SendTo(e.msg, e.m_04, ((DWORD *) this)[9], ((DWORD *) this)[10]);
-                // esc414: the address goes through a byte view (the game stores it to a stack slot no one reads
-                // and extracts the bytes as shr 24 + and 0xff / shr 16 + movzx dl / movzx ah / and 0xff).
-                union { unsigned int addr; unsigned char b[4]; } ip;
-                ip.addr = ((unsigned *) this)[9];
-                char text[16];
-                _snprintf(text, 16, "%d.%d.%d.%d", ip.b[3], ip.b[2], ip.b[1], ip.b[0]);
-                e.m_08 = ((int *) this)[4];
-            }
-            i++;
+    for (i = 0; i < 32; i++) {
+        CNetSession *c0 = PlayerSession(this);
+        if (NetPeerStampStale(i, c0, id)) {
+            SNetOutEntry &e = ((CNetSessionView *) c0)->m_out[i];
+            CNetMsgHeader *msg = e.msg;
+            int size = e.m_04;
+            if (!(msg->flags & 2))
+                MarkMsg(msg, size);
+            e.msg->flags |= 1;
+            SealMsg(e.msg, size);
+            (*(CNetTransportRaw * *)((char *) this + 4))->SendTo(e.msg, e.m_04, ((DWORD *) this)[9], ((DWORD *) this)[10]);
+            char text[16];
+            unsigned int addr = ((unsigned *) this)[9];
+            SIpOctets o(addr);
+            _snprintf(text, 16, "%d.%d.%d.%d", o.a, o.b, o.c, o.d);
+            e.m_08 = ((int *) this)[4];
         }
     }
 }

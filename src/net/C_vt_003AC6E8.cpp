@@ -1598,7 +1598,7 @@ struct SPoseTailFull
     int           m_2c;             // +0x2C
 };
 
-// FUNCTION: 0x00103fb0 (NONMATCHING i1n 39 -> 26 with Unpack's matched UnpackPosition; ~380 generated forms of the f2c / f2d tail (bit helpers, bitfields, locals, % and /) none below 26; esc351 76 -> 39: the position through Unpack's UnpackPosition helper (0x103660's esc253 form); left: `movzx edx,al` for (f2c >> 1) & 1 (ours shr eax; `& 2 != 0`, `(& 2) >> 1`, a bitfield all give the same code) and the f2d tail registers; earlier: same fixed-point decode problem as Unpack 0x103660 (original lo=EDX/hi=ECX, mine reversed; hi-first statement order did not change it) and the position maths schedules the loads of g_netWorld* and the 1/65536 pool constant differently; frame and the rest agree; tried: early-return vs wrapped body, hi/lo statement order; w54c: the f2d tail register rotation (game eax,ecx,edx; ours edx,eax,ecx) follows from the one `movzx edx,al` row (the game loads f2c into AL for `test al,1`, then zero-extends it for the shift; ours shifts AL's EAX directly), so one fix there should take both; `tail->m_10 = (f2c & 1) ? 2 : (f2c >> 1) & 1` 43; the position rows are Unpack's (see 0x103660)) ?UnpackFull@CPoseMatrixFull@@QAE_NPBUSCarPoseMsg@@PAUCVec4@@1PAUSNetCarInput@@PAUSPoseTail@@PAH@Z
+// FUNCTION: 0x00103fb0 ?UnpackFull@CPoseMatrixFull@@QAE_NPBUSCarPoseMsg@@PAUCVec4@@1PAUSNetCarInput@@PAUSPoseTail@@PAH@Z
 // Unpacks a full car message when its bit 0 is set: rotation and position into this matrix
 // (orthonormalised), the two velocity vectors into a / b, the input bytes into `in`, the flag bits
 // into `tail` (the message's top flag bit is consumed) and the stamp word into *extra.
@@ -1636,8 +1636,10 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
             tail->m_16 = 1;
         if (msg->f2c & 1)
             tail->m_10 = 2;
+        else if (msg->f2c & 2)      // i3n: `movzx edx,al; shr edx,1; and edx,1` (written as a shift: `shr eax`)
+            tail->m_10 = 1;
         else
-            tail->m_10 = (msg->f2c >> 1) & 1;
+            tail->m_10 = 0;
         if (msg->f2c & 0x20)
             tail->m_17 = 1;
         if (msg->f2c & 0x40)

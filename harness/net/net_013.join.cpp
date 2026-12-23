@@ -65,9 +65,9 @@ bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
     return false;
 }
 
-// 0x102B80 / 0x102C00: (EAX, ECX) caller-pop.
+// 0x102B80 (message EAX, record ECX) / 0x102C00 (record EAX, message ECX): caller-pop.
 void PackPeer(struct SPeerMsg *m, const struct SPeerRec *r) { g_joinSink = *(const int *)m << (int)r; g_joinFp(); }
-void UnpackPeer(const struct SPeerMsg *m, struct SPeerRec *r) { g_joinSink2 = *(const int *)m << (int)r; g_joinFp(); }
+void UnpackPeer(const struct SPeerMsg *m, struct SPeerRec *r) { g_joinSink2 = *(const int *)r << (int)m; g_joinFp(); }
 
 // 0x17DC40 (a=AL, b=CL, state=EDX) and 0x17DCA0 (a=EAX, mode=ECX, b=EDX).
 // The real bodies (src/fx/C_vt_003B122C.cpp).

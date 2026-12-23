@@ -38,7 +38,9 @@ import repo_paths  # noqa: E402
 ROOT = repo_paths.ROOT
 FOP = re.compile(r"^(f\w+|\w+s[sd]|cvt\w+|comis\w|ucomis\w|movs[sd]|\w+ps)$")
 NUM = re.compile(r"\[(0x[0-9a-f]+)\]")
-RDATA = (0x36B7C0, 0x3B2360)   # game .rdata range read as constants (pool + named const objects); esc632: the
+RDATA = (0x2CC200, 0x3B2360)   # i3n: from the library sections on (64.0 at 0x35BF1C in D3D is read by 0xB1660,
+                               # 0x837F0, 0xC5B20: were false ours-only rows). .rdata itself starts at 0x36B7C0,
+                               # read as constants (pool + named const objects); esc632: the
                                # whole section (was 0x380000: 0x372B18 = 1.15 read by 0x186E70/0x49FD0/0xF1160
                                # showed as ours-only and as a false --tunables row)
 

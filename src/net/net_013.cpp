@@ -146,7 +146,7 @@ extern int g_netClock;                  // 0x004A1D84
 struct SPeerMsg;
 struct SPeerRec;
 void PackPeer(SPeerMsg *m, const SPeerRec *r);              // 0x102B80 (m=EAX, r=ECX; src/net/C_vt_003AC6E8.cpp)
-void UnpackPeer(const SPeerMsg *m, SPeerRec *r);            // 0x102C00 (m=EAX, r=ECX; src/net/C_vt_003AC6E8.cpp)
+void UnpackPeer(const SPeerMsg *m, SPeerRec *r);            // 0x102C00 (r=EAX, m=ECX; src/net/C_vt_003AC6E8.cpp)
 
 struct SJoinData { int d[14]; };                            // 0x38 bytes copied into the slot at +0x14
 struct CNetMsgJoin : CNetMsgHeader
@@ -207,6 +207,8 @@ extern int g_73B924, g_73B92C, g_73B930;        // 0x0073B924 / 0x0073B92C / 0x0
 #define RACER() ((CRacer *)p->m_race)
 
 // FUNCTION: 0x000fdba0 HandleJoinInfo NONMATCHING
+// i3n (behaviour fix): UnpackPeer's arguments were crossed. 0xFDC5E passes the racer's record in EAX and the
+// slot's message in ECX, and 0x102C00 reads ECX and writes EAX: the join message goes INTO the racer's record.
 // w56c 97 -> 37 (behaviour fix included): the two ints ApplyPendingProfile gets are the SESSION's +8 / +0xC
 // (`mov esi,[eax+8]` with eax = g_session; the draft read the mode object's m_08/m_0c): SSessionView. The slot
 // count `n` is read just before `m_numSlots = n + 1` (not at entry: ESI = n, EDI = msg as the game, the 4-constant
@@ -250,7 +252,7 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
     ns->id = id;
     ns->m_4C = 1;
     if (RACER()) {
-        UnpackPeer((const SPeerMsg *)((char *)RACER() + 0x10d0), (SPeerRec *)&ns->m_14);
+        UnpackPeer((const SPeerMsg *)&ns->m_14, (SPeerRec *)((char *)RACER() + 0x10d0));
         RACER()->Retire(ns->m_18);
         if (((CRacerEndBlock *)((char *)RACER() + 0x16d0))->Func_198250(false, RACER())) {
             CRacerEndBlock *e = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
