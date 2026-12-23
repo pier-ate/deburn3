@@ -93,7 +93,11 @@ void CB3HUDTakedowns::Update(float dt)
         Refresh();
 }
 
-// FUNCTION: 0x0005a010  (NONMATCHING h5h 64 -> 40: m_next re-read into a local for nx (the game's EAX; m_nextCount then gets EBX and
+// FUNCTION: 0x0005a010  (NONMATCHING h16d: 14, the same rows in the link (was 40 / 205). The harness's Utf8ToUnicode ended in asm
+// clobbers, which hid its reads and writes from this caller; with the real body the old text scored 212 and VC read the
+// threshold after the call. The end of the copy in a local before FormatInt gives 46, `at` initialised before the height 39;
+// g_hudFont, g_textBank and g_hudFontTextDraw escaping in the harness, as in the link, 14. Left: a scheduling tie, the first
+// height product and at[8]'s store one place early (~60 forms, a statement sweep). Older notes, wrong harness: h5h 64 -> 40:m_next re-read into a local for nx (the game's EAX; m_nextCount then gets EBX and
 // is copied to ESI for the call), the first scale stored through a pointer, height before the literal's copy. Left, all
 // scheduling: the colour copy one push early in the SetText set-up, the last two float steps of height, the bank's strings load,
 // g_hudFontTextDraw before the textScale.y store. No gain (60 forms): text + scale helpers, param locals, name / threshold
@@ -135,12 +139,12 @@ void CB3HUDTakedowns::Refresh()
 
     const wchar_t *name = g_textBank->strings[g_awardNames[next]];
     int threshold = m_progress->thresholds[next];
+    char at[13] = " AWARDED AT ";
     float height = m_pulse * g_k3A7F34 * g_k3A7F34 + g_k3A7950;
-    char at[13];
-    memcpy(at, " AWARDED AT ", sizeof(at));
     wchar_t wideAt[16];
     Utf8ToUnicode(at, wideAt, 15);
-    FormatInt((wchar_t *)WStrCopy((UTF16 *)m_nextText, (const UTF16 *)wideAt), threshold);
+    wchar_t *end = (wchar_t *)WStrCopy((UTF16 *)m_nextText, (const UTF16 *)wideAt);
+    FormatInt(end, threshold);
 
     float y = m_label->size.y + m_label->pos.y + 2.0f;
     CHudSprite *spr = m_next;

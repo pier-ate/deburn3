@@ -57,8 +57,6 @@ CFeTextRecord g_fe_56C850[9][5];
 CFeTextRecord g_fe_56D850;
 CVec4 g_feCaptionColour;
 float g_fe_56DF94;
-extern const int g_fe_3926E0[8];
-const int g_fe_3926E0[8] = { 0x40a00000, 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250, 0x251 };
 CRaceState g_raceState;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssSink[20] = 1; g_ssClob(); }

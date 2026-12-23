@@ -15,8 +15,12 @@ static void __fastcall Utf8Sink(int a, const char *src)
 PIN_FUNC(Utf8Sink);
 // esc186: the real leaf body plus asm clobbers of XMM0-7 (0x5A010 200->197). The real body alone cost
 // 0x5A010 200->294, 0x5A640 6->40: the callers then keep XMM values live across the call; the game's do not.
+// h16d: the asm hides from the callers what the body reads and writes (0x5A010: harness 40, link 205). A driver
+// that defines HUD_UTF8_OWN links the real src/cg1/string/unicode.cpp instead (awards.settext.cpp).
+#ifndef HUD_UTF8_OWN
 #define UTF8_REAL_XMM_CLOBBER
 #include "cg1/string/utf8_real.h"
+#endif
 
 // ---- 0x1B2E20 WStrNCpy (dst=EAX, src=ECX, size on the stack): the matched body of
 //      src/cg1/string/string_001.cpp.
