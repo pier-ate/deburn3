@@ -105,6 +105,7 @@ static __declspec(noinline) void ViewBlockSiteGlobal(const char *target)
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     ViewBlockSiteGlobal((const char *)&g_views[i]);
+    LoadWaterTextures((CTexture **)((char *)&g_graphicsManager + 0x4A8));     // 0x161AA: `push 0x4D6618; call`
     LobbyCubeAligned();
     EnvCubeAligned(i);
 

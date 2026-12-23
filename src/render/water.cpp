@@ -273,7 +273,18 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
     ((CMatrix *)(base + 0x40))->row[3].w = 1.0f;
 }
 
-// FUNCTION: 0x00040820 ?LoadWaterTextures@@ (NONMATCHING the per-level swizzle copy (XGBytesPerPixelFromFormat, malloc, memcpy, XGSwizzleRect, free) is under #if 0 because the harness link crashes with it; not checkable in this TU's harness: it inlines d3d8ltcg.lib's CreateTexture2, GetLevelDesc and LockRect (D3D::PixelJar::EncodeFormat/FindSurfaceWithinTexture, XMemAlloc) like InitCubeProbe 0x40B90, which need the real lib that conflicts with this TU's d3d.standins.cpp set; written from the disassembly and Ghidra pseudo-C, untested against the bytes)
+// The per-level swizzle: on everywhere but in tools/ltcgfull.py's plain whole-program link. g8: with the XG calls that
+// link ends in LNK1000 "Internal error during BuildImage" (Link.Exe, ExceptionAddress 0047BDCE).
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || !defined(B3_WHOLE_PROGRAM)
+#define WATER_SWIZZLE
+#endif
+
+// FUNCTION: 0x00040820 ?LoadWaterTextures@@ (NONMATCHING i2b: first scored here (556 with the old one-loop draft) -> 6.
+// Left: the loop's byte count starts from bytes-per-pixel (`mov esi,eax; imul [w]; imul [h]`), the game's is
+// width * bpp * height; no order, grouping, step or named operand moves it there (~40 forms), while the same product in
+// the first copy follows the source's grouping. One bpp variable shared by both copies gives the game's kind of
+// product but moves the frame slots (38). Tried and worse: one loop with `if (level)` 447, an inlined level helper 13 at
+// best, a walking texture pointer 225, a reference to the slot 220.)
 // Loads the water's textures: the "WaterFresnel" texture from the HUD dictionary, then the 17 bump
 // maps Graphics/<n>.bum (128x128 V8U8, three mip levels). Each level is read from the file into the
 // locked texture memory, then swizzled through a temporary linear copy. `out` receives the 18 textures.
@@ -281,29 +292,42 @@ bool __stdcall LoadWaterTextures(CTexture **out)
 {
     *out = g_hudTextures->Find("WaterFresnel");
     for (int n = 0; n < 17; n++) {
-        out++;
+        // matching: the texture pointer is read from its array slot at every use; the full-size level is written out
+        // in front of the loop over the two smaller ones
+        int width = 128;
+        int height = 128;
+        D3DLOCKED_RECT locked;
         char path[64];
+        D3DSURFACE_DESC desc;
         _snprintf(path, 64, "Graphics/%d.bum", n);
         CFile *file = g_fileDevice->OpenFile(path, 1);
-        D3DTexture *tex = D3DDevice_CreateTexture2(128, 128, 1, 3, 0, D3DFMT_V8U8, D3DRTYPE_TEXTURE);
-        *out = (CTexture *)tex;
-        int width = 128, height = 128;
-        for (int level = 0; level < 3; level++) {
-            if (level != 0) {
-                width >>= 1;
-                height >>= 1;
-            }
-            D3DSURFACE_DESC desc;
-            D3DTexture_GetLevelDesc(tex, level, &desc);
-            D3DLOCKED_RECT locked;
-            D3DTexture_LockRect(tex, level, &locked, NULL, 0);
-            file->Read(locked.pBits, width * height * 2);
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // g8: NOT enabled for tools/ltcgfull.py (B3_WHOLE_PROGRAM): with these XG calls (XGSwizzleRect) the whole-program link ends in LNK1000 "Internal error during BuildImage" (Link.Exe, ExceptionAddress 0047BDCE), so 0x40820 stays without its swizzle there. esc469: final link too (was B3_MVP only, so the final link lost the swizzle); not the harness: referencing the XG calls pulls xgraphicsltcg.lib's CIL objects into the harness link (unresolved _finite/_CIacos/SEH helpers, D3DDevice_SetScissors) (mvploop61; calls checked against 0x40963-0x409B8). HARNESS: with these calls the harness link crashes (LNK1000 on the CIL xgraphicsltcg objects); real code below
+        // (through the out parameter; an assignment of CreateTexture2's result: 220)
+        D3DDevice_CreateTexture(width, height, 3, 0, D3DFMT_V8U8, 0, &((D3DTexture **)out)[n + 1]);
+        {
+            D3DTexture_GetLevelDesc(((D3DTexture **)out)[n + 1], 0, &desc);
+            D3DTexture_LockRect(((D3DTexture **)out)[n + 1], 0, &locked, NULL, 0);
+            file->Read(locked.pBits, height * width * 2);
+#ifdef WATER_SWIZZLE
             DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
-            DWORD bytes = desc.Width * desc.Height * bpp;
+            DWORD bytes = desc.Height * (bpp * desc.Width);
             void *linear = malloc(bytes);
             memcpy(linear, locked.pBits, bytes);
-            XGSwizzleRect(linear, 0, NULL, locked.pBits, width, height, NULL, bpp);
+            XGSwizzleRect(linear, 0, NULL, locked.pBits, desc.Width, desc.Height, NULL, bpp);
+            free(linear);
+#endif
+        }
+        for (int level = 1; level < 3; level++) {
+            height >>= 1;
+            width >>= 1;
+            D3DTexture_GetLevelDesc(((D3DTexture **)out)[n + 1], level, &desc);
+            D3DTexture_LockRect(((D3DTexture **)out)[n + 1], level, &locked, NULL, 0);
+            file->Read(locked.pBits, height * width * 2);
+#ifdef WATER_SWIZZLE
+            DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
+            DWORD bytes = desc.Height * (bpp * desc.Width);
+            void *linear = malloc(bytes);
+            memcpy(linear, locked.pBits, bytes);
+            XGSwizzleRect(linear, 0, NULL, locked.pBits, desc.Width, desc.Height, NULL, bpp);
             free(linear);
 #endif
         }

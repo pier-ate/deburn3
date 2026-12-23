@@ -44,7 +44,7 @@ struct SFeBoxTail
     float    shadow;                    // +0x2C drop-shadow offset, in units of the size
 };
 
-// FUNCTION: 0x000f9ce0 DrawFeTextSprite (NONMATCHING h9p 475 -> 417: nb = b * CVec2(1, -1), the sums with s / nb first, the
+// FUNCTION: 0x000f9ce0 DrawFeTextSprite (NONMATCHING i2b 417 -> 410: colour first in the shadow's and the flat edges' first two products (301 climber builds). h9p 475 -> 417: nb = b * CVec2(1, -1), the sums with s / nb first, the
 // box and shadow corners in another store order, the flat fill written out; about 1,500 climbed forms. Left: as below, the
 // slots of the head's temporaries and the 0x20 arm's four products, which ours still merges into one. Older notes: w52j 478 unchanged (insns 411 ours / 419 game): the 0x20 arm's four products are NOT CSE'd in the game (stores to [esp+0x60] lo, 0x70 mid1, 0x50 hi, 0x80 mid in source order; loads of g_fePanelColourA: one shared by products 1 and 3 through an xmm copy, one each for 2 and 4); ours computes one product and stores it four times. Tried w52j: the 24 orders of the four assignments (478-480), commuted operands (475-479), `CVec4 c = spr->colour` first (468 and 419 insns, but the colour copy goes through four dword moves: not kept); 40 random dependency-valid orders of the first eight local initialisations (best 498); the frame difference is the early slot layout: the game keeps the Lerp's 0.2 scalar at [esp+0x28], zero at 0x20, ext at 0x28/0x2c and the Lerp result at 0x40, ours 0x38 / 0x48 / 0x38 / 0x10 (w6a reference-count ranks); w49u 530 -> 478: the shaded fill's four products written out (g_feBoxColours[0..3] = k * g_feBoxShades[0..3]) instead of a 4-trip loop: the game unrolls it and tail-merges the last store with the flat arm's (`movaps [0x49FB00], xmm0` after the join); tried no change: `lo = A; lo *= colour` for the 0x20 arm's four products (VC still CSEs them; the game keeps four mulps with three loads of g_fePanelColourA). esc455 1186 -> 538: CVec4/CVec2 operator form (the game's mulps
 // colour products, inline Lerp asm, `(hi + lo) * 0.5f` through operator*(float), CVec2 operator copy-outs, nb = the
@@ -97,7 +97,7 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         DrawFeColouredQuad(&zero, g_feBoxRect, 4, g_feBoxColours);
     }
     if (t->flags & 0x10) {
-        CVec4 shadow = g_feBoxShadow * spr->colour;
+        CVec4 shadow = spr->colour * g_feBoxShadow;
         CVec2 s = ext * t->shadow;
         CVec2 a = s + r[0];
         CVec2 c = s + r[3];
@@ -112,8 +112,8 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         Draw2DFlatRects(&shadow, &zero, g_feBoxPts, 2);
     }
     if (t->flags & 0x20) {
-        lo = g_fePanelColourA * spr->colour;
-        mid1 = g_fePanelColourA * spr->colour;
+        lo = spr->colour * g_fePanelColourA;
+        mid1 = spr->colour * g_fePanelColourA;
         hi = g_fePanelColourA * spr->colour;
         mid = g_fePanelColourA * spr->colour;
     }
