@@ -777,7 +777,8 @@ bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
 // tools/namesearch.py: INSENSITIVE (names and declaration order of size / half / pos / half2 / pos2 / c). All 23: a
 // named `scaled` local copied into size, no half and / or no pos locals in either block, half / pos declared apart
 // from their first assignment, pos shared at function level; half shared at function level 31.
-// FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING w21a: twin StrikeIconBurstOut 0x568A0 (same TU) has size at [esp+8] with the operator* temp above it, as the game's Hold does; its `size = *(CVec2 *)&icon->width * scale` is one product by one float, Hold's is two scales, and field-wise `size.x = ..; size.y = ..` (no ctor temp) is 112; our slots: sx shares the slot of size (0x18), ctor temp at 8; game: sx shares the slot of the third CVec2 group (0x20), size at 8, temp at 0x18; stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; esc223: CVec2(sx, sy) scale vector 59, size declared before c 23; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); esc667: the game has `size` at [esp+8] (lowest) and the ctor temp + operator results at 0x18, ours the reverse; a __forceinline (w, h, sx, sy) or (const CVec2 &, sx, sy) scale helper with a named r, size at function level or in the block: 23 each; a helper returning `CVec2(..)`, `CVec2 size = CVec2(..)` or `CVec2 size(..)` in the block 112; a second size2 for the tex2 block (value or const reference) 34; StrikeIconStart's inner-block lever (esc667) does not carry over; best score 23)
+// FUNCTION: 0x00056570 StrikeIconHold
+// (h14d 23 -> MATCH: the two scale factors are the x and y of one CVec2, which moves `size` below the temporaries. Before: w21a: twin StrikeIconBurstOut 0x568A0 (same TU) has size at [esp+8] with the operator* temp above it, as the game's Hold does; its `size = *(CVec2 *)&icon->width * scale` is one product by one float, Hold's is two scales, and field-wise `size.x = ..; size.y = ..` (no ctor temp) is 112; our slots: sx shares the slot of size (0x18), ctor temp at 8; game: sx shares the slot of the third CVec2 group (0x20), size at 8, temp at 0x18; stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; esc223: CVec2(sx, sy) scale vector 59, size declared before c 23; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); esc667: the game has `size` at [esp+8] (lowest) and the ctor temp + operator results at 0x18, ours the reverse; a __forceinline (w, h, sx, sy) or (const CVec2 &, sx, sy) scale helper with a named r, size at function level or in the block: 23 each; a helper returning `CVec2(..)`, `CVec2 size = CVec2(..)` or `CVec2 size(..)` in the block 112; a second size2 for the tex2 block (value or const reference) 34; StrikeIconStart's inner-block lever (esc667) does not carry over; best score 23)
 // Hold stage: from half a second after the icon's duration the plate squashes (width and height scale
 // by different curves) while its alpha byte ramps; the score text spins out and is freed at half a second.
 bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
@@ -786,32 +787,32 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
     CVec2 size;
     float d = icon->time - icon->duration;
     if (d > kStrike_80) {
-        float sx, ramp;
+        CVec2 scale;
+        float ramp;
         float e = kStrike_80 + 0.06f;
         if (e > d) {
-            sx = (d - kStrike_80) * 23.3333359f + 1.0f;   // 0x41BAAAAC at 0x3B1AB8 (esc208: 23.333334f is 0x41BAAAAB)
+            scale.x = (d - kStrike_80) * 23.3333359f + 1.0f;  // 0x41BAAAAC at 0x3B1AB8 (esc208: 23.333334f is 0x41BAAAAB)
             ramp = 0.0f;
         } else {
             float rem = kStrike_84 - d;
             float inv = 1.0f / (kStrike_84 - e);
-            sx = rem * (inv * 2.0f) + 0.4f;
+            scale.x = rem * (inv * 2.0f) + 0.4f;
             ramp = (d - e) * inv;
             if (ramp > 1.0f)
                 ramp = 1.0f;
         }
         ((CStrikeSprite *)icon->tex0)->m_32 = (unsigned char)(int)(ramp * 255.99f);
-        float sy;
         if (kStrike_80 + 0.2f > d)
-            sy = (kStrike_84 - d) * 4.5f + 0.1f;
+            scale.y = (kStrike_84 - d) * 4.5f + 0.1f;
         else
-            sy = 0.1f;
-        size = CVec2(icon->width * sx, icon->height * sy);
+            scale.y = 0.1f;
+        size = CVec2(icon->width * scale.x, icon->height * scale.y);
         CVec2 half = size * 0.5f;
         CVec2 pos = icon->base - half;
         ((CStrikeSprite *)icon->tex0)->pos = pos;
         ((CStrikeSprite *)icon->tex0)->size = size;
         if (icon->tex2) {
-            size = CVec2(icon->extent.x * sx, icon->extent.y * sy);
+            size = CVec2(icon->extent.x * scale.x, icon->extent.y * scale.y);
             CVec2 half2 = size * 0.5f;
             CVec2 pos2 = icon->center - half2;
             ((CStrikeSprite *)icon->tex2)->pos = pos2;

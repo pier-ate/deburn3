@@ -679,7 +679,7 @@ struct SBarBoxParams
     __forceinline SBarBoxParams() : x(1.5f), y(1.5f), size(30.0f), scale(-5.0f), font(g_font), a(0), b(-1) {}
 };
 
-// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING h7d 161 -> 152: the run-out test is `slide < 0`
+// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING h14d 152 -> 159 = the whole-program link's score: the driver now links the real SetPromptText (hud_012.prompt.cpp; the stand-in never read pos / pivot / colour). ~2,400 forms: 125 at best with the game's `ret 0x10`; the 72-75 forms are false, they push `text` (ret 0x14) or give frame 0x38 for the game's 0x48. h7d 161 -> 152: the run-out test is `slide < 0`
 // with the free first. No gain: temporaries for pos / pivot, a sprite local, box constructor forms (~230 variants), the real
 // SetPromptText (159) or SetupTextBox body. h5h: no gain. The 161 is flattered: SetPromptText's
 // stand-in in hud_012.show.cpp never uses pos / pivot / colour, so LTCG drops them and the case 9-12 pushes with them;

@@ -32,22 +32,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     dst[size - 1] = lastWord;
 }
 
-// 0x5AA60 CHudSprite::SetPromptText: font=EAX, text=ECX, this=EDI, nine on the stack, ret 0x24.
-void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
-{
-    // h3s: no pins on pos / pivot / colour, as in src/game/game_010.cpp (0x57FA0 168 -> 161)
-    CONV_STACK(a); CONV_STACK(b);
-    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
-    ALIGN_NEED();
-    g_showSink[0] = *(int *)font;
-    g_showSink[0] += *text;
-    g_showClob();
-    g_showF[0] = *(float *)font;
-    this->colour.x = 1.0f;
-    this->pos.x = 2.0f;
-    for (int i = 0; i < g_showSink[0]; i++)
-        g_showClob();
-}
+// 0x5AA60 CHudSprite::SetPromptText: the real body, hud_012.prompt.cpp (h14d).
 
 // (CHudSprite::SetText 0xF68E0 is already a stand-in in hud_012.standins.cpp.)
 

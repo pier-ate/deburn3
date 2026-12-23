@@ -204,20 +204,20 @@ static __forceinline void InitStatsList(SStatsView *v)
     v->list.items = v->list.itemArr;
     v->list.colItems = v->list.colArr;
     v->list.rows = 5;
+    v->list.cols = 3;
     v->list.rowArr = v->list.rowTab;
     v->list.m_1c = v->m_570;
-    v->list.cols = 3;
     *(CVec2 *)&v->list.posX = CVec2(-1.0f, -1.0f);
-    v->list.colArr[2].y = 48.0f;
-    v->list.colArr[1].y = 48.0f;
-    v->list.colArr[0].flag = false;
-    v->list.colArr[0].y = 176.0f;
-    v->list.colArr[1].x = 0.0f;
-    v->list.colArr[1].flag = false;
     v->list.colArr[0].x = 40.0f;
-    v->list.itemArr[0].x = 0.0f;
+    v->list.colArr[0].y = 176.0f;
+    v->list.colArr[0].flag = false;
+    v->list.colArr[1].x = 0.0f;
+    v->list.colArr[1].y = 48.0f;
+    v->list.colArr[1].flag = false;
     v->list.colArr[2].x = 0.0f;
+    v->list.colArr[2].y = 48.0f;
     v->list.colArr[2].flag = false;
+    v->list.itemArr[0].x = 0.0f;
     v->list.itemArr[0].y = 32.0f;
     v->list.itemArr[0].flag = false;
     for (int i = 1; i < 5; i++) {
@@ -243,7 +243,7 @@ static __forceinline UTF16 *StatsIntToWStr(UTF16 *dst, unsigned value, int minDi
 
 #define STATS_SIGNED(dst, val, sep)    do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       v_ = -v_;                            *p_++ = g_minusSign;                                   }                                               StatsIntToWStr(p_, v_, 1, (sep));           } while (0)
 
-// FUNCTION: 0x0007c210 ?Func_7C210@C_vt_003ABEE4@@QAEXH@Z (NONMATCHING h11d 352 -> 68: one ShowStatsList after the switch with `default: return;` (the game's arms share that tail; it also gives the zero register), InitStatsList's stores in the game's order, the value negated before the minus sign is stored. Left: XMM homes of colArr's floats, font load. Older: w52d 524 -> 354, insns 547 = game: (1) FormatPairAt hands FormatTextArgs the ADDRESSES OF ITS OWN PARAMS (&a, &b) instead of an `int pair[2]` local: the inlined varargs-style arg temps share slots with spills like the game's [esp+0x20] (524 -> 500); (2) case 0's col loop picks `text` into a local FIRST in each arm (before the pivot store) and stores .text after .colour (the game loads label[row]/text[row] into EDI at the arm head: 450 -> 360); (3) `cells[row * 3 + col].colour` in the `if (col == 1)` arm instead of `row * 3 + 1` (the constant-column form made a third strength-reduced pointer IV: 466 -> 450); (4) case 1's col-0 arm reads `name = v->label[row]` before the pivot store, col-2 arm stores style after draw (494 -> 466); (5) one function-scope `row` for all three row loops (slot [esp+0xc] shared: 360 -> 354). Left: the game's zero register EBX in case 1 (`xor ebx,ebx` after the (-1,-1) store: flag stores `mov [..],bl`, `cmp edi,ebx` for col == 0, `cmp eax,ebx` for rows) where ours keeps &list in EBX and uses immediates/`test`; &list spill [esp+0x24] vs ours [esp+0x20]; xmm numbering; InitStatsList store scheduling. Earlier: esc197 886 -> 535: InitStatsList and the case 0/1 row loops now address everything through v->list / v->cells[row * 3 + col] / v->list.rowTab[row].col[col] at every use (the l/c/k pointer locals made the list a base register and kept col from folding per arm); the block layout of the case 1 loop still differs (the game walks v->label with a stack-spilled pointer, row*3 in EAX); earlier notes: first drafts, 5 compiles: frame, switch order, FormatTextArgs/IntToWStr/FormatMoney/ECB60 calls and constants are in the game's shape, but the game has this in ESI and g_profile in EDI (loaded at entry) where ours has them swapped, the args pair of the inlined FormatBankText at [esp+0x20] (ours +0x28), and the game's row/column loops use a different strength reduction (running cell offsets 0xF0/0x24/4/0x20 spilled to the stack, eax += 3 per row) and keep the cell-pointer fill of case 0 as a third loop; tried: named view pointer vs (cast of this) macro, rec local vs direct g_profile, pair at function scope vs inline block, real AllGoalsDoneFor stand-in; not tried: per-row pointer walks; esc526 535 -> 524: IntToWStr through the StatsIntToWStr forwarder (dst EAX, conv SAME))
+// FUNCTION: 0x0007c210 ?Func_7C210@C_vt_003ABEE4@@QAEXH@Z (NONMATCHING h14d 68 -> 25: InitStatsList in plain element order (x, y, flag of one item after the other). Left: the third arm's font store against its draw store (~200 orders of both cell arms: 25 at best), the load order of g_44D14C in row 3's sum (either operand order, a local, an inlined total: no change), a jmp over loop padding. h11d 352 -> 68:one ShowStatsList after the switch with `default: return;` (the game's arms share that tail; it also gives the zero register), InitStatsList's stores in the game's order, the value negated before the minus sign is stored. Left: XMM homes of colArr's floats, font load. Older: w52d 524 -> 354, insns 547 = game: (1) FormatPairAt hands FormatTextArgs the ADDRESSES OF ITS OWN PARAMS (&a, &b) instead of an `int pair[2]` local: the inlined varargs-style arg temps share slots with spills like the game's [esp+0x20] (524 -> 500); (2) case 0's col loop picks `text` into a local FIRST in each arm (before the pivot store) and stores .text after .colour (the game loads label[row]/text[row] into EDI at the arm head: 450 -> 360); (3) `cells[row * 3 + col].colour` in the `if (col == 1)` arm instead of `row * 3 + 1` (the constant-column form made a third strength-reduced pointer IV: 466 -> 450); (4) case 1's col-0 arm reads `name = v->label[row]` before the pivot store, col-2 arm stores style after draw (494 -> 466); (5) one function-scope `row` for all three row loops (slot [esp+0xc] shared: 360 -> 354). Left: the game's zero register EBX in case 1 (`xor ebx,ebx` after the (-1,-1) store: flag stores `mov [..],bl`, `cmp edi,ebx` for col == 0, `cmp eax,ebx` for rows) where ours keeps &list in EBX and uses immediates/`test`; &list spill [esp+0x24] vs ours [esp+0x20]; xmm numbering; InitStatsList store scheduling. Earlier: esc197 886 -> 535: InitStatsList and the case 0/1 row loops now address everything through v->list / v->cells[row * 3 + col] / v->list.rowTab[row].col[col] at every use (the l/c/k pointer locals made the list a base register and kept col from folding per arm); the block layout of the case 1 loop still differs (the game walks v->label with a stack-spilled pointer, row*3 in EAX); earlier notes: first drafts, 5 compiles: frame, switch order, FormatTextArgs/IntToWStr/FormatMoney/ECB60 calls and constants are in the game's shape, but the game has this in ESI and g_profile in EDI (loaded at entry) where ours has them swapped, the args pair of the inlined FormatBankText at [esp+0x20] (ours +0x28), and the game's row/column loops use a different strength reduction (running cell offsets 0xF0/0x24/4/0x20 spilled to the stack, eax += 3 per row) and keep the cell-pointer fill of case 0 as a third loop; tried: named view pointer vs (cast of this) macro, rec local vs direct g_profile, pair at function scope vs inline block, real AllGoalsDoneFor stand-in; not tried: per-row pointer walks; esc526 535 -> 524: IntToWStr through the StatsIntToWStr forwarder (dst EAX, conv SAME))
 // Fills the five label/value rows of the stats list for entry `sel` (this=ECX, sel=EAX): 0 is the
 // profile summary (score, ..., money), 1 the goals list with a car icon in the middle column; then
 // shows the list (g_widgetMgr+0x49D0).

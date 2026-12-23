@@ -328,7 +328,27 @@ static __forceinline void InitHudSpriteView(CSpriteView *view, void *mem)
 }
 
 // The palette as the original builds it: byte-valued components scaled by 1/255.
-// FUNCTION: 0x000526c0 ?Construct@CB3HUDManager@@QAEXXZ (NONMATCHING esc420 191 -> 31: the game keeps BOTH rectMin store pairs; two identical member pairs folded into one, which freed a register and moved this/zero/counter homes; one pair through a CVec2 pointer keeps both (this=EDI, zero EBX, counter spilled, as the game). Left: the loop pointer is based at this+0x10 (player) where the game bases it at +0x4C (rectMin.y); r declared at the loop top, pairs swapped, a float* to .y, widgets/m_64 order: all 31; and the s=1/255 slot store scheduled before v.z in the white/colourMid blocks. tried before: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter; f5c 31 -> 16: the two pairs are two `rectMin.Set(0, 0)` calls (CVec2::Set keeps both pairs AND bases the loop pointer at rectMin.y; two CVec2* locals to rectMin do the same; `= CVec2(0, 0)` twice 173, i++ between the pairs 196). Left (16): only the operator* scale slot store in the white / colourMid blocks, scheduled before v.z / v.w in the game; insensitive to source order: s before v, s between y and z, `v * (1.0f / 255.0f)` all 16; `v *= s; white = v` 36, `white = v; white *= s` 33, w..x store order 17; f38j: only the white and colourMid blocks differ, colourLo already has the game's w, s, x, y, z order; s assigned once / dropped per block / before the vector, and a Colour255(r, g, b, a) inline helper: all 16; all 23 other component orders of each of the two blocks 15-18+ (white with w first or second 15), w first in all six 33)
+static __forceinline CVec4 HudByteColour(float x, float y, float z, float w)
+{
+    CVec4 v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    v.w = w;
+    return v * (1.0f / 255.0f);
+}
+static __forceinline CVec4 HudColour(float x, float y, float z, float w)
+{
+    CVec4 v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    v.w = w;
+    return v;
+}
+
+// FUNCTION: 0x000526c0 ?Construct@CB3HUDManager@@QAEXXZ
+// (h14d 16 -> MATCH: every colour through an inlined by-value colour function. Before: esc420 191 -> 31: the game keeps BOTH rectMin store pairs; two identical member pairs folded into one, which freed a register and moved this/zero/counter homes; one pair through a CVec2 pointer keeps both (this=EDI, zero EBX, counter spilled, as the game). Left: the loop pointer is based at this+0x10 (player) where the game bases it at +0x4C (rectMin.y); r declared at the loop top, pairs swapped, a float* to .y, widgets/m_64 order: all 31; and the s=1/255 slot store scheduled before v.z in the white/colourMid blocks. tried before: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter; f5c 31 -> 16: the two pairs are two `rectMin.Set(0, 0)` calls (CVec2::Set keeps both pairs AND bases the loop pointer at rectMin.y; two CVec2* locals to rectMin do the same; `= CVec2(0, 0)` twice 173, i++ between the pairs 196). Left (16): only the operator* scale slot store in the white / colourMid blocks, scheduled before v.z / v.w in the game; insensitive to source order: s before v, s between y and z, `v * (1.0f / 255.0f)` all 16; `v *= s; white = v` 36, `white = v; white *= s` 33, w..x store order 17; f38j: only the white and colourMid blocks differ, colourLo already has the game's w, s, x, y, z order; s assigned once / dropped per block / before the vector, and a Colour255(r, g, b, a) inline helper: all 16; all 23 other component orders of each of the two blocks 15-18+ (white with w first or second 15), w first in all six 33)
 void CB3HUDManager::Construct()
 {
     layoutMode = 0;
@@ -399,30 +419,14 @@ void CB3HUDManager::Construct()
         players[i].rectMin.Set(0.0f, 0.0f);
         i++;
     } while (i < 2);
-    CVec4 v;
-    float s;
-    v.x = 255.0f; v.y = 255.0f; v.z = 220.0f; v.w = 255.0f;
-    s = 1.0f / 255.0f;
-    colourF0 = v * s;
-    v.x = 249.0f; v.y = 249.0f; v.z = 128.0f; v.w = 255.0f;
-    s = 1.0f / 255.0f;
-    textColour = v * s;
-    v.x = 240.0f; v.y = 120.0f; v.z = 0.0f; v.w = 255.0f;
-    s = 1.0f / 255.0f;
-    colourHi = v * s;
-    v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.75f;
-    colour160 = v;
-    v.x = 1.0f; v.y = 1.0f; v.z = 1.0f; v.w = 1.0f;
-    barColour = v;
-    v.x = 141.0f; v.y = 185.0f; v.z = 255.0f; v.w = 255.0f;
-    s = 1.0f / 255.0f;
-    white = v * s;
-    v.x = 194.0f; v.y = 41.0f; v.z = 35.0f; v.w = 255.0f;
-    s = 1.0f / 255.0f;
-    colourMid = v * s;
-    v.x = 249.0f; v.y = 240.0f; v.z = 40.0f; v.w = 255.0f;
-    s = 1.0f / 255.0f;
-    colourLo = v * s;
+    colourF0 = HudByteColour(255.0f, 255.0f, 220.0f, 255.0f);
+    textColour = HudByteColour(249.0f, 249.0f, 128.0f, 255.0f);
+    colourHi = HudByteColour(240.0f, 120.0f, 0.0f, 255.0f);
+    colour160 = HudColour(0.0f, 0.0f, 0.0f, 0.75f);
+    barColour = HudColour(1.0f, 1.0f, 1.0f, 1.0f);
+    white = HudByteColour(141.0f, 185.0f, 255.0f, 255.0f);
+    colourMid = HudByteColour(194.0f, 41.0f, 35.0f, 255.0f);
+    colourLo = HudByteColour(249.0f, 240.0f, 40.0f, 255.0f);
     HudResetSigns();
     m_178 = 1;
 }

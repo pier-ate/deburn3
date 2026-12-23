@@ -562,7 +562,7 @@ static __forceinline void FillBoardCell(int row, int col, int textId, const CVec
     g_fe_467760[row][col].b = (int)FeDrawCellTextA;
 }
 
-// FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ (NONMATCHING h11d 453 -> 200: CopyRowRecord in CVec2 pairs, every later field through the full global path (no rec / step pointers), the first row loop counts from 0. Left: the game keeps nA + 1 in EBX across the function. Older: w61a 453 kept: the m10..m1c copy as `int m10[4]` in a for / do-while loop 1154 (VC keeps the loop); the jmp + lea esp,[esp]; nop before the unrolled loop is loop-head padding; w52j 477 -> 453: FillBoardCell writes the step a, b, c (the step pointer's base moves to &step->c: the game's `[ecx-8]/[ecx-4]/[ecx]`; the old a, c, b order based it at +4); tried w52j: step store orders (6: 453 / 463 / 465 / 475 / 477 / 479), the m10/m14/m18/m1c copy order x the three best step orders (72; best stays m10, m18, m14, m1c), CVec2 pairs for the dword copies (530+), an inlined CFeTextRecord operator= copy (float members copy through XMM: 817), 50 random orders of the copy block (best 532), the racer counting loop as bool / char / int local, ptr local, while / do-while, `nB += f; nA += !f` (429 but setcc, not the game's branches: not kept), declaration orders of nA/nB/n (no change); the game's BL flag load and the m14-before-m18 store order remain; w51c 477 unchanged: the racer flag read straight in the `if` (no `char finished` local) is the same code; the game's BL load + `test bl,bl` takes EBX, which is why its counts are EDI/ECX; the base of the REMAINDER copies (m10 at [eax+0x188] = game) is rec+0x18 in the game but rec+0x14 in ours even with m18 copied second, and the scheduler loads m1c before m18 there; copy order m10, m14, m1c, m18: 575; structure, frame (0x24), loop shape, callbacks and table indices agree; differs in register allocation: the game keeps the racer counts in EDI/ECX (ours EBX/EDX) and loads the racer flag into BL before the test, the template/caption hoists are in a different order (game: caption XMM0, m3c ESI, m40 XMM1; ours m40 first) and the unrolled loop's pointer base is rec+0x14 (game rec+0x18), which shifts every store offset; tried: CFeTextRecord fields (float copies), SBoardRec with CVec2 pairs, all-int fields, m3c/m40 last in the copy, caption local const / assigned, m18-first copy order (base follows the first copied dword: next try m14 first); esc478 586 -> 477: the base is the offset of the SECOND dword
+// FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ (NONMATCHING h14d 200 -> 194: nA + 1 as one local, both row loops on one `i` from 1 (the game's loop tests and unroll count). Left: the remainder of the first row loop counts down and walks &g_fe_3926E0[i] in the game (66 forms: `i - nA` 199, own counters 402+, a pointer 305, text id by reference no change), nA in EDI and nA + 1 in EBX (ours ECX / EDI), the vector slot. h11d 453 -> 200:CopyRowRecord in CVec2 pairs, every later field through the full global path (no rec / step pointers), the first row loop counts from 0. Left: the game keeps nA + 1 in EBX across the function. Older: w61a 453 kept: the m10..m1c copy as `int m10[4]` in a for / do-while loop 1154 (VC keeps the loop); the jmp + lea esp,[esp]; nop before the unrolled loop is loop-head padding; w52j 477 -> 453: FillBoardCell writes the step a, b, c (the step pointer's base moves to &step->c: the game's `[ecx-8]/[ecx-4]/[ecx]`; the old a, c, b order based it at +4); tried w52j: step store orders (6: 453 / 463 / 465 / 475 / 477 / 479), the m10/m14/m18/m1c copy order x the three best step orders (72; best stays m10, m18, m14, m1c), CVec2 pairs for the dword copies (530+), an inlined CFeTextRecord operator= copy (float members copy through XMM: 817), 50 random orders of the copy block (best 532), the racer counting loop as bool / char / int local, ptr local, while / do-while, `nB += f; nA += !f` (429 but setcc, not the game's branches: not kept), declaration orders of nA/nB/n (no change); the game's BL flag load and the m14-before-m18 store order remain; w51c 477 unchanged: the racer flag read straight in the `if` (no `char finished` local) is the same code; the game's BL load + `test bl,bl` takes EBX, which is why its counts are EDI/ECX; the base of the REMAINDER copies (m10 at [eax+0x188] = game) is rec+0x18 in the game but rec+0x14 in ours even with m18 copied second, and the scheduler loads m1c before m18 there; copy order m10, m14, m1c, m18: 575; structure, frame (0x24), loop shape, callbacks and table indices agree; differs in register allocation: the game keeps the racer counts in EDI/ECX (ours EBX/EDX) and loads the racer flag into BL before the test, the template/caption hoists are in a different order (game: caption XMM0, m3c ESI, m40 XMM1; ours m40 first) and the unrolled loop's pointer base is rec+0x14 (game rec+0x18), which shifts every store offset; tried: CFeTextRecord fields (float copies), SBoardRec with CVec2 pairs, all-int fields, m3c/m40 last in the copy, caption local const / assigned, m18-first copy order (base follows the first copied dword: next try m14 first); esc478 586 -> 477: the base is the offset of the SECOND dword
 // copied (m10,m14 -> rec+0x14; m14,m10 -> +0x10; m18,m10 -> +0x10; m10,m18 -> +0x18 = game), so m18 is copied second;
 // m10..m1c before v00 moves the movaps (607). Left: the m14/m18 store order, the remainder loop (game: a count-down `dec edi`
 // walking &g_fe_3926E0[i]), BL racer flag, nA+1 kept in EBX)
@@ -580,20 +580,21 @@ void BoardRowText()
     }
     g_fe_467980[1].a = 8.0f;
     g_fe_467980[0].a = 0.0f;
-    for (int c = 2; c <= nA; c++)
+    int end;                            // the row after the first group: the second group's header
+    end = nA + 1;
+    for (int c = 2; c < end; c++)
         g_fe_467980[c].a = 6.5f;
-    g_fe_467980[nA + 1].a = g_fe_56DF94;
+    g_fe_467980[end].a = g_fe_56DF94;
     for (int c = nA + 2; c < nA + 1 + nB; c++)
         g_fe_467980[c].a = 6.5f;
 
     CVec4 caption;
     caption = g_feCaptionColour;
     int i;
-    for (i = 0; i < nA; i++)
-        FillBoardCell(i + 1, 1, g_fe_3926E0[i + 1], caption);
-    i++;
+    for (i = 1; i < end; i++)
+        FillBoardCell(i, 1, g_fe_3926E0[i], caption);
     for (; i < RawAt<int>(g_fe_56D810, 8); i++)
-        FillBoardCell(i, 1, g_fe_3926E0[i - nA], caption);
+        FillBoardCell(i, 1, g_fe_3926E0[i - end + 1], caption);
 
     switch (nA) {
     case 1:
@@ -621,8 +622,7 @@ void BoardRowText()
     case 5:
         i = 2;
     }
-    i += nA + 1;
-    FillBoardCell(i, 0, 0xBA4 / 4, caption);
+    FillBoardCell(end + i, 0, 0xBA4 / 4, caption);
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

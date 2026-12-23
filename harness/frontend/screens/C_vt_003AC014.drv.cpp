@@ -85,17 +85,7 @@ CVec4 g_feListColour;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDE8
 // esc312: re-escaped g_raceMusicId (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_p19Escape3[] = { &g_feListColour, &g_raceMusicId };
-// 0xCB5F0: this=EBX, arg on the stack, ret 4.
-bool C_vt_003AB5C0::Func_CB5F0(int arg)
-{
-    CONV_STACK(arg);
-    ALIGN_NEED();
-    g_ssClob();
-    g_ssSink[10] = (int)this;
-    g_ssClob();
-    g_ssSink[11] = (int)this + arg;
-    return true;
-}
+// 0xCB5F0: the real body, C_vt_003AC014.cb5f0.cpp.
 
 void C_vt_003AC014::Slot1() {}
 C_vt_003AC014 g_screen;
