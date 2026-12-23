@@ -130,6 +130,38 @@ static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float
     return false;
 }
 
+// What is left of the race for a racer, in the units of the track data.
+static __forceinline float BarDistance(CRaceProgress *rp)
+{
+    if (g_raceState.pointToPoint)
+        return RaceLength(rp->numLaps) - rp->LapDistance() - rp->distanceOffset;
+    return RaceLength(rp->numLaps) - rp->LapProgress();
+}
+
+// A distance in miles, or in kilometres where the language uses them.
+static __forceinline float BarUnits(float d)
+{
+    if (g_language == 0 || g_language == 1)
+        d *= 0.0006213712f;
+    else
+        d *= 0.001f;
+    return d;
+}
+
+// CRaceProgress::LapDistance (0x194380) expanded (i4p: the whole body, although its last line is dead at the caller).
+static __forceinline float SplitPos(CRaceProgress *p)
+{
+    if (g_raceState.numSplits == 0)
+        return 0.0f;
+    float start = 0.0f;
+    if (p->split)
+        start = g_raceState.splits[p->split - 1].distance;
+    float seg = g_raceState.splits[p->split].distance - start;
+    if (g_raceState.pointToPoint)
+        return p->splitFrac * seg + start;
+    return RaceLength(PField<int>(p, 0x350) + 1) + (p->splitFrac * seg + start);
+}
+
 // esc447: only CScoreCombo::Post (x2) and Max are called out of line here (plus LapDistance, never inline):
 // inline_depth(0) around those three statements only; a function-wide depth(0) also left RingAt, BarText,
 // PField, RaceLength and LapProgress as calls the game does not make.
@@ -147,7 +179,9 @@ static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float
 // canonicalises the operand order). The game re-reads 2E0 and `lap` for the first RingAt (`inc; imul [esi+0x14]`) while
 // keeping 2DC in ECX; ours CSEs the whole `end` into EBP. Zero web ranking: game = [0x73A188] ESI, [0x73A184] EDI, zero EBX,
 // g_language EBP; ours = zero ESI, then EDI / EBX / EBP.
-// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING h18d 564 -> 429: one loop variable for the whole function, the flags in the order the game clears
+// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING i4p 429 -> 304, about 26 rows once offsets are masked: LapDistance's whole body expanded in the kind 2 loop,
+// both arrays there walked by pointers, one sound call per case 10-12, distance and units as inlines (~1,500 forms). Left: the zero in ESI (game EBX, which also
+// turns the ten flag stores into `mov [..],bl`; types, chains, a zero loop variable at every place and a `none` flag do not move it), a copy of `left`. h18d 564 -> 429: one loop variable for the whole function, the flags in the order the game clears
 // them, the distance built in one variable, distMsg set before the text is formatted, the second test of diff (~430 forms). Left: the zero in ESI (game EBX, ESI saved after it),
 // the kind 2 loop walks racers[] through the gap pointer in the game. h11d 1006 -> 564; an unused `int i = 0;` before the ring loops gives 524: not kept)
 // h11d: BarWindow tests the CBarEntry (+0x88), the combo is re-read from widget->m_progress at each Post, the messages are one
@@ -170,12 +204,11 @@ static __forceinline bool BarWindow(CB3HUDScore *widget, CBarEntry *entry, float
 void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
 {
     UTF16 buf[64];                      // auStack_e4
-    UTF16 *unitText = 0;                // uStack_f0
+    const UTF16 *unitText;              // uStack_f0
     int   type = 1;                     // iStack_110
     const UTF16 *shown = 0;
     bool  fresh = false;                // uStack_f4
     CBarEntry *entry = (CBarEntry *)&widget->m_2c;
-    int i;
 
     if (widget->m_progress->time < 0.01f)
         return;
@@ -198,19 +231,13 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
 
     if (widget->m_130 == -5.0f) {
         float best = FLT_MAX;
-        for (i = 0; i < g_raceState.numRacers; i++) {
-            CRaceProgress *rp = &g_raceState.racers[i]->progress;
-            if (!rp->finished) {
-                float left = RaceLength(rp->numLaps);
-                if (g_raceState.pointToPoint)
-                    left = (left - rp->LapDistance()) - rp->distanceOffset;
-                else
-                    left -= rp->LapProgress();
-                if (g_language == 0 || g_language == 1)
-                    left *= 0.0006213712f;
-                else
-                    left *= 0.001f;
-                if (best > left)
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            CRacer *r = g_raceState.racers[i];
+            if (!r->progress.finished) {
+                CRaceProgress *rp = &r->progress;
+                float left = BarDistance(rp);
+                left = BarUnits(left);
+                if (left < best)
                     best = left;
             }
         }
@@ -229,10 +256,10 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
             if (prog->rank > 1) {
                 float ahead = -1.0f;
                 {
-                    for (i = 0; i < g_raceState.numRacers; i++) {
-                        CRaceProgress *rp = &g_raceState.racers[i]->progress;
-                        if (prog != rp) {
-                            float t = RingAt(rp, last);
+                    for (int i = 0; i < g_raceState.numRacers; i++) {
+                        CRacer *r = g_raceState.racers[i];
+                        if (prog != &r->progress) {
+                            float t = RingAt(&r->progress, last);
                             if (ahead < t)
                                 ahead = t;
                         }
@@ -258,10 +285,10 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
             } else {
                 float behind = FLT_MAX;
                 {
-                    for (i = 0; i < g_raceState.numRacers; i++) {
-                        CRaceProgress *rp = &g_raceState.racers[i]->progress;
-                        if (prog != rp) {
-                            float t = RingAt(rp, last);
+                    for (int i = 0; i < g_raceState.numRacers; i++) {
+                        CRacer *r = g_raceState.racers[i];
+                        if (prog != &r->progress) {
+                            float t = RingAt(&r->progress, last);
                             if (0.0f < t && t < behind)
                                 behind = t;
                         }
@@ -366,19 +393,20 @@ afterRank:
             rear = false;
         }
         const float *gap = (const float *)((char *)&g_raceState + 0x18F0);     // each racer's distance to the local player
-        for (i = 0; i < g_raceState.numRacers; i++, gap++) {
-            CRacer *r = g_raceState.racers[i];
+        CRacer **racer = g_raceState.racers;
+        for (int i = 0; i < g_raceState.numRacers; i++, racer++, gap++) {      // i4p: one biased pointer walks both arrays in the game
+            CRacer *r = *racer;
             if (!r->progress.finished && -300.0f < *gap)
                 front = false;
             if (!r->progress.finished && *gap < 500.0f)
                 rear = false;
-            if (!r->progress.finished) {
-                if (!r->progress.retired && (r->progress.kind != 2 || !((CNetPlayer *)r->progress.ai)->m_dropped)) {
+            {
+                if (!r->progress.finished && !r->progress.retired && (r->progress.kind != 2 || !((CNetPlayer *)r->progress.ai)->m_dropped)) {
                     CRaceProgress *rp = &r->progress;
                     float d;
                     if (g_raceState.pointToPoint) {
                         d = RaceLength(rp->numLaps);
-                        d -= rp->SplitDistance();
+                        d -= SplitPos(rp);
                         d -= rp->distanceOffset;
                     } else {
                         d = RaceLength(rp->numLaps);
@@ -386,18 +414,18 @@ afterRank:
                     }
                     if (g_language == 0 || g_language == 1) {
                         d *= 0.0006213712f;
-                        unitText = (UTF16 *)BarText(0x7DA);
+                        unitText = BarText(0x7DA);
                     } else {
                         d *= 0.001f;
-                        unitText = (UTF16 *)BarText(0x7D9);
+                        unitText = BarText(0x7D9);
                     }
                     if (0.0f < widget->m_130 && d < widget->m_130) {
                         int shownDist = (int)widget->m_130;
                         distMsg = true;
                         if (shownDist == 1)     // singular and plural share one text in the game (its dead `cmp eax,1`)
-                            FormatIntUnit(&shownDist, buf, BarText(0x89F), (const UTF16 **)&unitText);
+                            FormatIntUnit(&shownDist, buf, BarText(0x89F), &unitText);
                         else
-                            FormatIntUnit(&shownDist, buf, BarText(0x89F), (const UTF16 **)&unitText);
+                            FormatIntUnit(&shownDist, buf, BarText(0x89F), &unitText);
                         widget->m_130 -= 1.0f;
                     }
                 }
@@ -418,7 +446,7 @@ afterRank:
 
     if (g_fe_5A3759) {
         allDone = true;
-        for (i = 0; i < g_netSession.m_numPlayers; i++) {
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i] && !g_netSession.m_players[i]->m_dropped) {
                 allDone = false;
                 break;
@@ -428,8 +456,8 @@ afterRank:
             countdown = true;
             widget->m_118 -= dt;
         } else {
-            widget->m_118 = 20.0f;
             countdown = false;          // the game's `xor bl,bl` at 0x57AC9
+            widget->m_118 = 20.0f;
         }
     }
     int lapsLeft = g_game.current->GetLapCount();
@@ -442,10 +470,10 @@ afterRank:
     } else if (countdown) {
         SShortText arg;
         char num[32];
-        arg.heap = 0;
 #pragma inline_depth(0)
         int secs = Max((int)(widget->m_118 + 0.9f), 0);
 #pragma inline_depth()
+        arg.heap = 0;
         const UTF16 *fmt = BarText(0xC42);
         sprintf(num, "%d", secs);
         Utf8ToUnicode(num, arg.text, 30);
@@ -461,11 +489,11 @@ afterRank:
         g_sfx.Play(g_sfx.m_channelA, 0xB894EB49168A0000ULL, 1.0f, 1.0f, false, 0.0f);
     } else if (widget->m_140 && widget->m_progress->lap + 1 == lapsLeft &&
                BarWindow(widget, entry, PField<float>(widget->m_progress, 0x2CC))) {
-        show = true;
         shown = BarText(0x7F1);
-    } else if (widget->m_141 && gapMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         show = true;
+    } else if (widget->m_141 && gapMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = buf;
+        show = true;
     } else if (splitMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = buf;
     } else if (bonusMsg && BarWindow(widget, entry, widget->m_progress->time)) {
@@ -498,25 +526,28 @@ afterRank:
             diff = PField<int>(&g_raceState.racerPool[0].progress, 0x68) -
                    PField<int *>(&g_raceState.racerPool[0].progress, 0x80)[2];
         if (diff > 0) {
-            if (diff < 5)
+            if (diff < 5) {
                 g_sfx.PlayTakedownHit(diff);
-            else if (diff > 4) {        // always true: the game tests it again (0x57E9C)
+                return;
+            }
+            if (diff > 4) {             // always true: the game tests it again (0x57E9C)
                 int level = diff - 5;
                 if (level > 4)
                     level = 4;
                 g_sfx.PlayTakedown(level);
+                return;
             }
-        } else
-            g_sfx.PlayTakedownHit(0);
+            break;
+        }
+        g_sfx.PlayTakedownHit(0);
         return;
     }
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case 10:                            // i4p: one copy per case gives the game's jump table without a byte index table
+        g_sfx.Play(g_sfx.m_channelA, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 10:
     case 11:
+        g_sfx.Play(g_sfx.m_channelA, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
+        break;
     case 12:
         g_sfx.Play(g_sfx.m_channelA, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
         break;

@@ -1411,11 +1411,10 @@ void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o
 
 #pragma inline_depth(0)                 // the game calls IsNearZero and Normalise out of line here
 // FUNCTION: 0x0012d310 AxisAngleBetween
-// The original returns a CVec4 by hidden pointer in ESI, written here as an explicit out pointer; the
-// degenerate arm's own copy + return gives out its register home (one shared copy put it on the stack).
+// The CVec4 is returned by hidden pointer in ESI; the degenerate arm has its own return.
 // The axis and signed angle (-180..180 degrees, stored to *angle) that turn direction a onto b; a
 // degenerate pair gives the Y axis and no angle.
-CVec4 *__stdcall AxisAngleBetween(CVec4 *out, const CVec4 *a, float *angle, const CVec4 *b)
+CVec4 __stdcall AxisAngleBetween(const CVec4 *a, float *angle, const CVec4 *b)
 {
     CVec4 axis;
     // the first near-zero test is expanded in the game while the later ones are calls
@@ -1431,8 +1430,7 @@ CVec4 *__stdcall AxisAngleBetween(CVec4 *out, const CVec4 *a, float *angle, cons
         axis.y = 1.0f;
         axis.z = 0.0f;
         *angle = 0.0f;
-        memcpy(out, &axis, sizeof(CVec4));
-        return out;
+        return axis;
     } else {
         CVec4 na;
         na.v = a->v;
@@ -1456,8 +1454,7 @@ CVec4 *__stdcall AxisAngleBetween(CVec4 *out, const CVec4 *a, float *angle, cons
         if (deg >= 180.0f)
             *angle = deg - 360.0f;
     }
-    memcpy(out, &axis, sizeof(CVec4));
-    return out;
+    return axis;
 }
 #pragma inline_depth()
 
@@ -1904,6 +1901,10 @@ void CPartFx::Func_12E3A0(int part)
     Func_1293D0(part, this, &n);
 }
 
+// i4p: with Func_12D640 called through a wrapper (SolveHitHinge below), Func_12E4D0's `this` stays in EAX only if its own
+// two callers use one as well (h18a).
+static __forceinline void RunHitStep(CPartDyn *dyn) { dyn->Func_12E4D0(); }
+
 // FUNCTION: 0x0012f820
 // (formerly not matching:  body and loop match; this arrives in EAX and is copied to ESI (loop pointer in EDI) where the game has this=EDI direct and the slot pointer in ESI; tried: loop forms (for n--, do-while), pointer declared first)
 // Ages the four hit slots: each live one (time > 0) is latched into the current-hit fields
@@ -1920,7 +1921,7 @@ void CPartDyn::Func_12F820()
             m_140 = h->pos;
             *(float *)((char *)this + 0x180) = 0.0f;
             h->dirTime.w -= step;
-            Func_12E4D0();
+            RunHitStep(this);
             h->kind--;
         }
     }
@@ -2534,7 +2535,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
             fx->m_17c = lim;
         }
     }
-    dyn->Func_12E4D0();
+    RunHitStep(dyn);
 }
 #pragma inline_depth()
 
@@ -3063,7 +3064,10 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 349; i2p 372 -> 349: mp / dir / c declared at the top AND mp's x through GetX / SetX (either alone 372); h16a 389 -> 372: MakeBasis's real body in the driver, the old stand-in kept both argument pointers; h12a 389 unchanged, 13 forms: the basis as a CMatrix 427 (it removes the `??_H`
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 336; i4p 349 -> 336 (11 rows once stack offsets are
+// masked, 26 before; ~700 forms): B at the top, the part position stored straight from TransformPoint, the wheel loop walks its weight
+// pointer and adds to sum before it reads the bone, `float &y` for the wheel height. Left: frame 0x294 against 0x2a4, fx->damage is loaded
+// just before the direction's subtraction in the game (before the TransformPoint set-up here), `sum` is added in place. i2p 372 -> 349: mp / dir / c declared at the top AND mp's x through GetX / SetX (either alone 372); h16a 389 -> 372: MakeBasis's real body in the driver, the old stand-in kept both argument pointers; h12a 389 unchanged, 13 forms: the basis as a CMatrix 427 (it removes the `??_H`
 // vector-constructor call the whole-program link makes for `CVec4 axes[4]`), as __m128[4] 433, one position local 408; h11a 842 -> 389 (~900 climbed forms): the bone matrix copied into one
 // local R for both sides (593 -> 494), the rest basis as one array, `sum` shared by both loops, the transformed point as a local
 // (403 -> 388), the damage pointer kept from the direction to the stores; `CMatrix R = ..` 922. Left: fx in EDX (game EBX), slots; w48a 862 -> 842: the part loop is counted against the field (`i < fx->def->model->numParts`, re-read at the bottom with movsx; the entry test `mov al,[..+0xc]; test al,al; jle` is the rotated guard) and the type is re-read at `== 6` and the kind tests (no `type`/`kind` locals there); tried, not kept: `wt = (float*)(model+0xB14+i*8)` / `bone = model+0xAE2+i*2` locals before the j loop (the game's reload of fx->model after the mirror block, `lea edi,[eax+edi*8+0xb14]; add eax,ecx` then appears and the skeleton falls 289 -> 256, but fx moves to EDX, two pointers spill and the score rises 853 -> 876; `*wt++` 875; bone alone 880); left: the game keeps only A.row[0..1] in XMM6/7 (rows 2,3 and all of B read-modify-write through memory, R rows loaded up front) where ours keeps four A rows + B.row[3] in registers; frame 0x294 vs ours 0x2a4. w36c 1296 -> 862 (skeleton 375 -> 294, insns 660 -> 599 of 597): no `m` / `d` locals, the game re-reads fx->model and fx->damage at every use (1164 -> 862); the four basis constants and the pos / mp / p rows are loaded with `.v =` (movaps) instead of CVec4 copies (dword moves: 1296 -> 1164); left: regalloc / slot order of the blend rows, the MakeBasis / LookBasis arms' temp slots; esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
@@ -3074,6 +3078,7 @@ void __stdcall Func_12B390(void *record)
         return;
     CVec4 axes[4];                              // h11a: the rest basis is one array (four slots in a row, 0x130-0x160 in the game)
     float sum;
+    CMatrix B;
     CVec4 mp, dir, c;                           // i2p: declared here, not in the loop (their slots follow it)
     axes[0].v = g_vecX.v;                      // w36c: the game loads the four basis constants with movaps (not dword copies)
     axes[1].v = g_vecY.v;
@@ -3082,7 +3087,7 @@ void __stdcall Func_12B390(void *record)
     for (int i = 0; i < ((SCarPartModel *)fx->def->model)->numParts; i++) {   // w48a: the game re-reads def->model->numParts at the bottom
         if (fx->damage->partState[i] == 3)
             continue;
-        CMatrix A, B;
+        CMatrix A;
         bool mirror = false;
         A.row[0].v = _mm_setzero_ps();
         A.row[1].v = _mm_setzero_ps();
@@ -3124,8 +3129,7 @@ void __stdcall Func_12B390(void *record)
         }
         CVec4 pos;
         pos.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
-        CVec4 moved = TransformPoint(A, pos);
-        fx->damage->partBase[i].row[3] = moved;
+        fx->damage->partBase[i].row[3] = TransformPoint(A, pos);
         if (!mirror)
             continue;
         mp.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
@@ -3167,12 +3171,13 @@ void __stdcall Func_12B390(void *record)
         A.row[1].v = _mm_setzero_ps();
         A.row[2].v = _mm_setzero_ps();
         A.row[3].v = _mm_setzero_ps();
-        for (int j = 0; j < 2; j++) {
-            float w = *(float *)((char *)fx->model + 0xB44 + k * 8 + j * 4);
-            int idx = *(unsigned char *)((char *)fx->model + 0xAEE + k * 2 + j);
+        const float *wt = (const float *)((char *)fx->model + 0xB44 + k * 8);
+        for (int j = 0; j < 2; j++, wt++) {
+            float w = *wt;
             if (w == 0.0f)
                 break;
             sum += w;
+            int idx = *(unsigned char *)((char *)fx->model + 0xAEE + k * 2 + j);
             CMatrix R;
             R = fx->damage->partResult[idx];
             AddScaled(A, R, w);
@@ -3186,9 +3191,9 @@ void __stdcall Func_12B390(void *record)
         pos.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
         float oldY = fx->damage->body[k].row[3].y;
         fx->damage->body[k].row[3] = TransformPoint(A, pos);
-        CVec4 &at = fx->damage->body[k].row[3];
-        float delta = at.y - pos.y;
-        at.y = oldY;
+        float &y = fx->damage->body[k].row[3].y;
+        float delta = y - pos.y;
+        y = oldY;
         char *car = (char *)fx->m_01c;
         if (car) {
             float base = k < 2 ? *(float *)(car + 0xCA0) : *(float *)(car + 0xCB0);
@@ -3224,11 +3229,20 @@ static __forceinline void HingeApply(SCarPartFx *fx, int link, const CMatrix &ma
     r.row[3] = ClampToBounds(&r.row[3], &box.min);
     pf->SetPartMatrix(fx->pairA, &r);
     r = RotateAbout(&mc, &anchor, &rotFull);
-    CDebugBox box2;
     r.row[3] = TransformDirection(rotHalf, r.row[3]);
-    dbg->GetBox(link, &box2);
-    r.row[3] = ClampToBounds(&r.row[3], &box2.min);
+    dbg->GetBox(link, &box);
+    r.row[3] = ClampToBounds(&r.row[3], &box.min);
     pf->SetPartMatrix(link, &r);
+}
+
+// FindPartType for entry k of a list of types: the wanted type is read before the model's list (0x12E2E0).
+static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
+{
+    for (int i = 0; i < fx->model->numParts; i++) {
+        if (types[k] == ((int *)((char *)fx->model + 0xAC4))[i])
+            return i;
+    }
+    return -1;
 }
 
 // The hinge solve of one hit (called by the hit step 0x12E4D0 with the effects object in EBX). Moves the pair of
@@ -3237,7 +3251,13 @@ static __forceinline void HingeApply(SCarPartFx *fx, int link, const CMatrix &ma
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING h11a 513 -> 508: posA1 declared at the top, anchorA initialised (90 climbed
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 257; i4p 508 -> 257 (28 rows once stack offsets are
+// masked): AxisAngleBetween returns its axis by value (its result then shares the slot of the other hidden return values, esp+0x20 in the
+// game), called through a wrapper so that fx is in EBX, anchorA assigned instead of initialised, the first box in a block of its own, one box
+// for both halves of HingeApply, the wheel loop steps `first`, the last loop's FindListedPart reads types[k] first. ~1,300 forms. Left: frame
+// 0x558 against 0x518; in the game posA0 / posA2 / axis2 share esp+0xc0 (one variable for posA0 and posA2: not better), HingeApply's two
+// boxes are apart (0x160, 0x240: two locals score worse here), d1 is 0x30 and d2 0x40 (ours crossed), PartFxRand's `add ecx,eax`, and the
+// two partInput calls compute the element address before pushing &rotHalf. h11a 513 -> 508: posA1 declared at the top, anchorA initialised (90 climbed
 // forms); h10a 1021 -> 513 (383 with fx in EBX as in the
 // game: here the aligned caller 0x12E4D0 puts fx on the stack; a __forceinline wrapper around that call restores EBX but
 // loses 0x12F820 (4) and 0x12FA40 (11) and takes 0x12E4D0 241 -> 327): PartMatrix 0x128860 changes its x
@@ -3264,7 +3284,7 @@ void Func_12D640(SCarPartFx *fx)
     default: bypass = true; break;
     }
     CVec4 posA0, posC0;
-    CMatrix mc, ma, swung;
+    CMatrix mc, ma;
     if (!bypass) {
         // w32c: the game reads these first (its calls 1-4: the matrices are copied again, after the move, below)
         posA0 = pf->PartMatrix(fx->pairA).row[3];
@@ -3272,9 +3292,11 @@ void Func_12D640(SCarPartFx *fx)
         ma = pf->PartMatrix(fx->pairA);
         mc = pf->PartMatrix(c);
     }
-    CDebugBox box0;
-    dbg->GetBox(fx->pairA, &box0);
-    pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
+    {
+        CDebugBox box0;                                 // i4p: a scope of its own (it shares its slot with HingeApply's box)
+        dbg->GetBox(fx->pairA, &box0);
+        pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
+    }
     fx->m_150[1] = PartFxRand(fx) * fx->m_150[1] * 0.3f;
     CDebugBox box1;
     dbg->GetBox(fx->pairB, &box1);
@@ -3287,20 +3309,22 @@ void Func_12D640(SCarPartFx *fx)
         pf->MovePartClamped(pairB, (const CVec4 *)fx->m_150, (1.0f - fx->m_178) * r * fx->m_17c * 1.2f, &box1.min);
     }
     // esc182: every PartMatrix/EdgeAnchor result here is read through EAX in the game (assigned, not initialised)
-    CVec4 anchorA = pe->EdgeAnchor(fx->pairA);
+    CVec4 anchorA;
+    anchorA = pe->EdgeAnchor(fx->pairA);
     CVec4 anchorB;
     anchorB = pe->EdgeAnchor(c);                       // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
     posA1 = pf->PartMatrix(fx->pairA).row[3];
     pf->PartMatrix(c);                                  // the result is not used (0x12D8DE)
-    CVec4 d1 = Vec4Sub(posA0, anchorA);
-    CVec4 d2 = Vec4Sub(posA1, anchorA);
+    CVec4 d2, d1;
+    d1 = Vec4Sub(posA0, anchorA);
+    d2 = Vec4Sub(posA1, anchorA);
     if (fx->m_038) {
         d1.y = d1.y * 0.75f;
         d2.y = d2.y * 0.75f;
     }
     float angle;
-    CVec4 axis, scratch;
-    axis = *AxisAngleBetween(&scratch, &d1, &angle, &d2);
+    CVec4 axis;
+    axis = AxisAngleBetween(&d1, &angle, &d2);
     // The pose of the pair and its link before the swing.
     CVec4 posA2;
     posA2 = pf->PartMatrix(fx->pairA).row[3];
@@ -3308,7 +3332,8 @@ void Func_12D640(SCarPartFx *fx)
     posC1 = pf->PartMatrix(c).row[3];
     ma = pf->PartMatrix(fx->pairA);
     mc = pf->PartMatrix(c);
-    CMatrix rotFull, rotHalf, rotHalfC;                 // one set for both swings (the first rotHalfC is dead but kept)
+    CMatrix swung;
+    CMatrix rotHalfC, rotHalf, rotFull;                 // one set for both swings (the first rotHalfC is dead but kept)
     rotFull = CMatrix::Rotation(axis, angle);
     float half = angle * 0.5f;
     rotHalf = CMatrix::Rotation(axis, half);
@@ -3326,14 +3351,14 @@ void Func_12D640(SCarPartFx *fx)
     }
     float angle3, angle2;
     CVec4 axis3, axis2;
-    axis2 = *AxisAngleBetween(&scratch, &d1, &angle2, &d2);
+    axis2 = AxisAngleBetween(&d1, &angle2, &d2);
     d1 = Vec4Sub(posC1, anchorB);
     d2 = Vec4Sub(posC3, anchorB);
     if (fx->m_038) {
         d1.y = d1.y * 0.75f;
         d2.y = d2.y * 0.75f;
     }
-    axis3 = *AxisAngleBetween(&scratch, &d1, &angle3, &d2);
+    axis3 = AxisAngleBetween(&d1, &angle3, &d2);
     if (angle2 > angle3) {
         angle = angle3;
         axis = axis3;
@@ -3360,20 +3385,25 @@ void Func_12D640(SCarPartFx *fx)
         fx->damage->partBase[i].row[3] = TransformDirection(rotHalf, fx->damage->partBase[i].row[3]);
     }
     // The wheels on the swinging end: the front pair for the wide hinge, the rest for the narrow one.
-    int first = 0, count = 2;
-    if (!wide) {
+    int first, count;
+    if (wide) {
+        first = 0;
+        count = 2;
+    } else {
         first = 2;
         if (fx->m_01c)
             count = *(signed char *)((char *)fx->m_01c + 0x1169) - 2;
+        else
+            count = 2;
     }
-    for (int k = 0; k < count; k++) {
-        if (fx->damage->wheelState[first + k] == 0)
-            fx->damage->body[first + k] = RotateAbout(&fx->damage->body[first + k], &fx->damage->body[first + k].row[3], &rotFull);
+    for (int k = 0; k < count; k++, first++) {
+        if (fx->damage->wheelState[first] == 0)
+            fx->damage->body[first] = RotateAbout(&fx->damage->body[first], &fx->damage->body[first].row[3], &rotFull);
     }
     if (wide) {
         int types[2] = {0, 1};
         for (int k = 0; k < 2; k++) {
-            int j = FindPartType(fx, types[k]);
+            int j = FindListedPart(fx, types, k);
             if (j >= 0 && fx->damage->partState[j] != 3 && fx->damage->partState[j] != 4)
                 fx->damage->partBase[j] = RotateAbout(&fx->damage->partBase[j], &fx->damage->partBase[j].row[3], &rotHalfC);
         }
@@ -3480,6 +3510,8 @@ void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *sc
 // p569 (esc58 group 2): this body keeps aligned locals; Func_12BEB0 reaches Func_12AD10 -> Func_14ECB0 (pos=EBX), so it is
 // called through a wrapper that holds no aligned object (esc44) and the subtree keeps its register parameters.
 static __forceinline void HitPartLoad(CPartDyn *d, float a, float b) { d->Func_12BEB0(a, b); }
+// i4p: the same for Func_12D640 (fx=EBX in the game, on the stack when called straight from this aligned body).
+static __forceinline void SolveHitHinge(SCarPartFx *fx) { Func_12D640(fx); }
 // sv58_06: same for Func_12E3A0 (this=EBX direct in the game, re-homed on the stack when called from this body).
 static __forceinline void PairPart(CPartFx *fx, int part) { fx->Func_12E3A0(part); }
 // w43d: Func_12C860's `this` (EAX in the game) is re-homed on the stack when it is called straight from this
@@ -3491,7 +3523,9 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 {
     EdgeDots(a, b, c, o, n);
 }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 235; h18a lead, not applied: a __forceinline wrapper round the
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 315; i4p 235 -> 315, taken on purpose: the
+// SolveHitHinge / RunHitStep wrappers give 0x12D640 its EBX parameter (508 -> 257) and put `this` in EBX here, where the game has EDI (s is
+// EBX and ka ESI in the game; ours ESI and EDI: nearly every row left is this rotation). h18a lead: a __forceinline wrapper round the
 // Func_12D640 call here plus one round both calls of this function (0x12F820, 0x12FA40; wrapping only one loses 0x12F820) gives
 // 0x12D640 fx in EBX as in the game, 508 -> 444, with no match lost, but this function goes to 315 (305 with the twin part in a
 // local): `this` then sits in EBX where the game has EDI. h11a 241 -> 235: no named anchor pointer for the two HitEdgeDots calls (125 climbed forms); h9a 248 -> 241: the skinned model read through fx->def at
@@ -3545,7 +3579,7 @@ void CPartDyn::Func_12E4D0()
                 r1 = (o2 + o1) * 0.5f;
                 r2 = (n2 + n1) * 0.5f;
             }
-            Func_12D640(fx);
+            SolveHitHinge(fx);
             if (fx->m_046 && s != 8) {
                 // esc449: the game's vector operators: + - and *(float) expanded, operator=, operator+=,
                 // unary - and Normalise called out of line (0x116A0, 0x13BD0, 0x11570, 0x11640).

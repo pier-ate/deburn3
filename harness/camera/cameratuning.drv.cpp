@@ -147,7 +147,7 @@ void CValueRegistry::RegisterFloat(const char *name, const char *group, float *v
     g_sink = (int)var + (int)cfg + count;
     g_fsink = min + max;
 }
-CValueDB *g_valueDB;                    // 0x004A1E94
+// g_valueDB 0x004A1E94: cameratuning.vdbptr.nogl.cpp (native: the compiled code only loads it)
 // 0x1AEF80 CValueRegistry::Find: this in EDI (arrives directly), var on the stack, ret 4.
 CValueEntry *CValueRegistry::Find(void *var)
 {
