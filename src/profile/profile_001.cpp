@@ -1422,9 +1422,8 @@ void Profile_1AF70(SProfileRecord *record)
 extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the event that unlocks a car, by rank
 extern int  g_44D1BC;                   // 0x0044D1BC (g_44D14C and g_numGoalsDone 0x0044D158 are declared above)
 extern int  g_44D168;                   // 0x0044D168
-extern int  g_fe_44D1D0;                // 0x0044D1D0
-extern int  g_fe_44D1F8;                // 0x0044D1F8
-extern int  g_fe_44D220;                // 0x0044D220
+struct SRegionCount { int byLevel[4]; int total; };     // 0x14: entries by best level 1..3, all entries
+extern SRegionCount g_regionSplit[6];   // 0x0044D1C4 [2 * region] events, [2 * region + 1] vehicles
 extern char g_fe_44D00B[20];            // 0x0044D00B
 extern char g_fe_44D0FA[10];            // 0x0044D0FA
 
@@ -1518,7 +1517,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
             earned = true;
         break;
     case 6:
-        if (g_fe_44D1D0 + g_fe_44D1F8 + g_fe_44D220 >= arg)     // this order loads the globals as the game does
+        if (g_regionSplit[0].byLevel[3] + g_regionSplit[2].byLevel[3] + g_regionSplit[4].byLevel[3] >= arg)    // this order loads the globals as the game does
             earned = true;
         break;
     case 7:
@@ -1612,11 +1611,7 @@ struct SUnlockEntry
 };
 struct SUnlockInfo { CgsID track; CgsID id; };  // CVehicleInfo with its first id named
 
-struct SRegionCount { int byLevel[4]; int total; };     // 0x14: entries by best level 1..3, all entries
-extern SRegionCount g_regionCounts[4];  // 0x0044D16C
-extern SRegionCount g_regionSplit[6];  // 0x0044D1C4
-extern int g_44D1C0;  // 0x0044D1C0
-extern SRegionCount g_regionSplit[6];   // 0x0044D1C4
+extern SRegionCount g_regionCounts[4];  // 0x0044D16C (SRegionCount and g_regionSplit: declared above CarUnlockArg)
 extern int  g_44D1BC;                   // 0x0044D1BC
 extern int  g_44D1C0;                   // 0x0044D1C0
 extern int  g_44D168;                   // 0x0044D168

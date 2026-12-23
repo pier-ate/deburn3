@@ -131,6 +131,7 @@ int g_fe_572044;
 void *volatile g_esc4C8c[] = { &g_feTexDict.m_textureId, &g_feTexDict.m_layers, &g_feTextHeap };
 CVec4 g_feColourSelected;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
+#define FE_SETIMAGE_UV0_FREE            // i7t: SetItem 0xEF600 14 -> 11 (the pin made its uv local escape)
 #include "frontend/widgets/fe_setimage.h"
 CFeUVRect g_feIconUVs[24];
 void *volatile g_esc4C8b[] = { g_feArrowTexture, &g_feColourSelected, g_feIconUVs };

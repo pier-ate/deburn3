@@ -126,7 +126,7 @@ PIN_FUNC(FindCarIndex);
 extern const CgsID g_carUnlockEvents[8] = { 0 };
 extern const int g_carClass[NUM_CARS] = { 1, 2, 3 };
 extern const int g_carRank[NUM_CARS] = { 1, 2, 3 };
-int  g_fe_44D1D0, g_fe_44D1F8, g_fe_44D220;   // 0x44D14C/158/168/1BC are g_44D14C, g_numGoalsDone, g_44D168, g_44D1BC
+// 0x44D1D0/1F8/220 are g_regionSplit[0/2/4].byLevel[3] (below); 0x44D14C/158/168/1BC are g_44D14C, g_numGoalsDone, g_44D168, g_44D1BC
 char g_fe_44D00B[20];
 char g_fe_44D0FA[10];
 
