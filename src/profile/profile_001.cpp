@@ -1708,6 +1708,7 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 }
 
 // FUNCTION: 0x0001c340 (NONMATCHING 289, h16c)
+// i1c (289 holds, about 500 climbed forms of UnlockByKeys, the loop heads and the 0x20 test together): 287 at best, with shared g / c / i.
 // h18c (289 holds, 17 forms of the head): both counters cleared before the second memset 271 (not kept, h9c's reason), through
 // references / pointers / a chained zero 289-297, one g / c / i for both loops 287, `g` as the zero 332.
 // h16c (301 -> 289, about 45 forms): UnlockByKeys sets `result` before it reads flag 0x10 (the game stores the byte first:
