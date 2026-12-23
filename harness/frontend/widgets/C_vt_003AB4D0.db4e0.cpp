@@ -16,8 +16,9 @@ static void (*volatile g_dbClob)();
 static volatile int g_dbSink[16];
 static volatile float g_dbFSink[4];
 
-// 0x485F0 Lerp (CVec2): a = ECX, b = EDX, result slot + t on the stack. The real body.
-CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
+// 0x485F0 Lerp (CVec2): a = ECX, b = EDX, result slot + t on the stack. The real body. i5w: a COMDAT here (`extern
+// inline`), because Func_DB4E0 keeps no XMM register across its calls in the game (568 -> 527).
+extern inline __declspec(noinline) CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
 {
     return a + (b - a) * t;
 }

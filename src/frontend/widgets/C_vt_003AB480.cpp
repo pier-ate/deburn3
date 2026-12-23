@@ -572,7 +572,41 @@ void CB3EventSummaryComponent::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000c5670 ?Release@CB3EventSummaryComponent@@UAEXXZ (NONMATCHING f6b 16 -> 16: all 12 rows are the inlined root free's free-list push, the esc563 skip class (ltcg-matching.md: list in a callee-saved register, else temp ECX: ours loads the heap into EDX then ECX, the game ECX then EDX) plus what follows from it: with EDX free the game reloads `this` into EAX after the last store, ours into EDX before it. The `self` copy of this is not needed for the prologue any more (plain m_60: same 16). Tried in the driver: the real 0x1C1610 body as an inline, list first 36 (list moves to ECX), block first 16; as a plain function in its own harness file it is called, not inlined (354). Older: tail, best 16 (esc254 from ddc, was 48: layerB = 1 + layer declared first, chained m_48[4] = m_48[3] = 0, a `self` copy for the root free fixed the prologue): left ECX/EDX swapped in the inlined root-node unlink and the pop/store order after it; tried before: layer locals, inline layer+1, flag local)
+// FeFreeRootSprite (0x1C1610) with the first level of FreeChildren expanded, as in C_vt_003AB4D0.cpp. A copy, because the
+// whole-program link calls FeFreeRootSprite here and the game expands it (i5w).
+static __forceinline void FreeRootInline(CFeSpriteDef *def)
+{
+    CGt2dFrame *node = (CGt2dFrame *)def;
+    for (CFeBlock *k = node->kids.used; k; k = k->next)
+        ((CGt2dFrame *)(k + 1))->FreeChildren();
+    CFeBlock *head = node->kids.used;
+    if (head) {
+        CFeBlock *last = head;
+        while (last->next)
+            last = last->next;
+        last->next = node->kids.heap->freeList;
+        if (last->next)
+            last->next->prev = last;
+        node->kids.heap->freeList = head;
+        node->kids.used = 0;
+    }
+    CFeBlock *block = (CFeBlock *)node - 1;
+    CFeBlockList *list = &node->parent->kids;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000c5670 ?Release@CB3EventSummaryComponent@@UAEXXZ (MATCH in the harness since i4w's null test; i5w: FreeRootInline for the link. Older: f6b 16 -> 16: all 12 rows are the inlined root free's free-list push, the esc563 skip class (ltcg-matching.md: list in a callee-saved register, else temp ECX: ours loads the heap into EDX then ECX, the game ECX then EDX) plus what follows from it: with EDX free the game reloads `this` into EAX after the last store, ours into EDX before it. The `self` copy of this is not needed for the prologue any more (plain m_60: same 16). Tried in the driver: the real 0x1C1610 body as an inline, list first 36 (list moves to ECX), block first 16; as a plain function in its own harness file it is called, not inlined (354). Older: tail, best 16 (esc254 from ddc, was 48: layerB = 1 + layer declared first, chained m_48[4] = m_48[3] = 0, a `self` copy for the root free fixed the prologue): left ECX/EDX swapped in the inlined root-node unlink and the pop/store order after it; tried before: layer locals, inline layer+1, flag local)
 // Widget slot 1: frees the items' blocks, the extra blocks and the root node. Byte +0x68 selects
 // the whole-block form (out-of-line FeFree) over the per-item form (FeFree inlined).
 void CB3EventSummaryComponent::Release()
@@ -620,7 +654,7 @@ void CB3EventSummaryComponent::Release()
         if (m_48[1]) { g_feTexDict.FreeInline(m_48[1], layerA); m_48[1] = 0; }
         if (m_48[2]) { g_feTexDict.FreeInline(m_48[2], layerA); m_48[2] = 0; }
     }
-    FeFreeRootSprite(m_60);
+    FreeRootInline(m_60);
     m_60 = 0;
 }
 
