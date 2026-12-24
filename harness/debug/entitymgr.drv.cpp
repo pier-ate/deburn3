@@ -65,6 +65,22 @@ CNetSession g_netSession;
 void *volatile harness_escapeStart[] = { g_racerInfo4CFAD0, &g_netSession };
 struct SStartRaceCounts { int pad[0x2A]; int numA, numB, numOpponents; };
 
+// m1l: BeginFrame 0x1AE2A0's callers in the game's order: first 0x134D0, whose stack is not 8-aligned at the call (Prepare
+// 0x1AE340 therefore realigns itself), then the realigning 0x1A6A0 / 0x1AD00 / 0x20B30 (the last one also calls
+// BeginReplayFrame), which give BeginFrame its aligned entry. Both orders and both kinds are needed.
+extern "C" __declspec(dllexport) void HarnessEntry1A()
+{
+    ((CB3World *)g_entityMgrStorage)->BeginFrame();
+    g_sink = 1;
+}
+extern "C" __declspec(dllexport) void HarnessEntry1B()
+{
+    ALIGN_PROVIDER();
+    ((CB3World *)g_entityMgrStorage)->BeginFrame();
+    ((CB3World *)g_entityMgrStorage)->BeginReplayFrame();
+    g_sink = 2;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStream *ws, const CVec4 *pos,
                                                    const short *name, void *buf, void *task, CgsID id)
 {
@@ -74,8 +90,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     g_sink = v->Func_1A98D0();
     // 0x1a98f0: eax=mgr, ecx=name
     EntityMgr_SetName(mgr, name);
-    mgr->BeginFrame();
-    mgr->BeginReplayFrame();
     g_sink = EntityMgr_ClearBuffers(buf);
     EntityMgr_Clock(mgr);
     g_sink = WorldSectionAt(ws, pos);

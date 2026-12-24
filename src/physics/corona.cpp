@@ -2370,7 +2370,7 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
 // A random size: base + scale * (a random number in [0,1)).
 struct SFxFloatRange { float base, scale; };
 
-// FUNCTION: 0x001824c0 FxSpawnGlass
+// FUNCTION: 0x001824c0 ?FxSpawnGlass@@
 // h1b MATCH (51 -> 0): the velocity and the size are {base, scale} RANGES like the direction and the life box. Their
 // `base` stores are dead (forwarded), which is the frame's "dead" 16-byte slot below rest and the float at 0x54 (the
 // second member of an 8-byte object in the box vector's dead slot); the box vectors in a block of their own; the

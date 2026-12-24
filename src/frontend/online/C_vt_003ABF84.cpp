@@ -383,8 +383,9 @@ static __forceinline void BoardNameText(const CUtf8Text &name, UTF16 *dst, const
     FormatWithText(name, dst, fmt);
 }
 
-// m4p (9): AssignRef on pos, pivot, the flags or root 9-64, eight places for BLOCK_BORDER 19-36.
-// FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ (NONMATCHING esc275: the prompt block is
+// m1l 9 -> 0: the source was right (it matched in the whole-program link); the driver's SetPromptText 0x5AA60 stand-in was not
+// (now harness/common/setprompttext_real.h). The forms listed below were tried against the wrong stand-in.
+// FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ (MATCH, m1l. History: esc275: the prompt block is
 // C_vt_003AB550::BuildText's a10 arm (textpanel.h, same code, still 9; the link-only dead-arm callees are in
 // harness/.../C_vt_003ABF84.textpanel.cpp); tried esc275 (9 or worse): pos as two field stores, flags before
 // pivot (16), layer local (15), sprite through the member (9), pos before pivot (22), pivot/pos at the arm top

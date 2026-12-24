@@ -161,11 +161,8 @@ void CLine3D::Draw(const CColourF *colour)
 // FUNCTION: 0x00014170
 // Debug text: converts a UTF-8 string and draws it in g_font (the arguments after the string are
 // forwarded: the caller at 0x14550 passes two pointers, a size of 20.0 and a position).
-// Whole-program link (score 6): ours pads the frame by 4 for DrawFontString (0x204), the game does not (0x200) and
-// by measurement enters DrawFontString with ESP = 0 mod 8 on this path (4 mod 8 on AppCallback14470's direct
-// calls). The pad stays with: no AppDebugAlign16, align(16) colour, inline / extern inline, the DrawFontString call
-// or this function's call wrapped in a forceinline helper, app_002's object last on the link line (f38aa, f38ab:
-// docs/research/batches/f38ab.md). Open: what makes this function not aligned-entry in the game.
+// Whole-program link: 0 since m1l (AppCallback14470 calls it through DbgBar, so this function has no aligned entry; before, ours
+// padded the frame by 4 for DrawFontString).
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos)
 {
     wchar_t buf[256];
@@ -253,6 +250,12 @@ advance:
     }
 }
 
+// m1l: the call goes through a helper so that DrawDebugString does not get an aligned entry from 0x14470 (its link score 6 -> 0).
+static __forceinline void DbgBar(const char *buf, float a, float b, float s, const float *c)
+{
+    DrawDebugString(0, buf, a, b, s, c);
+}
+
 // esc593: the game's `and esp,-16` frame of 0x14470 from a call-free forceinline helper, not a dead CVec4 in
 // the body (an __m128 holder in the whole program, esc591's 0x828F0 rule).
 static __forceinline void AppDebugAlign16()
@@ -301,7 +304,9 @@ void AppCallback14470(const char *text, float a, float b, float c, bool flag)
                 i--;
                 buf[i] = '*';
             } while (i != 0);
-            DrawDebugString(0, buf, APP_DEBUG_X + 500.0f, APP_DEBUG_Y, 20.0f, &colour.r);
+#pragma inline_depth(1)
+            DbgBar(buf, APP_DEBUG_X + 500.0f, APP_DEBUG_Y, 20.0f, &colour.r);
+#pragma inline_depth(0)
         }
     }
     // The game's self-store of X: MATCH_VOLATILE is the only form found that keeps it with a direct address

@@ -175,19 +175,5 @@ void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 }
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
 #include "common/inttowstr_comdat.h"
-// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
-static volatile float g_rfSinkF;
-void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
-{
-    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
-    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
-    g_rfSink[10] = (int)font->baseline;
-    g_rfSink[10] += *text;
-    g_rfClob();
-    g_rfSinkF = font->baseline;
-    g_rfSinkF = font->baseline + 1.0f;
-    this->colour.x = 1.0f;
-    this->pos.x = 2.0f;
-    for (int i = 0; i < g_rfSink[10]; i++)
-        g_rfClob();
-}
+// 0x5AA60 CHudSprite::SetPromptText: the real body (m1l: 0x97520 9 -> 0).
+#include "common/setprompttext_real.h"

@@ -2418,11 +2418,8 @@ static __forceinline float StreamFov(CWorldStream *stream)
     return Field<float>(cam, 0x80);
 }
 
-// The deleted aligned object of Prepare (the game's frame is `and esp,-8`: ebp is the frame pointer, so only
-// EBX/ESI/EDI hold values) lives in the helper that does real work, so it realigns the caller but not its callees (esc73).
 static __forceinline void PrepareReflect(CWorldStream *stream)
 {
-    CONV_ALIGN_OBJ();
     g_graphicsManager.ReflectView(StreamFov(stream));
 }
 
@@ -2444,15 +2441,16 @@ struct SPrepareWorld
 typedef char CheckSize_SPrepareView[sizeof(SPrepareView) == 0x1CC ? 1 : -1];
 typedef char CheckSize_SPrepareRacer[sizeof(SPrepareRacer) == 0x27E0 ? 1 : -1];
 
-// m4p 89 -> 68, and every instruction is the game's (score 0) as soon as the function is entered from an UNALIGNED caller: the
-// stream and the traffic flag as world->views[flag].. and the cube's position as world->racers[flag].pos at each use, `racer`
-// as its own sum for the last test. What is left is only the missing `and esp,-8`. In the harness BeginFrame 0x1AE2A0 matches
-// only when its caller is aligned, and it then enters this function aligned too; with an unaligned driver call this function is 0 and
-// BeginFrame 15. Tried for both at once: a plain root before / after / in each stand-in file, BeginReplayFrame as the first
-// visitor, one shared inline call site, Prepare called from a plain root itself, 14 forms of BeginFrame's body.
-// i8v 120 -> 89, harness only (BlurSetup's stand-in takes player=EAX, p=EDI as in the game). All that is left follows from the
-// missing `and esp,-8`: the function is entered from an aligned caller here. 13 places for the aligned object do not change it.
-// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING 68, h13v 233 -> 130: the view base as its own pointer, the mode calls as CB3GameMode virtuals, the blur tail as one negated condition (no goto), and three callee stand-ins with the game's registers (RenderWater, UpdateLights this=ESI, DrawScreenBlur2 EDI). Left: the game has `and esp,-8`; reaching Prepare through an unknown-alignment call gives it (72-98) but costs 0x1AE2A0 its match. Before: p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
+// m1l 68 -> 0: this function holds NO aligned object of its own. Its `and esp,-8` comes from its callees (an R7b provider),
+// and only while the first caller LTCG visits does not align its stack: BeginFrame reached from CBootTask::Render
+// 0x134D0 (`and esp,-16`, first by address), and after that from the realigning 0x1A6A0 / 0x1AD00 / 0x20B30. With the deleted
+// CVec2 that stood in PrepareReflect, BeginFrame became aligned-entry for every caller order and passed that on to here.
+// The driver calls BeginFrame in the same order.
+// m4p 89 -> 68: the stream and the traffic flag as world->views[flag].. and the cube's position as world->racers[flag].pos at
+// each use, `racer` as its own sum for the last test.
+// h13v 233 -> 130: the view base as its own pointer, the mode calls as CB3GameMode virtuals, the blur tail as one negated
+// condition (no goto), the callee stand-ins (entitymgr.prep.cpp) with the game's registers.
+// FUNCTION: 0x001ae340 EntityMgr_Prepare (MATCH, m1l)
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 {
     char *base = (char *)mgr;
