@@ -444,9 +444,7 @@ static __forceinline bool JoinProgress(COnlineScreen3ABE74 *s, int row) { return
 static __forceinline bool RowBelowLimit(COnlineScreen3ABE74 *s, int row) { return s->IsBelowLimit(row); }
 
 // Slot0 case 3's text box and panel on m_w4A30: BuildText(mode=true) + the panel of ShowTextPanel, expanded as the
-// game does. Slot0 must hold no aligned object itself (its CVec2 temporary here, the CVec4 copies below), or its
-// direct g_sfx calls (Play 0x141010, Func_141400, PlayJoinedGame) carry the aligned context down to FindSound
-// 0x1C9E50, which then loses its EBX parameter in the whole-program link (esc570; esc500). Both helpers are needed.
+// game does (esc570, esc500: a helper, so that its CVec2 temporary is not an aligned object of Slot0 itself).
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
 {
     int texture = g_feTexDict.m_textureId;
@@ -468,19 +466,22 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
     panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
 }
 
-// A colour copy. CVec4::operator= returns by value, so each copy written in Slot0 is an aligned temporary of Slot0
-// itself; in the helper it is not (esc570). w55b tried direct copies in Slot0 case 1 (the game calls CVec4::operator=
-// 0x116A0 out of line: 327 -> 186 in the harness), but a relink of the w53 snapshot lost 11 audio functions
-// (FindSound 0x1C9E50 and the vehicleaudio / audio_0xx callers it feeds): the helper stays.
-static __forceinline void JoinSetColour(void *dst, const CVec4 &colour)
+// Slot0 aligns its frame (CVec4::operator= returns by value), so its direct calls into the sound code took EBX away
+// from CSoundBankList::FindSound 0x1C9E50 and its 12 callers in the whole-program link (esc568's rule). The calls go
+// through these wrappers, which hold no aligned object (k1o; relink: 0 lost).
+static __forceinline void JoinSfxPlay(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {
-    *(CVec4 *)dst = colour;
+    g_sfx.Play(channel, id, volume, pitch, loop, fade);
 }
+static __forceinline void JoinSfxMove() { g_sfx.Func_141400(); }
+static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 
 // FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ NONMATCHING
-// w55b: plain `*(CVec4 *)dst = colour` copies in case 1 give the game's out-of-line CVec4::operator= calls and frame
-// 0x34 (327 -> 186 in the harness) but cost 11 audio MATCHes in the whole-program link (relink of build/ltcgfull_w53:
-// FindSound 0x1C9E50 loses EBX, esc570); reverted to JoinSetColour. A form that gives both is open.
+// k1o 327 -> 186 (harness and link, 0 lost): plain `*(CVec4 *)dst = colour` copies in case 1 (the game's out-of-line
+// CVec4::operator= calls, frame 0x34) with every direct g_sfx call of Slot0 through a Join* wrapper; without the
+// wrappers the copies cost 13 audio MATCHes in the link (FindSound 0x1C9E50 loses EBX, esc568's rule). Left: the
+// compiler merges case 1's and case 2's enabled sound arms, the game keeps a full copy of each. 23 tail forms tried
+// (one tail behind a goto 222, inline helpers 190, own returns per arm 323, the arms' sound through a pointer 190).
 // esc151 (200 -> 196): case 3's text box now calls SetupTextBox through m_30 (the SetupTextBox block matches);
 // the rest below is unchanged.
 // NONMATCHING: structure, jump table (9 entries), state order and callee set-up follow the disassembly; differs:
@@ -552,12 +553,12 @@ void COnlineScreen3ABE74::Slot0()
         else
             g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 3);
         for (int k = 0; k < 5; k++) {
-            JoinSetColour(Label((prev + 1) * 5 + k).colour, g_feFade.colour);
-            JoinSetColour(Label((m_sel + 1) * 5 + k).colour, g_feColourSelected);
+            *(CVec4 *)Label((prev + 1) * 5 + k).colour = g_feFade.colour;
+            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
         }
-        JoinSetColour((char *)this + 0x12E0 + prev * 0x40, g_feFade.colour);
-        JoinSetColour((char *)this + 0x12E0 + m_sel * 0x40, g_feColourSelected);
-        g_sfx.Func_141400();
+        *(CVec4 *)((char *)this + 0x12E0 + prev * 0x40) = g_feFade.colour;
+        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feColourSelected;
+        JoinSfxMove();
         return;
     }
     case 2:
@@ -583,9 +584,9 @@ void COnlineScreen3ABE74::Slot0()
             if (!started) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    JoinSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    JoinSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
             return;
         }
@@ -637,7 +638,7 @@ void COnlineScreen3ABE74::Slot0()
             g_feScreenPhase = 3;
             g_fe_557A6C = g_game.input.m_b38;
             PlayFeStartSound();
-            g_sfx.PlayJoinedGame();
+            JoinSfxJoined();
             return;
         case 1: {
             int code = g_netSession.m_lobby.m_resultCount;

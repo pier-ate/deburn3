@@ -82,3 +82,11 @@ void *volatile g_jnEscape[] = { &g_fe_4A3050, &g_font, &g_feTextBoxParams, &g_fe
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_jnSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
+// k1o: SetupPanelEx needs one caller with a CVec2 of its own (as most of the game's callers have), or its `this`
+// arrives in EAX instead of on the stack once Slot0 reaches it only through aligned-free wrappers.
+__declspec(noinline) void JoinPanelCaller(CFeSpriteSetup *panel)
+{
+    CVec2 pivot(0.0f, 1.0f);
+    g_jnF = pivot.x;
+    panel->SetupPanelEx(&g_fe_4A3050, &g_fe_4A3050, &g_fe_4A3050, 0x1b, g_jnSink[3]);
+}

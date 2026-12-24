@@ -1593,16 +1593,10 @@ static __forceinline CgsID InfoId(unsigned lo, unsigned hi)
     return u.id;
 }
 
-// The name of a vehicle ("unknown" for one that is not in the table).
-static __forceinline const UTF16 *VehicleNameText(CgsID vehicle)
+// Appends `text` to the 0x100-character info line (its parameter temporaries matter below).
+static __forceinline UTF16 *AppendText(UTF16 *p, const UTF16 *text)
 {
-    int index = FindVehicleIndex(vehicle);
-    if (index >= 0) {
-        index += 0x5AD;
-        return g_textBank->strings[index];
-    }
-    index = 0x47B;
-    return g_textBank->strings[index];
+    return WStrNCat(p, 0x100, text);
 }
 
 // Appends the vehicle limit's line. The empty string and the text pointer are one 0x40-byte record, the size of
@@ -1619,14 +1613,14 @@ static __forceinline void AppendLimitText(UTF16 *p, int limit)
     WStrNCat(p, 0x100, buf);
 }
 
-// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@ (NONMATCHING i9o 66 -> 54: the
-// empty string before the text pointer in AppendLimitText. The game's 0x5AD / 0x47B are string numbers (0x5AD * 4 =
-// 0x16B4, 0x47B * 4 = 0x11EC), not other fields; about 40 forms of the vehicle arm, the head and the lap count: none
-// below 54. i5o 300 -> 66: SetText 0xCAD00's stand-in
+// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@ (k1o MATCH 54 -> 0. The harness GetGameInfo let `info`
+// escape (CONV_STACK on its pointer): that hid every other difference. Then: the vehicle's text id in one variable with the
+// table read once behind the if / else (VC copies the read into both arms), the first three appends through an inline
+// AppendText (WStrNCat directly puts `this` in ESI and caches m_trackLo in EBX), the lap condition as one test.
+// i5o 300 -> 66: SetText 0xCAD00's stand-in
 // is an 8-aligned callee (the call-by-call `add esp,4` is the alignment mode, not a source form); the record in its own block
 // shares its slot with the limit line's 0x40-byte { empty, text } (the 0x80 buffer is separate); each WStrNCat whole in its
-// arm; the limit test is signed. Left: the vehicle arm (game: `add eax,0x5ad` / `mov eax,0x47b` kept beside a load per arm),
-// the order of mode / the +0x1384 clear at the head, BL for the lap count.)
+// arm; the limit test is signed.)
 // Older notes: (NONMATCHING 300; w55a: the real WStrNCat body (string_001.cpp) instead of the opaque stand-in in the harness: same 300, per-call `add esp,4` unchanged (stand-in restored); register homes now follow the game (esc50: this in EBX reloaded after WStrFormat, constant 0 in EBP from the real WStrFormat arg4=EBX plus the zero-filled space[4]; frame 0x148); left: every local sits 4 bytes higher than the game's, the game pops cdecl args after every WStrNCat (ours batches add esp,8) and hoists the common push 0x100 above the first branch; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads; esc157: the game's limit block is the esc155 struct { empty[0x1E] [esp+0x18]; name [esp+0x54]; buf[0x80] } overlapping `info` (frame 0x148 = 0x140 + space), but per-arm or function-scope struct, with `info` in its own block, all score the same (306 in tryfn context) with frame 0x184: the harness WStrFormat takes dst/fmt differently here, fix that first; esc170: WStrFormat's arg4 is EBX in ours too (no R11 symptom). Ours tail-merges the two limit arms into one WStrFormat call (264 insns vs 286), the game keeps both (text in ECX vs EAX); the esc155 struct with fmt read first in both arms 314 (more merging), with the WStrFormat1 wrapper 314, WStrNCat through a forceinline wrapper (to get the game's per-call `add esp,4`) 300; best score 300)
 // Builds the one-line description of the joined game in the text buffer at +0x1384 (mode, track
 // or vehicle, laps, vehicle limit) and shows it in the info widget.
@@ -1644,12 +1638,12 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
         mode = info.m_mode;
         if (mode == 1) {
             if (g_localPlayerKey.m_32)
-                p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_textBank->strings[0xEC4 / 4]);
+                p = AppendText(At<UTF16 *>(0x1384), g_textBank->strings[0xEC4 / 4]);
             else
-                p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_textBank->strings[0xEC0 / 4]);
+                p = AppendText(At<UTF16 *>(0x1384), g_textBank->strings[0xEC0 / 4]);
             WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
         }
-        p = WStrNCat(At<UTF16 *>(0x1384), 0x100, g_textBank->strings[g_fe_modeTextIds[mode]]);
+        p = AppendText(At<UTF16 *>(0x1384), g_textBank->strings[g_fe_modeTextIds[mode]]);
         p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
         if (mode == 0 || mode == 1) {
             int index = FindTrackIndex(InfoId(info.m_trackLo, info.m_trackHi));
@@ -1660,12 +1654,16 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
                 id = 0x4E9;
             p = WStrNCat(p, 0x100, g_textBank->strings[id]);
         } else {
-            p = WStrNCat(p, 0x100, VehicleNameText(InfoId(info.m_eventLo, info.m_eventHi)));
+            int id = FindVehicleIndex(InfoId(info.m_eventLo, info.m_eventHi));
+            if (id >= 0)
+                id += 0x5AD;
+            else
+                id = 0x47B;     // "unknown"
+            p = WStrNCat(p, 0x100, g_textBank->strings[id]);
         }
         p = WStrNCat(p, 0x100, g_textBank->strings[0xE9C / 4]);
         bool trackEnabled = g_game.trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
-        if (trackEnabled && (mode == 0 || mode == 1)) {
-        } else if (mode != 2) {
+        if ((!trackEnabled || (mode != 0 && mode != 1)) && mode != 2) {
             unsigned char count = info.m_1f;
             int laps = count;
             UTF16 *out = p;
@@ -2085,6 +2083,9 @@ void CB3OnlineLobbyPage::UpdateNATData()
 }
 
 // FUNCTION: 0x0009fa60 ?Func_9FA60@CB3OnlineLobbyPage@@ (NONMATCHING: the loop guard's jle goes straight to the pops in the game, ours repeats `test ebx,ebx; jle` after the loop before testing posted; tried: `count > 0 &&` on the posted test (25->10), plain bool (60), early return on count<=0 (20), block/float temporary, count local forms, struct/array instead of volatile; suspect: the loop + posted test sit inside one `if (count > 0)` block, or a different loop form; esc213: do-while inside `if (count > 0)` with the posted test inside (62) or after (62), for inside `if (count > 0)` (78, posted goes to BL), `i > 0 &&` (63), `posted && count > 0` (65), `count >= 1 &&` (39); esc280: the loop + posted test in a forceinline local helper with count and posted as its locals threads the guard's jle to the end like the game (38: posted then lives in DL, not the game's stack byte, which the game zeroes at entry), posted by reference/pointer into that helper (60, = plain `if (posted)`), char flag (10), while loop (26); esc576: plain `if (posted)` re-tried (60), `posted == true` (64), `posted & (count > 0)` (86), `count <= 0 || !posted` early return (10), nested `if (count > 0) if (posted)` (10); best score 10)
+// k1o 10 -> 3: `posted |= true` with a plain `if (posted)`: the read-modify-write keeps posted in memory and count in
+// EBX, and the guard's jle goes to the pops as in the game. Left: `or byte [esp+0x12],1`, game `mov byte [esp+0x12],1`.
+// 60 more forms (each switch arm setting posted, post / posted combined, nested loops, guards on i or count): none 0.
 // w54a (cause of the 10): with `posted` declared after `count` and a plain `if (posted)` the structure is
 // the game's exactly (one guard, its jle straight to the pops, no second test; 38) and only `posted` differs:
 // ours holds it in DL (dead across every call, so VC enregisters it), the game keeps a stack byte [esp+0x12].
@@ -2161,11 +2162,11 @@ void CB3OnlineLobbyPage::Func_9FA60()
                 }
                 if (post)
                     PlayerAt<CNetMsgVoiceState>(player, 0xC58).Post(state);
-                posted = true;
+                posted |= true;         // `= true` puts it in BL and count on the stack (60)
             }
         }
     }
-    if (count > 0 && posted)
+    if (posted)
         At<float>(0x139C) = g_timeNow;
 }
 

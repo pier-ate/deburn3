@@ -61,10 +61,10 @@ bool CLobbyClient::GetPlayerPing(const char *name, int *out)
     return p[6] != 0;
 }
 
-// 0x1BC710 CLobbyClient::GetGameInfo: this=ECX, out on the stack, ret 4; fills the record.
+// 0x1BC710 CLobbyClient::GetGameInfo: this=ECX, out on the stack, ret 4 (pinned through its address); fills the record.
+// k1o: no CONV_STACK(out): it makes the caller's record escape, which the game's body does not (0xA3D80).
 void CLobbyClient::GetGameInfo(SLobbyGameInfo *out)
 {
-    CONV_STACK(out);
     char *p = (char *)this;
     out->m_name = p + 4;
     out->m_owner = p + 0x368;
@@ -77,6 +77,8 @@ void CLobbyClient::GetGameInfo(SLobbyGameInfo *out)
     out->m_1f = p[14];
     g_f34Clob();
 }
+typedef void (CLobbyClient::*PFN_F34Info)(SLobbyGameInfo *);
+PFN_F34Info volatile g_f34PinInfo = &CLobbyClient::GetGameInfo;
 // 0x1575A0 CIdList::IsEnabled: the real body.
 bool CIdList::IsEnabled(CgsID id)
 {
