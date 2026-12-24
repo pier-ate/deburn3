@@ -105,6 +105,7 @@ extern inline UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 
     return dst;
 }
 
+// m8v (16 unchanged, 18 forms): equal arms on the locals 16, on the `*dst` / `*fmt` loads 36, on `*s` 70-76.
 // FUNCTION: 0x001b2f90  (NONMATCHING 16, k4s, was 36: the character written is a variable of its own, set in both arms of the '%' test, the second character read straight into it. Left: only ECX / EDX exchanged between d and the character. d declared first, the write in both arms (62), as a helper, stores swapped (20), `*s` tests (29), int types (27-64): 16 or worse. Older: one variable c in every loop shape 36-82; `return *s - '0'` after the increment is WRONG code)
 // Copies format text up to the next "%1".."%9" and returns the digit, or 0 at the end of the
 // format. "%%" is a literal '%'; a '%' before anything else is dropped.

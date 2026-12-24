@@ -1666,12 +1666,13 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
     any = flags & 0x10;
     if (any)
         result = false;
-    for (int k = 0; k < 4; k++) {
-        if (e->keys[k] == 0xFF)
+    int k = -1;                         // matching: counted up in the test, so `continue` goes through it
+    while (++k < 4) {
+        const int &n = k;               // matching: the order of the pointer sum in the loop test
+        if (e->keys[n] == 0xFF)
             continue;
-        int level = 0;
         bool played = false;
-        CgsID id = FindVehicleIdByKey(e->keys[k]);
+        CgsID id = FindVehicleIdByKey(e->keys[n]);
         if (id == 0) {
             if (!any)
                 continue;
@@ -1679,6 +1680,7 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
             result = true;
             break;
         }
+        int level = 0;
         int ev = FindEvent(id);
         if (ev == -1) {
             int v = VehicleSlot(id);
@@ -1704,7 +1706,15 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
     return result;
 }
 
-// FUNCTION: 0x0001c340 (NONMATCHING 189, i9v)
+// m8v (189 -> 23, plain C++, 98 builds; every stack slot and the count of 485 instructions are the game's): `level = 0` behind the id test (v in EBP)
+// with the key loop as `while (++k < 4)` (the game reloads the key pointer at the loop entry, which fixes all slots) 155; keys[] indexed
+// through a `const int &` (9 less, measured on a 64 form); both counters cleared behind the two memsets with the first group loop as `if (n > 0) { g = 0; do .. while }`
+// 23. Left (10 rows): the first g is stored in front of the `jle` in the game (a volatile read of g_vehicleDb in the test gives it, but
+// moves three slots of the vehicle loop: 43; g = 0 in both arms or before the test 23 / 170), the pointer sum in the SECOND key loop
+// (`add edx,eax` against `add eax,edx`; its own copy of the helper in six forms: same), and two loads exchanged at the end of
+// the vehicle loop (+0x64a) and of its flag 0x20 test (+0x55b; volatile counter stores turn that pair back: 21).
+// m7s: `any` volatile and equal arms on UnlockByKeys' r argument: 213.
+// FUNCTION: 0x0001c340 (NONMATCHING 23, m8v)
 // i9v (289 -> 189): g / c / i / group / cls / e once for both loops 282 (stack slots); a counter cleared between the memsets 261
 // (VC still stores it after the second one, as the game does); `any` one variable for both UnlockByKeys expansions 226;
 // `level` cleared before FindVehicleIdByKey 189: `any` then stays in its slot (the game's) instead of EBP. Left: that
@@ -1740,57 +1750,61 @@ void __stdcall Profile_1C340(SProfileRecord *record)
     CVehicleClass *cls;
     SUnlockEntry *e;
     memset(g_eventUnlocked, 0, kNumEvents);
-    g_44D15C = 0;
     memset(g_unlocked, 0, kNumUnlockables);
+    g_44D15C = 0;
     g_44D160 = 0;
-    for (g = 0; g < g_vehicleDb->numGroups; g++) {
-        group = &g_vehicleDb->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                e = &((SUnlockEntry *)cls->vehicles)[i];
-                int ev = FindEvent(e->info->id);
-                if (ev == -1)
-                    continue;
-                if (e->flags & 0x1C00)
-                    r->eventLevel[ev] = 3;
-                if (e->flags == 0)
-                    g_eventUnlocked[ev] = 1;
-                if (e->flags & 1) {
-                    if (ev != 0) {
-                        if (r->eventLevel[ev - 1] > 0)
-                            g_eventUnlocked[ev] = 1;
-                    } else
-                        g_eventUnlocked[0] = 1;
-                }
-                if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
-                    g_eventUnlocked[ev] = 1;
-                if (e->flags & 8)
-                    g_eventUnlocked[ev] = UnlockByKeys(r, e, any);
-                if (e->flags & 0x20) {
-                    unsigned flags = e->flags;
-                    bool result = true;
-                    for (int j = 0; j < i; j++) {
-                        int ev2 = FindEvent(((SUnlockEntry *)cls->vehicles)[j].info->id);
-                        if (ev2 == -1)
-                            continue;
-                        int level = r->eventLevel[ev2];
-                        if (flags & 4) {
-                            if (level != 3) {
+    // matching: the test in front, `g = 0` behind it: counters, test and g then share the memset's zero register
+    if (g_vehicleDb->numGroups > 0) {
+        g = 0;
+        do {
+            group = &g_vehicleDb->groups[g];
+            for (c = 0; c < group->numClasses; c++) {
+                cls = &group->classes[c];
+                for (i = 0; i < cls->numVehicles; i++) {
+                    e = &((SUnlockEntry *)cls->vehicles)[i];
+                    int ev = FindEvent(e->info->id);
+                    if (ev == -1)
+                        continue;
+                    if (e->flags & 0x1C00)
+                        r->eventLevel[ev] = 3;
+                    if (e->flags == 0)
+                        g_eventUnlocked[ev] = 1;
+                    if (e->flags & 1) {
+                        if (ev != 0) {
+                            if (r->eventLevel[ev - 1] > 0)
+                                g_eventUnlocked[ev] = 1;
+                        } else
+                            g_eventUnlocked[0] = 1;
+                    }
+                    if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
+                        g_eventUnlocked[ev] = 1;
+                    if (e->flags & 8)
+                        g_eventUnlocked[ev] = UnlockByKeys(r, e, any);
+                    if (e->flags & 0x20) {
+                        unsigned flags = e->flags;
+                        bool result = true;
+                        for (int j = 0; j < i; j++) {
+                            int ev2 = FindEvent(((SUnlockEntry *)cls->vehicles)[j].info->id);
+                            if (ev2 == -1)
+                                continue;
+                            int level = r->eventLevel[ev2];
+                            if (flags & 4) {
+                                if (level != 3) {
+                                    result = false;
+                                    break;
+                                }
+                            } else if (level > 0) {
                                 result = false;
                                 break;
                             }
-                        } else if (level > 0) {
-                            result = false;
-                            break;
                         }
+                        g_eventUnlocked[ev] = result;
                     }
-                    g_eventUnlocked[ev] = result;
+                    if (g_eventUnlocked[ev])
+                        g_44D15C++;
                 }
-                if (g_eventUnlocked[ev])
-                    g_44D15C++;
             }
-        }
+        } while (++g < g_vehicleDb->numGroups);
     }
     for (g = 0; g < g_vehicleDb->numGroups; g++) {
         group = &g_vehicleDb->groups[g];

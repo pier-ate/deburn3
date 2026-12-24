@@ -1131,6 +1131,8 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
 // Racer record fields read by AcquireTuning: the id at +0x1970.
 struct SRacerId { char pad000[0x1970]; CgsID m_id; };
 
+// m8v (18 unchanged, 25 forms): car read volatile in the loop and again in the new-slot arm 17 (id then in EBX as in the game, but car in
+// EAX for EDI and the walk pointer in EDI for EDX); not used.
 // FUNCTION: 0x0011a810 (NONMATCHING f7b: 18, no change: car as a one-pointer struct by value (RULES esc688; VC
 // scalarises it, same code), do/while, a racer local (18), `break` with the new-slot arm after the loop (66), the
 // id compared as two halves (86); the game's car is two separate loads (EDI in the compare block, which dominates
