@@ -740,6 +740,17 @@ static __forceinline void StartSlotEase(CSlotEase *ease, float target, float in,
     *timer = hold;
     ease->m_cur = in;
 }
+// The same, with the "on" flag raised before the durations are stored (the fourth case of 0x104E20 only).
+static __forceinline void StartSlotEaseOnFirst(CSlotEase *ease, float target, float in, float out, float hold)
+{
+    ease->m_a = target;
+    ease->m_b = out;
+    float *timer = &ease->m_timer;
+    ease->m_on = 1;
+    ease->m_dur = in;
+    *timer = hold;
+    ease->m_cur = in;
+}
 
 static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
 {
@@ -748,7 +759,9 @@ static __forceinline void SetSlotLevel(CPlayerCar *car, float level)
     car->m_1414 = level;
 }
 
-// FUNCTION: 0x00104e20 (NONMATCHING 6; h3e no change, 14 forms of StartSlotEase: m_dur through a pointer puts case 3 in the
+// l1v 6 -> MATCH: case 3 has its own store order (m_on before m_dur); the other four keep StartSlotEase's.
+// FUNCTION: 0x00104e20
+// (matched; earlier notes: 6; h3e no change, 14 forms of StartSlotEase: m_dur through a pointer puts case 3 in the
 // game's order but moves the reload in the other four (38), m_on before m_dur 44-48, m_cur from m_dur 58-81; h2e 167 -> 6: SetSlotLevel for both store triples (value read before the first store, 163), SlotIsIdle on &rec[slot] (156), the five cases through StartSlotEase instead of ca / cc locals and a shared tail (61: car lands in ESI, the slot in EBX, the early return keeps its own stores), m_dur before m_b in it (36), `1.5f *` in front (23), m_timer through a named pointer (6). Left: case 3 stores m_dur before m_on. The notes below are superseded: f42k:stmtsweep scores 150 with the tail's `car->m_1404 = 0.0f` after the m_1400 store, NOT kept: the game's tail stores are in this source order (0x1404, 0x1400, 0x1414, the value through XMM0; ours copies it through EDX / EAX) and the moved form emits them in another, so the gain is a side effect elsewhere; a float local for cur->m_out (first, or between the stores), a chained assignment, cur->m_out read twice: 154-167. w57b 242 -> 167: ROOT CAUSE of the key reloads was the single CSlotTables struct: a store to value[slot] (variable index) may alias keyLo/keyHi of the same object, so every CRandom step stored b and reloaded; the game has SEPARATE globals (value[7] 0x478934, rec[6] 0x478950, flagA 0x4789F8, the generator 0x478A10, flagB 0x478A18), now g_slotValue/g_slotRec/g_slotFlagA/g_slotRand/g_slotFlagB: b stays in ESI across the three steps. Left: car is EBX in ours / ESI in the game and the slot EDX in ours / EBX in the game (the game puts the slot in a callee-saved register because eax/ecx/edx are busy with the key chain, rec pointer and a temp; ours puts the hi-word temp in a callee-saved one), so the m_2412 early return still merges its stores into the tail (ours pushes EBX at entry); tried w57b: rec tested through g_slotRec[slot].m_04/.m_18 (198), CONV_STACK removed + the function address in the driver's escape array (same code). Earlier: structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object; esc432 287 -> 280: `int slot` (game movsx ebx + `test bl,1`), `0.0f >= rec->m_cur` (comiss 0,[m_cur]; jb), m_1404 stored after the cur reload. Left, the main cause: the game returns from the m_2412 block BEFORE `push ebx` (shrink-wrapped; its 1404/1400/1414 stores are an identical copy of the tail's, not merged), ours pushes EBX at entry, keeps the byte constant 1 in BL (`mov bl,1` for the 1446/1528 stores and `test bl,dl` for slot & 1) and tail-merges the early stores into the end; reading m_cur into a local first 306; esc635 280 -> 242: behaviour fix, the flagB switch's default skips the ease-record stores (goto past them), as the game's ja 0x105071 does)
 void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
 {
@@ -790,7 +803,7 @@ void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
             StartSlotEase(rec, 0.2f, 0.4f, 0.255f, hold);
             break;
         case 3:
-            StartSlotEase(rec, 0.2f, 0.25f, 0.185f, hold);
+            StartSlotEaseOnFirst(rec, 0.2f, 0.25f, 0.185f, hold);
             break;
         case 4:
             StartSlotEase(rec, 0.4f, 0.75f, 0.175f, hold);
@@ -1017,6 +1030,8 @@ static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *
         }
     }
 }
+// l1v lead (51 holds, 33 forms): `bool far1 = a != 1.0f; s->m_1568->m_2198 = far1;` scores 53 but only 20 masked rows against 32: entry,
+// zero register (ECX) and every slot are then the game's. Left with it: the game keeps an int 0/1 (EAX), z in BL and `cmp byte [m],0`.
 // FUNCTION: 0x00105bd0 (NONMATCHING 51; h16v 71 -> 51: one function-wide loop counter for both racer loops fixes the loop slots; ~800 builds of the z decision, the result reads and the inits: no more. h8v 75 -> 71: `d->m_2198 = a != 1.0f` through a re-read `d` gives the game's int 0/1 and
 // its memory compares after the join. Left: z and the shared zero hold each other's registers (game zero ECX, z BL; ours EBX / CL),
 // which also moves the m_1568 load above the compare, and the loop slots (400 forms of the loop, z, the tests). h7v 284 -> 75: the whole tail (nearest / section / Func_105FC0 / result reads) stands in both arms and the "off" arm is the inner else, without a `found` flag (a flat else-if chain 247); `CRacer *r` declared in the loop fixes the induction variable order (112 -> 75); results read b, a, z, x; the harness links WorldSectionAt's real body (-20). Left: the loop counter's stack slot (0x1c, game 0x14, three slots rotated) and the != 1.0f store: the game has the int form (`mov eax,1` / `xor eax,eax`), which `m_2198 = a != 1.0f` gives, but then z leaves BL and the total is 124. Older: w51i 287 (unchanged): `out.x = out.y = out.z = false` and a local `int n = d->m_1920; if (n == 0)` compile identically; escadd.py --each over g_raceState/g_slotCars/g_worldStreams/g_nearRange* moved nothing; the zero web takes EDI in ours because the three byte stores are immediates (no byte register needed), the game's byte stores `mov [..],cl` put the whole zero web in a byte-capable scratch (ECX); the game's later `cmp byte [eax+0x245d],0` / `[eax+0x1b93]` are memory compares where ours loads BL first; w49k 287 (unchanged, 249 insns = game): the zero is the whole prologue difference: the game keeps it in ECX (xor ecx,ecx; `cmp edx,ecx` after a real `mov edx,[eax+0x1920]`; nearest, m_1558, the loop counter and the three byte stores `mov [..],cl`), ours in EDI, whose low byte cannot be stored, so the bytes are immediates and EDI is the racer pointer later; `CNearResult out = {0.0f, 0.0f, false, false, false}` instead of the six stores gave the same code (287); structure,both duplicated racer loops, pooled constants and the 0x105FC0 call shape match; differs in register allocation: the game keeps the racer pointer in EDI, the stream pointer in a stack slot and holds m_matrix in EBX across the Slot5 vcall (ours reloads it after the call and walks four induction variables), loads m_1920 first and stores best/out zeros in a different order, and reads the slot car's section as a dword; tried: single loop, helper-inlined loop in both arms, cached position reference, int section local; permuter candidate; esc437 328 -> 287: NearestRacer updates the caller's best/nearest through pointers (game slots [esp+4]/[esp+0x10] set at entry), `const CMatrix *m` held across Slot5 (instruction count 249 = game); left: the zero lives in EDI (game: ECX scratch with byte stores from cl), streams/racer pointer slots swapped)
