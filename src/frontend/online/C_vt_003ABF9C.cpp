@@ -534,6 +534,9 @@ void COnlineScreen3ABF9C::Func_B08A0()
 }
 
 // m4p (32): count with equal arms or through a reference at each use, a slot pointer, other declaration and loop heads 32-175; 17 forms.
+// m10l (32): the count is one use short. `(count ? count : count)` as RequestRankUsers' last argument puts every register right but
+// leaves its own `test ebx,ebx; jne` (34, soft 3); a volatile read of count into a local 44 (soft 4); memcpy copy, struct or
+// array count, memset zero 32-184. About 95 forms.
 // FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
 // k2o (32, unchanged): 14 loop, name-list and wrapper forms.
 // i1o 137 -> 32: the real lobby / buddy bodies in the harness, the buddy arm tests its own result, page > 2 shows

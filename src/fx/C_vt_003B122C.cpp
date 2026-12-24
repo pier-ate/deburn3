@@ -101,7 +101,11 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 // exposure, the flags, the matrix copy: no change.
 // m4p: 39 more forms of the entry test and the loop; the entry test stays `cmp ecx,eax`. i as the only loop variable gives the
 // game's `test`, but then `mov [i],0` (89) or a second increment at the end (15).
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING l1t: 73 -> 3 found but not used (a volatile store, kept only for a match):
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z
+// m10l MATCH, 73 -> 3 -> 0: l1t's two counters and volatile store below, plus the counter's zero written with memset (a zero the compiler does
+// not know as a constant, so the entry test is `test ecx,ecx`; with `i = 0` it is `cmp ecx,eax`). memset on cur instead of i 6,
+// the test in the for statement 6, a plain store instead of the volatile one 286.
+// Before (l1t: 73 -> 3 found but not used (a volatile store, kept only for a match):
 // no CONV_EXPOSE(i); a second counter `cur` (0 at entry, `int i = cur;`) is what g_slotCars[] and the else arm use, everything else
 // reads i; loop end `cur = i + 1; int num = numRacers; *(MATCH_VOLATILE int *)&i = cur; if (cur >= num) break;`. The one row left is the
 // entry test: game `test ecx,ecx`, that form `cmp ecx,eax` against the zero register (about 25 ways to write the test and the
@@ -127,9 +131,13 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 // the racer's flag 0x4AC4 set for 30 units of time.
 void CEnvSlot::Update(float time)
 {
-    for (int i = 0; i < g_raceState.numRacers; i++) {
-        CONV_EXPOSE(i);     // esc437: the game keeps i in [esp+0x14] and rebuilds i*48 each pass (no pointer IVs)
-        char *car = (char *)g_slotCars[i].car;
+    // m10l: i and cur always hold the same racer index; i lives in memory (the game's [esp+0x14]), cur in a register.
+    // The memset is the zero of `i = 0` (see the note above).
+    int i;
+    memset(&i, 0, sizeof(i));
+    int cur = i;
+    if (g_raceState.numRacers > 0) do {
+        char *car = (char *)g_slotCars[cur].car;
         if (!m_08) {
             CVec4 sphere;
             CVec4 carPos = (*(CMatrix **)(car + 0x204))->row[3];
@@ -266,14 +274,16 @@ void CEnvSlot::Update(float time)
             }
         } else {
             SEnvPoint *pt = (SEnvPoint *)m_00;
-            if (g_raceState.racers[i]->progress.kind == 0 && i == m_0A && pt->kind == 0) {
+            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_0A && pt->kind == 0) {
                 if (30.0f > time - *(float *)&m_04)
                     *(bool *)(car + 0x4ac4) = true;
                 else
                     *(bool *)(car + 0x4ac4) = false;
             }
         }
-    }
+        cur = i + 1;
+        *(MATCH_VOLATILE int *)&i = cur;    // only this form keeps i in memory without two walked pointers
+    } while (cur < g_raceState.numRacers);
 }
 
 // The listener an environment channel follows (its position and a mode at +0x40).

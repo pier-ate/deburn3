@@ -329,7 +329,9 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 }
 
 #pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
-// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (i9o 93 -> 19: the "no games" box is
+// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING 3 (m10l 12 -> 3: the old row's byte offset in a local declared after k. Left: the
+// row's product is in EDX in the game (mov / imul / lea at 0xAA0FA), in EAX in ours; 48 forms, volatile and border forms too: 3 at best.
+// i9o 93 -> 19: the "no games" box is
 // ShowTextPanel's caption arm (textpanel.h, the sprite re-read from its member), and the list set-up stand-in 0xE2880
 // uses the list first. Left: a scratch-register rotation from the colour loop on; 45 forms, none below 19.
 // m4p 19 -> 12: the old row's number in a local before the colour loop; the rotation behind it is gone. Left: the loop's set-up
@@ -420,10 +422,10 @@ bool COnlineScreen3ABE74::ShowResults()
         s = count - 1;
     m_sel = s;
     if (old != -1) {
-        int row = old + 1;                      // m4p: a local of its own, 19 -> 12
         int k = 0;
+        int row = old * 0x190;                  // m10l: byte offset of the row's five labels, after k (12 -> 3)
         do {
-            *(CVec4 *)Label(row * 5 + k).colour = g_feFade.colour;
+            *(CVec4 *)((char *)this + row + 0x4F0 + k * 0x50) = g_feFade.colour;    // Label((old + 1) * 5 + k).colour
             *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
             k++;
         } while (k < 5);
