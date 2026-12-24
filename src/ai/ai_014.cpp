@@ -76,6 +76,7 @@ static __forceinline CVec4 CarPosition(CCarEntity *car)
 // FreeSpaceAt/CoverValueAt (18 call sites like the game) made the harness score worse (909 -> 1087:
 // frame 0x48 vs the game's 0x68, game spills more); reverted.
 // m5s (34 forms, 52 holds): equal arms on R / t2 / the width 56, loop shapes 52-177, the clamp's arguments 174, forms of the inverse 52-60.
+// m12s (10 builds, 52 holds): equal arms on m_441 (either read) / m_442 56, on m_440 63; m_490 read volatile 52, through a local 56.
 // FUNCTION: 0x0016c4b0 (NONMATCHING 52; k1a unchanged, 141 generated forms of the side sums and the inverse length (52 or 56+); i4a 166 -> 52 (about 2,950 climbed forms): the car's position as a by-value
 // helper, the clear-road arm keeps &m_owner->m_car (set after GetSpeed in each arm, the owner behind it) and reads the
 // car through it once more after operator*, no `thr` / `lo` locals, `b` before `a`, and the two averages written as
@@ -404,6 +405,14 @@ struct SSweepDist { float m_d, m_e; };
 // An entry of a track's point list: two indices into the road point table.
 struct SSweepPtPair { unsigned short m_a, m_b; };
 
+// LOOP_UNROTATED (m12s, also in ai_016.cpp): dead asm without an operand in a loop body. It keeps VC7 from moving the loop's test to
+// the bottom, so the code in front of the loop and its copy at the end are joined late, as in the game's walks.
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+#define LOOP_UNROTATED() if (0) { __asm nop }
+#else
+#define LOOP_UNROTATED()
+#endif
+
 // AIAddSweptBox's walks are inlined helpers that work on their own copy of the (segment, node) pair and hand the result
 // out through pointers at the end, like KeyLookup 0x175570: that keeps the pair in stack slots while `dir` has ESI (i6a).
 
@@ -426,8 +435,11 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
         else
             node = seg->m_track->m_count - 1;
     }
-    unsigned f;
-    for (f = seg->KeyNodeFlags(node, ctx); f; f = seg->KeyNodeFlags(node, ctx)) {
+    unsigned f = seg->KeyNodeFlags(node, ctx);
+    for (;;) {
+        LOOP_UNROTATED();
+        if (!f)
+            break;
         if (++iter == 0x80)
             break;
         if (f & 4) {
@@ -474,6 +486,7 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
             dir = 2;
             seg = &g_roadSegs[id];
         }
+        f = seg->KeyNodeFlags(node, ctx);
     }
     *outSeg = seg;
     *outNode = node;
@@ -485,7 +498,8 @@ static __forceinline int SweepFind(CRoadSeg *from, unsigned short start, const C
     const CRoadNode *nd = &from->m_track->m_nodes[start];
     unsigned char id = nd->m_seg[link];
     unsigned short at = nd->m_next[link];
-    do {
+    for (;;) {
+        LOOP_UNROTATED();
         if (id == 0xFF)
             return 0;
         if (!ClearAheadInline(g_roadSegs[id].m_track, at, 1))
@@ -498,8 +512,7 @@ static __forceinline int SweepFind(CRoadSeg *from, unsigned short start, const C
         nd = &s2->m_track->m_nodes[at];
         id = nd->m_seg[link];
         at = nd->m_next[link];
-    } while (nd);
-    return 0;
+    }
 }
 
 // Steps the pair along the road by `side` metres, at most 0x10 nodes, unless the node itself is not clear. k1a: `side` is the
@@ -589,7 +602,10 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
 // m5s (22 forms, 449 holds): cr exposed with a block border before one of the four `s = d.Dot(cr)` 451-484 (before the last: 451); the
 // flags call written in each arm of the walk 536-790; the map read again per channel in SweepFill 665; volatile / equal-arm acc,
 // bn and m_racer reads 449-534. The rows align from end to end; the first difference is the map (game EDI from the start).
-// FUNCTION: 0x0016d420 (NONMATCHING 449; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
+// m12s 449 -> 368: the walks with their reads written in front of the loop and again at its end, the test kept at the top
+// (LOOP_UNROTATED). The flags call in arm 4 as well 457, in arm 8 556, in both 580. cr exposed: slots right, 410 (cr loaded early).
+// Left: the game holds the map in EDI and the segment in EBX over the _ftol2 call (0x16D438), ours the segment in EDI.
+// FUNCTION: 0x0016d420 (NONMATCHING m12s 368; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
 // input of the second half in its own vector. With cr exposed too all five vector slots agree (d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60), but
 // cr is then loaded in front of d's store (463): cr needs one more reference that emits nothing. The scalar slots of the first half agree
 // with `id` / `n` declared inside the walk's loop (`while (!done) { id = ..; n = ..; if (id == 0xFF) ..`), 469 because n then is a 16-bit
@@ -669,19 +685,17 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         const CRoadNode *nd = &seg->m_track->m_nodes[rn];
         unsigned char id = nd->m_seg[1];
         unsigned short n = nd->m_next[1];
-        bool done = false;
-        while (!done) {
-            if (id == 0xFF) {
-                done = true;
-            } else {
-                if (!ClearAheadInline(g_roadSegs[id].m_track, n, 1))
-                    break;
-                CRoadSeg *s2 = &g_roadSegs[id];
-                acc = ((CAILaneView *)s2)->SegLength(n) + acc;
-                nd = &s2->m_track->m_nodes[n];
-                id = nd->m_seg[1];
-                n = nd->m_next[1];
-            }
+        for (;;) {
+            LOOP_UNROTATED();
+            if (id == 0xFF)
+                break;
+            if (!ClearAheadInline(g_roadSegs[id].m_track, n, 1))
+                break;
+            CRoadSeg *s2 = &g_roadSegs[id];
+            acc = ((CAILaneView *)s2)->SegLength(n) + acc;
+            nd = &s2->m_track->m_nodes[n];
+            id = nd->m_seg[1];
+            n = nd->m_next[1];
         }
     }
     // MATCH_VOLATILE (i7a, twice): the game reads `map` from its stack parameter from here on ([ebp+8]), which leaves the

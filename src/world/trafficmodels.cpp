@@ -1650,6 +1650,10 @@ static __forceinline void BrakeForRacer(CRacer *racer, CB3TrafficVehicle *by) { 
 // equal arms on `drv > 0` / `c > 0` around `mode = 4` in the first loop. All that is left there: the first loop's head loads the frame
 // into EAX before the index (the game the index first, 0x19F680), the two lea after it one register on, and a jmp + 6-byte pad for the
 // game's 7-byte pad at 0x19F85C. 25 more forms (index forms, do-while 383, other nestings 53-195): 33 or worse.
+// m12s (40 builds), scratch 25: equal arms on `(int)c > 0` around `m_1C = TrafficCarJitter(this)` give the index-first head AND the long
+// jbe at 0x19F78D (4 bytes: that was the pad). The whole first loop is then right; only EAX/ECX/EDX stand one step back from 0x19F820
+// on. c->body must be read plainly for that step (the arms on it take it out of the rotation), but then drv needs its weight from
+// elsewhere: three compares around `mode = 4` give the step and undo the head (56). Untried: build/agent_m12s/next19f.py.
 // FUNCTION: 0x0019f560 (NONMATCHING m11s 249; i9v 320; h17c 379 -> 357 (link 462 -> 448): h16c's climbed body with both Func_111750 calls in
 // BrakeForRacer, now that the parameters are (mgr, other, racer, zero) as at 0x19F824 / 0x19F9EB; frame and homes of drv and c
 // as the game's. Left: the game keeps fr ([esp+0x14]) and both loop counters ([esp+0x24], [esp+0x1c]) in memory only; a
@@ -2466,6 +2470,8 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 // as the start 216, `end = hi` at the loop's end 139.
 // m5s lead (52 builds, 52 holds): without CONV_EXPOSE(path) and with `while (end = hi, T <= hi)` + `if (stop <= end) end = stop;` (77) path is
 // in EBX, node in EDI and the entry is the game's; the frame is then 4 bigger, because `end = hi` sits before the latch compare.
+// m12s (26 builds, 52 holds): that form with the test written `hi >= T` 62; `end = hi` peeled in front and at the latch 162-346;
+// BLOCK_BORDER behind `end = hi` with CONV_EXPOSE(path) 52, with the game's end-in-ESI clamp 221.
 // FUNCTION: 0x001a3470 (NONMATCHING 52; h18c: node / point / position / range pairs as two-element arrays, 52-179; older notes:w49ai 169 (older numbers below are stale: the span convention matches now): rows differ only in registers/slots from the FindLink calls on: the game keeps lo in ESI across both FindLink calls (`end` = lo coalesced, node EDI, next EBP) and so lets nextPoint share lo's slot [esp+0x14]; path at [esp+0x18], end spill [0x1C], pos [0x20]; ours reloads lo into EBP after the calls, nextPoint [0x18], pos [0x1C], path [0x20], end [0x24]; also the game loads node->m_links->point[point] into EBX for the loop test (`cmp ebx,esi`), ours folds the load into the cmp; w49ai tried: point/nextPoint/pos declaration order (169, slot order follows reference counts), lo as the carried variable (`RunLink(.., lo, end, ..); lo = end`, no `end` local: 276); span arrives in ECX instead of EAX (game: `mov cx,[eax]`, ours `mov ax,[ecx]`), so every span load and the lo/hi arms differ; the game's pushes are ebx,ebp,esi,edi with the span in EAX; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded (expanded matches the game inline); node->m_links check moved before the FindLinkAfter call (670 -> 660); `kind` read inline from span instead of a local (660 -> 549, kept); lo/hi ternaries (552, worse); start hoisted above the calls (679, worse); suspect: the span register param's home (ECX vs EAX) under LTCG, not the return-value reads; best score 549)
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
