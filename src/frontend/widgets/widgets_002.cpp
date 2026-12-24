@@ -771,9 +771,18 @@ static __forceinline CVec2 GlyphScale(const CVec2 &texSize, const CVec2 &size)
     return s;
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING m19w 190 -> 147, 40 builds; scratch 62, build/agent_m19w/b6f90_best.txt: `UTF16 buf[10]` + CONV_EXPOSE(buf), `UTF16 c` not set in the arms, the first Find on buf[0], the
-// texture's and the loop's g_font read volatile. There every stack slot is the game's (the glyph scale as the result of an inlined helper did it); left: the cos product's two loads,
-// one store of the 0x40 fade, step + org in the loop loads org first. No good: `one` inside a TU-local sum / product helper (slots move 210-296). m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
+// The sum of two vectors that are both in memory, the first one loaded first, as the game does (m21w, 0xB6F90).
+static __forceinline CVec2 AddFirst(const CVec2 &a, const CVec2 &b)
+{
+    CVec2 r;
+    r.x = *(MATCH_VOLATILE const float *)&a.x + b.x;
+    r.y = *(MATCH_VOLATILE const float *)&a.y + b.y;
+    return r;
+}
+
+// FUNCTION: 0x000b6f90 (MATCH m21w 147 -> 0, 39 builds: g_font read volatile at the glyph loop and at the last texture, there as `tf ? tf : tf`, which takes it out of the EAX / ECX / EDX
+// rotation; `(sc.x * one)` in the cos and the bit-4 products; the ring fade's store after col1's; AddFirst; the glyph offset as `gl * offset`; `step` declared early. m19w: the glyph scale from an inlined helper.
+// History, all of it before the match: m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
 // of its own, ScaleRef for the fades; half / centre / offset / rect / uv locals split 190-458. m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
 // product * 0.7 component by component, `step + off`. Left: (1) slots: the game has `off` at [40] sharing with the head's `size * 0.5f`
 // temporary and ctr at [58], ours the other way round plus one slot more; its text buffer lies behind all 16-byte vectors; gl shares
@@ -827,7 +836,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         q = q * q;
         float q4 = q * q;
         q4 *= g_fe_56FB90;
-        ScaleRef(sc.x, Cos(q4));        // i3x: the half extents are scaled in place
+        sc.x = (sc.x * one) * Cos(q4);  // i3x: the half extents are scaled in place
     }
     if ((bits & 4) && t < 0.6f) {
         float d = 1.0f - t * 1.6666666f;
@@ -836,7 +845,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         w *= d;
         w *= 0.8f;
         w += 1.0f;
-        ScaleRef(sc.x, w);
+        sc.x = (sc.x * one) * w;
         ScaleRef(sc.y, w);
         if (t < 0.2f) {
             float a = t;
@@ -871,9 +880,8 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     if (bits & 0x40) {
         if (t < 1.0f) {
             float k = 1.0f - t;
-            float a1 = col1.w;
+            col1.w = (col1.w * one) * k;
             col2.w = (col2.w * one) * k;
-            col1.w = (a1 * one) * k;
         } else {
             ringOn = false;
             col1.w = 0.0f;
@@ -908,20 +916,19 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     }
     // i6x: the number is drawn inside a block with locals of its own; the ring flag then leaves EBX to `spr`
     if (textOn) {
-        UTF16 buf[12];                  // more than 8 bytes, or it shares a slot with a CVec2
+        UTF16 buf[10];                  // the game's size: it ends the frame
+        CONV_EXPOSE(buf);
         CVec2 *cp = g_2dCorners;
         int number = ((const STallyFx *)ctx)->number;
         CVec2 *up = g_2dUVs;
-        int c;                          // m2x: read in each arm (the game reads it from the buffer in the digits' arm only)
+        UTF16 c;
         if (number == -1) {
             buf[0] = '1';
             buf[1] = '/';
             buf[2] = '2';
             buf[3] = 0;
-            c = buf[0];
         } else {
             TallyDigits(buf, number);
-            c = buf[0];
         }
 
         float pen = 0.0f;
@@ -929,12 +936,12 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         CVec2 gl = GlyphScale(ts, spr->size);
         const UTF16 *p = buf;           // k3x: after the glyph scale, as the game (0xB75F5)
         const SFontView *font = ((const SFontView *)g_font);
-        const SFontGlyph *g = font->Find((unsigned short)c);
+        const SFontGlyph *g = font->Find(buf[0]);
         int n = 0;
         CVec2 tl;
         do {
             if (g->uv.x >= 0.0f) {
-                CVec2 a = g->offset * gl;
+                CVec2 a = gl * g->offset;
                 CVec2 adv(pen, 0.0f);
                 tl = CVec2(a.x + adv.x, a.y);
                 *cp++ = tl;
@@ -949,8 +956,8 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
             if (!c)
                 break;
             pen = g->advance * gl.x + pen;
-            font = ((const SFontView *)g_font);
-            g = font->Find((unsigned short)c);
+            font = (*(const SFontView *MATCH_VOLATILE *)&g_font);   // read again per glyph, not hoisted out of the loop
+            g = font->Find(c);
         } while (true);
 
         float mid = (cp[-1].x + g_2dCorners[0].x) * 0.5f;
@@ -966,9 +973,10 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         shadow = zero;
         shadow.w = mainCol.w * lit;
         step = spr->size * g_fe_56FC3C;
-        Set2DTexture(((const SFontView *)g_font)->texture);
+        const SFontView *tf = (*(const SFontView *MATCH_VOLATILE *)&g_font);
+        Set2DTexture((tf ? tf : tf)->texture);      // equal arms: tf leaves the scratch register rotation
         for (int i = 0; i < 4; i++) {
-            CVec2 at = step + org;
+            CVec2 at = AddFirst(step, org);
             Draw2DRects((const C2DColour *)&shadow, &at, g_2dCorners, n, g_2dUVs);
             if (i & 1)
                 step.x = 0.0f - step.x;

@@ -548,7 +548,9 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// FUNCTION: 0x000bdd90 (NONMATCHING m17w 33 unchanged, 12 builds on m14w's 6 and m16w's 10: a border around the last products 11-32, one compare of index alone leaves a dead cmp (22), pos in a local without
+// FUNCTION: 0x000bdd90 (MATCH m21w 33 -> 0, 25 builds: y in equal arms on two compares of index, pos in a local, `s * one` in the four arms; no volatile read. With one compare or
+// a compare of w alone 13 (ESI / EDI exchanged) or 10 (`push edi` late), nested arms (y three times) 38, without `one` 47.
+// History, all of it before the match: m17w 33 unchanged, 12 builds on m14w's 6 and m16w's 10: a border around the last products 11-32, one compare of index alone leaves a dead cmp (22), pos in a local without
 // a read in the arms 18-19 (ESI / EDI exchanged). m16w 33 unchanged, 30 builds on m14w's 6. The pops follow the LAST USE of index / pos: with an unused read of index inside
 // the arms (`if ((int)w > 0) { if (index > (int)w) s = V; else s = V; } else s = V;`) both pops are right, but `push edi` moves behind the first `jne` (10).
 // Reading pos there too (`index > pos`) puts the push back and exchanges ESI / EDI (13, whatever the number of uses of index). m14w 33 unchanged, scratch 6 (60 builds, build/agent_m14w/s/e10.py "w"): all registers right, only `pop esi` stands one row early. Behind y:
@@ -592,21 +594,29 @@ CVec2 *Func_BDD90(CB3CarouselComponent *w, CVec2 *out, int index)
     if (mode != 0)
         x = 144.0f;
     int state = w->m_state;
+    int pos;
     if (state == 3 || state == 4)
-        index -= w->m_prevPos;
+        pos = w->m_prevPos;
     else
-        index -= w->m_pos;
-    float y = (float)index * step + baseY;
+        pos = w->m_pos;
+    float one = 1.0f;                       // `* one`: the products below are formed in s (m21w)
+    float y;
+    // m21w: equal arms, no instruction of their own. The block behind them starts with baseY dead, so 3.0 takes XMM0;
+    // the two compares count index twice, which gives it ESI and leaves EDI to pos.
+    if (index > (int)w && index > (int)out)
+        y = (float)(index - pos) * step + baseY;
+    else
+        y = (float)(index - pos) * step + baseY;
     s = (3.0f - w->m_stateTime * 2.0f) * w->m_stateTime * w->m_stateTime;
     s = (3.0f - s * 2.0f) * s * s;
     if (state == 1) {
-        y = (y - step) + s * step;
+        y = (y - step) + (s * one) * step;
     } else if (state == 2) {
-        y = y + step - s * step;
+        y = y + step - (s * one) * step;
     } else if (state == 4) {
-        x = s * slide + x;
+        x = (s * one) * slide + x;
     } else if (state == 3) {
-        x -= s * slide;
+        x -= (s * one) * slide;
     }
     out->x = x;
     out->y = y;
@@ -1041,7 +1051,7 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
     spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, id, size, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m17w 14 unchanged, 10 builds on m10w's 10: pal as a union, id / pal as one-element arrays, id read back before the size or the call, a volatile pal store: all 10.
+// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m21w 14 unchanged, 9 builds: equal arms on &colour 14, the id stored from a local between the two heights 14, with m_state read first 20. m17w 14 unchanged, 10 builds on m10w's 10: pal as a union, id / pal as one-element arrays, id read back before the size or the call, a volatile pal store: all 10.
 // m16w 14 unchanged, 48 builds, m10w's 10 stays the best: on it, id / pal in one struct 38, in other
 // scopes 10, extra uses of pal 10 or of id 37, id in the sprite's variable 28; CONV_EXPOSE(id) at seven other places 14. m14w 14 unchanged, on m10w's 10: a dead first value of pal or id 10 (the slots stay exchanged), the flag as an exposed local 80. m12w 14 unchanged, 8 forms: volatile id store at each place 14-20, the flag in equal arms 14, SetupIcon through a helper 38. m10w 14 unchanged, not applied 10 (31 builds): no CONV_EXPOSE(id), the id read volatile in the
 // SetVehicleIcon call: the store sits as in the game; left: id / pal in each other's slot and the `push 0`. m9w 14 unchanged, 22 forms: a volatile store of the id after the height 12, not applied. 14, h16w 16 -> 14: SetupIcon (feicons.h) takes (anchor, pivot, size, kind, id, colour, flag); left: `push 0` before the colour's lea, the id store two rows late. MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
