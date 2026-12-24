@@ -8,7 +8,7 @@
 <rect x="28.0" y="88" width="277.3" height="100" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="44.0" y="114.0" font-size="13" fill="#9aa3ad" font-weight="400" text-anchor="start">Game functions matched</text>
 <text x="44.0" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">97.1%</text>
-<text x="289.3" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">4,130 of 4,254</text>
+<text x="289.3" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">4,131 of 4,254</text>
 <rect x="42.0" y="160.0" width="249.3" height="12" rx="3" fill="#0b0f14" stroke="#30363d"/>
 <rect x="44.5" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="50.6" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
@@ -352,7 +352,7 @@
 <rect x="378" y="1316" width="34" height="6" fill="url(#p-lib)"/>
 <rect x="518" y="697" width="374" height="319" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="705.0" y="719.0" font-size="15" fill="#f0f6fc" font-weight="600" text-anchor="middle">Criterion engine library</text>
-<text x="705.0" y="736.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">95.0% matched · 120 KB</text>
+<text x="705.0" y="736.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">95.2% matched · 120 KB</text>
 <rect x="528.0" y="747.0" width="173.0" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="529.0" y1="769.0" x2="700.0" y2="769.0" stroke="#30363d"/>
 <text x="614.5" y="762.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Online <tspan fill="#9aa3ad" font-weight="400" font-size="11">98%</tspan></text>
@@ -367,7 +367,7 @@
 <rect x="805" y="784" width="6" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="528.0" y="806.0" width="207.6" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="529.0" y1="828.0" x2="734.6" y2="828.0" stroke="#30363d"/>
-<text x="631.8" y="821.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio <tspan fill="#9aa3ad" font-weight="400" font-size="11">94%</tspan></text>
+<text x="631.8" y="821.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio <tspan fill="#9aa3ad" font-weight="400" font-size="11">95%</tspan></text>
 <rect x="560" y="833" width="139" height="6" fill="url(#p-MATCH)"/>
 <rect x="700" y="833" width="6" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="743.6" y="806.0" width="138.4" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
