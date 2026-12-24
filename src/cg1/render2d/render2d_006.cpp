@@ -182,7 +182,7 @@ static __forceinline CVec2 MinXY(const CVec2 &src, float hx, float hy)
 #endif
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING 126; i5p 147 -> 126 (stack offsets masked 45 -> 17), ~3,000 climbed forms: MinXY, products by value, vsize member by member. Left:
+// FUNCTION: 0x001c59a0 (NONMATCHING 122; k3c 126 -> 122: the second origin first and `corners` 16-aligned give the game's frame 0x74 (either alone: 133 / 126). Left: ratio.y times uvs[0].y is computed before the minimum in the game. i5p 147 -> 126 (stack offsets masked 45 -> 17), ~3,000 climbed forms: MinXY, products by value, vsize member by member. Left:
 // the frame is 0x10 smaller, and the game sets the second origin before the minimum. i2d 147 unchanged, 45 forms of the minimum + a climb (152): no gain; the game stores 1.0f to two slots from one register. h15d 147, whole-program link 261 -> 149: the backdrop's corners in a struct and the minimum
 // through MinOne. Left: frame 0x64, the game 0x74 (its 16 bytes lie below the lowest temporary), so most rows are stack
 // slots; no gain from 40 more forms of the minimum (limits as floats, exposed, by reference, swapped). h13d 157 -> 142: the vector of ones is copied to a local in the minimum too, the origin and colour
@@ -227,13 +227,13 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
         Draw2DFlatRects(&spr->colour, &origin, &rect.lo, 1);
     }
     const C2DColour *col = (const C2DColour *)&spr->colour;
+    CVec2 origin(0.0f, 0.0f);
     CVec2 ratio;
     ratio = spr->size / ctx->invSize;
-    CVec2 corners[2];
+    __declspec(align(16)) CVec2 corners[2];     // k3c: gives the game's frame 0x74
     CVec2 mn;
     mn = MinXY(ctx->invSize, 1.0f, 1.0f);
     corners[0] = spr->pos + MulXY(ratio, uvs[0]);
-    CVec2 origin(0.0f, 0.0f);
     corners[1] = corners[0] + mn * ratio;
     uvs[1] = mn * vsize;
     const CVec2 *uvsP = uvs;            // i5p: 132 -> 126

@@ -171,7 +171,11 @@ static __forceinline float SplitPos(CRaceProgress *p)
 // canonicalises the operand order). The game re-reads 2E0 and `lap` for the first RingAt (`inc; imul [esi+0x14]`) while
 // keeping 2DC in ECX; ours CSEs the whole `end` into EBP. Zero web ranking: game = [0x73A188] ESI, [0x73A184] EDI, zero EBX,
 // g_language EBP; ours = zero ESI, then EDI / EBX / EBP.
-// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING i7p 304 -> 272, ~230 forms: from 0x571F0 to the end only jump
+// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z
+// k3c 272 -> MATCH: the first loop computes RaceLength in each arm of the point-to-point test, as the kind 2 loop does. The compiler
+// joins the two copies again, but their uses are counted twice, so the two race globals are coloured before the zero
+// (ESI, EDI; the zero EBX) and the unit factor is applied in place (272 -> 2); `entry` declared before `fresh` (2 -> 0).
+// History (what follows describes older drafts): i7p 304 -> 272, ~230 forms: from 0x571F0 to the end only jump
 // distances differ now, everything left is in the first 0x190 bytes. (1) The zero: the game has i and the constant 0 in one register, EBX,
 // so the flags are `mov [..],bl`; ours has them in ESI. A dword zero store inside the first loop (before or after its call) gives EBX and
 // all eleven bl stores, two extra ones behind the loop give ECX / cl, so the game's source has more dword zero stores in reach; byte or
@@ -203,8 +207,8 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
     const UTF16 *unitText;              // uStack_f0
     int   type = 1;                     // iStack_110
     const UTF16 *shown = 0;
-    bool  fresh = false;                // uStack_f4
     CBarEntry *entry = (CBarEntry *)&widget->m_2c;
+    bool  fresh = false;                // uStack_f4
 
     if (widget->m_progress->time < 0.01f)
         return;
@@ -230,13 +234,16 @@ void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *r = g_raceState.racers[i];
             if (!r->progress.finished) {
-                float left = RaceLength(r->progress.numLaps);
                 CRaceProgress *rp = &r->progress;
+                float left;
                 if (g_raceState.pointToPoint) {
+                    left = RaceLength(rp->numLaps);
                     left -= rp->LapDistance();
                     left -= rp->distanceOffset;
-                } else
+                } else {
+                    left = RaceLength(rp->numLaps);
                     left -= rp->LapProgress();
+                }
                 left = BarUnits(left);
                 if (left < best)
                     best = left;

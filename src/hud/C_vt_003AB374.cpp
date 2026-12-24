@@ -46,9 +46,8 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     return true;
 }
 
-static __forceinline CVec4 MakeColour(float r, float g, float b, float a)
+static __forceinline const CVec4 &SetColour(CVec4 &c, float r, float g, float b, float a)
 {
-    CVec4 c;
     c.x = r;
     c.y = g;
     c.z = b;
@@ -65,10 +64,14 @@ static __forceinline void SetPlainSprite(CHudSprite *spr, const CVec2 &at, const
     spr->draw = (HudDrawFn)Draw2DSprite;
 }
 
+// k3c (6 -> MATCH, 60 forms): the bars' black is one named local of the else arm, filled through a reference (a function-scope one
+// 26, a returned temporary 10), and the top line's centre and the bottom line's outer colour are one variable whose block also holds
+// the prompt: a variable never shares a slot with one of an enclosing block, so `clear` goes to the other slot.
 // j1p (23 -> 6, about 450 forms): `clear` read by both arms (its MakeColour copy is gone), one `white` for both mode 3 bars, and the
 // real SetPromptText in the harness (its stand-in pinned the colour pointer). Every instruction agrees now; left: `clear` in the
 // bars' slot +0x40, the game's in the other colour slot +0x50 (scopes, names, declaration order, one variable per slot: no change).
-// FUNCTION: 0x00050a70  (NONMATCHING 6; older: h16d 27 -> 23 with g_hudFont escaping in the harness (the link had 22). The game has two 16-byte
+// FUNCTION: 0x00050a70
+// History of older drafts (h16d 27 -> 23 with g_hudFont escaping in the harness (the link had 22). The game has two 16-byte
 // colour slots after the bars: +0x50 = the first line's outer, the second line's centre and the prompt's colour; +0x40 = the bars'
 // black, the first line's centre and the second line's outer. One function-scope `tint` for the first set gives the game's code and
 // frame with the two slots exchanged (59); a second one used by the bars too puts every slot right but reorders the bars (103).
@@ -107,44 +110,45 @@ void CLetterboxWidget::Rebuild(int mode)
         if (id != -1)
             text = g_textBank->strings[g_messageTextIds[id]];
     } else {
+        CVec4 black;                        // one variable for both bars
         CHudSprite *top = m_topBar;
-        SetPlainSprite(top, s_topPos, s_topSize, MakeColour(0.0f, 0.0f, 0.0f, 1.0f));
+        SetPlainSprite(top, s_topPos, s_topSize, SetColour(black, 0.0f, 0.0f, 0.0f, 1.0f));
         CHudSprite *bottom = m_bottomBar;
-        SetPlainSprite(bottom, s_bottomPos, s_bottomSize, MakeColour(0.0f, 0.0f, 0.0f, 1.0f));
+        SetPlainSprite(bottom, s_bottomPos, s_bottomSize, SetColour(black, 0.0f, 0.0f, 0.0f, 1.0f));
     }
 
+    {   // matching: `edge` is in scope for the prompt too, so the prompt's colour gets another stack slot
     // The glowing edge lines: a blue-white centre fading to black at the outer quarters.
+    CVec4 edge;     // the top line's centre, then the bottom line's outer colour
     {
         CVec4 outer;
-        CVec4 centre;
         CVec2 anchor;
         anchor = CVec2(s_topPos.x, s_topSize.y + s_topPos.y);
         outer.x = 0.0f;
         outer.y = 0.0f;
         outer.z = 0.0f;
         outer.w = 1.0f;
-        centre.x = 0.47f;
-        centre.y = 0.72f;
-        centre.z = 1.0f;
-        centre.w = 1.0f;
+        edge.x = 0.47f;
+        edge.y = 0.72f;
+        edge.z = 1.0f;
+        edge.w = 1.0f;
         CVec2 pivot(0.0f, 0.0f);
-        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &outer);
+        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &s_lineSize, &edge, 0.0f, &outer);
     }
     {
-        CVec4 outer;
         CVec4 centre;
         CVec2 anchor;
         anchor = CVec2(s_bottomPos.x, s_bottomSize.y + s_bottomPos.y);
-        outer.x = 0.0f;
-        outer.y = 0.0f;
-        outer.z = 0.0f;
-        outer.w = 1.0f;
+        edge.x = 0.0f;
+        edge.y = 0.0f;
+        edge.z = 0.0f;
+        edge.w = 1.0f;
         centre.x = 0.47f;
         centre.y = 0.72f;
         centre.z = 1.0f;
         centre.w = 1.0f;
         CVec2 pivot(0.0f, 1.0f);
-        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &outer);
+        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &edge);
     }
 
     // The prompt starts transparent: laid out when there is a message, an empty sprite otherwise.
@@ -159,6 +163,7 @@ void CLetterboxWidget::Rebuild(int mode)
         }
         SetPlainSprite(m_prompt, s_promptPos, CVec2(1.0f, 1.0f), clear);
         view->pools[pool].flags = 1;
+    }
     }
 }
 
