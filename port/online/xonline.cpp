@@ -730,8 +730,9 @@ int __stdcall XnetSelect(int n, void *rd, void *wr, void *ex, const void *timeou
     return r;
 #endif
 }
-// 0x1D1608 WaitForSingleObject, on the event of a name lookup (XnetFn3398C9 above): the lookups finish at once
-int __stdcall CrtWaitForSingleObject(int, unsigned int) { return 0; }
+// 0x1D1608 WaitForSingleObject, on the event of a name lookup (XnetFn3398C9 above, always 1): the lookups finish at
+// once. A lookup that needed no name service (a dotted quad) has no event and no result: the wait fails, as on the Xbox
+int __stdcall CrtWaitForSingleObject(int event, unsigned int) { return event ? 0 : -1; }
 
 // ---- the game's UDP socket (CXNetLink 0x1B5D90..): the port offset on the ports ----
 static unsigned short OffsetPort(unsigned short netPort, int sign)
