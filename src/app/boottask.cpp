@@ -600,7 +600,9 @@ static __forceinline void BtBeginFrame()
     g_world.BeginFrame();
 }
 
-// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING h13c 79 -> 56: loop 1 reads the two rows in place,
+// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ
+// (k2v 56 -> MATCH: both loops index `arrows` with one running counter; the compiler makes the two pointers of loop 2 itself.
+// Earlier notes: h13c 79 -> 56: loop 1 reads the two rows in place,
 // loop 2 takes `side` after the first barb. Left: EAX/ECX/EDX rotation in loop 2 and the order of the pointer set-ups in
 // front of both loops; about 700 more climbed forms. h12c 153 -> 79: the head sizes are plain `* 0.2f * 0.3f` factors
 // (the compiler splats them once in front of each loop, in the game's registers); one tail for both loops, and loop 1's
@@ -645,8 +647,8 @@ void CBootTask::Render()
             red.x = 255.0f;    red.y = 0.0f;      red.z = 0.0f; red.w = 255.0f;
             yellow.x = 255.0f; yellow.y = 255.0f; yellow.z = 0.0f; yellow.w = 255.0f;
             CVec4 head, barb1, barb2, tail;
+            int n = 0;                              // k2v: one arrow index counts through both loops (56 -> 0)
             {
-                CDebugArrow *cursor = arrows;
                 for (int i = 0; i < 8; i++) {
                     tail.v = BtVecAt(owner, 0x730 + i * 0x40).v;
                     float length = BtFloatAt(model, 0xa70 + i * 4);
@@ -654,15 +656,12 @@ void CBootTask::Render()
                     head.v = _mm_add_ps(tail.v, _mm_mul_ps(BtVecAt(owner, 0x720 + i * 0x40).v, _mm_load1_ps(&length)));
                     barb1 = Vec4Add(head, Vec4Sub(BtVecAt(owner, 0x700 + i * 0x40), BtVecAt(owner, 0x720 + i * 0x40)) * 0.2f * 0.3f);
                     barb2 = Vec4Add(head, Vec4Sub(-BtVecAt(owner, 0x700 + i * 0x40), BtVecAt(owner, 0x720 + i * 0x40)) * 0.2f * 0.3f);
-                    cursor->Set(red, tail, head, barb1, barb2);
-                    cursor++;
+                    arrows[n].Set(red, tail, head, barb1, barb2);
+                    n++;
                 }
             }
             {
-                CDebugArrow *pair = &arrows[8];
                 for (int i = 0; i < 6; i++) {
-                    CDebugArrow *cursor = pair;
-                    pair += 2;
                     for (int k = 0; k < 2; k++) {
                         int j = i * 2 + k;
                         CMatrix product = BtMatAt(owner, 0xc00 + j * 0x40) * BtMatAt(owner, 0x180 + i * 0x40);
@@ -677,8 +676,8 @@ void CBootTask::Render()
                         barb1 = Vec4Add(head, Vec4Sub(wheel.row[0], axis) * 0.2f * 0.3f);
                         const CVec4 &side = wheel.row[0];       // after the first barb: its address is hoisted behind that barb's constants
                         barb2 = Vec4Add(head, Vec4Sub(-side, axis) * 0.2f * 0.3f);
-                        cursor->Set(yellow, tail, head, barb1, barb2);
-                        cursor++;
+                        arrows[n].Set(yellow, tail, head, barb1, barb2);
+                        n++;
                     }
                 }
             }

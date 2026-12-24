@@ -125,7 +125,8 @@ unsigned PackQuat(const CQuat *q)
     return (unsigned)(j + k * k) << 14 | mag;
 }
 
-// FUNCTION: 0x00117520 UnpackQuat (NONMATCHING esc292: variable re-use forms all 17 (zz written into ww, cos/sin results into a/b, q.w assigned directly), r *= ca for y 34; ~12 SSE ops:x*sin/y*cos multiply order and temp regs for x*x/y*y (orig xmm7 temps, y copy after comiss), ww squared as mulss xmm3,xmm3; tried: named q.xyzw fields, ka split, k2 hoist, ww forms, x/y source order, x/y float locals (41), ww=q.w*q.w, zz as if/else or -= steps, by-value inline square helper for w/x/y (all 17); esc124: sb*r/ca*r operand order, ww = q.w*w (17), ww first in zz (51); suspect: XMM interference tie, not source shape; esc580: permuter --gen mix 600 s (465 variants) 17; left: the game multiplies r*sb before r*ca, squares w as `mulss xmm3,xmm3` and builds x*x/y*y in XMM7; best score 17)
+// FUNCTION: 0x00117520 UnpackQuat
+// (k2v 17 -> MATCH: every square through the by-value accessors, w's too. Earlier notes: esc292: variable re-use forms all 17 (zz written into ww, cos/sin results into a/b, q.w assigned directly), r *= ca for y 34; ~12 SSE ops:x*sin/y*cos multiply order and temp regs for x*x/y*y (orig xmm7 temps, y copy after comiss), ww squared as mulss xmm3,xmm3; tried: named q.xyzw fields, ka split, k2 hoist, ww forms, x/y source order, x/y float locals (41), ww=q.w*q.w, zz as if/else or -= steps, by-value inline square helper for w/x/y (all 17); esc124: sb*r/ca*r operand order, ww = q.w*w (17), ww first in zz (51); suspect: XMM interference tie, not source shape; esc580: permuter --gen mix 600 s (465 variants) 17; left: the game multiplies r*sb before r*ca, squares w as `mulss xmm3,xmm3` and builds x*x/y*y in XMM7; best score 17)
 // f42a (17, 30 forms, build/agent_f42a/gen_117520.py, gen2_117520.py): reading: the game's y product stays in XMM0
 // (r's register) until `movaps xmm5,xmm0` after the comiss, so x*x / y*y need XMM7; ours copies y to XMM5 at once
 // and squares in XMM0. x / y as float locals with q.x / q.y stored after zz, before zz, or y only / x only
@@ -152,13 +153,12 @@ CQuat UnpackQuat(unsigned packed)
     CQuat q;
     float w = (float)(int)(packed & 0x3FF) * 0.0009775171f;
     q.w = w;
-    float ww = w;
-    ww *= ww;
+    float ww = q.GetW() * q.GetW();
     float r = Sqrt(1.0f - ww);
     if (r > 0.001f) {
         q.x = r * sb;
         q.y = r * ca;
-        float zz = 1.0f - q.x * q.x - q.y * q.y - ww;
+        float zz = 1.0f - q.GetX() * q.GetX() - q.GetY() * q.GetY() - ww;
         q.z = zz > 0.0f ? Sqrt(zz) : 0.0f;
         if (packed & 0x400)  q.x = 0.0f - q.x;
         if (packed & 0x800)  q.y = 0.0f - q.y;

@@ -84,7 +84,8 @@ static __forceinline void TmSplineBasis(const CVec4 *a, const CVec4 *b, const CV
 #pragma inline_depth()
 
 // h3d (3 holds, 8 forms): the square / cube stepped through a `float &` 3 or 17.
-// FUNCTION: 0x0019ffa0 (NONMATCHING h19c: 3 after 90 more forms of that set-up, small arrays included. h10c: 3 after 41 forms of the square / the whole {t^3, t^2, t} set-up as inlines; h2d 239 -> 3: the four blended points are one array in an inner block (slots), `idx = i + k - 1; idx = Clamp(idx, ..)` on one variable (the game's dead store of idx, i spilled), `count - 1` written at each use instead of a `last` local, maths.h Clamp / vec4.h Lerp instead of the TU-local copies, t squared in place. Left, 3 rows: ours squares the copy (y in XMM1, stored after z), the game squares t itself (y in XMM0, stored before z). Tried about 150 orders of the {t^3, t^2, t} block: storing z after the product gives t in XMM1 and the lat.x store below its load (14-17))
+// FUNCTION: 0x0019ffa0
+// (k2v 3 -> MATCH: t squared and cubed through tv's by-value accessors. Earlier notes: h19c: 3 after 90 more forms of that set-up, small arrays included. h10c: 3 after 41 forms of the square / the whole {t^3, t^2, t} set-up as inlines; h2d 239 -> 3: the four blended points are one array in an inner block (slots), `idx = i + k - 1; idx = Clamp(idx, ..)` on one variable (the game's dead store of idx, i spilled), `count - 1` written at each use instead of a `last` local, maths.h Clamp / vec4.h Lerp instead of the TU-local copies, t squared in place. Left, 3 rows: ours squares the copy (y in XMM1, stored after z), the game squares t itself (y in XMM0, stored before z). Tried about 150 orders of the {t^3, t^2, t} block: storing z after the product gives t in XMM1 and the lat.x store below its load (14-17))
 // Frame of the route at parameter t, shifted sideways by m_34: samples the lane-edge vertices of the four
 // path points around t, blends them across the lane, fits the cubic spline and builds the frame from it.
 __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
@@ -106,13 +107,12 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
     CVec4 tv;                           // {t^3, t^2, t, 1}
     tv.w = 1.0f;
     t -= (float)i;
-    float frac = t;
-    t *= t;
-    tv.y = t;
-    tv.z = frac;
-    tv.x = t * frac;
+    // k2v: each power is read back through the by-value accessors (3 -> 0).
+    tv.z = t;
+    tv.y = tv.GetZ() * tv.GetZ();
+    tv.x = tv.GetY() * tv.GetZ();
 
-    CVec4 ed[8];                        // left and right edge of the four points
+    CVec4 ed[8];                       // left and right edge of the four points
     for (int k = 0; k < 4; k++) {
         int idx = i + k - 1;
         idx = Clamp(idx, 0, count - 1);

@@ -498,23 +498,22 @@ struct CQuat : CVec4
     // former free function QuatToMatrix(q) set up EDX first.
     CMatrix ToMatrix() const
     {
-        // h10c: 100 -> 76 with this order of the products and stores (no user of the inline changes)
+        // matching (k2v): the nine products by name through the by-value accessors, then the rows in order
         CVec4 s = *this * SQRT2;
-        float qw = s.w;
-        float xx = s.x * s.x;
-        float yz = s.z * s.y;
-        float xy = s.y * s.x;
-        float wy = qw * s.y;
+        float xx = s.GetX() * s.GetX();
+        float xy = s.GetX() * s.GetY();
+        float xz = s.GetX() * s.GetZ();
+        float yy = s.GetY() * s.GetY();
+        float yz = s.GetY() * s.GetZ();
+        float zz = s.GetZ() * s.GetZ();
+        float wx = s.GetW() * s.GetX();
+        float wy = s.GetW() * s.GetY();
+        float wz = s.GetW() * s.GetZ();
         CMatrix m;
-        float xz = s.z * s.x;
-        float wz = qw * s.z;
-        m.row[1].x = xy - wz;
-        float wx = qw * s.x;
-        float yy = s.y * s.y;
-        float zz = s.z * s.z;
-        m.row[0].x = 1.0f - zz - yy;
+        m.row[0].x = 1.0f - yy - zz;
         m.row[0].y = wz + xy;
         m.row[0].z = xz - wy;
+        m.row[1].x = xy - wz;
         m.row[1].y = 1.0f - xx - zz;
         m.row[1].z = wx + yz;
         m.row[2].x = wy + xz;
