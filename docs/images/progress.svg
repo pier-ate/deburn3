@@ -8,7 +8,7 @@
 <rect x="28.0" y="88" width="277.3" height="100" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="44.0" y="114.0" font-size="13" fill="#9aa3ad" font-weight="400" text-anchor="start">Game functions matched</text>
 <text x="44.0" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">95.0%</text>
-<text x="289.3" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">4,040 of 4,254</text>
+<text x="289.3" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">4,041 of 4,254</text>
 <rect x="42.0" y="160.0" width="249.3" height="12" rx="3" fill="#0b0f14" stroke="#30363d"/>
 <rect x="44.5" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="50.6" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
@@ -53,7 +53,7 @@
 <rect x="321.3" y="88" width="277.3" height="100" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="337.3" y="114.0" font-size="13" fill="#9aa3ad" font-weight="400" text-anchor="start">Game code matched</text>
 <text x="337.3" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">81.8%</text>
-<text x="582.7" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">1,355 of 1,658 KB</text>
+<text x="582.7" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">1,356 of 1,658 KB</text>
 <rect x="335.3" y="160.0" width="249.3" height="12" rx="3" fill="#0b0f14" stroke="#30363d"/>
 <rect x="337.8" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="344.0" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
@@ -357,7 +357,7 @@
 <rect x="378" y="1316" width="34" height="6" fill="url(#p-lib)"/>
 <rect x="518" y="697" width="374" height="319" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="705.0" y="719.0" font-size="15" fill="#f0f6fc" font-weight="600" text-anchor="middle">Criterion engine library</text>
-<text x="705.0" y="736.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">90.4% matched · 120 KB</text>
+<text x="705.0" y="736.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">91.4% matched · 120 KB</text>
 <rect x="528.0" y="747.0" width="173.0" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="529.0" y1="769.0" x2="700.0" y2="769.0" stroke="#30363d"/>
 <text x="614.5" y="762.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Online <tspan fill="#9aa3ad" font-weight="400" font-size="11">97%</tspan></text>
@@ -366,10 +366,10 @@
 <rect x="623" y="784" width="6" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="709.0" y="747.0" width="173.0" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="710.0" y1="769.0" x2="881.0" y2="769.0" stroke="#30363d"/>
-<text x="795.5" y="762.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">2D drawing <tspan fill="#9aa3ad" font-weight="400" font-size="11">89%</tspan></text>
+<text x="795.5" y="762.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">2D drawing <tspan fill="#9aa3ad" font-weight="400" font-size="11">92%</tspan></text>
 <rect x="721" y="777" width="153" height="6" fill="url(#p-MATCH)"/>
-<rect x="721" y="784" width="62" height="6" fill="url(#p-MATCH)"/>
-<rect x="784" y="784" width="27" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="721" y="784" width="69" height="6" fill="url(#p-MATCH)"/>
+<rect x="791" y="784" width="20" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="528.0" y="806.0" width="207.6" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="529.0" y1="828.0" x2="734.6" y2="828.0" stroke="#30363d"/>
 <text x="631.8" y="821.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio <tspan fill="#9aa3ad" font-weight="400" font-size="11">92%</tspan></text>
