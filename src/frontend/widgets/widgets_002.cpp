@@ -763,7 +763,12 @@ static __forceinline void ScaleRef(float &v, float s)
     v *= s;
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING k3x 241 -> 217: the character is a plain local (no CONV_STACK), the text pointer set after the glyph scale, the font re-read per glyph; i7x 282 -> 241, ~620 forms: the text's drop as a named CVec2 before the sum, Cos through ScaleRef, a local font for the first glyph; i6x 691 -> 282 (missing / extra rows with slots masked: 265 -> 47): text part in a block
+// FUNCTION: 0x000b6f90 (NONMATCHING m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
+// product * 0.7 component by component, `step + off`. Left: (1) slots: the game has `off` at [40] sharing with the head's `size * 0.5f`
+// temporary and ctr at [58], ours the other way round plus one slot more; its text buffer lies behind all 16-byte vectors; gl shares
+// sc's slot; (2) g_font is loaded only where it is used in the game, ours hoists the loads of the glyph loop and of the texture onto the
+// loop's edges (both read through a volatile pointer: 194, not kept); the loop as an inlined TallyRects helper 429-527;
+// (3) sc.x * k and the two fades of bit 0x40. k3x 241 -> 217: the character is a plain local (no CONV_STACK), the text pointer set after the glyph scale, the font re-read per glyph; i7x 282 -> 241, ~620 forms: the text's drop as a named CVec2 before the sum, Cos through ScaleRef, a local font for the first glyph; i6x 691 -> 282 (missing / extra rows with slots masked: 265 -> 47): text part in a block
 // with its own locals, whole CVec2 expressions, sc scaled through ScaleRef; a named CVec2 for each intermediate value (half,
 // adv, pos) gives the game's slots (374 -> 282). Left: mostly slots, g_font hoisted out of the glyph loop. Older: w48k: the harness CTexDict::Find stand-in had this=EDI (conv DIFF(regs); the game's is ESI, ret 4): now the real track_006.cpp body + widgets_002.stricmp.nogl.cpp (conv SAME), which scores 819 against the old source (the source had been tuned against EDI; w45b/t10 saw the same 761 -> 819); then cp / up declared BEFORE the text buffer (the game loads `mov esi, 0x49fad0; mov edi, 0x4a0ab0` right after the `cmp number, -1`) and the buffer written only in the `number == -1` arm (`"1/2"` stores) with the digits in the else arm (the game's two arms, no buffer init before the branch): 819 -> 766. Tried: `float ux = g->uv.x; if (!(ux < 0))` (the game compares a register copy of uv.x with the zero in XMM3: 768, reverted). With the faithful Find the remaining gap is spr = EBX in the game (ours EDI), the ring flag in a stack byte, ts.x * size.x operand order; the old 761 note follows. w45b re-measured 761 (insns 577, game 593), no change: the text part's gap is the allocation, the game keeps cp / up in ESI / EDI (`mov esi,0x49fad0; mov edi,0x4a0ab0` before the first glyph), n in [esp+0x2c], the text pointer in [esp+0x4c], reads ctx again from [ebp+0xc] for `number` and re-reads g_font ([0x4d6180]) at every Find in the glyph loop; ours hoists font into EDI (cp in ECX, up in ESI) and fx into EDI before it; tried: `font` as a macro over g_font at every use, `number` read through `(STallyFx *)ctx` (both 761: VC CSEs the global / the param load); left: those homes (the 16 insns ours lacks are the game's per-glyph reloads), the head 0.5 constant in XMM5; earlier w44b 946 -> 761 (insns 562 -> 577, game 593): every rectangle is built as `rc.lo = ctr - ring/glow/CVec2(sx, sy); rc.hi = ctr + ..` (CVec2 operators: the game's movss to a temp slot + dword copies; the scalar x/y form had none of them: 946 -> 850 -> 813 with the main rect, 892 when the uv rect stayed CVec2(0,0)/(1,1) temporaries: the game stores uv.lo/hi as four scalar movss, so uv is written field by field); `float sy; if (bits & 4 ..) { sy = sc.y * w } else sy = sc.y;` (the game loads sy after computing w: 813 -> 810); the strip loop writes `*cp++ = pos; *up++ = g->uv; *cp++ = b + pos; *up++ = uv1` (two pointer increments as BuildFeTextRects: 810 -> 770); `CVec2 ts = font->texSize; gl = ts * spr->size` (ts.x * size.x operand order: 770 -> 761); tried and reverted: a named `CVec2 anchor(ox, oy); off = anchor - CVec2(mid, h35)` (the game keeps the sum in memory slots [0x60]/[0x64], ours stays in registers: +8), g_font re-read at every use instead of a `font` local (+4, the load stays hoisted); left: bit 1 / bit 2 / bit 4 arm register homes (game 0.5 in XMM5, spr=EBX ctx=ESI; ours 0.5 in XMM7, ctx=EDI), frame 0xc4 vs 0xb4)
 // i3x 766 -> 691 (~200 climb builds, build/agent_i3x/b6h.py): sc scaled in place instead of sx / sy locals (the
@@ -894,19 +899,22 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         CVec2 *cp = g_2dCorners;
         int number = ((const STallyFx *)ctx)->number;
         CVec2 *up = g_2dUVs;
+        int c;                          // m2x: read in each arm (the game reads it from the buffer in the digits' arm only)
         if (number == -1) {
             buf[0] = '1';
             buf[1] = '/';
             buf[2] = '2';
             buf[3] = 0;
+            c = buf[0];
         } else {
             TallyDigits(buf, number);
+            c = buf[0];
         }
 
         float pen = 0.0f;
-        int c = buf[0];
-        CVec2 gl = ((const SFontView *)g_font)->texSize;
-        gl = gl * spr->size * 0.7f;
+        CVec2 ts = ((const SFontView *)g_font)->texSize;
+        CVec2 gl = ts * spr->size;
+        gl = CVec2(gl.x * 0.7f, gl.y * 0.7f);
         const UTF16 *p = buf;           // k3x: after the glyph scale, as the game (0xB75F5)
         const SFontView *font = ((const SFontView *)g_font);
         const SFontGlyph *g = font->Find((unsigned short)c);
@@ -947,7 +955,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         CVec2 step = spr->size * g_fe_56FC3C;
         Set2DTexture(((const SFontView *)g_font)->texture);
         for (int i = 0; i < 4; i++) {
-            CVec2 at = off + step;
+            CVec2 at = step + off;
             Draw2DRects((const C2DColour *)&shadow, &at, g_2dCorners, n, g_2dUVs);
             if (i & 1)
                 step.x = 0.0f - step.x;

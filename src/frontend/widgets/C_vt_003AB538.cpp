@@ -935,7 +935,7 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 // the sign after the negation, the panel block's Alloc taking the layer by pointer and its data slots through one
 // pointer, pivot before anchor. Left: the table descriptor stores (+0x108..+0x114, +0xF8: the game spills the +0xF8
 // pointer before storing through it) and the cell record pointer's base (+0x170 in the game, +0x16C in ours).
-// FUNCTION: 0x000d2020 (NONMATCHING i7x 38 -> 32, ~900 forms: the cells' draw records as an indexed array of label / value pairs; left: the table header's four stores; h14w 40 -> 38, the link's score: g_feWhite defined in the driver; older: w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
+// FUNCTION: 0x000d2020 (NONMATCHING m2x 32 -> 30: the row's record through one named pointer; the header's stores: 60 forms, 37-163; i7x 38 -> 32, ~900 forms: the cells' draw records as an indexed array of label / value pairs; left: the table header's four stores; h14w 40 -> 38, the link's score: g_feWhite defined in the driver; older: w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
 // block-scope pivot/at message locals as two function-scope locals (541, same code), panel size/anchor/pivot declared pivot-first (559), the time-format
 // ternary as an if/else local (541, same code), rec6[2] = label stored first (544; the game anchors the record pointer on rec6[1]) -- the layout left is
 // frame slots (game hidden/date 0x20, message at 0x30, selected 0x40; ours message 0x18) and register homes (the game frees EDI/ESI after the last `this` use and
@@ -1081,6 +1081,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     // scored 1437 against the unrolled for's 1321 while ED090 is still called out of line (re-try after that).
     SStatCellPair *pairs = &Raw<SStatCellPair>(0x16C);      // i7x: indexed records, not a walking pointer (38 -> 32)
     for (int i = 0; i < 5; i++) {
+        SStatCellPair *pair = &pairs[i];
         SStatCell *label = &Raw<SStatCell>(0x1F0 + i * 0x50);
         SStatCell *value = &Raw<SStatCell>(0x380 + i * 0x50);
         label->pivot = g_fe_407C80;
@@ -1095,12 +1096,12 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
         value->height = 24.0f;
         value->font = g_font;
         value->style = 0;
-        pairs[i].label.draw = (void *)DrawFeCellFitB;
-        pairs[i].label.data = label;
-        pairs[i].label.drawText = (void *)FeDrawCellText;
-        pairs[i].value.draw = (void *)DrawFeCellFitB;
-        pairs[i].value.drawText = (void *)FeDrawCellText;
-        pairs[i].value.data = value;
+        pair->label.draw = (void *)DrawFeCellFitB;
+        pair->label.data = label;
+        pair->label.drawText = (void *)FeDrawCellText;
+        pair->value.draw = (void *)DrawFeCellFitB;
+        pair->value.drawText = (void *)FeDrawCellText;
+        pair->value.data = value;
     }
 
     // The panel behind the table: 400 x (5 rows), centred on the box (the game expands Func_ED090 here).

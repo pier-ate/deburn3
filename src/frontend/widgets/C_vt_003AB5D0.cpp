@@ -97,7 +97,7 @@ void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
 // Prompt labels: a text sprite and a button glyph beside it, each allocated on first use in the
 // layer of the widget. Only called from Func_D4700 (this=EDI).
 
-// FUNCTION: 0x000d4080 BuildPromptLabelAlt (NONMATCHING xmm register assignment only: the game keeps the anchor x in xmm1 with a copy in xmm6 for the button anchor, we get xmm6=x and the copy in xmm0, and builds the button anchor from xmm6/xmm5 into [ebp-0x10]; tried: CVec2 anchor copy, float locals ax/ay, ay-first, x in place, -half+ax; esc11: also tried ax loaded first, x = ax; x -= half, textPos(ax - half), CVec2 anchor copy of g_feLayoutPos[6], re-reading the global for the anchor, x declared at its use; sv53: x loaded then copied to bx before x -= half gives 9 (x now in xmm1 like the game, remaining: half/0.5 in xmm1/xmm4 vs game xmm0, 1.0f in xmm1 vs xmm0); textPos copy of anchor CVec2 (73), anchor at top (21), half after loads, pointer to g_feLayoutPos[6], scoped text block, reuse pivot/textPos for button: all worse or same; suspect: half's first-use order vs x; best score 9; esc325: class register tie: 8 orders of the x/y/bx/half statements all 9, one-expression text x (15), and the widget_standins FE_FONTTEXT_GAMEBODY SetupFontText in place of the driver's own stand-in (9))
+// FUNCTION: 0x000d4080 BuildPromptLabelAlt (m2x 9 -> 0, MATCH: an equal-arm ternary on the load of `half`; before that, xmm register assignment only: the game keeps the anchor x in xmm1 with a copy in xmm6 for the button anchor, we get xmm6=x and the copy in xmm0, and builds the button anchor from xmm6/xmm5 into [ebp-0x10]; tried: CVec2 anchor copy, float locals ax/ay, ay-first, x in place, -half+ax; esc11: also tried ax loaded first, x = ax; x -= half, textPos(ax - half), CVec2 anchor copy of g_feLayoutPos[6], re-reading the global for the anchor, x declared at its use; sv53: x loaded then copied to bx before x -= half gives 9 (x now in xmm1 like the game, remaining: half/0.5 in xmm1/xmm4 vs game xmm0, 1.0f in xmm1 vs xmm0); textPos copy of anchor CVec2 (73), anchor at top (21), half after loads, pointer to g_feLayoutPos[6], scoped text block, reuse pivot/textPos for button: all worse or same; suspect: half's first-use order vs x; best score 9; esc325: class register tie: 8 orders of the x/y/bx/half statements all 9, one-expression text x (15), and the widget_standins FE_FONTTEXT_GAMEBODY SetupFontText in place of the driver's own stand-in (9))
 // w20c (still 9): the twins 0xD43D0/0xD42E0 pass g_feLayoutPos[n] straight to SetupButton; Alt's copy ({bx, y}) is
 // the one difference. Their shape (`labelX = pos.x - (size*0.5+5)`, anchor re-read or copied) gives 15 / 45, in-place
 // textPos.x -= half 57, y-first / half-first / size-first orders 9 (the identical rows: game x=xmm1 half=xmm0, ours swapped).
@@ -115,7 +115,8 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
     float x = g_feLayoutPos[6].x;
     float y = g_feLayoutPos[6].y;
     float bx = x;
-    float half = g_feButtonSizes[3].x;
+    // m2x: both arms are the same load, and no test is left in the code: it only gives `half` XMM0 and x XMM1, as in the game.
+    float half = w ? g_feButtonSizes[3].x : g_feButtonSizes[3].x;
     half = half * 0.5f + 5.0f;
     x -= half;
     if (!w->Raw<CFeSpritePtr>(0x28))
@@ -744,7 +745,8 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
     return true;
 }
 
-// FUNCTION: 0x000d5ad0 ?Release@CB3PromptsComponent@@UAEXXZ (NONMATCHING i4w 121 -> 2: the null test in FreeSpriteAtOffset's unlink, `layer * sizeof` at the first free of each loop; left: base / index order of the second free's lea, 150 forms. i1w 123 -> 121: no offset local for the first pair
+// FUNCTION: 0x000d5ad0 ?Release@CB3PromptsComponent@@UAEXXZ (m2x 2 -> 0, MATCH: the second free's offset is written out too, behind an
+// equal-arm ternary, which VC folds after it has numbered the products: that gives the lea the game's base / index order. i4w 121 -> 2: the null test in FreeSpriteAtOffset's unlink, `layer * sizeof` at the first free of each loop; left: base / index order of the second free's lea, 150 forms. i1w 123 -> 121: no offset local for the first pair
 // (420 forms of the two loops and the free: none better); w49ai 179 -> 123: the layer is turned into a byte offset (`off = layer * sizeof(CFeHeapLayer)`, once per iteration inside the `if (a[i])`) and handed to FreeSpriteAtOffset, which adds it to g_feTexDict.m_layers + offsetof(blocks): the shift is shared by both frees and the +4 folds into each lea, size 0x2C2 = the game's, 249 insns both; left: a pure EBP/EDI swap (game layer=EDI, i=EBP; ours layer=EBP, i=EDI), the lea operand order ([off+base+4] vs [base+off+4]) and the entry pushes (all four at once in the game); tried w49ai: for-loop form (179), declaration order of i/layer (same), `unsigned __int64 i = 0` (132), `off + (char *)m_layers` operand order (same); older: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load; esc413 (all 179 or worse): list as
 // &m_layers[layer].blocks or &((CFeHeapLayer *)(base + layer*16))->blocks in FreeSpriteLayer (179: ours still CSEs
 // layer*16+4 where the game CSEs layer<<4 in EDX and folds +4 per free with `lea esi,[edx+esi+4]`), FreeSpriteInLayer
@@ -761,10 +763,10 @@ void CB3PromptsComponent::Release()
     CFeSpritePtr *b = &Raw < CFeSpritePtr > (0x74);
     for (i = 0; i < 11; i++) {
         if (a[i]) {
-            int off = layer * sizeof(CFeHeapLayer);
-            FreeSpriteAtOffset(a[i], layer * sizeof(CFeHeapLayer));     // i4w: not `off` (SIB order of the lea)
+            FreeSpriteAtOffset(a[i], layer * sizeof(CFeHeapLayer));
             a[i] = 0;
-            FreeSpriteAtOffset(a[i + 11], off);
+            // m2x: both arms are the same product (no test is left): it only sets base and index of the free's lea, as in the game.
+            FreeSpriteAtOffset(a[i + 11], a ? layer * sizeof(CFeHeapLayer) : layer * sizeof(CFeHeapLayer));
             a[i + 11] = 0;
         }
     }
@@ -772,10 +774,9 @@ void CB3PromptsComponent::Release()
     if (i < 5) {
         do {
             if (b[i]) {
-                int off = layer * sizeof(CFeHeapLayer);
                 FreeSpriteAtOffset(b[i], layer * sizeof(CFeHeapLayer));
                 b[i] = 0;
-                FreeSpriteAtOffset(b[i + 5], off);
+                FreeSpriteAtOffset(b[i + 5], a ? layer * sizeof(CFeHeapLayer) : layer * sizeof(CFeHeapLayer));   // m2x: as above
                 b[i + 5] = 0;
             }
             i++;

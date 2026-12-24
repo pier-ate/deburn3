@@ -2670,7 +2670,11 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING k4x 68 -> 64: no `goto notext` / `goto fmt` any
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING m2x 64 -> 60, ~125 builds:
+// case 0x100's !recB arm returns directly and stores through tag: its instructions are the game's now but for the store, which
+// indexes there (`[w + (t + mode) * 2]`). Written so, ours has the same registers as in the !mode[0x72] arm and VC merges the two (97);
+// they differ in the game because of the rotation, so the step from case 0x40's !res arm on comes first (no effect: own fail copies,
+// equal-arm ternaries, arm orders, the kind call per arm). k4x 68 -> 64: no `goto notext` / `goto fmt` any
 // more: every no-value arm returns RowText(0x9CC) itself and case 8 has its own copy of case 0x200's tail (VC merges the
 // copies, but only after they have advanced the EAX / ECX / EDX rotation: cases 0x10, 0x20 and 0x80 now have the game's
 // registers). Left: the same rotation is one step off from case 0x40's !res arm on, and case 0x100's !recB arm; k2x 84 -> 68: recB cleared again in the
@@ -2853,9 +2857,8 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         int extra;
         if (net) {
             if (!recB) {
-                ((unsigned short *)w)[t + mode] = (unsigned short)bit;
-                result = RowText(0x9CC);        // k1x: not a direct return, which VC merges with the notext block
-                break;
+                *tag = (unsigned short)bit;     // m2x: through tag, or VC merges it with the arm below
+                return RowText(0x9CC);
             }
             if (!((char *)g_game.current->mode)[0x72]) {
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
