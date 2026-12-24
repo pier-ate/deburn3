@@ -5120,7 +5120,7 @@ address,name,kind,convention,confidence,source,notes
 0x00092B30,COnlineScreen3ABF94::PollNameEntry,func,custom(this=EAX),medium,p397_fron,states 9/7/6 of the typed buddy name (add / send text / copy)
 0x00092EA0,COnlineScreen3ABF94::PollRosterList,func,custom(this=EBX),medium,p397_fron,roster list keys: accept/back/presence toggle/pages
 0x00093F40,COnlineScreen3ABF94::PollBuddyPrompt,func,stdcall(this on stack ret 4),medium,p397_fron,buddy action prompts with sub state at this+0xF0
-0x00094DD0,LobbyAddDone,func,cdecl,low,p397_fron,AddBuddy done callback (bool ok; screen) not decompiled
+0x00094DD0,LobbyAddDone,func,cdecl,low,p397_fron,AddBuddy done callback (bool ok; screen); src/frontend/online/C_vt_003ABF94.cpp
 0x00095510,COnlineScreen3ABF94::Func_95510,func,custom(this=EAX arg on stack ret 4),low,p397_fron,not decompiled; called with 0 after the roster accept
 0x000A30D0,CB3OnlineLobbyPage::UpdateHints,func,stdcall(this on stack ret 4),low,p397_fron,prompt-hint overlay + list item enable refresh; not decompiled
 0x00130C80,CPartBoxProbe::Func_130C80,function,member-edx-stack18,low,p400_phys,part box corner snap to collision mesh (probes 0x130B40 types 8/7/6)

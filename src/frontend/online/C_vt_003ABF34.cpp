@@ -147,7 +147,9 @@ bool CB3OnlineLobbyPage::Open(int arg)
     return true;
 }
 
-// FUNCTION: 0x0009fc20 ?ShowRows@CB3OnlineLobbyPage@@QAEXXZ (NONMATCHING best score 18, stack-slot only)
+// FUNCTION: 0x0009fc20 ?ShowRows@CB3OnlineLobbyPage@@QAEXXZ (NONMATCHING best score 13, stack-slot only)
+// k3o 18 -> 13: one vector is the origin argument and then the size; the text size's two floats are copied out of
+// its block. Left: `text` must keep +8 to itself, ours shares it with `unused` (13 rows, all 4 low). 110 forms.
 // Instruction stream, frame size (0x58) and calls agree; only the stack-slot assignment differs: the game puts
 // text at +8, `unused` at esp+0xC, out at +0x10, sz/origin shared at +0x18 and the sprite at +0x20; ours has
 // unused sharing text's +8, sz at +0x10, out/origin at +0x18, and the MaxF temps move with them.
@@ -194,21 +196,20 @@ void CB3OnlineLobbyPage::ShowRows()
     }
     int unused = *(int *)((char *)g_widgetMgr.m_w49D0.m_0c + 0x38);
     CFeStyledCell *cell = &At<CFeStyledCell>(0xE90);
-    SOnlineIconCtx *ctx = (SOnlineIconCtx *)((char *)cell + 0x50);
-    CVec2 sz;
-    {
-        CFeSprite spr;
-        CVec2 origin(0.0f, 0.0f);
-        spr.SetImage(&origin, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
-        sz = spr.size;
-    }
+    const SOnlineIconCtx *ctx = (SOnlineIconCtx *)((char *)cell + 0x50);
+    CVec2 sz(0.0f, 0.0f);               // the origin first, then the icon's size (one slot in the game, k3o)
+    CFeSprite spr;
+    spr.SetImage(&sz, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
+    sz = spr.size;
     float w, h;
     {
         CVec2 out;
         FeDrawCellText(&out, unused, cell);
-        w = sz.x + out.x + 3.0f;
-        h = MaxF(sz.y, out.y);
+        w = out.x;
+        h = out.y;
     }
+    w = sz.x + w + 3.0f;
+    h = MaxF(sz.y, h);
     w = MaxF(w, 21.0f);
     At<float>(0xFC) = w;
     g_widgetMgr.m_w49D0.Func_ED6C0();
@@ -1777,7 +1778,8 @@ static __forceinline void LobbyStartForward(int result, bool flag)
     }
 }
 
-// FUNCTION: 0x0009ee60 ?Slot0@CB3OnlineLobbyPage@@UAEXXZ (NONMATCHING 2 moved: cmp of m_state scheduled before the dt load; tried: see below, sv45_03 no new attempts; suspect: scheduler tie, maybe volatile-read `x = g + x` form or a switch on m_state; esc213: `timer = g + timer` once before the test (6), a `float *timer` local (90), an int state local (6); best score 6)
+// FUNCTION: 0x0009ee60 ?Slot0@CB3OnlineLobbyPage@@UAEXXZ (k3o MATCH 6 -> 0: the first two reads are volatile)
+// Older notes: (2 moved: cmp of m_state scheduled before the dt load; tried: see below, sv45_03 no new attempts; suspect: scheduler tie, maybe volatile-read `x = g + x` form or a switch on m_state; esc213: `timer = g + timer` once before the test (6), a `float *timer` local (90), an int state local (6); best score 6)
 // w54a: `At<float>(0xC) = g_timeStep + At<float>(0xC);` once before the test (6, same two rows) and a
 // `switch (m_state) { case 0x10: .. }` for the test (500: the layout changes) tried; still 6.
 // 2 lines of 644 differ: the game loads g_timeStep, then `cmp byte [this+0x13ac],0x10`, then the timer
@@ -1795,8 +1797,10 @@ void CB3OnlineLobbyPage::Slot0()
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (g_feScreenPhase != 5)
         return;
-    float dt = g_timeStep;
-    if (m_state == 0x10) {
+    // k3o: MATCH_VOLATILE on both reads: the game loads the step before it compares the state; every plain form
+    // (about 50, see above) and either one alone compares first (6).
+    float dt = *(MATCH_VOLATILE float *)&g_timeStep;
+    if (*(MATCH_VOLATILE unsigned char *)&m_state == 0x10) {
         At<float>(0xC) += dt;
         if (g_widgetMgr.m_w0E70.Poll(0, !g_netSession.IsGameOwner()))
             return;
@@ -2091,7 +2095,8 @@ void CB3OnlineLobbyPage::UpdateNATData()
     }
 }
 
-// FUNCTION: 0x0009fa60 ?Func_9FA60@CB3OnlineLobbyPage@@ (NONMATCHING: the loop guard's jle goes straight to the pops in the game, ours repeats `test ebx,ebx; jle` after the loop before testing posted; tried: `count > 0 &&` on the posted test (25->10), plain bool (60), early return on count<=0 (20), block/float temporary, count local forms, struct/array instead of volatile; suspect: the loop + posted test sit inside one `if (count > 0)` block, or a different loop form; esc213: do-while inside `if (count > 0)` with the posted test inside (62) or after (62), for inside `if (count > 0)` (78, posted goes to BL), `i > 0 &&` (63), `posted && count > 0` (65), `count >= 1 &&` (39); esc280: the loop + posted test in a forceinline local helper with count and posted as its locals threads the guard's jle to the end like the game (38: posted then lives in DL, not the game's stack byte, which the game zeroes at entry), posted by reference/pointer into that helper (60, = plain `if (posted)`), char flag (10), while loop (26); esc576: plain `if (posted)` re-tried (60), `posted == true` (64), `posted & (count > 0)` (86), `count <= 0 || !posted` early return (10), nested `if (count > 0) if (posted)` (10); best score 10)
+// FUNCTION: 0x0009fa60 ?Func_9FA60@CB3OnlineLobbyPage@@ (k3o MATCH 3 -> 0: only the store to `posted` is volatile)
+// Older notes: (the loop guard's jle goes straight to the pops in the game, ours repeats `test ebx,ebx; jle` after the loop before testing posted; tried: `count > 0 &&` on the posted test (25->10), plain bool (60), early return on count<=0 (20), block/float temporary, count local forms, struct/array instead of volatile; suspect: the loop + posted test sit inside one `if (count > 0)` block, or a different loop form; esc213: do-while inside `if (count > 0)` with the posted test inside (62) or after (62), for inside `if (count > 0)` (78, posted goes to BL), `i > 0 &&` (63), `posted && count > 0` (65), `count >= 1 &&` (39); esc280: the loop + posted test in a forceinline local helper with count and posted as its locals threads the guard's jle to the end like the game (38: posted then lives in DL, not the game's stack byte, which the game zeroes at entry), posted by reference/pointer into that helper (60, = plain `if (posted)`), char flag (10), while loop (26); esc576: plain `if (posted)` re-tried (60), `posted == true` (64), `posted & (count > 0)` (86), `count <= 0 || !posted` early return (10), nested `if (count > 0) if (posted)` (10); best score 10)
 // k1o 10 -> 3: `posted |= true` with a plain `if (posted)`: the read-modify-write keeps posted in memory and count in
 // EBX, and the guard's jle goes to the pops as in the game. Left: `or byte [esp+0x12],1`, game `mov byte [esp+0x12],1`.
 // 60 more forms (each switch arm setting posted, post / posted combined, nested loops, guards on i or count): none 0.
@@ -2171,7 +2176,9 @@ void CB3OnlineLobbyPage::Func_9FA60()
                 }
                 if (post)
                     PlayerAt<CNetMsgVoiceState>(player, 0xC58).Post(state);
-                posted |= true;         // `= true` puts it in BL and count on the stack (60)
+                // k3o: MATCH_VOLATILE: a plain `= true` puts posted in BL and count on the stack (60), `|= true` keeps
+                // it in memory but stores with `or` (3); about 150 plain forms tried, none 0.
+                *(MATCH_VOLATILE bool *)&posted = true;
             }
         }
     }

@@ -22,8 +22,6 @@ bool CB3BuddyDisplayComponent::Func_BC2F0() { g_plSink[0] = (int)this; g_plClob(
 void CB3BuddyDisplayComponent::Release() { ((CPlPinned *)this)->Touch(); g_plSink[2] = 1; }
 // 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX; calls out.
 void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_plSink[3] = value; g_plSink[4] = (int)this; g_plClob(); }
-// 0x94DD0 (the AddBuddy done callback; address taken, cdecl).
-void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen) { g_plSink[7] = ok; g_plEsc[0] = screen; g_plClob(); }
 
 extern "C" {
 int BuddyApiRosterCount(BuddyApiRefT *r) { g_plEsc[1] = r; g_plClob(); return g_plSink[8]; }

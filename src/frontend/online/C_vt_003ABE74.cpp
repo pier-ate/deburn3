@@ -31,7 +31,8 @@
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
 
 // FUNCTION: 0x000a9560 ?IsBelowLimit@COnlineScreen3ABE74@@
-bool COnlineScreen3ABE74::IsBelowLimit(int row)
+// k3o: `extern inline` (a COMDAT): Slot0 0xAA4D0 reloads ECX after the call although the function never writes it.
+extern inline __declspec(noinline) bool COnlineScreen3ABE74::IsBelowLimit(int row)
 {
     return m_entries[row].players < m_entries[row].maxPlayers;
 }
@@ -474,29 +475,25 @@ static __forceinline void JoinSfxPlay(int channel, CgsID id, float volume, float
 {
     g_sfx.Play(channel, id, volume, pitch, loop, fade);
 }
+// PlayFeBackSound (frontend/fescreen.h) through the wrapper.
+static __forceinline void JoinPlayBack()
+{
+    if (!g_sfx.m_backStarted) {
+        g_sfx.m_backStarted = true;
+        if (g_sfx.m_enabled)
+            JoinSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        else
+            JoinSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+    }
+}
 static __forceinline void JoinSfxMove() { g_sfx.Func_141400(); }
 static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 
-// FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ NONMATCHING
-// k1o 327 -> 186 (harness and link, 0 lost): plain `*(CVec4 *)dst = colour` copies in case 1 (the game's out-of-line
-// CVec4::operator= calls, frame 0x34) with every direct g_sfx call of Slot0 through a Join* wrapper; without the
-// wrappers the copies cost 13 audio MATCHes in the link (FindSound 0x1C9E50 loses EBX, esc568's rule). Left: the
-// compiler merges case 1's and case 2's enabled sound arms, the game keeps a full copy of each. 23 tail forms tried
-// (one tail behind a goto 222, inline helpers 190, own returns per arm 323, the arms' sound through a pointer 190).
-// esc151 (200 -> 196): case 3's text box now calls SetupTextBox through m_30 (the SetupTextBox block matches);
-// the rest below is unchanged.
-// NONMATCHING: structure, jump table (9 entries), state order and callee set-up follow the disassembly; differs:
-// (1) ShowJoinProgress arrives with this on the stack (its own known NONMATCHING convention), so the calls push
-// ebx; (2) PlayFeBackSound's enabled arm: the game falls through into the enabled call (je to the far disabled
-// arm, push 1), ours branches over it; (3) the game stores g_fe_557A68 before the sound flag load, ours after the
-// timer; later blocks shift by those. tried: devirtualised vs pointer GetRequestStatus (pointer matches the
-// vcall), switch(case 1) for dec eax, goto-shared vs duplicated back tails (duplicated gives the game's order),
-// ternary vs if/else Func_D5DA0 call (if/else gives the push/jmp diamond).
-// esc415 (still 186): the game cross-jumps case 1's Pressed10 tail into the MenuBack copy (`mov [557a68],0x24;
-// jmp` to the backStarted load) and keeps a separate enabled-arm copy (falls through, own epilogue + ret) in
-// case 2, where ours cross-jumps case 2's enabled arm into case 1's. Tried: goto-shared tail with the label in
-// either arm (identical code, 218: block layout is the compiler's), &g_fe_557A68 escaped in the driver without
-// the volatile casts (186, the backStarted load still hoists above the store).
+// FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ (k3o MATCH 186 -> 0: IsBelowLimit a COMDAT, the three back
+// tails kept apart / shared as in the game: see case 1 and case 2)
+// k1o (327 -> 186): plain `*(CVec4 *)dst = colour` copies in case 1 (the game's out-of-line CVec4::operator= calls,
+// frame 0x34) with every direct g_sfx call of Slot0 through a Join* wrapper; without the wrappers the copies cost
+// 13 audio MATCHes in the link (FindSound 0x1C9E50 loses EBX, esc568's rule).
 // Per-frame update of the game browser (virtual slot 0): runs only in screen phase 5 and dispatches on the
 // state: 0 waits for the query, 1 is the table (select, join, back, move), 2 the buddy prompt, 3 the
 // "searching" box, 4/6 the room selection replies, 5 the join reply, 7 and 8 the room lookups.
@@ -532,19 +529,26 @@ void COnlineScreen3ABE74::Slot0()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            *(volatile int *)&g_fe_557A68 = 3;
+            g_fe_557A68 = 3;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 4;
-            PlayFeBackSound();
+            JoinPlayBack();
             return;
         }
         if (g_game.input.MenuPressed10(0)) {
-            *(volatile int *)&g_fe_557A68 = 0x24;
+            g_fe_557A68 = 0x24;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 4;
-            PlayFeBackSound();
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled) {
+                    JoinSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    return;             // k3o: the arm's own return lets the compiler share this tail with MenuBack's
+                }
+                JoinSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
             return;
         }
         if (!((g_game.input.MenuUp(0) && list->Prev()) || (g_game.input.MenuDown(0) && list->Next())))
@@ -577,17 +581,18 @@ void COnlineScreen3ABE74::Slot0()
             goto startTail;
         }
         if (g_game.input.MenuPressed10(0)) {
-            bool started = g_sfx.m_backStarted;
             g_fe_557A68 = 0x24;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 4;
-            if (!started) {
+            if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
+                // k3o: MATCH_VOLATILE keeps these two arms apart from case 1's; read plainly, the compiler merges
+                // the equal arms of the two cases (186; about 60 other forms of the arms merge too).
                 if (g_sfx.m_enabled)
-                    JoinSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    JoinSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
             return;
         }

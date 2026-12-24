@@ -93,6 +93,6 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
                      unsigned flags, COnlineScreen3ABF94 *screen);
 void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen);   // 0x94DF0 (state 10: the confirm prompt)
 void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);   // 0x94F90
-void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen);     // 0x94DD0 (not decompiled yet)
+void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen);     // 0x94DD0 (AddBuddy's done callback)
 
 #endif

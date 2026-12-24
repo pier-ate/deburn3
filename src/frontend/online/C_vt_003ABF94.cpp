@@ -1431,6 +1431,14 @@ void LobbyPromptCb6(bool ok, void *user)
     }
 }
 
+// FUNCTION: 0x00094dd0 ?LobbyAddDone@@YAX_NPAVCOnlineScreen3ABF94@@@Z
+// AddBuddy's done callback (state 10, PollNameEntry): keeps the answer for the next poll.
+void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen)
+{
+    screen->m_150 = ok;
+    screen->m_152 = true;
+}
+
 // FUNCTION: 0x00094df0 ?LobbyPromptCb2@@YAX_NPAVCOnlineScreen3ABF94@@@Z
 void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen)
 {
