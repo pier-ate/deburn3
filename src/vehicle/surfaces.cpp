@@ -164,6 +164,10 @@ static __forceinline float LenSq(const CVec2 &a) { return a.x * a.x + a.y * a.y;
 
 // i1v (89, no change, ~1300 climb builds): only d2's subtraction differs: the game leaves its result in the shared temp slot
 // and copies it on to d2's. `CVec2 d2 = *s - *r` 211, a const reference 150, float scalars 495; 85 only by declaring d2 before d1.
+// m3v (lead, not in the code): the game's d2 has no slot of its own, it is built in w's: `CVec2 w = *s - *r;` before the test
+// DotXY(d1, w), after it `float d2x = w.x, d2y = w.y; CVec2 d2(d2x, d2y);` and w reused for the four differences. That gives every
+// stack slot of the game (116; 88 with volatile reads of w and of the products' y). Left there: which factor is copied in the first dot
+// (game d2.y, ours d1.y), which exchanges XMM3 / 4 / 5 to the end.
 // FUNCTION: 0x0010fce0 (NONMATCHING 89; h12v 109 -> 89: `best = sq` in front of the tA / tB stores; h10v 212 -> 109: d2 is copied, then reduced (`d2 = *s; d2 -= *r;`); older: h7v 385 -> 212: one variable per role across both halves (w, e, a1 / a2, len, n, sq) gives the game's frame and most slots; `1.0f / len` is written in both ClampF arguments (a named `inv` is sunk past the second difference), n is read before the second w. Left: d2.x keeps no register in ours (XMM roles of d1 / d2, slots -0x40 / -0x3c), the zero stored again between the two clamps. Older: w51a 385, no change: the game's frame has one more 8-byte slot (0x3c vs 0x34): its slots bottom to top -0x38 first operator result r (shared by r1/r2 and by the products), -0x30 d1 (reused for a1), -0x28 d2 (reused for w, dead after its registers load), -0x20/-0x10 the sum results, -8/-4 the e copy; ours packs r1 with d2 and puts r2 apart (-0x28/-0x20/-0x18). All operator expansions, the clamp stores and the copy-out through EBX are row-for-row the same, so it is slot packing only; w23a (385, no change): the game's first dot product has the d2.y term first (copy of d2.y times d1.y, then the d1.x copy times d2.x) with d1.x in XMM2 / d1.y in XMM1, ours does the d1.x term first; the operand orders `d2.y*d1.y + d1.x*d2.x` (388) and `d1.x*d2.x + d1.y*d2.y` (386) do not move it; the inlined CVec2 operator- results share one slot in the game (-0x38) but sit in 3 slots in ours; same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate; esc442 (385): the game
 // uses ONE operator- result slot (-0x38) for every difference and gives d2 and the later w the same slot (-0x28), frame
 // 0x3c vs ours 0x34 (two result slots); all 385: d1/d2 declared then assigned, w (both uses) in its own block, w declared
@@ -360,7 +364,10 @@ struct CSlot5 { char type, dirty, index, pad03; const void *model, *vec; void *o
 struct CNetRacerSlot { char pad0000[0x19BC]; signed char m_player; char pad19BD[0x1AB0 - 0x19BD]; };
 // The net racer slots at 0x0074A7C0 (right after the AI drivers, g_raceState.aiDrivers[5]), counted by g_raceState+0x44.
 #define NetRacerSlots() ((CNetRacerSlot *)&g_raceState.aiDrivers[5])
-#define NetStamp(i) ((&g_netStampLead8)[i])     // the stamp words from 0x003EBDC0
+// m3v: an object of its own. Indexed from the single int g_netStampLead8 0x3EBDC0 it ran over whatever the link puts behind
+// that int (in our whole-program link g_worldStreams, whose -1 words became 0).
+extern int g_netStampWords[28];                 // 0x003EBDCC (image: all -1)
+#define NetStamp(i) (g_netStampWords[(i) - 3])  // i counts from 0x003EBDC0
 bool Func_122710(CVehicle *car);                // 0x00122710 (car=ESI; src/traffic/C_vt_003B1188.cpp)
 extern CRaceState g_raceState;
 
@@ -388,7 +395,8 @@ static __forceinline CLocalSlot *LocalCarAt(int i)
 // types and every loop spelling: no change).
 // i1v (45, no change, ~250 builds): the cue rows / counts / records / matrices as fields of g_crashPropTable 0x737674
 // (SCrashPropTable, debug/entitymgr.h), which they are, give the same 45; CONV_EXPOSE(sec) 90, short sec 62, unsigned sec 56.
-// FUNCTION: 0x00110420 ResetEntityTable (NONMATCHING j1p 45 -> 39: the -1 at bank +0xE9CA8 is a memset of the four id bytes (stored in front of the
+// FUNCTION: 0x00110420 ResetEntityTable (m3v 39 -> MATCH in the harness: `int n` and a volatile read of sec in the j loop's test, neither alone
+// better. History: j1p 45 -> 39: the -1 at bank +0xE9CA8 is a memset of the four id bytes (stored in front of the
 // next memset's zero, as in the game). Left: g_cueCounts[sec] kept across the inner loop (the game reads it again each turn; ~75 forms,
 // `int n` gives the game's movsx but 44). Older: best score 45 (h3c:73 -> 45: LocalCarAt(0) accessor, `n = 19` before the id read, start before n in the else arm, `short n` (as the game's index fields), an `index` local per section turn; ~60 forms of the cue walk (accessors, helpers, copies of sec, loop kinds) leave the i-loop unchanged) (esc319: 91 -> 73: returns bool true (the game ends `mov al,1`; behaviour fix), the cue-section loop runs on its own copy `sec` of start (start then stays in EAX to the join, spilled once), and `(start = blk->section) > 0` then start-- (dec eax, not lea); left: the i-loop of the cue walk: ours hoists g_cueCounts[sec] out of it (the game reloads [esp+8] and the row each i, so ours pads/jmps an aligned head), g_localCountA in EDI/ECX vs the game's ESI/EAX, the xor eax,eax before the -1 store); older: register allocation of the prologue: the game holds -1 in EAX and 0 in EDX across the 28 net-stamp tests and the 0..5 zero loops use ESI/EDI copies of the pointer (inlined 6-dword clear), ours holds -1 in ESI and 0 in EAX and keeps the loop pointer in ECX; convention (EBX table, and esp,-16 via a dead CVec4) and body shape are otherwise alike; tried: stack-param/ALIGN_PROVIDER, dead CVec4 local, Clear6 forceinline, do-while loops)
 // Resets the whole entity table of the world (the argument is the table, in EBX): clears the net stamps,
@@ -549,7 +557,7 @@ bool ResetEntityTable(CVehicleBank *bank)
     if (!((CSessionView *)g_session)->m_peer->Active()) {
         CPeerView *peer = g_session ? ((CSessionView *)g_session)->m_peer : 0;
         int start;
-        short n;                        // sections to walk
+        int n;                          // sections to walk
         if (peer && (peer->Mode() == 6 || peer->SubMode() == 3 || peer->SubMode() == 4
                      || peer->SubMode() == 5)) {
             CLocalSlot *local = LocalCarAt(0);
@@ -566,9 +574,10 @@ bool ResetEntityTable(CVehicleBank *bank)
         }
         int sec = start;
         for (; n > 0; n--) {
-            SStreamIndex *index = g_streamIndex;
             for (int i = 0; i < g_cueRows; i++) {
-                for (int j = 0; j < g_cueCounts[sec][i]; j++) {
+                // m3v: sec is read through volatile here only to make the compiler load it, and with it the row, again at
+                // every test, as the game does (0x1105E4, 0x110662). Without it the row is kept across the loop (44).
+                for (int j = 0; j < g_cueCounts[*(MATCH_VOLATILE int *)&sec][i]; j++) {
                     SCueRec *rec = &g_cueRecs[sec][i][j];
                     CSlot5 *slot = (CSlot5 *)&table->slots[bank->m_1CB70];
                     slot->obj = rec;
@@ -581,7 +590,7 @@ bool ResetEntityTable(CVehicleBank *bank)
                     bank->m_1CB70++;
                 }
             }
-            sec = (sec + 1) % index->m_numSections;
+            sec = (sec + 1) % g_streamIndex->m_numSections;     // read again, as in the game (0x110A7E)
         }
     }
     for (int i = 0; i < bank->m_1CB70; i++)
@@ -2664,9 +2673,11 @@ extern float g_blastSpinScale;          // 0x003EBE9C 0.35
 struct CSlotCar;
 
 // One manager or crash-pool object inside the radius: a random push, applied with ApplyForce.
-// l3v: d (the push direction) and rv (the random offset) are the caller's, one of each for both pools.
-static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range, CVec4 &d, CVec4 &rv)
+// m3v: d (the push direction) and rv (the random offset) are the block's own. As one pair for both pools they give a better
+// harness score (88 against 159), but in the whole program the frame is then 0x10 too large (269 against 109).
+static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range)
 {
+    CVec4 d, rv;
     CVec4 pos = o->m_matrix->row[3];
     d.v = _mm_sub_ps(pos.v, myPos.v);
     float dist = d.Length();
@@ -2728,7 +2739,9 @@ static __forceinline float BlastForceOf(CgsID id)
 // h9v 376 -> 329: range and force through two inline lookups with an early return (the zero is stored after the compare,
 // as in the game), the car read from its parameter each time (no typed local), 1600 * (force * ..) and the spin scale as
 // two statements. Left: the game's frame is 0x10 smaller and holds the car in EBX, the manager in ESI.
-// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 88; m2v 140 -> 88: my position copied word by word through carIn gives carIn the game's EBX
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 159; m3v, on purpose: the pools' two vectors are block locals again (l3v's shared pair scores 88
+// here but 269 in the whole program, where the frame becomes 0x124; now 109 there, frame 0x114 and nearly every slot the game's). Judge it
+// in the link, not here. Left there: nd / pos exchanged, three clamp slots, three arm vectors, `add eax,30h`. m2v 140 -> 88: my position copied word by word through carIn gives carIn the game's EBX
 // (four reads count as four uses; reading the id twice or an equal-arm ternary on it gives EBX too, but turns EAX/ECX/EDX: 121); the last
 // loop's target copied by component gives its BL / EDX. Left: the row's address (add eax,30h) before that copy, one fmul order, slots
 // 0x20 / 0x30 and the three clamp slots 0x50-0x58. l3v 209 -> 140: the pool objects' push and offset vectors are one pair of locals
@@ -2878,17 +2891,16 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
         }
     }
     // The pool loops name the manager object itself (absolute addresses in the game), not the parameter.
-    CVec4 push, offset;
     SMgrBlast *pools = (SMgrBlast *)&g_carMgr;
     for (int i = 0; i < 64; i++) {
         SBlastObjA *o = &pools->m_objs[i];
         if (((1ULL << i) & pools->m_used) != 0 && o)
-            BlastObject(o, myPos, range, push, offset);
+            BlastObject(o, myPos, range);
     }
     for (int i = 0; i < 32; i++) {
         SBlastObjB *o = &pools->m_crash[i];
         if (((1ULL << i) & pools->m_usedCrash) != 0 && o)
-            BlastObject(o, myPos, range, push, offset);
+            BlastObject(o, myPos, range);
     }
     SetPartTarget((const CPartVec3 *)&((SBlastCar *)carIn)->m_matrix->row[3], (CVehicle *)carIn);
     while (nearCount) {

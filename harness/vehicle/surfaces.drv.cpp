@@ -132,6 +132,7 @@ void CCarView::Func_125AC0()
 CVehicleTuning g_vehicleTuning[6];          // 0x00478A50
 int g_cullTotals[2][6];                     // 0x00479530
 int g_netStampLead8 = -1;                   // 0x003EBDC0
+int g_netStampWords[28] = { -1 };           // 0x003EBDCC
 bool g_netClockFlag;                        // 0x004A1D8C
 // 0x117730 (this=EAX), 0x122500 (car=ESI), 0x119F40 (slot=ESI), 0x1068A0 (slot=ESI).
 void CVehicle::ResetNetState() { m_224 = -1.0f; g_clob(5); }
@@ -459,7 +460,7 @@ int g_localCountA;
 CWorldStream g_worldStreams[2];
 SStreamIndex *g_streamIndex;
 int *g_netPlayers[8];
-void *volatile harness_escape_110420[] = { &g_raceState, &g_localSlotA, g_worldStreams, g_netPlayers, &g_cueRows, &g_cueCounts, &g_cueRecs, &g_cueMatrices };
+void *volatile harness_escape_110420[] = { &g_raceState, &g_localSlotA, g_worldStreams, g_netPlayers, &g_streamIndex, &g_cueRows, &g_cueCounts,&g_cueRecs, &g_cueMatrices };
 struct CVehicleBank;
 bool ResetEntityTable(CVehicleBank *bank);
 extern "C" __declspec(dllexport) void HarnessEntry20(CVehicleBank *bank)
