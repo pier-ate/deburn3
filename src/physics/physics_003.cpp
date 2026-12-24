@@ -145,7 +145,9 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
 // original's slots 0x20 / 0x30 for the ticks and the colours (rule 33), the second loop copies m.row[3] into p, and both shaft
 // ends are built in d in two steps. Left: &q in EDI across operator- in the first loop (ours keeps the owner), and
 // a one-step EAX / ECX / EDX rotation in the second loop from its first instruction. Before: 181; i5p 200 -> 181: the poses as an array of matrices, the first loop's barbs scaled in h1 / h2 themselves, the model read before the owner for the
-// two boxes; ~1,950 climbed forms. Left: the game holds &q in EDI across the call to operator- 0x11570 and copies m.row[3] in the second loop. i2p 213 -> 200 (the second loop's shaft end), 620 forms of the first loop none better: order of s / q / r / p, q as a reference or a pointer, the owner or the row block in a local; h18a 226 -> 213: the arrow is set and drawn through one
+// two boxes; ~1,950 climbed forms. m12l (42 kept, 52 builds): byte offsets stepped by hand (`off += 0x40` for loop 1's rows, `body += 0x40`
+// from 0x180 for the body matrix in loop 2) turn all [owner+offset] and scratch rows right: 45, only 7 rows by mnemonic. Left there: both
+// offsets are set too early (before the hoisted vectors), slots 0x48/0x4c/0x68, the owner read too late behind `m = r`. Left: the game holds &q in EDI across the call to operator- 0x11570 and copies m.row[3] in the second loop. i2p 213 -> 200 (the second loop's shaft end), 620 forms of the first loop none better: order of s / q / r / p, q as a reference or a pointer, the owner or the row block in a local; h18a 226 -> 213: the arrow is set and drawn through one
 // pointer (the game's EDI across the calls); an inlined DrawArrow helper gives the same code, q / r as rows of one matrix
 // 254-267, the shaft start read before s 240, colour declaration orders no change; h11a no change, 369 climbed forms; h9a 315 -> 226 (~2400 climbed forms): the shaft and barb vectors
 // are declared once for both loops, the barbs are bound to const references, the first loop counts i < 8, and the tick

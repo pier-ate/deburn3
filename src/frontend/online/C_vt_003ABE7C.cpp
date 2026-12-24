@@ -208,6 +208,9 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
 // (0x48-byte rows, 8-byte struct copy) gives every row of the pair; that turns the scratch rotation of the compare behind it, which
 // comes back when its read and its store name the +0x34 field in two ways (list[count].m_34, a raw offset). Left there: `shl eax,3`
 // + [eax+esi+0x161c] twice where the game has [esi+eax*8+0x161c] and a lea. The same volatile reads with two int stores: 15.
+// m12l (16 kept; 60 builds): the pair copy + `int k = m_count * 9;` as index of load and store: 10, only the `lea eax` missing. With
+// `int *mx = &list[m_count].m_34; if (pl >= *mx) *mx = pl;` the lea and all behind it are right, but only behind two separate volatile
+// int stores (15; those then take `lea eax,[esi+edx*8]`); behind the pair copy the index lands in EDX, not EAX (33).
 // k2o (16, unchanged): 28 more forms (the id pair or a CgsID by value as parameters 41, max helpers 16).
 // Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
 // bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable

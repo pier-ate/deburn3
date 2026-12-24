@@ -1350,6 +1350,7 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
 }
 
 // m4p (2): clamp helper and block pointer forms, 19, 2-12.
+// m12l (2): 32 forms: the clamp written out, equal arms 2-16; the block pointer read before the store 11.
 // m10l (2): the block pointer or the cursor copied out with memcpy: 2; 6 forms.
 // FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING i9o 10 -> 2, black by value (OnlineBlack); left: only the m_w49D0 block pointer in ECX, game EDX, 16 more forms neutral. Older: i2o 399 -> 10: SetRowStyle not `inline` (called at all four sites, as in the game), the player loop bottom-tested with its counter in memory, the slot search / count clamp / buddy cell / BuddyApiFind call in inline helpers (each arm then computes its own cell addresses), the found-slot arm first, the cursor sum in one local; left: `xor edx,edx` / `shl eax,4` order after OnlineNoBars, and ECX for EDX in the copy of g_widgetMgr.m_w49D0's block pointer; tried: 24 OnlineNoBars forms, 11 forms of the pager set-up)
 // Rebuilds every visible row of the lobby list from the session's players: label, value (ping),
@@ -2757,6 +2758,8 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 // size.y * out.pos.y)`, then `out.pos = tint->pos + scaled`, and the second arrow's product declared, then assigned, without
 // its block: both products right, only the slots below left; 9 more forms of the second centre 12-34. Left: the first arrow's x product loads out.pos first (its y the size first, as in
 // 0x1C4320), and the second centre's temporaries sit at +0x18 / +0x28 / +0x18 (ours +0x20 / +0x18 / +0x28); ~1,400 forms)
+// m12l (18; scratch 12, 28 forms 12-182): the scope of `at`, helpers for the centre, dead assignments: 12; one shared out / spr / ic / scaled 34-182.
+// Left: in the second centre the product temporary shares the sum's slot (0x18) in the game, ours shares `at`'s (0x20).
 // w55a: 418 -> 308 with the placement written as DrawFeIcon (0x1C4320, MATCH) does: `out` is a copy of the sprite's
 // pos/size/colour, then transformed in place (`scaled = out.pos * tint->size; out.pos = scaled + tint->pos`,
 // `out.colour = Vec4Min(out.colour * tint->colour, one)`; the game's `movaps [0x40], xmm0` is that copy of the colour);
