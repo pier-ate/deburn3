@@ -525,7 +525,17 @@ static const float kPromptScale3 = 1.0f;
 static const float kPromptOffset0 = -0.175f;
 static const float kPromptOffset2 = 0.0f;
 
-// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING 34; m12r unchanged, 59 forms: 6 with `adv` as one variable, `pen.x += (glyphScale.x * one) * adv` and equal arms on `glyphScale.x > pen.x` around the next `text++`; left the order of two reloads at +0x557 (game glyphScale.x, pen.x);m9r unchanged, 9 forms: pen.x read into a local (volatile) behind the quad block, with equal arms or steps on the product, 293-296 (any added local moves the frame); m10h 34 unchanged, 10 forms: `* one` or split steps on pen.x 102-201. m8h 34 unchanged, 27 forms: the step through `* one`, equal arms, volatile, named copies 67-294; no form makes the
+// m20r: named constants, not literals: they move the symbols of the pool constants and with them the order of the reloads of
+// glyphScale.x and pen.x behind Find (6 to 11 names 0, 5 names or literals 6). kPromptUnit and kPromptFullLine are two
+// names on purpose (one name for both leaves 5).
+static const float kPromptShear = 0.4f;
+static const float kPromptHalf = 0.5f;
+static const float kPromptSpaceAdvance = 0.2f;
+static const float kPromptUnit = 1.0f;
+static const float kPromptZero = 0.0f;
+static const float kPromptFullLine = 1.0f;
+
+// FUNCTION: 0x0005dfd0 MeasurePromptText (m20r 34 -> 0: `adv` one variable, `* one`, constants named. m12r 34 unchanged, 59 forms: 6 with `adv` as one variable, `pen.x += (glyphScale.x * one) * adv` and equal arms on `glyphScale.x > pen.x` around the next `text++`; left the order of two reloads at +0x557 (game glyphScale.x, pen.x);m9r unchanged, 9 forms: pen.x read into a local (volatile) behind the quad block, with equal arms or steps on the product, 293-296 (any added local moves the frame); m10h 34 unchanged, 10 forms: `* one` or split steps on pen.x 102-201. m8h 34 unchanged, 27 forms: the step through `* one`, equal arms, volatile, named copies 67-294; no form makes the
 // copy of glyphScale.x. h17d 34 unchanged, 17 forms of the pen.x step (34 at best). h9d, 1166 -> 34 with g_2dCorners / g_2dUVs declared as one object
 // (cg1/twod.h; see build/reports/h9d.txt), 0x5AA60 still MATCH: every point in CVec2 operator form with walking pointers set
 // before the static tables, `scale->y` read again for spread and half (that keeps scale in EAX), `pen` one CVec2 with y stored
@@ -549,11 +559,11 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     float sy = scale->y;
     float spread = scale->x / scale->y;
     spread *= view->scale;
-    spread *= 0.4f;
-    float half = scale->y * 0.5f;
+    spread *= kPromptShear;
+    float half = scale->y * kPromptHalf;
     static float kScale[4] = { kPromptScale0, kPromptScale1, kPromptScale2, kPromptScale3 };
     static float kOffset[4] = { kPromptOffset0, kPromptOffset0, kPromptOffset2, kPromptOffset2 };
-    float spaceAdv = ((CPromptFont *)view->font)->Find(0x20)->advance * -0.2f;
+    float spaceAdv = ((CPromptFont *)view->font)->Find(0x20)->advance * -kPromptSpaceAdvance;
     CVec2 size;
     {
         CVec2 texSize = ((CPromptFont *)view->font)->texSize;
@@ -561,6 +571,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     }
     size.x = view->tableValue * size.x * view->scale;
     int idx = 3;
+    float one = kPromptUnit;            // the step below is a product of three factors in the game (m12r)
     if (*text == 0x5c && view->m_13 == 0) {
         text++;
         idx = *text - 0x31;
@@ -569,11 +580,11 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     CVec2 glyphScale;
     glyphScale = size * kScale[idx];
     CVec2 pen;
-    pen.y = ((1.0f - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
+    pen.y = ((kPromptFullLine - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
     const CPromptGlyph *g = ((CPromptFont *)view->font)->Find(*text);
-    pen.x = 0.0f - g->offset.x * glyphScale.x;
+    pen.x = kPromptZero - g->offset.x * glyphScale.x;
     for (;;) {
-        if (g->uv.x >= 0.0f) {
+        if (g->uv.x >= kPromptZero) {
             CVec2 offset;
             offset = g->offset * glyphScale;
             CVec2 at;
@@ -616,17 +627,16 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
         unsigned short ch = *text;
         if (ch == 0)
             return n;
-        float full = g->advance + spaceAdv;
-        float adv = full;
-        if (!(g->uv.x >= 0.0f) && text[1] == 0x5c)
-            adv = full * 0.5f;
-        pen.x += glyphScale.x * adv;
+        float adv = g->advance + spaceAdv;
+        if (!(g->uv.x >= kPromptZero) && text[1] == 0x5c)
+            adv *= kPromptHalf;
+        pen.x += (glyphScale.x * one) * adv;
         if (ch == 0x5c && view->m_13 == 0) {
             text++;
             idx = *text - 0x31;
             text++;
             glyphScale = size * kScale[idx];
-            pen.y = ((1.0f - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
+            pen.y = ((kPromptFullLine - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
         }
         g = ((CPromptFont *)view->font)->Find(*text);
         if (n > 0x1f6u)
@@ -845,7 +855,10 @@ static __forceinline float HalfSum(float a, float b)
     return a;
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 281; m14r unchanged, 14 forms: block scopes from c, inv, wh or g to the end 281, one-statement g with k first 310 (slots 0x10..0x34), with inv direct 360. m12r unchanged, 78 forms: 262 with volatile reads in nx, c.x and ang.z and AddXY for o2 / o3; `g = spr->size * grow * 0.5f * (1.0f - k)` with k formed first puts the slots 0x10..0x34 right (307);m10h unchanged, 27 forms: ang.z in two statements gives the game's order of that sum and the early view->m_0c load but
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 239; m25p 281 -> 239, 57 builds: `g` in one expression with (t + 1) written out in it (alone 288:
+// it raises g's reference count, so the slot group of `a` / o1..o5 / g lands at 0x10 as in the game) and the ghost corner as `g + *p * k`.
+// Left: inv through a temporary, ang.z's sum turned (two statements turn it back but put 0.5 in XMM4: 255), about 25 rows that are not
+// slots. m14r unchanged, 14 forms: block scopes from c, inv, wh or g to the end 281, one-statement g with k first 310 (slots 0x10..0x34), with inv direct 360. m12r unchanged, 78 forms: 262 with volatile reads in nx, c.x and ang.z and AddXY for o2 / o3; `g = spr->size * grow * 0.5f * (1.0f - k)` with k formed first puts the slots 0x10..0x34 right (307);m10h unchanged, 27 forms: ang.z in two statements gives the game's order of that sum and the early view->m_0c load but
 // moves 0.5f (297); with inv's two stores volatile also the direct store of inv (372); two CVec4 instead of SPromptColours 304; `* one` 383-406; m5c 291 -> 281: 2.5f is the const object at 0x3A2D50 (m3b). In the game `a`, the
 // five origins and `g` share one slot (raw 0x18), the products' temporaries sit at 0x20; one vector for all of them
 // 370-451, `const CVec2 &size` 410, inv written directly 295, exposed 492. History: l1s 415 -> 291: the ghost offset in three statements on one variable (its
@@ -990,14 +1003,13 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         Draw2DTexturedStrip(&spr->colour, &spr->pos, g_2dCorners, count, g_2dUVs);
     }
     // the ghost: scaled by 1 + t about the (grown) text centre
-    CVec2 g = spr->size * grow;
-    g = g * 0.5f;
+    // m25p: the offset in one expression, with the scale written out in it (281 -> 239 together with the sum's order below)
+    CVec2 g = spr->size * grow * 0.5f * (1.0f - (view->m_0c + 1.0f));
     float k = view->m_0c + 1.0f;
-    g = g * (1.0f - k);
     p = g_2dCorners;
     for (int q = 0; q < count; q += 6) {
         for (j = 0; j < 4; j++) {
-            *p = AddXY(*p * k, g);
+            *p = g + *p * k;
             p++;
         }
         p += 2;

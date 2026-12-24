@@ -1219,7 +1219,7 @@ void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
 
     CVec4 d = Vec4Sub(PartMatrix(b).row[3], CopyVec(PartMatrix(a).row[3]));
     CVec4 span;
-#if defined(_M_IX86)
+#if defined(_M_IX86) && _MSC_VER < 1400     // g6: not for other compilers, which may reuse the first temporary's slot
     // The call results' addresses taken in statements of their own (their return slots stay untouched until the read):
     // the only form found that loads *posA first; every one-expression form loads *posB first (score 2).
     const CVec4 *posA = &PartPos(a);
@@ -1505,12 +1505,22 @@ void CPartFx::SetPartMatrix(int part, const CMatrix *m)
         float d = a.x - b.x;
         float other, num;
         if (part == 2) {
+#if defined(_M_IX86) && _MSC_VER < 1400
             const CVec4 *pp = &PartMatrix(3).row[3];
+#else
+            const CMatrix &ppRef = PartMatrix(3);       // g6: a reference keeps the temporary alive
+            const CVec4 *pp = &ppRef.row[3];
+#endif
             b.v = pp->v;
             other = b.x;
             num = m->row[3].x - other;
         } else {
+#if defined(_M_IX86) && _MSC_VER < 1400
             const CVec4 *pp = &PartMatrix(2).row[3];
+#else
+            const CMatrix &ppRef = PartMatrix(2);       // g6
+            const CVec4 *pp = &ppRef.row[3];
+#endif
             b.v = pp->v;
             other = b.x;
             num = other - m->row[3].x;
@@ -3117,7 +3127,7 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 // r.row[3].v copies: every slot from 0x80 up is the game's except c / the Normalise temporary (0x170 / 0x180). Scratch 98 (14 rows with
 // slots masked, 57 builds): the same with `CVec4 pm[2]` for dm and m12l's pb read through volatile. Left there: the order of the scalar
 // slots 0x2c to 0x7c, `mov eax,[fx->damage]; lea esi,[eax+edx]` (ours add esi,edx), model / weight pointer ESI / EDI in the wheel loop.
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 194; m22p 210 -> 194: one part pointer per arm; m4p 334 -> 306: the part loop's A at function scope and the wheel loop's
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 97; m25p 194 -> 97: dmg a reference to fx->damage; left: slots of equal count (the scale temporaries), wt / model in EDI / ESI; m22p 210 -> 194: one part pointer per arm; m4p 334 -> 306: the part loop's A at function scope and the wheel loop's
 // sum started from the weight read again (`addss` into the loaded sum, as in the game). Left: 16 bytes of frame, the slot order that
 // follows from it, fx->damage loaded before the TransformPoint set-up (the point in a local first: 489). 25 forms. m3p: one `pos` for both loops, 337 -> 334; c in its arm 337, mp for pos 349, equal-arm ternaries on damage / model / mp with a `moved` local 379-542. i8p: four named vectors, 336 -> 372 in the harness but without the
 // constructor-iterator call in the whole-program link; raw buffer, __m128, struct and CMatrix forms 375-384, scopes of the locals nothing. i7p: 508 in the whole-program link, which calls the
@@ -3189,35 +3199,38 @@ void __stdcall Func_12B390(void *record)
         fx->damage->partBase[i].row[3] = TransformPoint(ab.a, pos);
         if (!mirror)
             continue;
-        struct { CVec4 d, m; } dm;              // m14l: the direction and the mirrored point are one object
-        dm.m.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
-        float mx = dm.m.x;
-        dm.m.x = -mx;
-        CVec4 moved = TransformPoint(ab.b, dm.m);  // m11l: first, as in the game (306 -> 283): fx->damage is loaded behind it and the frame is 0x294
-        SCarDamage *dmg = fx->damage;         // h11a: the game keeps this one for the stores below, the calls re-read it
-        dm.d = Vec4Sub(dmg->partBase[i].row[3], moved);
-        if (2.3283064e-10f > LengthSq(dm.d)) {
-            dm.d.x = 1.0f;
-            dm.d.y = 0.0f;
-            dm.d.z = 0.0f;
+        CVec4 dm[2];                            // m14l: the direction [0] and the mirrored point [1] are one object
+        dm[1].v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
+        float mx = dm[1].x;
+        dm[1].x = -mx;
+        CVec4 moved = TransformPoint(ab.b, dm[1]);  // m11l: first, as in the game (306 -> 283): fx->damage is loaded behind it and the frame is 0x294
+        // m25p: a REFERENCE to the record's pointer: the stores below use one kept value of it, the two calls read it again,
+        // as in the game (0x12B900 against 0x12B9FA / 0x12BACA). With the part's address below 194 -> 97.
+        SCarDamage *&dmg = fx->damage;
+        dm[0] = Vec4Sub(dmg->partBase[i].row[3], moved);
+        if (2.3283064e-10f > LengthSq(dm[0])) {
+            dm[0].x = 1.0f;
+            dm[0].y = 0.0f;
+            dm[0].z = 0.0f;
         }
-        dm.d.Normalise();
+        dm[0].Normalise();
         if (*(int *)((char *)fx->model + 0xAC4 + i * 4) == 6) {          // w48a: the game re-reads the type here
             if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 0)
                 continue;
-            const CMatrix *part = &fx->damage->partBase[i];     // m22p: one pointer per arm for both reads (210 -> 194)
-            CMatrix r = MakeBasisCall(dm.d, part->row[1]);
-            r.row[3].v = part->row[3].v;
+            // m25p: the block seen as matrices, entry i; [6] is partBase[i] (+0x180), an offset in the reads and not in the pointer
+            const CMatrix *part = (const CMatrix *)fx->damage + i;
+            CMatrix r = MakeBasisCall(dm[0], part[6].row[1]);
+            r.row[3].v = part[6].row[3].v;
             CMatrix rc = r;            // game: rep movsd copy-construct, then 4 movaps (esc452)
             dmg->partBase[i] = rc;
         } else {
             if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 2)
                 continue;
-            CVec4 c = Vec4Cross(dm.d, dmg->partBase[i].row[1]);
+            CVec4 c = Vec4Cross(dm[0], dmg->partBase[i].row[1]);
             c.Normalise();
-            const CMatrix *part = &fx->damage->partBase[i];
-            CMatrix r = LookBasisCall(c, part->row[1]);
-            r.row[3].v = part->row[3].v;
+            const CMatrix *part = (const CMatrix *)fx->damage + i;      // m25p: as above
+            CMatrix r = LookBasisCall(c, part[6].row[1]);
+            r.row[3].v = part[6].row[3].v;
             CMatrix rc = r;
             dmg->partBase[i] = rc;
         }
@@ -3245,10 +3258,7 @@ void __stdcall Func_12B390(void *record)
             AddScaled(ab.a, R, w);
         }
         float rest = 1.0f - sum;
-        ab.a.row[0] = Vec4Add(ab.a.row[0], axes.row[0] * rest);
-        ab.a.row[1] = Vec4Add(ab.a.row[1], axes.row[1] * rest);
-        ab.a.row[2] = Vec4Add(ab.a.row[2], axes.row[2] * rest);
-        ab.a.row[3] = Vec4Add(ab.a.row[3], axes.row[3] * rest);
+        AddScaled(ab.a, axes, rest);            // m25p: the same code as four Vec4Add
         CVec4 pos;
         pos.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
         float oldY = fx->damage->body[k].row[3].y;

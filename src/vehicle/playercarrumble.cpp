@@ -322,7 +322,12 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
     car->m_controls.buttons = 0;
     if (!g_noFrontEndReturn) {
         int slot = car->m_racer->m_27D0;
+#if defined(_M_IX86) && _MSC_VER < 1400
         const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();
+#else
+        const CMatrix &mRef = ((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();     // g6: keeps it alive
+        const CMatrix *m = &mRef;
+#endif
         CMatrix m2;
         m2.row[0].v = m->row[0].v;
         m2.row[1].v = m->row[1].v;
@@ -408,7 +413,12 @@ afterMark:
     if (boosting && (car->m_boost < 5.0f || showIcon) && 1.0f < car->m_B0.w &&
         0.5f < Abs(car->m_controls.steer) + Abs(car->m_controls.aux)) {
         q.v = UnpackQuat(car->m_controls.value).v;
+#if defined(_M_IX86) && _MSC_VER < 1400
         const CMatrix *um = &q.ToMatrix();
+#else
+        const CMatrix &umRef = q.ToMatrix();    // g6: a reference keeps the temporary alive over fwd / want below
+        const CMatrix *um = &umRef;
+#endif
         CVec4 fwd;
         CVec4 want;
         fwd.v = um->row[0].v;
@@ -3710,6 +3720,8 @@ static __forceinline void BicyclePush(CVehicle *car, const CVec4 &f, const CVec4
     CarAt<CVec4>((char *)car, 0x100) += Vec4Cross(r, f);
 }
 
+// m25p: difftest agrees but for the last bit of +0x100..+0x10C: the game divides by inertiaDt twice (0x11D169, 0x11D1C5), ours folds the second into
+// `x * (-1 / inertiaDt)`. `damp /= inertia * dt; damp = 0.0f - damp;` gives both divisions and the game's bits, but 757 (build/agent_m25p/s11c.py p3).
 // FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (NONMATCHING 599; i9p 687 -> 599, ~5,400 annealed
 // forms of statement order and operand order: the force after the loop is an inlined push (BicyclePush), `inertia * dt`
 // and `w - w0` are named, the grip is a CVec2, the engine torque is set by an if / else. Left: in the four-step loop the
@@ -3899,7 +3911,8 @@ struct MvpWheel
     float unk58;
     float spin;             // +0x5C
     void AddTorque(float t) { torque = t + torque; }
-    void Step(float dt) { spin = torque * 0.04f * dt + spin; torque = 0.0f; }
+    // m25p: one factor per statement: in one expression VC multiplies by dt first, the game by 0.04 (0x11E245), another rounding
+    void Step(float dt) { float s = torque; s *= 0.04f; s *= dt; spin = s + spin; torque = 0.0f; }
 };
 
 // l3v 674 -> 602 (1291 instructions and frame 0x2F4, as in the game; airborne loop exact but for its slots): the airborne
@@ -3913,7 +3926,8 @@ struct MvpWheel
 // the dot itself and dT is reduced in place; T = T0 + (dT + up * target), in that order (a rounding difference before). Left:
 // zero register XMM5 against XMM6, slon kept in XMM3 from its load to its store (ours spills it), two unread stores (the
 // drive torque before it is cleared, `fl` in the airborne loop), a dead `comiss sl, 0`, frame 0x2E4 against 0x2F4.
-// FUNCTION: 0x0011D460 Func_11D460 (NONMATCHING 602; m15s unchanged, 10 builds: M as an assigned or row by row copy 691-695, rot / fwd / sdr at
+// FUNCTION: 0x0011D460 Func_11D460 (NONMATCHING 592; m25p 602 -> 592, 30 builds, and the wheel spin's rounding (MvpWheel::Step). Left in the wheel loop: slon needs one more use than ours to beat
+// the zero register to XMM3; the slip sum first and then `g = (-1 / m2) * sum`, one variable for lon and slon, the zero tests: 600-622. m15s unchanged, 10 builds: M as an assigned or row by row copy 691-695, rot / fwd / sdr at
 // function scope 604; the slot of the wheel's fwd (game 0x110) is also the first arm's product, 0x11D944, ours has two slots. i9p unchanged: ~510 of the 674 are stack-slot rows. The callees
 // agree with the game's (no clobber difference; 678 in the link). The game's frame is 0x2F4 (ours 0x2E4) with six more vectors
 // before the matrix copy (0x160, ours 0x100). ~1,300 annealed forms: 658 at best but with a 0x2D4 frame (not kept); the load clamp as
@@ -4060,10 +4074,10 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         fl = MvpScale(CarAt<CVec4>(c, 0xC0), fA);
         ent->ApplyImpulse(fl, pt);
         // The front wheels' frame: the car rotated about its up axis by the wheel angle (+0x14E0..+0x151C).
-        CMatrix &steered = CarAt<CMatrix>(c, 0x14E0);
-        steered = M;
+        CarAt<CMatrix>(c, 0x14E0) = M;              // m25p: stored before the reference is formed, as in the game (602 -> 595)
         CMatrix rot;
         rot = CMatrix::Rotation(upAxis, CarAt<float>(c, 0x1164));
+        CMatrix &steered = CarAt<CMatrix>(c, 0x14E0);
         steered = rot * steered;
         CVec4 T0;
         T0.v = CarAt<CVec4>(c, 0x100).v;
