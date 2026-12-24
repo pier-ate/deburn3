@@ -3235,21 +3235,22 @@ static inline int FindPartType(SCarPartFx *fx, int type)
 // Rotates part `part`'s pose matrix (and the chain part `link`) about the hit anchor by rot, the translation by
 // the half rotation, and clamps it to the part's box (the game expands this twice).
 // h10a: `r` is one matrix of the caller for all four moves, and the hinge part is read from fx at each use.
+// l3v: so are the two boxes; boxA is also the box of the first move (one stack slot in the game).
 static __forceinline void HingeApply(SCarPartFx *fx, int link, const CMatrix &ma, const CMatrix &mc,
-                                     const CVec4 &anchor, const CMatrix &rotFull, const CMatrix &rotHalf, CMatrix &r)
+                                     const CVec4 &anchor, const CMatrix &rotFull, const CMatrix &rotHalf, CMatrix &r,
+                                     CDebugBox &boxA, CDebugBox &boxLink)
 {
     CPartFx *pf = (CPartFx *)fx;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
     r = RotateAbout(&ma, &anchor, &rotFull);
-    CDebugBox box;
     r.row[3] = TransformDirection(rotHalf, r.row[3]);
-    dbg->GetBox(fx->pairA, &box);
-    r.row[3] = ClampToBounds(&r.row[3], &box.min);
+    dbg->GetBox(fx->pairA, &boxA);
+    r.row[3] = ClampToBounds(&r.row[3], &boxA.min);
     pf->SetPartMatrix(fx->pairA, &r);
     r = RotateAbout(&mc, &anchor, &rotFull);
     r.row[3] = TransformDirection(rotHalf, r.row[3]);
-    dbg->GetBox(link, &box);
-    r.row[3] = ClampToBounds(&r.row[3], &box.min);
+    dbg->GetBox(link, &boxLink);
+    r.row[3] = ClampToBounds(&r.row[3], &boxLink.min);
     pf->SetPartMatrix(link, &r);
 }
 
@@ -3269,7 +3270,11 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 211; k3p 217 -> 211: PartFxRand's result in a local; no effect or worse: seed step forms, the row pointers of the partInput calls in a local, two boxes in HingeApply 342; i7p 257 -> 217, ~70 forms: PartFxRand steps a local seed (it
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 126; l3v 211 -> 126, frame and every named slot as in the game: the
+// two hinge boxes are locals of this function, the first one being box0 (HingeApply's own box was the 0x20 missing from the frame),
+// and the second unused PartMatrix(c) is assigned to posC0 like the first. Left, 38 rows: PartFxRand's `fild [ebx]` / `add ecx,eax`
+// (ours converts from a temp), and &rotHalf is pushed after the origin's address in the partInput / partBase calls (ours before:
+// ~20 forms with pointers, references and helpers, none). k3p 217 -> 211: PartFxRand's result in a local; no effect or worse: seed step forms, the row pointers of the partInput calls in a local, two boxes in HingeApply 342; i7p 257 -> 217, ~70 forms: PartFxRand steps a local seed (it
 // tests the register's sign, the fmul comes at once), posA0 is assigned again for the second measurement (esp+0xc0 for both in the
 // game), box0 is function-scope (frame 0x538, the game 0x558). Left: d1 / d2 still crossed (declaration order does nothing), HingeApply's
 // second box apart (two locals: 363 to 424), the matrix block 0x20 low. A by-value measuring helper owning d1 / d2 411. i4p 508 -> 257 (28 rows once stack offsets are
@@ -3313,7 +3318,8 @@ void Func_12D640(SCarPartFx *fx)
         ma = pf->PartMatrix(fx->pairA);
         mc = pf->PartMatrix(c);
     }
-    CDebugBox box0;
+    CDebugBox box0;                                     // the box of pairA, here and in both swings
+    CDebugBox boxLink;                                  // the box of the link part
     dbg->GetBox(fx->pairA, &box0);
     pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
     float wobble = PartFxRand(fx);                      // k3p: the range scale is multiplied before m_150[1] (217 -> 211)
@@ -3334,7 +3340,7 @@ void Func_12D640(SCarPartFx *fx)
     CVec4 anchorB;
     anchorB = pe->EdgeAnchor(c);                       // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
     posA1 = pf->PartMatrix(fx->pairA).row[3];
-    pf->PartMatrix(c);                                  // the result is not used (0x12D8DE)
+    posC0 = pf->PartMatrix(c).row[3];                   // not used again, but the game makes the call (0x12D8DE)
     CVec4 d2, d1;
     d1 = Vec4Sub(posA0, anchorA);
     d2 = Vec4Sub(posA1, anchorA);
@@ -3357,7 +3363,7 @@ void Func_12D640(SCarPartFx *fx)
     float half = angle * 0.5f;
     rotHalf = CMatrix::Rotation(axis, half);
     rotHalfC = CMatrix::Rotation(axis, half);
-    HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung);
+    HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung, box0, boxLink);
     // Re-measure the swing at both hinge edges from the moved poses and keep the smaller angle.
     posA1 = pf->PartMatrix(fx->pairA).row[3];
     CVec4 posC3;
@@ -3389,7 +3395,7 @@ void Func_12D640(SCarPartFx *fx)
     half = angle * 0.5f;
     rotHalf = CMatrix::Rotation(axis, half);
     rotHalfC = CMatrix::Rotation(axis, half);
-    HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung);
+    HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung, box0, boxLink);
     // The hinge input rows follow with half the swing.
     fx->damage->partInput[s] = RotateAbout(&fx->damage->partInput[s], &fx->damage->partInput[s].row[3], &rotHalf);
     fx->damage->partInput[t] = RotateAbout(&fx->damage->partInput[t], &fx->damage->partInput[t].row[3], &rotHalf);

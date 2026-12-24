@@ -3865,6 +3865,11 @@ struct MvpWheel
     void Step(float dt) { spin = torque * 0.04f * dt + spin; torque = 0.0f; }
 };
 
+// l3v 674 -> 602 (1291 instructions and frame 0x2F4, as in the game; airborne loop exact but for its slots): the airborne
+// probe point at FUNCTION scope (inside the loop it shares pt's slot) and its force in `fl`; `g = -1 / m2; g *= sum`; the force
+// push once per arm of the last test. Slot order is reference count (w6a): probes with dummy reads show that the game counts
+// fwd once more than ours, and rot, M and sdr too; that alone would settle ~400 slot rows. Not found: scopes, names, copies,
+// reference helpers and in-place forms all leave the counts alone; the axis dots in both arms give the order but are not merged.
 // i3v 1040 -> 674: rewritten from the game's code with a climb scored on the diff with stack slots masked (about 3,500
 // forms). What the game does: the airborne point is flipped and transformed in place; the wheel mount and its world point are
 // one vector `p` at function scope; the drag and every force go through `fl`; slon / lat are scaled in place; the yaw target is
@@ -3892,6 +3897,7 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
     CVec4 sumLat;
     CVec4 upAxis;
     CVec4 p;                                    // a wheel's mount, then its world point
+    CVec4 airP;                                 // an airborne probe point (at function scope: it shares no slot)
     sumLat.x = sumLat.y = sumLat.z = 0.0f;      // (the game stores only xyz of these two)
     upAxis.x = 0.0f;
     upAxis.y = 1.0f;
@@ -3964,22 +3970,21 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         MvpInitProbe(probes[2], zr, false);
         MvpInitProbe(probes[3], zr, true);
         for (int i = 0; i < 4; i++) {
-            CVec4 p;
             if (reverse) {
-                p.v = probes[i].p.v;
-                p.z = p.z * -1.0f;
-                p = TransformPoint(*car->m_matrix, p);
+                airP.v = probes[i].p.v;
+                airP.z = airP.z * -1.0f;
+                airP = TransformPoint(*car->m_matrix, airP);
             } else
-                p = TransformPoint(*car->m_matrix, probes[i].p);
+                airP = TransformPoint(*car->m_matrix, probes[i].p);
             CVec4 dw;
             dw = TransformDirection(*car->m_matrix, probes[i].d);
             CVec4 pv;
-            pv = ((const CPlayerCar *)car)->VelocityAt(&p);
-            CVec4 f = MvpScale(dw, 0.0f - probes[i].k * MvpDot3(dw, pv));
-            MvpAddTo(CarAt<CVec4>(c, 0xF0), f);
+            pv = ((const CPlayerCar *)car)->VelocityAt(&airP);
+            fl = MvpScale(dw, 0.0f - probes[i].k * MvpDot3(dw, pv));
+            MvpAddTo(CarAt<CVec4>(c, 0xF0), fl);
             const CVec4 pos = car->m_matrix->row[3];
-            CVec4 r = Vec4Sub(p, pos);
-            CarAt<CVec4>(c, 0x100) += Vec4Cross(r, f);
+            CVec4 r = Vec4Sub(airP, pos);
+            CarAt<CVec4>(c, 0x100) += Vec4Cross(r, fl);
         }
         car->ClipVelocity();
         float down = (CarAt<float>(c, 0x1364) * mph * 0.1f + 10.0f) * CarAt<float>(c, 0x1F0);
@@ -4075,7 +4080,8 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
             float x = 0.4f - rr;
             float sx = Sin(x);
             float h = ((x - -0.4f) / wv) * kk * m2 * 0.5f;
-            float g = -1.0f / m2 * (((x - 0.4f) * 0.921061f + (0.38941833f - sx)) * a * mass5 * kMvpSlipNorm + h);
+            float g = -1.0f / m2;
+            g *= ((x - 0.4f) * 0.921061f + (0.38941833f - sx)) * a * mass5 * kMvpSlipNorm + h;
             slon *= g;
             lat *= g;
             if (c[0x1446] && slon > 0.0f) {
@@ -4134,12 +4140,13 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
             fl = MvpScale(fwd, slon);
             CVec4 at = ent->GetPosition();
             pt = MvpAdd(at, MvpScale(M.row[1], CarAt<float>(c, 0x136C)));
-            MvpAddTo(CarAt<CVec4>(c, 0xF0), fl);
             if (!c[0x1446]) {
+                MvpAddTo(CarAt<CVec4>(c, 0xF0), fl);
                 CVec4 t;
                 ent->TorqueAt(t, pt, fl);
                 MvpAddTo(CarAt<CVec4>(c, 0x100), t);
-            }
+            } else
+                MvpAddTo(CarAt<CVec4>(c, 0xF0), fl);
         }
         if (c[0x1169] > 4) {
             CarAt<float>(c, 0xB7C) = CarAt<float>(c, 0x9FC);
@@ -4204,7 +4211,7 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         // While sliding with throttle, cancel the lateral force's pull against the direction of travel.
         const CVec4 &dir = CarAt<CVec4>(c, 0xC0);
         CVec4 across = Vec4Cross(M.row[1], dir);
-        float back = MvpDot3(sumLat, dir);
+        float back = MvpDot3(dir, sumLat);
         if (back < 0.0f && (CarAt<int>(c, 0x1524) == 2 || CarAt<int>(c, 0x1524) == 1) && CarAt<float>(c, 0x1400) > 0.1f) {
             MvpAddTo(CarAt<CVec4>(c, 0xF0), MvpScale(dir, 0.0f - back));
             CVec4 x = MvpScale(across, back);

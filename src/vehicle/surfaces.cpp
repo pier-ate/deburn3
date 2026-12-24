@@ -2664,10 +2664,10 @@ extern float g_blastSpinScale;          // 0x003EBE9C 0.35
 struct CSlotCar;
 
 // One manager or crash-pool object inside the radius: a random push, applied with ApplyForce.
-static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range)
+// l3v: d (the push direction) and rv (the random offset) are the caller's, one of each for both pools.
+static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range, CVec4 &d, CVec4 &rv)
 {
     CVec4 pos = o->m_matrix->row[3];
-    CVec4 d;
     d.v = _mm_sub_ps(pos.v, myPos.v);
     float dist = d.Length();
     if (range > dist) {
@@ -2683,7 +2683,6 @@ static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float ra
         f *= g_blastDebrisScale;
         d *= f;
         CRandom *rng = (CRandom *)g_64ACE8;
-        CVec4 rv;
         float rx = (float)(unsigned)rng->Int() * g_breakerRandScale;
         rx -= 0.5f;
         rv.x = rx;
@@ -2729,7 +2728,9 @@ static __forceinline float BlastForceOf(CgsID id)
 // h9v 376 -> 329: range and force through two inline lookups with an early return (the zero is stored after the compare,
 // as in the game), the car read from its parameter each time (no typed local), 1600 * (force * ..) and the spin scale as
 // two statements. Left: the game's frame is 0x10 smaller and holds the car in EBX, the manager in ESI.
-// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 209; l2w 328 -> 209: 0x111750 matches, so its caller gets the game's registers (234); no copy of
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 140; l3v 209 -> 140: the pool objects' push and offset vectors are one pair of locals
+// for both pool loops (one of the two alone 209 / 358; pos, p or at the same way 335 to 429). Left: slots 0x20 / 0x30 (the pools' length
+// temporaries / the directions) exchanged, carIn's register, the last loop's 0xF0. l2w 328 -> 209: 0x111750 matches, so its caller gets the game's registers (234); no copy of
 // nearCount in the last loop, rv.x in two steps (209). Left: carIn in EBX from the entry on (ours EDI, then memory), the 0xF0 constant in BL
 // and no alignment before the last loop, one fmul order in the first BlastObject; the slot rows are pairs exchanged (car's pos / nd, d / the
 // first arm's v). Same code: names and places of the arms' vectors, of nd / nc, BlastHitCar's forms, bit field for the dirty nibble. h16v 349 -> 328 (the 300 below was scored with FindCarIndex and SetPartTarget as opaque stand-ins; with their real bodies linked the old source is 349): the racer id read once as a value, as the game loads it; the kick direction index a local; f in two statements. Left: d and the shared kick slot 0x10 apart, the car loop's index in EDI (ours EBX), the last loop steps n after the first store. h13v 307 -> 300: the racer read once, m_mode stored before m_flags; 100 forms: the id as a local, by value or by reference, the car position copy-initialised (the game's four dword moves), nd / nc order, my position's place: no gain. h11v 329 -> 307 with a behaviour fix: the near list's insertion compares with nd[k], not nd[k - 1] (alone 329 -> 437, car then in EBX as in the game); the kick vectors in their own arms, pos assigned, the part state through one pointer, the last loop a while; the id is read twice here (the game loads it once; a local scored 398 in an earlier variant that is 321 without it). Left: d and the shared kick slot exchanged (0x30 / 0x20), nd / nc 0x10 / 0x30 high; older: 329; older: w51a 376, not re-tuned: first rows read: the game homes car in EBX at the entry (`push ebx; mov ebx,[ebp+0xc]`), pushes ESI/EDI after the `cmp cl,4`, mgr in ESI for the id scan, and reloads car from [ebp+0xc] after the 64-bit id (`mov edi,[eax+0x1970]; mov ebx,[eax+0x1974]` clobbers EBX, `mov ebx,[ebp+0xc]` after the second FindCarIndex); ours homes car in ESI and mgr in EDI, so the id halves land in ESI/EBX; the game's range/force arms store `xorps; movss [esp+0x18]` after the compare, ours before; frame 0x114 vs 0x124; w4b 604 -> 376: pool loops name the singleton g_carMgr (absolute 0x71E894/0x70F894 pointer walks ending on `cmp esi,end`, masks at 0x734FA8/0x734FB0), not the mgr parameter; the traffic loop is an index `for` over &g_trafficDrivers[ti] (pointer end compare instead of a stack down-counter); near list = float dist + nd[4]/nc[4] indexed k-1 with `0 < k - 1` (the operand direction of that test moved d/case-0 to the game's slots 0x30/0x20; `k - 1 > 0` is +150); d block-scoped in the cars loop (frame 0x134 -> 0x114 -> 0x124); case 1/4/default vectors at function scope (permuter); m_flags |= 1 before m_mode = 2. Left: frame 0x124 vs 0x114 (nc/myPos slots 0x10 high), car in EBX/mgr in ESI/loop counter in EDI vs ours (callee 0x111750 takes mgr in EDI, game ESI), final loop's pointer IV; esc500 610 -> 604: the 0x111750 call through BlastHitCar; frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools; esc468 944 -> 610: per-arm `CVec4 v; v.v = g.v;` (movaps into its own slot per arm, one shared call: 710), the traffic loop's distance on its own local (the game never stores it; the shared address-taken d did: 653 with the p sum below), the car loop's row copied into `pos` (int moves at [esp+0x90]: 610); ApplyForce's point is a separate sum `p` (game: at at 0x60, at+rv at 0xC0); tried: d shared with BlastObject by reference (748). Left: frame still 0x134 vs 0x114 (slot packing) and Func_111750's convention (game racer EBX, mgr ESI; ours pushes mgr), which is that function's open problem)
@@ -2870,16 +2871,17 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
         }
     }
     // The pool loops name the manager object itself (absolute addresses in the game), not the parameter.
+    CVec4 push, offset;
     SMgrBlast *pools = (SMgrBlast *)&g_carMgr;
     for (int i = 0; i < 64; i++) {
         SBlastObjA *o = &pools->m_objs[i];
         if (((1ULL << i) & pools->m_used) != 0 && o)
-            BlastObject(o, myPos, range);
+            BlastObject(o, myPos, range, push, offset);
     }
     for (int i = 0; i < 32; i++) {
         SBlastObjB *o = &pools->m_crash[i];
         if (((1ULL << i) & pools->m_usedCrash) != 0 && o)
-            BlastObject(o, myPos, range);
+            BlastObject(o, myPos, range, push, offset);
     }
     SetPartTarget((const CPartVec3 *)&((SBlastCar *)carIn)->m_matrix->row[3], (CVehicle *)carIn);
     while (nearCount) {
