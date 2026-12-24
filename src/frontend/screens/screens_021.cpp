@@ -423,7 +423,7 @@ struct SGoalScreenView
     float          m_680;               // +0x680
     float          m_684;               // +0x684
     bool           m_688;               // +0x688
-    SGoalHook      hooks[10];           // +0x68C
+    SGoalHook      hooks[5][2];         // +0x68C per row: the description's, the name's (m23w: two dimensions, 0x82010 8 -> 0)
     char           m_pad704[0x72C - 0x704];
 };
 typedef char CheckSize_SGoalScreenView[sizeof(SGoalScreenView) == 0x72C ? 1 : -1];
@@ -433,7 +433,9 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING m22w 8 unchanged, 24 builds: `m_2C = 0` at each place among the draw / drawText / row stores, plain, volatile and in equal arms, 8-85. m15w 8 unchanged, 40 builds: a `void **hook` walked in the for header (`i++, hook += 6`) gives the game's loop base, but DrawFeCellFitB then sits in EBX (19-23). m9w 8 unchanged, 33 forms: the walked pointer's base follows the second field reference in source order; dead stores and reads don't move it. m6c 8 unchanged, 7 forms with BLOCK_BORDER 29-52. m4c 8 unchanged, 36 forms: `m_2C = 0` as a volatile store after both .row stores gives the game's order but for that store, which then stands behind the draw / drawText stores; k2s 17 -> 8: the head stores as
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ
+// m23w 8 -> MATCH: the hooks are a two-dimensional array, hooks[row][column], not hooks[2 * row + column].
+// Older notes: (m22w 8 unchanged, 24 builds: `m_2C = 0` at each place among the draw / drawText / row stores, plain, volatile and in equal arms, 8-85. m15w 8 unchanged, 40 builds: a `void **hook` walked in the for header (`i++, hook += 6`) gives the game's loop base, but DrawFeCellFitB then sits in EBX (19-23). m9w 8 unchanged, 33 forms: the walked pointer's base follows the second field reference in source order; dead stores and reads don't move it. m6c 8 unchanged, 7 forms with BLOCK_BORDER 29-52. m4c 8 unchanged, 36 forms: `m_2C = 0` as a volatile store after both .row stores gives the game's order but for that store, which then stands behind the draw / drawText stores; k2s 17 -> 8: the head stores as
 // plain assignments in member order, no AssignRef (the +0x674 / +0x638 addresses then hold EAX / ECX and every head value goes
 // through EDX as in the game). Left: the last `m_2C = 0` three rows early; about 100 forms of the hook stores: 8 at best.
 // Before: h6d 28 -> 17: the text scale
@@ -456,7 +458,7 @@ bool C_vt_003ABEB4::Func_82010()
     v->m_624 = 2;
     v->m_628 = v->columns;
     v->m_62C = &v->m_674;
-    v->m_630 = v->hooks;
+    v->m_630 = v->hooks[0];
     v->m_634 = v->m_610;
     *(CVec2 *)v->m_618 = CVec2(-1.0f, -1.0f);
     v->m_674 = 48.0f;
@@ -488,12 +490,12 @@ bool C_vt_003ABEB4::Func_82010()
         v->nameRows[i].cell.scale = g_fe_56BD78;
         v->nameRows[i].cell.font = g_fontSmall;
         v->nameRows[i].cell.m_2C = 0;
-        v->hooks[2 * i].draw = (void (*)())DrawFeCellFitB;
-        v->hooks[2 * i].drawText = (void (*)())FeDrawCellText;
-        v->hooks[2 * i].row = &v->descRows[i];
-        v->hooks[2 * i + 1].draw = (void (*)())DrawFeCellFitB;
-        v->hooks[2 * i + 1].drawText = (void (*)())FeDrawCellText;
-        v->hooks[2 * i + 1].row = &v->nameRows[i];
+        v->hooks[i][0].draw = (void (*)())DrawFeCellFitB;       // m23w: [row][column], not [2 * i + column]
+        v->hooks[i][0].drawText = (void (*)())FeDrawCellText;
+        v->hooks[i][0].row = &v->descRows[i];
+        v->hooks[i][1].draw = (void (*)())DrawFeCellFitB;
+        v->hooks[i][1].drawText = (void (*)())FeDrawCellText;
+        v->hooks[i][1].row = &v->nameRows[i];
     }
     CVec2 zero(0.0f, 0.0f);
     CVec2 size(5.2e+02f, g_k398CC0);

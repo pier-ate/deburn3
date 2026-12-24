@@ -858,6 +858,30 @@ struct SStatLine
     unsigned char flag;
 };
 
+// m23w: the statistics table inside CB3MessageBoxComponent (+0xF8..+0x5E0), as Func_D2020 fills it.
+struct SStatTable
+{
+    CVec2         maxSize;              // +0xF8 (-1 = unlimited)
+    int           rows, cols;           // +0x100
+    SStatLine    *rowLine;              // +0x108
+    SStatLine    *colLine;              // +0x10C
+    SStatCellRec *cells;                // +0x110
+    int           arg;                  // +0x114
+};
+struct SStatView
+{
+    char          m_00[0xF8];
+    SStatTable    table;                // +0xF8
+    SStatLine     rowLine[5];           // +0x118
+    SStatLine     colLine[2];           // +0x154
+    SStatCellRec  cells[5][2];          // +0x16C [row][label / value]
+    char          m_1e4[0x1F0 - 0x1E4];
+    SStatCell     text[2][5];           // +0x1F0 [label / value][row]
+    char          m_510[0x5DC - 0x510];
+    int           m_5dc;                // +0x5DC
+};
+typedef char CheckLayout_SStatView[(int)&((SStatView *)0)->cells == 0x16C && (int)&((SStatView *)0)->text == 0x1F0 && (int)&((SStatView *)0)->m_5dc == 0x5DC ? 1 : -1];
+
 // esc44 wrappers (esc72): Func_D2020 realigns (the CVec4 colour copy); its direct calls into FormatThreeNumbers /
 // FormatTwoNumbers -> WStrFormat took EBX (WStrFormat's arg4) away in the whole program.
 static __forceinline void FormatThreeNumbersW(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,
@@ -935,7 +959,10 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 // the sign after the negation, the panel block's Alloc taking the layer by pointer and its data slots through one
 // pointer, pivot before anchor. Left: the table descriptor stores (+0x108..+0x114, +0xF8: the game spills the +0xF8
 // pointer before storing through it) and the cell record pointer's base (+0x170 in the game, +0x16C in ours).
-// FUNCTION: 0x000d2020 (NONMATCHING m22w 30 unchanged, 47 builds; not applied, 6: the header is right with the cells store in equal arms on `(int)cols > 0 && (int)cols > count` (build/agent_m22w/s/n2.py "d"); left: the value cell's lea and `style = 0` against the first draw store. m20w 30 unchanged, 27 builds: header addresses and registers right with the origin copied in equal arms, its spill store then 2 rows late (14). m15w 30 unchanged, 47 builds on m10w's 8 form: the two column / cell addresses change places (10) or
+// FUNCTION: 0x000d2020
+// m23w 30 -> MATCH: the table and its records as typed members, cells[row][column] and text[column][row] (header and loop
+// exact, 83: only the registers of the text loads left), and the equal choice on the timestamp for those registers.
+// Older notes: (m22w 30 unchanged, 47 builds; not applied, 6: the header is right with the cells store in equal arms on `(int)cols > 0 && (int)cols > count` (build/agent_m22w/s/n2.py "d"); left: the value cell's lea and `style = 0` against the first draw store. m20w 30 unchanged, 27 builds: header addresses and registers right with the origin copied in equal arms, its spill store then 2 rows late (14). m15w 30 unchanged, 47 builds on m10w's 8 form: the two column / cell addresses change places (10) or
 // registers (8), never both; the row's constant goes to EBX with the pointers named (34-36). m10w 30 unchanged, not applied 8 (24 builds): m9w's form with the cells' address taken before the columns' and
 // `value->style = 0` after label.data; left: those two leas swapped (game columns EAX first, then cells ECX, count EDX), the style store one row off. m9w, not applied, 10 (75 builds): -1.0f read from g_k3B16C0 into `m`; lines in a local, the +0x108 store, count in a local; the cells' then the columns' address in equal arms on `rec`; a BLOCK_BORDER; the stores +0x10C, +0x110, +0x114; CVec2(m, m) at +0xF8; 5 and 2; and `stamp ? stamp : stamp` as FromSeconds' argument (101 -> 18: turns the scratch registers of everything after it). Left: the two leas in swapped order, `value->style = 0` two rows early. m2x 32 -> 30: the row's record through one named pointer; the header's stores: 60 forms, 37-163; i7x 38 -> 32, ~900 forms: the cells' draw records as an indexed array of label / value pairs; left: the table header's four stores; h14w 40 -> 38, the link's score: g_feWhite defined in the driver; older: w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
 // block-scope pivot/at message locals as two function-scope locals (541, same code), panel size/anchor/pivot declared pivot-first (559), the time-format
@@ -996,16 +1023,20 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
 
     // Statistics: the (invisible) title line first, then the table.
     D2020_MESSAGE((const CFeFade *)&hidden, 0x22C4);
-    Raw<SStatLine *>(0x108) = &Raw<SStatLine>(0x118);
-    Raw<void *>(0x110) = &Raw<char>(0x16C);
-    Raw<int>(0x114) = Raw<int>(0x5DC);
-    Raw<SStatLine *>(0x10C) = &Raw<SStatLine>(0x154);
-    Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f);     // w52f: a pair copied from a temporary (541 -> 511)
-    Raw<int>(0x100) = 5;
-    Raw<int>(0x104) = 2;
+    SStatView *v = (SStatView *)this;           // m23w: the table through its real members
+    v->table.rowLine = v->rowLine;
+    v->table.colLine = v->colLine;
+    v->table.cells = v->cells[0];
+    v->table.arg = v->m_5dc;
+    v->table.maxSize = CVec2(-1.0f, -1.0f);     // w52f: a pair copied from a temporary (541 -> 511)
+    v->table.rows = 5;
+    v->table.cols = 2;
 
     CDateTime date;
-    date.FromSeconds(rec->timestamp);
+    // m23w: ONLY FOR THE MATCH: two equal choices. They are folded away, but move EAX/ECX/EDX on by one for the table
+    // text loads below (83 without).
+    unsigned stamp = rec->timestamp;
+    date.FromSeconds(stamp ? stamp : stamp);
     date.ToLocalTime();
 
     float rowHeight = (float)g_fe_5710B0;
@@ -1081,29 +1112,26 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     // Five label/value cell pairs and their draw records (label at +0x1F0, value at +0x380).
     // esc489: the game keeps this loop rolled (`dec esi; jne 0xD2630`); a do-while with walking pointers
     // scored 1437 against the unrolled for's 1321 while ED090 is still called out of line (re-try after that).
-    SStatCellPair *pairs = &Raw<SStatCellPair>(0x16C);      // i7x: indexed records, not a walking pointer (38 -> 32)
+    // m23w: the records as two-dimensional arrays (cells[row][column], text[column][row]): the loop is then exact.
     for (int i = 0; i < 5; i++) {
-        SStatCellPair *pair = &pairs[i];
-        SStatCell *label = &Raw<SStatCell>(0x1F0 + i * 0x50);
-        SStatCell *value = &Raw<SStatCell>(0x380 + i * 0x50);
-        label->pivot = g_fe_407C80;
-        label->colour.v = selected.v;
-        label->text = Raw<const unsigned short *>(0x514 + i * 4);
-        label->height = 24.0f;
-        label->font = g_font;
-        label->style = 0;
-        value->pivot = g_fe_407C88;
-        value->colour.v = selected.v;
-        value->text = Raw<const unsigned short *>(0x528 + i * 4);
-        value->height = 24.0f;
-        value->font = g_font;
-        value->style = 0;
-        pair->label.draw = (void *)DrawFeCellFitB;
-        pair->label.data = label;
-        pair->label.drawText = (void *)FeDrawCellText;
-        pair->value.draw = (void *)DrawFeCellFitB;
-        pair->value.drawText = (void *)FeDrawCellText;
-        pair->value.data = value;
+        v->text[0][i].pivot = g_fe_407C80;
+        v->text[0][i].colour.v = selected.v;
+        v->text[0][i].text = Raw<const unsigned short *>(0x514 + i * 4);
+        v->text[0][i].height = 24.0f;
+        v->text[0][i].font = g_font;
+        v->text[0][i].style = 0;
+        v->text[1][i].pivot = g_fe_407C88;
+        v->text[1][i].colour.v = selected.v;
+        v->text[1][i].text = Raw<const unsigned short *>(0x528 + i * 4);
+        v->text[1][i].height = 24.0f;
+        v->text[1][i].font = g_font;
+        v->text[1][i].style = 0;
+        v->cells[i][0].draw = (void *)DrawFeCellFitB;
+        v->cells[i][0].drawText = (void *)FeDrawCellText;
+        v->cells[i][0].data = &v->text[0][i];
+        v->cells[i][1].draw = (void *)DrawFeCellFitB;
+        v->cells[i][1].drawText = (void *)FeDrawCellText;
+        v->cells[i][1].data = &v->text[1][i];
     }
 
     // The panel behind the table: 400 x (5 rows), centred on the box (the game expands Func_ED090 here).

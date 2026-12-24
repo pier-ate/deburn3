@@ -187,7 +187,9 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
                              v->textBuf, 0x67, 0);
 }
 
-// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z (NONMATCHING m16w 6 unchanged, 17 builds: +0x70 / +0x74 set by an inlined helper 12-19, as one CVec2 28-95, +0x70 / +0x74 / +0x44 / +0x95 through the label or +0x68 pointer 22-38. m12w 6 unchanged, 8 forms: +0x70 through p68 or a reference 22, 30.0 in a local 12-60, an equal-arm label store 6. m9w 6 unchanged, 20 forms: each LayoutPrompt argument in equal arms on another 6, the +0x70 store's address in equal arms 22-37. m8w 6 unchanged, 24 forms: volatile and reordered +0x70 / label stores 6-16, equal arms on LayoutPrompt's arguments 6, a BLOCK_BORDER 6 / 51. h18w 12 -> 6: the +0x70 store after the first two pointers (858 store orders, 163 with AssignRef: none better); h14w 31 -> 12: the five zero stores +0x20..+0x30 through one named pointer; left: two of LayoutPrompt's pushes one or two stores early; about 700 store orders: 10 / 11 only in orders with no reason behind them, not kept; older: f43b 96 -> 31: (1) the +0x60 flag store written after m_active / m_0B (stmtsweep; the game still emits it first): 88; (2) the rows pick written out in each arm of the overlay.m_active if / else, the closed arm without Release tests (the game's 0xCC03F block never tests m_active; one shared pick re-tests it on both paths, the tests copied into the closed arm 145, a bool local 110-116): 31. Left: the game interleaves the first LayoutPrompt's pushes with the +0x74 .. +0x44 stores, ours pushes first (a second sweep of 15 moves: no change). Before, w27b 126 -> 96: the overlap test is one `||` chain `a.y > b.y || (first && b.bottom > first->y) || (!first && b.bottom > a.bottom)` (the game's second `cmp edx,ebx` at 0xCBF49 is the third operand's `!first`, entered from the second's fall-through; `je` for first == 0 jumps past it); swapping the overlay arms (`!m_active` first) 98. Left: the game threads the known `m_active == 0` into the zero arm (no Release test, direct `jg` into the shared push block) and tail-duplicates the `rows` dispatch into both arms; LayoutPrompt's constant pushes interleave with the +0x20..+0x44 stores. Older: esc618 181 -> 126:+0x68
+// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z
+// m23w 6 -> MATCH: the five zero stores at +0x20 are two arrays (labels[2], icons[3]), each through its own pointer.
+// Older notes: (m16w 6 unchanged, 17 builds: +0x70 / +0x74 set by an inlined helper 12-19, as one CVec2 28-95, +0x70 / +0x74 / +0x44 / +0x95 through the label or +0x68 pointer 22-38. m12w 6 unchanged, 8 forms: +0x70 through p68 or a reference 22, 30.0 in a local 12-60, an equal-arm label store 6. m9w 6 unchanged, 20 forms: each LayoutPrompt argument in equal arms on another 6, the +0x70 store's address in equal arms 22-37. m8w 6 unchanged, 24 forms: volatile and reordered +0x70 / label stores 6-16, equal arms on LayoutPrompt's arguments 6, a BLOCK_BORDER 6 / 51. h18w 12 -> 6: the +0x70 store after the first two pointers (858 store orders, 163 with AssignRef: none better); h14w 31 -> 12: the five zero stores +0x20..+0x30 through one named pointer; left: two of LayoutPrompt's pushes one or two stores early; about 700 store orders: 10 / 11 only in orders with no reason behind them, not kept; older: f43b 96 -> 31: (1) the +0x60 flag store written after m_active / m_0B (stmtsweep; the game still emits it first): 88; (2) the rows pick written out in each arm of the overlay.m_active if / else, the closed arm without Release tests (the game's 0xCC03F block never tests m_active; one shared pick re-tests it on both paths, the tests copied into the closed arm 145, a bool local 110-116): 31. Left: the game interleaves the first LayoutPrompt's pushes with the +0x74 .. +0x44 stores, ours pushes first (a second sweep of 15 moves: no change). Before, w27b 126 -> 96: the overlap test is one `||` chain `a.y > b.y || (first && b.bottom > first->y) || (!first && b.bottom > a.bottom)` (the game's second `cmp edx,ebx` at 0xCBF49 is the third operand's `!first`, entered from the second's fall-through; `je` for first == 0 jumps past it); swapping the overlay arms (`!m_active` first) 98. Left: the game threads the known `m_active == 0` into the zero arm (no Release test, direct `jg` into the shared push block) and tail-duplicates the `rows` dispatch into both arms; LayoutPrompt's constant pushes interleave with the +0x20..+0x44 stores. Older: esc618 181 -> 126:+0x68
 // through a named CVec2 pointer (164), `first` read in the else arm of the first overlap test (159), the rows arms in
 // the game's order (151), declared bool / returns true: the game ends `mov al,1` (126; widgetmgr.h + 5 stand-ins);
 // left: the LayoutPrompt pushes interleave with the +0x20..+0x44 zero stores in the game, the overlap compare loads.
@@ -219,13 +221,15 @@ bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     Raw<short>(0x7C) = -1;
     Raw<short>(0x7E) = -1;
     Raw<float>(0x74) = 1.0f;
-    CFeSpriteDef **labels = &Raw<CFeSpriteDef *>(0x20);     // h14w: through a named pointer (31 -> 12)
+    Raw<float>(0x70) = g_k3A7964;
+    // m23w: two arrays (SPromptBarView: labels[2], icons[3]), each through its own pointer (6 -> 0)
+    CFeSpriteDef **labels = &Raw<CFeSpriteDef *>(0x20);
     labels[0] = 0;
     labels[1] = 0;
-    Raw<float>(0x70) = g_k3A7964;       // h18w: here, not above the pointers (12 -> 6)
-    labels[2] = 0;
-    labels[3] = 0;
-    labels[4] = 0;
+    CFeSpriteDef **icons = &Raw<CFeSpriteDef *>(0x28);
+    icons[0] = 0;
+    icons[1] = 0;
+    icons[2] = 0;
     Raw<int>(0x44) = 0;
     Raw<bool>(0x95) = false;
     LayoutPrompt(&g_promptLayoutA[0], &g_promptLayoutA[2], &g_promptLayoutA[4], text, button1,
