@@ -572,7 +572,18 @@ static __forceinline void AppendLineBreak(UTF16 *s)
     WStrCatInline(s, g_lineBreak);
 }
 
-// FUNCTION: 0x00084570 (NONMATCHING tried: WStrCat calls, WStrLen idx form, forceinline pointer-walk helper, inline WStrCat stand-in (becomes cdecl), row load order, unsigned char flags; esc411: AppendLineBreak copies with `*s = *src; while (*src) *++s = *++src;` from a src pointer declared before the end scan (the game's `mov ecx,0x3EAFE0` before the scan and two walking pointers; WStrCpy gave the dst-src offset form: 166 -> 104; src declared after the scan 66), g_textBank escaped in the driver (the game re-reads it after every inline copy: 104 -> 49), colour.w computed after the x/y/z stores (49 -> 17); left: IntToWStr stand-in value=EDX (game ECX; shift-count and divide bodies move value to the stack), `mov ecx,0x3EAFE0`/`mov eax,edi` order, and a row/line2 EDX/ECX swap in the empty-row arm; f6c 17 -> 4: the IntToWStr stand-in in the shape of C_vt_003AB500.stubs.cpp's has value=ECX (16), and the line break goes through WStrCatInline(s, src) with g_lineBreak passed in, which sets the source up before the destination copy (4); left: in the empty-row arm the game reloads the row slot pointer into EDX and line2 into ECX, ours the other way round (4 rows, all !r); ~45 forms did not move it: row read first/last/between, slot pointer locals (arm, loop top), chained assignments, line1/line2 order (17), shared row variable, no info local, signed compare (7), `if (!row) continue`, inverted condition, direct expressions instead of the locals (14-31), walking pointers in the for header (20-82); best score 4)
+// Empties row i's three texts. matching (k3s, 4 -> 0): the helper works the addresses out again from (base, i); with the
+// caller's number / line1 / line2 pointers passed in it is 14, written in place 4 (row slot and line2 in ECX / EDX swapped).
+static __forceinline void ClearSongRow(char *base, int i)
+{
+    *(UTF16 *)(base + 0x04 + 6 * i) = 0;
+    *(UTF16 *)(base + 0x110 + 0x100 * i) = 0;
+    *(UTF16 *)(base + 0x580 + 0x40 * i) = 0;
+}
+
+// FUNCTION: 0x00084570
+// (esc411: AppendLineBreak copies with `*s = *src; while (*src) *++s = *++src;`; g_textBank escaped in the driver; colour.w
+// computed after the x / y / z stores. f6c: the line break goes through WStrCatInline(s, src).)
 // Refreshes the three visible rows of the soundtrack list (the selected song m_938 and its
 // neighbours): the row number, the "album/title/artist" lines, the second line with the song's
 // menu/race setting, and the row colour fading out with the distance from the selected row.
@@ -586,10 +597,8 @@ __declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
         int song = screen->m_938 + i - 1;
         CSoundtrackInfo *info;
         if (song < 0 || (unsigned)song >= (info = (CSoundtrackInfo *)screen->m_9BC)->m_songCount) {
-            *number = 0;
+            ClearSongRow(base, i);
             void *row = *(void **)(base + 0x92C + 4 * i);
-            *line1 = 0;
-            *line2 = 0;
             if (row) {
                 CVec4 clear;
                 clear.x = 0.0f;

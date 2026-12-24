@@ -12,25 +12,16 @@ void CPackedTable::Fixup()
         m_entries[i].m_data += (int)this;
 }
 
-// FUNCTION: 0x001bef30  (NONMATCHING: count and stride swap EBP/EDI only; tried: stride decl before node, 0..count-1 loop, final store order, indexed copy loop, split prev decl; suspect: count is unsigned in the original signature or a counter/local shape; esc156: two driver sites like the game's four (EAX = 0x10, EBX = 0x50 / 0x198 constants, count/init/memory varying; the old single site passed g_memory): unchanged; best score 17)
+// FUNCTION: 0x001bef30
 // Carves `memory` into `count` aligned elements of `size` bytes and chains them; each one is
 // filled from `init` when given.
 // g21: memoryBytes (the bytes available at `memory`) is never read here, and LTCG drops it from the convention
 // (EAX / EBX / ESI + 3 pushed, ret 0xC as the game); the callers' argument expressions are what the game's
 // code shows (InitPoolView2D 0x1C17F0 42 -> 9, InitSpriteView 0x1C6660 MATCH without a volatile). In the
 // whole-program link this function lost EBX to two aligned holders above InitSpriteView (loadscreen 0x63050's
-// deleted __m128 temporary, hud_008 Construct's CVec4 locals): fixed there, 58 -> 17 = this harness score.
-// g22 (31 variants, build/agent_g22/v1..v5.txt): still 17 with an if/else instead of the early return, a
-// guarded `do .. while (--i)` countdown, `prev + stride` written twice, an unsigned or `while (j--)` copy
-// counter, split declarations, an m_align local. Everything else is worse and most forms change the entry
-// convention (size moves to EDX or count to EBX): stride declared before node or before the count test (77 /
-// 107), an unsigned stride (88), `size` reassigned as the stride (51 / 97), `memory` reassigned as the node
-// (77), src declared before dst (114), m_count or m_stride stored before the copy loop (69 / 111), a ternary
-// for m_align (79), an up-counting or indexed copy loop (20 / 83). w54d: an unsigned count local (17), a hoisted ~(m_align - 1) mask (22),
-// the stride kept in m_stride (117): the swap is the allocator's priority between count and stride, no
-// source shape moved it. i7s: `unsigned count` (and / or
-// `unsigned size`) in the signature, header included, with three loop forms: 17. No whole-program loser has this function as its
-// root (convroots on build/ltcgfull_g22): a MATCH here adds this function only.
+// deleted __m128 temporary, hud_008 Construct's CVec4 locals): fixed there, 58 -> 17.
+// k3s 17 -> MATCH: m_stride and m_count stored in both arms of `if (init)`. Only the pair works (m_stride alone in
+// both arms, or m_count alone: 17). About 50 other forms (loops, declarations, types) had left the EBP / EDI swap.
 void CPool::Init(int size, int align, int count, const void *init, void *memory, int memoryBytes)
 {
     if (align == 0)
@@ -66,9 +57,13 @@ void CPool::Init(int size, int align, int count, const void *init, void *memory,
                 *dst++ = *src++;
             n = n->m_next;
         } while (n);
+        m_stride = stride;
+        m_count = count;
+    } else {
+        // matching: both arms store the pair; VC merges them after counting the uses, which gives stride EDI
+        m_stride = stride;
+        m_count = count;
     }
-    m_stride = stride;
-    m_count = count;
 }
 
 // FUNCTION: 0x001beff0

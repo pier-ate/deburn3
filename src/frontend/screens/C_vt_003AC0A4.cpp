@@ -371,10 +371,10 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
     Value(s)[a + start] = value;
 }
 
-// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z (NONMATCHING i9s 106 -> 35: `int a` with a++ in every setter
-// call; every home outside the flag loop is right. Left: the game counts in AL and shares one movzx of it between the kind and the
-// argument index; `unsigned char a` gives that but moves i from EDX to EDI (193-239; 350 forms of types, setters, declaration order).
-// i3s 142 -> 106: the entry number is a byte passed to
+// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z
+// (k3s 35 -> MATCH: `unsigned char a` and the SetRowArg(.., 7) call written in both arms of the split-screen test. VC merges the
+// two calls after counting their uses, which keeps i in EDX; with one call after the test the byte counter alone is 239, the
+// two calls with an int counter 25. History of the older drafts: i3s 142 -> 106: the entry number is a byte passed to
 // inlined row setters with an unsigned char parameter (the game's movzx per use), the mode read before the split-screen
 // test (~3,000 forms climbed). Left: with `a` itself unsigned the game's `movzx edi,al` appears but every home turns (239-252);
 // one register row in the first arm, `inc al` one block early. h13d 148 -> 142: the flag byte read through a reference, the maximum as ?: (~790 forms climbed). h10d 168 -> 148: `most` set after the player count, `any` right
@@ -409,7 +409,7 @@ void C_vt_003AC0A4::Func_73490(bool flag)
     }
     for (int j = 0; j < most; j++)
         Kind(this)[j + start] = rowKind;
-    int a;                              // the entry within the player's rows
+    unsigned char a;                    // the entry within the player's rows
     bool any = false;
     for (int i = 0; i < players; i++) {
         a = 0;
@@ -426,11 +426,13 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         }
         if (f & 1) {
             SetRow(this, a++, start, 2, 0);
-            if (q->splitScreen)
+            if (q->splitScreen) {
                 Kind(this)[a + start] = 0xA;
-            else
+                SetRowArg(this, i, a++, start, 7);
+            } else {
                 Kind(this)[a + start] = 9;
-            SetRowArg(this, i, a++, start, 7);
+                SetRowArg(this, i, a++, start, 7);
+            }
             SetRowAll(this, a, start, 8, 0, 0);
             any = true;
         }

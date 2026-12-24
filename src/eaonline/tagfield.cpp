@@ -213,17 +213,44 @@ static const unsigned char _TagField_aClass[256] =
 
 char g_cTagDelim = '\n';    // 0x3C5DA0: the character that ends a field in a record
 
-// FUNCTION: 0x00213280 _TagFieldSetRaw (NONMATCHING first draft: structure follows the game (separate '~' branch with its own delimiter append, class-table name compare, memcmp / two memmoves, memcpy), but the game's registers and loop shapes differ (game: pRecord in EDX, pField char in BL, the pRecord / pField failures return -1 separately); the shrink memmove is the game's literal (dst = field start, src = start - delta); tried: single flag instead of two branches (401 -> 423 with the macro), nested pField test (446); best score 423)
+// The index of a name character in the class table. The original indexes with the plain (signed) char, so a name byte
+// of 0x80 or more reads in front of the table; only the matching compiler gets that form.
+#if defined(_M_IX86) && _MSC_VER < 1400
+#define TAGFIELD_NAME_CHAR(c) (c)
+#else
+#define TAGFIELD_NAME_CHAR(c) ((unsigned char)(c))
+#endif
+
+// ends the last field at p, the end of the record, with the delimiter if it has none; returns the new end
+static __forceinline char *TagFieldEndDelim(char *pRecord, int iLength, char *p)
+{
+    if ((p != pRecord) && ((unsigned char)p[-1] >= ' ') && ((unsigned char)p[-1] != g_cTagDelim)
+        && (p < pRecord + iLength - 1))
+    {
+        *p++ = g_cTagDelim;
+        *p = '\0';
+    }
+    return p;
+}
+
+// FUNCTION: 0x00213280 _TagFieldSetRaw (NONMATCHING k3s, written afresh, 423 -> 398: one walking pointer p reused for
+// the end scan (keeps pDst out of its register), a two-pointer name compare. Left: VC moves the `Insert` / `Replace`
+// code in front of the name loop; the game does not, and it does not merge the two delimiter appends. A form that has
+// the game's whole layout scores 285: iDelta = iNew - (pTail - p) with p NOT updated after TagFieldEndDelim, which is
+// wrong when a delimiter was added; so p has to live on to iDelta and the second append must stay unmerged. Then left:
+// pDst EBX / iNew EBP (ours crossed), the class of *p and g_cTagDelim read twice. 40 forms: one set, sets per arm,
+// swapped set order, found block inside the loop or last, index compare, other char types on the double reads)
 // set the field pField ("NAME=value", at most one line) in pRecord: replaces the field of that name, else appends
 // it; a pField starting with '~' only appends the field separator. Returns the length written, or -1
 int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
 {
-    char *pDst;
-    char *pTail;
-    char *pEnd;
+    char *p;            // walks the record; after the field is placed, to the record's end
+    char *pDst;         // where the field goes
+    char *pTail;        // the first byte behind the field that is replaced
     int iNew;
     int iDelta;
-    int iOff;
+    const char *pA;
+    const char *pB;
     unsigned char cNew;
     unsigned char cOld;
 
@@ -235,93 +262,79 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
     {
         return -1;
     }
-    pDst = pRecord;
-#define TAGFIELD_APPEND_DELIM()                                                             \
-    if (pDst != pRecord)                                                                    \
-    {                                                                                       \
-        if (((unsigned char)pDst[-1] >= ' ') && ((unsigned char)pDst[-1] != g_cTagDelim)    \
-            && (pDst < pRecord + iLength - 1))                                              \
-        {                                                                                   \
-            *pDst++ = g_cTagDelim;                                                          \
-            *pDst = '\0';                                                                   \
-        }                                                                                   \
-    }
+    p = pRecord;
     if (*pField == '~')
     {
-        while (*pDst != '\0')
+        while (*p != '\0')
         {
-            ++pDst;
+            ++p;
         }
-        TAGFIELD_APPEND_DELIM()
-        pTail = pDst;
+        if ((p != pRecord) && ((unsigned char)p[-1] >= ' ') && ((unsigned char)p[-1] != g_cTagDelim)
+            && (p < pRecord + iLength - 1))
+        {
+            *p++ = g_cTagDelim;
+            *p = '\0';
+        }
+    Insert:
+        pTail = pDst = p;
     }
     else
     {
-        while (*pDst != '\0')
+        while (*p != '\0')
         {
-            if ((unsigned char)*pDst <= ' ')
+            if ((unsigned char)*p <= ' ')
             {
-                ++pDst;
+                ++p;
                 continue;
             }
-            if (_TagField_aClass[(unsigned char)*pDst] == 1)
+            if (_TagField_aClass[(unsigned char)*p] == 1)
             {
-                pTail = pDst;
-                goto Replace;
+                goto Insert;
             }
-            cOld = _TagField_aClass[(unsigned char)*pDst];
-            cNew = _TagField_aClass[(unsigned char)*pField];
-            if (cOld == cNew)
+            cOld = _TagField_aClass[(unsigned char)*p];
+            cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(*pField)];
+            pA = p;
+            pB = pField;
+            while ((cOld == cNew) && (cOld >= 2))
             {
-                iOff = 0;
-                while (cOld >= 2)
-                {
-                    cOld = _TagField_aClass[(unsigned char)pDst[iOff + 1]];
-                    cNew = _TagField_aClass[(unsigned char)pField[iOff + 1]];
-                    ++iOff;
-                    if (cOld != cNew)
-                    {
-                        break;
-                    }
-                }
+                cOld = _TagField_aClass[(unsigned char)*++pA];
+                cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(*++pB)];
             }
-            if (cOld + cNew == 2)
+            if (cNew + cOld == 2)
             {
-                pTail = pDst;
-                while ((unsigned char)*pTail >= ' ')
-                {
-                    ++pTail;
-                }
-                if (*pTail != '\0')
-                {
-                    ++pTail;
-                }
-                goto Replace;
+                goto Found;
             }
             do
             {
-                ++pDst;
-            } while ((unsigned char)*pDst >= ' ');
+                ++p;
+            } while ((unsigned char)*p >= ' ');
         }
-        TAGFIELD_APPEND_DELIM()
-        pTail = pDst;
+        pTail = pDst = TagFieldEndDelim(pRecord, iLength, p);
+        goto Replace;
+    Found:
+        pTail = pDst = p;
+        while ((unsigned char)*pTail >= ' ')
+        {
+            ++pTail;
+        }
+        if ((unsigned char)*pTail > 0)
+        {
+            ++pTail;
+        }
     }
-#undef TAGFIELD_APPEND_DELIM
 Replace:
     for (iNew = 0; (unsigned char)pField[iNew] >= ' '; ++iNew)
     {
     }
     ++iNew;
     iDelta = iNew - (int)(pTail - pDst);
-    pEnd = pTail;
-    while (*pEnd != '\0')
+    for (p = pTail; *p != '\0'; ++p)
     {
-        ++pEnd;
     }
-    ++pEnd;
+    ++p;
     if (iDelta > 0)
     {
-        if (pRecord + iLength - pEnd < iDelta)
+        if (pRecord - p + iLength < iDelta)
         {
             return -1;
         }
@@ -333,16 +346,13 @@ Replace:
             return 0;
         }
     }
-    else
+    if (iDelta > 0)
     {
-        if (iDelta > 0)
-        {
-            memmove(pTail + iDelta, pTail, pEnd - pTail);
-        }
-        if (iDelta < 0)
-        {
-            memmove(pDst, pDst - iDelta, iDelta - (pDst - pEnd));
-        }
+        memmove(pTail + iDelta, pTail, p - pTail);
+    }
+    if (iDelta < 0)
+    {
+        memmove(pDst, pDst - iDelta, p - pDst + iDelta);
     }
     memcpy(pDst, pField, iNew);
     if ((pDst[iNew] == '\0') && (g_cTagDelim != '\n'))
@@ -937,7 +947,7 @@ static int TagFieldDecode7(unsigned char *pDst, int iCount, const unsigned char 
     return (int)(pOut - pDst);
 }
 
-// FUNCTION: 0x00213770 _TagFieldSetAddress (NONMATCHING ea16e 180 -> 73: TagFieldPutName + the bytes split after the name; left: the game extracts the bytes by chained `shr ebx, 8` (B0 spilled first, B1 in DL, B2 in BL, B3 = copy >> 8) and keeps B0 / B1 in DL for the digit code, ours shifts each by its own count and keeps B0 in its slot; tried: chained `uAddr >>= 8` (84), an unrolled-by-loop byte array (88); best score 73)
+// FUNCTION: 0x00213770 _TagFieldSetAddress (NONMATCHING k3s 73 -> 21: chained shifts TOGETHER WITH a digit variable of its own per byte (either alone: 84 / 118), *pOut++ for every character; left: the last byte uB0 is read into DL and copied to AL in the game (as uB1 is in ours), straight into AL in ours; tried on that: tests on the byte or the copy, the copy in each arm, one digit variable for all or some bytes, write-backs, declaration orders, inline helper (124+))
 // the field pName as the dotted decimal form of uAddr (most significant byte first)
 int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr)
 {
@@ -950,33 +960,36 @@ int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned i
 
     pOut = TagFieldPutName(aField, pRecord, pName);
     uB0 = (unsigned char)uAddr;
-    uB1 = (unsigned char)(uAddr >> 8);
-    uB2 = (unsigned char)(uAddr >> 16);
-    uB3 = (unsigned char)(uAddr >> 24);
-#define TF_BYTE(b)                          \
-    if ((b) > 9)                            \
-    {                                       \
-        if ((b) > 99)                       \
-        {                                   \
-            *pOut++ = (char)((b) / 100 + '0'); \
-            (b) = (unsigned char)((b) % 100);  \
-        }                                   \
-        *pOut++ = (char)((b) / 10 + '0');   \
-        (b) = (unsigned char)((b) % 10);    \
-    }                                       \
-    *pOut = (char)((b) + '0');
+    uAddr >>= 8;
+    uB1 = (unsigned char)uAddr;
+    uAddr >>= 8;
+    uB2 = (unsigned char)uAddr;
+    uAddr >>= 8;
+    uB3 = (unsigned char)uAddr;
+#define TF_BYTE(b)                                      \
+    {                                                   \
+        unsigned char uDig = (b);                       \
+        if (uDig > 9)                                   \
+        {                                               \
+            if (uDig > 99)                              \
+            {                                           \
+                *pOut++ = (char)(uDig / 100 + '0');     \
+                uDig = (unsigned char)(uDig % 100);     \
+            }                                           \
+            *pOut++ = (char)(uDig / 10 + '0');          \
+            uDig = (unsigned char)(uDig % 10);          \
+        }                                               \
+        *pOut++ = (char)(uDig + '0');                   \
+    }
     TF_BYTE(uB3)
-    *++pOut = '.';
-    ++pOut;
+    *pOut++ = '.';
     TF_BYTE(uB2)
-    *++pOut = '.';
-    ++pOut;
+    *pOut++ = '.';
     TF_BYTE(uB1)
-    *++pOut = '.';
-    ++pOut;
+    *pOut++ = '.';
     TF_BYTE(uB0)
 #undef TF_BYTE
-    pOut[1] = '\0';
+    *pOut = '\0';
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
