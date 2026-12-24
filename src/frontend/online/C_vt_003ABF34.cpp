@@ -2759,19 +2759,11 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
     ShowRows();
 }
 
-// m4p (18): the first product by component 40-203 or with named references 18, both centres in two statements or with a named half 18-57.
-// m14l (18): on m9l's form (12) only the second centre's slots are left (game product 0x18, copy 0x28, sum 0x18); one `scaled`
-// shared with the second arrow's product gives that sharing but exchanges two slots (20); half / scope forms 28-82; 24 forms.
-// m10l (18): out.pos.x copied out with memcpy instead of m9l's volatile read 40-55; on m9l's form (12) seven spellings of the second
-// centre 12 (same code) or 46-212.
-// FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING i4o 266 -> 18: `at` is the centre moved in
-// place (`at.x -= 9; at.x -= 1` / `at.x += 10`), not a second vector; the ic stores in the game's order; the second arrow's
-// vectors in blocks of their own. m9l (18 kept, 12 in a scratch copy): the first product as `CVec2(VOLATILE out.pos.x * size.x,
-// size.y * out.pos.y)`, then `out.pos = tint->pos + scaled`, and the second arrow's product declared, then assigned, without
-// its block: both products right, only the slots below left; 9 more forms of the second centre 12-34. Left: the first arrow's x product loads out.pos first (its y the size first, as in
-// 0x1C4320), and the second centre's temporaries sit at +0x18 / +0x28 / +0x18 (ours +0x20 / +0x18 / +0x28); ~1,400 forms)
-// m12l (18; scratch 12, 28 forms 12-182): the scope of `at`, helpers for the centre, dead assignments: 12; one shared out / spr / ic / scaled 34-182.
-// Left: in the second centre the product temporary shares the sum's slot (0x18) in the game, ours shares `at`'s (0x20).
+// FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z
+// m14s 18 -> MATCH: the slots tell the scopes. In the second centre the product temporary keeps off `at` (0x20): `at` is the first
+// arrow's variable, whose address has escaped by then; in the second placement 0x20 is free again: the block of `at` ends behind
+// the second SetImage, so spr and out belong to the function. First product: m9l's form.
+// i4o 266 -> 18: `at` is the centre moved in place (`at.x -= 9; at.x -= 1` / `at.x += 10`); the ic stores in the game's order.
 // w55a: 418 -> 308 with the placement written as DrawFeIcon (0x1C4320, MATCH) does: `out` is a copy of the sprite's
 // pos/size/colour, then transformed in place (`scaled = out.pos * tint->size; out.pos = scaled + tint->pos`,
 // `out.colour = Vec4Min(out.colour * tint->colour, one)`; the game's `movaps [0x40], xmm0` is that copy of the colour);
@@ -2796,12 +2788,13 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
     one.y = 1.0f;
     one.z = 1.0f;
     one.w = 1.0f;
+    CFeSprite spr;
+    SFeIconRect out;
     {
-        CVec2 at;
+        CVec2 at;                   // one position for both arrows; its block ends in front of the second placement
         at = *origin + *extent * 0.5f;
         at.x -= 9.0f;
         at.x -= 1.0f;
-        CFeSprite spr;
         {
             SOnlineIconCtx ic;
             ic.size = CVec2(9.0f, 11.0f);
@@ -2812,21 +2805,17 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
             ic.pivot = CVec2(0.0f, 0.5f);
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
         }
-        SFeIconRect out;
         out.pos = spr.pos;
         out.size = spr.size;
         out.colour = spr.colour;
         CVec2 scaled;
-        scaled = tint->size * out.pos;
-        out.pos = scaled + tint->pos;
+        // Volatile read only for the match: the game loads out.pos.x in front of tint->size.x (without it 6).
+        scaled = CVec2(*(MATCH_VOLATILE float *)&out.pos.x * tint->size.x, tint->size.y * out.pos.y);
+        out.pos = tint->pos + scaled;
         out.size = out.size * tint->size;
         out.colour = Vec4Min(out.colour * tint->colour, one);
         ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
-    }
-    {
-        CFeSprite spr;
         {
-            CVec2 at;
             at = *origin + *extent * 0.5f;
             at.x += 10.0f;
             SOnlineIconCtx ic;
@@ -2838,14 +2827,14 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
             ic.pivot = CVec2(1.0f, 0.5f);
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
         }
-        SFeIconRect out;
+    }
+    {
         out.pos = spr.pos;
         out.size = spr.size;
         out.colour = spr.colour;
-        {
-            CVec2 scaled = tint->size * out.pos;
-            out.pos = scaled + tint->pos;
-        }
+        CVec2 scaled;
+        scaled = tint->size * out.pos;
+        out.pos = scaled + tint->pos;
         out.size = out.size * tint->size;
         out.colour = Vec4Min(out.colour * tint->colour, one);
         ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);

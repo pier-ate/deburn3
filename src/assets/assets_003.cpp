@@ -2,6 +2,9 @@
 #include "assets/skin.h"
 #include "core/conv.h"
 
+// m14s (45 holds, 55 builds): with the old row first in all four sums (109) the game's loop comes out right, head and end copies too, as
+// soon as the rows are summed in another order than `b` is loaded: sums 2,3,0,1 53, sums 3,2 last 55, loads 2,3,0,1 68; only the row
+// numbers are then turned. Left in source order: m.row[2] stays in XMM1, which the game keeps free for the code behind the loop.
 // m8s (12 forms, 45 holds): rows 2 / 3 summed in locals 109, with block borders in front of or behind the stores 147-183.
 // FUNCTION: 0x00156ab0  (NONMATCHING i1c 61 -> 45: old row first in the sums of rows 0 and 1, product first in rows 2 and 3 (all 16 mixes; the game
 // has the old row first in all four, but then the code after the loop changes registers, 109). No gain: sums stored into the bone copy first,

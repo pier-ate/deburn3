@@ -203,17 +203,10 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
         FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 
-// m4p (16): AssignRef / volatile / equal arms on the pair 16, BLOCK_BORDER between or behind the stores 29-32; players, i and j all
-// read as volatile 15 (not kept).
-// FUNCTION: 0x0009c910 (NONMATCHING esc122 tried: int-array index `((int *)screen)[n * 18 (+1)]`, a 0x48-byte row struct (both 16), the index inline (23), CONV_STACK / CONV_STACK_ASM on i, j (16); only scheduling of the (i, j) pair stores and the players load (block B22): the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local, `*(SPair *)&i` struct copy (64); esc108: the shared `mov al,1; ret` tail is fixed by early returns (40 -> 16); a by-value CgsID or 8-byte struct parameter for (i, j) (header change) gives the game's [esi+edx*8] stores but hoists j instead of players (41), a local `SPair pr = {i, j}` copy 45, `list[..].m_08/m_0C` fields 27, `m_34 <= players` 19; best score 16)
-// m9l (16 kept, 12 in a scratch copy): `int pl = VOLATILE players;` first, then the (i, j) pair as `rows[n].pair = *(SPair *)&i`
-// (0x48-byte rows, 8-byte struct copy) gives every row of the pair; that turns the scratch rotation of the compare behind it, which
-// comes back when its read and its store name the +0x34 field in two ways (list[count].m_34, a raw offset). Left there: `shl eax,3`
-// + [eax+esi+0x161c] twice where the game has [esi+eax*8+0x161c] and a lea. The same volatile reads with two int stores: 15.
-// m12l (16 kept; 60 builds): the pair copy + `int k = m_count * 9;` as index of load and store: 10, only the `lea eax` missing. With
-// `int *mx = &list[m_count].m_34; if (pl >= *mx) *mx = pl;` the lea and all behind it are right, but only behind two separate volatile
-// int stores (15; those then take `lea eax,[esi+edx*8]`); behind the pair copy the index lands in EDX, not EAX (33).
-// k2o (16, unchanged): 28 more forms (the id pair or a CgsID by value as parameters 41, max helpers 16).
+// FUNCTION: 0x0009c910
+// m14s 16 -> MATCH: m12l's form (pair as one 8-byte copy, `k = m_count * 9` as index) lacked only the `lea` of the store's
+// address. The address in a local that the store uses in two arms, with the address itself in the condition, keeps it; no `?:`
+// in its initialiser, which brings the `add esp,0xC` in front of it. Earlier notes: docs/research/batches/m9l.md, m12l.md.
 // Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
 // bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable
 // (valid) unless its value is too far from the lobby's "fles" value for the difficulty class (g & 0xFF:
@@ -262,11 +255,29 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
     list[screen->m_count].m_3C = id;
     strncpy(list[screen->m_count].name, name, 0x20);
     list[screen->m_count].id = track.q;
-    int n = screen->m_count + 0x4E;
-    *(int *)((char *)screen + n * 0x48) = i;
-    *(int *)((char *)screen + n * 0x48 + 4) = j;
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+    // m14s, only for the match; the #else says what it does. i and j are neighbouring stack parameters here.
+    struct SPair { int a, b; };
+    struct SRow { SPair pair; char pad[0x40]; };
+    int pl = *(MATCH_VOLATILE int *)&players;                       // loads players in front of the pair
+    ((SRow *)screen)[screen->m_count + 0x4E].pair = *(SPair *)&i;   // both words pass through EAX
+    int k = screen->m_count * 9;                                    // one index for load and address (EAX)
+    int old = *(int *)((char *)screen + k * 8 + 0x161C);
+    int *mx = (int *)((char *)screen + k * 8 + 0x161C);
+    BLOCK_BORDER(listMax)                                           // keeps the address in front of the compare
+    if ((int)mx > pl) {                                             // equal arms: the address stays in a register
+        if (pl >= old)
+            *mx = pl;
+    } else {
+        if (pl >= old)
+            *mx = pl;
+    }
+#else
+    list[screen->m_count].m_08 = i;
+    list[screen->m_count].m_0C = j;
     if (players >= list[screen->m_count].m_34)
         list[screen->m_count].m_34 = players;
+#endif
     list[screen->m_count].m_44 = (unsigned char)flags;
     list[screen->m_count].m_38 = d;
     list[screen->m_count].m_30 = c;
