@@ -254,8 +254,7 @@ static __forceinline void SetBlurTimes(SBlurEffectsView *v)
 
 // Loads one font of the font table: its texture comes from the slot's dictionary; a font file
 // that is still a file image gets its glyph table relocated (inlined) before the digits are equalised.
-// `name` by reference: the game reads the name behind the font stores.
-static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char *const &name)
+static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char *name)     // m29r: name by value
 {
     CTexture *tex = dict->Find(name);
     char *f = (char *)*slot;
@@ -270,7 +269,8 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
-// FUNCTION: 0x0002ef90 (NONMATCHING 22; m8r unchanged, ~33 forms: a dead CVec2 aligns the frame (112), a dead plain struct 22, borders 30; m4b unchanged, 19 forms: 22-43;m2b unchanged, 9 forms; i9b 37 -> 22: the fonts are nine plain variables, not SFontSlot g_fontSlots[3]: the four early font
+// FUNCTION: 0x0002ef90 (NONMATCHING 16; m29r 22 -> 16, plain C++: name by value, fonts through their own pointer, tune values group by group. Left:
+// the xorps in front of the c0 stores, and the g_globalFont load one row early (before the +0x34 store). Before: 22; m8r unchanged, ~33 forms: a dead CVec2 aligns the frame (112), a dead plain struct 22, borders 30; m4b unchanged, 19 forms: 22-43;m2b unchanged, 9 forms; i9b 37 -> 22: the fonts are nine plain variables, not SFontSlot g_fontSlots[3]: the four early font
 // loads are then the game's. Left: the xorps in front of the four c0 stores, the font name's load three stores earlier, and
 // XMM1 / XMM2 alternating over the tune loads (f18 written after f10 gives that, but moves the g_globalFont load: 24). h2f: 185 climber builds over statement order and operand forms, best 36, not landed. h1f (37 holds): font0 read at its store or through a reference 43, the font name
 // through a reference 44, i38 as members 45-52, the v1c zeros before c0 43. f42k 45 -> 37: `g_blurTune.f18 = 1.0f` written after f10 (tools/stmtsweep.py; 27 of
@@ -295,23 +295,25 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     c0[1] = 0;
     c0[2] = 0;
     (c0[3]) = 0;
-    // matching: AssignRef = plain stores; the dead reference results pull the zero's xorps and the v28 copy
-    // earlier in this block (esc636/esc638: 56 -> 45; with them the one-by-one c0 stores keep the game's +0x38
-    // first, the chained `c0[0] = c0[1] = 0` stores +0x3C first)
-    AssignRef(v->v1c.x, 0.0f);
-    AssignRef(v->v1c.y, 0.0f);
+    {
+        SVec2f &origin = ((SBlurEffectsView *)gm)->v1c;     // m29r: a second base name replaces esc638's AssignRef pair
+        origin.x = 0.0f;
+        origin.y = 0.0f;
+    }
     v->v28 = v->v1c;
     *(int *)(self + 0x3B0) = 0;
     *(int *)(self + 0x3B4) = 0;
     v->b0c = 0;
     v->b0f = 0;
     v->v30 = v->v28;
-    g_blurTune.f00 = 0.039943766f;
+    // m29r: group by group, the second group first: every load and store then has the game's register and address.
+    // The first group first scores the same 16, but its stores are crossed (f10 where the game writes f00).
     g_blurTune.f10 = 0.18357098f;
-    g_blurTune.f04 = 0.96005625f;
     g_blurTune.f14 = 0.816429f;
     g_blurTune.f18 = 1.0f;
     g_blurTune.f1c = 1.0f;
+    g_blurTune.f00 = 0.039943766f;
+    g_blurTune.f04 = 0.96005625f;
     g_blurTune.f08 = 1.0f;
     g_blurTune.f0c = 1.0f;
     g_blurTune.b25 = 0;
@@ -329,10 +331,11 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     *(float *)(0x300 + self) = 0.0f;
     *(float *)(self + 0x304) = 0.0f;
     *(float *)(self + 0x308) = 1.0f;
-    v->fonts[0] = g_globalFont;
+    CFont **fonts = v->fonts;               // m29r: through their own pointer the font stores stay behind the float stores
+    fonts[0] = g_globalFont;
     *(unsigned char *)(self + 0x49) = 0;
-    v->fonts[1] = g_headFont;
-    v->fonts[2] = g_smallFont;
+    fonts[1] = g_headFont;
+    fonts[2] = g_smallFont;
     LoadBlurFont(&v->fonts[0], g_globalFontDict, g_globalFontName);
     LoadBlurFont(&v->fonts[1], g_headFontDict, g_headFontName);
     LoadBlurFont(&v->fonts[2], g_smallFontDict, "SmallFont");

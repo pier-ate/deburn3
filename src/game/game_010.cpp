@@ -338,7 +338,9 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
     return a + (b - a) * f;
 }
 
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 61; m18r 73 -> 61: `inv` holds the cross term, the determinant and the reciprocal, first set before axis.y = d.x (0x5DD40's match): the 15 rows in front of the loop agree. Left: the loop's first dot product (game copies axis.y and multiplies by c[0].y in memory, y term as the sum's target, both sums), one CutPoint in the third band; m10h unchanged, 33 forms: `* one` inside axis * inv 73, the loop's dot product 136-189, the third band's cut 153-239, the axis from scalars or helpers 73-271; m8h unchanged, 29 forms: axis, inv or the dot products through `* one` / `+ zero` 73-523; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 60; m29r 61 -> 60, masked rows 18 -> 15: the second dot product is the game's. Left: the first
+// one (the game copies axis.y, then multiplies by c[0].y in memory; `axis.y` direct or `(start * one)` gives that, but then the second turns, 85 / 109)
+// and the third band's pts[2]. m18r 73 -> 61: `inv` holds the cross term, the determinant and the reciprocal, first set before axis.y = d.x (0x5DD40's match): the 15 rows in front of the loop agree. Left: the loop's first dot product (game copies axis.y and multiplies by c[0].y in memory, y term as the sum's target, both sums), one CutPoint in the third band; m10h unchanged, 33 forms: `* one` inside axis * inv 73, the loop's dot product 136-189, the third band's cut 153-239, the axis from scalars or helpers 73-271; m8h unchanged, 29 forms: axis, inv or the dot products through `* one` / `+ zero` 73-523; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two
 // stops are copied; 0.51f is the const object at 0x389DD0 (m3b), all seven reads or it costs. Left, 14 rows besides slots:
 // `axis.y *= inv` in place in XMM3 (equal arms on it 138), the y term as the sum's left operand in the loop (its operand
 // orders 73, equal arms 609-643), one load and one copy in the third band. History: 136; i9p unchanged, ~1,000 forms: 134 at best, but 0x5C380 then
@@ -390,8 +392,14 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
         const CVec2 *c = corners;
         const CVec2 *uv = uvs;
         for (; count >= 4; count -= 6) {
-            float t0 = MaxF(axis.y * c[0].y + c[0].x * axis.x, 0.0f);
-            float t1 = MinF(axis.y * c[2].y + c[2].x * axis.x, 1.0f);
+            float along = axis.y;           // m29r: each dot product summed in its own y factor (the second one in place)
+            float start = along;
+            start *= c[0].y;
+            start += c[0].x * axis.x;
+            float t0 = MaxF(start, 0.0f);
+            along *= c[2].y;
+            along += c[2].x * axis.x;
+            float t1 = MinF(along, 1.0f);
             int n;
             if (t0 < 0.48f) {
                 cols[0] = LerpAB(s0, s1, t0 * 2.0833335f);
