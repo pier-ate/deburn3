@@ -329,6 +329,7 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 }
 
 #pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
+// m14l (3): m13l's scratch 1 is not moved by loop, bool or reference forms; a member as the arms' condition 3-23; 8 forms.
 // FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING 3 (m10l 12 -> 3: the old row's byte offset in a local declared after k. Left: the
 // row's product is in EDX in the game (mov / imul / lea at 0xAA0FA), in EAX in ours; 48 forms, volatile and border forms too: 3 at best.
 // m13l (3, scratch 1): `char *self = count ? (char *)this + 0x4F0 : (char *)this + 0x4F0;` after a named row product, stores

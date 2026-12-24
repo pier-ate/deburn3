@@ -2760,6 +2760,8 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 }
 
 // m4p (18): the first product by component 40-203 or with named references 18, both centres in two statements or with a named half 18-57.
+// m14l (18): on m9l's form (12) only the second centre's slots are left (game product 0x18, copy 0x28, sum 0x18); one `scaled`
+// shared with the second arrow's product gives that sharing but exchanges two slots (20); half / scope forms 28-82; 24 forms.
 // m10l (18): out.pos.x copied out with memcpy instead of m9l's volatile read 40-55; on m9l's form (12) seven spellings of the second
 // centre 12 (same code) or 46-212.
 // FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING i4o 266 -> 18: `at` is the centre moved in

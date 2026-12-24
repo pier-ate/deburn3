@@ -798,6 +798,8 @@ static __forceinline int SplitsAhead(int c, int idx)
 }
 
 // m12l (183, 18 forms): `da` before `db` in AddNearTri gives the game's order there, but a and b stay in each other's XMM register (208).
+// m14l (183): in the first quad the game puts the node address in a register before it reads the flags (0x1ABD74), ours folds it,
+// which shifts the EAX/ECX/EDX rotation behind it; node returned per exit 244, equal arms 244-329, load orders 244-460; 25 forms.
 // m4p (183): the points through references or stored one by one, the node by offset, the flags in another order 183-199; 12 forms.
 // FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING 183; l1w 211 -> 183: d shared by the triangles' edge and the
 // ribbon direction, e1 / e2 in the coloured arm (frame 0xa4 and all slots as in the game), both points read before the stores. Left:

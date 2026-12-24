@@ -538,6 +538,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
 // m10l (32): the count is one use short. `(count ? count : count)` as RequestRankUsers' last argument puts every register right but
 // leaves its own `test ebx,ebx; jne` (34, soft 3); a volatile read of count into a local 44 (soft 4); memcpy copy, struct or
 // array count, memset zero 32-184. About 95 forms.
+// m14l (32): i zeroed before count 80, do-while 80, equal arms on this / n / the list store 32, with count as condition 89-135; 20 forms.
 // FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
 // m12l (32, 26 forms): equal arms on count++ / the list store / the argument, count + 0, memcpy copies, a border: 32; `count ? count : count` 175.
 // k2o (32, unchanged): 14 loop, name-list and wrapper forms.
