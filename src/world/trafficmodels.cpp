@@ -3438,6 +3438,9 @@ static __forceinline float LodDist2(float lod)
 // loop and the two effect loops (30 -> 10); the flow copy loop as a pointer to the lod member (10 -> 5). Left: the two LOD
 // products load [view+0x90] first (the game the global: arrays, struct members, references, a member inline all the same), and
 // [k + ids] in the first light loop (11 index forms).
+// m3s: 5 -> 1 found, not used: both globals read through a volatile access (`LodDist2(*(MATCH_VOLATILE float *)&g_trafficLodNear)`)
+// are loaded first as in the game. The last row, [k + ids] at 0x1A53B8, holds over 40 more forms (typed records, swapped sums,
+// equal arms, references, the counter outside, an inline, the counter shared).
 // FUNCTION: 0x001a4710 (NONMATCHING k1v 5; older notes: j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
 // switch, for the pointer to a by-value result; a store in each arm 604-671. h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the

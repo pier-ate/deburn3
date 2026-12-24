@@ -47,6 +47,11 @@ void DetachNextPart(CRacer *racer)
     }
 }
 
+// m3s: 42 -> 4 found, not used (below 0 only the note): in phase 1, equal-arm ternaries on both words of the PlayEffect call,
+// `l ? car->m_racer->progress.snapA : car->m_racer->progress.snapA` (the same for snapB), together with the detach written as
+// phase 2 has it, `if (state == PART_ATTACHED || state == PART_LOOSE) state = PART_DETACHED;` (each alone 59-68). Left then:
+// the racer in EAX and snapB in ECX (game ECX, EDX). 137 forms; arms on the racer, the effects, the car, the part, the guard or
+// the control test, nested arms, locals in either order all stay at 4.
 // h13c: 42 holds (11 forms: effect call per arm 160, part state through a reference / switch / inline).
 // FUNCTION: 0x00023de0(NONMATCHING h10c: 42 after 15 forms of the effect call and the detach as inlines with locals; h5h: 42 holds after ~175 forms and every FlashPart / PlayEffect parameter order; the scratch
 // registers run one step off from 0x23F8B to 0x240B8. Older: phase-1 detach block: game loads the state through ECX=[car+0xCC4] then `lea ecx` and stores via [ecx], ours stores [eax+ebp+0x4B2] (1 byte shorter), plus eax/ecx/edx naming at the PlayEffect set-up and the IsStructuralPart table; tried: hoisted type/count locals, state read forms, char&/char* state locals, damage local before/after the effects, do-while phase 2; esc154: a forceinline `DetachIfOn(char *p)` / `(char &s)` helper for the phase-1 store 68 (the game's phase 2 is the lea-first form, phase 1 loads [ecx+ebp+0x4B2] before its lea); the PlayEffect set-up and the d load are an EAX/ECX rename (game racer=ECX, d=ECX; ours EAX); hk3_35: pointer-walk outer loop over g_playerSlots (ps++) 44 = same, CCarEntity** walk 52, `char *p = &CarDamage(car)->...` re-evaluated after PlayEffect 68, `CRacer *racer` local 44 = same, `char *p` ptr-read form 68; the UpdateCarParts-only driver (build/agent_hk3_35/drv_upd.cpp) shows no diff rows for 0x23de0 (rows print for DetachNextPart only), so the remaining diff is unseen; suspect: the PlayEffect stand-in (this=EBX via asm xor esi/edi, the notes' "NOT yet reproduced") sets the post-call register homes (racer ECX vs EAX), and the phase-1 store form; best score 44; esc239: the decompdecomp rewrite below (index loops, re-read state tests) scores 42)

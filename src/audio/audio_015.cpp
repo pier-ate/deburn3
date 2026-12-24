@@ -1087,7 +1087,7 @@ struct CRacerTrack
 
 float g_audio3EC410 = 0.8f;             // 0x003EC410 (.data, volume of the track loops; defined here since h16a)
 
-// FUNCTION: 0x00151d30 (MATCH m3s 8 -> 0: the stop tail tests a copy of the slot and reads the slot again through a reference local (twin 0x151B70). History: i1a: 27 in the whole-program link (0x151B70: 39) because g_audio3EC410 / g_audio3EC40C are exported
+// FUNCTION: 0x00151d30 (MATCH m3s 8 -> 0: the stop tail tests the slot and reads it again through a reference local (twin 0x151B70). History: i1a: 27 in the whole-program link (0x151B70: 39) because g_audio3EC410 / g_audio3EC40C are exported
 // there and so re-read late; both are only loaded in the image, never address-taken: config/data_noescape.csv. h15a 8 unchanged, 14 more forms of the tail here and in 0x151B70, 8-10; structure, convention (this=ESI, aligned frame), calls and the loop-carried state in EBX/[esp+0xC] match; differences: the induction pointer is racer+0x44 (ours) vs racer+0x48 (game), so every racer offset is +/-4, and the game schedules the g_audio3EC410 load/push and the velocity stores interleaved; tried: int active, per-component pos, nested stop test, info pointer first, z-first pos, byte-offset racer pointer, volume local; suspect: the game's racer view reads one more field near +0x48 (or pos.z as base), and the stop tail's `mov edi,eax` copy = an inline helper taking the voice by value; esc140: `const CVec3f &p = racer->m_pos` as in 0x151B70 gives 26 -> 20 (active first is neutral with it); esc297 20 -> 8: `active = 0` before `pos.y = p.y` (or first) puts the game's xor ebx/test dl before the y/z stores; left: the stop tail's `mov edi,eax` copy, as in 0x151B70 (cond-assign `(voice = slot) != 0` and `!= 0` forms: 8); esc664: the tail shape `mov eax,[m]; test; je; mov edi,eax` exists at exactly two sites in all decompiled game functions (here and 0x151B70; build/agent_esc664/testcopy.py), so it is not a helper's signature (0x151990's tail, the same ReleaseVoice code, loads EDI directly in the game too); 24 tail forms all give identical code (8): 4-byte aggregate copy / memcpy of the slot (esc660), int or CVoice* test then cast, a second aggregate copy, phi forms (`active ? 0 : slot`, `v = 0; if (!active) v = slot;`, if/else, bool stop, goto, early returns); a `CVoice **slot` variable declared at the top and assigned in the loop (uninitialised at the tail) becomes a real register variable and breaks the loop (115-149); best score 8)
 // Keeps the loop voice (+0x878) of the first local racer whose car state asks for it: starts it, moves
 // it with the car and fades it, and stops it when no racer wants it (this=ESI).
@@ -1121,8 +1121,7 @@ void CTrackAudio::Func_151D30()
         }
     }
     if (!active) {
-        CSfxVoice *held = At<CSfxVoice *>(0x878);
-        if (held) {
+        if (At<CSfxVoice *>(0x878)) {
             // m3s: read again through a reference, the voice gets a register of its own (game: mov edi,eax)
             CSfxVoice *&slot = At<CSfxVoice *>(0x878);
             CSfxVoice *voice = slot;
@@ -1139,7 +1138,7 @@ void CTrackAudio::Func_151D30()
 extern int g_ambientFlag4A1DD0;         // 0x004A1DD0 (g_activeAmbientSlots + 8)
 float g_audio3EC40C = 0.4f;             // 0x003EC40C (.data, volume of the alarm loop)
 
-// FUNCTION: 0x00151b70 (MATCH m3s 8 -> 0: the stop tail as in 0x151D30, with `v` still at function scope: a block-local v, or testing the member itself, costs many other functions of this file their match. History: h12a 8 unchanged: AssignRef on m_860, a member helper, a held local 8, slot references 26; w21b: twin 0x151990 (MATCH) ends in ReleaseVoice(At<CSfxVoice *>(0x868)) with a counted flaggedCount and a racer pointer in EDI, so it does not show the game's `mov eax,[esi+0x860]; test; je; mov edi,eax` copy; the only 3 diff rows are that load/test/copy, unchanged; racer IV base now = game via `const CVec3f &p = racer->m_pos` (sv60_02, 23 -> 14); pos.z/active store order fixed by `active = 0` before `pos.z = p.z` (esc140, 14 -> 8); left: the stop tail tests the voice in EAX then copies to EDI (ours loads EDI directly); tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail, z-pointer pos, info local; esc140 (all 8 with active first, or 10 with an extra test): by-value Stop helper under `if (v)`, ref helper with the copy inside its null test, a derived-struct member Stop, a pointer/reference to the slot, an inline getter for the voice, early returns, `if (!active && m_860)` before ReleaseVoice (10); esc274: the `m_860 = 0` store moved inside the null test (the game's je skips it; score unchanged), tried ReleaseVoice, block-scoped/condition-declared v, CVoice* test then CSfxVoice* read, slot reference (all 8); esc370 (all 8): a CVoice ** slot local in the loop for both call arguments, an int-typed voice test, early returns with a second copy local, a `CVoice **slot` tail (test and store through it, or test only), v assigned in the loop's test, `v = 0` at the top; a `CSfxVoice *&slot` declared before the loop for everything: 44 rows; xmmclobber: no callee clobber difference; esc569: permuter 600 s mix 532 variants (8); the matched look-alike 0x151990 (ReleaseVoice tail) loads EDI directly, the game loop here holds &m_860 in EDI (`lea edi,[esi+0x860]`) for the two calls, 0x151990's loop has its racer pointer in EDI instead; esc664: 24 more tail forms tried on the twin 0x151D30 (see its note), all identical code; f37a: a loop guard does not make the copy either: `for (v = slot; v; v = slot)` and a guarded do-while fold to the same code (8), `while (slot) { v = slot; .. }` 30, `while (!active && slot)` 20, `while ((v = slot) != 0)` 33; best score 8)
+// FUNCTION: 0x00151b70 (MATCH m3s 8 -> 0: the stop tail as in 0x151D30. History: h12a 8 unchanged: AssignRef on m_860, a member helper, a held local 8, slot references 26; w21b: twin 0x151990 (MATCH) ends in ReleaseVoice(At<CSfxVoice *>(0x868)) with a counted flaggedCount and a racer pointer in EDI, so it does not show the game's `mov eax,[esi+0x860]; test; je; mov edi,eax` copy; the only 3 diff rows are that load/test/copy, unchanged; racer IV base now = game via `const CVec3f &p = racer->m_pos` (sv60_02, 23 -> 14); pos.z/active store order fixed by `active = 0` before `pos.z = p.z` (esc140, 14 -> 8); left: the stop tail tests the voice in EAX then copies to EDI (ours loads EDI directly); tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail, z-pointer pos, info local; esc140 (all 8 with active first, or 10 with an extra test): by-value Stop helper under `if (v)`, ref helper with the copy inside its null test, a derived-struct member Stop, a pointer/reference to the slot, an inline getter for the voice, early returns, `if (!active && m_860)` before ReleaseVoice (10); esc274: the `m_860 = 0` store moved inside the null test (the game's je skips it; score unchanged), tried ReleaseVoice, block-scoped/condition-declared v, CVoice* test then CSfxVoice* read, slot reference (all 8); esc370 (all 8): a CVoice ** slot local in the loop for both call arguments, an int-typed voice test, early returns with a second copy local, a `CVoice **slot` tail (test and store through it, or test only), v assigned in the loop's test, `v = 0` at the top; a `CSfxVoice *&slot` declared before the loop for everything: 44 rows; xmmclobber: no callee clobber difference; esc569: permuter 600 s mix 532 variants (8); the matched look-alike 0x151990 (ReleaseVoice tail) loads EDI directly, the game loop here holds &m_860 in EDI (`lea edi,[esi+0x860]`) for the two calls, 0x151990's loop has its racer pointer in EDI instead; esc664: 24 more tail forms tried on the twin 0x151D30 (see its note), all identical code; f37a: a loop guard does not make the copy either: `for (v = slot; v; v = slot)` and a guarded do-while fold to the same code (8), `while (slot) { v = slot; .. }` 30, `while (!active && slot)` 20, `while ((v = slot) != 0)` 33; best score 8)
 // Like Func_151D30 for the second loop voice (+0x860): starts it for the first local racer whose
 // car state asks for it (or while an ambient flag is set), moves and fades it, and stops it when no
 // racer wants it (this=ESI).
@@ -1147,7 +1146,6 @@ void CTrackAudio::Func_151B70()
 {
     static const CgsID kLoopSoundId = 0xB929D7BEAFAEFA00ui64;
     int active;
-    CSfxVoice *v;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
         const CVec3f &p = racer->m_pos;
@@ -1177,11 +1175,10 @@ void CTrackAudio::Func_151B70()
         }
     }
     if (!active) {
-        CSfxVoice *held = At<CSfxVoice *>(0x860);
-        if (held) {
+        if (At<CSfxVoice *>(0x860)) {
             // m3s: read again through a reference, the voice gets a register of its own (game: mov edi,eax)
             CSfxVoice *&slot = At<CSfxVoice *>(0x860);
-            v = slot;
+            CSfxVoice *v = slot;
             RwSoundStop(v->sound, 0);
             RwSoundSetCallback(v->sound, 0);
             v->active = false;
