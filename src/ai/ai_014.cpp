@@ -598,7 +598,7 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
 // m12s 449 -> 368: the walks with their reads written in front of the loop and again at its end, the test kept at the top
 // (LOOP_UNROTATED). The flags call in arm 4 as well 457, in arm 8 556, in both 580. cr exposed: slots right, 410 (cr loaded early).
 // Left: the game holds the map in EDI and the segment in EBX over the _ftol2 call (0x16D438), ours the segment in EDI.
-// FUNCTION: 0x0016d420 (NONMATCHING m12s 368; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
+// FUNCTION: 0x0016d420 (NONMATCHING 357 (m30s); m12s 368; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
 // input of the second half in its own vector. With cr exposed too all five vector slots agree (d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60), but
 // cr is then loaded in front of d's store (463): cr needs one more reference that emits nothing. The scalar slots of the first half agree
 // with `id` / `n` declared inside the walk's loop (`while (!done) { id = ..; n = ..; if (id == 0xFF) ..`), 469 because n then is a 16-bit
@@ -642,7 +642,8 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     // variable (highest count = lowest slot, w6a): d 0x20, pt 0x60 as in the game (k2a).
     CVec4 d, cr, pt;
     CONV_EXPOSE(d);
-    SweepKey(map, side, ctx, &seg, &node);
+    CB3AIAvoidanceMap *const &mapRef = map;     // m30s 368 -> 357: the walk reads `map` through a reference
+    SweepKey(mapRef, side, ctx, &seg, &node);
     int found = seg->KeyNodeFlags(node, ctx) == 0;
     if (found) {
         CRoadSeg *lane = (CRoadSeg *)map->m_racer->m_lane;

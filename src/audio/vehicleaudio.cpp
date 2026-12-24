@@ -215,7 +215,7 @@ struct CEngineWheelSurface {
 struct SLayerCurvePt { float x, y; };
 // The curves of one slip direction: volume, and one pitch curve per row (CEngineLayerCfg::m_cfg holds two: forward, backward).
 struct SLayerSide { SLayerCurvePt vol[2]; SLayerCurvePt pitch[1][2]; };
-struct SLayerCfgSides { CgsID id; SLayerSide fwd, back; };      // m21s: CEngineLayerCfg with its curves typed (TODO(header): merge)
+struct SLayerCfgSides { CgsID id; SLayerSide side[2]; };        // forward, backward (m30s an array). m21s: CEngineLayerCfg with its curves typed (TODO(header): merge)
 static __forceinline float LayerClamp(float v, float lo, float hi)
 {
     if (lo > v)
@@ -267,7 +267,7 @@ static __forceinline float SideVolume(const SLayerSide *s, float level)
 
 static __forceinline float SidePitch(const SLayerSide *s, signed char rowByte, float level)
 {
-    short row = rowByte;                        // two widenings as in the game (m5s; a single one: 66)
+    int row = rowByte;
     float v = LayerClamp(level, s->pitch[row][0].x, s->pitch[row][1].x);
     unsigned int j = 0;
     do {
@@ -300,12 +300,8 @@ static __forceinline int LayerRandStep(SLayerRand *r)
     return r->a;
 }
 
-// m21s 56 -> 50, plain C++: IsPlaying asked in each arm (0x13E3A4), typed config record. SCRATCH 1 (74 builds, over the limit of 60):
-// build/agent_m21s/s13d13.py 'row at': `back = &cfg->back; p = back - 1;` in the loop (the table address set last, as in the game),
-// the row byte in a signed char, a BLOCK_BORDER, then `vol = v` in each arm, g_humanLayerScale read volatile. Left there: `lea esi,[eax+ecx]`
-// against `[ecx+eax]` in the first arm's pitch loop (0x13E197). A dead third SidePitch call behind the arms turned that row, but only
-// on the short-row form with `p = &cfg->fwd` ('last use p0', 87); on the form with 1 it does nothing.
-// FUNCTION: 0x0013de10 (NONMATCHING 50; m5s 66 -> 56: the row byte goes through a short (`movsx ax,[m]; movsx ecx,ax`, the game's
+// FUNCTION: 0x0013de10 (MATCH m30s 50 -> 0: m21s's scratch form (1) and a never-run copy of BOTH curve helpers in front of the arms (rule 185),
+// which turns the last `lea`. History: m21s 56 -> 50: IsPlaying asked in each arm (0x13E3A4), typed config record; m5s 66 -> 56: the row byte goes through a short (`movsx ax,[m]; movsx ecx,ax`, the game's
 // `mov al,[m]; movsx ecx,al`: same length, so the later alignment agrees). Volatile byte reads in four types 66, equal arms on the byte
 // 66-117, the 2^-16 constant in a local or in equal arms before the call 66. i7a 76 -> 66: the sample rate is added to the pitch in each arm (rate's slot). The row byte:
 // 45 forms (char / bit-field / struct / full path / reference parameters) all 66; the 2^-16 constant before the call only with a
@@ -372,6 +368,9 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
     SlipClamp(level);
     const SLayerCfgSides *cfg = (const SLayerCfgSides *)g_engineLayerCfg;       // m21s: typed record
     for (int i = 0; i < 3; i++, cfg++) {
+        // m30s: the walking pointer stands on side[1] and is set last, as in the game (&cfg->side[0] first: 85).
+        const SLayerSide *back = &cfg->side[1];
+        const SLayerSide *fwd = back - 1;
         CSoundParams params;
         if (noKind)
             params.m_priority = 5;
@@ -380,16 +379,28 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         float rate = (float)layers->m_sounds[i]->m_data->m_sampleRate;
         int u = (side + i) ? 0 : 3;
         float vol, pitch;
+        // m30s: never runs. VC numbers the operands of an inlined helper at its first expansion; the game's code is that of later
+        // ones. Both helpers have to stand here (SideVolume alone: 1, the lea at 0x13E197).
+        if (0) {
+            vol = SideVolume(fwd, level);
+            pitch = SidePitch(fwd, layers->m_row[u], level);
+        }
         if (level >= 0.0f) {
-            float v = SideVolume(&cfg->fwd, level);     // i5a: the helper's result in its own local, then the variable
+            float v = SideVolume(fwd, level);       // i5a: the helper's result in its own local, then the variable
+            // m30s: the byte local with the border behind it gives the game's `mov al,[m]` and the later `movsx ecx,al`; each of
+            // the two borders is needed for the match.
+            signed char row = (signed char)layers->m_row[u];
+            BLOCK_BORDER(row_fwd);
             vol = v;
-            float f = SidePitch(&cfg->fwd, layers->m_row[u], level);
+            float f = SidePitch(fwd, row, level);
             pitch = f + rate;                       // i7a: added in each arm (once after the if: 76, rate's stack slot)
         } else {
             level = 0.0f - level;
-            float v = SideVolume(&cfg->back, level);
+            float v = SideVolume(back, level);
+            signed char row = (signed char)layers->m_row[u];
+            BLOCK_BORDER(row_back);
             vol = v;
-            float f = SidePitch(&cfg->back, layers->m_row[u], level);
+            float f = SidePitch(back, row, level);
             pitch = f + rate;
         }
         float freq = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + pitch;
