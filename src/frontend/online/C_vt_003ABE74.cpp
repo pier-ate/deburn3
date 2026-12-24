@@ -331,6 +331,8 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 #pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
 // FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING 3 (m10l 12 -> 3: the old row's byte offset in a local declared after k. Left: the
 // row's product is in EDX in the game (mov / imul / lea at 0xAA0FA), in EAX in ours; 48 forms, volatile and border forms too: 3 at best.
+// m13l (3, scratch 1): `char *self = count ? (char *)this + 0x4F0 : (char *)this + 0x4F0;` after a named row product, stores
+// through `self + row + k * 0x50`: every register right, only the base / index order of one lea left. Not used: not 0.
 // i9o 93 -> 19: the "no games" box is
 // ShowTextPanel's caption arm (textpanel.h, the sprite re-read from its member), and the list set-up stand-in 0xE2880
 // uses the list first. Left: a scratch-register rotation from the colour loop on; 45 forms, none below 19.

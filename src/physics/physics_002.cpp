@@ -1091,6 +1091,7 @@ static __forceinline CVec4 ScaleVecSplatFirst(const CVec4 &a, float s)
     return r;
 }
 
+// m13l (2, unchanged): splat first 2, row first 6, others 10-82.
 // m4p (2): 57 more forms of the products and the sum (copy then multiply, volatile factors, equal arms, both orders) 6-272.
 // FUNCTION: 0x0012a210 (NONMATCHING 2; m1p 6 -> 2: the first product with the splat first; left: the game multiplies into
 // the row's register (`mulps xmm3,xmm0`), ours into the splat's. 35 forms: volatile factor 18-22, copy then multiply 6,

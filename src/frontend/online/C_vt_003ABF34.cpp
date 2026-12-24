@@ -1352,7 +1352,11 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
 // m4p (2): clamp helper and block pointer forms, 19, 2-12.
 // m12l (2): 32 forms: the clamp written out, equal arms 2-16; the block pointer read before the store 11.
 // m10l (2): the block pointer or the cursor copied out with memcpy: 2; 6 forms.
-// FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING i9o 10 -> 2, black by value (OnlineBlack); left: only the m_w49D0 block pointer in ECX, game EDX, 16 more forms neutral. Older: i2o 399 -> 10: SetRowStyle not `inline` (called at all four sites, as in the game), the player loop bottom-tested with its counter in memory, the slot search / count clamp / buddy cell / BuddyApiFind call in inline helpers (each arm then computes its own cell addresses), the found-slot arm first, the cursor sum in one local; left: `xor edx,edx` / `shl eax,4` order after OnlineNoBars, and ECX for EDX in the copy of g_widgetMgr.m_w49D0's block pointer; tried: 24 OnlineNoBars forms, 11 forms of the pager set-up)
+// FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (MATCH m13l 2 -> 0: the clamped cursor kept busy up to the next load, see
+// `cur ? m_top : m_top`. i9o 10 -> 2: black by value (OnlineBlack). i2o 399 -> 10: SetRowStyle not `inline` (called at all four
+// sites, as in the game), the player loop bottom-tested with its counter in memory, the slot search / count clamp / buddy cell /
+// BuddyApiFind call in inline helpers (each arm then computes its own cell addresses), the found-slot arm first, the cursor sum in
+// one local)
 // Rebuilds every visible row of the lobby list from the session's players: label, value (ping),
 // vehicle icon, style, buddy-block icon and voice cell, then fixes the selection window and the
 // scroll widget.
@@ -1499,7 +1503,11 @@ void CB3OnlineLobbyPage::RebuildList()
     } else {
         if (m_state == 1) {
             unsigned short *p = &At<unsigned short>(4);
-            OnlineSetCount(p, visible);
+            unsigned short cur = p[0];              // OnlineSetCount written out: the ternary below needs `cur`
+            p[1] = (unsigned short)visible;
+            if (cur >= visible)
+                cur = (unsigned short)(visible - 1);
+            p[0] = cur;
             C_vt_003AB590 &w = g_widgetMgr.m_w4A10;
             void *block = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
             g_widgetMgr.m_w4A10.m_active = true;
@@ -1508,7 +1516,9 @@ void CB3OnlineLobbyPage::RebuildList()
             w.Raw<int>(0x18) = -1;
             w.Raw<int>(0x1C) = 1;
             w.Raw<void *>(0x10) = block;
-            int top = m_top;
+            // m13l: the ternary decides nothing (equal arms) and leaves no instruction; it keeps `cur` in ECX up to here, so
+            // the block pointer above takes EDX as in the original.
+            int top = cur ? m_top : m_top;
             int count = At<int>(0x1388);
             unsigned short cursor = *p;
             At<short>(0x1282) = (short)count;
