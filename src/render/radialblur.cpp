@@ -1423,7 +1423,7 @@ static __forceinline void DrawLoadingRule(CVec2 *q, CVec2 *origin, const CVec4 *
     DrawFeColouredQuad(origin, q, 4, cols);
 }
 
-// FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (NONMATCHING 74; m8r unchanged, ~32 forms of the rule helper: the game copies scale.y before the product with y; zero variable, operand orders, locals, references 74, others 162-413; m4b unchanged, 18 forms of the rule helper: CVec2 operators in the loop 624, corners as CVec2 temporaries 881;m2b unchanged, 29 forms: volatile scaling 139-413, own products 123-257, a ternary in the helper 902; 96.4%: frame, statics (guard bits of 0x754C30),
+// FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (NONMATCHING 74; m11r unchanged, 59 forms: `if (y > scale.y) origin->y = 0.0f; else origin->y = 0.0f;` in DrawLoadingRule 34, all 479 instructions, only the copied factor of scale.y * y left; m8r unchanged, ~32 forms of the rule helper: the game copies scale.y before the product with y; zero variable, operand orders, locals, references 74, others 162-413; m4b unchanged, 18 forms of the rule helper: CVec2 operators in the loop 624, corners as CVec2 temporaries 881;m2b unchanged, 29 forms: volatile scaling 139-413, own products 123-257, a ternary in the helper 902; 96.4%: frame, statics (guard bits of 0x754C30),
 // colours and the bar quads match. Left: the two Draw2DFlatRects calls set ECX (colour) before EAX (rects), the game
 // EAX first; in the rule quads the game keeps y in XMM7 and computes sy*y in a copy of sy, ours multiplies y in place.
 // h9b (74 holds): 150 climber builds and 12 single forms of the rule helper (y by reference, by pointer, by index into

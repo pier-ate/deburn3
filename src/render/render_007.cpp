@@ -865,42 +865,26 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
     out->w = w;
 }
 
-// FUNCTION: 0x000365d0  (NONMATCHING 68; m8r unchanged, 12 forms: a dead CVec2 118, a dead plain struct 68; m3b ~85 forms, nothing kept: the pool as a plain local, inline, equal-arm
-//   ternary or pointer 70-84; vel pinned for its `lea` (75, but all 130 instructions, 8 rows of other mnemonics: pos is
-//   then loaded at entry and vel late, as in the game); two calls, one per arm, 353-396. Left: the game picks the pool with
-//   `add ebx` on `this` in place (ours `lea`), with EBX / EBP exchanged. h1f 120 -> 68, convention SAME (big=EAX, height=XMM5): the four vectors go
-// through one by-value setter (SetPointVec: the game's `movaps xmm2,xmm0` for y = w in the plain arm). Left: the
-// game loads `this` into the pool register EBX and adds 0x94 / 0x40 in two arms, pos in EBP from the entry; ours
-// has pool = EBP, `add ebp,0x40` / `add ebp,0x54`. Tried on top: pool as ternary, if/else, reference,
-// `(CTrailPool *)this` + offset, a CTrail local, `pool--` (69), all 70 with big = ECX. h2f (68 holds): 4 pool forms x
-// 4 current-increment forms x 2 places 70-97, the two pins at 5 places each 68, ~280 climber builds: 64 only by
-// moving the pool->current store in front of `index`, which is not the game's place for it (not landed). h8b: 14 pin
-// sets x 3 pool forms 68-84 (only the vel pin matters), 92 climber builds with def / a def local per arm 68. w2a 144 -> 120: `CTrailPool *pool = pools; if (big) pool++;` makes the pool an in-place
-// add of `this` and the convention agree for the GPRs (big = EAX as the game; the old `if (big) pool = &pools[1]; else
-// pool = &pools[0]` and the byte/ternary forms give big = ECX; `&pools[big ? 1 : 0]` 156, `&pools[big]` 176), then the
-// permuter's reorder of the bounce stores (pos.z after the vel.y load, pos.w split in two statements, vel.x after vel.y,
-// chained `ring->lastTime = group->time[slot] = time`) 142 -> 120; left: height XMM4 (game XMM5), pool/this in EBP and vel
-// in EBX where the game keeps pool in EBX and promotes pos to EBP at entry (`mov ebp,[esp+0x10]`), the game's branch arms
-// `add ebx,0x94` / `add ebx,0x40` against our `add ebp,0x40` / `add ebp,0x54`; old: esc401 (144): the convention verdict is big=ECX/height=XMM4
-// in ours vs AL/XMM5 in the game (pos/vel/this/time are on the stack in both); the game loads `this` into EBX and
-// adds 0x94/0x40 in place for the pool (big already holds AL), ours loads this into EAX and builds the pool
-// with lea into EBP; tried, all exactly 144: the three dead-asm pins rewritten to `mov edx, ..` (not the asm's
-// EAX), CONV_STACK_THIS dropped (this stays on the stack anyway), `pool = big ? &pools[1] : &pools[0]`)
-// The game homes `this` on the stack (reloaded for each `def` access), `big` in AL, `height` in
-// XMM5 and pos/vel on the stack (pos in EBP); the pool pointer is `this` adjusted in EBX. The
-// arithmetic is believed right (constants 2, -1, 0.5 and the order of the bounce terms).
+// FUNCTION: 0x000365d0
+// (m11r 68 -> MATCH: the equal arms at the pool->current store, see there; pz before py, and pos.y read again for w, which
+// gives z the lower XMM register. The pool picked in two arms. h1f: the four vectors go through one
+// by-value setter, the game's `movaps xmm2,xmm0` for y = w in the plain arm.)
 // Emits one point into the next ring of the normal or big pool. A point that would hit the
 // ground (`height` above it, falling under the def's gravity) within the ring's lifetime gets its
 // bounce worked out now: w of the position holds the height at the bounce and w of the velocity
 // the damped vertical speed after it. Otherwise both w hold the plain y values.
 void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
 {
+    // m11r: 0 in the harness without these pins too, but the link needs them: without them the callers' pos / vel do
+    // not escape and FxSpawnImpact 0x182920 goes 0 -> 96.
     CONV_STACK_THIS();
     CONV_STACK_ASM(pos);
     CONV_STACK_ASM(vel);
-    CTrailPool *pool = pools;
+    CTrailPool *pool;
     if (big)
-        pool++;
+        pool = &pools[1];
+    else
+        pool = &pools[0];
     CTrailRing *ring = &pool->ring[pool->current];
     int index = ring->next;
     CTrailGroup *group = &ring->groups[index / 4];
@@ -909,7 +893,17 @@ void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float ti
     ring->next = ++index;
     if (index == ring->count)
         ring->next = 0;
-    pool->current = (pool->current + 1) & 3;
+    // Four equal arms (m11r): the compares leave no instruction but count as uses, which ranks pool above pos and slot
+    // for the callee-saved registers (the game: pool EBX, pos EBP, slot EDI, vel only later in EBX).
+    if ((int)pool > slot) {
+        if ((int)pool > (int)group)
+            pool->current = (pool->current + 1) & 3;
+        else
+            pool->current = (pool->current + 1) & 3;
+    } else if (slot > (int)group)
+        pool->current = (pool->current + 1) & 3;
+    else
+        pool->current = (pool->current + 1) & 3;
     float vy = vel.y;
     if (vy < 0.0f && height <= 0.0f)
         vy = 0.0f - vy;
@@ -920,9 +914,9 @@ void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float ti
             float t = (Sqrt(disc) + vy) * (-1.0f / def->gravity);
             float dv = def->gravity * t;
             float bounce = 0.0f - (dv + vy) * def->drag - dv;
-            float py = pos.y;
             float pz = pos.z;
-            SetPointVec(&point->pos, pos.x, py, pz, (py - height) - bounce * t - t * (t * (def->gravity * 0.5f)));
+            float py = pos.y;
+            SetPointVec(&point->pos, pos.x, py, pz, (pos.y - height) - bounce * t - t * (t * (def->gravity * 0.5f)));
             SetPointVec(&point->vel, vel.x, vel.y, vel.z, bounce);
             ring->lastTime = group->time[slot] = time;
             return;
