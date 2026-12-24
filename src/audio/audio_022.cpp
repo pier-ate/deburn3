@@ -42,9 +42,9 @@ inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pit
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (NONMATCHING 6; i3a unchanged, 897 generated forms; h9a 34 -> 6: `reach` is a
-// const reference bound to the scaled direction, a plain CVec4 gives 34. Left: the order of the two loop pointer initialisations
-// (mov edi / mov [esp+0x18]), ~25 forms. f9c 58 -> 34, see below)
+// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (MATCH k2a 6 -> 0: the racer pointer is walked (racer++ in the for clause) and only
+// the stream is indexed; with both indexed VC sets the spilled stream pointer before EDI. h9a 34 -> 6: `reach` is a
+// const reference bound to the scaled direction, a plain CVec4 gives 34. f9c 58 -> 34, see below)
 // (f9c 58 -> 34: (1) seg[0] is loaded with `_mm_load_ps` (58 -> 37): an intrinsic load is a different IL op from
 // the `pos->v` reads of the two ray adds, so VC keeps the game's two loads of *pos (one for the seg[0] copy, one
 // shared by the adds) instead of one; the reverse (operator= for seg[0], `_mm_load_ps` in both adds) is also 37.
@@ -82,9 +82,10 @@ void CProximityAudio::Update()
         char  pad19BD[0x2440 - 0x19BD];
         const char *car;                // +0x2440
     };
-    for (int i = 0; i < g_raceState.numLocal; i++) {
+    const CRacer *racer = g_raceState.racerPool;    // walked, not indexed: its start value is set before the stream's (k2a)
+    for (int i = 0; i < g_raceState.numLocal; i++, racer++) {
         CWorldStream *ws = &g_worldStreams[i];
-        const SRacerView *rv = (const SRacerView *)((const char *)&g_raceState.racerPool[0] + i * 0x27E0);
+        const SRacerView *rv = (const SRacerView *)racer;
         const CVec4 *pos = &rv->pos;
         if (!rv->car || !rv->active)
             continue;

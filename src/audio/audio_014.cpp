@@ -1736,6 +1736,8 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// k2a 69 unchanged (~100 forms). In the game t is an ordinary float spilled into a's slot (a's last use is the Dot in front of it), which
+// pushes the second `d` into the owner's direction's slot; ours needs t exposed to keep its store (not exposed 111), so it cannot share.
 // i1a 69 unchanged (17 forms): the raw offset first and its normalised copy second 68; the owner's direction in a vector of
 // its own (also in a block) 119; base not exposed 92, t not exposed 111; the distance volume as an ignored argument of a call 93-150.
 // h7a 90 -> 69: the "dead" lerp(+0x15C, +0x160, c) at [esp+0x14] is `base`, the variable the volume choice below assigns

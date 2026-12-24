@@ -1275,7 +1275,9 @@ static __forceinline bool WithinRange(float x, float k)
     return k > x && x > -k;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 54; k1a 82 -> 54 (~1,600 generated forms): the last walk keeps one row
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 54; k2a unchanged (~255 forms): the node read once after ClearAhead's result
+// and passed to the first walk 89-94, to both first walks 100-152; the first clear walk with one row pointer 142, with a 16-bit `next` 55;
+// a volatile +0x1D4 for the compare 91; k1a 82 -> 54 (~1,600 generated forms): the last walk keeps one row
 // pointer, slot1 is read before n1. Left: the slots of dseg and next are exchanged (12 rows), the planner's node is loaded in front
 // of the jne at 0x175BC4, `mov eax,[seg]; cmp eax,esi` at 0x175B51 (locals for the compare change nothing); i8a 100 -> 82 (~1,650 climbed forms): the forms of the
 // four walk helpers above (see their comments); the slots of dseg / next and the load before the compare are unchanged.
@@ -1583,7 +1585,9 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
     p->m_node210 = node;
 }
 
-// FUNCTION: 0x00176af0 (NONMATCHING 76; k1a 97 -> 76 (~1,570 generated forms): LaneEdgeSetup takes the side and the first node as parameters
+// FUNCTION: 0x00176af0 (NONMATCHING 74; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
+// result block): m_node218 stored before m_216; exits through one inline setter that also applies the choice 76-79 (212-239 with
+// UpdateRoadDistanceInl); k1a 97 -> 76 (~1,570 generated forms): LaneEdgeSetup takes the side and the first node as parameters
 // (the game tests and passes its own copies after the lane step), m_214 stored after the three floats, the last lane choice and the
 // road step as inline setters. All six choices through ChooseLaneNode 130. h15a 134 -> 97: `n` first and the track read through the segment in the arms (134 -> 116: no track
 // local), the step results stored in AILaneStep's parameter order. Left: the +0x216 word load before its zero-extension in the
@@ -1725,8 +1729,8 @@ void CAIPlanner::CalculateNextTargetPosition()
                             chosen = c;
                         }
                         m_1f4 = g;
+                        AssignRef(m_node218, c);        // k2a: both through a reference, +0x218 first (76 -> 74; one plain store 76-85)
                         AssignRef(m_216, b);
-                        m_node218 = c;
                         *(float *)(base + 0x298) = d;
                         *(float *)(base + 0x29C) = e;
                         *(float *)(base + 0x2A0) = f;
@@ -4034,7 +4038,9 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 static const float kAISteerRateUp = 2.4f;       // 0x3895AC
 static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 60; i8a 72 -> 60, ~600 climbed forms: the car is
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 60; k2a unchanged (~410 forms): with the slide test's car read
+// through a volatile access and the velocity copied first (`CVec4 h = car->m_vel`) the game's row address is formed once (`lea r,[car+0xc0]`,
+// four loads), but racer / car then take ECX / EAX for the game's EAX / ECX (149, whatever the test's form or argument); i8a 72 -> 60, ~600 climbed forms: the car is
 // loaded again for the velocity, and the slide test returns early on one car pointer; the same two rows are left (the car
 // pointer's copy for the speed test, the zero's register); h11a no change, 62 climbed forms; h7a 96 -> 72: every rate arm stores its own m_9c0 and
 // the first clamp test reads it into a local (racer EDI / car EBX as the game now). Left: the copy of the car pointer for the speed test

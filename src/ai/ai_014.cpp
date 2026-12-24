@@ -585,7 +585,11 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING 484; k1a 640 -> 484 (~600 generated forms): SweepStep works on the caller's `side`, one subtraction per arm
+// FUNCTION: 0x0016d420 (NONMATCHING 449; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
+// input of the second half in its own vector. With cr exposed too all five vector slots agree (d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60), but
+// cr is then loaded in front of d's store (463): cr needs one more reference that emits nothing. The scalar slots of the first half agree
+// with `id` / `n` declared inside the walk's loop (`while (!done) { id = ..; n = ..; if (id == 0xFF) ..`), 469 because n then is a 16-bit
+// spill and the track is not read again at the wrap test; `unsigned n` 483. b.Dot() for DotV(bn, ..) 485; k1a 640 -> 484 (~600 generated forms): SweepStep works on the caller's `side`, one subtraction per arm
 // through the full member path, the node count in a local; B summed in three statements. Left: the five vectors of each half are
 // d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60 in the game (ours permuted, ~93 slot rows), and the walk calls KeyNodeFlags at the loop head
 // and again in the arms 4 and 8 (copying that shape scores worse with the registers as they are); i7a 817 -> 640: SweepKey's walk as a `for` with the flags call in the increment, m_racer re-read as in the game, `map` read from its parameter slot at A and B; a flags call per arm (the game's shape) 1023+; i6a 960 -> 817, link 1014 -> 894 at the 825 form (about 1,100 generated forms): the walk, the two lane searches and the step loop as
@@ -621,6 +625,10 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     __m128 bn, cn;
     float A, B, E0, E1, t0, t1, acc, s, lenL, lenR;
 
+    // d, cr and pt serve both halves; b and c are block locals. d is exposed so that VC counts all its references as one
+    // variable (highest count = lowest slot, w6a): d 0x20, pt 0x60 as in the game (k2a).
+    CVec4 d, cr, pt;
+    CONV_EXPOSE(d);
     SweepKey(map, side, ctx, &seg, &node);
     int found = seg->KeyNodeFlags(node, ctx) == 0;
     if (found) {
@@ -636,7 +644,6 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     }
 
     if (found) {
-    CVec4 d, cr, b, c, pt;              // each half has its own vectors: they share the slots (i6a)
     {
         const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;
         pt.v = ((const CVec4 *)g_pickupState[4])[lk[node].m_b].v;
@@ -675,6 +682,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     }
     // MATCH_VOLATILE (i7a, twice): the game reads `map` from its stack parameter from here on ([ebp+8]), which leaves the
     // callee-saved registers to node, seg and box.
+    CVec4 b, c;
     A = (acc + t0) - (*(CB3AIAvoidanceMap *MATCH_VOLATILE *)&map)->m_44c;
     {
         seg->Point(node, &b);
@@ -710,7 +718,6 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         }
     }
     } else {
-    CVec4 d, cr, pt;
     // The racer's lane does not reach the node: step along the road by `side` metres.
     SweepStep(&seg, &node, side);
     AILanePoint((CAISegHolder *)seg, node, 2, &pt);
@@ -727,8 +734,11 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     if (s > map->m_444 * 0.5f) {
         CVec4 b, c;
         AILanePoint((CAISegHolder *)seg, node, 1, &b);
-        seg->Point(node, &c);
-        c = Vec4Cross(c, g_vecUp);
+        {
+            CVec4 at;                   // the road's direction in its own vector: fewer references of c (k2a)
+            seg->Point(node, &at);
+            c = Vec4Cross(at, g_vecUp);
+        }
         c.y = 0.0f;
         c.Normalise();
         d = Vec4Sub(*p0, b);
