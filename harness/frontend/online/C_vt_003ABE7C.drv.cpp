@@ -149,10 +149,15 @@ void *volatile g_escapeJoinVecs[] = { &g_widgetMgr.m_w0F40.Raw<const unsigned sh
 // 0x1B2B90 UnicodeToUtf8: src=EAX, dst=ECX, size on the stack.
 #include "cg1/string/utf16to8_real.h"     // esc186: the real leaf body (was g_onlClob)
 // 0x62B00 FormatWithText: text=EAX, fmt=ECX, dst on the stack (cdecl).
-void FormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
+struct CUniText
+{
+    const UTF16 *text;
+    CUniText(const UTF16 *t) { text = t; }
+};
+void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
 {
     CONV_STACK(dst);
-    g_crtEsc[7] = (void *)text;
+    g_crtEsc[7] = (void *)&text;
     g_onlSink[21] = (int)fmt;
     g_onlClob();
     g_onlSink[21] += (int)dst;

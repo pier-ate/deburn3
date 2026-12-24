@@ -103,10 +103,10 @@ void FormatMoney(UTF16 *out, int value)
     g_tSink[22] = 1;
 }
 // FormatWithText: text=EAX, fmt=ECX, dst on the stack, caller-pop.
-void FormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
+void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
 {
     CONV_STACK(dst);
-    g_tSink[16] = (int)text;            // the C_vt_003ABE7C harness's shape: text=EAX, fmt=ECX
+    g_tSink[16] = (int)&text;           // the C_vt_003ABE7C harness's shape: text=EAX, fmt=ECX
     g_tSink[23] = (int)fmt;
     g_tClob();
     g_tSink[23] += (int)dst;

@@ -56,14 +56,14 @@ void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int 
     }
 }
 
-// FUNCTION: 0x00062b00
-// Expands `fmt` with the text behind *text (an empty string when null) into dst.
-void FormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
+// FUNCTION: 0x00062b00 ?FormatWithText@@YAXPAGPBGABUCUniText@@@Z
+// Expands `fmt` with the text (an empty string when null) into dst.
+void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
 {
     CONV_STACK(dst);
     struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
     t.empty[0] = 0;
-    t.str = *text;
+    t.str = text.text;
     WStrFormat(dst, fmt, t.str ? t.str : t.empty, 0, 0, 0);
 }
 

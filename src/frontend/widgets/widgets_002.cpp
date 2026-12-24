@@ -417,14 +417,14 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
             text = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
             const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
-            const UTF16 *name = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
-            FormatWithText(&name, fmt, (UTF16 *)text);
+            CUniText name((const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984));
+            FormatWithText((UTF16 *)text, fmt, name);
         } else {
             text = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
             const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
-            const UTF16 *name = (const UTF16 *)((char *)&g_raceState.racerPool[1] + 0x1984);
-            FormatWithText(&name, fmt, (UTF16 *)text);
+            CUniText name((const UTF16 *)((char *)&g_raceState.racerPool[1] + 0x1984));
+            FormatWithText((UTF16 *)text, fmt, name);
         }
         FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);

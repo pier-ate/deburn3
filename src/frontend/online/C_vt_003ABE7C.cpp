@@ -720,6 +720,12 @@ void COnlineScreen3ABE7C::SetRowLabel(int row, int textIndex)
         Label(row * 5 + 8).colour = g_feColourHighlight;
 }
 
+// Expands the "joining" text (string 0x72) with the game's name (0x9E880, 0x9D580).
+static __forceinline void JoinFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *text)
+{
+    FormatWithText(dst, fmt, text);
+}
+
 // FUNCTION: 0x0009e7d0 ?SetRowCount@COnlineScreen3ABE7C@@
 // Writes "cur/max" into the row's text buffer (or clears the cell for cur = -1) and tints it.
 void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
@@ -742,7 +748,7 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
 }
 
 
-// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (NONMATCHING w54b: the text array and name as one local struct (text first 14, name first 18), fmt before the store and dst inline in the call 27; the load of this+0x1274 is still hoisted above the text[0] store (the game keeps it after: an address-taken stack slot store the game's load cannot pass); only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt; esc84: fmt local before an assigned array (worse, 18 rows), __forceinline FormatJoinText(screen, fmt, name) helper (same 6 rows); sv51_09: `const UTF16 *t = name; F(&t,..)` and forceinline (name,fmt,dst)/(dst,text,fmt) wrappers all 14; wrapper (dst,text,name,fmt) storing text[0] inside loads the chain first but the store goes after the push (27); suspect: scheduler tie, maybe an accessor/inline on the dst member; best score 14)
+// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (MATCH k2o, also in the link: 0x62B00 takes (dst, fmt, text), called through JoinFormat. History: w54b: the text array and name as one local struct (text first 14, name first 18), fmt before the store and dst inline in the call 27; the load of this+0x1274 is still hoisted above the text[0] store (the game keeps it after: an address-taken stack slot store the game's load cannot pass); only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt; esc84: fmt local before an assigned array (worse, 18 rows), __forceinline FormatJoinText(screen, fmt, name) helper (same 6 rows); sv51_09: `const UTF16 *t = name; F(&t,..)` and forceinline (name,fmt,dst)/(dst,text,fmt) wrappers all 14; wrapper (dst,text,name,fmt) storing text[0] inside loads the chain first but the store goes after the push (27); suspect: scheduler tie, maybe an accessor/inline on the dst member; best score 14)
 // Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"
 // message (the typed name formatted into the text, plus a panel behind it).
 void COnlineScreen3ABE7C::Func_9E880()
@@ -766,11 +772,7 @@ void COnlineScreen3ABE7C::Func_9E880()
                     g_widgetMgr.m_w6078.Release();
                 UTF16 name[0x20];
                 Utf8ToUnicode((char *)this + 0x10, name, 0x20);
-                const UTF16 *text[1] = { name };
-                const UTF16 *fmt = g_textBank->strings[0x72] ? g_textBank->strings[0x72] : 0;    // i8a's form (14 -> 13)
-                UTF16 *dst;
-                dst = *(UTF16 **)((char *)this + 0x1274);
-                FormatWithText(text, fmt, dst);
+                JoinFormat(RawAt<UTF16 *>(this, 0x1274), g_textBank->strings[0x72], name);
                 g_widgetMgr.m_w0D08.SetText(*(UTF16 **)((char *)this + 0x1274), false, false, 80.0f);
                 g_widgetMgr.m_w4A30.Func_EDA80(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
                                                &g_feJoinPivot, &g_feJoinSize,
@@ -863,15 +865,9 @@ static __forceinline void BrowseTextBoxParams()
     g_feTextBoxParams.b = -1;
 }
 
-static __forceinline void JoinFormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
-{
-    FormatWithText(text, fmt, dst);
-}
-
-// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING i8a / i8o 109 -> 8: `fmt` as `X ? X : 0`. Left: the string table in EAX (game ECX); request.b one row early (40 store orders, none better). History: best score 109 (95 with the old opaque 0x1B81B0 stand-in); esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
-// k2o 8 -> 2 (the harness's Join stand-in reads the request instead of keeping it). Left: 0x62B00's parameter order,
-// (dst, fmt, text) in the game: 0 in the harness and in the link with build/agent_k2o/merge_62b00.py, as for 0x9E880.
-// esc410 (140 -> 109): the GetPads loops as`bool pressed = false; if (p) pressed = .. != 0; if (pressed)` (the
+// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (MATCH k2o, also in the link: 0x62B00 takes (dst, fmt, text), 2 -> 0. History: i8a / i8o 109 -> 8: `fmt` as `X ? X : 0`; best score 109 (95 with the old opaque 0x1B81B0 stand-in); esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
+// k2o 8 -> 2: the harness's Join stand-in reads the request instead of keeping it.
+// esc410 (140 -> 109): the GetPads loops as `bool pressed = false; if (p) pressed = .. != 0; if (pressed)` (the
 // game's setne/test, as C_vt_003ABE14), 140 -> 97; the help text as one SetText call per arm (the game's three
 // arms load into EAX/ECX/EDX and share the push tail), 97 -> 95; 0x1B81B0's stand-in a pinned (this=ECX) leaf that
 // keeps ECX (the game's `mov edi,ecx` after the call) plus JoinEntry's request store order a,b,c,name,password.
@@ -933,11 +929,7 @@ void COnlineScreen3ABE7C::Slot0()
                         if (g_widgetMgr.m_w6078.m_active)
                             g_widgetMgr.m_w6078.Release();
                         Utf8ToUnicode((char *)this + 0x10, name, 0x20);
-                        const UTF16 *text[1] = { name };
-                        const UTF16 *fmt = g_textBank->strings[0x72] ? g_textBank->strings[0x72] : 0;    // i8a's form
-                        UTF16 *dst;
-                        dst = RawAt<UTF16 *>(this, 0x1274);
-                        JoinFormatWithText(text, fmt, dst);
+                        JoinFormat(RawAt<UTF16 *>(this, 0x1274), g_textBank->strings[0x72], name);
                         g_widgetMgr.m_w0D08.SetText(RawAt<UTF16 *>(this, 0x1274), false, false, 80.0f);
                         g_widgetMgr.m_w4A30.Func_EDA80(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
                                                        &g_feJoinPivot, &g_feJoinSize,

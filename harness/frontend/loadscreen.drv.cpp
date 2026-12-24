@@ -191,7 +191,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_out[6] = NextList6(&g_frontEndRequest, g_frontEndRequest.m_list6[0], g_hudPlainMode);
     ApplyPendingProfile(&g_frontEndRequest, g_delta, a, b);
     RefreshMenuLists(&g_frontEndRequest);
-    FormatWithText(&g_text, g_text, g_buf);
+    FormatWithText(g_buf, g_text, g_text);
     LoadFeSlotTextures(&g_slots);
     LoadHudSlotTextures(&g_slots);
     g_feFade.Reset();

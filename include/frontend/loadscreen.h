@@ -70,7 +70,13 @@ void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);
 void __stdcall RefreshMenuLists(CFrontEndRequest *req);
 
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b);   // 0x61E00
-void FormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst);   // 0x62B00
+// A text argument of FormatWithText, built in the argument list (the callers pass its address in EAX). k2o.
+struct CUniText
+{
+    const UTF16 *text;
+    CUniText(const UTF16 *t) { text = t; }
+};
+void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text);   // 0x62B00
 void LoadFeSlotTextures(SCarSlotTextures *slots);                  // 0x62D60 (slots=EAX)
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);       // 0x62DA0
 int NextList0(CFrontEndRequest *req, int cur, bool plain);         // 0x62830
