@@ -2,6 +2,7 @@ address,name,evidence
 0x003EC410,g_audio3EC410,wave i (i1a): only loaded in the game (never address-taken); deny relink on ltcgfull_i1: 0x151D30 27 -> 10 / 0x151B70 39 -> 10 and the same total as the null relink (3812)
 0x003EC40C,g_audio3EC40C,wave i (i1a): same relink as g_audio3EC410
 0x004A1D14,g_fxListNext,m22p: not address-taken (one load and one store in 0x17E8A0); relink m22p_2 on ltcgfull_i18 without its export: +1 -0 (0x17E8A0)
+0x0054F46C,g_breakerRandScale,g4: not address-taken (128 fmul and one store). Alone neutral (relink g4_1 on ltcgfull_i18: 0 gained 0 lost); with audio_014's g_linkEscapeBreakerRand and traffic_001's ReadValue(const T &) gone (relink g4_4): +0x183140 +0x184BE0 -0x1A6070
 0x004A1C74,g_reqPauseOn,esc14: escaping it loses 0x13F10 in ltcgfull (0x4A1Bxx-0x4A1Fxx: likely function-local or explicitly zero-initialised statics)
 0x004A1C75,g_reqPause,esc14: 0x13F10
 0x004A1C76,g_reqPauseHold,esc14: 0x13F10

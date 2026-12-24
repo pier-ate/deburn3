@@ -316,8 +316,15 @@ bool CGearbox::Init(CCarView *owner)
 
 extern float g_frameTime;               // 0x0060EA1C
 extern float g_breakerRandScale;        // 0x0054F46C
-// i4v: the random scale read by value (as a getter would): CGearbox::Step 2 -> MATCH in the harness.
-template <class T> static __forceinline T ReadValue(const T &v) { return v; }
+// g4: the generator step with a read back from the object (0x121560: 0; r.Int() 2). No reference to g_breakerRandScale: one
+// `const T &` read of a global escapes it for the whole program (it cost 0x183140 and 0x184BE0 in the link).
+static __forceinline float RandStep(CRandom *r)
+{
+    r->a = (r->a << 16) + (r->a >> 16);
+    r->a += r->b;
+    r->b += r->a;
+    return (float)(unsigned)r->a * g_breakerRandScale;
+}
 extern float g_engineIdleTune[2];       // 0x0041A4F8 (16.0 idle jitter, 0.1 idle margin)
 
 template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
@@ -329,7 +336,7 @@ template <class T> static inline T &At(void *p, int off) { return *(T *)((char *
 // clamp (splitting `limit` or the breaker arm's `w` the same way does it too: one more float copy anywhere above turns the
 // register order). The two rows left are the limit / w reload order f29a found to be a harness artifact.
 // FUNCTION: 0x00121560
-// (i4v: MATCH in the harness too, the random scale through ReadValue. History, was NONMATCHING in the harness only (2), 0 in the whole-program relink since h8v; f16a 58 -> 38: (1) the boost-range block reads the racer's member object
+// (i4v: MATCH in the harness too, the random scale through RandStep (g4). History, was NONMATCHING in the harness only (2), 0 in the whole-program relink since h8v; f16a 58 -> 38: (1) the boost-range block reads the racer's member object
 // through ONE pointer local (`state = racer + 0x10D0`, fields +0xC / +0xF0 / +0x121): VC folds the offsets back
 // onto the racer (`[eax+0x10dc]`) and leaves the game's dead `add eax, 0x10d0` in front of `test cl,cl` (58 -> 46);
 // (2) the downshift arm stores the int m_80 = gear - 1 BEFORE the float m_58 = 0.35f in source: VC still emits the
@@ -463,7 +470,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)     // m1
                 up = 45.0f;
                 dn = 16.0f;
             }
-            float r = (float)rng.Int() * ReadValue(g_breakerRandScale);
+            float r = RandStep(&rng);
             w = (r * 0.06f + 0.97f) * w;
         } else {
             dn = 8.0f;
@@ -478,7 +485,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)     // m1
         float mph = m_90->m_speed * 2.2369363f;
         if (m_result < idle || mph < 1.0f) {
             if (m_result <= idle + g_engineIdleTune[1]) {
-                float r = (float)rng.Int() * ReadValue(g_breakerRandScale);
+                float r = RandStep(&rng);
                 m_result = r * g_engineIdleTune[0] + idle;
             }
             if (pedal <= 0.0f && (m_80 == 1 || m_80 == -1 || m_70 != 0)) {
@@ -509,7 +516,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)     // m1
                 load = (1.0f - gap / m_boostRange) * m_boost + 1.0f;
         }
     }
-    float r = (float)rng.Int() * ReadValue(g_breakerRandScale);
+    float r = RandStep(&rng);
     return (r * 0.1f + 0.95f) * m_ratio[m_80 - 1] * m_torque * m_final * load * pedal;
 #undef rng
 }

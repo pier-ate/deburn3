@@ -20,8 +20,8 @@ CVec4       g_feTextColour, g_feTextColour2;
 char        g_feCameraTarget[16];
 float       g_fe_571E20;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571E20
-// esc567 (tools/escprune.py): &g_textBank no longer escaped: 0xEDDC0 825 -> 820, no MATCH lost.
-void *volatile g_edEscape[] = { &g_feTexDict.m_textureId, &g_hudTextures };
+// g4: &g_textBank escaped again (46 -> 44; esc567 had dropped it at 825 -> 820): it lies in an object whose address the image takes.
+void *volatile g_edEscape[] = { &g_feTexDict.m_textureId, &g_hudTextures, &g_textBank };
 
 void C_vt_003AB548::Slot0(int arg) {}
 void C_vt_003AB548::Release() { g_feClob(); }

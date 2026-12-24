@@ -29,8 +29,6 @@
 #include "audio/musicplayerdata.h"
 #include "game/raceobj.h"
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-// Link-only escape (p572, esc229 linkctx.py kind 2): five harnesses escape it. /OPT:REF drops the array.
-__declspec(selectany) void *volatile g_linkEscapeBreakerRand[] = { &g_breakerRandScale };
 #include <stdio.h>
 #include <stdlib.h>
 #include "camera/emitterspec.h"
@@ -1744,7 +1742,7 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
     v->closing = AmbDot(d, *velocity);
 }
 
-// FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// FUNCTION: 0x00146530 ?AmbientSlotUpdate@@YGXPAXMPBUCVec4@@100H@Z (MATCH m20s 52 -> 0, plain C++: the whoosh in a block of its own)
 // m15s 64 -> 52 (56 builds), BEHAVIOUR FIX: the whoosh's level is AMB_F(0x170 / 0x174) times the volume by distance, not times t.
 // `mulss xmm0,[esp+0x20]` at 0x146953 stands in front of `add esp,0xc`, so it reads slot 0x14 (the lerp stored at 0x146803, called
 // "dead" in the notes below), not t's slot 0x20. No second kind test. All instructions agree and all scalar slots; left: d in its own
@@ -1837,40 +1835,42 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         return;
     if (!(0.0f > v->closing))
         return;
-    if (v->state != 0)
-        return;
-    char name[12];
-    float level;                                    // m15s: the kind's level times the volume by distance
-    if (v->kind != 2 && v->kind != 1) {
-        sprintf(name, "bstpsl0%i", rand() % 4 + 1);
-        level = AMB_F(0x170) * base;
-    } else {
-        sprintf(name, "bstpss0%i", rand() % 4 + 1);
-        level = AMB_F(0x174) * base;
-    }
-    CgsSoundParams params;
-    CgsID id = CgsIDFromString(name);
-    params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
-    params.m_x = matCol30->x;
-    params.m_y = matCol30->y;
-    params.m_z = matCol30->z;
-    float volume = level * ratio;                   // m15s: in the game's order; as statements they fix t's slot too
-    volume *= t;
-    volume *= param;
-    params.m_volume = volume;
-    v->volume = volume;
-    params.m_looped = false;
-    params.m_priority = 10;
-    CgsID id2 = CgsIDFromString("bstpss01");
-    CSound *whoosh = g_soundMgr.m_banks.FindSound(&id2, 0);
-    params.m_frequency = (float)whoosh->m_data->m_sampleRate * v->pitch;
-    CVoice *nv = g_soundMgr.m_player.Play(&params);
-    v->voice = nv;
-    v->count = 0;
-    if (nv) {
-        *(unsigned char *)(*(char **)((char *)nv + 0xC) + 0x84) = 0xFF;
-        v->voiceId = v->voice->m_id;
-        v->state = 1;
+    // m20s: the whoosh in the block of its own test, not behind an early return: `name` is then in a scope beside AmbSlotMeasure's
+    // `d` and shares its slot (0x30), as in the game.
+    if (v->state == 0) {
+        char name[12];
+        float level;                                // m15s: the kind's level times the volume by distance
+        if (v->kind != 2 && v->kind != 1) {
+            sprintf(name, "bstpsl0%i", rand() % 4 + 1);
+            level = AMB_F(0x170) * base;
+        } else {
+            sprintf(name, "bstpss0%i", rand() % 4 + 1);
+            level = AMB_F(0x174) * base;
+        }
+        CgsSoundParams params;
+        CgsID id = CgsIDFromString(name);
+        params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
+        params.m_x = matCol30->x;
+        params.m_y = matCol30->y;
+        params.m_z = matCol30->z;
+        float volume = level * ratio;               // m15s: in the game's order; as statements they fix t's slot too
+        volume *= t;
+        volume *= param;
+        params.m_volume = volume;
+        v->volume = volume;
+        params.m_looped = false;
+        params.m_priority = 10;
+        CgsID id2 = CgsIDFromString("bstpss01");
+        CSound *whoosh = g_soundMgr.m_banks.FindSound(&id2, 0);
+        params.m_frequency = (float)whoosh->m_data->m_sampleRate * v->pitch;
+        CVoice *nv = g_soundMgr.m_player.Play(&params);
+        v->voice = nv;
+        v->count = 0;
+        if (nv) {
+            *(unsigned char *)(*(char **)((char *)nv + 0xC) + 0x84) = 0xFF;
+            v->voiceId = v->voice->m_id;
+            v->state = 1;
+        }
     }
 #undef AMB_DIST
 #undef AMB_F
