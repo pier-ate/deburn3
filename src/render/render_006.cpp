@@ -462,7 +462,7 @@ void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callb
 // game XCU initialisers). FlushFlareA reads it from memory.
 float g_flareSkyVScale = 0.765625f;
 
-// FUNCTION: 0x00033130 (NONMATCHING 19; m4b unchanged, 58 forms: the second bind loaded first 42 in every order of the colour parts, volatile red + green + bind 29, volatile blue 27;m2b: 10 forms, 42 at best; h2f: 101 climber builds over statement order and operand forms, none under 19. h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
+// FUNCTION: 0x00033130 (NONMATCHING 19; m8r unchanged, ~59 forms: volatile second bind + red + green with a plain blue 29 (only blue's conversion sinks), blue volatile too 46 (only ECX / EDX exchanged between blue and the bind); m4b unchanged, 58 forms: the second bind loaded first 42 in every order of the colour parts, volatile red + green + bind 29, volatile blue 27;m2b: 10 forms, 42 at best; h2f: 101 climber builds over statement order and operand forms, none under 19. h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
 // COMDATs (-7, -17: the game reloads EAX = &m and ECX = 0 after them), the first vertex x before the colour and the
 // second texture bind after it (-14). Left (5 moved rows): the game loads and stores the second bind through ECX
 // before the green conversion takes ECX, ours the reverse. Tried: 9 colour forms (nested ARGB, by-reference / by-value

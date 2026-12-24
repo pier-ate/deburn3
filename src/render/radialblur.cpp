@@ -270,7 +270,7 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
-// FUNCTION: 0x0002ef90 (NONMATCHING 22; m4b unchanged, 19 forms: 22-43;m2b unchanged, 9 forms; i9b 37 -> 22: the fonts are nine plain variables, not SFontSlot g_fontSlots[3]: the four early font
+// FUNCTION: 0x0002ef90 (NONMATCHING 22; m8r unchanged, ~33 forms: a dead CVec2 aligns the frame (112), a dead plain struct 22, borders 30; m4b unchanged, 19 forms: 22-43;m2b unchanged, 9 forms; i9b 37 -> 22: the fonts are nine plain variables, not SFontSlot g_fontSlots[3]: the four early font
 // loads are then the game's. Left: the xorps in front of the four c0 stores, the font name's load three stores earlier, and
 // XMM1 / XMM2 alternating over the tune loads (f18 written after f10 gives that, but moves the g_globalFont load: 24). h2f: 185 climber builds over statement order and operand forms, best 36, not landed. h1f (37 holds): font0 read at its store or through a reference 43, the font name
 // through a reference 44, i38 as members 45-52, the v1c zeros before c0 43. f42k 45 -> 37: `g_blurTune.f18 = 1.0f` written after f10 (tools/stmtsweep.py; 27 of
@@ -1423,7 +1423,7 @@ static __forceinline void DrawLoadingRule(CVec2 *q, CVec2 *origin, const CVec4 *
     DrawFeColouredQuad(origin, q, 4, cols);
 }
 
-// FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (NONMATCHING 74; m4b unchanged, 18 forms of the rule helper: CVec2 operators in the loop 624, corners as CVec2 temporaries 881;m2b unchanged, 29 forms: volatile scaling 139-413, own products 123-257, a ternary in the helper 902; 96.4%: frame, statics (guard bits of 0x754C30),
+// FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (NONMATCHING 74; m8r unchanged, ~32 forms of the rule helper: the game copies scale.y before the product with y; zero variable, operand orders, locals, references 74, others 162-413; m4b unchanged, 18 forms of the rule helper: CVec2 operators in the loop 624, corners as CVec2 temporaries 881;m2b unchanged, 29 forms: volatile scaling 139-413, own products 123-257, a ternary in the helper 902; 96.4%: frame, statics (guard bits of 0x754C30),
 // colours and the bar quads match. Left: the two Draw2DFlatRects calls set ECX (colour) before EAX (rects), the game
 // EAX first; in the rule quads the game keeps y in XMM7 and computes sy*y in a copy of sy, ours multiplies y in place.
 // h9b (74 holds): 150 climber builds and 12 single forms of the rule helper (y by reference, by pointer, by index into

@@ -75,7 +75,7 @@ static __forceinline const SRoadDbgNode &LinkNode(const CRoadSeg *seg, int node)
     return ((const SRoadDbgNode *)seg->m_track->m_nodes)[node];
 }
 
-// FUNCTION: 0x0002c640 (NONMATCHING h14c: 4 holds, but the whole-program link falls from 283: the vectors as members of two structs
+// FUNCTION: 0x0002c640 (NONMATCHING 4; m8r unchanged, ~20 forms: dead vectors, scaled temporaries, len split, all 4; h14c: 4 holds, but the whole-program link falls from 283: the vectors as members of two structs
 // instead of CVec4 arrays (the link calls the array constructor iterator, the game does not; the harness hid it). 100 more
 // forms of the ribbon sums: 4. h13c 162 -> 4: 16-byte aligned vertices, and one pair for the two green colours, reused for
 // the ribbon's ends. Left: only the slots of the two scaled-`dir` temporaries in the loop's last arm (0x158 / 0x15c) are

@@ -1181,7 +1181,8 @@ struct CAwardTracker
     void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
 };
 
-// FUNCTION: 0x00198e60 (NONMATCHING 9; m4b unchanged, 12 forms with the increment in a local and volatile accesses: 31-78;m1b unchanged, ~95 forms: equal-arm ternaries on the loads turn the registers step by step, down to 7 with a volatile store of +0x500 (not kept: the +0x68 load still comes before that store); k1a unchanged, 24 forms with the counter at +0x68 as an object with an inlined Add: 56-89; i3a unchanged, 405 generated forms; h15a 14 -> 9: the hit counter and the +0x500 store last (148 of 325 orders of the five statements built; AssignRef 13 at best); h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
+// FUNCTION: 0x00198e60 (m8r 9 -> MATCH, about 100 forms: the plain order (+0x500 store before the levels load) with the hit count
+// read through volatile, then an equal-arm use of `i` for the registers. History: 9; m4b unchanged, 12 forms with the increment in a local and volatile accesses: 31-78;m1b unchanged, ~95 forms: equal-arm ternaries on the loads turn the registers step by step, down to 7 with a volatile store of +0x500 (not kept: the +0x68 load still comes before that store); k1a unchanged, 24 forms with the counter at +0x68 as an object with an inlined Add: 56-89; i3a unchanged, 405 generated forms; h15a 14 -> 9: the hit counter and the +0x500 store last (148 of 325 orders of the five statements built; AssignRef 13 at best); h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
 // f7a: 11 more forms of the five statements, none better: +0x500 store first with levels before/after the increment
 // (61 / 51: the head is then the game's except the +0x68/+0x80 load order, but the Credit argument set-up turns into
 // movzx + another push order), post-increment and re-read (61, 68), `hits = old + 1` stored after the levels load
@@ -1198,18 +1199,23 @@ bool Func_198E60(CRacer *victim, CRaceProgress *p)
         RawAt<CRacer *>(victim, 0x15DC) = RawAt<CRacer *>(p, 0xC8);
         RawAt<bool>(victim, 0x15D6) = true;
         RawAt<bool>(victim, 0x15D7) = true;
-        int src = RawAt<int>(p, 0xC);
-        RawAt<CRacer *>(p, 0x4D4) = victim;
+        // matching (m8r): the time through a reference and the hit count through a volatile read keep the game's order of
+        // these loads and stores; the equal arms on `i` below emit nothing but count as one more use of it, which
+        // gives i / hits / levels / lp the game's EAX / ECX / EDX / EBP.
+        const int &time = RawAt<int>(p, 0xC);
+        int now = time;
+        int hits = RawAt<MATCH_VOLATILE int>(p, 0x68);
+        RawAt<int>(p, 0x500) = now;
         const int *levels = RawAt<const int *>(p, 0x80);
-        int hits = ++RawAt<int>(p, 0x68);
-        RawAt<int>(p, 0x500) = src;
+        RawAt<int>(p, 0x68) = ++hits;
+        RawAt<CRacer *>(p, 0x4D4) = victim;
         if (levels) {
             int i = 3;
             const int *lp = levels + 3;
             do {
                 i--;
                 lp--;
-                if (hits >= *lp) {
+                if (hits >= (i ? *lp : *lp)) {
                     int cur = RawAt<int>(p, 0x74);
                     if (i > cur || cur == 4) {
                         RawAt<int>(p, 0x74) = i;
@@ -2591,7 +2597,7 @@ static __forceinline SNearVec2 PlaceNear(const SNearVec2 &c, const SNearVec2 &a,
     return SNearVec2(rx, ry);
 }
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 306; m4b 329 -> 306, 43 forms: centre passed through a const reference stays in memory, as in the game (at [esp+0x38], the game [esp+0x18]); tcentre too 536, own field by field 515-543;m2b 407 -> 329, 42 forms: one boxMin for both cars (rule 44: 358), C declared before D (335), A before B
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 246; m8r 306 -> 246, ~65 forms: an extent vector of its own in a block for each car (296), C, D and thalf read through const references in the transform and the scales (263), the last test as `if (..) return true; return false;` (246). Left: PlaceNear's products (the game does y before x and spills B.x), centre at [esp+0x38] for [esp+0x18]; m4b 329 -> 306, 43 forms: centre passed through a const reference stays in memory, as in the game (at [esp+0x38], the game [esp+0x18]); tcentre too 536, own field by field 515-543;m2b 407 -> 329, 42 forms: one boxMin for both cars (rule 44: 358), C declared before D (335), A before B
 // (330), C scaled whole (329). No gain on top: one centre for both 399-411, an extent vector apart from half 358-405, boxMax locals
 // 347-370, tw through PlaceNear 426, own assigned field by field 519-546, volatile centre 381-415. i9a 489 -> 407, ~900 generated forms: operator- and the placing helper
 // build their result in the constructor, boxMin's fields assigned, B before A, thalf / tcentre assigned after their declaration, the
@@ -2625,8 +2631,11 @@ bool DetectNormalNearMiss(char *p, char *tc)
     boxMin.x = NM_F(mb, 0xE90);
     boxMin.y = NM_F(mb, 0xE98);
     SNearVec2 half;
-    half = SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - boxMin;
-    half = half * 0.5f;
+    {
+        SNearVec2 ext;
+        ext = SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - boxMin;
+        half = ext * 0.5f;
+    }
     SNearVec2 centre;
     centre = boxMin + half;
     SNearVec2 A(NM_F(r, 0x10), NM_F(r, 0x18));                 // own axes (row 0, row 2), scaled to half axes below
@@ -2639,17 +2648,23 @@ bool DetectNormalNearMiss(char *p, char *tc)
     boxMin.x = NM_F(tb, 0xE90);                                // the traffic model's box now
     boxMin.y = NM_F(tb, 0xE98);
     SNearVec2 thalf;
-    thalf = SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - boxMin;
-    thalf = thalf * 0.5f;
+    {
+        SNearVec2 ext;
+        ext = SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - boxMin;
+        thalf = ext * 0.5f;
+    }
     SNearVec2 tcentre;
     tcentre = thalf + boxMin;
     SNearVec2 C(NM_F(tc, 0x70), NM_F(tc, 0x78));               // the traffic car's axes
     SNearVec2 D(NM_F(tc, 0x90), NM_F(tc, 0x98));
     SNearVec2 tw;
-    tw.x = tcentre.y * D.x + tcentre.x * C.x + NM_F(tc, 0xA0);
-    tw.y = C.y * tcentre.x + D.y * tcentre.y + NM_F(tc, 0xA8);
-    C *= thalf.x;
-    D *= thalf.y;
+    const SNearVec2 &cx = C;                                   // matching (m8r): the transform and the scales read through references
+    const SNearVec2 &dr = D;
+    tw.x = tcentre.y * dr.x + tcentre.x * cx.x + NM_F(tc, 0xA0);
+    tw.y = cx.y * tcentre.x + dr.y * tcentre.y + NM_F(tc, 0xA8);
+    const SNearVec2 &th = thalf;
+    C *= th.x;
+    D *= th.y;
     SNearVec2 d;
     d = tw - own;
     float reach = g_nearTrafficMargin + (Sqrt(half.Dot(half)) + Sqrt(thalf.Dot(thalf)));
@@ -2694,7 +2709,9 @@ bool DetectNormalNearMiss(char *p, char *tc)
         if (best > d2) best = d2;
     }
 done:
-    return g_nearTrafficMargin * g_nearTrafficMargin > best;
+    if (g_nearTrafficMargin * g_nearTrafficMargin > best)      // not `return a > b;`: the game shares the early exits' `return false`
+        return true;
+    return false;
 }
 #undef NM_F
 
@@ -2908,7 +2925,7 @@ static __forceinline bool CarHitWithin(const char *prog, int off, float window)
     return true;
 }
 
-// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; m4b unchanged, 50 forms: `if (numRacers > 0)` in front of the loop 65-69, volatile g_frameTime 11, ternaries on the index 47-216, a second pointer to p 8;m2b unchanged, 12 forms; m1b unchanged, 48 forms, a volatile g_frameTime 11; k1a unchanged, 11 forms of the grade sum: 8-55; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; m8r unchanged, ~58 forms: BLOCK_BORDER after the +0x56C copy 5 (the 0x57C load / store order wrong instead), volatile g_frameTime 11, `racers[p ? i : i]` 47; the [edi+ecx] order never turned; m4b unchanged, 50 forms: `if (numRacers > 0)` in front of the loop 65-69, volatile g_frameTime 11, ternaries on the index 47-216, a second pointer to p 8;m2b unchanged, 12 forms; m1b unchanged, 48 forms, a volatile g_frameTime 11; k1a unchanged, 11 forms of the grade sum: 8-55; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
 // ThresholdUpdate 0x192D20 and the tail as an inline reset 8-44, volatile g_frameTime 11 (fixes the sum, moves the EDX
 // load), a second name for `p` fixes `[edi+ecx]` but flips the timer sum (7, not applied); h3e 152 -> 8: (1) the racer slots read as a nested member of
 // g_world whose innermost offset equals the timers' (+0x528): the game's preheader and `[edi + ecx]` read (194 alone);
@@ -3259,7 +3276,7 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 3; m4b unchanged, 19 forms: 3-78;m2b unchanged, 10 forms (3-9); i8a 41 -> 3, ~900 forms: a dead conditional keeps the test in EBX (so -1 is
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 3; m8r unchanged, ~30 forms: dead vector and loop forms 3, equal arms 7-306; m4b unchanged, 19 forms: 3-78;m2b unchanged, 10 forms (3-9); i8a 41 -> 3, ~900 forms: a dead conditional keeps the test in EBX (so -1 is
 // not hoisted there), the ids are cleared as eight 0xFF bytes, i7a's dead test is gone. Left: `lea esi,[eax+edx]` in the
 // reset loop, ours [edx+eax] (~500 loop forms). i7a 92 -> 41: a dead test on the tailgated racer's pointer lets the reset block be plain stores; left: our -1 lives in EBX across the function, the game's in EAX for two stores; i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
 // stepped pointer, +0x5B4 read once; 90 with a volatile read of g_frameTime, not used. h15a 96 unchanged, ~70 forms of the reset block (the only part left): an 8-step byte loop
