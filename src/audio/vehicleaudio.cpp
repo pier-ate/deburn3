@@ -1559,7 +1559,11 @@ const char *g_skidGroup[7] = { "Sound/Skids", "Sound/Skids/Sample1", "Sound/Skid
                                "Sound/Skids/Sample2", "Sound/Skids/Sample2/Variant1",
                                "Sound/Skids/Sample3", "Sound/Skids/Sample3/Variant1" };    // 0x003EC0E4
 
-// The three layer blocks are 0x48 bytes apart from 0x003EC108; the tuned floats start at +8 of each.
+// Defined here, not in another file: with the definition elsewhere the whole-program link schedules the entry of
+// Clear 0x13B480 differently (9 -> 0).
+bool g_skidTuned;                                               // 0x004A1DC6
+
+// The three layer blocks are 0x48 bytes apart from 0x003EC108;the tuned floats start at +8 of each.
 #define LCF(base, k) ((float *)g_engineLayerCfg + (base) + (k))
 #define SKID_INL(name, gi, var) RegisterFloatInline(name, g_skidGroup[gi], var, g_skidCfg)
 #define SKID_OUT(name, gi, var) \

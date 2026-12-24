@@ -23,6 +23,14 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 
+// The lobby's name callback, in a helper of its own as in C_vt_003ABF34.cpp: Open has an aligned entry, and with the address
+// taken in Open itself OnPlayerName 0x9F790 pads its frame by 4 in the whole-program link.
+static __forceinline void SetNameCallback(void *screen)
+{
+    g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
+    g_netSession.m_lobby.m_buddyCb[1] = (int)screen;
+}
+
 // FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ
 // (esc126: HarnessOpen calls Open after ALIGN_PROVIDER(), the game's caller 0x6EEE0 being realign8; `wide` is [100];
 // esc128: the last register, Func_A86D0's this in EAX, came from addressing A86D0's tables from `this`.)
@@ -60,8 +68,7 @@ bool COnlineScreen3ABDF4::Open()
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w4160.Func_C1970(1);
-    g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
-    g_netSession.m_lobby.m_buddyCb[1] = (int)this;
+    SetNameCallback(this);
     g_widgetMgr.m_w0F40.Func_CD7F0();
     ResetMenu();
     Func_A86D0();

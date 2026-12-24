@@ -34,6 +34,17 @@ class TestKeys(unittest.TestCase):
                 relink.parse_edit("replace", bad)
 
 
+class TestLinkOk(unittest.TestCase):
+    def test_fatal_error_is_a_failure_although_the_dll_exists(self):
+        self.assertFalse(relink.link_ok(True, "LINK : fatal error LNK1000: Internal error during BuildImage\n"))
+        self.assertFalse(relink.link_ok(True, "\n  Version 7.10\n LNK1000: Internal error\n"))
+        self.assertFalse(relink.link_ok(False, ""))
+
+    def test_unresolved_warnings_are_fine(self):
+        self.assertTrue(relink.link_ok(True, "a.obj : error LNK2001: unresolved external symbol _x\n"
+                                             "game.dll : warning LNK4088: image being generated due to /FORCE\n"))
+
+
 class TestEdits(unittest.TestCase):
     def test_replace_keeps_place(self):
         out = relink.apply_edits(RSP, [("replace", "N.obj", "debug/entitymgr")])

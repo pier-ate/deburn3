@@ -131,39 +131,7 @@ void C_vt_003AB578::Slot0(int arg)
     Update(*(float *)&arg);
 }
 
-// FeFreeRootSprite's body (0x1C1610) with FreeChildren's in it, expanded at both sites as in the game (i5x: the
-// whole-program link calls the real one out of line; the same helper as in C_vt_003AB4D0.cpp).
-static __forceinline void FreeRootInline(CFeSpriteDef *def)
-{
-    CGt2dFrame *node = (CGt2dFrame *)def;
-    for (CFeBlock *k = node->kids.used; k; k = k->next)
-        ((CGt2dFrame *)(k + 1))->FreeChildren();
-    CFeBlock *head = node->kids.used;
-    if (head) {
-        CFeBlock *last = head;
-        while (last->next)
-            last = last->next;
-        last->next = node->kids.heap->freeList;
-        if (last->next)
-            last->next->prev = last;
-        node->kids.heap->freeList = head;
-        node->kids.used = 0;
-    }
-    CFeBlock *block = (CFeBlock *)node - 1;
-    CFeBlockList *list = &node->parent->kids;
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
-}
+#include "frontend/freeroot.h"             // FreeRootInline (0xBF860, both roots)
 
 // FUNCTION: 0x000bf860
 // MATCH i5x: i4w's null test in the root node's unlink. Older notes (w21d: twin 0xD1440 uses the FreeInline of the TexDict (list-shaped, item frees) which already is what the sprite frees here do; the 8 rows are only the two root-free tails (game `mov ecx,[esi]; mov ecx,[ecx+0x10]` ... `mov edx,[esi]`, ours edx then ecx); the matched out-of-line twin 0x1C1610 ends differently (edx, then ecx after `pop esi`), so it does not show the game's inline-copy register choice (esc563 class); two register swaps in the tail of each inlined root-free (4 lines; ecx/edx order); tried: 4 spellings of the tail, shared list helper, harness FeListFree `if (f = block->next = ..)` tail; suspect: the inlined root-free is another header-inline helper, see ltcg-matching.md esc87 free-list push tie; best score 8; esc325 class: register tie (the free-list push re-reads list->heap into ECX then EDX in the game, EDX then ECX here), skipped)

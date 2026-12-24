@@ -41,6 +41,7 @@ Library use (tools/ebxhunt.py): rsp_object_order(), order_objs().
 """
 import argparse
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -213,7 +214,12 @@ def do_link(xdk, out, rsp, timeout):
         text = "link timed out after %d s" % timeout
     with open(os.path.join(out, "link.log"), "w") as f:
         f.write(text)
-    return os.path.exists(dll), text
+    return link_ok(os.path.exists(dll), text), text
+
+
+def link_ok(dll_exists, text):
+    """(k2t) A DLL on disk is not enough: LNK1000 "Internal error during BuildImage" leaves a half-written one."""
+    return dll_exists and not re.search(r"\bLNK1\d\d\d\b|: fatal error ", text)
 
 
 def score(ltcgfull, snap, out, extra_srcs, base_json):

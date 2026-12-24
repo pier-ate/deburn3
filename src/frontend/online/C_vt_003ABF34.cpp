@@ -46,6 +46,14 @@ extern float g_fe_56EB54;               // 0x0056EB54
 
 extern char g_fe_559F8C[];              // 0x00559F8C
 
+// The lobby's name callback. In a helper of its own because Open has an aligned entry in the whole-program link: with the
+// address taken in Open itself OnPlayerName 0x9F790 gets one too and pads its frame by 4.
+static __forceinline void SetNameCallback(void *screen)
+{
+    g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
+    g_netSession.m_lobby.m_buddyCb[1] = (int)screen;
+}
+
 // FUNCTION: 0x0009ea20 ?Open@CB3OnlineLobbyPage@@QAE_NH@Z
 // Title tail: the null-name fallback is a ternary in the WStrFormat argument (struct slot keeps the raw pointer),
 // the bank pointer is read first and the format string after the out[0] store.
@@ -102,8 +110,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     else
         g_widgetMgr.m_w4160.Func_C1970(3);
     g_widgetMgr.m_w0F40.Func_CD7F0();
-    g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
-    g_netSession.m_lobby.m_buddyCb[1] = (int)this;
+    SetNameCallback(this);
     RawAt<short>(this, 0x1280) = 0;
     RawAt<short>(this, 0x1282) = 1;
     RawAt<short>(this, 4) = 0;

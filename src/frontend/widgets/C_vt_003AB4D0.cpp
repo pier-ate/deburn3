@@ -985,38 +985,7 @@ end:
     ReleaseEntrySlot(((int *)entryPtr)[2], layerB);
 }
 
-// FeFreeRootSprite (0x1C1610) with the first level of FreeChildren expanded, as in Release.
-static __forceinline void FreeRootInline(CFeSpriteDef *def)
-{
-    CGt2dFrame *node = (CGt2dFrame *)def;
-    for (CFeBlock *k = node->kids.used; k; k = k->next)
-        ((CGt2dFrame *)(k + 1))->FreeChildren();
-    CFeBlock *head = node->kids.used;
-    if (head) {
-        CFeBlock *last = head;
-        while (last->next)
-            last = last->next;
-        last->next = node->kids.heap->freeList;
-        if (last->next)
-            last->next->prev = last;
-        node->kids.heap->freeList = head;
-        node->kids.used = 0;
-    }
-    CFeBlock *block = (CFeBlock *)node - 1;
-    CFeBlockList *list = &node->parent->kids;
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
-}
+#include "frontend/freeroot.h"         // FreeRootInline (0xD9860)
 
 extern void *g_fe4A1D50;             // 0x004A1D50 (a block of the texture heap, layer + 8)
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8

@@ -287,6 +287,10 @@ static __forceinline void ScrollMoveCue()
     g_sfx.Func_141400();
 }
 
+// k2t: the arrow colours through this helper: the whole-program link calls CVec4's operator= 0x116A0 at the four plain
+// copies in Slot0, the game has them in line (link 105 -> 38, the harness score).
+static __forceinline void CopyColour(CVec4 &dst, const CVec4 &src) { dst.v = src.v; }
+
 // w50c 364 -> 332: (1) the arrows re-read g_fe_557A60 (no t parameter) AND the driver now escapes g_fe_557A60
 // (harness/.../C_vt_003AB588.drv.cpp g_escape588): the game reloads it after the case-2 loop's pointer stores, ours kept
 // it in a register (CSE across the loop); with the escape the ClampF loop of case 2 is instruction-identical to the game
@@ -337,13 +341,13 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
     case 5: {   // esc478: the arms are laid out 2, 5, 3/4 (jump table 0xE3968), so case 5 sits here
         if ((int)Raw<CFeListPos *>(0xC)->pos != Raw<int>(0x3C)) {
             if (Raw<CFeListPos *>(0xC)->pos == 0)
-                Raw<CFeSpriteDef *>(0x30)->colour = g_feColourHighlight;
+                CopyColour(Raw<CFeSpriteDef *>(0x30)->colour, g_feColourHighlight);
             else
-                Raw<CFeSpriteDef *>(0x30)->colour = g_feFade.colour;
+                CopyColour(Raw<CFeSpriteDef *>(0x30)->colour, g_feFade.colour);
             if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
-                Raw<CFeSpriteDef *>(0x34)->colour = g_feColourHighlight;
+                CopyColour(Raw<CFeSpriteDef *>(0x34)->colour, g_feColourHighlight);
             else
-                Raw<CFeSpriteDef *>(0x34)->colour = g_feFade.colour;
+                CopyColour(Raw<CFeSpriteDef *>(0x34)->colour, g_feFade.colour);
             for (int i = 0; i < Raw<char>(0x58); i++)
                 Func_E3140(i);
             Raw<float>(0x54) = 0.0f;

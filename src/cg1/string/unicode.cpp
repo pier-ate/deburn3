@@ -61,9 +61,9 @@ void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
 // CONV_STACK(size) puts size on the stack (dst=EAX, src=EDX as the game). esc68: index the table with
 // `*src` itself, not a `first` copy: the case-3 read of *src then CSEs with the index's zero-extension
 // (game: `movzx esi,cl`, index in ECX, case 3 `mov eax,esi`), and one `while (a && b)` keeps one exit tail.
-// esc514: `extern inline` as IntToWStr (string_001.cpp): the game's callers keep nothing across it (0 of 14
-// sites, esc512), the COMDAT clobber-all rule; Utf8ToUnicodeChecked below is a plain function (kept across).
-extern inline void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+// k2t: a plain function, not esc514's `extern inline`: two callers keep XMM values across it (0x8BFF0 XMM0 at
+// 0x8C0F9, 0xA1AC0 XMM0-6 at 0xA1F93). In the link 0x8BFF0 86 -> 33.
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     while (*src != 0 && size > 1) {

@@ -2581,6 +2581,12 @@ static __forceinline void FlipLobbyCar(char *car)
 }
 struct SBlurTune;
 extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (+0x25 a flag; render/radialblur.cpp)
+// This aligned caller calls RenderBloom 0x3E520 through a helper without an aligned object, so that the
+// D3DDevice_SetRenderTargetFast 0x34CEF0 below it keeps its EBX parameter in the whole-program link (esc568).
+static __forceinline void LobbyBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
+{
+    RenderBloom(gm, view, noTrail);
+}
 
 // FUNCTION: 0x001ae6f0 (h18v 400 -> MATCH: the first view's RenderWater expanded in line (BeginLobbyView), the car read
 // from the world again in each arm, the light sets and the flip as inline helpers, the world's own mesh renderer, one view
@@ -2643,8 +2649,8 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
         SetupScoreShadow((CScoreShadowView *)((char *)&g_environment + 0x640), cursor);
     g_environment.SpawnSunFlare();
     if (Field<int>(&g_game, 0x2E1DC) == -1)
-        RenderBloom(&g_graphicsManager, (const float *)((char *)g_currentView2 + 0x50),
-                    Field<unsigned char>(&g_game, 0x295C6));
+        LobbyBloom(&g_graphicsManager, (const float *)((char *)g_currentView2 + 0x50),
+                   Field<unsigned char>(&g_game, 0x295C6));
     g_environment.SpawnFlareA();
     if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
         FlushFlareC();
