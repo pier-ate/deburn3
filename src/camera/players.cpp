@@ -162,23 +162,7 @@ struct CCamPlayerRec
 };
 typedef char CheckSize_CCamPlayerRec[sizeof(CCamPlayerRec) == 0x188 ? 1 : -1];
 
-// Rotates m about `axis` with the translation held out (zeroed around the product).
-static __forceinline void Turn(CMatrix &m, const CVec4 &axis, float degrees)
-{
-    CVec4 saved = m.row[3];             // the game copies it memberwise (four integer moves)
-    m.row[3].v = _mm_setzero_ps();
-    // The game copies the Rotation result into rot through the returned pointer (EAX), an inlined
-    // CMatrix::operator=; under this file's inline_depth(0) `rot = ...` is a call, so the rows are
-    // copied through the temporary's address (esc119).
-    CMatrix rot;
-    const CMatrix *rt = &CMatrix::Rotation(axis, degrees);
-    rot.row[0].v = rt->row[0].v;
-    rot.row[1].v = rt->row[1].v;
-    rot.row[2].v = rt->row[2].v;
-    rot.row[3].v = rt->row[3].v;
-    CopyMatrix(m, m * rot);
-    m.row[3].v = saved.v;
-}
+#pragma inline_depth(255)
 // Sign of x as +-1.0 (sign bit with the exponent of 1.0).
 static __forceinline float UnitSignF(float x)
 {
@@ -186,6 +170,22 @@ static __forceinline float UnitSignF(float x)
     s.f = x;
     s.u = (s.u & 0xbf800000) | 0x3f800000;
     return s.f;
+}
+// Rotates m about `axis` by the stick value `in` (squared, sign kept) with the translation held out (zeroed around
+// the product). l3c: the angle is computed here, after `saved`: the game loads the four words first.
+static __forceinline void Turn(CMatrix &m, const CVec4 &axis, float in, float dt)
+{
+    CVec4 saved = m.row[3];             // the game copies it memberwise (four integer moves)
+    m.row[3].v = _mm_setzero_ps();
+    // The game copies the Rotation result into rot through the returned pointer (EAX) (esc119).
+    CMatrix rot;
+    const CMatrix *rt = &CMatrix::Rotation(axis, UnitSignF(in) * in * in * dt * 90.0f);
+    rot.row[0].v = rt->row[0].v;
+    rot.row[1].v = rt->row[1].v;
+    rot.row[2].v = rt->row[2].v;
+    rot.row[3].v = rt->row[3].v;
+    CopyMatrix(m, m * rot);
+    m.row[3].v = saved.v;
 }
 // 0xFF270 CMatrix::Orthonormalise (core/matrix.h; net/C_vt_003AC6E8.cpp; the matrix in ESI)
 // esc501: V04 is aligned (CMatrix locals); a forwarding wrapper with no aligned object of its own is
@@ -196,7 +196,7 @@ static __forceinline void RetargetCall(int slot, CCamOut *out, C_vt_003A9514 *ca
 }
 
 #pragma inline_depth(255)
-// FUNCTION: 0x0015c130 ?V04@C_vt_003A9514@@UAEXPAUCCamOut@@M@Z (NONMATCHING 210; h9a unchanged: 179 climbed forms (the quat pointer
+// FUNCTION: 0x0015c130 ?V04@C_vt_003A9514@@UAEXPAUCCamOut@@M@Z (NONMATCHING 26, 210 before l3c. l3c: the last `cur.row[3] += car->row[3]` written in both m_89 arms puts car in EDI, out in EBX and spills the pose pointer; the angle computed inside Turn after `saved`; with these the m_74 toggle is the game's switch. Left: `lea eax,[car+0x10]` two rows early, and fwd / turn in XMM4 / XMM5 (game XMM5 / XMM4). Two arms with the same angle expression in Turn (`c ? A : A`) swap those too: 7, only the lea left; not kept, no natural form known. About 110 forms. OLDER NOTES, superseded where they differ: h9a unchanged: 179 climbed forms (the quat pointer
 // named, the switch toggle, the order of the seven input floats, the clamp, the rot / back scopes); h5a: mode 2 as `row[3] -= ..; row[3] += ..` (the difference is stored between), 220 -> 210; with the switch toggle 377, its real rows being the out / car homes and scratch rotation; w61c: the seven `absTmp = Abs(x)` are the maths.h inline (the file's depth is 255 here; the in-place asm copy is gone), 226 -> 220; w51n: the Orthonormalise stand-in now clobbers exactly the game's XMM0-3/EAX/ECX/EDX (local leaf helper, matrix kept in ESI, conv SAME; xmmclobber agrees): score 226 unchanged, the switch toggle still 407; the only xmmclobber row left is CMatrix::Rotation's XMM6 (body is in include/core/matrix.h); w51k re-measured 226: the switch toggle's 407 is mostly the aligner (320 moved rows from the look-alike m_89 arms; the real differences are 68 regalloc + 30 operand: out EBX/car EDI vs ours edi/ebx, pitchIn in XMM4); CONV_EXPOSE(pitchIn) with or without the switch 500 (slot shift); ours does `mov edi,[ebp+8]; add edi,0x20` (out is turned into the quat pointer in place, the clamp's `out` is a second range reloaded at 0xC58) where the game keeps out in EBX as one range and the quat pointer as a separate spilled value; lead for a shared-header owner: our CMatrix::Rotation (0x11900) clobbers XMM6, the game's only XMM0-5, so the m_89 arms' callers see another free-register set (tools/xmmclobber.py);f23a: re-measured the switch toggle: it is exact for its block and does NOT change the block layout (the 320 `moved` rows are the aligner pairing the two look-alike m_89 arms); its real cost is pitchIn kept in XMM4 across the m_88 merge (`movaps xmm4,xmm2; movss [esp+0x68],xmm4`, the game keeps it only in the slot) and `m_5c + pitchIn` / `yawIn + m_54` taking the register operand first: 407; with FromMatrix or a named pose pointer 410, with the m_89 arms swapped 526 (392 without the switch). In the non-orbit branch the game has turn XMM4 / fwd XMM5, ours the reverse: turn before strafe (228), strafe / turn declared at the top, `-side`, yawIn negated in place, a `move` copy of fwd (all 226); docs/research/batches/f23a.md; (w10a; w6d 228, was 838 in the harness). w10a: the then-arm stores are zoomA, rollIn, zoomB (the game stores [0xcc] before [0xc8]: 228 -> 226). The out/car/quat-pointer homes are an allocator choice, not a source form: ours splits `out` (reloads [ebp+8] before the zoom clamp) and keeps the CSE'd quat pointer in EDI, the game keeps out in EBX (one range, loaded at 0x2E4) and spills the pointer, which is its longest range; `out->Pose().FromMatrix(cur)` is the game's tail (it stores pos through the reloaded pointer, `movaps [esi+0x10]`) but scores 3 worse until the homes are right (229/231), kept the explicit GetQuatOf + pos store; tried with no home change: named qp / o locals, qp before or after car, car after ToMatrix, a forceinline FinishPose(out, cur, zoomB), extra out uses mid-function, float& for m_10. The `switch (m_74) { case 2: m_74 = 1; break; default: m_74 = 2; }` toggle is exact for its block but costs ~180 (410: pitchIn gets a phi in XMM4 at the m_88 merge, scratch registers rotate in the m_89 arms), tools/stmtsweep.py: 25 moves, none better. Older (w6d): conventions agree and the frame (0x194) and every stack slot of the big locals match. w6d structure fixes: Turn's `saved` is a memberwise `CVec4 saved = m.row[3]` (four integer moves, slot 0x70), `if (m_74 != 3) {m_74 = 3; Setup} else m_74 = 0` and `if (m_89) {m_58 += 3 ..} else {..}` (the game lays the second arm out of line), locals declared fwd, side, yaw, pitch, zoomA, zoomB, roll (init store order), `strafe`/`turn` = 0 - side / 0 - yaw computed before the `fwd != 0` test, the m_10 copy through a named `dst` pointer (keeps the m_88 load behind the stores, as in Begin). Left: (1) the game keeps `out` in EBX through the function and spills `out+0x20` (the CSE'd quat pointer) to [esp+0x10] (GetQuatOf ecx = reload, store `[esi+0x10]`), ours keeps the quat pointer in EDI and reloads `out` for the zoom clamp, car in EBX instead of EDI (about 40 rows); locals `qp` / `o` / out->quat everywhere: no change (228-243). (2) the mode-2 toggle is a `switch (m_74) { case 2: m_74 = 1; break; default: m_74 = 2; }` in the game (`sub eax,2; je`), which gives the exact block here but moves later registers (score 400 with it: kept the `if`); (3) our CMatrix::Rotation (0x11900, 96, shared header) clobbers XMM6, the game's only XMM0-5 (tools/xmmclobber.py); (4) `m_54 = yawIn + m_54` loads the field first here, the local first in the game (operand order does not follow the source: 4 spellings), pitch kept in XMM4 after the m_88 merge)
 // Per-frame update of the player-controlled free camera: pad sticks move or turn the held pose
 // (modes 0-2 by relative moves, mode 3 orbits), the pose is written back to out.
@@ -274,14 +274,18 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
     if (b80 != 0.0f) {
-        if (m_74 == 2)
+        switch (m_74) {
+        case 2:
             m_74 = 1;
-        else
+            break;
+        default:
             m_74 = 2;
+            break;
+        }
     }
     const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
     CMatrix cur;
-    cur = ((CQuatPos *)&out->quat)->ToMatrix();
+    cur = out->Pose().ToMatrix();
     switch (m_74) {
     case 3:
         CopyMatrix(cur, *car);
@@ -299,8 +303,7 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
         break;
     }
     }
-    CMatrix *dst = (CMatrix *)m_10;     // as in Begin (esc332): stores through a named pointer keep m_88 behind them
-    CopyMatrix(*dst, *car);
+    Mat() = *car;
     if (!m_88)
         pitchIn = 0.0f - pitchIn;
     if (m_74 == 3) {
@@ -316,6 +319,7 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
             CopyMatrix(cur, cur * rot);
             rot = CMatrix::Rotation(g_camUp, m_58);
             CopyMatrix(cur, cur * rot);
+            cur.row[3] += car->row[3];      // written in both arms: `car` then outranks `out` (EDI / EBX as in the game)
         } else {
             m_50 = m_50 - fwd * 0.3f;
             m_54 = yawIn + m_54;
@@ -327,8 +331,8 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
             CopyMatrix(cur, cur * rot);
             rot = CMatrix::Rotation(cur.row[0], m_5c);
             CopyMatrix(cur, cur * rot);
+            cur.row[3] += car->row[3];
         }
-        cur.row[3] += car->row[3];
     } else {
         float strafe = 0.0f - side;
         float turn = 0.0f - yawIn;
@@ -339,14 +343,14 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
         if (turn != 0.0f) {
             CVec4 axis;
             axis.x = 0.0f; axis.y = 1.0f; axis.z = 0.0f;
-            Turn(cur, axis, UnitSignF(turn) * turn * turn * dt * 90.0f);
+            Turn(cur, axis, turn, dt);
         }
         if (pitchIn != 0.0f)
-            Turn(cur, cur.row[0], UnitSignF(pitchIn) * pitchIn * pitchIn * dt * 90.0f);
+            Turn(cur, cur.row[0], pitchIn, dt);
         if (rollIn != 0.0f) {
             CVec4 axis;
             axis.x = 0.0f; axis.y = 0.0f; axis.z = 1.0f;
-            Turn(cur, axis, UnitSignF(rollIn) * rollIn * rollIn * dt * 90.0f);
+            Turn(cur, axis, rollIn, dt);
         } else if (zoomA != 0.0f) {
             cur.row[3] += cur.row[1] * zoomA * dt * 20.0f;
         }
@@ -359,7 +363,6 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
             out->m_10 = 120.0f;
     }
     cur.Orthonormalise();
-    GetQuatOf(out->quat, cur);
-    out->pos.v = cur.row[3].v;
+    out->Pose().FromMatrix(cur);
 }
 #pragma inline_depth(0)
