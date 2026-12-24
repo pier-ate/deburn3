@@ -143,16 +143,16 @@ void C_vt_003ABEFC::Slot0()
         if (m_phase == 3) {
             g_feFlag_55927F = false;
             g_feScreenPhase = 3;
+            g_feScreenTimer = 0.0f;     // g1: timer first; VC reverses the hoisted pair (the game stores 557A60 first)
             g_fe_557A60 = 0.0f;
-            g_feScreenTimer = 0.0f;
             g_fe_557A68 = 2;
             g_fe_557A6C = g_game.input.m_b38;
         } else {
             g_feFlag_55927F = false;
             g_feScreenPhase = 3;
-            g_fe_557A60 = 0.0f;
             g_feScreenTimer = 0.0f;
-            g_fe_557A68 = 0;    // first (esc281: the game stores it between the m_b38 load and its store)
+            g_fe_557A60 = 0.0f;
+            g_fe_557A68 = 0;   // first (esc281: the game stores it between the m_b38 load and its store)
             g_fe_557A6C = g_game.input.m_b38;
         }
         break;

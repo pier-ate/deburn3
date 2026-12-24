@@ -615,7 +615,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
         w.Raw<int>(0x1C) = 1;
         w.Raw<void *>(0x10) = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
     }
-    int total = g_netSession.m_numPlayers + g_fe_4A1D4C;
+    int total = g_fe_4A1D4C + g_netSession.m_numPlayers;    // g1: the game's load order (0xA0C4A)
     if (input->m_28 != 0) {
         unsigned short pos = At<unsigned short>(4);
         if (pos != 0) {

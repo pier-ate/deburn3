@@ -5365,7 +5365,7 @@ address,name,kind,convention,confidence,source,notes
 0x0041A524,g_fxRumbleRoll,data,float,guess,mvp_loop54,"20.0: side-jolt rumble divisor (0x185360)"
 0x004A1F70,g_vecOrigin,data,CVec4,guess,mvp_loop54,"zero CVec4 (origin; the identity's last row as 0x1871E0 builds it from g_vecX/Y/Z/g_vecOrigin); esc649: alias g_fxBlendRow3 unified"
 0x005A80B8,g_crashSettleSpin,data,float,medium,mvp_loop51,"runtime 0.25 (0 in the image); 0x123000 at-rest test: angular speed^2 below it"
-0x005A80C8,g_crashPartBreak,data,float,medium,mvp_loop51,"runtime 36.0 (0 in the image); 0x123000 detaches part i when its load (dmg+0xF90+4i) exceeds it"
+0x005A80C8,g_crashPartBreak,data,float,medium,mvp_loop51,"999.0 (0 in the image; initialiser 0x2BA780 from .rdata 0x3B1A24; the older 36.0 is 0x5A80D0's value, g1); 0x123000 detaches part i when its load (dmg+0xF90+4i) exceeds it"
 0x005A538C,g_contactSlideImpulse,data,float,medium,mvp_loop51,"runtime 1440000.0 (0 in the image); 0x109EA0 friction impulse threshold (|F|^2) for undriven cars"
 0x005A3A94,g_contactRestSpin,data,float,medium,mvp_loop51,"runtime 0.09 (0 in the image); 0x109EA0 at-rest flag +0x20E below this angular speed^2"
 0x003EBF88,g_crashSettleFrames,data,char,medium,mvp_loop51,"5; 0x123000 frames resting before +0x20E is set"

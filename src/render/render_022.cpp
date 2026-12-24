@@ -65,8 +65,8 @@ static __forceinline float Radius(const CVec2 &v) { return Sqrt(v.x * v.x + v.y 
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
 static __forceinline float BoostBlend(float x, float y)
 {
+    float b = y - 1.0f;     // g1: b first: VC then loads x (f11B8) first, as the game (0x45C05)
     float a = x - 1.0f;
-    float b = y - 1.0f;
     return (1.0f - a * a) * (1.0f - b * b) * 0.65f;
 }
 // The four rows of a matrix held in registers (taken straight from a call's result).
@@ -162,8 +162,8 @@ bool BlurSetup(int player, SBlurParams *p)
                 p->f20 = amount;
                 if (racer.f11EE && (g_playerFlows[player].TestFlag(2) || g_playerFlows[player].TestFlag(5)))
                 {
+                    float b2 = racer.f11BC - 1.0f;      // g1: before a2, see BoostBlend (0x45E8B)
                     float a2 = racer.f11B8 - 1.0f;
-                    float b2 = racer.f11BC - 1.0f;
                     float grip = (1.0f - a2 * a2) * (1.0f - b2 * b2) * 0.65f;
                     p->f20 = grip * amount;
                 }

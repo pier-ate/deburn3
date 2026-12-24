@@ -246,7 +246,9 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     case 14: FormatBankText(out, g_44D168, 10); return true;
     case 15: FormatBankText(out, g_profileCompletion, 0xAD); return true;
     case 16:
-        FormatBankText(out, RegionDone(g_regionCounts[0]), g_regionCounts[0].total);
+        // g1: 3 + 2 + 1 gives the game's load order here (0x81D3C: levels 2, 1, 3), the helper the other two regions'.
+        FormatBankText(out, g_regionCounts[0].byLevel[3] + g_regionCounts[0].byLevel[2] + g_regionCounts[0].byLevel[1],
+                       g_regionCounts[0].total);
         return true;
     case 17:
         FormatBankText(out, RegionDone(g_regionCounts[1]), g_regionCounts[1].total);

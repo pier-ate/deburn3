@@ -4471,10 +4471,13 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
 #include "vehicle/crashprops.h"
 #include "audio/trackaudio.h"
 extern bool g_fe_5A3759;                // 0x005A3759 (two-pass flag, see 0x123000)
-// .data read by 0x123000: 0x5A80B8 and 0x5A80C8 are 0 in the image; the values are dumped from the running
-// original (mvploop51 o2): 0.25 (settle spin^2) and 36 (part break load). 0x3EBF88 is 5 in both.
-static const float g_crashSettleSpin = 0.25f;           // 0x005A80B8
-static const float g_crashPartBreak = 36.0f;            // 0x005A80C8
+// .data read by 0x123000: 0x5A80B8 (settle spin^2) and 0x5A80C8 (part break load) are 0 in the image and set by
+// the dynamic initialisers 0x2BA7A0 and 0x2BA780. 0x3EBF88 is 5 in the image.
+// g1 BEHAVIOUR FIX: the break load is 999 (.rdata 0x3B1A24), not 36: 36 is 0x5A80D0's value (a wrong dump row,
+// mvploop51). A part is torn off here only when its wear was set to 1000 (physics_002.cpp); with 36 parts of a
+// wreck came off early. Not const: the game reads .data, as with kMvpSlipNorm.
+static float g_crashSettleSpin = 0.25f;                 // 0x005A80B8
+static float g_crashPartBreak = 999.0f;                 // 0x005A80C8
 signed char g_crashSettleFrames = 5;                    // 0x003EBF88 (.data: read at run time, w43b)
 // 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/C_vt_003B1188.cpp).
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
@@ -4486,8 +4489,9 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
 // game tests it at run time, and a constant 0 deleted the whole BoxContactTriangles branch.
 char g_4A52B2 = 0;
 // .data read by 0x109EA0, 0 in the image, dumped from the running original (mvploop51 o3).
-static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
-static const float g_contactRestSpin = 0.09f;              // 0x005A3A94
+// g1: not const, as above (dynamic initialisers 0x2B92A0, 0x2B9280).
+static float g_contactSlideImpulse = 1440000.0f;           // 0x005A538C
+static float g_contactRestSpin = 0.09f;                    // 0x005A3A94
 extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
 
 // FUNCTION: 0x00109ea0 ?Func_109EA0@CVehicleBaseView@@

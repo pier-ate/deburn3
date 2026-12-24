@@ -200,15 +200,15 @@ void C_vt_003AC06C::Slot0()
         if (s->step == 3) {
             g_feFlag_55927F = false;
             g_feScreenPhase = 3;
+            g_feScreenTimer = 0.0f;     // g1: timer first; VC reverses the hoisted pair (the game stores 557A60 first)
             g_fe_557A60 = 0.0f;
-            g_feScreenTimer = 0.0f;
             g_fe_557A68 = 2;
             g_fe_557A6C = g_fe_4AED44;
         } else {
             g_feFlag_55927F = false;
             g_feScreenPhase = 3;
-            g_fe_557A60 = 0.0f;
             g_feScreenTimer = 0.0f;
+            g_fe_557A60 = 0.0f;
             g_fe_557A68 = 0;
             g_fe_557A6C = g_fe_4AED44;
         }

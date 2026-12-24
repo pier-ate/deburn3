@@ -1419,7 +1419,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   | address | value | used by |
   |---|---|---|
   | 0x5A80B8 | 0.25 | 0x123000, settle spin |
-  | 0x5A80C8 | 36 | 0x123000, part break |
+  | 0x5A80C8 | 999 (g1: the 36 noted here before is 0x5A80D0's value; initialiser 0x2BA780) | 0x123000, part break |
   | 0x5A538C | 1.44e6 | 0x109EA0, friction-impulse threshold |
   | 0x5A3A94 | 0.09 | 0x109EA0, rest spin |
 - **Open.**

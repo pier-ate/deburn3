@@ -286,10 +286,10 @@ bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     return true;
 }
 
-// .data floats the original builds at start-up (0x570D04 / 0x570CD4 / 0x570C88); the values are inferred from
-// the arithmetic (window 0.4, its inverse 2.5), not read from the snapshot.
-static float kRowWindow = 0.4f;
-static float kRowWindowInv = 1.0f / 0.4f;
+// .data floats the original builds at start-up (0x570D04 / 0x570CD4 / 0x570C88). g1: the row window was guessed as 0.4;
+// the game's initialisers 0x2AA3E0 / 0x2AA400 load .rdata 0x3B22B0 and store its inverse.
+static float kRowWindow = 0.100000024f;
+static float kRowWindowInv = 1.0f / 0.100000024f;
 static float kHoldInv = 1.0f / 0.4f;
 
 // esc683: the two cues through inline candidates. Slot0 is an aligned frame; its direct calls took FindSound

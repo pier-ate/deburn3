@@ -575,7 +575,7 @@ static float kBarSlide    = (kBarFarX - kBarNearX) * 2.0f;   // 0x5715E8
 static float kBarPad      = 21.0f;                  // 0x571714
 static float kBarWidthA   = 8.67f;                  // 0x571650
 static float kBarEnd      = kBarBase + 16.0f;       // 0x571704
-static float kBarFadeLen  = 0.1f;                   // 0x571658
+static float kBarFadeLen  = 0.100000024f;           // 0x571658 (initialiser 0x2AEF40)
 static float kBarFadeInv  = 1.0f / kBarFadeLen;     // 0x5716B4
 static float kBarFadeMul  = kBarBase - kBarPad;     // 0x571604
 static float kBarAlphaScale = 2.5f;                 // 0x571618 (1 / 0.4)
@@ -4143,7 +4143,7 @@ void CB3SatNavComponent::Func_DDCF0()
 
 // Phase times of the picker's intro (dynamic initialisers in the game: .data 0x571560..0x5717D0, values
 // read from the start-up snapshot; names are placeholders).
-static float kIntroDiv    = 0.525f;     // 0x571590
+static float kIntroDiv    = 0.525000036f;     // 0x571590 (initialiser 0x2AF3C0)
 static float kIntroT1     = 0.1f;       // 0x571560
 static float kIntroT3     = g_k3A69B4;       // 0x571690
 static float kIntroT2     = g_k3A69B4;       // 0x571564
@@ -4152,8 +4152,8 @@ static float kIntroLen4   = 0.425f;     // 0x5716CC
 static float kIntroT5     = 0.525f;     // 0x5715B8
 static float kIntroT6     = 0.525f;     // 0x5716D4
 static float kIntroT7     = 0.525f;     // 0x57178C
-static float kIntroT9     = 0.925f;     // 0x57161C
-static float kIntroT8     = 0.925f;     // 0x5717AC
+static float kIntroT9     = 0.924999952f;     // 0x57161C (initialiser 0x2AF320: kIntroT6 + 0.4)
+static float kIntroT8     = 0.924999952f;     // 0x5717AC
 static float kIntroT10    = 1.425f;     // 0x5716B8
 static float kIntroT11    = 1.925f;     // 0x5715BC
 static float kIntroT12    = 2.225f;     // 0x57156C

@@ -17,7 +17,7 @@
 #include "core/conv.h"
 
 static const CgsID kProximitySound = 0xB9268EAB393CD7C0ui64;   // 0x0039D670 (const data)
-static float s_pitchRange = 0.4f;                              // 0x005A8A40 (seg 398, TU-local)
+static float s_pitchRange = 0.400000036f;                      // 0x005A8A40 (seg 398, TU-local; initialiser 0x2BEA80)
 
 // FUNCTION: 0x00156300
 // esc504: MATCH with an explicit `params.m_looped = false` after the position (the constructor's m_looped store is

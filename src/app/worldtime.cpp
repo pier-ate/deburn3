@@ -561,7 +561,7 @@ void DrawRaceMessages(CRacer *racer)
     CHudSprite spr;
     CVec2 scale = RaceMsgScreenScale();
     RaceMsgPrompt(&spr, CVec2(0.5f, 0.0f), colour * unit, height, msg,
-                  CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_9b4 - g_graphicsManager.m_9b0) * 0.5f,
+                  CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_9b0 - g_graphicsManager.m_9b4) * 0.5f,
                         180.0f));
     SRaceMsgQuad tmp;   // 0x20 bytes at [esp+0x50] (the game's frame is 0xB8)
     tmp.pos = spr.pos;

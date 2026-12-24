@@ -12,6 +12,14 @@ static inline void CopyMatrix(CMatrix &dst, const CMatrix &src)
     dst.row[3] = src.row[3];
 }
 
+// g1: TexProjection's copy of the offset goes through a constructor (89 without one), but not in a CVec2: that 8-aligned
+// object made the caller CViewCamera::Update keep its calls aligned in the whole-program link (0x1C8A60, link 17).
+struct STexOffset
+{
+    float x, y;
+    __forceinline STexOffset(float ax, float ay) { x = ax; y = ay; }
+};
+
 // FUNCTION: 0x001c8870  (MATCH, m10v 93 -> 0, 194 forms. In the order they were found: the two uses of -0.5f through two symbols (93 -> 85); the
 // distance read first and `t = tx * one` behind it, in both columns (`addss tx,[slot]`, the instruction count is then right); offset copied
 // into a CVec2 of its own in front of the scales, ty computed only for the second column (-> 27); each column's two scalars in named
@@ -26,9 +34,11 @@ CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invW
 {
     CMatrix r;
     float one = 1.0f;                       // matching: `v * one` gives v a new number, no instruction (rules 72 / 111)
-    CVec2 o(offset.x, offset.y);
-    float sx = invWindow.x * g_k3B16A4;     // -0.5f
-    // matching: the game reads the constant from memory for both products; without the volatile read it is kept in a register
+    STexOffset o(offset.x, offset.y);
+    // matching: the game reads the constant (-0.5f) from memory for both products; without the volatile reads it is kept in
+    // a register. g1: volatile in BOTH products: in the whole-program link a plain read is folded to a literal of its own,
+    // a second address for the game's one (link 2).
+    float sx = *(const MATCH_VOLATILE float *)&invWindow.x * *(const MATCH_VOLATILE float *)&g_k3B16A4;
     float sy = *(const MATCH_VOLATILE float *)&invWindow.y * *(const MATCH_VOLATILE float *)&g_k3B16A4;
     CVec4 c;
     float kx = sx;

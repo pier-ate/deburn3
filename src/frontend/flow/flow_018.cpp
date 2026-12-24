@@ -605,7 +605,13 @@ static __forceinline void AddRegionMedals(int &n, int region, int kind)
 static __forceinline int TotalMedals(int kind)
 {
     int n = 0;
-    AddRegionMedals(n, 0, kind);
+    if (kind == 1) {    // g1: the vehicle tally's first two operands the other way round (loads 0x44D1DC, 0x44D1E0)
+        n += MedalCount(0, kind, 2);
+        n += MedalCount(0, kind, 1);
+        n += MedalCount(0, kind, 3);
+    } else {
+        AddRegionMedals(n, 0, kind);
+    }
     AddRegionMedals(n, 2, kind);
     AddRegionMedals(n, 1, kind);
     return n;
