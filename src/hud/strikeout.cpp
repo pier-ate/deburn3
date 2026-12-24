@@ -45,7 +45,7 @@ int CB3HUDPrimaryMessageHandler::IsDone()
 // guard; an identity inline reproduces that (as gamemodes_007.cpp does).
 static inline float StaticInit(float v) { return v; }
 
-// FUNCTION: 0x00055150 (NONMATCHING 24; m12r unchanged, 24 forms: n read later 24-158, a block border anywhere 18-85;m9r unchanged, 22 forms on m10h's volatile n (14 where n is declared, 8 at its best place): equal arms, `* one`, a second variable or a volatile read for hx never move its reload behind 0.5 and 0; m10h 67 -> 24, 60 forms: `(h.x * one) * Cos(a)` loads h.x first, which also puts scale in XMM1.
+// FUNCTION: 0x00055150 (m13r 24 -> 0: h written out as CVec2(size.x * 0.5f, size.y * 0.5f) puts the reload of hx behind the literals; n read volatile behind the first zeros. Before: m12r unchanged, 24 forms: n read later 24-158, a block border anywhere 18-85;m9r unchanged, 22 forms on m10h's volatile n (14 where n is declared, 8 at its best place): equal arms, `* one`, a second variable or a volatile read for hx never move its reload behind 0.5 and 0; m10h 67 -> 24, 60 forms: `(h.x * one) * Cos(a)` loads h.x first, which also puts scale in XMM1.
 // With n read volatile right before `corners[0].x = 0` (not kept) it is 8, all 157 instructions right: only the reloads after the
 // draw call stand in another order (game 0.5, 0, hx; ours hx, 0.5, 0). hx through `* one` 8-117, borders 8-12, hx behind the vectors
 // 72, fewer or more vectors 8. History: m8h 67 unchanged, 36 forms on m1c's 41: `* one` on every operand of scale, h and f, scale formed before or
@@ -63,11 +63,11 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     CVec2 corners[2];
     CVec2 uv[2];
     corners[1] = spr->size;
-    int n = ctx->count;
     uv[1].x = 1.0f;
     uv[1].y = 1.0f;
     corners[0].x = 0.0f;
     corners[0].y = 0.0f;
+    int n = *(MATCH_VOLATILE int *)&ctx->count;     // the game reads the count from memory again below (m1c, m13r)
     uv[0].x = 0.0f;
     uv[0].y = 0.0f;
     float one = 1.0f;
@@ -82,7 +82,10 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
         if (f > 0.0f) {
             CVec4 col;
             col = spr->colour;
-            CVec2 h = spr->size * 0.5f;
+            // written out, not `spr->size * 0.5f`: h.x and hx are then one expression to the compiler, which
+            // reloads hx after the literals behind the draw call, as the game does (m13r)
+            CVec2 h;
+            h = CVec2(spr->size.x * 0.5f, spr->size.y * 0.5f);
             if (f < 0.25f) {
                 col.w = f * 4.0f;
                 float scale = g_k3A2D50 - f * 6.0f;
