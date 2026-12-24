@@ -35,6 +35,7 @@ import os
 import re
 import struct
 import sys
+import zlib
 
 sys.path.insert(0, os.path.dirname(__file__))
 import repo_paths  # noqa: E402
@@ -800,7 +801,10 @@ def standin_lines(addr, text, export=None):
     if m and addr and " = " not in text and "sizeof(" not in text and not re.search(r"\bconst\b[^*]*$", text.split("[")[0]):
         out.insert(0, f'#pragma bss_seg(".bss$x{addr:08x}")')
         out += [f'#pragma bss_seg(".bss$x{addr:08x}z")',
-                f"char standin_end_{re.sub(r'[^0-9A-Za-z_]', '_', m.group(1))}_{addr:08x}[16];", "#pragma bss_seg()"]
+                # the declaration's checksum in the name: one address can have two types (g_fe_467980), each with a stand-in in
+                # its own object, and the PC linker refuses two objects that define one name (LNK2005)
+                f"char standin_end_{re.sub(r'[^0-9A-Za-z_]', '_', m.group(1))}_{addr:08x}_{zlib.crc32(text.encode()):08x}[16];",
+                "#pragma bss_seg()"]
     return out
 
 

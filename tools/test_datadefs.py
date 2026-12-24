@@ -18,7 +18,9 @@ class StandinLines(unittest.TestCase):
         self.assertEqual(out[0], '#pragma bss_seg(".bss$x00570088")')
         self.assertEqual(out[1], "CVec2 g_pos[2];  // 0x00570088")
         self.assertIn("/EXPORT:?g_pos@@3PAUCVec2@@A,DATA", out[2])       # directly behind: ltcgfull._retry_standin drops both
-        self.assertEqual(out[3:], ['#pragma bss_seg(".bss$x00570088z")', "char standin_end_g_pos_00570088[16];", "#pragma bss_seg()"])
+        self.assertEqual([out[3], out[5]], ['#pragma bss_seg(".bss$x00570088z")', "#pragma bss_seg()"])
+        self.assertRegex(out[4], r"^char standin_end_g_pos_00570088_[0-9a-f]{8}\[16\];$")
+        self.assertNotEqual(out[4], datadefs.standin_lines(0x570088, "CVec4 g_pos[1];")[3])     # another type: another name
         self.assertLess(".bss$x00570088", ".bss$x00570088z")
         self.assertLess(".bss$x00570088z", ".bss$x00570089")
 
