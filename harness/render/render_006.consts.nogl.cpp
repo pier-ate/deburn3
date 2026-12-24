@@ -2,3 +2,4 @@
 // (core/rdataconst.h, esc240) so LTCG keeps them as loads (w49o: MatrixInverse 0x32930 loads both at entry).
 extern const float g_k3B168C[1] = { 1.0f };
 extern const float g_k3B16C0 = -1.0f;
+extern const float g_k3A69C0 = 0.9f;        // the ghost corners' z in FlushFlareC 0x33740 (m9r)

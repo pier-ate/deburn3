@@ -317,15 +317,21 @@ static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
     *(CVec2 *)&v.u = CVec2(u, w);
 }
 
-static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, float x1, float y1)
+// The rectangle's corners except v[0].x, which each caller stores first (matching: m9r).
+static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, float x1, float y1, float z, float w)
 {
-    v[0].x = x0; v[0].y = y0; v[0].z = 0.9f; v[0].rhw = 1.0f;
-    v[1].x = x0; v[1].y = y1; v[1].z = 0.9f; v[1].rhw = 1.0f;
-    v[2].x = x1; v[2].y = y1; v[2].z = 0.9f; v[2].rhw = 1.0f;
-    v[3].x = x1; v[3].y = y0; v[3].z = 0.9f; v[3].rhw = 1.0f;
+    v[0].y = y0; v[0].z = z; v[0].rhw = w;
+    v[1].x = x0; v[1].y = y1; v[1].z = z; v[1].rhw = w;
+    v[2].x = x1; v[2].y = y1; v[2].z = z; v[2].rhw = w;
+    v[3].x = x1; v[3].y = y0; v[3].z = z; v[3].rhw = w;
 }
 
-// FUNCTION: 0x00033740 (NONMATCHING 128. m3b: 0.9f from g_k3A69C0 no change; other copies of r 148-228. The game keeps r in EBX and reloads it from its slot on the back edge, and stores a corner's x before the uv copy. m2b lead, not kept because it stays above 0 (91, ~58 forms): `int scale = flicker << 6;` after flicker; `(int)(r * scale)`, and for g and b `(int)(*(MATCH_VOLATILE unsigned int *)&g * scale)` (that gives the game's channel copies); uvSet read after cb; sx / sy as `CVec2 s(gh->size * halfW * 0.5f, gh->size * halfH * 0.5f)`; left and top named before the corners call. Volatile on r too: every instruction of the products is the game's but the reload of r (111). Left: the game copies r out of EBX, reads halfH before halfW and stores the first corner's x in front of the uv copy (a volatile store there 170-242). i2b 131 -> 128: the ghost's half width before its y (64 climber builds over order and operands). h14b 141 -> 131: the ghost quad's top edge named before the corners call. Older: h13b 189 -> 141: the ghost loop's flicker is kept unshifted and shifted at each
+// FUNCTION: 0x00033740
+// m9r 128 -> MATCH, all in the ghost loop: `(r ? r : r) * scale` gives the copy of r (the plain product copies scale) and
+// volatile reads of g and b the other two; v[0].x stored before `top` is formed; 0.9f and 1.0f of the loop as volatile reads of
+// their pool objects behind uvSet (then every other use of the two values must read the same objects); `gh->pos * one` in px
+// turns the last XMM pair. No BLOCK_BORDER: one behind the v[0].x store helped (84) until the constants were right.
+// Older notes (m3b 128: 0.9f from g_k3A69C0 no change; other copies of r 148-228. The game keeps r in EBX and reloads it from its slot on the back edge, and stores a corner's x before the uv copy. m2b lead, not kept because it stays above 0 (91, ~58 forms): `int scale = flicker << 6;` after flicker; `(int)(r * scale)`, and for g and b `(int)(*(MATCH_VOLATILE unsigned int *)&g * scale)` (that gives the game's channel copies); uvSet read after cb; sx / sy as `CVec2 s(gh->size * halfW * 0.5f, gh->size * halfH * 0.5f)`; left and top named before the corners call. Volatile on r too: every instruction of the products is the game's but the reload of r (111). Left: the game copies r out of EBX, reads halfH before halfW and stores the first corner's x in front of the uv copy (a volatile store there 170-242). i2b 131 -> 128: the ghost's half width before its y (64 climber builds over order and operands). h14b 141 -> 131: the ghost quad's top edge named before the corners call. Older: h13b 189 -> 141: the ghost loop's flicker is kept unshifted and shifted at each
 // product (`r * (flicker << 6)`), the screen centre and the corners written in place, uvSet read before the blue channel.
 // Left: the game multiplies a copy of each channel by the flicker, ours a copy of the flicker by the channel (26 forms of
 // the product, helpers and channel types: all 141 or worse). h1f 389 -> 356: BlurSlotSet as a COMDAT gives the `xor ecx,ecx` reloads; w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
@@ -345,8 +351,8 @@ void FlushFlareC()
 {
     if (g_flareBehind)
         return;
-    CVec2 c(g_flareScreenW * g_flareProjX, g_flareScreenH * g_flareProjY);
-    float halfW = g_flareInvFov * g_flareSizeX;
+    CVec2 c(g_flareProjX * g_flareScreenW, g_flareProjY * g_flareScreenH);
+    float halfW = g_flareSizeX * g_flareInvFov;
     float halfH = g_flareAspect * halfW;
     float left = c.x - halfW;
     float right = c.x + halfW;
@@ -363,7 +369,7 @@ void FlushFlareC()
     if (y0 < 0) y0 = 0;
     if (y1 > g_flareHeight) y1 = g_flareHeight;
     float vis = (float)((y1 - y0) * (x1 - x0)) * 0.0051020407f;
-    vis = MinF(vis, 1.0f);
+    vis = MinF(vis, g_k3B168C[0]);
     C2DTexture *tex = (C2DTexture *)g_flareArg;
     if (tex) {
         g_2dBoundTexture = tex;
@@ -372,10 +378,11 @@ void FlushFlareC()
         g_2dBoundTexture = 0;
         D3DDevice_SetPalette(0, 0);
     }
-    FlareCorners(g_flareSunVerts, left, top, right, bottom);
+    g_flareSunVerts[0].x = left;
+    FlareCorners(g_flareSunVerts, left, top, right, bottom, g_k3A69C0, g_k3B168C[0]);
     FlareUV(g_flareSunVerts[0], 0.0f, 0.0f);
-    FlareUV(g_flareSunVerts[1], 1.0f, 0.0f);
-    FlareUV(g_flareSunVerts[2], 1.0f, 0.5f);
+    FlareUV(g_flareSunVerts[1], g_k3B168C[0], 0.0f);
+    FlareUV(g_flareSunVerts[2], g_k3B168C[0], 0.5f);
     FlareUV(g_flareSunVerts[3], 0.0f, 0.5f);
     CVec4 col(g_flareSunB.v);
     g_flareFade = vis * g_flareFade;
@@ -385,7 +392,7 @@ void FlushFlareC()
     unsigned int b = (unsigned int)col.z;
     int a = (int)(unsigned int)(g_flareFade * 255.0f);
     unsigned int colour = ((a << 8 | (r & 0xff)) << 8 | (g & 0xff)) << 8 | (b & 0xff);
-    g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = colour;
+    g_flareSunVerts[3].colour = g_flareSunVerts[2].colour = g_flareSunVerts[1].colour = g_flareSunVerts[0].colour = colour;
     if (g_flareNoZ)
         RwXbSetRenderStateOOL(0x8f, D3DZB_FALSE);
     else
@@ -413,20 +420,26 @@ void FlushFlareC()
             seed = (seed - 0.93456787f) * (seed - 0.93456787f);
             int bits = *(int *)&seed;
             int flicker = 0x3fc - (((bits >> 8 ^ bits) >> 8 ^ bits) & 0xff);
-            float px = (c.x - (float)(g_flareWidth / 2)) * gh->pos + (float)(g_flareWidth / 2);
-            float sx = gh->size * halfW * 0.5f;
+            int scale = flicker << 6;
+            float one = 1.0f;               // matching: no instruction, orders the product's operands
+            float px = (c.x - (float)(g_flareWidth / 2)) * (gh->pos * one) + (float)(g_flareWidth / 2);
             float py = (c.y - (float)(g_flareHeight / 2)) * gh->pos + (float)(g_flareHeight / 2);
-            float sy = gh->size * halfH * 0.5f;
-            int cr = (int)((float)((int)(r * (flicker << 6)) / 0xff00) * gh->r);
-            int cg = (int)((float)((int)(g * (flicker << 6)) / 0xff00) * gh->g);
+            CVec2 s(gh->size * halfW * 0.5f, gh->size * halfH * 0.5f);
+            // matching: equal arms on r, volatile reads of g and b (see above)
+            int cr = (int)((float)((int)((r ? r : r) * scale) / 0xff00) * gh->r);
+            int cg = (int)((float)((int)(*(MATCH_VOLATILE unsigned int *)&g * scale) / 0xff00) * gh->g);
+            int cb = (int)((float)((int)(*(MATCH_VOLATILE unsigned int *)&b * scale) / 0xff00) * gh->b);
+            float left = px - s.x;
+            g_flareSunVerts[0].x = left;
+            float top = py - s.y;
             int uvSet = gh->uvSet;
-            int cb = (int)((float)((int)(b * (flicker << 6)) / 0xff00) * gh->b);
-            float top = py - sy;
-            FlareCorners(g_flareSunVerts, px - sx, top, px + sx, py + sy);
+            float z = *(MATCH_VOLATILE const float *)&g_k3A69C0;        // 0.9f
+            float w = *(MATCH_VOLATILE const float *)&g_k3B168C[0];     // 1.0f
+            FlareCorners(g_flareSunVerts, left, top, px + s.x, py + s.y, z, w);
             for (int k = 0; k < 4; k++)
                 *(CVec2 *)&g_flareSunVerts[k].u = g_flareGhostUV[uvSet].uv[k];
             unsigned int ghost = g_flareAlpha << 24 | (cr & 0xff) << 16 | (cg & 0xff) << 8 | (cb & 0xff);
-            g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = ghost;
+            g_flareSunVerts[3].colour = g_flareSunVerts[2].colour = g_flareSunVerts[1].colour = g_flareSunVerts[0].colour = ghost;
             RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
         }
     }
