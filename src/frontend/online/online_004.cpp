@@ -428,6 +428,7 @@ static __forceinline void LobbyBackSound(bool loud)
 
 // m10l (3): pos, scroll, top or shown copied out with memcpy 3-20; 7 forms.
 // m12l (3): 16 forms of the clamp written out here 11-21 (the same 16 on 0xA3460, which parts at the same place: 2-16).
+// m17s (19 forms, 3 holds): equal arms on the count or position stores 3; on the colour copy, prompt flags or scroll read 34-79.
 // FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING esc317 class: pure scratch-register tie, DX vs AX (skip); esc257:ddc's form, m_24/m_26 written through a CFeListPos view pointer with top = pos + scroll read after SetCount and the prompts widget in a local, 16 -> 3; left: the sum in AX where the game uses DX (regalloc only); view->pos vs m_24 = top same 3; esc128 tried before: q = p; q += scroll, short add, int p, a sum local; esc576: top from ListSetCountInline's return value (8; 35 stored directly), view declared before SetCount, scroll + pos (3), permuter 600 s mix (3); best score 3)
 // m13l (3, unchanged): the game keeps `shown` (EAX) busy at `mov dx,cx`. Equal arms on the pos load, on shown and on the
 // clamped cursor (0xA3460's form) 3-96: they take DX only with the clamp's own registers changed (16-23).

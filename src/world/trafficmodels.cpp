@@ -3474,11 +3474,9 @@ static __forceinline float LodDist2(float lod)
 // m3s: 5 -> 1 found, not used: both globals read through a volatile access (`LodDist2(*(MATCH_VOLATILE float *)&g_trafficLodNear)`)
 // are loaded first as in the game. The last row, [k + ids] at 0x1A53B8, holds over 40 more forms (typed records, swapped sums,
 // equal arms, references, the counter outside, an inline, the counter shared).
-// m5s: 28 changes of blocks elsewhere on top of that form (a guard in front of each loop, bool locals, BLOCK_BORDER in eleven
-// places): the row never turns.
-// m8s: 11 more forms of the index read on top of it (pointer + k first, a typed record, the flag read first, volatile, borders): 1 or 73-129.
-// m11s: 11 more on the 1-row form (dead early first values for k, the index and the definition pointer): all 1.
-// FUNCTION: 0x001a4710 (NONMATCHING k1v 5; older notes: j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
+// m5s, m8s, m11s: 50 more changes of blocks, index forms and borders: 1.
+// m17s: 5 -> 0: m3s's volatile reads, and at the last row the list's own address plus k renamed by equal arms (13 forms).
+// FUNCTION: 0x001a4710 ?RenderTraffic@@YGXPAVCB3TrafficSystem@@H@Z (older notes: j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
 // switch, for the pointer to a by-value result; a store in each arm 604-671. h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the
 // near list's matrix as one CMatrix copy, the effect loops' car pointer moved to the frame (+0x70 / +0x1360). About 700
@@ -3496,8 +3494,9 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     if (!*(int *)tw || !g_trafficDrawOn)
         return;
     float lodDist2[2];                          // far, near
-    lodDist2[1] = LodDist2(g_trafficLodNear);
-    lodDist2[0] = LodDist2(g_trafficLodFar);
+    // matching (m3s, m17s): volatile reads, the game loads the two tunables before the view's scale
+    lodDist2[1] = LodDist2(*(MATCH_VOLATILE float *)&g_trafficLodNear);
+    lodDist2[0] = LodDist2(*(MATCH_VOLATILE float *)&g_trafficLodFar);
     int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
 
     SRenderFrame frame;
@@ -3727,7 +3726,11 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             break;
         }
         for (int k = 0; k < TF(unsigned char, *(char **)light, 0x14); k++) {
-            int idx = TF(unsigned char, *(char **)light, 0x10 + k);
+            // matching (m17s): the point list by its own address and k under a new name (two equal arms), so that k is numbered
+            // behind the pointer: `[k + ids]` as in the game. No instruction comes out. Same as light->ids[k].
+            unsigned char *ids = *(unsigned char **)light + 0x10;
+            int at = k ? k : k;
+            int idx = ids[at];
             if (!TF(char, tw, 0x363BA)) {
                 CVec4 pu = glow->model->points[idx].up * -1.0f;
                 CVec4 cr = Vec4Cross(up, pu);

@@ -47,7 +47,8 @@ static __forceinline void BrowseListGames(int first, void *screen)
 // m4p (10): AssignRef on the clears 10-26, hand-written copy loops 21-103; 17 forms.
 // m14l (10): the second entry or its name in a local at five places 10; destinations in locals 41, the clear path first 311.
 // m10l (10): equal arms / references on the copied names, loop heads, volatile page stores 10-126; 18 forms.
-// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING esc252 140 -> 10 (ddc's form): the title length as an index loop `while (title[len] != 0) len++;` before `text = g_feTextHeap; g_feTextHeap += len + 0x20;` (the heap load now follows the loop), strcpy to `(char *)this + off`, and the two tables as one list (b = list[n + 9], a = list[n] declared after b's stores); left: the strcpy intrinsic's address operand order ([eax+esi] vs [esi+eax]) and one push placement before the 0x243215 call (ddc 10 too; esc278: strcpy to &RawAt<char> or to a named dst local, `a` declared next to `b`, a named b.name local: all 10); esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
+// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (m17s 10 -> 0: the name copies written out with a renamed walker, and a.m_3C stored
+// through b, the base of the stores in front (55 forms). Older: esc252 140 -> 10 (ddc's form): the title length as an index loop `while (title[len] != 0) len++;` before `text = g_feTextHeap; g_feTextHeap += len + 0x20;` (the heap load now follows the loop), strcpy to `(char *)this + off`, and the two tables as one list (b = list[n + 9], a = list[n] declared after b's stores); left: the strcpy intrinsic's address operand order ([eax+esi] vs [esi+eax]) and one push placement before the 0x243215 call (ddc 10 too; esc278: strcpy to &RawAt<char> or to a named dst local, `a` declared next to `b`, a named b.name local: all 10); esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
 // m13l (10, unchanged): other strcpy forms, equal arms, title loops 10-126.
 // Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
@@ -113,8 +114,36 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     if (hostName) {
         RawAt<int>(this, 0x1B10) = value;
         RawAt<char>(this, 0x1B15) = 3;
+#if defined(_M_IX86) && _MSC_VER < 1400
+        // matching (m17s): the two copies written out; the walker under a second name (equal arms) is numbered behind the
+        // distance, which gives the game's `[s + off]`. The equal arms on `diff` keep the game's sub / lea pair apart.
+        {
+            const char *s = hostName;
+            int diff = (char *)this - s;
+            int off = diff ? diff + 0x15C4 : diff + 0x15C4;
+            char c;
+            do {
+                const char *at = s ? s : s;
+                c = *s;
+                ((char *)at)[off] = c;
+                s++;
+            } while (c);
+        }
+        {
+            const char *s = roomName;
+            int off = (char *)this + 0x15A4 - s;
+            char c;
+            do {
+                const char *at = s ? s : s;
+                c = *s;
+                ((char *)at)[off] = c;
+                s++;
+            } while (c);
+        }
+#else
         strcpy((char *)this + 0x15C4, hostName);
         strcpy((char *)this + 0x15A4, roomName);
+#endif
         const unsigned short *const *strings = g_textBank->strings;
         const unsigned short *prompt = strings[0xA8 / 4];
         const unsigned short *button1 = 0;
@@ -152,7 +181,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
         b.m_44 = 0;
         b.m_40 = -1;
         SOnlineListEntry1 &a = list[n];
-        a.m_3C = 0;
+        (&b - 9)->m_3C = 0;         // a.m_3C (m17s: reached from b, like the stores in front; the push then moves up as in the game)
         sprintf(a.name, g_lobbyRequestData);
         a.m_34 = -1;
         a.m_38 = -1;

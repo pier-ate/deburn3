@@ -3277,12 +3277,12 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
     if (g_game.IsShowingReplay())
         return;
     if (combo->m_award > msg) {
-        if (g_game.current->mode->ScoreFlags() & 1)
+        if (RawAt<CB3GameMode *>(g_session, 0x1B8)->ScoreFlags() & 1)      // m17s: g_game.current's dword, under ScoreUpdate's name
             combo->m_awardValue = Max(points, combo->m_awardValue);
     } else {
         combo->m_11 = force;
         if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
-            if (!(g_game.current->mode->ScoreFlags() & 1))
+            if (!(RawAt<CB3GameMode *>(g_session, 0x1B8)->ScoreFlags() & 1))
                 points = 0;
             combo->m_award = msg;
             combo->m_awardValue = Max(points, combo->m_awardValue);
@@ -3294,7 +3294,8 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 3; m15r unchanged, 40 forms: 0x194A80's block copies of `p` in nine places, alone and in pairs, turn
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (MATCH since m17s, 3 -> 0: the clear loop walked by hand with the walker renamed at the bottom test, one name
+// for g_game.current / g_session in PostAir; history: m15r unchanged, 40 forms: 0x194A80's block copies of `p` in nine places, alone and in pairs, turn
 // the sums at +0x3F8 and +0x73E (9, 24) but never the lea; m8r unchanged, ~30 forms: dead vector and loop forms 3, equal arms 7-306; m4b unchanged, 19 forms: 3-78;m2b unchanged, 10 forms (3-9); i8a 41 -> 3, ~900 forms: a dead conditional keeps the test in EBX (so -1 is
 // not hoisted there), the ids are cleared as eight 0xFF bytes, i7a's dead test is gone. Left: `lea esi,[eax+edx]` in the
 // reset loop, ours [edx+eax] (~500 loop forms). i7a 92 -> 41: a dead test on the tailgated racer's pointer lets the reset block be plain stores; left: our -1 lives in EBX across the function, the game's in EAX for two stores; i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
@@ -3431,6 +3432,27 @@ void ScoreUpdate(CRaceProgress *progress)
                 was[0x1688] = 0;
                 P_(int, 0x5B4) = -1;
             }
+#if defined(_M_IX86) && _MSC_VER < 1400
+            // matching (m17s): the clear loop walked by hand, the counter formed from the walker under a second name (equal arms) at the
+            // bottom test: `lea esi,[eax+edx]` as in the game. Same as the loop below.
+            if (g_scoreRacerCount73A19C > 0) {
+                char *gone = p + 0x55E;
+                float *time = &P_(float, 0x528);
+                int back = -0x55E - (int)p;         // walker + back = the racer's number
+                do {
+                    gone[0x438 - 0x55E] = 0;
+                    time[(0x440 - 0x528) / 4] = -1.0f;
+                    *time = 0.0f;
+                    *gone = 0;
+                    gone[0x558 - 0x55E] = 0;
+                    time++;
+                    gone++;
+                    char *at = gone ? gone : gone;
+                    if ((int)at + back >= g_scoreRacerCount73A19C)
+                        break;
+                } while (true);
+            }
+#else
             for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
                 p[0x438 + i] = 0;
                 P_(float, 0x440 + i * 4) = -1.0f;
@@ -3438,6 +3460,7 @@ void ScoreUpdate(CRaceProgress *progress)
                 p[0x55E + i] = 0;
                 p[0x558 + i] = 0;
             }
+#endif
             ScoreTrackerClose(p + 0x358);
             ScoreTrackerClose(p + 0x374);
             ScoreTrackerClose(p + 0x390);

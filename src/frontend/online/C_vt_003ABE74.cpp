@@ -329,11 +329,8 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 }
 
 #pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
-// m14l (3): m13l's scratch 1 is not moved by loop, bool or reference forms; a member as the arms' condition 3-23; 8 forms.
-// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING 3 (m10l 12 -> 3: the old row's byte offset in a local declared after k. Left: the
-// row's product is in EDX in the game (mov / imul / lea at 0xAA0FA), in EAX in ours; 48 forms, volatile and border forms too: 3 at best.
-// m13l (3, scratch 1): `char *self = count ? (char *)this + 0x4F0 : (char *)this + 0x4F0;` after a named row product, stores
-// through `self + row + k * 0x50`: every register right, only the base / index order of one lea left. Not used: not 0.
+// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ m17s 3 -> 0: m13l's equal arms on the label address (1), and the same address
+// formed once in front of the row's product, which turns the base / index order of the lea. Older: m10l 12 -> 3: the row's offset after k.
 // i9o 93 -> 19: the "no games" box is
 // ShowTextPanel's caption arm (textpanel.h, the sprite re-read from its member), and the list set-up stand-in 0xE2880
 // uses the list first. Left: a scratch-register rotation from the colour loop on; 45 forms, none below 19.
@@ -426,9 +423,13 @@ bool COnlineScreen3ABE74::ShowResults()
     m_sel = s;
     if (old != -1) {
         int k = 0;
+        // matching (m17s): formed twice. The first one, in front of `row`, gives the address its number (`[row + this]`); the
+        // second, in two equal arms, keeps `count` in EAX over the row's product, which then takes EDX as in the game.
+        char *labels = (char *)this + 0x4F0;    // Label(5).colour, row 1
         int row = old * 0x190;                  // m10l: byte offset of the row's five labels, after k (12 -> 3)
+        labels = count ? (char *)this + 0x4F0 : (char *)this + 0x4F0;
         do {
-            *(CVec4 *)((char *)this + row + 0x4F0 + k * 0x50) = g_feFade.colour;    // Label((old + 1) * 5 + k).colour
+            *(CVec4 *)(labels + row + k * 0x50) = g_feFade.colour;    // Label((old + 1) * 5 + k).colour
             *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
             k++;
         } while (k < 5);

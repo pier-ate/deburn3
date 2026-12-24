@@ -3315,7 +3315,7 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
 // m4p (70): 19 more forms of the two random steps (step in a local, field read back, reference, volatile, AssignRef) 70-131.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 1; m10l 70 -> 1, plain C++: PartFxRand copies the new seed out with
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (MATCH since m17s, 1 -> 0: the last loop's index and base under second names; history: m10l 70 -> 1, plain C++: PartFxRand copies the new seed out with
 // memcpy and makes both random steps, the four RotateAbout results are stored through CopyMatrixRows. Left: one base / index
 // order, game `mov cl,[edi+eax+0x4b2]` at 0x12E30C (partState[j] of the last loop), ours [eax+edi]; about 90 forms of that loop, of j, of the
 // damage pointer and of the blocks before it: 1 at best. m1p 126 -> 70:RotateAbout's parameter order is (m, b, origin);
@@ -3478,8 +3478,15 @@ void Func_12D640(SCarPartFx *fx)
         int types[2] = {0, 1};
         for (int k = 0; k < 2; k++) {
             int j = FindListedPart(fx, types, k);
-            if (j >= 0 && fx->damage->partState[j] != 3 && fx->damage->partState[j] != 4)
-                fx->damage->partBase[j] = RotateAbout(&fx->damage->partBase[j], &rotHalfC, &fx->damage->partBase[j].row[3]);
+            if (j >= 0) {
+                // matching (m17s): index and base each under a second name (equal arms), the base last: `[state + j]` as in the game.
+                // No instruction comes out. Same as fx->damage->partState[j].
+                unsigned char *st = (unsigned char *)fx->damage->partState;
+                int at = j ? j : j;
+                unsigned char *state = st ? st : st;
+                if (state[at] != 3 && state[at] != 4)
+                    fx->damage->partBase[j] = RotateAbout(&fx->damage->partBase[j], &rotHalfC, &fx->damage->partBase[j].row[3]);
+            }
         }
     }
 }
