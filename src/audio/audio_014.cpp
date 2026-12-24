@@ -1714,8 +1714,8 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
     d.v = ((CVec4 *)owner90)->v;
     a.NormaliseFast();
     d.NormaliseFast();
-    float dp = Abs(AmbDot(a, d));
-    t = dp * dp;
+    t = Abs(AmbDot(a, d));
+    t *= t;
     float k = AMB_F(0x164);
     k *= t;
     velocity->NormaliseFast();
@@ -1732,7 +1732,7 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
     float lerpA = (AMB_F(0x168) - AMB_F(0x16C)) * ratio + AMB_F(0x16C);
     float range = AMB_F(0x144) - AMB_F(0x140);
     float c = ClampF((range - (AMB_DIST - AMB_F(0x140))) / range, 0.0f, 1.0f);
-    // The volume by distance (h7a): the game computes and stores it, then picks one by the car's kind instead.
+    // The volume by distance; the whoosh multiplies it by the kind's own level (m15s, 0x146953).
     base = (AMB_F(0x160) - AMB_F(0x15C)) * c + AMB_F(0x15C);
     v->pitch = (AMB_F(0x14C) - AMB_F(0x148)) * c + AMB_F(0x148);
     float newPitch = ((float)(g_random40FBB8.Int() % 2000) * 0.0001f - 0.1f + v->pitch) * lerpA;
@@ -1743,6 +1743,11 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// m15s 64 -> 52 (56 builds), BEHAVIOUR FIX: the whoosh's level is AMB_F(0x170 / 0x174) times the volume by distance, not times t.
+// `mulss xmm0,[esp+0x20]` at 0x146953 stands in front of `add esp,0xc`, so it reads slot 0x14 (the lerp stored at 0x146803, called
+// "dead" in the notes below), not t's slot 0x20. No second kind test. All instructions agree and all scalar slots; left: d in its own
+// slot (0x60, frame 0x10 too large), in the game it shares 0x30 with name. (`level * ratio * t * param` in one sum: 45, but t,
+// ratio and level then have the wrong slots.) No effect on d: name[16], name at function scope, memset on it, dead stores to d.
 // m13s 64 unchanged (10 builds): the second kind test replaced by an edge that folds late (`v == v`, `arg == arg`, a known state) 79:
 // it folds too early and the store to `base` is lost; a flag 104.
 // l1a 69 -> 64 (36 forms), CONV_EXPOSE(t) and CONV_EXPOSE(base) are gone: with `k *= t` / `base *= t` as statements of their own and
@@ -1784,7 +1789,7 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
 // slot's position (+0xB0, aligned), owner90 = the owner's direction (+0x90, aligned) and arg = the
 // distance to the listener (a float passed in an int slot; the caller's Raw view calls it int).
 // The Abs/ClampF calls are expanded and Dot kept out of line as in the game (see AmbSlotMeasure).
-// Dead in the game: lerp(+0x15C,+0x160,c) is stored to a stack slot and never read.
+// lerp(+0x15C,+0x160,c) is the volume by distance, read at 0x146953 (m15s; earlier notes call its store dead).
 void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg)
 {
     CONV_STACK(voice); CONV_STACK(param); CONV_STACK(matCol30); CONV_STACK(vel);
@@ -1833,14 +1838,13 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
     if (v->state != 0)
         return;
     char name[12];
+    float level;                                    // m15s: the kind's level times the volume by distance
     if (v->kind != 2 && v->kind != 1) {
         sprintf(name, "bstpsl0%i", rand() % 4 + 1);
-        base = AMB_F(0x170);
-        base *= t;
-    } else if (v->kind == 2 || v->kind == 1) {      // l1a: the second test keeps the measuring block's store to `base`
+        level = AMB_F(0x170) * base;
+    } else {
         sprintf(name, "bstpss0%i", rand() % 4 + 1);
-        base = AMB_F(0x174);
-        base *= t;
+        level = AMB_F(0x174) * base;
     }
     CgsSoundParams params;
     CgsID id = CgsIDFromString(name);
@@ -1848,7 +1852,9 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
     params.m_x = matCol30->x;
     params.m_y = matCol30->y;
     params.m_z = matCol30->z;
-    float volume = base * ratio * t * param;
+    float volume = level * ratio;                   // m15s: in the game's order; as statements they fix t's slot too
+    volume *= t;
+    volume *= param;
     params.m_volume = volume;
     v->volume = volume;
     params.m_looped = false;
