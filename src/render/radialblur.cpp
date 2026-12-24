@@ -1431,7 +1431,8 @@ static __forceinline void DrawLoadingRule(CVec2 *q, CVec2 *origin, const CVec4 *
 // f42k (78 holds): the rule helper with its loop operands swapped, `*=`, y by reference, q[1] / q[3] first, the y
 // components first, the scale in locals, Set(): same code; scaled on assignment without a loop 219, interleaved
 // per element 273, a named y + 2 179, y scaled first in the loop 166, a do-while walk 482; stmtsweep (374 moves)
-// best 76. Draw2DFlatRects' set-up order is mixed over the game's 8 sites (argorder.py): not a declaration order)
+// best 76. l1b (74 holds): the bottom edge from the corner above it, a height variable, `+ zero` on any of the corners:
+// 74 or 149-273. Draw2DFlatRects' set-up order is mixed over the game's 8 sites (argorder.py): not a declaration order)
 void __stdcall RenderLoadingFrame(float progress)
 {
     CVec4 tint;

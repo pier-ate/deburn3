@@ -544,7 +544,7 @@ extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: the names were swa
 extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
 
-// FUNCTION: 0x00041480 (NONMATCHING h14b 455 -> 375: the half sizes as int locals of each arm, every quad's taps before its positions, the screen width converted at each use (~2,000 climber builds). Older: h10b 555 -> 455: `x *= k` on named locals (o1, p1, shift) instead of one product, the screen width read once, and the pair stores in an order found by a climb (~840 builds). That order is not the game's store order, which the 555 form had. Older: w52h 577 -> 574: p2 computed right after p1 (the game stores p1, o1, p2, o3 / p3, o2 in that order); the rest is the game's constant pre-loads (3.0 in XMM2 and 2.0 in XMM4 at entry, ours loads them at first use) and the SSE schedule; w49a 689 -> 577 (insns 437 of 444): (1) the source surface is the BACK BUFFER, `D3DDevice_GetBackBuffer2(0)` (device +0x1A14, no null test, AddRef count kept in EDI), not GetRenderTarget2 (+0x1A04 with a test; 689 -> 600 was the next item, this one 600 -> 577); (2) the tail `D3DResource_Release(src)` is EXPANDED in the game (0x41E6D-0x41EB1: head of the 0x34C8A0 body, its recursive call 0x41E90 and the destroy call 0x34C750 stay calls) while RestoreBackBuffer 0x402C0 calls 0x34C8A0: the harness stand-in (harness/render/water.d3d.cpp) is now a plain `inline` body with PIN_FUNC (an `inline`/`__forceinline` body nobody calls in its own TU is never emitted -> the caller's call stayed unresolved) whose recursion and destroy go through separately pinned opaque callees (a recursive body is not inlined); the 23 missing instructions came back, 0 lost in the TU. Earlier: g12: the whole-program link had rec on the stack (harness: EBX) because of an address-take edge, not this body: CB3SatNavComponent::Func_DDCF0 0xDDCF0 took FeEndView 0xFAC70's address in its own aligned body; with the take in a forceinline helper (C_vt_003AB4D0.cpp FeSetEndViewDraw) rec is EBX and FeViewDrawPasses 0x42AD0 matches there; w18c 785 -> 689: the game stores each distinct tap value to the two vertices that share it back to back (rx0 to v1+v2, lx0+o1 to v0+v3, y0+p1 to v0+v1, ...), in a fixed value order and with the vertex positions between the groups (one-quad arm: positions after the x-groups; two-quad arm: top-quad positions after its taps, bottom quad's after its taps), so the taps are BlurTapPair calls in the game's order (decoded from the store addresses: build/agent_w18c/decode.py); esc485 785: conv SAME (rec=EBX); left: SSE schedule/slots of the tap set-up, the prologue loads (the game loads 0.5 and the tap scale first))
+// FUNCTION: 0x00041480 (NONMATCHING l1b 31 -> 9: the three y tap offsets are one array, `float p[3]`, indexed directly (their slots 0x34 / 0x38 / 0x3C are neighbours; reference names for the elements give 358). Left: only the slots of x1 (game 0x2C) and o1 (0x30) are exchanged; about 45 forms (tap values as locals, o / x arrays, a struct {o1, p1..p3} 20, declaration order, zero variables) do not move them. Every value stored in the vertices is the game's. h14b 455 -> 375: the half sizes as int locals of each arm, every quad's taps before its positions, the screen width converted at each use (~2,000 climber builds). Older: h10b 555 -> 455: `x *= k` on named locals (o1, p1, shift) instead of one product, the screen width read once, and the pair stores in an order found by a climb (~840 builds). That order is not the game's store order, which the 555 form had. Older: w52h 577 -> 574: p2 computed right after p1 (the game stores p1, o1, p2, o3 / p3, o2 in that order); the rest is the game's constant pre-loads (3.0 in XMM2 and 2.0 in XMM4 at entry, ours loads them at first use) and the SSE schedule; w49a 689 -> 577 (insns 437 of 444): (1) the source surface is the BACK BUFFER, `D3DDevice_GetBackBuffer2(0)` (device +0x1A14, no null test, AddRef count kept in EDI), not GetRenderTarget2 (+0x1A04 with a test; 689 -> 600 was the next item, this one 600 -> 577); (2) the tail `D3DResource_Release(src)` is EXPANDED in the game (0x41E6D-0x41EB1: head of the 0x34C8A0 body, its recursive call 0x41E90 and the destroy call 0x34C750 stay calls) while RestoreBackBuffer 0x402C0 calls 0x34C8A0: the harness stand-in (harness/render/water.d3d.cpp) is now a plain `inline` body with PIN_FUNC (an `inline`/`__forceinline` body nobody calls in its own TU is never emitted -> the caller's call stayed unresolved) whose recursion and destroy go through separately pinned opaque callees (a recursive body is not inlined); the 23 missing instructions came back, 0 lost in the TU. Earlier: g12: the whole-program link had rec on the stack (harness: EBX) because of an address-take edge, not this body: CB3SatNavComponent::Func_DDCF0 0xDDCF0 took FeEndView 0xFAC70's address in its own aligned body; with the take in a forceinline helper (C_vt_003AB4D0.cpp FeSetEndViewDraw) rec is EBX and FeViewDrawPasses 0x42AD0 matches there; w18c 785 -> 689: the game stores each distinct tap value to the two vertices that share it back to back (rx0 to v1+v2, lx0+o1 to v0+v3, y0+p1 to v0+v1, ...), in a fixed value order and with the vertex positions between the groups (one-quad arm: positions after the x-groups; two-quad arm: top-quad positions after its taps, bottom quad's after its taps), so the taps are BlurTapPair calls in the game's order (decoded from the store addresses: build/agent_w18c/decode.py); esc485 785: conv SAME (rec=EBX); left: SSE schedule/slots of the tap set-up, the prologue loads (the game loads 0.5 and the tap scale first))
 // The per-frame speed blur, pass A: one quad (the +0x30 byte) or two (top/bottom halves), taps shifted inward. The
 // game inlines GetBackBuffer2 / the render-target switch (AddRef 0x34C860, SetRenderTarget 0x34CBF0) and the head
 // of Release 0x34C8A0.
@@ -554,17 +554,18 @@ void FeViewPassA(CFeViewRecord *recp)
     CONV_ALIGN_NEED();                  // FeViewDrawPasses 0x42AD0 pads for this callee (push ecx, R7b)
     const SFeViewBlurRec *rec = (const SFeViewBlurRec *)recp;
     char *gm = (char *)&g_graphicsManager;
-    // Tap k lies o<k> / p<k> texels inside the edge. p0 is a variable on purpose: folded late, it gives the copies of
+    // Tap k lies o<k> / p[k - 1] texels inside the edge. p0 is a variable on purpose: folded late, it gives the copies of
     // y0 and y1 the game makes for tap 0 (0x41868, 0x41B16).
     float p0 = 0.0f;
+    float p[3];                                     // one array: the game's three neighbouring slots 0x34..0x3C
     float o1 = rec->tapX;
     o1 *= 3.0f;
-    float p1 = (float)(BlurGmInt(0x4FC) / 2) / (float)(BlurGmInt(0x4F8) / 2) * rec->tapY;
-    p1 *= 3.0f;
+    p[0] = (float)(BlurGmInt(0x4FC) / 2) / (float)(BlurGmInt(0x4F8) / 2) * rec->tapY;
+    p[0] *= 3.0f;
     float o2 = o1 * 2.0f;
-    float p2 = p1 * 2.0f;
+    p[1] = p[0] * 2.0f;
     float o3 = o1 * 3.0f;
-    float p3 = o1 * 3.0f;                           // the game's y taps use tapX * 9 too (own slot, 0x4150C)
+    p[2] = o1 * 3.0f;                               // the game's y taps use tapX * 9 too (own slot, 0x4150C)
     float x1 = (float)g_screenWidth - (float)g_safeAreaRight;
     float x0 = (float)g_safeAreaLeft;
     float top = (float)g_safeAreaTop;
@@ -585,18 +586,18 @@ void FeViewPassA(CFeViewRecord *recp)
         SetBlurTap(&one[1], 0, rx0, y0 + p0);
         SetBlurTap(&one[2], 0, rx0, y1 - p0);
         SetBlurTap(&one[3], 0, lx0, y1 - p0);
-        SetBlurTap(&one[0], 1, x0 + o1 + dx, y0 + p1);
-        SetBlurTap(&one[1], 1, x1 - o1 + dx, y0 + p1);
-        SetBlurTap(&one[2], 1, x1 - o1 + dx, y1 - p1);
-        SetBlurTap(&one[3], 1, x0 + o1 + dx, y1 - p1);
-        SetBlurTap(&one[0], 2, x0 + o2 + dx, y0 + p2);
-        SetBlurTap(&one[1], 2, x1 - o2 + dx, y0 + p2);
-        SetBlurTap(&one[2], 2, x1 - o2 + dx, y1 - p2);
-        SetBlurTap(&one[3], 2, x0 + o2 + dx, y1 - p2);
-        SetBlurTap(&one[0], 3, x0 + o3 + dx, y0 + p3);
-        SetBlurTap(&one[1], 3, x1 - o3 + dx, y0 + p3);
-        SetBlurTap(&one[2], 3, x1 - o3 + dx, y1 - p3);
-        SetBlurTap(&one[3], 3, x0 + o3 + dx, y1 - p3);
+        SetBlurTap(&one[0], 1, x0 + o1 + dx, y0 + p[0]);
+        SetBlurTap(&one[1], 1, x1 - o1 + dx, y0 + p[0]);
+        SetBlurTap(&one[2], 1, x1 - o1 + dx, y1 - p[0]);
+        SetBlurTap(&one[3], 1, x0 + o1 + dx, y1 - p[0]);
+        SetBlurTap(&one[0], 2, x0 + o2 + dx, y0 + p[1]);
+        SetBlurTap(&one[1], 2, x1 - o2 + dx, y0 + p[1]);
+        SetBlurTap(&one[2], 2, x1 - o2 + dx, y1 - p[1]);
+        SetBlurTap(&one[3], 2, x0 + o2 + dx, y1 - p[1]);
+        SetBlurTap(&one[0], 3, x0 + o3 + dx, y0 + p[2]);
+        SetBlurTap(&one[1], 3, x1 - o3 + dx, y0 + p[2]);
+        SetBlurTap(&one[2], 3, x1 - o3 + dx, y1 - p[2]);
+        SetBlurTap(&one[3], 3, x0 + o3 + dx, y1 - p[2]);
         BlurOneQuadPos(one, w, h, a);
     } else {
         // Two quads (0x41856..0x41D26): top and bottom halves, split at the middle line.
@@ -607,16 +608,16 @@ void FeViewPassA(CFeViewRecord *recp)
         SetBlurTap(&q[0][1], 0, rx0, y0 + p0);
         SetBlurTap(&q[0][2], 0, rx0, ymid);
         SetBlurTap(&q[0][3], 0, lx0, ymid);
-        SetBlurTap(&q[0][0], 1, x0 + o1 + dx, y0 + p1);
-        SetBlurTap(&q[0][1], 1, x1 - o1 + dx, y0 + p1);
+        SetBlurTap(&q[0][0], 1, x0 + o1 + dx, y0 + p[0]);
+        SetBlurTap(&q[0][1], 1, x1 - o1 + dx, y0 + p[0]);
         SetBlurTap(&q[0][2], 1, x1 - o1 + dx, ymid);
         SetBlurTap(&q[0][3], 1, x0 + o1 + dx, ymid);
-        SetBlurTap(&q[0][0], 2, x0 + o2 + dx, y0 + p2);
-        SetBlurTap(&q[0][1], 2, x1 - o2 + dx, y0 + p2);
+        SetBlurTap(&q[0][0], 2, x0 + o2 + dx, y0 + p[1]);
+        SetBlurTap(&q[0][1], 2, x1 - o2 + dx, y0 + p[1]);
         SetBlurTap(&q[0][2], 2, x1 - o2 + dx, ymid);
         SetBlurTap(&q[0][3], 2, x0 + o2 + dx, ymid);
-        SetBlurTap(&q[0][0], 3, x0 + o3 + dx, y0 + p3);
-        SetBlurTap(&q[0][1], 3, x1 - o3 + dx, y0 + p3);
+        SetBlurTap(&q[0][0], 3, x0 + o3 + dx, y0 + p[2]);
+        SetBlurTap(&q[0][1], 3, x1 - o3 + dx, y0 + p[2]);
         SetBlurTap(&q[0][2], 3, x1 - o3 + dx, ymid);
         SetBlurTap(&q[0][3], 3, x0 + o3 + dx, ymid);
         BlurTopQuadPos(q[0], w, h, d);
@@ -626,16 +627,16 @@ void FeViewPassA(CFeViewRecord *recp)
         SetBlurTap(&q[1][3], 0, lx0, y1 - p0);
         SetBlurTap(&q[1][0], 1, x0 + o1 + dx, ymid);
         SetBlurTap(&q[1][1], 1, x1 - o1 + dx, ymid);
-        SetBlurTap(&q[1][2], 1, x1 - o1 + dx, y1 - p1);
-        SetBlurTap(&q[1][3], 1, x0 + o1 + dx, y1 - p1);
+        SetBlurTap(&q[1][2], 1, x1 - o1 + dx, y1 - p[0]);
+        SetBlurTap(&q[1][3], 1, x0 + o1 + dx, y1 - p[0]);
         SetBlurTap(&q[1][0], 2, x0 + o2 + dx, ymid);
         SetBlurTap(&q[1][1], 2, x1 - o2 + dx, ymid);
-        SetBlurTap(&q[1][2], 2, x1 - o2 + dx, y1 - p2);
-        SetBlurTap(&q[1][3], 2, x0 + o2 + dx, y1 - p2);
+        SetBlurTap(&q[1][2], 2, x1 - o2 + dx, y1 - p[1]);
+        SetBlurTap(&q[1][3], 2, x0 + o2 + dx, y1 - p[1]);
         SetBlurTap(&q[1][0], 3, x0 + o3 + dx, ymid);
         SetBlurTap(&q[1][1], 3, x1 - o3 + dx, ymid);
-        SetBlurTap(&q[1][2], 3, x1 - o3 + dx, y1 - p3);
-        SetBlurTap(&q[1][3], 3, x0 + o3 + dx, y1 - p3);
+        SetBlurTap(&q[1][2], 3, x1 - o3 + dx, y1 - p[2]);
+        SetBlurTap(&q[1][3], 3, x0 + o3 + dx, y1 - p[2]);
         BlurBottomQuadPos(q[1], w, h, d);
     }
     SetWaterBlurPassStates();
@@ -665,7 +666,7 @@ static __forceinline void SetBlurTaps(SScreenBlurVertex *v, float u0, float v0, 
     v->t[2][0] = u2; v->t[2][1] = v2;
 }
 
-// FUNCTION: 0x00041ec0 (NONMATCHING h11b 815 -> 636: the game fills the quads vertex by vertex, each value written as an expression at its vertex (the safe-area conversions are done again for the fourth vertex, `hh - q` at the third), only y0, iu / iv and the mask corners are locals; the shift is multiplied by 0.05 in its own statement. BEHAVIOUR: the one-quad variant's top mask coordinate is 0.5 - centreY / mv (0x4209D, stored at 0x421F4 / 0x42216), not 0.5 as in the two-quad variant; this source wrote 0.5, so the upper half of the mask was missing there. Left: the game copies q1 (and q2 in the second arm) to a slot of its own and keeps w2 in EDI from the start; ~400 climber builds, a quad helper taking the corners is worse (836). w48c 815 re-measured, no source change: conv lines agree (record ESI; RwXbDrawWithState stand-in is `no ret (noreturn?)` against the game's 0x1f-byte caller-pop body: SAME verdict); register-blind skeleton diff 309 (game 503 insns, ours 494: the game's one-quad path and two-quad path each recompute the safe-area cvtsi2ss loads and 1/mu, 1/mv; the diff is the SSE schedule of the tap set-up, ~190 moved rows); not tried before: none of the helper forms (BlurShiftX / BlurAspectTap are forceinline statics, nothing x87 left to swap for Abs-like helpers); w12d 858 -> 825 (494 of the game's 503 instructions): dx and q1 convert the half sizes per use from re-reads of the graphics manager ints, not from named ints / named floats (845, then 825 with the re-read; the int value is CSE'd across _ftol2 but the float conversion is not in the game, ours still reloads hw from its spill slot where the game does `cvtsi2ss xmm4,edi` from EDI = w2 kept across the call); tried without gain: named w2/h2 ints, hh per use (879/883), hw+hh+hm per use (914), hw/hh/hm in a local struct (837), x1/y1 moved after the lx/rx set (829-837), vertex positions after the taps (827-838); w4a: 877 -> 858 and 440 -> 500 of the game's 503 instructions: the game computes the vertex geometry (x0/y0/x1/y1, u0/u1/vB, lx*/rx*) separately inside each of the one-quad and two-quad branches (the two-quad path redoes the safe-area loads, 1/mu, 1/mv, K), only dx, q*, h* and hw/hh/hm are common before the test; the rest is the SSE schedule/spill order; esc466: g_screenWidth/g_safeArea* were undefined in the harness (unresaudit), now defined in harness/render/water.safearea.cpp: no score change, 877; the game computes dx (`0 - (w*0.5 - w*cx) * tapX * 0.05`) and q1..q3/h1..h3 before the oneQuad test and stores (float)w2 at [esp+0x5c] it never seems to read back in the one-quad path)
+// FUNCTION: 0x00041ec0 (NONMATCHING l1b: 79 holds; arrays or structs for ymid / vpH / hm, bottom / hw, q, h: 287-299 (they share slots with temporaries in the game), u1 as a local 149, ymid / hm later 347 / 552. Left: slot order, iu stored one row late; every value stored in the vertices is the game's. h11b 815 -> 636: the game fills the quads vertex by vertex, each value written as an expression at its vertex (the safe-area conversions are done again for the fourth vertex, `hh - q` at the third), only y0, iu / iv and the mask corners are locals; the shift is multiplied by 0.05 in its own statement. BEHAVIOUR: the one-quad variant's top mask coordinate is 0.5 - centreY / mv (0x4209D, stored at 0x421F4 / 0x42216), not 0.5 as in the two-quad variant; this source wrote 0.5, so the upper half of the mask was missing there. Left: the game copies q1 (and q2 in the second arm) to a slot of its own and keeps w2 in EDI from the start; ~400 climber builds, a quad helper taking the corners is worse (836). w48c 815 re-measured, no source change: conv lines agree (record ESI; RwXbDrawWithState stand-in is `no ret (noreturn?)` against the game's 0x1f-byte caller-pop body: SAME verdict); register-blind skeleton diff 309 (game 503 insns, ours 494: the game's one-quad path and two-quad path each recompute the safe-area cvtsi2ss loads and 1/mu, 1/mv; the diff is the SSE schedule of the tap set-up, ~190 moved rows); not tried before: none of the helper forms (BlurShiftX / BlurAspectTap are forceinline statics, nothing x87 left to swap for Abs-like helpers); w12d 858 -> 825 (494 of the game's 503 instructions): dx and q1 convert the half sizes per use from re-reads of the graphics manager ints, not from named ints / named floats (845, then 825 with the re-read; the int value is CSE'd across _ftol2 but the float conversion is not in the game, ours still reloads hw from its spill slot where the game does `cvtsi2ss xmm4,edi` from EDI = w2 kept across the call); tried without gain: named w2/h2 ints, hh per use (879/883), hw+hh+hm per use (914), hw/hh/hm in a local struct (837), x1/y1 moved after the lx/rx set (829-837), vertex positions after the taps (827-838); w4a: 877 -> 858 and 440 -> 500 of the game's 503 instructions: the game computes the vertex geometry (x0/y0/x1/y1, u0/u1/vB, lx*/rx*) separately inside each of the one-quad and two-quad branches (the two-quad path redoes the safe-area loads, 1/mu, 1/mv, K), only dx, q*, h* and hw/hh/hm are common before the test; the rest is the SSE schedule/spill order; esc466: g_screenWidth/g_safeArea* were undefined in the harness (unresaudit), now defined in harness/render/water.safearea.cpp: no score change, 877; the game computes dx (`0 - (w*0.5 - w*cx) * tapX * 0.05`) and q1..q3/h1..h3 before the oneQuad test and stores (float)w2 at [esp+0x5c] it never seems to read back in the one-quad path)
 // Structure agrees (frame 0x2d8 vs the game's 0x2ec, three separate vertex blocks, locals c0/c1 for the pixel-shader
 // constants, hw converted from the int at each use), but the SSE schedule of the tap set-up differs throughout
 // (score 914, ~490 diff lines): the game computes the tap coordinates in a different order and spills 0x14 more.
