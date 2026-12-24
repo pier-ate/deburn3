@@ -694,19 +694,24 @@ static __forceinline int KfsRunState(CKfsLoad *ld, void *buf, int mode)
         } else {
             id = *(CgsID *)&g_raceState.f0c;
         }
+        bool found = false;
         int i;
         for (i = 0; i < count; i++) {
-            if (id == rec[i].id)
+            if (id == rec[i].id) {
+                found = true;
                 break;
+            }
         }
-        if (i >= count) {
+        if (!found) {
             memset(buf, 0, 0x800);
             ld->m_file->Close();
             ld->m_file = 0;
             ld->m_state = 0;
             return 0;
         }
-        ld->m_file->Seek(rec[i].offset, 1);
+        // matching: the two arms are the same on purpose. No test is left in the code, but the condition is one more use of
+        // `count` (it then takes EDI and `rec` EBP) and the second arm one more of `i` (ECX).
+        ld->m_file->Seek(i < count ? rec[i].offset : rec[i].offset, 1);
         ld->m_size = rec[i].size;
         ld->m_state = 3;
         return 1;
@@ -724,12 +729,11 @@ static __forceinline int KfsRunState(CKfsLoad *ld, void *buf, int mode)
     return 1;
 }
 
-// FUNCTION: 0x00161de0 (NONMATCHING 14; h18a 139 -> 14: the state switch in an inlined helper (its returns get their own epilogues,
+// FUNCTION: 0x00161de0
+// l4c 14 -> MATCH: a `found` flag instead of the repeated `i >= count` test, and the record's offset read in two equal
+// arms on `i < count`: that gives count EDI and rec EBP (EBP / EDI without it, 21 at best).
+// h18a 139 -> 14: the state switch in an inlined helper (its returns get their own epilogues,
 // buf is re-read from its stack home and EBP is pushed after the poll) and the count read through the record pointer.
-// Left: the `i >= count` test after the search, which the game does not repeat. Every form without it (the miss
-// handled inside the loop, a search helper with a bool result or an index out parameter, goto) gives the game's
-// instructions but `rec` in EDI and `count` in EBP, the game's the other way round (21, about 300 forms).
-// `i == count` gives 9 but takes the hit path for a negative count, which the game does not.
 // Older (171 -> 139 as one function): the address pins, the poll through a file local, the hit handled after the loop.)
 int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
 {
@@ -1688,6 +1692,10 @@ struct CRoadTrackView
 };
 #define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
 // FUNCTION: 0x001634a0 (NONMATCHING: h5a 60 unchanged: hill climb over both loops, segment and index read again at any use (same code); 59 with a `cum` pointer in each backward arm, not kept. h3g: 8 parameter orders of RoadWalk, 60 (current, and lane last) or 93-106. h1g (60 unchanged, 30 forms + 600 s permuter, 59 only with junk copies): forceinline step / length helpers, seg = &g_roadSegs[..] before i, a named next node (111), a length helper on the track pointer (136); XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop (CSEs the track, sends lane to the stack, 60->88), i declared before seg (same code); suspect: forward seg/i ECX<->EDX swap is a regalloc tie, backward m_dist hoist needs a shape that does not CSE m_track; best score 60; tried esc530 (backward loop only, differing lines 39 base): i read first, ternary len, `m_dist->m_cum`, `if (i != 0)` (41), a pointer local per arm (40), `&m_dist[i]` pointer with p[-2] / d[-1] (37, not kept: the m_dist hoist still missing), the pointer form in both loops (57); f9b (44 variants, none below 59): seg / i / len at function scope, either load order in either loop, an `int k = i` index, `d = m_dist` in the else arm only (71), reversed arms (70); the game's backward m_dist "hoist" is the two arms starting with the same two instructions (base in EDX in both, index in EBP), merged after register allocation: ours has the base in EBP and the index in EDX in the else arm, so nothing merges; a source-level hoist CSEs m_track, which the game reloads. NB the harness --show rows for this VA print the next function's window, use --dump RoadWalk to compare)
+// l4c (60 kept, ~95 forms, 29 at best): equal arms (rule 24) in both loops give loop 1 exactly: `i = *idx; seg = i ? *road : *road;` in
+// loop 1, `seg = *road; i = seg ? *idx : *idx;` in loop 2 (39). Left then: in loop 2's else arm m_dist sits in EBP and
+// the index in EDX, the game has them the other way round, which is what lets the two arms' starts merge. A pointer
+// `d = m_dist + i` in that arm with `(frac ? *frac : *frac) * len` gives 29 (base EBP, index ESI). Not kept: no match.
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
 // looped track or crossing onto the neighbouring road through the node's link for `lane`; backwards
