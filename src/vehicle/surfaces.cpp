@@ -2728,7 +2728,10 @@ static __forceinline float BlastForceOf(CgsID id)
 // h9v 376 -> 329: range and force through two inline lookups with an early return (the zero is stored after the compare,
 // as in the game), the car read from its parameter each time (no typed local), 1600 * (force * ..) and the spin scale as
 // two statements. Left: the game's frame is 0x10 smaller and holds the car in EBX, the manager in ESI.
-// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 140; l3v 209 -> 140: the pool objects' push and offset vectors are one pair of locals
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 88; m2v 140 -> 88: my position copied word by word through carIn gives carIn the game's EBX
+// (four reads count as four uses; reading the id twice or an equal-arm ternary on it gives EBX too, but turns EAX/ECX/EDX: 121); the last
+// loop's target copied by component gives its BL / EDX. Left: the row's address (add eax,30h) before that copy, one fmul order, slots
+// 0x20 / 0x30 and the three clamp slots 0x50-0x58. l3v 209 -> 140: the pool objects' push and offset vectors are one pair of locals
 // for both pool loops (one of the two alone 209 / 358; pos, p or at the same way 335 to 429). Left: slots 0x20 / 0x30 (the pools' length
 // temporaries / the directions) exchanged, carIn's register, the last loop's 0xF0. l2w 328 -> 209: 0x111750 matches, so its caller gets the game's registers (234); no copy of
 // nearCount in the last loop, rv.x in two steps (209). Left: carIn in EBX from the entry on (ours EDI, then memory), the 0xF0 constant in BL
@@ -2740,7 +2743,11 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
     CONV_STACK(wide);
     CONV_STACK(narrow);
     SMgrBlast *mgr = (SMgrBlast *)mgrIn;
-    CVec4 myPos = ((SBlastCar *)carIn)->m_matrix->row[3];
+    CVec4 myPos;                            // copied word by word: each word reads carIn again (m2v)
+    ((int *)&myPos)[0] = ((const int *)&((SBlastCar *)carIn)->m_matrix->row[3])[0];
+    ((int *)&myPos)[1] = ((const int *)&((SBlastCar *)carIn)->m_matrix->row[3])[1];
+    ((int *)&myPos)[2] = ((const int *)&((SBlastCar *)carIn)->m_matrix->row[3])[2];
+    ((int *)&myPos)[3] = ((const int *)&((SBlastCar *)carIn)->m_matrix->row[3])[3];
     int nearCount = 0;
     if (((SBlastCar *)carIn)->m_215 == 4) {
         unsigned char cid = ((SBlastCar *)carIn)->m_2429;
@@ -2888,7 +2895,11 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
         SBlastCar *c = nc[--nearCount];
         c->m_damage->m_dirty |= 0xF0;
         c->m_damage->m_flags |= 0x10;
-        c->m_damage->m_target = *(const CPartVec3 *)&c->m_matrix->row[3];
+        const CPartVec3 *src = (const CPartVec3 *)&c->m_matrix->row[3];
+        CPartVec3 *dst = &c->m_damage->m_target;
+        dst->x = src->x;
+        dst->y = src->y;
+        dst->z = src->z;
         c->m_damage->m_targetTime = g_worldTime;
     }
 }

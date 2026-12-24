@@ -130,14 +130,28 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
     g_pcrCalleeClob();
     g_pcrS += (int)this + v;
 }
-// 0x12F8E0: type=EAX, this=ECX, aligned.
+// 0x12F8E0: type=EAX, this=ECX, aligned. m2v: the real body (src/physics/physics_002.cpp); it keeps ECX, so 0x123FD0 does not
+// load `this` again for its second call (345 -> 338). The slot table is a stand-in for 0x003EBFAC.
+extern "C" __declspec(selectany) int g_partSlots12F8E0[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 bool CPartDyn::Func_12F8E0(int type)
 {
-    ALIGN_NEED();
-    g_pcrCalleeInt = type;
-    g_pcrCalleeInt <<= (int)this;
-    g_pcrCalleeClob();
-    return g_pcrCalleeInt != 0;
+    if (type == 0 || type == 1 || type == 4 || type == 5) {
+        int off = g_partSlots12F8E0[type] << 6;
+        float d = *(float *)((char *)m_pose + off + 0x730) - *(float *)((char *)m_model + off + 0xA0);
+        if (0.01f > Abs(d))
+            return false;
+        MATCH_VOLATILE union { float f; unsigned int u; } s;
+        s.f = d;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        float sd = s.f;
+        s.f = m_150[0];
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        if (!(sd == s.f)) {
+            ((CVec4 *)m_150)->v = _mm_setzero_ps();
+            return true;
+        }
+    }
+    return false;
 }
 // 0x12F9B0: dir=EDI, hits=ESI, pos and t on the stack, ret 8, aligned.
 void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float t)
