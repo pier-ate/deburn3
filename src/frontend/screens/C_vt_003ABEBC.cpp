@@ -175,7 +175,7 @@ static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, 
     item->locked = locked;
 }
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING k4s 37 -> 31: volatile read of the bar's gain fixes
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING m22w 31 unchanged, 17 builds: never-run StartNewSprite / StartSlideBar / StartScrollSetup in front and the layer offsets as locals in four orders, all 31. k4s 37 -> 31: volatile read of the bar's gain fixes
 // the tail; left: XMM4/XMM5 exchanged between the zero and the pitch, the index order in the four block takes. i3s 127 -> 60: the early pop after sprintf is the
 // NEXT callee's aligned entry (Utf8ToUnicode holds an 8-aligned object: ALIGN_NEED in the driver, 116; the whole-program
 // link scored 116 already); the row entry through SetItem, the taken block's heap / used list through two pointers, the

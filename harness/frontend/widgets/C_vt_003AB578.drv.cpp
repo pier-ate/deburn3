@@ -12,7 +12,9 @@ extern const float g_k3A7F34 = 10.0f;
 
 CFeLobby       g_feLobby;
 float          g_feTune[0x24];
-CVec2          g_carCursorPos[2];
+// m22w: aligned apart from g_carCursorArrowPivot: Open's loop compares with the end of this array (0x570098), which must
+// not be the address of another object.
+__declspec(align(32)) CVec2 g_carCursorPos[2];
 float          g_fe_557A60;
 int            g_feScreenPhase;
 void *volatile g_escape578[] = { &g_feLobby, &g_widgetMgr.m_w60C0.m_phys, &g_widgetMgr.m_w60C0.m_a4, &g_widgetMgr.m_w60C0.m_slotB,
@@ -76,7 +78,7 @@ CFont     *g_fontSmall;                 // 0x004D6188
 CTexDict  *g_feTextures;                // 0x004D41D0
 CVec4      g_feItemColour;              // 0x00557880
 CVec2      g_carCursorTextPivot;        // 0x00406A20
-CVec2      g_carCursorArrowPivot;       // 0x00406A28
+__declspec(align(32)) CVec2 g_carCursorArrowPivot;   // 0x00406A28 (m22w: see g_carCursorPos)
 CVec2      g_carCursorArrowSize;        // 0x00406A30
 CVec2      g_carCursorArrowUV0;         // 0x00406A50
 CVec2      g_carCursorArrowUV1;         // 0x00406A58

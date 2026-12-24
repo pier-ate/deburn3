@@ -277,10 +277,39 @@ static __forceinline void CursorSetImage(CFeSpriteDef *def, const CVec2 *pos, co
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
+// m22w: the same for the second player's text, with the font and text stores in front of the scaled width (one shared
+// order gives 8 or 12 instead of 0).
+static __forceinline void CursorSetupTextAt2(CFeSpriteDef *spr, CFont *font, const CVec2 &anchor, const CVec2 *pivot,
+                                             const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw,
+                                             float height)
+{
+    float w = HudFontTextWidth(font, text);
+    *(CFont **)&spr->invSize.x = font;
+    *(const unsigned short **)&spr->invSize.y = text;
+    float sw = w * height;
+    CVec2 sz(sw, height);
+    *(float *)&spr->m_28 = 1.0f / w;
+    CVec2 off = *pivot * sz;
+    spr->pos = anchor - off;
+    spr->size = sz;
+    spr->colour = *colour;
+    spr->draw = draw;
+}
+
+// m22w: t + o, the first text's anchor. o.x is read volatile because the game loads it before the stack copy of t.x
+// (the only matching form found; a plain read 11).
+static __forceinline CVec2 CursorPlus(const CVec2 &t, const CVec2 &o)
+{
+    CVec2 r;
+    r.x = *(MATCH_VOLATILE const float *)&o.x + t.x;
+    r.y = t.y + o.y;
+    return r;
+}
+
 // h7w 33 -> 18 (template climb, 682 builds): CursorSetImage copies uv1 as a CVec2 and subtracts `*pivot * *size` as an
 // expression temporary (fixes both sprite mulss rows); left: the first text's offset.x load / x store order, one
 // `sw` mulss a row early, and the first CursorFindTexture's `[ebx+edx+8]` base/index.
-// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING m17w 18 unchanged, 11 builds on m9w's 3: a do-while for either loop, a `const int &` index in either find or the first loop 3; one counter for both loops 119.
+// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (MATCH since m22w, 18 -> 0: a dead first expansion of one text and one arrow, see the body; m9w's text forms, now without its `one`; two of the 18 were the harness's own: g_carCursorPos ended where g_carCursorArrowPivot began. History: m17w 18 unchanged, 11 builds on m9w's 3: a do-while for either loop, a `const int &` index in either find or the first loop 3; one counter for both loops 119.
 // m16w 18 unchanged, 18 builds: the forms that turn the first find (71-120) turn the second find and the arrow size's two products with it;
 // repairing those with a volatile entry pointer, volatile size reads or shared scale locals 71-190. m12w 18 unchanged, 12 forms of the first find on m9w's 3: byte offsets into the entries 3, an own offset counter 88, `i ? i : i` 95-203, a count test in front 146. m10w 18 unchanged, 25 more forms, best still m9w's 3: the first CursorFindTexture's SIB order;
 // the entry pointer read volatile turns only the second one, equal arms on address or index 98 and up. m9w, not applied, 3 (77 builds): m6x's form with a volatile read of o.x in its add helper, and for the second text `one = 1.0f`, the font and text stores, then `sw = w * one * height`, the size stores, 1 / w. Left: the SIB order of the first CursorFindTexture's `[ebx+edx+8]`; `CTexDict *const &d = g_feTextures` for both finds turns it but costs the mulss order (120). m6x, not applied, 9: the first text's anchor through an add helper of
@@ -324,15 +353,27 @@ bool C_vt_003AB578::Open(bool b)
     g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
     g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
     g_feTexDict.m_layers[m_layer + 2].m_0C = (int)m_root;
+    // m22w: never runs. VC numbers the values of an inlined expression at its first expansion, and the first expansion
+    // orders its operands differently from the later ones; the game's code is that of later ones throughout. With one text
+    // and one arrow expanded here, the first FindTexture's index order and the arrows' products are the game's (both needed).
+    if (0) {
+        CursorSetupTextAt(m_b[0], g_fontSmall, g_carCursorPos[0] * g_carCursorScale + g_carCursorTextOffset,
+                          &g_carCursorTextPivot, &g_carCursorArrowColourA, g_textBank->strings[0x16E],
+                          (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
+        CVec2 size = g_carCursorArrowSize * g_carCursorScale;
+        CVec2 anchor = g_carCursorPos[0] * g_carCursorScale + g_carCursorArrowOffset;
+        CursorSetImage(m_a[0], &anchor, &g_carCursorArrowPivot, &size, &g_carCursorArrowColourA, 0,
+                       &g_carCursorArrowUV0, &g_carCursorArrowUV1);
+    }
     CVec4 colour(g_feItemColour.v);
     {
         const unsigned short *text = g_textBank->strings[0x16E];
-        CursorSetupTextAt(m_b[0], g_fontSmall, g_carCursorPos[0] * g_carCursorScale + g_carCursorTextOffset,
+        CursorSetupTextAt(m_b[0], g_fontSmall, CursorPlus(g_carCursorPos[0] * g_carCursorScale, g_carCursorTextOffset),
                           &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
     }
     {
         const unsigned short *text = g_textBank->strings[0x170];
-        CursorSetupTextAt(m_b[1], g_fontSmall, g_carCursorPos[1] * g_carCursorScale + g_carCursorTextOffset,
+        CursorSetupTextAt2(m_b[1], g_fontSmall, g_carCursorPos[1] * g_carCursorScale + g_carCursorTextOffset,
                           &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
     }
     for (int i = 0; i < 2; i++) {
