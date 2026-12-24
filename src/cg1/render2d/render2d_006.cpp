@@ -1307,6 +1307,10 @@ static __forceinline int MinIR(const int &a, const int &b)
 
 // m8v (71 unchanged, 9 forms): a MaxIR(const int &, const int &) helper for left / top (against `left` / `top`) 71-74, against 0 107, returning
 // a reference 123.
+// m14v (71 unchanged, 56 builds; 35 in scratch, 97 of 98 instructions, not kept). START HERE: no CONV_ALIGN_NEED; a memset `zero` declared
+// first, CONV_EXPOSE of y1, y0 and zero, then right, bottom, top; `if (x0 < right) { BLOCK_BORDER; if (x1 > 0 && ..) {..} }`; left = x0, then
+// `if (x0 < 0) left = zero`; top from ONE volatile read of y0. Then y0, y1 and zero live in the game's slots and left takes its cmovl. Left there:
+// x1 in ECX and the width in EDX (game the reverse), and a copy of bottom in front of its clamp (it is the shape of a repeated global read).
 // FUNCTION: 0x001c8510 (NONMATCHING 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
 // left's zero volatile fields of one struct, Height read (volatile) between the two stores, y1 re-read into a local in the test, D3DRECT
 // declared first, CONV_ALIGN_NEED dropped. Left there: x1 in ECX (game EDX), left's cmovl (a branch), a copy of Height before bottom's cmovle. m3c 71 unchanged, 34 forms: edges as struct / array / constructor 72-132; `left = x0; if (x0 < 0) left = 0` with volatile y0 / y1 66 at 98/98 instructions. m1c 71 unchanged, 20 forms: y0 / y1 written by volatile stores with the clamps in the game's order (left, right, top, bottom) 56, both spilled as in the game; left's zero in memory too gives 62 and 8 more frame bytes; not kept, volatile without a match. h15d 78 -> 71: the clamps against `top` / `left`, the bottom through MinIR, x1 before y is read
