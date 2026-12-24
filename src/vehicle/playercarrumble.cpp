@@ -3164,13 +3164,12 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// m12v (144 unchanged, 46 builds; not kept, all on the volatile store of `acc.countFlat = i`, 116): the extra triangles' test as
-// `0 < count` 100 (EAX / ECX as in the game up to that loop, but the loop's own first test is folded away), with a volatile read
-// of the mass in `fr` 94. Left there: that second test (`test eax,eax; jle` 0x11B058), EAX / ECX / EDX behind it, `crash` in AL
-// (ours CL). The count stored through memcpy 144, its zero by memset 196, `count >= 1` 146.
-// h5v (189 holds, 12 forms): the first loop in a forceinline helper or as a while 363-388, `acc` through a reference 231, the
-// counts set in an init helper, nested ifs, `self` with its arms swapped: 189.
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING 144; m9v unchanged, 15 forms: the volatile store with equal arms on `self`'s count / the racer test / `before` 116-156, with the
+// m14v 144 -> 10, m15v 10 -> 0. m15v: the vector copied in front of the +0x194 store is read as `CarAt<CVec4>(c, 0x170)`, not through the
+// reference n: both addresses then start from the same base, so the compiler sees they do not overlap and moves the store between the
+// loads. Needed as well, each tested alone: the volatile store of the flat count (without it 352), equal arms on the extra triangles'
+// count (75) and on the racer's +0x15CC byte (33), the volatile last read (1); the mass in `fr` read through `this` (through c: 6).
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@
+// Older notes, from before the match (m9v 144, 15 forms: the volatile store with equal arms on `self`'s count / the racer test / `before` 116-156, with the
 // crash arms 242, with a do-while 364; the count stored through equal arms of its address 150-163. m6v unchanged, 53 builds: a volatile store of `acc.countFlat = 0` gives the
 // game's single zero and its reloads of the count (116); with the first contact loop as `if (n > 0) do {} while` 100, and `crash` as the
 // condition of equal arms on the two reads behind the crash test 94 (not kept). Left: the EAX / ECX / EDX turn from that loop on. i5v 168 -> 144: the contact counter declared first and stored as the
@@ -3210,13 +3209,14 @@ int CVehicle::Func_11AEF0()
         acc.pad90[0] = zero;
         acc.pad90[1] = zero;
         acc.box = CarAt<CAabb>(c, 0x1D0);
-        acc.countFlat = i;
+        *(MATCH_VOLATILE int *)&acc.countFlat = i;      // the game loads the count again behind the loop
         acc.countWall = i;
         acc.car = this;
         for (; i < *CarAt<int *>(c, 0x200); i++)
             AddContactTriangle(this, (const CContactTri *)(CarAt<char **>(c, 0x200)[1] + i * 0x40),
                                ((unsigned short **)CarAt<char **>(c, 0x200))[2][i], &acc);
-        if (self && CarAt<int>(self, 0x3A50) > 0) {
+        // equal arms: they only give the count its register
+        if (self && ((int)self > (int)c ? CarAt<int>(self, 0x3A50) : CarAt<int>(self, 0x3A50)) > 0) {
             // the game stores this word into a stack slot (`mov word [esp+0xc],0x20`) and pushes the dword; the
             // type/flags view (as CContactAccum::surface) gives the word store (251 -> 247)
             union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } surf;
@@ -3314,8 +3314,8 @@ int CVehicle::Func_11AEF0()
             if (jm > 0.0f) {
                 float spd = MinF(CarAt<float>(c, 0xBC), 89.408f);
                 float g = MinF(0.9f, along * 1.75f);
-                float fr = ((1.0f - spd * 0.011184681f) * 0.9f + (1.0f - g)) * jm * CarAt<float>(c, 0x1F0) * 0.175f;
-                CVec4 tg = n;
+                float fr = ((1.0f - spd * 0.011184681f) * 0.9f + (1.0f - g)) * jm * CarAt<float>(this, 0x1F0) * 0.175f;
+                CVec4 tg = CarAt<CVec4>(c, 0x170);      // n, reached from c like the next store (see above)
                 CarAt<float>(c, 0x194) = fr;
                 float d = m_matrix->row[1].Dot(tg);
                 tg.v = _mm_sub_ps(tg.v, (m_matrix->row[1] * d).v);
@@ -3341,7 +3341,11 @@ int CVehicle::Func_11AEF0()
                 rec.surface = sf & 0xFF;
                 rec.z8 = 0;
                 rec.zC = 0;
-                CarAt<unsigned char>(CarAt<char *>(c, 0x13F4), 0x15CC) = (unsigned char)((sf >> 15) & 1);
+                // equal arms: they only keep sf in EAX
+                if ((int)sf > 0)
+                    CarAt<unsigned char>(CarAt<char *>(c, 0x13F4), 0x15CC) = (unsigned char)((sf >> 15) & 1);
+                else
+                    CarAt<unsigned char>(CarAt<char *>(c, 0x13F4), 0x15CC) = (unsigned char)((sf >> 15) & 1);
                 CrashStartRacer(this, CarAt<signed char>(CarAt<char *>(c, 0x13F4), 0x19BC), 0, (int)&rec);
                 return acc.countFlat;
             }
@@ -3375,7 +3379,7 @@ int CVehicle::Func_11AEF0()
             CarAt<float>(c, 0x194) = Func_106720((CImpulseBody *)this, &n, &CarAt<CVec4>(c, 0x160), &vel, 0.0f, &imp);
             return acc.countFlat;
         }
-        return acc.countFlat;   // 0 here; the game jumps to the wall arm's return (0x11BAD4 je 0x11BBB5), not to `return 0`
+        return *(MATCH_VOLATILE int *)&acc.countFlat;   // 0 here; the game jumps to the wall arm's return (0x11BAD4 je 0x11BBB5), not to `return 0`
     }
     CarAt<int>(c, 0x198) = 0;
     return 0;

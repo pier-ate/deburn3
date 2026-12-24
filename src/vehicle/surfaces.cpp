@@ -2762,6 +2762,8 @@ static __forceinline float BlastForceOf(CgsID id)
 // word copies (car in EBX, `add eax,30h`, the fmul order) with `nd[k] = c ? dist : dist;`: 145 here; a 146 variant of it was 96 in the
 // whole-program link (109 for the form below). Left there: stack slots only, plus the last loop's pad, which follows a slot's displacement size (0x7c / 0x8c). The
 // slots do not move with names, declaration order, equal arms or ClampF's form.
+// m15v (unchanged, 44 link builds): `CVec4 myPos = (m ? m : m)->row[3];` replaces the word copies (same code). One vector object more or less in the
+// first BlastObject expansion permutes all the tied slots (pos / rv, the switch arms), always to another wrong order; blocks and pins do nothing.
 // FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 159; m3v, on purpose: the pools' two vectors are block locals again (l3v's shared pair scores 88
 // here but 269 in the whole program, where the frame becomes 0x124; now 109 there, frame 0x114 and nearly every slot the game's). Judge it
 // in the link, not here. Left there: nd / pos exchanged, three clamp slots, three arm vectors, `add eax,30h`. m2v 140 -> 88: my position copied word by word through carIn gives carIn the game's EBX
