@@ -477,13 +477,16 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     }
 }
 
-static inline CFeUvRect MakeUvRect(float u0, float v0, float u1, float v1)
+// The backdrop's uv rectangle: two CVec2 corners (the game's frame keeps it 8-aligned, which four plain floats are not).
+struct SUvCorners { CVec2 a, b; };
+
+static inline SUvCorners MakeUvRect(float u0, float v0, float u1, float v1)
 {
-    CFeUvRect r;
-    r.u0 = u0;
-    r.v0 = v0;
-    r.u1 = u1;
-    r.v1 = v1;
+    SUvCorners r;
+    r.a.x = u0;
+    r.a.y = v0;
+    r.b.x = u1;
+    r.b.y = v1;
     return r;
 }
 
@@ -506,7 +509,7 @@ static inline void DrawGlobeQuad()
     RwXbDrawWithState(6, 4, (int)mesh->quad, 0x20);
 }
 
-// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING h18b: 130 holds: Rotation called in both arms 220, m copy-initialised 226, rows copied one by one 143, the angle as if or ternary 138 / 130, m at function level 130. h8p 375 -> 130: the vertex helper reads the mesh
+// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (j1b 130 -> 0: the uv rectangle is two CVec2 (8-aligned slot in the game, 110), t per quad (102), the driver calls DrawGlobe from an aligned provider (18: the early `add esp,4` after Rotation; the link had it already), y per quad (8: the scale / y slots), the colour's address exposed and its value copied after the texture bind (0). Older notes. h18b: 130 holds: Rotation called in both arms 220, m copy-initialised 226, rows copied one by one 143, the angle as if or ternary 138 / 130, m at function level 130. h8p 375 -> 130: the vertex helper reads the mesh
 // once into a local and stores x, y and the colour through AssignRef (the quad address is no longer hoisted and the store
 // order is the game's); scale, size and uv are declared before they are assigned, t before p. One cause is left: the game
 // pops Rotation's pushed slot (`add esp,4`) before the first TransformPoint, ours at the end of the quad, which moves every
@@ -526,127 +529,138 @@ extern void *g_fe_4645C4;               // 0x004645C4 (g_carSlots + 0x5AC: the t
 
 extern void *g_fe_4645C4;
 
-void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
+void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
 {
-    CONV_STACK(colour);                 // the game reads it from [ebp+8] (0xF5D9E); the whole-program link takes it in a register without the pin
+    CONV_EXPOSE(colourArg);             // matching: the argument is read once, after the texture bind (0xF5D9E)
     float scale;
     CVec2 size;
     scale = g_k3A2808 / where->z;
     size = g_currentView->m_viewWindow;
     BindShadowTexture(g_fe_4645C4);
-    CFeUvRect uv;
+    unsigned colour = colourArg;
+    SUvCorners uv;
     uv = MakeUvRect(0.001953125f, 0.001953125f, 0.9980469f, 0.9980469f);
-    float x, y;
-    CVec4 t, p;
+    float x;
+    CVec4 p;                           // t in a scope per quad: MakeUvRect's local then shares its slot, as in the game
 
     if (angle >= 1.8e+02f) {
         float rot = angle >= 2.7e+02f ? 0.0f : angle - 1.8e+02f - 9e+01f;
         CMatrix m;
         m = CMatrix::Rotation(g_unitY, rot);
 
+        {
+        CVec4 t;
         x = 0.0f - ((size.x * where->z) * 0.8125f) * scale;
-        y = ((size.y * where->z) * 1.0833334f) * scale;
+        float y = ((size.y * where->z) * 1.0833334f) * scale;
         p.x = 0.0f;
         p.y = y;
         p.z = 0.0f;
         t = TransformPoint(m, p);
         t += *where;
-        SetBackdropVertex(0, t, colour, uv.u1, uv.v0);
+        SetBackdropVertex(0, t, colour, uv.b.x, uv.a.y);
         p.x = x;
         p.y = y;
         p.z = 0.0f;
         t = TransformPoint(m, p);
         t += *where;
-        SetBackdropVertex(1, t, colour, uv.u0, uv.v0);
+        SetBackdropVertex(1, t, colour, uv.a.x, uv.a.y);
         p.x = 0.0f;
         p.y = 0.0f;
         p.z = 0.0f;
         t = TransformPoint(m, p);
         t += *where;
-        SetBackdropVertex(2, t, colour, uv.u1, uv.v1);
+        SetBackdropVertex(2, t, colour, uv.b.x, uv.b.y);
         p.x = x;
         p.y = 0.0f;
         p.z = 0.0f;
         t = TransformPoint(m, p);
         t += *where;
-        SetBackdropVertex(3, t, colour, uv.u0, uv.v1);
+        SetBackdropVertex(3, t, colour, uv.a.x, uv.b.y);
         DrawGlobeQuad();
+        }
 
+        {
+        CVec4 t;
         x = 0.0f - ((size.x * where->z) * 0.8125f) * scale;
-        y = 0.0f - ((size.y * where->z) * 1.0833334f) * scale;
+        float y = 0.0f - ((size.y * where->z) * 1.0833334f) * scale;
         p.x = 0.0f;
         p.y = 0.0f;
         p.z = 0.0f;
         t = TransformPoint(m, p);
         t += *where;
-        SetBackdropVertex(0, t, colour, uv.u1, uv.v1);
+        SetBackdropVertex(0, t, colour, uv.b.x, uv.b.y);
         p.x = x;
         p.y = 0.0f;
         p.z = 0.0f;
         t = TransformPoint(m, p);
         t += *where;
-        SetBackdropVertex(1, t, colour, uv.u0, uv.v1);
+        SetBackdropVertex(1, t, colour, uv.a.x, uv.b.y);
         p.x = 0.0f;
         p.y = y;
         p.z = 0.0f;
         t = TransformPoint(m, p);
         t += *where;
-        SetBackdropVertex(2, t, colour, uv.u1, uv.v0);
+        SetBackdropVertex(2, t, colour, uv.b.x, uv.a.y);
         p.x = x;
         p.y = y;
         p.z = 0.0f;
         t = TransformPoint(m, p);
         t += *where;
-        SetBackdropVertex(3, t, colour, uv.u0, uv.v0);
+        SetBackdropVertex(3, t, colour, uv.a.x, uv.a.y);
         DrawGlobeQuad();
+        }
     }
 
+    {
+    CVec4 t;
     x = ((size.x * where->z) * 0.8125f) * scale;
-    y = ((size.y * where->z) * 1.0833334f) * scale;
+    float y = ((size.y * where->z) * 1.0833334f) * scale;
     t.x = x;
     t.y = y;
     t.z = 0.0f;
     t += *where;
-    SetBackdropVertex(0, t, colour, uv.u0, uv.v0);
+    SetBackdropVertex(0, t, colour, uv.a.x, uv.a.y);
     t.x = 0.0f;
     t.y = y;
     t.z = 0.0f;
     t += *where;
-    SetBackdropVertex(1, t, colour, uv.u1, uv.v0);
+    SetBackdropVertex(1, t, colour, uv.b.x, uv.a.y);
     t.x = x;
     t.y = 0.0f;
     t.z = 0.0f;
     t += *where;
-    SetBackdropVertex(2, t, colour, uv.u0, uv.v1);
+    SetBackdropVertex(2, t, colour, uv.a.x, uv.b.y);
     t.x = 0.0f;
     t.y = 0.0f;
     t.z = 0.0f;
     t += *where;
-    SetBackdropVertex(3, t, colour, uv.u1, uv.v1);
+    SetBackdropVertex(3, t, colour, uv.b.x, uv.b.y);
     DrawGlobeQuad();
+    }
 
+    CVec4 t;
     x = ((size.x * where->z) * 0.8125f) * scale;
-    y = 0.0f - ((size.y * where->z) * 1.0833334f) * scale;
+    float y = 0.0f - ((size.y * where->z) * 1.0833334f) * scale;
     t.x = x;
     t.y = 0.0f;
     t.z = 0.0f;
     t += *where;
-    SetBackdropVertex(0, t, colour, uv.u0, uv.v1);
+    SetBackdropVertex(0, t, colour, uv.a.x, uv.b.y);
     t.x = 0.0f;
     t.y = 0.0f;
     t.z = 0.0f;
     t += *where;
-    SetBackdropVertex(1, t, colour, uv.u1, uv.v1);
+    SetBackdropVertex(1, t, colour, uv.b.x, uv.b.y);
     t.x = x;
     t.y = y;
     t.z = 0.0f;
     t += *where;
-    SetBackdropVertex(2, t, colour, uv.u0, uv.v0);
+    SetBackdropVertex(2, t, colour, uv.a.x, uv.a.y);
     t.x = 0.0f;
     t.y = y;
     t.z = 0.0f;
     t += *where;
-    SetBackdropVertex(3, t, colour, uv.u1, uv.v0);
+    SetBackdropVertex(3, t, colour, uv.b.x, uv.a.y);
     DrawGlobeQuad();
 }
 

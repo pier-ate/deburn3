@@ -275,6 +275,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 
 // The per-level swizzle: on everywhere but in tools/ltcgfull.py's plain whole-program link. g8: with the XG calls that
 // link ends in LNK1000 "Internal error during BuildImage" (Link.Exe, ExceptionAddress 0047BDCE).
+// (j1b: a relink of build/ltcgfull_i8, library members linked explicitly, still ends there at the same address.)
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || !defined(B3_WHOLE_PROGRAM)
 #define WATER_SWIZZLE
 #endif

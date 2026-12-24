@@ -110,7 +110,8 @@ static __forceinline void SetFeTabUVs(CVec2 *uv, const CVec2 &capTL, const CVec2
         SetFeTabColumn(&uv[8], midB.x, midB.y, midT.y);
 }
 
-// FUNCTION: 0x000f9850 (NONMATCHING h10d 40 -> 6: the middle's width is written out in both sums, no `mid` local. esc220: frame, flow, uv/colour/texture code match; differs in the x-column
+// FUNCTION: 0x000f9850 (j1b 6 -> 0: both arms of the tint test set edge and centre; VC moves the shared product above the branch
+// and loads the global first. Older notes: h10d 40 -> 6: the middle's width is written out in both sums, no `mid` local. esc220: frame, flow, uv/colour/texture code match; differs in the x-column
 // registers (left in XMM2 not XMM3; x3 computed in x2's register so pts[4].x/[5].x are stored early, the game
 // computes x3 in mid's register and stores pts[6].x/[7].x early) and the wide colour/sprite colour load order;
 // tried: x1..x4 locals (108), pts fields (69), running x, x2/x3 locals, commuted adds, top/bottom/x/y locals,
@@ -129,12 +130,15 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
 {
     const CFeSpriteDef *q = spr;
     unsigned int flags = *(const unsigned int *)ctx;
-    CVec4 edge = g_fePanelColourWide * q->colour;
-    CVec4 centre;
-    if (flags & 2)
+    // matching: both arms set both colours; the shared product moves above the branch with the game's load order
+    CVec4 edge, centre;
+    if (flags & 2) {
+        edge = g_fePanelColourWide * q->colour;
         centre = g_fePanelColourA * q->colour;
-    else
+    } else {
+        edge = g_fePanelColourWide * q->colour;
         centre = edge;
+    }
     float left, right;
     if (flags & 4) {
         left = 49.0f;

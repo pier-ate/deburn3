@@ -9,6 +9,7 @@ extern const float g_k39922C = 0.875f;      // 0x0039922C (rdataconst.h)
 #include "app/racetask.h"
 #include "physics/physicsdebug.h"
 #include "common/pin.h"
+#include "common/align.h"
 #include "cg1/twod.h"
 #include "rw/rwcore.h"
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xmv.lib xboxkrnl.lib /FORCE:UNRESOLVED
@@ -64,7 +65,9 @@ __declspec(noinline) void BeginDebugDraw() { g_fp0(); }         // 0x43920
 __declspec(noinline) void ResetAlphaBlend() { g_fp0(); }        // 0x43B80
 static CFeSpriteDef *volatile g_globeSpr;
 static void *volatile g_globeCtx;
-static __declspec(noinline) void CallGlobe() { DrawGlobe(g_globeSpr, g_globeCtx); }
+// j1b: an aligned provider, as in the whole-program link: DrawGlobeBackdrop then pops Rotation's argument before the
+// first TransformPoint call (0xF5D50 102 -> 18; the link gave 20).
+static __declspec(noinline) void CallGlobe() { ALIGN_PROVIDER(); DrawGlobe(g_globeSpr, g_globeCtx); }
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)
