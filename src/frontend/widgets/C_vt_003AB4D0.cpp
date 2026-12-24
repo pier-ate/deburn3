@@ -3411,34 +3411,86 @@ extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry
 extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
-// Steady state of a vehicle page: the preview panel zooms in at the entry's box (`at`, the layout call's own result: the
-// reference parameter keeps the temporary alive through the helper, as in SatNavShowPreview); sc = the panel's size.
-static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &at, CVec2 &sc, float &tt)
+// The last two steps of the two zooms: the panel at the size `sc`. The unused reference takes the whole choice of the size
+// (one long expression that assigns sc), so the Lerp results live until the helper is done: in the game each has a stack
+// slot of its own (m5x: 223 -> 99).
+static __forceinline void SatNavOutRest(CB3SatNavComponent *w, const CVec2 &sc, const CVec2 &)
 {
-    CVec2 box;
-    box = at;
-    box += g_fe4131C8[pl->m_04] / w->Raw<CVec2>(0x18);
-    tt = g_audioTime - g_fe4A1D5C;
-    if (tt < 0.5f) {
-        sc = CVec2(0.0f, 0.0f);
-    } else if (tt >= 0.5f && tt < g_fe_5715DC) {
-        sc = Lerp(g_fe4080D0, g_fe4080D8, (tt - 0.5f) / (g_fe_5715DC - 0.5f));
-    } else if (tt >= 0.5f && tt < g_fe_5715D0) {
-        sc = g_fe4080D8;
-    } else if (tt >= 0.5f && tt < g_fe_571688) {
-        sc = Lerp(g_fe5715C8, g_fe4080E0, (tt - g_fe_5715D0) / (g_fe_571688 - g_fe_5715D0));
-    } else {
-        // the preview stays at full size: the game stores 1.0 (0x3B168C) here (0xDBC2E); an earlier draft had
-        // (0, 0), which made the preview vanish as soon as its zoom finished
-        sc = CVec2(1.0f, 1.0f);
-    }
+    CVec2 size = sc * g_fe4131C0 / w->Raw<CVec2>(0x18);
+    CVec2 half(0.5f, 0.5f);
+    SatNavSetupScaled(&g_fe57173C_14, &half, &size);
+}
+
+static __forceinline void SatNavInRest(CB3SatNavComponent *w, const CVec2 &box, CVec2 &sc, const CVec2 &)
+{
     sc = sc * g_fe4131C0;
     sc = sc / w->Raw<CVec2>(0x18);
     CVec2 half(0.5f, 0.5f);
     SatNavSetupScaled(&box, &half, &sc);
 }
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m4x 237 -> 223: SatNavZoomIn above, the first box
+// The panel has gone: stop the old movie, wait for the stream and clear the panel's colour.
+static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
+{
+    sc = CVec2(0.0f, 0.0f);
+    if (g_fe_4D4244 == 0x17) {
+        g_frontEnd.Func_154A0();
+        g_frontEnd.StopMovie();
+        g_fe_4D4248 = mode;
+    }
+    bool idle = false;          // the game's loop tests the stream state in the loop, not in front of it
+    while (!idle) {
+        if (g_fe_4D4244 == 0x17)
+            idle = true;
+        else
+            WidgetStreamPoll();
+    }
+    {
+        CVec4 c;
+        c.x = 1.0f;
+        c.y = 1.0f;
+        c.z = 1.0f;
+        c.w = 0.0f;
+        ((CFeFlashSprite *)g_fe4A1D50)->colour.v = c.v;
+    }
+    g_fe4A1D5C = g_audioTime;
+    g_fe4A1D64 = 0.0f;
+    g_fe4A1D6C = false;
+}
+
+// ... and take the new entry's place (`at` = the layout call's result).
+static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
+{
+    box = at;
+    box += g_fe4131C8[pl->m_04] / w->Raw<CVec2>(0x18);
+    g_fe57173C_14 = box;
+    g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
+    return sc;
+}
+
+// Steady state of a vehicle page: the preview panel zooms in at the entry's box (`at`, the layout call's own result: the
+// reference parameter keeps the temporary alive through the helper, as in SatNavShowPreview); sc = the panel's size.
+static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &at, CVec2 &sc, float &tt,
+                                       CVec2 &box)
+{
+    box = at;
+    box += g_fe4131C8[pl->m_04] / w->Raw<CVec2>(0x18);
+    tt = g_audioTime - g_fe4A1D5C;
+    // the preview stays at full size: the game stores 1.0 (0x3B168C) in the last arm (0xDBC2E); an earlier draft had
+    // (0, 0), which made the preview vanish as soon as its zoom finished
+    SatNavInRest(w, box, sc,
+        tt < 0.5f ? (sc = CVec2(0.0f, 0.0f))
+        : tt >= 0.5f && tt < g_fe_5715DC ? (sc = Lerp(g_fe4080D0, g_fe4080D8, (tt - 0.5f) / (g_fe_5715DC - 0.5f)))
+        : tt >= 0.5f && tt < g_fe_5715D0 ? (sc = g_fe4080D8)
+        : tt >= 0.5f && tt < g_fe_571688 ? (sc = Lerp(g_fe5715C8, g_fe4080E0, (tt - g_fe_5715D0) / (g_fe_571688 - g_fe_5715D0)))
+        : (sc = CVec2(1.0f, 1.0f)));
+}
+
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m5x 223 -> 99: both zoom chains are one long
+// expression handed to a helper that covers the rest (SatNavOutRest / SatNavInRest), and the out arm has a size of its own:
+// frame 0x74 as in the game, 864 instructions of 867. Left: the box of SatNavArrive and two temporaries exchange slots, the
+// event page's two zero points are stored in the other order, `g_fe57173C_4.x == x` copies x in the game (0xDB641), and two
+// loop pads that follow the size. Older: m4x 237 -> 223: SatNavZoomIn above, the first box
 // position used without a name, one CVec4 per colour store. Left: 8 rows and the slots (frame 0x64, game 0x74): the Lerp results still
 // share one slot. Older: l1x 282 -> 237:EventFirstId written out with a
 // second id at all three places (-38), the list stores through the full path (-5), `tt` after the box sum (-2). Left: 12
@@ -3505,52 +3557,18 @@ void CB3SatNavComponent::Func_DB4E0()
             // FeSetPulseRect(spr, anchor = EDX, size = ECX): the game passes the event's point 0x571740 as the anchor
             // (0xDB759) and the unit as the size; an earlier draft had them crossed (a map-sized marker off the screen)
             FePulseRect((CFeFlashSprite *)g_fe4A1D50, &g_fe57173C_4, &size, 1.0f - tt / T);
-            if (tt < 0.5f) {
-                sc = CVec2(1.0f, 1.0f);
-            } else if (tt >= 0.5f && tt < g_fe_5715C0) {
-                sc = Lerp(g_fe4080E0, g_fe5715C8, (tt - 0.5f) / (g_fe_5715C0 - 0.5f));
-            } else if (tt >= 0.5f && tt < g_fe_5715EC) {    // j1x: the lower bound in every arm (0xDB790 -> 0xDB853)
-                sc = g_fe5715C8;
-            } else if (tt >= 0.5f && tt < T) {
-                sc = Lerp(g_fe4080D8, g_fe4080D0, (tt - g_fe_5715EC) / (T - g_fe_5715EC));
-            } else {
-                sc = CVec2(0.0f, 0.0f);
-                if (g_fe_4D4244 == 0x17) {
-                    g_frontEnd.Func_154A0();
-                    g_frontEnd.StopMovie();
-                    g_fe_4D4248 = mode;
-                }
-                bool idle = false;          // the game's loop tests the stream state in the loop, not in front of it
-                while (!idle) {
-                    if (g_fe_4D4244 == 0x17)
-                        idle = true;
-                    else
-                        WidgetStreamPoll();
-                }
-                {
-                    CVec4 c;
-                    c.x = 1.0f;
-                    c.y = 1.0f;
-                    c.z = 1.0f;
-                    c.w = 0.0f;
-                    ((CFeFlashSprite *)g_fe4A1D50)->colour.v = c.v;
-                }
-                g_fe4A1D5C = g_audioTime;
-                g_fe4A1D64 = 0.0f;
-                g_fe4A1D6C = false;
-                box = GetLayoutBoxPosAt(m_region, m_pos);
-                box += g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18);
-                g_fe57173C_14 = box;
-                g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
-            }
-            size = sc * g_fe4131C0 / Raw<CVec2>(0x18);
-            CVec2 half(0.5f, 0.5f);
-            SatNavSetupScaled(&g_fe57173C_14, &half, &size);
+            // j1x: the lower bound in every arm (0xDB790 -> 0xDB853)
+            SatNavOutRest(this, sc,
+                tt < 0.5f ? (sc = CVec2(1.0f, 1.0f))
+                : tt >= 0.5f && tt < g_fe_5715C0 ? (sc = Lerp(g_fe4080E0, g_fe5715C8, (tt - 0.5f) / (g_fe_5715C0 - 0.5f)))
+                : tt >= 0.5f && tt < g_fe_5715EC ? (sc = g_fe5715C8)
+                : tt >= 0.5f && tt < T ? (sc = Lerp(g_fe4080D8, g_fe4080D0, (tt - g_fe_5715EC) / (T - g_fe_5715EC)))
+                : (SatNavOutDone(mode, sc), SatNavArrive(this, pl, sc, box, GetLayoutBoxPosAt(m_region, m_pos))));
             return;
         }
         // steady state: the panel zooms in at the entry
         if (g_fe_4D4244 == 0x17) {
-            SatNavZoomIn(this, pl, GetLayoutBoxPosAt(region, pos), sc, tt);
+            SatNavZoomIn(this, pl, GetLayoutBoxPosAt(region, pos), sc, tt, box);
         } else {
             if (g_fe4A1D58) {
                 g_feTexDict.Free(l8, g_fe4A1D58);
