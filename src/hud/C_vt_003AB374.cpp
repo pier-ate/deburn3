@@ -173,7 +173,7 @@ static __forceinline CVec2 LineAt(const CVec2 &anchor, const CVec2 &bar, float d
     return CVec2(anchor.x, bar.y + dy);
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING h15d 55 -> 17: one vector `at` updated in place for both bars, the two line positions through an inlined
+// FUNCTION: 0x00050f60  (NONMATCHING m2c 17 unchanged: `k = fadeIn ? 1.0f - t : t` 12, with a volatile dead store of t 22-30. h15d 55 -> 17: one vector `at` updated in place for both bars, the two line positions through an inlined
 // LineAt helper (`addss y,[size]`; written out, the operands cross), bottomMove.y loaded before x and then scaled, the prompt read
 // into a local for the position store. Left: only t in XMM4 and at.x / bottomMove.y in XMM3, the game's the other way round (~2,900
 // more forms climbed; `float k = fadeIn ? 1.0f - t : t` puts them right (12) but drops the game's store of t at 0x50FE2). h13d 61 -> 55: the shift through an inlined helper, both line positions as named vectors. h10d 79 -> 61: `t * 0.0f` written at each use, the top line's x read before the bar's store,

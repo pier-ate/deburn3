@@ -1545,7 +1545,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c2d90 (NONMATCHING h3g 69 -> 9: the lastLine test as a bool read right after firstLine (the shadow
+// FUNCTION: 0x001c2d90 (MATCH m2c 9 -> 0: a volatile read of scale2.x in off.x's product. Before: h3g 69 -> 9: the lastLine test as a bool read right after firstLine (the shadow
 // stores then stand between it and the second read, so the game's reload appears: -> 40), `CVec2 off = scale2 * p->offset`
 // (-> 34), shadowAt = off + origin (-> 23), firstLine copied into first after line = 0 (-> 15), FeTextBoxRectsA's font
 // before scale2 (-> 9); CONV_EXPOSE(last) is no longer needed. Left: off.x's product loads p->offset.x first, the game
@@ -1565,7 +1565,8 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     lineH = lineH * scale2.y;
     float align = g_2dTextAlign[ctx->flags & 3];
     CVec2 off;
-    off = scale2 * p->offset;
+    // matching (m2c): scale2 * p->offset; the volatile read keeps scale2.x the left operand of the product (9 without)
+    off = CVec2(*(MATCH_VOLATILE float *)&scale2.x * p->offset.x, scale2.y * p->offset.y);
     int firstLine = ctx->params->firstLine;
     bool toEnd = ctx->params->lastLine == -1;       // no line limit
     CVec4 shadow;

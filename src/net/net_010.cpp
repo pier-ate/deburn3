@@ -11,7 +11,8 @@ void CNetPlayer::ResetMessages()
     }
 }
 
-// FUNCTION: 0x000fbf50 (NONMATCHING; i7s 42 -> 15: the messages are reset in unrolled loops of 2, 8 and 10. Left: the game has
+// FUNCTION: 0x000fbf50 (NONMATCHING m2c 15 unchanged: the first two messages written out, all ten flags/seq/ack/type/reliable
+// stores volatile 6 (`or eax,-1` after the first flags store), with seq before flags 2 (those two stores crossed); not kept. i7s 42 -> 15: the messages are reset in unrolled loops of 2, 8 and 10. Left: the game has
 // `or eax,-1` in front of the first block's stores, ours after the four zero bytes (560 store orders of the first loop,
 // loop shapes, memset / __int64 forms: 12 at best with a contrived order; k4s, not kept: messages 0 and 1 written out
 // with volatile flags / seq / ack / type / reliable stores 6, fewer of them 11-15, a volatile store in the loop 142). i4s 42 unchanged, 793 climbed Reset forms: orders, AssignRef, wrappers. Store scheduling only. All instructions are the same; the

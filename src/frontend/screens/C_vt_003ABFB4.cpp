@@ -112,7 +112,8 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
     g_widgetMgr.m_w60C0.m_e8 = 0;
 }
 
-// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING i1d first harness build 159 -> 16: SetCurrentScreen,
+// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING m2c 16 unchanged: the 0x55927F and phase
+// stores volatile with m_active or m_0B volatile 6, only `shl ecx,4` then stands one row off; not kept. i1d first harness build 159 -> 16: SetCurrentScreen,
 // operator= out of line, the page base and the car set-up as inlined helpers. Left: the clears of 0x55927F and the phase
 // store stand among the widget's stores in ours, in front of them in the game. k2s 16 kept, about 60 forms: every order
 // of SetCurrentScreen's stores, AssignRef on any of them or on the widget's, an inlined open helper: all 16; the shared
