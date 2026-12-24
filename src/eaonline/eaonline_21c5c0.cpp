@@ -124,7 +124,7 @@ void EaNetSync(void)
     EA_RELEASE(&g_EaPollLock);
 }
 
-// FUNCTION: 0x0021C750 _EaNetPoll (NONMATCHING 43: the game increments uCount through EAX and loads the callback count after the store, with the pushes of ESI/EDI between; ours schedules the count load first and pads the loop head; tried a local n kept in step with the global, fn/arg locals, field-wise slot copy, the global as loop bound; permuter 240 s: 43 -> 28 with introduce_temp, not applied; best score 43)
+// FUNCTION: 0x0021C750 _EaNetPoll (l2s 43 -> 0: the lock count is incremented in both arms of the owner test)
 void EaNetPoll(void)
 {
     int i;
@@ -136,8 +136,12 @@ void EaNetPoll(void)
             return;
         RtlEnterCriticalSection(&g_EaPollLock.cs);
         g_EaPollLock.uOwner = CrtGetCurrentThreadId();
+        g_EaPollLock.uCount++;      // counted in each arm: the merged tail is a block of its own (l2s)
     }
-    g_EaPollLock.uCount++;
+    else
+    {
+        g_EaPollLock.uCount++;
+    }
     for (i = 0; i < g_iEaCallbacks; i++)
     {
         void (*pFn)(void *pArg) = g_aEaCallback[i].pFn;

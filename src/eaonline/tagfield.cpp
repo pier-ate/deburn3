@@ -221,25 +221,12 @@ char g_cTagDelim = '\n';    // 0x3C5DA0: the character that ends a field in a re
 #define TAGFIELD_NAME_CHAR(c) ((unsigned char)(c))
 #endif
 
-// ends the last field at p, the end of the record, with the delimiter if it has none; returns the new end
-static __forceinline char *TagFieldEndDelim(char *pRecord, int iLength, char *p)
-{
-    if ((p != pRecord) && ((unsigned char)p[-1] >= ' ') && ((unsigned char)p[-1] != g_cTagDelim)
-        && (p < pRecord + iLength - 1))
-    {
-        *p++ = g_cTagDelim;
-        *p = '\0';
-    }
-    return p;
-}
-
-// FUNCTION: 0x00213280 _TagFieldSetRaw (NONMATCHING k3s, written afresh, 423 -> 398: one walking pointer p reused for
-// the end scan (keeps pDst out of its register), a two-pointer name compare. Left: VC moves the `Insert` / `Replace`
-// code in front of the name loop; the game does not, and it does not merge the two delimiter appends. A form that has
-// the game's whole layout scores 285: iDelta = iNew - (pTail - p) with p NOT updated after TagFieldEndDelim, which is
-// wrong when a delimiter was added; so p has to live on to iDelta and the second append must stay unmerged. Then left:
-// pDst EBX / iNew EBP (ours crossed), the class of *p and g_cTagDelim read twice. 40 forms: one set, sets per arm,
-// swapped set order, found block inside the loop or last, index compare, other char types on the double reads)
+// FUNCTION: 0x00213280 _TagFieldSetRaw (NONMATCHING l2s, written afresh from the listing, 398 -> 214: p stays the field's
+// place up to iDelta and is then the end scan (pDst EBX, iNew EBP as in the game); pTail / pDst set in every arm; the
+// second delimiter append stored as p[0] / p[1], which keeps VC from merging it with the first; pB stepped before pA.
+// Left: the shared `pTail = pDst = p` block stands behind the first append in the game, behind the second in ours; the
+// second append is `*p++` in the game; the class of *p is read twice there (a volatile read of *p gives that: 220,
+// edit distance 41 against 43). ~65 forms; a volatile delimiter in the second append also stops the merge (294))
 // set the field pField ("NAME=value", at most one line) in pRecord: replaces the field of that name, else appends
 // it; a pField starting with '~' only appends the field separator. Returns the length written, or -1
 int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
@@ -275,8 +262,8 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
             *p++ = g_cTagDelim;
             *p = '\0';
         }
-    Insert:
-        pTail = pDst = p;
+        pTail = p;
+        pDst = p;
     }
     else
     {
@@ -289,16 +276,20 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
             }
             if (_TagField_aClass[(unsigned char)*p] == 1)
             {
-                goto Insert;
+                pTail = p;
+                pDst = p;
+                goto Replace;
             }
             cOld = _TagField_aClass[(unsigned char)*p];
             cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(*pField)];
-            pA = p;
             pB = pField;
+            pA = p;
             while ((cOld == cNew) && (cOld >= 2))
             {
-                cOld = _TagField_aClass[(unsigned char)*++pA];
-                cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(*++pB)];
+                ++pB;
+                ++pA;
+                cOld = _TagField_aClass[(unsigned char)*pA];
+                cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(*pB)];
             }
             if (cNew + cOld == 2)
             {
@@ -309,10 +300,19 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
                 ++p;
             } while ((unsigned char)*p >= ' ');
         }
-        pTail = pDst = TagFieldEndDelim(pRecord, iLength, p);
+        if ((p != pRecord) && ((unsigned char)p[-1] >= ' ') && ((unsigned char)p[-1] != g_cTagDelim)
+            && (p < pRecord + iLength - 1))
+        {
+            p[0] = g_cTagDelim;
+            p[1] = '\0';
+            ++p;
+        }
+        pTail = p;
+        pDst = p;
         goto Replace;
     Found:
-        pTail = pDst = p;
+        pTail = p;
+        pDst = p;
         while ((unsigned char)*pTail >= ' ')
         {
             ++pTail;
@@ -327,7 +327,7 @@ Replace:
     {
     }
     ++iNew;
-    iDelta = iNew - (int)(pTail - pDst);
+    iDelta = iNew - (int)(pTail - p);
     for (p = pTail; *p != '\0'; ++p)
     {
     }

@@ -147,25 +147,11 @@ bool CB3OnlineLobbyPage::Open(int arg)
     return true;
 }
 
-// FUNCTION: 0x0009fc20 ?ShowRows@CB3OnlineLobbyPage@@QAEXXZ (NONMATCHING best score 13, stack-slot only)
-// k3o 18 -> 13: one vector is the origin argument and then the size; the text size's two floats are copied out of
-// its block. Left: `text` must keep +8 to itself, ours shares it with `unused` (13 rows, all 4 low). 110 forms.
-// Instruction stream, frame size (0x58) and calls agree; only the stack-slot assignment differs: the game puts
-// text at +8, `unused` at esp+0xC, out at +0x10, sz/origin shared at +0x18 and the sprite at +0x20; ours has
-// unused sharing text's +8, sz at +0x10, out/origin at +0x18, and the MaxF temps move with them.
-// Tried: text[] block-scoped (fixed the frame), spr+origin block-scoped, out before sz, ctx derived from the cell,
-// out in its own block (23->18, kept), whole tail in a block (21), origin reused as sz (29), text[6/8/16] (20/20/23);
-// sv17_01: out at function scope (21), sz in the spr block (23), no sz/use spr.size (31), text at function scope (29),
-// origin in its own inner block (18, no change), 600 s permuter (no gain).
-// esc124: `int unused` declared at the top (18), out at function scope (21) or declared before sz (21), the
-// sprite block as an inline helper returning the size by value or through an out pointer (18, 18).
-// esc292: sz + spr/origin + out all in one block after `unused` (21), origin in an inner block with sz declared
-// after it and out at function scope (21).
-// Suspect: unused/out slot order comes from a different local structure around FeDrawCellText (maybe an inline helper).
-// w54a: the game's MaxF temps reuse the slots of `unused` (+0xC) and `out` (+0x10), so both are expression
-// temporaries there, not named locals; tried (all 18 or worse): origin and out as one CVec2 (18, same layout),
-// text at function scope (29: frame 0x68, the temps take the lowest slots), FeDrawCellText through a by-value
-// forceinline wrapper bound to a const reference (59: an extra copy of the result).
+// FUNCTION: 0x0009fc20 ?ShowRows@CB3OnlineLobbyPage@@QAEXXZ
+// l2s 13 -> 0: text[] at function scope, every other local in one block, and the width summed inside that block. Without
+// the volatile read of sz.x VC sinks the sum to its use behind the block, which keeps sz / out alive there, so the
+// MaxF temporaries cannot take the block's slots (the game's reuse +0xC and +0x10). One vector is the origin
+// argument and then the size (k3o).
 // Back to the row list (state 1): closes the pop-up widgets and the heap block of the box widget, then
 // shows the page number "20" in the title text and re-lays the box and the scroll bar out around it.
 void CB3OnlineLobbyPage::ShowRows()
@@ -189,27 +175,25 @@ void CB3OnlineLobbyPage::ShowRows()
         g_widgetMgr.m_w0E70.Func_CCC90();
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
     g_widgetMgr.m_w49D0.Func_ECA20(&g_fe_405480, &g_fe_4A2FD0, &g_fe_405488, &At<char>(0x60));
+    char text[4];
+    _snprintf(text, 3, "%d", (int)ceil(20.0));
+    Utf8ToUnicode(text, m_title, 3);
+    float w, h, iconHeight;
     {
-        char text[4];
-        _snprintf(text, 3, "%d", (int)ceil(20.0));
-        Utf8ToUnicode(text, m_title, 3);
-    }
-    int unused = *(int *)((char *)g_widgetMgr.m_w49D0.m_0c + 0x38);
-    CFeStyledCell *cell = &At<CFeStyledCell>(0xE90);
-    const SOnlineIconCtx *ctx = (SOnlineIconCtx *)((char *)cell + 0x50);
-    CVec2 sz(0.0f, 0.0f);               // the origin first, then the icon's size (one slot in the game, k3o)
-    CFeSprite spr;
-    spr.SetImage(&sz, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
-    sz = spr.size;
-    float w, h;
-    {
+        int unused = *(int *)((char *)g_widgetMgr.m_w49D0.m_0c + 0x38);
+        CFeStyledCell *cell = &At<CFeStyledCell>(0xE90);
+        const SOnlineIconCtx *ctx = (SOnlineIconCtx *)((char *)cell + 0x50);
+        CVec2 sz(0.0f, 0.0f);           // the origin first, then the icon's size (one slot in the game, k3o)
+        CFeSprite spr;
+        spr.SetImage(&sz, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
+        sz = spr.size;
         CVec2 out;
         FeDrawCellText(&out, unused, cell);
-        w = out.x;
         h = out.y;
+        w = *(MATCH_VOLATILE float *)&sz.x + out.x + 3.0f;
+        iconHeight = sz.y;
     }
-    w = sz.x + w + 3.0f;
-    h = MaxF(sz.y, h);
+    h = MaxF(iconHeight, h);
     w = MaxF(w, 21.0f);
     At<float>(0xFC) = w;
     g_widgetMgr.m_w49D0.Func_ED6C0();

@@ -155,7 +155,7 @@ void CryptMd5Update(CryptMd5T *pCtx, const unsigned char *pData, int iLen)
     }
 }
 
-// FUNCTION: 0x002255E0 _CryptMd5Final (NONMATCHING 26 (k4s, was 46: the byte's word in a local of its own per round); left: uWord has a slot of its own in the game (`push ecx`), ours takes pOut's dead home; iLen is loaded before the hex table. pOut itself walking gives the slot but loads pOut late (74); struct / array / volatile word, length copies, a const table pointer: 26 or worse)
+// FUNCTION: 0x002255E0 _CryptMd5Final (l2s 26 -> 0: uWord cleared before pOut is copied, iLen re-read through volatile; k4s 46 -> 26: the byte's word in a local of its own per round)
 void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)
 {
     unsigned int uWord;
@@ -166,8 +166,8 @@ void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)
     int i;
 
     uIdx = pCtx->uCount;
+    uWord = 0;          // set before pOut is read for the last time: a slot of its own, not pOut's home (l2s)
     pDst = pOut;
-    uWord = 0;
     ucPad = 0x80;
     uIdx &= 0x3F;
     for (;;)
@@ -194,6 +194,7 @@ void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)
     pCtx->aBuf[0x3E] = 0;
     pCtx->aBuf[0x3F] = 0;
     CryptMd5Transform(pCtx);
+    iLen = *(volatile int *)&iLen;      // matching: loads the length ahead of the table pointer
     pHex = g_pcMd5Hex;
     for (i = 0; i < 16; i++)
     {

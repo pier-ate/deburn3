@@ -182,7 +182,10 @@ static __forceinline CVec2 MinXY(const CVec2 &src, float hx, float hy)
 #endif
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING 122; k3c 126 -> 122: the second origin first and `corners` 16-aligned give the game's frame 0x74 (either alone: 133 / 126). Left: ratio.y times uvs[0].y is computed before the minimum in the game. i5p 147 -> 126 (stack offsets masked 45 -> 17), ~3,000 climbed forms: MinXY, products by value, vsize member by member. Left:
+// FUNCTION: 0x001c59a0 (NONMATCHING 119; l2s 122 -> 119: vsize.y stored after uvs[0]. The game's `corners` is not
+// 16-aligned: it lies at 0x38 and shares its slot with the minimum's copy of invSize, and the product ratio * uvs[0] has
+// a slot of its own (0x50) because its y is alive across the minimum; 24 forms (product or its y before the minimum, also
+// through volatile reads, corners as a struct or in other scopes): 133-254. k3c 126 -> 122: the second origin first and `corners` 16-aligned give the game's frame 0x74 (either alone: 133 / 126). Left: ratio.y times uvs[0].y is computed before the minimum in the game. i5p 147 -> 126 (stack offsets masked 45 -> 17), ~3,000 climbed forms: MinXY, products by value, vsize member by member. Left:
 // the frame is 0x10 smaller, and the game sets the second origin before the minimum. i2d 147 unchanged, 45 forms of the minimum + a climb (152): no gain; the game stores 1.0f to two slots from one register. h15d 147, whole-program link 261 -> 149: the backdrop's corners in a struct and the minimum
 // through MinOne. Left: frame 0x64, the game 0x74 (its 16 bytes lie below the lowest temporary), so most rows are stack
 // slots; no gain from 40 more forms of the minimum (limits as floats, exposed, by reference, swapped). h13d 157 -> 142: the vector of ones is copied to a local in the minimum too, the origin and colour
@@ -212,10 +215,10 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     if (vp) {
     CVec2 vsize;
     vsize.x = (float)vp->width;
-    vsize.y = (float)vp->height;
     CVec2 uvs[2];
     uvs[0].x = 0.0f;
     uvs[0].y = 0.0f;
+    vsize.y = (float)vp->height;        // stored behind the first uv, as in the game (l2s)
     SetTexelBiasInline(0.1f, 0.1f);
     SetState8FInline(true);
     if (ctx->backdrop) {

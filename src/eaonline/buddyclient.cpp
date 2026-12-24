@@ -1320,13 +1320,14 @@ int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyR
     return iResult;
 }
 
-// FUNCTION: 0x00220460 _BuddyClientInviteReply (NONMATCHING 16 (j1s, was 64: the cases in the game's body order 1/4, 0, 2): the game preloads eax = -3 before the range test and returns it from the null-record exit, ours sets it only in the shared exit; 29 forms of the returns (iResult, -3, goto, flags kept in the result variable): 16 or worse) (answer 0..4; a blocked/unknown answer is -3; the Xbox command follows the answer's mode)
+// FUNCTION: 0x00220460 _BuddyClientInviteReply (l2s 16 -> 0: one `return iResult` at the end, reached by the null record with iResult still -3, and the client re-read through volatile behind sprintf; j1s 64 -> 16: the cases in the game's body order 1/4, 0, 2) (answer 0..4; a blocked/unknown answer is -3; the Xbox command follows the answer's mode)
 int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply, void *pArg,
                            int iSeconds, int iUnused)
 {
     char aText[0x50];
     unsigned int uFlags;
     int iResult = -3;
+    BuddyClientT *pRef;
 
     switch (iAnswer)
     {
@@ -1340,7 +1341,7 @@ int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, 
     case 2:
         if (pRec == 0)
         {
-            return iResult;
+            goto done;
         }
         uFlags = pRec->uFlags & 0xFBBD73F7;
         break;
@@ -1349,16 +1350,19 @@ int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, 
     }
     pRec->uFlags = uFlags;
     sprintf(aText, "BuddyApi: Doing %s Action", "Game");
+    pRef = *(BuddyClientT *volatile *)&pClient;     // matching: keeps the client's register behind iAnswer's
     if (s_aReplyModes[iAnswer] == 'I')
     {
-        BuddyXboxSetHook(pClient->pXbox, BuddyClientFn21E590, pClient);
+        BuddyXboxSetHook(pRef->pXbox, BuddyClientFn21E590, pRef);
     }
     if (s_aReplyModes[iAnswer] == 'V')
     {
-        BuddyXboxSetHook(pClient->pXbox, 0, 0);
+        BuddyXboxSetHook(pRef->pXbox, 0, 0);
     }
-    BuddyXboxCommand(pClient->pXbox, pRec->aName, s_aReplyModes[iAnswer]);
-    return 0;
+    BuddyXboxCommand(pRef->pXbox, pRec->aName, s_aReplyModes[iAnswer]);
+    iResult = 0;
+done:
+    return iResult;
 }
 
 // FUNCTION: 0x0021EEE0 _BuddyClientReconnect (next connection attempt: a pseudo-random delay of 15..99 seconds; connects at once with a flag, else arms the timer)
