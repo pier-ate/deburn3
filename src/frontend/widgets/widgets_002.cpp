@@ -763,7 +763,8 @@ static __forceinline void ScaleRef(float &v, float s)
     v *= s;
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING m14w 190 unchanged, 49 builds: `UTF16 buf[10]` with CONV_EXPOSE(buf) gives the game's frame (0xC4) and the buffer's place ([bc]);
+// FUNCTION: 0x000b6f90 (NONMATCHING m17w 190 unchanged, 44 builds, scratch 176 (build/agent_m17w/s/b63.py "q5"): the text's position is a local of its own (`CVec2 org = pos - drop;`), not `off` again; with m14w's 185 on top the three
+// flags fall right, and with ctr set first and off last (199, s/b64.py "r4") off, org and the first half size share one slot as in the game. Left there: ctr's slot (ours before off, game behind glowSz) and the glyph scale's. In plain C++ alone 194. m14w 190 unchanged, 49 builds: `UTF16 buf[10]` with CONV_EXPOSE(buf) gives the game's frame (0xC4) and the buffer's place ([bc]);
 // with `UTF16 c` that is 194, with the texture's and the loop's g_font read volatile 185 (not kept). Left then: ctr at [40] and off at [58], the game the other way
 // round (off has more references there: ctr first / off last, no `half`, a rectangle helper: no change), glyph scale at [20] for [18], the three flags. m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
 // of its own, ScaleRef for the fades; half / centre / offset / rect / uv locals split 190-458. m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,

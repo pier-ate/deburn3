@@ -510,6 +510,7 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 }
 
 // FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
+// m17w: 9 unchanged, on m4x's: the compared characters kept live into the loop (45, 69) do not push m_scroll out of EDX.
 // m16w: 5 builds; one variable for m_scroll and then the string offset, on top of m4x's: 4 by reference, 14 with the compare taking the offset.
 // m12w: 35 more forms on top of m4x's, none below 2: m_scroll in EDX when read once, in EAX when used in equal arms, never in ESI.
 // m9w: 25 more forms on top of m4x's, none below 2.
