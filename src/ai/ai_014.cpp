@@ -75,6 +75,7 @@ static __forceinline CVec4 CarPosition(CCarEntity *car)
 // p432: replacing the inline GetFreeSpace/GetCoverValue uses after the min scan with the out-of-line
 // FreeSpaceAt/CoverValueAt (18 call sites like the game) made the harness score worse (909 -> 1087:
 // frame 0x48 vs the game's 0x68, game spills more); reverted.
+// m5s (34 forms, 52 holds): equal arms on R / t2 / the width 56, loop shapes 52-177, the clamp's arguments 174, forms of the inverse 52-60.
 // FUNCTION: 0x0016c4b0 (NONMATCHING 52; k1a unchanged, 141 generated forms of the side sums and the inverse length (52 or 56+); i4a 166 -> 52 (about 2,950 climbed forms): the car's position as a by-value
 // helper, the clear-road arm keeps &m_owner->m_car (set after GetSpeed in each arm, the owner behind it) and reads the
 // car through it once more after operator*, no `thr` / `lo` locals, `b` before `a`, and the two averages written as
@@ -585,6 +586,9 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
+// m5s (22 forms, 449 holds): cr exposed with a block border before one of the four `s = d.Dot(cr)` 451-484 (before the last: 451); the
+// flags call written in each arm of the walk 536-790; the map read again per channel in SweepFill 665; volatile / equal-arm acc,
+// bn and m_racer reads 449-534. The rows align from end to end; the first difference is the map (game EDI from the start).
 // FUNCTION: 0x0016d420 (NONMATCHING 449; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
 // input of the second half in its own vector. With cr exposed too all five vector slots agree (d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60), but
 // cr is then loaded in front of d's store (463): cr needs one more reference that emits nothing. The scalar slots of the first half agree

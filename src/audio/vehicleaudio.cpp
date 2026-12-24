@@ -264,8 +264,9 @@ static __forceinline float SideVolume(const SLayerSide *s, float level)
     return s->vol[j].y;
 }
 
-static __forceinline float SidePitch(const SLayerSide *s, signed char row, float level)
+static __forceinline float SidePitch(const SLayerSide *s, signed char rowByte, float level)
 {
+    short row = rowByte;                        // two widenings as in the game (m5s; a single one: 66)
     float v = LayerClamp(level, s->pitch[row][0].x, s->pitch[row][1].x);
     unsigned int j = 0;
     do {
@@ -298,7 +299,9 @@ static __forceinline int LayerRandStep(SLayerRand *r)
     return r->a;
 }
 
-// FUNCTION: 0x0013de10 (NONMATCHING 66; i7a 76 -> 66: the sample rate is added to the pitch in each arm (rate's slot). The row byte:
+// FUNCTION: 0x0013de10 (NONMATCHING 56; m5s 66 -> 56: the row byte goes through a short (`movsx ax,[m]; movsx ecx,ax`, the game's
+// `mov al,[m]; movsx ecx,al`: same length, so the later alignment agrees). Volatile byte reads in four types 66, equal arms on the byte
+// 66-117, the 2^-16 constant in a local or in equal arms before the call 66. i7a 76 -> 66: the sample rate is added to the pitch in each arm (rate's slot). The row byte:
 // 45 forms (char / bit-field / struct / full path / reference parameters) all 66; the 2^-16 constant before the call only with a
 // volatile read, which moves the level's reload after SetParams (same count), so not used; an index-based table 363. i5a 545 -> 76, all registers now the game's: the harness links the real IsPlaying (a leaf
 // that keeps XMM), the result of each inlined curve helper goes through its own local, the slip scale is a helper with two

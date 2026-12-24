@@ -2444,6 +2444,8 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 // `?:` on next 75, an `int &` 216, one RunLink per arm 346.
 // h16c (52, 28 forms): `end` declared outside, the test as for / for(;;) with a local all 52; the clamp as an if 216, lo carried
 // as the start 216, `end = hi` at the loop's end 139.
+// m5s lead (52 builds, 52 holds): without CONV_EXPOSE(path) and with `while (end = hi, T <= hi)` + `if (stop <= end) end = stop;` (77) path is
+// in EBX, node in EDI and the entry is the game's; the frame is then 4 bigger, because `end = hi` sits before the latch compare.
 // FUNCTION: 0x001a3470 (NONMATCHING 52; h18c: node / point / position / range pairs as two-element arrays, 52-179; older notes:w49ai 169 (older numbers below are stale: the span convention matches now): rows differ only in registers/slots from the FindLink calls on: the game keeps lo in ESI across both FindLink calls (`end` = lo coalesced, node EDI, next EBP) and so lets nextPoint share lo's slot [esp+0x14]; path at [esp+0x18], end spill [0x1C], pos [0x20]; ours reloads lo into EBP after the calls, nextPoint [0x18], pos [0x1C], path [0x20], end [0x24]; also the game loads node->m_links->point[point] into EBX for the loop test (`cmp ebx,esi`), ours folds the load into the cmp; w49ai tried: point/nextPoint/pos declaration order (169, slot order follows reference counts), lo as the carried variable (`RunLink(.., lo, end, ..); lo = end`, no `end` local: 276); span arrives in ECX instead of EAX (game: `mov cx,[eax]`, ours `mov ax,[ecx]`), so every span load and the lo/hi arms differ; the game's pushes are ebx,ebp,esi,edi with the span in EAX; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded (expanded matches the game inline); node->m_links check moved before the FindLinkAfter call (670 -> 660); `kind` read inline from span instead of a local (660 -> 549, kept); lo/hi ternaries (552, worse); start hoisted above the calls (679, worse); suspect: the span register param's home (ECX vs EAX) under LTCG, not the return-value reads; best score 549)
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
@@ -3441,6 +3443,8 @@ static __forceinline float LodDist2(float lod)
 // m3s: 5 -> 1 found, not used: both globals read through a volatile access (`LodDist2(*(MATCH_VOLATILE float *)&g_trafficLodNear)`)
 // are loaded first as in the game. The last row, [k + ids] at 0x1A53B8, holds over 40 more forms (typed records, swapped sums,
 // equal arms, references, the counter outside, an inline, the counter shared).
+// m5s: 28 changes of blocks elsewhere on top of that form (a guard in front of each loop, bool locals, BLOCK_BORDER in eleven
+// places): the row never turns.
 // FUNCTION: 0x001a4710 (NONMATCHING k1v 5; older notes: j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
 // switch, for the pointer to a by-value result; a store in each arm 604-671. h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the

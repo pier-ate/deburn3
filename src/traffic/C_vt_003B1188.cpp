@@ -565,6 +565,8 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
     return j;
 }
 
+// m5s (7 forms, 11 holds): BLOCK_BORDER before the +0x1160 group, the record loop or the +0x1169 store, with the game's store order 36-44, with
+// this one 30: the three constants are then loaded after the zero stores.
 // FUNCTION: 0x00122500 (NONMATCHING 3 moved stores: `+0x1352 = 1` comes out first (game: just before +0x1160) and +0x1164 after the +0xCA0 records (game: before +0x1168); the +0xCA0 records as a 2-trip loop + the +0x1164 store after them keep the game's XMM numbers; writing +0x1352 first fixed the constant load order (15 -> 11); tried: +0x1352 at every tail position (before the loop 7, after it 18), +0x1164 at every position with +0x1352 first/after the call, zero in the record loop, float-array/struct views, flat stores; suspect: +0x1352/+0x1164 belong to a different store group (inline helper or other object view); esc156: a second driver site (the game's four all pass car = ESI, no constants): unchanged; esc278: +0x1352 just before +0x1160 (15) or before the record loop (13), plain source order with +0x1164 after +0xCB0 (34), chained `x1164 = xCB0 = xCA0 = 0.0f` (right-to-left gives the game's CA0, CB0, 1164 store order, but the zero's XMM0 is then reused for 0.2 and the three constants shift down: 34); the game keeps 0.2/60000/5000 in XMM1-3, loaded before the zero stores; best score 11)
 // First-time set-up of a car's physics body (car=ESI; boot, from Func_110280 / ResetNetState): the shared
 // rumble head at +0x200, the body reset, six default wheels and the inertia defaults.
@@ -678,6 +680,10 @@ static __forceinline void ZeroVec3(float *v)
 
 // h3d (18 holds, 15 more forms): other spellings of the record / slot / basis addresses and of the +0x1CC load: 18;
 // the basis through the re-read +0xCC4 81, the wheel source pointer named after Reset 24, +0x20C after ZeroVec3 31.
+// m5s: 6 reached (58 builds), not used because it is not 0: `__m128 zero = _mm_setzero_ps(); BLOCK_BORDER(still)` in front of the
+// first +0x20C store, then the three _mm_store_ss written out, puts the `def` reload after the xorps as in the game. Left: in the wheel
+// loop's pre-header the game has lea edi between the two spill stores. As written it comes after both; with an `int *wp` walker
+// started at +0x890 inside `if (count > 0) { .. do {} while }` it comes before both (also 6).
 // FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING 12; i4v 18 -> 12: the part record indexed at every use instead of a `rec` pointer; left: two loads / stores one step early (`[esp+0x18]` at +0x55, `[ebp+8]` at +0xFB). f5a 39 -> 18: ZeroVec3 for +0x1C0..+0x1C8 (above) fixes all 18
 // register rows and the tail xorps position, and the +0x20C store no longer needs its slot; left, 6 moved rows:
 // `mov ecx,[ebp+8]` (def, for the +0x1CC store) sits before the xorps in ours, after it in the game, and in both

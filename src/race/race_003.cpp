@@ -85,6 +85,7 @@ void CFlowCamera::Update()
     }
 }
 
+// m5s (15 forms, 27 holds): 23 with equal arms on the timer's address, not used; both that and the arms on Keys() 37.
 // FUNCTION: 0x00167150  (NONMATCHING: esc507 120 -> 70: Start's stand-in now clears `1ui64 << i170` (i170=ECX, conv SAME), the
 // game's early `return false` blocks, the type test and len re-indexed through Keys()[index] (separate access paths keep the
 // byte load / index re-read, esc505); esc663 70 -> 27: CFlowTimer::Start declared (i174, i180, i170, f168, mode), so the
