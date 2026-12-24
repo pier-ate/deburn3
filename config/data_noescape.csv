@@ -115,3 +115,13 @@ address,name,evidence
 0x0056FBE8,g_fe_56FBE8,h14w: not address-taken (one load in 0xB7E60; one store by the initialiser at the end of .text); escaping it gives 0xB7E60 the link's 29 in its harness; deny relink gains 0xB7E60
 0x0056F228,g_fe_56F228,i5o: exported it is reloaded in 0xAF090's row loop (the game keeps it in XMM2); relink on build/ltcgfull_i4 without this export and the next gains 0xAF090 (33 -> 0) and 0 lost
 0x0056F230,g_fe_56F230,i5o: same relink as g_fe_56F228
+0x004A1DC6,g_skidTuned,l1t: not address-taken (one compare 0x13B4B7 and one store 0x13DBA8 in the image); deny relink l1t_r2 on build/ltcgfull_i12 gains 0x13B480 (9 -> 0); the ten l1t rows together +1 -0
+0x003EC258,g_hudCfg,l1t: not address-taken (loads only); relink l1t_r2: 0x13FE10 90 -> 39 (= its harness score)
+0x003EC25C,g_hudGroupAggr,l1t: not address-taken; same relink as g_hudCfg
+0x003EC260,g_hudGroupGeneral,l1t: not address-taken (loads only); same relink as g_hudCfg
+0x005719DC,g_fe_5719DC,l1t: not address-taken (two loads and the initialiser's store); relink l1t_r2: 0xE8BC0 138 -> 53 (= its harness score)
+0x00571A80,g_fe_571A80,l1t: not address-taken (three loads and the initialiser's store); same relink as g_fe_5719DC
+0x005719F0,g_fe_5719F0,l1t: not address-taken; same relink as g_fe_5719DC
+0x00571998,g_fe_571998,l1t: not address-taken; same relink as g_fe_5719DC
+0x0057132C,g_fe_57132c,l1t: not address-taken; relink l1t_r2: 0xD4C80 219 -> 157 (= its harness score)
+0x00571394,g_fe_571394,l1t: not address-taken; same relink as g_fe_57132c

@@ -99,7 +99,11 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 
 // h17c 98 -> 92: SphereBoxClass takes (sphere, box), the order this call sets them up in (0x17C2E8). 28 more forms of i, its
 // exposure, the flags, the matrix copy: no change.
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING i7b 84 -> 73, harness and link: the other car's pointer through `car ? car : 0` (found by i8a's sweep), which puts i and the flag bytes in the game's slots. Left: the car matrix pointer in EAX with ECX as the copy register (ours ECX / ESI). i5b 92 -> 84, source unchanged: the harness links the real NormaliseLook and SphereBoxClass, whose stand-ins kept the locals' addresses. h19c, 92 holds, about 200 forms: the CONV_EXPOSE(i) pin is
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING l1t: 73 -> 3 found but not used (a volatile store, kept only for a match):
+// no CONV_EXPOSE(i); a second counter `cur` (0 at entry, `int i = cur;`) is what g_slotCars[] and the else arm use, everything else
+// reads i; loop end `cur = i + 1; int num = numRacers; *(MATCH_VOLATILE int *)&i = cur; if (cur >= num) break;`. The one row left is the
+// entry test: game `test ecx,ecx`, that form `cmp ecx,eax` against the zero register (about 25 ways to write the test and the
+// two zeros). The volatile store alone (`for (..; *(volatile int *)&i = i + 1)`) has the game's entry test and gives 15. i7b 84 -> 73, harness and link: the other car's pointer through `car ? car : 0` (found by i8a's sweep), which puts i and the flag bytes in the game's slots. Left: the car matrix pointer in EAX with ECX as the copy register (ours ECX / ESI). i5b 92 -> 84, source unchanged: the harness links the real NormaliseLook and SphereBoxClass, whose stand-ins kept the locals' addresses. h19c, 92 holds, about 200 forms: the CONV_EXPOSE(i) pin is
 // what puts i at 0x10 and cm in ECX. Without it (243) those rows are the game's, but VC walks two pointers for i * 48 and
 // i * 3. A second store to i inside the loop stops that: `i = numRacers; break;` for case 8's return gives 70, but the game
 // has a plain `je` to the epilogue there (0x17CA57), so it is not used; loop forms, getters, an inline body, i++ per arm: 243
