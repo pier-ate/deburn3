@@ -408,7 +408,18 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
-// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING h9p 664 -> 2: c0 / c1 at function level and pts / uv / cols shared by the two
+// CVec2's component product with the x factor read through MATCH_VOLATILE (matching only: the glow loop below loads a.x
+// first, and the plain operator* puts the other factor first there).
+static __forceinline CVec2 MulLeftFirst(const CVec2 &a, const CVec2 &b)
+{
+    CVec2 r;
+    r.x = *(MATCH_VOLATILE const float *)&a.x * b.x;
+    r.y = a.y * b.y;
+    return r;
+}
+
+// FUNCTION: 0x000f6dc0 FeTextDrawB (MATCH, l3b 2 -> 0: volatile reads of size.x at the top (it turns the glow loop's product
+// round, 6) and of scale.x in the glow loop. h9p 664 -> 2: c0 / c1 at function level and pts / uv / cols shared by the two
 // arms (664 -> 66), the rectangle's corners filled in place, pts[2] before pts[1] (29 -> 2). Left: one commuted product,
 // `size.x * tail->invX` (the game loads size.x first); reference, copy and member forms of both operands tried.
 // l1t: `sx = size.x; sx *= invX;` 8, ternaries with equal arms 8-53; a volatile read of size.x gives the entry's product but
@@ -426,7 +437,7 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
     SFeTextTail *tail = (SFeTextTail *)ctx;
     float alpha2 = spr->colour.w * spr->colour.w;
     const CVec2 &size = spr->size;
-    CVec2 scale = Vec2(size.x * tail->invX, size.y * tail->invY);
+    CVec2 scale = Vec2(*(MATCH_VOLATILE const float *)&size.x * tail->invX, size.y * tail->invY);   // matching: read first
     CVec4 c0, c1;
     int count;
     count = BuildFeTextRects(spr, tail);
@@ -532,7 +543,7 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
         scale.x = tail->invWidth * scale.x;
         Set2DMode(1);
         for (int i = 0; i < 8; i++) {
-            CVec2 off = scale * g_feGlowOffsets[i];
+            CVec2 off = MulLeftFirst(scale, g_feGlowOffsets[i]);
             Draw2DRects((const C2DColour *)&glow, &off, g_2dCorners, count, g_2dUVs);
         }
         Set2DMode(0);

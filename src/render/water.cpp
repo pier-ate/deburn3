@@ -282,8 +282,9 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 #define WATER_SWIZZLE
 #endif
 
-// FUNCTION: 0x00040820 ?LoadWaterTextures@@ (NONMATCHING i2b: first scored here (556 with the old one-loop draft) -> 6.
-// Left: the loop's byte count starts from bytes-per-pixel (`mov esi,eax; imul [w]; imul [h]`), the game's is
+// FUNCTION: 0x00040820 ?LoadWaterTextures@@ (MATCH, l3b 6 -> 0: a volatile read of the width in
+// the loop's product, then a ternary with equal arms on the texture pointer. i2b: 556 with the old one-loop draft -> 6.
+// Left then: the loop's byte count starts from bytes-per-pixel (`mov esi,eax; imul [w]; imul [h]`), the game's is
 // width * bpp * height; no order, grouping, step or named operand moves it there (~40 forms), while the same product in
 // the first copy follows the source's grouping. One bpp variable shared by both copies gives the game's kind of
 // product but moves the frame slots (38). Tried and worse: one loop with `if (level)` 447, an inlined level helper 13 at
@@ -323,12 +324,14 @@ bool __stdcall LoadWaterTextures(CTexture **out)
         for (int level = 1; level < 3; level++) {
             height >>= 1;
             width >>= 1;
-            D3DTexture_GetLevelDesc(((D3DTexture **)out)[n + 1], level, &desc);
+            // matching: two equal arms (the same slot either way): only the register of the texture pointer below changes
+            D3DTexture_GetLevelDesc(file ? ((D3DTexture **)out)[n + 1] : ((D3DTexture **)out)[n + 1], level, &desc);
             D3DTexture_LockRect(((D3DTexture **)out)[n + 1], level, &locked, NULL, 0);
             file->Read(locked.pBits, height * width * 2);
 #ifdef WATER_SWIZZLE
             DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
-            DWORD bytes = desc.Height * (bpp * desc.Width);
+            // MATCH_VOLATILE: a volatile read of the width is what starts the product with it, not with bpp
+            DWORD bytes = *(MATCH_VOLATILE DWORD *)&desc.Width * bpp * desc.Height;
             void *linear = malloc(bytes);
             memcpy(linear, locked.pBits, bytes);
             XGSwizzleRect(linear, 0, NULL, locked.pBits, desc.Width, desc.Height, NULL, bpp);
