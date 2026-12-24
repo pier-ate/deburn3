@@ -77,6 +77,7 @@ static __forceinline CVec4 CarPosition(CCarEntity *car)
 // frame 0x48 vs the game's 0x68, game spills more); reverted.
 // m5s (34 forms, 52 holds): equal arms on R / t2 / the width 56, loop shapes 52-177, the clamp's arguments 174, forms of the inverse 52-60.
 // m12s (10 builds, 52 holds): equal arms on m_441 (either read) / m_442 56, on m_440 63; m_490 read volatile 52, through a local 56.
+// m21s (19 forms, 52 holds): the reciprocal as a running product 56-60, on the members 242; R through a local 174-373; the m walk as for / while 173-177.
 // FUNCTION: 0x0016c4b0 (NONMATCHING 52; k1a unchanged, 141 generated forms of the side sums and the inverse length (52 or 56+); i4a 166 -> 52 (about 2,950 climbed forms): the car's position as a by-value
 // helper, the clear-road arm keeps &m_owner->m_car (set after GetSpeed in each arm, the owner behind it) and reads the
 // car through it once more after operator*, no `thr` / `lo` locals, `b` before `a`, and the two averages written as

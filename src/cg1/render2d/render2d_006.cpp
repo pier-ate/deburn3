@@ -1313,6 +1313,8 @@ static __forceinline int MinIR(const int &a, const int &b)
 // x1 in ECX and the width in EDX (game the reverse), and a copy of bottom in front of its clamp (it is the shape of a repeated global read).
 // m15v (71 unchanged, 56 builds; 18 in scratch, not kept): on top of that, `r.x1 = left + x` in equal arms on `right > 0` gives x1 EDX and the
 // width ECX; the clamp in equal arms on `lim > 0` around it gives the copy (98 of 98 instructions, 19). Left: X in EDX, left + X in EAX (game the reverse).
+// m21s (13 forms on m15v's, 18 holds): references to the viewport's X / Height or to bottom, X read at each use, x += right 18-20: a reference to a
+// global's member folds like a plain read.
 // FUNCTION: 0x001c8510 (NONMATCHING 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
 // left's zero volatile fields of one struct, Height read (volatile) between the two stores, y1 re-read into a local in the test, D3DRECT
 // declared first, CONV_ALIGN_NEED dropped. Left there: x1 in ECX (game EDX), left's cmovl (a branch), a copy of Height before bottom's cmovle. m3c 71 unchanged, 34 forms: edges as struct / array / constructor 72-132; `left = x0; if (x0 < 0) left = 0` with volatile y0 / y1 66 at 98/98 instructions. m1c 71 unchanged, 20 forms: y0 / y1 written by volatile stores with the clamps in the game's order (left, right, top, bottom) 56, both spilled as in the game; left's zero in memory too gives 62 and 8 more frame bytes; not kept, volatile without a match. h15d 78 -> 71: the clamps against `top` / `left`, the bottom through MinIR, x1 before y is read

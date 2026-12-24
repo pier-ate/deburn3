@@ -1275,6 +1275,8 @@ static __forceinline bool WithinRange(float x, float k)
 
 // m12s (39 forms, 42 holds): first walks with the node as an int, by byte offset, peeled or with their own segment variable 52-193; the
 // compare through locals or equal arms 42-97.
+// m21s (26 forms, 42 holds): the clear walk's node read once into a local 52 (unsigned) / 81; an unsigned first-walk node and a volatile second one 55; byte-offset
+// rows 133, the first test peeled off the free walk 136-193.
 // m17s (13 forms, 42 holds): compare through an aggregate or memcpy, `seg = dseg` first, a volatile segment in the clear walk 42; others 77-191.
 // FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 42; m2s 54 -> 42: the clear walks share one `next`, all slots
 // agree now. After it: the node read once after ClearAhead's result and passed to both first walks (it is then loaded in front of the

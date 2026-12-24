@@ -215,6 +215,7 @@ struct CEngineWheelSurface {
 struct SLayerCurvePt { float x, y; };
 // The curves of one slip direction: volume, and one pitch curve per row (CEngineLayerCfg::m_cfg holds two: forward, backward).
 struct SLayerSide { SLayerCurvePt vol[2]; SLayerCurvePt pitch[1][2]; };
+struct SLayerCfgSides { CgsID id; SLayerSide fwd, back; };      // m21s: CEngineLayerCfg with its curves typed (TODO(header): merge)
 static __forceinline float LayerClamp(float v, float lo, float hi)
 {
     if (lo > v)
@@ -299,7 +300,12 @@ static __forceinline int LayerRandStep(SLayerRand *r)
     return r->a;
 }
 
-// FUNCTION: 0x0013de10 (NONMATCHING 56; m5s 66 -> 56: the row byte goes through a short (`movsx ax,[m]; movsx ecx,ax`, the game's
+// m21s 56 -> 50, plain C++: IsPlaying asked in each arm (0x13E3A4), typed config record. SCRATCH 1 (74 builds, over the limit of 60):
+// build/agent_m21s/s13d13.py 'row at': `back = &cfg->back; p = back - 1;` in the loop (the table address set last, as in the game),
+// the row byte in a signed char, a BLOCK_BORDER, then `vol = v` in each arm, g_humanLayerScale read volatile. Left there: `lea esi,[eax+ecx]`
+// against `[ecx+eax]` in the first arm's pitch loop (0x13E197). A dead third SidePitch call behind the arms turned that row, but only
+// on the short-row form with `p = &cfg->fwd` ('last use p0', 87); on the form with 1 it does nothing.
+// FUNCTION: 0x0013de10 (NONMATCHING 50; m5s 66 -> 56: the row byte goes through a short (`movsx ax,[m]; movsx ecx,ax`, the game's
 // `mov al,[m]; movsx ecx,al`: same length, so the later alignment agrees). Volatile byte reads in four types 66, equal arms on the byte
 // 66-117, the 2^-16 constant in a local or in equal arms before the call 66. i7a 76 -> 66: the sample rate is added to the pitch in each arm (rate's slot). The row byte:
 // 45 forms (char / bit-field / struct / full path / reference parameters) all 66; the 2^-16 constant before the call only with a
@@ -364,8 +370,8 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         level += weight * v;
     }
     SlipClamp(level);
-    const SLayerSide *p = (const SLayerSide *)g_engineLayerCfg[0].m_cfg;
-    for (int i = 0; i < 3; i++, p = (const SLayerSide *)((const CEngineLayerCfg *)p + 1)) {
+    const SLayerCfgSides *cfg = (const SLayerCfgSides *)g_engineLayerCfg;       // m21s: typed record
+    for (int i = 0; i < 3; i++, cfg++) {
         CSoundParams params;
         if (noKind)
             params.m_priority = 5;
@@ -375,15 +381,15 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         int u = (side + i) ? 0 : 3;
         float vol, pitch;
         if (level >= 0.0f) {
-            float v = SideVolume(&p[0], level);     // i5a: the helper's result in its own local, then the variable
+            float v = SideVolume(&cfg->fwd, level);     // i5a: the helper's result in its own local, then the variable
             vol = v;
-            float f = SidePitch(&p[0], layers->m_row[u], level);
+            float f = SidePitch(&cfg->fwd, layers->m_row[u], level);
             pitch = f + rate;                       // i7a: added in each arm (once after the if: 76, rate's stack slot)
         } else {
             level = 0.0f - level;
-            float v = SideVolume(&p[1], level);
+            float v = SideVolume(&cfg->back, level);
             vol = v;
-            float f = SidePitch(&p[1], layers->m_row[u], level);
+            float f = SidePitch(&cfg->back, layers->m_row[u], level);
             pitch = f + rate;
         }
         float freq = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + pitch;
@@ -393,9 +399,9 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         params.m_volume = vol;
         SetLayerPos(params, *pos);
         float av = Abs(vol);
-        bool playing = ((CVoice *)voices[i])->IsPlaying();
+        // m21s: asked in each arm (56 -> 50); the compiler hoists the call behind the load of the limit, as in the game
         if (g_k384208 >= av) {
-            if (playing) {
+            if (((CVoice *)voices[i])->IsPlaying()) {
                 CSfxVoice *sv = voices[i];
                 RwSoundStop(sv->sound, 0);
                 RwSoundSetCallback(sv->sound, 0);
@@ -404,7 +410,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
                 sv->flags &= 1;
             }
         } else {
-            if (!playing) {
+            if (!((CVoice *)voices[i])->IsPlaying()) {
                 params.m_sound = layers->m_sounds[i];
                 LayerRandStep((SLayerRand *)&layers->m_randA);
                 params.m_looped = true;

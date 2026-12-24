@@ -210,7 +210,7 @@ static __forceinline void BoostMessageCue(float volume)
 {
     g_sfx.Play(g_sfx.m_channelA, 0x79477E7C94566800ui64, volume, 1.0f, false, 0.0f);
 }
-// FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING 16; m18r unchanged, 44 forms: the game reloads 1.0, dt, base, low, ours exactly the reverse; a volatile read of low in the loop step gives the two slots (62) but not the order; m8r unchanged, 35 forms: equal arms on the message's stores 16, on low / base / rate or the volume 80-155, base before low 18, dead CVec2 / zero variable 16-59; m4b unchanged, 39 forms: 16-146;m2b unchanged, 12 aggregate-count forms (16-264); esc582: 16, the four reloads after Play come
+// FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z (m20r 16 -> 0: the constants are named `static const float`s, see below. Before that: m18r unchanged, 44 forms: the game reloads 1.0, dt, base, low, ours exactly the reverse; a volatile read of low in the loop step gives the two slots (62) but not the order; m8r unchanged, 35 forms: equal arms on the message's stores 16, on low / base / rate or the volume 80-155, base before low 18, dead CVec2 / zero variable 16-59; m4b unchanged, 39 forms: 16-146;m2b unchanged, 12 aggregate-count forms (16-264); esc582: 16, the four reloads after Play come
 // out in exactly the reverse order (game: 1.0, dt, base, low); prev declared before the Play block 25, Play args
 // inline 16, colour declared late 16, int created 64, alpha before the m_08 update 22, base -= 26 before low 18
 // (fixes the loop-end homes, breaks the entry ones), permuter 600 s; esc667: the Play block's shape does not move
@@ -222,25 +222,42 @@ static __forceinline void BoostMessageCue(float volume)
 // Updates the six pop-up messages from the source records (the sound cue plays when one has just got a sprite),
 // then walks the live list: a message whose glow has run out frees its sprite and resets, the others scale
 // and slide their glow sprite towards its slot (each slot is 26 pixels above the one before).
+// m20r: named constants, not literals: each one takes a symbol in VC's constants chunk, which moves the pool constants'
+// symbols and with them the order of the four reloads behind the cue (11 to 18 names 0, 10 names 11, literals 16).
+static const float kBoostMsgLevel0 = 100.0f;        // the levels at which the six messages start
+static const float kBoostMsgLevel1 = 0.0f;
+static const float kBoostMsgLevel2 = 0.0f;
+static const float kBoostMsgLevel4 = 1.0f;
+static const float kBoostMsgLevel5 = 1.0f;
+static const float kBoostMsgLevel6 = 1.0f;
+static const float kBoostMsgSpeed = 300.0f;         // pixels per second
+static const float kBoostMsgHeight = 26.0f;         // of one slot
+static const float kBoostMsgFadeEnd = 0.25f;
+static const float kBoostMsgFadeRate = 4.0f;        // 1 / 0.25
+static const float kBoostMsgGrowRate = 6.66666651f; // 1 / 0.15
+static const float kBoostMsgGrow = 0.05f;
+static const float kBoostMsgOpaque = 1.0f;
+static const float kBoostMsgBothSides = 2.0f;
+
 void CB3HUDBoostBar::MessagesUpdate(float dt)
 {
     CVec4 colour;
     bool created = false;
-    if (UpdateBoostMessage(0, (const SBoostMsgSrc *)((const char *)m_ref + 0x374), 100.0f, dt))
+    if (UpdateBoostMessage(0, (const SBoostMsgSrc *)((const char *)m_ref + 0x374), kBoostMsgLevel0, dt))
         created = true;
-    if (UpdateBoostMessage(1, (const SBoostMsgSrc *)((const char *)m_ref + 0x390), 0.0f, dt))
+    if (UpdateBoostMessage(1, (const SBoostMsgSrc *)((const char *)m_ref + 0x390), kBoostMsgLevel1, dt))
         created = true;
-    if (UpdateBoostMessage(2, (const SBoostMsgSrc *)((const char *)m_ref + 0x418), 0.0f, dt))
+    if (UpdateBoostMessage(2, (const SBoostMsgSrc *)((const char *)m_ref + 0x418), kBoostMsgLevel2, dt))
         created = true;
-    if (UpdateBoostMessage(4, (const SBoostMsgSrc *)((const char *)m_ref + 0x598), 1.0f, dt))
+    if (UpdateBoostMessage(4, (const SBoostMsgSrc *)((const char *)m_ref + 0x598), kBoostMsgLevel4, dt))
         created = true;
-    if (UpdateBoostMessage(5, (const SBoostMsgSrc *)((const char *)m_ref + 0x5c4), 1.0f, dt))
+    if (UpdateBoostMessage(5, (const SBoostMsgSrc *)((const char *)m_ref + 0x5c4), kBoostMsgLevel5, dt))
         created = true;
-    if (UpdateBoostMessage(6, (const SBoostMsgSrc *)((const char *)m_ref + 0x564), 1.0f, dt))
+    if (UpdateBoostMessage(6, (const SBoostMsgSrc *)((const char *)m_ref + 0x564), kBoostMsgLevel6, dt))
         created = true;
-    float rate = dt * 300.0f;
+    float rate = dt * kBoostMsgSpeed;
     float base = m_baseY - g_boostMsgDrop;
-    float low = base - 26.0f;
+    float low = base - kBoostMsgHeight;
     colour.x = 1.0f;
     colour.y = 1.0f;
     colour.z = 1.0f;
@@ -252,7 +269,7 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
     SBoostMsg *prev = 0;
     for (SBoostMsg *m = m_msgList; m; m = m->next) {
         m->m_08 = m->m_08 - dt;
-        float alpha = 1.0f;
+        float alpha = kBoostMsgOpaque;
         CVec2 grow(0.0f, 0.0f);
         if (m->m_08 < 0.0f) {
             CHudView *view = &m_owner->players[m_player].view;
@@ -269,17 +286,17 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
             m->m_24 = 0.0f;
             continue;
         }
-        if (m->m_08 < 0.25f) {
-            float fade = m->m_08 * 4.0f;
-            grow = g_boostGlowSize * ((1.0f - fade) * -0.05f);
+        if (m->m_08 < kBoostMsgFadeEnd) {
+            float fade = m->m_08 * kBoostMsgFadeRate;
+            grow = g_boostGlowSize * ((kBoostMsgOpaque - fade) * -kBoostMsgGrow);
             alpha = fade;
         } else if (!(m->m_0C > m->m_08)) {
-            float d = (m->m_08 - m->m_0C) * 6.66666651f;
-            grow = g_boostGlowSize * d * 0.05f;
+            float d = (m->m_08 - m->m_0C) * kBoostMsgGrowRate;
+            grow = g_boostGlowSize * d * kBoostMsgGrow;
         }
         colour.w = alpha;
         m->spr->colour.v = colour.v;
-        m->spr->size = grow * 2.0f + g_boostGlowSize;
+        m->spr->size = grow * kBoostMsgBothSides + g_boostGlowSize;
         float y = MinF(m->y, base);
         if (low > y)
             y = MinF(y + rate, low);
@@ -287,8 +304,8 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
             y = MaxF(y - rate, low);
         m->spr->pos = CVec2(g_boostMsgX, y) - grow;
         m->y = y;
-        low = low - 26.0f;
-        base = base - 26.0f;
+        low = low - kBoostMsgHeight;
+        base = base - kBoostMsgHeight;
         prev = m;
     }
 }

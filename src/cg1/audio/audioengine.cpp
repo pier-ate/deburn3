@@ -2751,6 +2751,7 @@ static __forceinline void SetSoundVolume(SStartVoiceRaw *v, float volume)
         RwSoundSetParam(v->sound->handle, 7, 1, volume);
 }
 
+// m21s (18 forms, all 17): named `static const float` constants for 1000, 1 and 0, one or two names per value, change nothing here.
 // FUNCTION: 0x001cc910 (NONMATCHING 17; m16v unchanged, 7 forms: the pitch floor from a constant object in a local or in equal arms 105-126; m9v unchanged, 35 forms, 17-169: 1000.0 compared from memory and assigned as a literal gives the game's XMM numbers at the
 // price of one reload (38, one masked row). m5v unchanged, 26 forms: only XMM numbers differ; the game ranks the 1000.0 / 1.0
 // constants before the zero, which has more uses in ours: fewer zero uses 20-56, equal arms 17-122. h12a unchanged, 14 forms: AssignRef on the pitch floor 22, floor helpers 22-126, zero / one locals 105; h2h 22 -> 17 (360 generated forms, build/agent_h2h/sv.py): `0.0f <= params->m_volume`, `out`
