@@ -61,9 +61,11 @@ static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
     return block;
 }
 
-static __forceinline CFeSpriteDef *StartNewSprite(int parent, int layer)
+// m26w: the layer comes as its byte offset in the layer table (layer * sizeof(CFeHeapLayer)): once the caller turns its
+// variable into the offset in place, the table is the base of the address as in the game (31 -> 25)
+static __forceinline CFeSpriteDef *StartNewSprite(int parent, int offset)
 {
-    CFeBlock *block = StartTakeBlock(&g_feTexDict.m_layers[layer]);
+    CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_feTexDict.m_layers + offset));
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -145,9 +147,10 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<float>(0x40) = g_fe_571970 - g_fe_5718AC * 3.0f;
     w->Raw<float>(0x54) = -1.0f;
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
-        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = StartNewSprite(tex, layer1);
+        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = StartNewSprite(tex, layer1 * sizeof(CFeHeapLayer));
         w->Func_E3140(i);
     }
+    layer *= sizeof(CFeHeapLayer);          // m26w: from here on the byte offset
     w->Raw<CFeSpriteDef *>(0x30) = StartNewSprite(tex, layer);
     w->Raw<CFeSpriteDef *>(0x34) = StartNewSprite(tex, layer);
     float y = (float)(w->Raw<char>(0x58) - 1) * g_fe_5718AC * slide + w->Raw<float>(0x40) - g_fe_57190C;
@@ -175,7 +178,7 @@ static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, 
     item->locked = locked;
 }
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING m22w 31 unchanged, 17 builds: never-run StartNewSprite / StartSlideBar / StartScrollSetup in front and the layer offsets as locals in four orders, all 31. k4s 37 -> 31: volatile read of the bar's gain fixes
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING m26w 31 -> 25, 30 builds: `layer` becomes the byte offset in place after the row loop; left: the row loop's two addresses (`layer1` in place is folded into layer * 16 + 16, 145) and pitch / zero in each other's XMM5 / XMM4 (slide as a parameter, literal, re-read, declared earlier: 25-54). m22w 31 unchanged, 17 builds: never-run StartNewSprite / StartSlideBar / StartScrollSetup in front and the layer offsets as locals in four orders, all 31. k4s 37 -> 31: volatile read of the bar's gain fixes
 // the tail; left: XMM4/XMM5 exchanged between the zero and the pitch, the index order in the four block takes. i3s 127 -> 60: the early pop after sprintf is the
 // NEXT callee's aligned entry (Utf8ToUnicode holds an 8-aligned object: ALIGN_NEED in the driver, 116; the whole-program
 // link scored 116 already); the row entry through SetItem, the taken block's heap / used list through two pointers, the
