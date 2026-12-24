@@ -13,6 +13,10 @@
 #include "audio/sfxplayer.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"      // RawAt
 
+// m8w (as C_vt_003AC044.cpp, esc694): g_feLobby 0x5560F0 IS g_widgetMgr.m_w61C0. Show uses both views, and two extern
+// names are two objects in the whole-program link, so the lobby view goes through the widget manager here.
+#define g_feLobby (*(CFeLobby *)&g_widgetMgr.m_w61C0)
+
 // FUNCTION: 0x000809d0 ?Slot0@C_vt_003ABFB4@@UAEXXZ
 // Per-frame update (phase 5 only): back leaves, left/right step the selector and rebuild the list
 // for the screen's mode (+0x04), up/down move the list's highlight.
@@ -112,7 +116,10 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
     g_widgetMgr.m_w60C0.m_e8 = 0;
 }
 
-// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING m2c 16 unchanged: the 0x55927F and phase
+// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@
+// m8w 16 -> MATCH: a BLOCK_BORDER BEHIND the two mode stores (alone 8): the stores sank because the block ran on to the
+// next call; with the layer read behind the current-screen store (0x89DC0's order) and `hi` in equal arms: 0.
+// History before the match (m2c 16 unchanged: the 0x55927F and phase
 // stores volatile with m_active or m_0B volatile 6, only `shl ecx,4` then stands one row off; not kept. i1d first harness build 159 -> 16: SetCurrentScreen,
 // operator= out of line, the page base and the car set-up as inlined helpers. Left: the clears of 0x55927F and the phase
 // store stand among the widget's stores in ours, in front of them in the game. k2s 16 kept, about 60 forms: every order
@@ -124,10 +131,19 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
 bool CExtrasCredits::Show()
 {
     CExtrasCreditsState *s = (CExtrasCreditsState *)this;
-    SetCurrentScreen(this);
+    // SetCurrentScreen(this), written out: the backdrop's layer is read in the middle of it.
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    int lo = layer + 1;
+    int hi = lo ? layer + 2 : layer + 2;        // matching: the equal arms emit nothing (`add ecx,2` one row up)
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
     // CB3BackgroundComponent::Open (0xB9620), mode 11, expanded.
-    int lo = g_widgetMgr.m_w0000.m_layer + 1;
-    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
     g_widgetMgr.m_w0000.m_active = true;
     g_widgetMgr.m_w0000.m_0B = false;
@@ -137,6 +153,7 @@ bool CExtrasCredits::Show()
     g_widgetMgr.m_w0000.m_68 = false;
     g_feTexDict.m_layers[hi].mode = 0x10;
     g_feTexDict.m_layers[lo].mode = 8;
+    BLOCK_BORDER(b80bd0)        // matching: no instruction; the screen's stores above keep their place in front of the backdrop's
     g_widgetMgr.m_w0000.m_handle = 0;
     CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10), *(const CVec4 *)g_feCameraTarget);
     g_widgetMgr.m_w0000.FadeTo(-1.0f);

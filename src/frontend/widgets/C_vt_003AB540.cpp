@@ -6,6 +6,7 @@
 #include "frontend/C_vt_003AB540.h"
 #include "frontend/fesprite.h"
 #include "core/conv.h"
+#include "core/rdataconst.h"            // g_k3A7F34 g_k3B168C
 #include "cg1/fenode.h"
 #include "cg1/unicode.h"
 #include <string.h>
@@ -153,33 +154,33 @@ static __forceinline CFeBlock *TakeBlockInline(CGt2dFrame *parent)
     parent->kids.used = block;
     return block;
 }
-static __forceinline CGt2dFrame *AddChildInline(CGt2dFrame *parent)
+// The node's set-up; `one` (1.0f) is read by the caller between the block pop and this (m8w).
+static __forceinline CGt2dFrame *InitNodeInline(CFeBlock *block, CGt2dFrame *parent, float one)
 {
-    CFeBlock *block = TakeBlockInline(parent);
     block++;
     CGt2dFrame *n = (CGt2dFrame *)block;
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
-    n->colour.x = 1.0f;
-    n->colour.y = 1.0f;
-    n->colour.z = 1.0f;
-    n->colour.w = 1.0f;
+    n->size.x = one;
+    n->size.y = one;
+    n->colour.x = one;
+    n->colour.y = one;
+    n->colour.z = one;
+    n->colour.w = one;
     return n;
 }
 // The root's rectangle reset again through m_root, read once (C_vt_003AB4C0's FeResetRect).
-static __forceinline void ResetRectInline(CFeSpriteDef *n)
+static __forceinline void ResetRectInline(CFeSpriteDef *n, float one)
 {
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
-    n->colour.x = 1.0f;
-    n->colour.y = 1.0f;
-    n->colour.z = 1.0f;
-    n->colour.w = 1.0f;
+    n->size.x = one;
+    n->size.y = one;
+    n->colour.x = one;
+    n->colour.y = one;
+    n->colour.z = one;
+    n->colour.w = one;
 }
 
 // The table header at +0x10 with its row / column records and cell callbacks (the layout the online screens'
@@ -205,7 +206,13 @@ struct SLogTable
 typedef char CheckSize_SLogTable[sizeof(SLogTable) == 0x1A0 ? 1 : -1];
 #define CELL_CB(n) (Raw<SLogTable>(0x10).cellData[n])
 
-// FUNCTION: 0x000c1bd0 (NONMATCHING i8x 20 -> 17: the first row's flag written off `this` (i8a found it with a `table ? table : 0` base: the same code); 96 forms with the extent copy's place and form: none better; h14w 22 -> 20, the link's score: the driver's two draw callbacks no longer fold; 577 store orders: one point better at most, not kept; h6w: 16 store orders, 26-58, none better)
+// m8w 17 -> MATCH (57 builds): the header's stores in the game's order with the extent copied as two integers (12), the
+// three addresses and the constants 10.0f / 1.0f as locals in front of a BLOCK_BORDER, the first two addresses with equal
+// arms (15; without the arms 16-29), and both constants read from memory (g_k3A7F34 / g_k3B168C[0], defined without /GL
+// in the harness: a folded literal is loaded behind the border, 15) and 1.0f read between the block pop and the node
+// set-up. The game's 0xC1C75 and 0xC1CD1 read the same 0x3B168C, so all the 1.0f of the function go through it.
+// FUNCTION: 0x000c1bd0 ?Func_C1BD0@CB3ChatDisplayComponent@@
+// History before the match (i8x 20 -> 17:the first row's flag written off `this` (i8a found it with a `table ? table : 0` base: the same code); 96 forms with the extent copy's place and form: none better; h14w 22 -> 20, the link's score: the driver's two draw callbacks no longer fold; 577 store orders: one point better at most, not kept; h6w: 16 store orders, 26-58, none better)
 // h5w 38 -> 22: the cell callbacks indexed as cellData[i * 2 + k] (26: the row loop matches), the table header as one
 // typed struct (22 in this store order; a 420 s hill-climb over 14 store positions: 21, not kept). Left: the header
 // block only: the game computes &colData, &cellData, &rowData in ECX / EDX / EAX first and loads extent between the
@@ -242,28 +249,41 @@ bool CB3ChatDisplayComponent::Func_C1BD0(int mode)
     m_0B = false;
     m_864 = g_feTexDict.Alloc(tex, m_layer);
     m_860 = g_feTexDict.Alloc(tex, m_layer + 1);
-    m_root = (CFeSpriteDef *)AddChildInline((CGt2dFrame *)tex);
-    ResetRectInline(m_root);
+    CFeBlock *block = TakeBlockInline((CGt2dFrame *)tex);
+    float unit = g_k3B168C[0];          // 1.0f
+    m_root = (CFeSpriteDef *)InitNodeInline(block, (CGt2dFrame *)tex, unit);
+    ResetRectInline(m_root, unit);
     g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
     Func_C1630(mode);
     SLogTable *table = &Raw<SLogTable>(0x10);
-    table->rowAxis = table->rowData;
-    table->colAxis = table->colData;
-    table->extent = Raw<CVec2>(0x858);
+    // The table header. Matching: the three addresses and the two constants are values of their own in front of a block
+    // border; the equal arms (both sides the same) keep the first two addresses from being computed at their stores.
+    SLogAxis *colAxis = tex ? table->colData : table->colData;
+    SLogCellCb *cellCbs = tex ? table->cellData : table->cellData;
+    SLogAxis *rowAxis = table->rowData;
+    float ten = g_k3A7F34;              // 10.0f
+    float one = g_k3B168C[0];
+    BLOCK_BORDER(c1bd0)
+    table->colAxis = colAxis;
+    int extentX = Raw<int>(0x858);      // the extent's two floats, copied as integers
+    table->cells = cellCbs;
+    int extentY = Raw<int>(0x85C);
+    table->colData[0].size = ten;
+    table->colData[1].gap = ten;
+    table->colData[1].size = ten;
+    table->rowAxis = rowAxis;
+    *(int *)&table->extent.x = extentX;
+    rowAxis->gap = one;
     table->rows = 10;
     table->cols = 2;
     table->text = 0;
-    table->cells = table->cellData;
-    table->colData[0].size = 10.0f;
+    *(int *)&table->extent.y = extentY;
     table->colData[0].flag = true;
-    table->colData[1].gap = 10.0f;
-    table->colData[1].size = 10.0f;
     table->colData[1].flag = true;
-    table->rowData[0].gap = 1.0f;
     table->rowData[0].size = 23.0f;
     Raw<SLogTable>(0x10).rowData[0].flag = false;   // i8x: off this, not `table` (20 -> 17)
     for (int i = 1; i < 10; i++) {
-        table->rowData[i].gap = 1.0f;
+        table->rowData[i].gap = one;
         table->rowData[i].size = 23.0f;
         table->rowData[i].flag = false;
     }
