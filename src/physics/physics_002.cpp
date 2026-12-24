@@ -3256,7 +3256,7 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 217; i7p 257 -> 217, ~70 forms: PartFxRand steps a local seed (it
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 211; k3p 217 -> 211: PartFxRand's result in a local; no effect or worse: seed step forms, the row pointers of the partInput calls in a local, two boxes in HingeApply 342; i7p 257 -> 217, ~70 forms: PartFxRand steps a local seed (it
 // tests the register's sign, the fmul comes at once), posA0 is assigned again for the second measurement (esp+0xc0 for both in the
 // game), box0 is function-scope (frame 0x538, the game 0x558). Left: d1 / d2 still crossed (declaration order does nothing), HingeApply's
 // second box apart (two locals: 363 to 424), the matrix block 0x20 low. A by-value measuring helper owning d1 / d2 411. i4p 508 -> 257 (28 rows once stack offsets are
@@ -3303,7 +3303,8 @@ void Func_12D640(SCarPartFx *fx)
     CDebugBox box0;
     dbg->GetBox(fx->pairA, &box0);
     pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->m_150, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
-    fx->m_150[1] = PartFxRand(fx) * fx->m_150[1] * 0.3f;
+    float wobble = PartFxRand(fx);                      // k3p: the range scale is multiplied before m_150[1] (217 -> 211)
+    fx->m_150[1] = wobble * fx->m_150[1] * 0.3f;
     CDebugBox box1;
     dbg->GetBox(fx->pairB, &box1);
     ((CRandom *)fx)->Int();
