@@ -2592,12 +2592,14 @@ struct SNearVec2
 // `c` in the frame of the axes a / b, moved to `at`.
 static __forceinline SNearVec2 PlaceNear(const SNearVec2 &c, const SNearVec2 &a, const SNearVec2 &b, const SNearVec2 &at)
 {
-    float rx = c.x * a.x + c.y * b.x + at.x;
     float ry = c.x * a.y + c.y * b.y + at.y;
+    float rx = a.x;                     // matching (m14r): the product built in the accumulator
+    rx *= c.x;
+    rx = c.y * b.x + rx + at.x;
     return SNearVec2(rx, ry);
 }
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 246; m12r unchanged, 30 forms: `v = (C + D) - (A + B); v += d;` as initialiser gives the game's v / w slots but 291;m9r unchanged, 11 forms of PlaceNear: y before x and one shared c.y * one 246, `* one` on a.y, b.y or c.x 355-401; m8r 306 -> 246, ~65 forms: an extent vector of its own in a block for each car (296), C, D and thalf read through const references in the transform and the scales (263), the last test as `if (..) return true; return false;` (246). Left: PlaceNear's products (the game does y before x and spills B.x), centre at [esp+0x38] for [esp+0x18]; m4b 329 -> 306, 43 forms: centre passed through a const reference stays in memory, as in the game (at [esp+0x38], the game [esp+0x18]); tcentre too 536, own field by field 515-543;m2b 407 -> 329, 42 forms: one boxMin for both cars (rule 44: 358), C declared before D (335), A before B
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 159; m14r 246 -> 159, 47 forms: one product of each x sum built in its own accumulator (`rx = a.x; rx *= c.x; rx = c.y * b.x + rx + at.x;`: 181, the same for tw.x: 159; for the y sums 199-217). Left: the slots of centre / thalf / tcentre (game: centre and tcentre share [esp+0x18], thalf [esp+0x10]; one variable read through the reference gives that but 435), `at` read from memory (as two const float &: right, but the frame shrinks, 534), a.y copied in ry, v built before d is added (339-431). centre / tcentre in blocks 474-653, a block from centre, thalf, tcentre, tw or v to the end 159. m12r unchanged, 30 forms: `v = (C + D) - (A + B); v += d;` as initialiser gives the game's v / w slots but 291;m9r unchanged, 11 forms of PlaceNear: y before x and one shared c.y * one 246, `* one` on a.y, b.y or c.x 355-401; m8r 306 -> 246, ~65 forms: an extent vector of its own in a block for each car (296), C, D and thalf read through const references in the transform and the scales (263), the last test as `if (..) return true; return false;` (246). Left: PlaceNear's products (the game does y before x and spills B.x), centre at [esp+0x38] for [esp+0x18]; m4b 329 -> 306, 43 forms: centre passed through a const reference stays in memory, as in the game (at [esp+0x38], the game [esp+0x18]); tcentre too 536, own field by field 515-543;m2b 407 -> 329, 42 forms: one boxMin for both cars (rule 44: 358), C declared before D (335), A before B
 // (330), C scaled whole (329). No gain on top: one centre for both 399-411, an extent vector apart from half 358-405, boxMax locals
 // 347-370, tw through PlaceNear 426, own assigned field by field 519-546, volatile centre 381-415. i9a 489 -> 407, ~900 generated forms: operator- and the placing helper
 // build their result in the constructor, boxMin's fields assigned, B before A, thalf / tcentre assigned after their declaration, the
@@ -2660,7 +2662,9 @@ bool DetectNormalNearMiss(char *p, char *tc)
     SNearVec2 tw;
     const SNearVec2 &cx = C;                                   // matching (m8r): the transform and the scales read through references
     const SNearVec2 &dr = D;
-    tw.x = tcentre.y * dr.x + tcentre.x * cx.x + NM_F(tc, 0xA0);
+    tw.x = cx.x;                                               // matching (m14r): as in PlaceNear
+    tw.x *= tcentre.x;
+    tw.x = tcentre.y * dr.x + tw.x + NM_F(tc, 0xA0);
     tw.y = cx.y * tcentre.x + dr.y * tcentre.y + NM_F(tc, 0xA8);
     const SNearVec2 &th = thalf;
     C *= th.x;

@@ -843,7 +843,7 @@ static __forceinline float HalfSum(float a, float b)
     return a;
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 281; m12r unchanged, 78 forms: 262 with volatile reads in nx, c.x and ang.z and AddXY for o2 / o3; `g = spr->size * grow * 0.5f * (1.0f - k)` with k formed first puts the slots 0x10..0x34 right (307);m10h unchanged, 27 forms: ang.z in two statements gives the game's order of that sum and the early view->m_0c load but
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 281; m14r unchanged, 14 forms: block scopes from c, inv, wh or g to the end 281, one-statement g with k first 310 (slots 0x10..0x34), with inv direct 360. m12r unchanged, 78 forms: 262 with volatile reads in nx, c.x and ang.z and AddXY for o2 / o3; `g = spr->size * grow * 0.5f * (1.0f - k)` with k formed first puts the slots 0x10..0x34 right (307);m10h unchanged, 27 forms: ang.z in two statements gives the game's order of that sum and the early view->m_0c load but
 // moves 0.5f (297); with inv's two stores volatile also the direct store of inv (372); two CVec4 instead of SPromptColours 304; `* one` 383-406; m5c 291 -> 281: 2.5f is the const object at 0x3A2D50 (m3b). In the game `a`, the
 // five origins and `g` share one slot (raw 0x18), the products' temporaries sit at 0x20; one vector for all of them
 // 370-451, `const CVec2 &size` 410, inv written directly 295, exposed 492. History: l1s 415 -> 291: the ghost offset in three statements on one variable (its
