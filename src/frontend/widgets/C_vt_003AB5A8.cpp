@@ -1117,12 +1117,15 @@ void CB3OnScreenKeyboardComponent::Func_CF0D0(bool highlight, CFeIdPair key)
 }
 
 // True for the key cell in row `row`, column `col` of the keyboard grid.
-static __forceinline bool IsCell(int r, int c, int row, int col)
+static __forceinline bool KeyIs(const CFeIdPair &key, int row, int col)
 {
-    return r == row && c == col;
+    return key.type == row && key.index == col;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING i7x 401 -> 349: the column loop's test as a switch, the header's
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING k1x 349 -> 234, ~420 builds: the loop position is one
+// CFeIdPair (the column loop is exact now, the arms are chained as in the game), each draw arm sets the cell index. Left: row / column in
+// ECX / EDX, game EDX / ECX; the measure store through row + column (`lea eax,[edx+ecx+0x1b]`: written so, row takes EBX from the
+// index, 415); the three icon arms' tails merged; the grid header's store order (35 orders). i7x 401 -> 349: the column loop's test as a switch, the header's
 // pointers first, `r` on the stack; the index per draw arm (~170 forms on that base) is still worse. i6x 593 -> 401: arrow cells tested first,
 // cell tests through IsCell, `row` on the stack. Left: the game computes the cell index per arm (`mov ebx,row` in the icon
 // arms; written that way ours keeps row in EBX and the score is 583-632 although the arms' structure is then the game's), the
@@ -1148,83 +1151,87 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
     RowMetric(this, 4).offset = 4.0f; RowMetric(this, 4).extent = 29.0f; RowMetric(this, 4).flexible = false;
     ColMetric(this, 0).offset = 0.0f; ColMetric(this, 0).extent = 29.0f; ColMetric(this, 0).flexible = false;
     ColMetric(this, 1).offset = 2.0f; ColMetric(this, 1).extent = 76.0f; ColMetric(this, 1).flexible = false;
-    int c = 2;
+    // k1x: one {row, column} pair for both loops, as in Func_CF0D0 (type = row, index = column). VC does not strength-reduce
+    // an index built from a struct member, so the column loop and the cell addresses are recomputed as in the game.
+    CFeIdPair key;
+    key.index = 2;
     do {
-        switch (c) {                        // i7x: a switch (401 -> 365 with the header's order)
-        case 1:
-        case 12:
-            ColMetric(this, c).offset = 9.0f;
-            break;
-        default:
-            ColMetric(this, c).offset = 4.0f;
-        }
-        ColMetric(this, c).extent = 29.0f;
-        ColMetric(this, c).flexible = false;
-    } while (++c < 15);
-    for (int r = 0; r < 5; r++) {
-        int row = r * 15;
-        CONV_STACK(row);                    // matching (i6x): row on the stack leaves EBX to the cell index
-        CONV_STACK(r);                      // matching (i7x): 365 -> 349
-        for (int c = 0; c < 15; c++) {
+        if (key.index == 1 || key.index == 12)
+            ColMetric(this, key.index).offset = 9.0f;
+        else
+            ColMetric(this, key.index).offset = 4.0f;
+        ColMetric(this, key.index).extent = 29.0f;
+        ColMetric(this, key.index).flexible = false;
+    } while (++key.index < 15);
+    for (key.type = 0; key.type < 5; key.type++) {
+        for (key.index = 0; key.index < 15; key.index++) {
+            int row = key.type * 15;
             // enabled: everything but row 0 (except the text field), (3,10..11), (4,3..7),
             // (4,9..11) (the wide keys' spare cells) and (2,11). The game stores per arm (the
             // row folded into each address), so each arm indexes the cell itself; the last test
-            // (true for every cell of the grid) is what the game's c > 0 / per-row c == 0 tree reads.
-            // The flag is KeyCell(this, r * 15 + c).enabled, written as one offset (i2x, part of 759 -> 688).
-#define CELL_ENABLED Raw<bool>(0x651 + (r * 15 + c) * 0x90)
-#define CELL_ENABLED_I Raw<bool>(0x651 + i * 0x90)
-            int i = r * 15 + c;
-            CONV_STACK(i);                  // matching (i4x): 688 -> 593
-            if (r == 0 && c != 1)
+            // (true for every cell of the grid) is what the game's column > 0 / per-row column == 0 tree reads.
+            // The flag is KeyCell(this, row * 15 + column).enabled, written as one offset (i2x, part of 759 -> 688).
+#define CELL_ENABLED Raw<bool>(0x651 + (key.type * 15 + key.index) * 0x90)
+#define CELL_ENABLED_I Raw<bool>(0x651 + (row + key.index) * 0x90)
+            if (key.type == 0 && key.index != 1)
                 CELL_ENABLED = false;
-            else if (r == 3 && c > 9 && c < 12)
+            else if (key.type == 3 && key.index > 9 && key.index < 12)
                 CELL_ENABLED = false;
-            else if (r == 4 && c > 2 && c < 8)
+            else if (key.type == 4 && key.index > 2 && key.index < 8)
                 CELL_ENABLED = false;
-            else if (r == 4 && c > 8 && c < 12)
+            else if (key.type == 4 && key.index > 8 && key.index < 12)
                 CELL_ENABLED = false;
-            else if (r == 2 && c == 11)
+            else if (key.type == 2 && key.index == 11)
                 CELL_ENABLED = false;
-            else if (c > 0)
+            else if (key.index > 0)
                 CELL_ENABLED_I = true;
-            else if (IsCell(r, c, 1, 0))
+            else if (KeyIs(key, 1, 0))
                 CELL_ENABLED_I = true;
-            else if (IsCell(r, c, 2, 0))
+            else if (KeyIs(key, 2, 0))
                 CELL_ENABLED_I = true;
-            else if (IsCell(r, c, 3, 0))
+            else if (KeyIs(key, 3, 0))
                 CELL_ENABLED_I = true;
-            else if (IsCell(r, c, 4, 0))
+            else if (KeyIs(key, 4, 0))
                 CELL_ENABLED_I = true;
             else
                 CELL_ENABLED_I = false;
 #undef CELL_ENABLED_I
 #undef CELL_ENABLED
-            // i6x: the arrow cells first (the game tests r == 4 twice), then column 0's button icons: L/R
-            // ("TButton") come from the front-end dictionary, black/white ("Buttons") from the HUD's
-            if (IsCell(r, c, 4, 12) || IsCell(r, c, 4, 14)) {
-                KbCell(this, row + c).draw = (void *)FeDrawArrowCell;
-                if (c == 12) {
-                    KbCell(this, row + c).data = &Raw<CFeArrowCell>(0x3000);
+            // i6x: the arrow cells first (the game tests the row for 4 twice), then column 0's button icons: L/R
+            // ("TButton") come from the front-end dictionary, black/white ("Buttons") from the HUD's.
+            // k1x: every arm sets the cell index itself (`mov ebx,edx` in the game's icon arms).
+            int i;
+            CONV_STACK(i);
+            if (KeyIs(key, 4, 12) || KeyIs(key, 4, 14)) {
+                i = row + key.index;
+                KbCell(this, i).draw = (void *)FeDrawArrowCell;
+                if (key.index == 12) {
+                    KbCell(this, row + key.index).data = &Raw<CFeArrowCell>(0x3000);
                     FeKbInitArrow(0x3000, true);
                 } else {
-                    KbCell(this, row + c).data = &Raw<CFeArrowCell>(0x3040);
+                    KbCell(this, i).data = &Raw<CFeArrowCell>(0x3040);
                     FeKbInitArrow(0x3040, false);
                 }
-            } else if (IsCell(r, c, 1, 0)) {
-                FeKbInitIcon(KbCell(this, row + c), 0x4D0, g_feKbIconSize[0], g_feTextures,
+            } else if (KeyIs(key, 1, 0)) {
+                i = row + key.index;
+                FeKbInitIcon(KbCell(this, i), 0x4D0, g_feKbIconSize[0], g_feTextures,
                              "TButton", g_feGlyphUv[0]);
-            } else if (IsCell(r, c, 2, 0)) {
-                FeKbInitIcon(KbCell(this, row + c), 0x510, g_feKbIconSize[1], g_feTextures,
+            } else if (KeyIs(key, 2, 0)) {
+                i = row + key.index;
+                FeKbInitIcon(KbCell(this, i), 0x510, g_feKbIconSize[1], g_feTextures,
                              "TButton", g_feGlyphUv[1]);
-            } else if (IsCell(r, c, 3, 0)) {
-                FeKbInitIcon(KbCell(this, row + c), 0x550, g_feKbIconSize[2], g_hudTextures,
+            } else if (KeyIs(key, 3, 0)) {
+                i = row + key.index;
+                FeKbInitIcon(KbCell(this, i), 0x550, g_feKbIconSize[2], g_hudTextures,
                              "Buttons", g_feGlyphUv[2]);
-            } else if (IsCell(r, c, 4, 0)) {
-                FeKbInitIcon(KbCell(this, row + c), 0x590, g_feKbIconSize[3], g_hudTextures,
+            } else if (KeyIs(key, 4, 0)) {
+                i = row + key.index;
+                FeKbInitIcon(KbCell(this, i), 0x590, g_feKbIconSize[3], g_hudTextures,
                              "Buttons", g_feGlyphUv[3]);
             } else {
-                KbCell(this, row + c).draw = (void *)FeKeyCellDraw;
-                KbCell(this, row + c).data = &KeyCell(this, row + c);
+                i = row + key.index;
+                KbCell(this, i).draw = (void *)FeKeyCellDraw;
+                KbCell(this, i).data = &KeyCell(this, i);
             }
             // i2x: every store through its full path, no reference local for the cell (759 -> 688)
             KbCell(this, i).measure = FeKeyCellMeasure;
@@ -1237,26 +1244,26 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
             *(float *)&KeyCell(this, i).text.m_40 = 25.0f;
             KeyCell(this, i).text.m_44 = (int)g_fontSmall;
             KeyCell(this, i).text.m_4c = 0;
-            KeyCell(this, i).text.m_text = (const char *)Raw<UTF16 *>(0x30DC + (row + c) * 4);
-            if (c == 1) {
-                if (r == 0) {
+            KeyCell(this, i).text.m_text = (const char *)Raw<UTF16 *>(0x30DC + (row + key.index) * 4);
+            if (key.index == 1) {
+                if (key.type == 0) {
                     // the text field (0,1)
-                    *(float *)&KeyCell(this, r * 15 + c).text.m_40 = 29.0f;
-                    *(CVec2 *)&KeyCell(this, r * 15 + c).text.m_30 = CVec2(0.0f, 0.5f);
-                    KeyCell(this, r * 15 + c).box.size = CVec2(516.0f, 29.0f);
-                    KeyCell(this, r * 15 + c).fixedSize = true;
-                    KeyCell(this, r * 15 + c).offset = CVec2(5.0f, -1.0f);
-                    KeyCell(this, r * 15 + c).text.m_text = (const char *)Raw<UTF16 *>(0x30D8);
+                    *(float *)&KeyCell(this, key.type * 15 + key.index).text.m_40 = 29.0f;
+                    *(CVec2 *)&KeyCell(this, key.type * 15 + key.index).text.m_30 = CVec2(0.0f, 0.5f);
+                    KeyCell(this, key.type * 15 + key.index).box.size = CVec2(516.0f, 29.0f);
+                    KeyCell(this, key.type * 15 + key.index).fixedSize = true;
+                    KeyCell(this, key.type * 15 + key.index).offset = CVec2(5.0f, -1.0f);
+                    KeyCell(this, key.type * 15 + key.index).text.m_text = (const char *)Raw<UTF16 *>(0x30D8);
                 } else {
-                    KeyCell(this, r * 15 + c).box.size = CVec2(76.0f, 29.0f);
+                    KeyCell(this, key.type * 15 + key.index).box.size = CVec2(76.0f, 29.0f);
                 }
-            } else if (r == 4 && c == 2) {
+            } else if (KeyIs(key, 4, 2)) {
                 KeyCell(this, i).box.size = CVec2(194.0f, 29.0f);
                 KeyCell(this, i).fixedSize = true;
-            } else if (r == 4 && c == 8) {
+            } else if (KeyIs(key, 4, 8)) {
                 KeyCell(this, i).box.size = CVec2(128.0f, 29.0f);
                 KeyCell(this, i).fixedSize = true;
-            } else if (r == 3 && c == 9) {
+            } else if (KeyIs(key, 3, 9)) {
                 KeyCell(this, i).box.size = CVec2(95.0f, 29.0f);
                 KeyCell(this, i).fixedSize = true;
             } else {

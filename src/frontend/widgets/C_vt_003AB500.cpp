@@ -2414,7 +2414,7 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     *(int *)&spr->m_2C = 0;
 }
 
-// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z (NONMATCHING esc581 18 -> 8: the inner bound written `j - 1 < 1` (permuter --gen mix) gives the game's row tail (i, k, m_138 loaded, then inc/add/cmp, i stored before k); left: that compare's own `lea ecx,[edi-1]; cmp ecx,1` (game `cmp edi,2`); every canonical bound (`<= 1` 22, `!= 2` 21, `2 > j`, do-while, pre-increment 18, unsigned 21, short/char 94-98) and tail forms (`k += 2`, `++i < n`, comma, `ni` local 17-18) tried, second permuter 500 s: 8. Earlier: loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form. esc311 33 -> 18: `bit` as unsigned char (the game's `and bl,1` / `test bl,bl`; int gave ESI) and a plain `i++; k = k + 2; } while (i < w->m_138)` tail; left: the tail order (game loads i, k, m_138, then inc/add, cmp, stores i then k; ours does k first: an artefact of the volatile k); tried: i volatile too (56/66), a `more` flag (20), nk before i++ (20); non-volatile k is 113)
+// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z (k1x 8 -> MATCH: the column counter is a member of a {row, column} pair; VC does not strength-reduce an index built from a struct member, so row / tag index / column stay three values and no volatile is needed. History: esc581 18 -> 8: the inner bound written `j - 1 < 1` (permuter --gen mix) gives the game's row tail (i, k, m_138 loaded, then inc/add/cmp, i stored before k); left: that compare's own `lea ecx,[edi-1]; cmp ecx,1` (game `cmp edi,2`); every canonical bound (`<= 1` 22, `!= 2` 21, `2 > j`, do-while, pre-increment 18, unsigned 21, short/char 94-98) and tail forms (`k += 2`, `++i < n`, comma, `ni` local 17-18) tried, second permuter 500 s: 8. Earlier: loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form. esc311 33 -> 18: `bit` as unsigned char (the game's `and bl,1` / `test bl,bl`; int gave ESI) and a plain `i++; k = k + 2; } while (i < w->m_138)` tail; left: the tail order (game loads i, k, m_138, then inc/add, cmp, stores i then k; ours does k first: an artefact of the volatile k); tried: i volatile too (56/66), a `more` flag (20), nk before i++ (20); non-volatile k is 113)
 // f38e (8, source unchanged; 41 variants, build/agent_f38e/e9c50*.py): the game's k behaves as an ADDRESS-EXPOSED
 // local, not a volatile one. With a plain `int k` plus CONV_EXPOSE(k), `j < 2` and `i++; k += 2;` the frame, the
 // spilled i in the parameter slot, the per-column reload of k and the row tail's load / store order are all the
@@ -2425,34 +2425,26 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
 // that runs across both loops (113: `int t = i * 2 + 0xEC`, tags[i][j] views, row pointer 81); k as the SECOND
 // member of a two-int struct or `int k[2]` gives the game's frame and tail but one load of k per row (35, inline
 // members / by-pointer helpers the same); as the first or only member it is a plain scalar again (113). The
-// volatile form stays because it scores lower; what exposes k in the original is not found.
+// volatile form stayed because it scored lower.
+struct SFeRowCell { int row, col; };    // a value cell of the results table
 // Re-lays out the value text of every RACE RESULTS row that has none yet (tag word without 0x400):
 // FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
 void __stdcall Func_E9C50(CB3PostEventComponent *w)
 {
     if (w->m_active && w->m_134 == 3) {
-        int i = 0;
-        if (i < w->m_138) {
-            // MATCH_VOLATILE: the game keeps the tag-index IV in a stack slot and recomputes the tag
-            // pointer per column; without it ours strength-reduces the pointer (113 vs 18).
-            MATCH_VOLATILE int k = 0xEC;
-            do {
-                // matching: `j - 1 < 1` for `j < 2` (esc581): the plain bound leaves the row tail's i/k
-                // loads and stores in another order (18 vs 8); the residue is this compare's lea.
-                for (int j = 0; j - 1 < 1; j++) {
-                    short *tag = (short *)w + k + j;
-                    if (!(*tag & 0x400)) {
-                        unsigned char bit = (unsigned char)((unsigned)(int)*tag >> 8) & 1;
-                        CFeSpriteDef *spr = FeFindRowSprite(i, w, *tag, j);
-                        if (*tag & 0x400) {
-                            int slot = bit ? 1 : (j == 0) + 1;
-                            FeRowUpdateText(i, (const unsigned short *)spr, 1.0f, w, slot);
-                        }
+        SFeRowCell cell;                // matching: the column as a struct member (113 as a plain int)
+        for (int i = 0; i < w->m_138; i++) {
+            for (cell.col = 0; cell.col < 2; cell.col++) {
+                short *tag = &((short (*)[2])((char *)w + 0x1D8))[i][cell.col];
+                if (!(*tag & 0x400)) {
+                    unsigned char bit = (unsigned char)((unsigned)(int)*tag >> 8) & 1;
+                    CFeSpriteDef *spr = FeFindRowSprite(i, w, *tag, cell.col);
+                    if (*tag & 0x400) {
+                        int slot = bit ? 1 : (cell.col == 0) + 1;
+                        FeRowUpdateText(i, (const unsigned short *)spr, 1.0f, w, slot);
                     }
                 }
-                i++;
-                k = k + 2;
-            } while (i < w->m_138);
+            }
         }
     }
 }
@@ -2680,7 +2672,9 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING h16w 165 -> 113: the net players through g_netSession, and in case 0x40 the `b == 0xFF` test and the !res arm each with a return of their own (`if (res) a = ..; else {..}`), only !recB / !recA share fail40; 560 builds. Left: case 0x100's !recB return is merged with the shared block (the game keeps a full copy), the homes of id and recB swapped, the slots of result and t; f43b 165 unchanged, 16 variants: two causes. (1) recB's zero / pointer lives in EBP and the two-player id in EBX in the game, the other way round in ours (regwebs: same webs, homes swapped; declaration order of recB / result / net, one function-scope id: no change). (2) The game keeps THREE full `return RowText(0x9CC)` copies (case 0x40's !res arm at 0xE5FA0, its fail block at 0xE5FFA laid out AFTER the kind return, case 0x100's !recB arm) and jumps to the shared notext block from cases 4 / 0x80 / 0x100's second test; ours puts the fail block at its last goto (in front of `a = res[0x94]`) and merges case 0x100's two tag stores. `if (!recA) goto fail40;` keeps the block there with the branch inverted (178); `goto notext` in the fail block and the !res arm scores 140 but removes the game's return copies (457 instructions for 473: further from the game's shape, not kept); goto notext everywhere 221. Before: draft from the disassembly, mvp_loop55; esc607 169 -> 165: BreakerKind called through the (unused until now) esc44 RowBreakerKind wrapper takes state=EDX as the game (was a, b in EAX/ECX and state on the stack); esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING k1x 113 -> 84: the blocks and
+// every branch are the game's now (fail block behind the success return, three return copies). Left: recB EBX / id EBP (game the
+// other way round), the register rotation of the return copies, one mov in case 0x100's !recB arm; ~190 forms. h16w 165 -> 113: the net players through g_netSession, and in case 0x40 the `b == 0xFF` test and the !res arm each with a return of their own (`if (res) a = ..; else {..}`), only !recB / !recA share fail40; 560 builds. Left: case 0x100's !recB return is merged with the shared block (the game keeps a full copy), the homes of id and recB swapped, the slots of result and t; f43b 165 unchanged, 16 variants: two causes. (1) recB's zero / pointer lives in EBP and the two-player id in EBX in the game, the other way round in ours (regwebs: same webs, homes swapped; declaration order of recB / result / net, one function-scope id: no change). (2) The game keeps THREE full `return RowText(0x9CC)` copies (case 0x40's !res arm at 0xE5FA0, its fail block at 0xE5FFA laid out AFTER the kind return, case 0x100's !recB arm) and jumps to the shared notext block from cases 4 / 0x80 / 0x100's second test; ours puts the fail block at its last goto (in front of `a = res[0x94]`) and merges case 0x100's two tag stores. `if (!recA) goto fail40;` keeps the block there with the branch inverted (178); `goto notext` in the fail block and the !res arm scores 140 but removes the game's return copies (457 instructions for 473: further from the game's shape, not kept); goto notext everywhere 221. Before: draft from the disassembly, mvp_loop55; esc607 169 -> 165: BreakerKind called through the (unused until now) esc44 RowBreakerKind wrapper takes state=EDX as the game (was a, b in EAX/ECX and state on the stack); esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 a time (+0x0C), 8 takedowns (+0x68; series total), 0x10/0x20/0x80 money (+0x84/+0x90/
 // +0x98), 0x40 the breaker kind's name, 0x100 the race money plus the extra, 0x200 a count (+0x88). The row's
@@ -2799,34 +2793,34 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         if (g_fe_463D51) {
             if (net) {
                 if (mode == 0) {
-                    if (!recB)
+                    if (recB)
+                        b = (unsigned char)recB[0x3C];
+                    else
                         goto fail40;
-                    b = (unsigned char)recB[0x3C];
                 } else
                     b = *(unsigned char *)(g_739C60 + 0x1CD4);
             } else
                 b = *((unsigned char *)g_739C60 + 0x1CD4 + (mode == 0) * 0x27E0);
-            if (b == 0xFF) {
-                *tag = (unsigned short)bit;
-                return RowText(0x9CC);
-            }
         }
-        unsigned char a;
-        if (net) {
-            if (mode == 0) {
-                if (res)
-                    a = (unsigned char)res[0x94];
-                else {
-                    *tag = (unsigned short)bit;
-                    return RowText(0x9CC);
-                }
-            } else if (recA)
-                a = (unsigned char)recA[0x3C];
-            else
-                goto fail40;
-        } else
-            a = (unsigned char)res[0x94];
-        return RowText(FeTextIdForType(RowBreakerKind(a, b)));
+        // k1x: the whole success path inside the test puts the shared fail block behind its return, as in the game
+        if (b != 0xFF) {
+            unsigned char a;
+            if (net) {
+                if (mode == 0) {
+                    if (res)
+                        a = (unsigned char)res[0x94];
+                    else {
+                        ((unsigned short *)w)[t + mode] = (unsigned short)bit;      // indexed in the game, not through tag
+                        return RowText(0x9CC);
+                    }
+                } else if (recA)
+                    a = (unsigned char)recA[0x3C];
+                else
+                    goto fail40;
+            } else
+                a = (unsigned char)res[0x94];
+            return RowText(FeTextIdForType(RowBreakerKind(a, b)));
+        }
     fail40:
         *tag = (unsigned short)bit;
         return RowText(0x9CC);
@@ -2848,7 +2842,8 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         if (net) {
             if (!recB) {
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
-                return RowText(0x9CC);
+                result = RowText(0x9CC);        // k1x: not a direct return, which VC merges with the notext block
+                break;
             }
             if (!((char *)g_game.current->mode)[0x72]) {
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
