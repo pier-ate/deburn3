@@ -914,6 +914,12 @@ extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.
 
 // i1v (141, no change): 498 climb builds over local scopes, declaration order, named products, the clamps and the impulse forms.
 // FUNCTION: 0x00125e20 (NONMATCHING 141)
+// m10s (~125 forms), scratch 141 -> 23, all registers but three groups and all slots but one pair right (not applied, it needs volatile and
+// equal arms): vR written through a helper `DotTo(float &out, a, b)` (_mm_store_ss into the caller's variable) and read back once through
+// volatile for len; `G = c ? X : X`; curve, denom, `mc = curve / denom`, then edge with t1 read through volatile, then
+// `mag = (c ? mc * t2 : mc * t2) * k5 + edge`; t2 computed before t1. Left: the wheel-matrix pointer's store and its
+// first load (order), which of t1 / t2 is the copied product, the slots of k5 and t1 (0x30 / 0x38). `t1` before `t2` 28 (then only
+// XMM6 / XMM7 are exchanged there); walked wheel pointers 23-51, a named wheel matrix 72-163.
 // h3d (141 holds, 476 toggle combinations): vR / slip / G / len / mag stepped through `float &` locals, const-reference
 // Dot results, MinF in one statement, both row pairs through the car's pointer, cone order: none under 141.
 // h2d 280 -> 141: `at = Vec4Add(up, P)` (operand order, the largest step), `G = (-1.0f / len) * mag`, the two impulse scales
@@ -1082,7 +1088,11 @@ static __forceinline int ClipTriangleAabbInline(CVec4 *out, const CVec4 *tri, co
 // through an exposed local 86. Left: the zero kept in EAX at the loop head.
 // h3d (65 holds; about 800 toggle combinations): best 60, with `return false` (not 0) in the first two exits of the clip
 // helper and `if (n == 0) continue;`; not used, the zero in EAX at the loop head stays.
-// FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING w57c 202 -> 65, insns 369 vs 373: no `tri` local, `list->m_4 + i * 0x40` re-read at each of the three uses (the game reloads list->m_4 after every call; the offset i*0x40 is then a strength-reduced IV in the slot [ebp-0x24] ranked above the list-pointer temp, and its init `mov [ebp-0x24],eax` lands after the zero-trip jle as in the game: 202 -> 91; `return hit` where the game reads the byte [ebp-1] (91 -> 88); `CVec4 dir; dir = TransformDirection(..)` (declare, then assign: the game copies the result out of the return slot [ebp-0x100], 88 -> 77); the box-space point `lp` is a reference to the function-level centroid `c` (one slot [ebp-0x20] for both, the game's), assigned after the call: 77 -> 65, and a separately declared `CVec4 lp; lp = ..` costs the frame (124). Left: the loop head keeps a zero in EAX (`jmp +0x65; xor eax,eax` before the loop top, `push eax` for ClipPolyAxis's axis 0, the tri pointer temp in ECX) where the game has `push 0` and EAX free for the pointer temp, and the clip-loop alignment pad that follows (+4 insns); explicit zero-trip guards (`if (list->m_0 > 0)`, `> i`) load m_0 first (90), declared offsets `int off` + `i++, off += 0x40` give a separate frame slot and a store before the jle (91); older, w52a 557 -> 202: ClipTriangleAabb expanded through a TU-local __forceinline helper; CVec4 mn/mx/c assigned (operator= = movaps) not copy-constructed (union copy = four int moves); `*push = sumN * t`; the true path nested inside `if (!(kVec4ZeroLenSq > LengthSq(sumN)))` with one trailing `return false` (the game's `ja` to a shared xor al,al + epilogue; a separate early return cloned the epilogue); the compares written `ay * dx < dy * ax` (the game evaluates the left operand first: register order); the inverse matrix is read through `(const CMatrix *)invp` at every use, a named `inv` local/reference made VC hoist and spill [ebx+0x10]; `hit`/`count` declared first (zero register EAX). Left (202): zero register / pointer homes in the entry (EAX/ECX/EDX rotated), the offset slot [ebp-0x24] vs ours [ebp-0x80] (game ranks the running list offset high), dir/lp return-slot reads (game reads [eax] after TransformDirection into [ebp-0x100] then copies), the *point store position; older: esc461 863 -> 571: the game's vector forms (.data CVec4 clip bounds g_boxClipMin/Max, movaps zero stores, operator+= sums, collisionhull.h Vec4Min/Vec4Max asm, operator*(float) centroid, matrix.h asm TransformDirection (dead) + TransformPoint in the loop, LengthSq, no early `m_0 < 1` return); harness C_vt_003B1188.clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb (were unresolved). Left: the game inlines ClipTriangleAabb (three ClipPolyAxis calls, XMM6/XMM7 bounds); ours calls it (conv verdict flags it); hand-expanding the three calls gave 862 -> 859 on the old body, -inlT80+ is worse TU-wide (tsweep); the bounds init is int-copied in ours (movaps in the game); p561 draft from the disassembly; ten stack arguments, caller-pop)
+// FUNCTION: 0x00107950 ?BoxContactTriangles@@
+// (history: m10s 65 -> MATCH: a memset-made zero (`nil`) for `count`, the empty-list test and its return value, so that the constant 0
+// is no longer kept in EAX over the loop (46); the empty list returns at once and the do-while stands behind `if (!hit)`, which VC folds
+// but which keeps the later vector helpers out of line (without it 469); the no-hit exit shares the empty list's return through
+// `ret` (without it 1, one jump target). w57c 202 -> 65, insns 369 vs 373: no `tri` local, `list->m_4 + i * 0x40` re-read at each of the three uses (the game reloads list->m_4 after every call; the offset i*0x40 is then a strength-reduced IV in the slot [ebp-0x24] ranked above the list-pointer temp, and its init `mov [ebp-0x24],eax` lands after the zero-trip jle as in the game: 202 -> 91; `return hit` where the game reads the byte [ebp-1] (91 -> 88); `CVec4 dir; dir = TransformDirection(..)` (declare, then assign: the game copies the result out of the return slot [ebp-0x100], 88 -> 77); the box-space point `lp` is a reference to the function-level centroid `c` (one slot [ebp-0x20] for both, the game's), assigned after the call: 77 -> 65, and a separately declared `CVec4 lp; lp = ..` costs the frame (124). Left: the loop head keeps a zero in EAX (`jmp +0x65; xor eax,eax` before the loop top, `push eax` for ClipPolyAxis's axis 0, the tri pointer temp in ECX) where the game has `push 0` and EAX free for the pointer temp, and the clip-loop alignment pad that follows (+4 insns); explicit zero-trip guards (`if (list->m_0 > 0)`, `> i`) load m_0 first (90), declared offsets `int off` + `i++, off += 0x40` give a separate frame slot and a store before the jle (91); older, w52a 557 -> 202: ClipTriangleAabb expanded through a TU-local __forceinline helper; CVec4 mn/mx/c assigned (operator= = movaps) not copy-constructed (union copy = four int moves); `*push = sumN * t`; the true path nested inside `if (!(kVec4ZeroLenSq > LengthSq(sumN)))` with one trailing `return false` (the game's `ja` to a shared xor al,al + epilogue; a separate early return cloned the epilogue); the compares written `ay * dx < dy * ax` (the game evaluates the left operand first: register order); the inverse matrix is read through `(const CMatrix *)invp` at every use, a named `inv` local/reference made VC hoist and spill [ebx+0x10]; `hit`/`count` declared first (zero register EAX). Left (202): zero register / pointer homes in the entry (EAX/ECX/EDX rotated), the offset slot [ebp-0x24] vs ours [ebp-0x80] (game ranks the running list offset high), dir/lp return-slot reads (game reads [eax] after TransformDirection into [ebp-0x100] then copies), the *point store position; older: esc461 863 -> 571: the game's vector forms (.data CVec4 clip bounds g_boxClipMin/Max, movaps zero stores, operator+= sums, collisionhull.h Vec4Min/Vec4Max asm, operator*(float) centroid, matrix.h asm TransformDirection (dead) + TransformPoint in the loop, LengthSq, no early `m_0 < 1` return); harness C_vt_003B1188.clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb (were unresolved). Left: the game inlines ClipTriangleAabb (three ClipPolyAxis calls, XMM6/XMM7 bounds); ours calls it (conv verdict flags it); hand-expanding the three calls gave 862 -> 859 on the old body, -inlT80+ is worse TU-wide (tsweep); the bounds init is int-copied in ours (movaps in the game); p561 draft from the disassembly; ten stack arguments, caller-pop)
 // Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
 // (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
 // centroid (in world space through m) to the point sum, and its corners 1..n-1 to the min/max (a/b); surf is the
@@ -1098,8 +1108,10 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     // esc461: the game's vector forms throughout: the clip bounds are .data CVec4s (movaps), the zero
     // stores are movaps, the sums use operator+=, the bounds the collisionhull.h minps/maxps asm, the
     // centroid operator*(float), and the triangle normal / centroid go through the matrix.h asm transforms.
+    int nil;                                       // zero, made this way so that VC does not treat it as a constant
+    memset(&nil, 0, sizeof(nil));
     bool hit = false;
-    int count = 0;
+    int count = nil;
     CVec4 mn, mx;
     mn = g_boxClipMin;
     mx = g_boxClipMax;
@@ -1108,7 +1120,15 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     sumP.v = _mm_setzero_ps();
     sumN.v = _mm_setzero_ps();
     CVec4 c;                                       // w57c: the centroid, and the box-space point after the loop (one slot)
-    for (int i = 0; i < list->m_0; i++) {   // w57c: no `tri` local: list->m_4 + i * 0x40 is re-read at each use
+    int i = 0;
+    bool ret;
+    if (list->m_0 <= nil) {
+        ret = *(bool *)&nil;
+    out:
+        return ret;
+    }
+    if (!hit) do {                          // always true here
+        // w57c: no `tri` local: list->m_4 + i * 0x40 is re-read at each use
         CVec4 poly[3];
         TransformPointsInline((const CMatrix *)invp, poly, (const CVec4 *)(list->m_4 + i * 0x40), 3);
         CVec4 clip[32];
@@ -1130,9 +1150,10 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
         sumP += c;
         *(short *)surf = *(const short *)(list->m_8 + i * 2);
         count++;
-    }
-    if (!hit)
-        return false;
+    } while (++i < list->m_0);
+    ret = hit;
+    if (!ret)
+        goto out;
     if (a)
         *a = mn;
     if (b)

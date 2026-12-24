@@ -86,7 +86,10 @@ static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlannerSteerView *
                                    a, b, c);
 }
 
-// FUNCTION: 0x0016aac0 (NONMATCHING 1; i3a unchanged, 623 generated forms (final test, side tests, per-arm subtraction); h7a 22 -> 1: x subtracted per arm of `corner` like the total (22 -> 5, x takes XMM5) and
+// FUNCTION: 0x0016aac0
+// (history: m10s 1 -> MATCH: a BLOCK_BORDER at the end of each side's CruiseSteering tail keeps VC from merging the total test's
+// tail into them; then one shared tail with TargetSteering behind it (two `goto target`; without the borders 88, all three
+// needed: 1-52; the ternary form 26; `<=` in place of `!(>)` 34). Before: NONMATCHING 1; i3a unchanged, 623 generated forms (final test, side tests, per-arm subtraction); h7a 22 -> 1: x subtracted per arm of `corner` like the total (22 -> 5, x takes XMM5) and
 // x halved before y (5 -> 1). Left: one branch target, the corner total test's `ja` goes to the last of the equal CruiseSteering tails
 // in the game, to the third side's in ours; about 60 forms of the final test keep it or are worse (an else-if, `return CruiseSteering();`,
 // two separate ifs 1; one shared tail 58; an inline predicate 58-155).
@@ -163,6 +166,7 @@ void CAIPlanner::UpdateSteering(bool keep)
     }
     // Each side subtracts what the planner already accounts for. Both are subtracted per arm of `corner`: for y that
     // lets VC resolve the shared corner test below at each side (h6a), for x the extra uses give it XMM5 (h7a).
+    // The borders keep each side's CruiseSteering tail apart from the total test's (only form found, m10s).
     if (m_side == 1) {
         if (corner)
             x -= m_740;
@@ -170,6 +174,7 @@ void CAIPlanner::UpdateSteering(bool keep)
             x -= m_740;
         if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
+            BLOCK_BORDER(sideTail1);
             return;
         }
         if (corner)
@@ -183,6 +188,7 @@ void CAIPlanner::UpdateSteering(bool keep)
             x -= m_744;
         if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
+            BLOCK_BORDER(sideTail2);
             return;
         }
         if (corner)
@@ -198,6 +204,7 @@ void CAIPlanner::UpdateSteering(bool keep)
             x -= sideA;
         if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
+            BLOCK_BORDER(sideTail3);
             return;
         }
         if (corner)
@@ -206,16 +213,15 @@ void CAIPlanner::UpdateSteering(bool keep)
             y -= sideB;
     }
     if (!corner) {
-        if (y > g_aiTuning.m_totalRiskThreshold) {
-            CruiseSteering();
-            return;
-        }
+        if (!(y > g_aiTuning.m_totalRiskThreshold))
+            goto target;
     } else {
-        if (y > g_aiTuning.m_totalCornerRiskThreshold) {
-            CruiseSteering();
-            return;
-        }
+        if (!(y > g_aiTuning.m_totalCornerRiskThreshold))
+            goto target;
     }
+    CruiseSteering();
+    return;
+target:
     TargetSteering();
 }
 
