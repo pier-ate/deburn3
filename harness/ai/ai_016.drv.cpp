@@ -38,6 +38,7 @@ CVec4 *volatile g_vsink;
 
 // 0x174740 CRoadSeg::Point: the real body (src).
 
+bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start);    // j1a: airoad.h still says int
 // 0x175b10: `mov edx,1; push start; call 0x173c40` with the slot in AL.
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned char slot, unsigned short start)
 {
@@ -182,9 +183,10 @@ extern "C" __declspec(dllexport) void HarnessEntry13(CAILaneView *v, unsigned sh
     out[1] = right;
 }
 
-extern "C" __declspec(dllexport) int HarnessEntry14(unsigned char slot, int a, unsigned short f, unsigned short t)
+int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short from, unsigned short to);
+extern "C" __declspec(dllexport) int HarnessEntry14(unsigned char slot, CAIPlanner *a, unsigned short f, unsigned short t)
 {
-    return RoadLaneCheck(slot, a, f, t);
+    return RoadLaneCheck(a, slot, f, t);
 }
 
 // 0x1757ce: this=ESI, node=EDI, delta=DL.

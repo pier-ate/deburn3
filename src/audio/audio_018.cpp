@@ -65,7 +65,8 @@ void CLayeredLoop::Start(int layer, CSound *sound)
     }
 }
 
-// FUNCTION: 0x00152400 (NONMATCHING f9c 28 -> 23, see below)
+// FUNCTION: 0x00152400 (j1a 23 -> MATCH: `life` in a local between pitch and gain (every float row the game's, f38m), and the fade
+// reset written once per arm of a layer test, which breaks the this / layer tie. Older notes below.)
 // (h16a, 23 holds: as a free function taking (loop, layer) the convention is the member's, (layer, loop) swaps ESI/EDX;
 // with the `life` local of f38m every order gives this=EDX, layer=ESI, so the tie is not the parameter order.)
 // (f9c 28 -> 23: this=ESI / layer=EDX now agree. `(m_volume * gain) * LifeScale()` gives the game's
@@ -93,10 +94,11 @@ void CLayeredLoop::UpdateLayer(int layer)
         float in = ClampF((m_value - s_fadeInStart[layer]) / (s_fadeInEnd[layer] - s_fadeInStart[layer]), 0.0f, 1.0f);
         float bend = ClampF((m_value - s_bendStart[layer]) / (s_bendEnd[layer] - s_bendStart[layer]), 0.0f, 1.0f);
         float pitch = (s_pitchMax[layer] - s_pitchMin[layer]) * in + s_pitchMin[layer];
+        float life = LifeScale();
         float gain = (s_gainMax[layer] - s_gainMin[layer]) * bend + s_gainMin[layer];
         params.m_frequency = layer == 0 ? (float)m_sounds[0]->m_data->m_sampleRate : (float)m_sounds[1]->m_data->m_sampleRate;
         params.m_frequency *= pitch;
-        params.m_volume = (m_volume * gain) * LifeScale();
+        params.m_volume = (m_volume * gain) * life;
         float fade = m_fade;
         float inv = 1.0f - m_fade;
         params.m_volume *= s_fadeInGain[layer] * ClampF(fade, 0.0f, 1.0f) + s_fadeOutGain[layer] * ClampF(inv, 0.0f, 1.0f);
@@ -108,6 +110,10 @@ void CLayeredLoop::UpdateLayer(int layer)
         voice->flags37 |= 4;
         voice->m_fadeA = voice->m_fadeB = 0.1f;
         m_voices[layer] = 0;
-        m_fade = 0.0f;
+        // j1a: the same store in both arms: VC merges them after counting uses, which gives `this` ESI and layer EDX
+        if (layer == 0)
+            m_fade = 0.0f;
+        else
+            m_fade = 0.0f;
     }
 }

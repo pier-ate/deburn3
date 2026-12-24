@@ -109,9 +109,9 @@ struct CAmbientSlot
     char          m_1c[0x130 - 0x1C];
 };
 
-// 0x00147800 (not decompiled; driver=EAX, carId=ECX, racer=EDX, slot=ESI): hands a near traffic car to a free slot.
+// 0x00147800 (driver=EAX, carId=ECX, racer=EDX, slot=ESI): hands a near traffic car to a free slot.
 struct CB3TrafficVehicle;
-void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbientSlot *slot);
+void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer);
 
 extern int g_activeAmbientSlots;        // 0x004A1DC8
 

@@ -190,7 +190,8 @@ extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *param
 int g_reverbRoom = -5000;               // 0x003EC250 (.data): the room level the reverb is easing towards
 int g_reverbRoomApplied = -10001;       // 0x003EC254 (.data): the room level last sent to the DSP
 
-// FUNCTION: 0x0013ef40 (NONMATCHING 21; i3a unchanged, 625 generated forms; h9a: no one-step edit helps; h2h (177 generated forms, build/agent_h2h/ef.py): `int any` 19 but with one instruction too
+// FUNCTION: 0x0013ef40 (j1a 21 -> MATCH: `any` declared at the top, before inSession, tested as `== 1`, and CONV_EXPOSE_BYTE; any two of the
+// three alone give 3-92. Older notes: i3a unchanged, 625 generated forms; h9a: no one-step edit helps; h2h (177 generated forms, build/agent_h2h/ef.py): `int any` 19 but with one instruction too
 // many (movzx + or), so not kept; every other form >= 21; h1h 43 -> 21: the car flag is bit 0x200 of the unsigned short +0x1160 (playercar.h), not bit 2 of
 // the byte at +0x1161: as a byte mask VC hoists the 2 into BL, as 0x200 it narrows late to `test byte,2` and -5000 is hoisted into EBX.
 // `MATCH_VOLATILE bool inSession` puts it at [esp+0x13] (18, not kept while the rest differs). Left: `any` in AL (the game ORs into the EBX
@@ -212,8 +213,11 @@ void CVehicleAudioMgr::Func_13EF40()
     CSnapSession *session = g_session;
     // w50g: the game keeps inSession and reverb.lRoom in stack slots (EBP free); they are address-exposed with
     // the dead-asm CONV_EXPOSE (no volatile), and diff/ad go through AbsInt's stack slots.
+    // j1a: `any` lives from the top (it is the zero register EBX itself: `or bl,[eax]` at 0x13F0A0) and is compared
+    // with 1; inSession is only read as a byte, which packs it at [esp+0x13].
+    unsigned char any = 0;
     bool inSession = false;
-    CONV_EXPOSE(inSession);
+    CONV_EXPOSE_BYTE(inSession);
     CONV_EXPOSE(reverb.lRoom);
     audio->m_sfx.Func_1401F0();
     if (g_4D538C && session) {
@@ -238,11 +242,10 @@ void CVehicleAudioMgr::Func_13EF40()
         (*fade)++;
     }
     int players = *(int *)((char *)session + 0xA8);
-    unsigned char any = 0;
     if (players > 0) {
         for (int k = 0; k < players; k++)
             any |= *((unsigned char *)&g_raceState + 0x123A + k * 0x27E0);
-        if (any)
+        if (any == 1)       // both arms make the same call in the game
             UpdateStreamGroupMask(audio);
         else
             UpdateStreamGroupMask(audio);
@@ -267,14 +270,16 @@ void CVehicleAudioMgr::Func_13EF40()
         reverb.lRoom = -10000;
         *((char *)audio + 0x3B00) = 0;
     }
-    int diff = reverb.lRoom - g_reverbRoom;
+    int room = g_reverbRoom;            // j1a: read once; the whole-program link re-read the global at each use (24)
+    int diff = reverb.lRoom - room;
     int ad = AbsInt(diff);
     if (ad >= 300) {
-        if (reverb.lRoom > g_reverbRoom)
-            g_reverbRoom += 300;
+        if (reverb.lRoom > room)
+            room += 300;
         else
-            g_reverbRoom -= 300;
-        reverb.lRoom = g_reverbRoom;
+            room -= 300;
+        g_reverbRoom = room;
+        reverb.lRoom = room;
     }
     if (reverb.lRoom != g_reverbRoomApplied) {
         AudioSetI3DL2Listener(g_soundMgr.m_effects, &reverb);

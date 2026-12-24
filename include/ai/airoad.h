@@ -83,7 +83,7 @@ CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link);
 float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b);
 
 // 0x173C40 (ai_016): slot in AL, count in EDX, start on the stack (cdecl).
-bool RoadRangeClear(unsigned char slot, unsigned short count, int start);
+bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start);
 // 0x175190 (ai_016): five stack args, ret 0x14.
 void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode);
 void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd);   // 0x1752A0 (ai_016; seg=EAX, node=DX, the rest on the stack, ret 0x10)
@@ -144,7 +144,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);     // h3g: thi
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 
 // 0x1785C0 (ai_016): slot=AL, three stack args (ret 0xC).
-int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsigned short to);
+int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short from, unsigned short to);
 
 // 0x174F70 (ai_016): seg=ESI, node=EDI, delta=DL; caller-pop; returns the segment reached.
 CRoadSeg *RoadAdvanceNode(unsigned short *node, signed char delta, CRoadSeg *seg);

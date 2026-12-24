@@ -44,24 +44,6 @@ struct CAIUpdTarget
 };
 
 #define OWN ((CAIUpdOwner *)m_owner)
-// The run-until timer inside the behaviour (+0x2C end time, +0x30 start time). TODO(merge): CAIBehaviour's m_endTime /
-// m_startTime are this object; ai_002's Start and ai_004 set it too.
-struct CAITimer
-{
-    float m_end;                        // -1 = no end
-    float m_start;
-
-    // `dur` seconds from now, -1 = no end time
-    __forceinline void Set(float dur)
-    {
-        m_start = g_worldTime;
-        if (dur != -1.0f)
-            m_end = dur + m_start;
-        else
-            m_end = -1.0f;
-    }
-};
-static __forceinline CAITimer &TaskTimer(CAIBehaviour *b) { return *(CAITimer *)&b->m_endTime; }
 
 // Everything about the attack cleared (the state is 5, cooling down). The owner is read before the timer is set.
 static __forceinline void ClearAttack(CAIBehaviour *b, CAIUpdOwner *owner)
@@ -183,7 +165,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             dur = g_aiTuning.m_slamTimeSeconds;
             b->m_state = 4;
         setTimer:
-            TaskTimer(b).Set(dur);
+            b->m_timer.Set(dur);
         } else {
             CAIUpdOwner *owner = (CAIUpdOwner *)b->m_owner;
             CVec4 *row = owner->m_row;
@@ -307,7 +289,7 @@ void CAIBehaviour::Update()
         CAIUpdOwner *owner = OWN;
         float dur = WaitTime(this);
         m_state = 5;
-        TaskTimer(this).Set(dur);
+        m_timer.Set(dur);
         ClearAttack(this, owner);
     }
     UpdateGaps();

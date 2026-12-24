@@ -4,6 +4,7 @@
 #define AI_AIBEHAVIOUR_H
 
 #include "core/vec4.h"
+#include "debug/entitymgr.h"            // g_worldTime
 
 struct CRacer;
 
@@ -26,6 +27,23 @@ struct CAIOwner
 };
 inline CAIOwner *AIOwner(CRacer *racer) { return (CAIOwner *)racer; }
 
+// A run-until timer on the world clock (j1a: a member of CAIBehaviour, set through Set() in ai_003's states).
+struct CAITimer
+{
+    float m_end;                        // +0x00 (-1 = no end)
+    float m_start;                      // +0x04
+
+    // `dur` seconds from now, -1 = no end time
+    __forceinline void Set(float dur)
+    {
+        m_start = g_worldTime;
+        if (dur != -1.0f)
+            m_end = dur + m_start;
+        else
+            m_end = -1.0f;
+    }
+};
+
 struct __declspec(align(16)) CAIBehaviour
 {
     int    m_state;                     // +0x00 (5 after Start)
@@ -38,8 +56,15 @@ struct __declspec(align(16)) CAIBehaviour
     bool   m_24;                        // +0x24
     char   m_pad25[0x28 - 0x25];
     float  m_28;                        // +0x28 (-1)
-    float  m_endTime;                   // +0x2C (-1 = none)
-    float  m_startTime;                 // +0x30 (-1 = none)
+    union
+    {
+        CAITimer m_timer;               // +0x2C the current state's run-until timer
+        struct
+        {
+            float m_endTime;            // +0x2C (-1 = none)
+            float m_startTime;          // +0x30 (-1 = none)
+        };
+    };
     float  m_34;                        // +0x34
     float  m_38;                        // +0x38
     float  m_3c;                        // +0x3C
