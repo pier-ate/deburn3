@@ -233,7 +233,7 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 22; m15r unchanged, 21 forms on top of the volatile g_camAimLimit: `m_1C == 0` in an int before `seg` gives the game's `sete al` and push order, but the seg / node reads go wrong (106); m8r unchanged, 43 forms of the last BlendKeys on top of the volatile g_camAimLimit (16): m_1C == 0 as a local or a ternary, equal arms on each argument 16-218, `m_1C ? m_18 : m_18` gives other registers but 35; m4c unchanged, 47 forms: 16 with g_camAimLimit read through volatile, not kept; k2p 103 -> 22: BlendKeys writes
+// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (MATCH since m16r, 22 -> 0: `m_1C == 0` in an int in front and NO `seg` local, m_08 read in the call itself, plus the volatile g_camAimLimit; history: m15r unchanged, 21 forms on top of the volatile g_camAimLimit: `m_1C == 0` in an int before `seg` gives the game's `sete al` and push order, but the seg / node reads go wrong (106); m8r unchanged, 43 forms of the last BlendKeys on top of the volatile g_camAimLimit (16): m_1C == 0 as a local or a ternary, equal arms on each argument 16-218, `m_1C ? m_18 : m_18` gives other registers but 35; m4c unchanged, 47 forms: 16 with g_camAimLimit read through volatile, not kept; k2p 103 -> 22: BlendKeys writes
 // its two points through a pointer (so the members are read again after it), `seg` read before the last BlendKeys with ShotLanePoint's arguments by
 // reference (46; either alone 183-224), the mode-0 tail in an `if (m_20 == 0)` block, which gives every stack slot of the game. Left: `sete al` (ours cl) and
 // the push order of the last BlendKeys, `lim`'s operand order (4 forms, no effect). i9p unchanged, 16 forms: references or
@@ -333,8 +333,8 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         float dist = ClampF(*(float *)(rc + 0x64) * 2.0f, kShotMinDist, kShotMaxDist);
         RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
         CVec4 w;
-        CRoadSeg *seg = m_08;
-        w.v = BlendKeys(m_18, (CKeyIndex *)seg->m_track, m_1C == 0, m_0C).v;
+        int entry = m_1C == 0;      // m16r: the end of the segment, worked out before m_08 is read
+        w.v = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, entry, m_0C).v;
         CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
         w.v = _mm_add_ps(w.v, (r * 1.0f).v);
         w.y = w.y + kShotRoadsideHeight;
@@ -363,7 +363,8 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         float s = d.y / len;
         float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
         float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
-        float lim = Get(g_camAimLimit) * out->m_10;
+        // m16r: MATCH_VOLATILE: the game loads the limit first, every plain form loads m_10 first (6)
+        float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_10;
         if (Abs(pn) > step)
             pn = pn - UnitSignF(pn) * step;
         else
