@@ -431,7 +431,7 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING m9w 8 unchanged, 33 forms: the walked pointer's base follows the second field reference in source order; dead stores and reads don't move it. m6c 8 unchanged, 7 forms with BLOCK_BORDER 29-52. m4c 8 unchanged, 36 forms: `m_2C = 0` as a volatile store after both .row stores gives the game's order but for that store, which then stands behind the draw / drawText stores; k2s 17 -> 8: the head stores as
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING m15w 8 unchanged, 40 builds: a `void **hook` walked in the for header (`i++, hook += 6`) gives the game's loop base, but DrawFeCellFitB then sits in EBX (19-23). m9w 8 unchanged, 33 forms: the walked pointer's base follows the second field reference in source order; dead stores and reads don't move it. m6c 8 unchanged, 7 forms with BLOCK_BORDER 29-52. m4c 8 unchanged, 36 forms: `m_2C = 0` as a volatile store after both .row stores gives the game's order but for that store, which then stands behind the draw / drawText stores; k2s 17 -> 8: the head stores as
 // plain assignments in member order, no AssignRef (the +0x674 / +0x638 addresses then hold EAX / ECX and every head value goes
 // through EDX as in the game). Left: the last `m_2C = 0` three rows early; about 100 forms of the hook stores: 8 at best.
 // Before: h6d 28 -> 17: the text scale

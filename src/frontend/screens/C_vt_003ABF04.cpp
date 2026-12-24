@@ -89,7 +89,8 @@ extern char    g_fe_468678[];                           // 0x00468678
 // harness escapes g_feTextHeap, in the final link LTCG sank the stores past it. /OPT:REF drops the array.
 __declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_feTextHeap };
 extern SFeStyle g_fe_56D660;                            // 0x0056D660
-extern SFeStyle g_fe_56D870;                            // 0x0056D870
+extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
+#define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_20)    // its style part, 0x56D870 (m15w: one object, not two)
 
 // FUNCTION: 0x0008a0e0
 // Sets up the board's layout tables: the grid (cells zeroed, the extra row off) and the two text

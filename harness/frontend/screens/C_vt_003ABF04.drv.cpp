@@ -51,7 +51,6 @@ SFeCell g_fe_467980[14];
 char g_gapA[64] = { 1 };
 SFeStep g_fe_467760[9][5];
 SFeStyle g_fe_56D660;
-SFeStyle g_fe_56D870;
 // 0x8B440 BoardRowText: the board records, the template, the row text ids and the two callbacks.
 CFeTextRecord g_fe_56C850[9][5];
 CFeTextRecord g_fe_56D850;

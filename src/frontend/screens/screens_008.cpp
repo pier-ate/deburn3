@@ -106,7 +106,6 @@ struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written):
 };
 extern SResultStyle g_fe_56D660, g_fe_56D730;
 extern int g_numLocalRacers;            // 0x0073A1C0
-extern float g_fe_56D890;               // 0x0056D890 (the style at 0x56D870 +0x20)
 struct SPromptOwner;
 struct SPromptText;
 void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf, const SPromptOwner *owner,
@@ -135,8 +134,8 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
 }
 
 // FUNCTION: 0x000759f0 (m13w 27 -> MATCH, 35 forms: the count stored in each arm, the session's table read before the score is stored, the score
-// read back volatile in equal arms on `(int)mode > 0`; in the whole-program link 41 -> 21, not a match there: the cell stores / constant loads
-// from 0x46798C on are scheduled in another order, same values). Older: m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
+// read back volatile in equal arms on `(int)mode > 0`; m15w: the link's 21 came from 0x56D890 as a global of its own; it is
+// g_fe_56D850.m_40, an object whose address is taken). Older: m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
 // swapped (35). The link's 41 is the same rows, plus the place of one cell store / constant load pair and the scratch rotation going on for
 // one more call: not a separate source problem. m1c 43 -> 27, ~105 forms: the score's first store volatile in place of CONV_EXPOSE(score), the name's
 // format read in the call. Left: the count in EAX (game ECX, one step of the scratch rotation from there to the first score call)
@@ -195,7 +194,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     g_fe_467980[10].x = 5.0f;
     g_fe_467980[11].y = 200.0f;
     g_fe_467980[11].x = 5.0f;
-    g_fe_56D890 = 22.0f;
+    *(float *)&g_fe_56D850.m_40 = 22.0f;        // m15w: 0x56D890 is the text record template's +0x40 (its height)
     // esc473: the score is read again only when it is below the session's (game 0x75B4A); with the board
     // slot unused the game goes straight to the format (0x75CC1 `je 0x75B58`) with the first read.
     void *session = g_session;

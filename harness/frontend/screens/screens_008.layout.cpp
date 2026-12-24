@@ -91,16 +91,16 @@ char g_netSessionStorage[sizeof(CNetSession)];
 int g_numLocalRacers;
 bool g_fe_5A3759;
 char g_fe_467738[16];
-float g_fe_56D890, g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;
+float g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;
 extern UTF16 g_fe_467A28[9][5][35];    // f40b: defined in screens_008.drv.cpp; the score cell's text is [0][2] (was g_fe_467AB4)
 struct SResultStyle { CVec4 colour; CVec2 m_10; CVec2 m_18; float m_20; int m_24; const UTF16 *text; int m_2c, m_30; };
 SResultStyle g_fe_56D660, g_fe_56D730;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 SFeStep g_fe_467760[9][5];             // esc491: the shared type (frontend/online/screens_C_vt_003ABF04.h)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D660
-// esc329: re-escaped g_fe_56D890 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// m15w: 0x56D890 is g_fe_56D850.m_40 (screens_008.drv.cpp), no global of its own
 void *volatile g_lyEscape[] = { g_fe_467A28, &g_fe_56D730, g_fe_467760, &g_numLocalRacers,
-                                &g_fe_467738, &g_fe_56D890 };
+                                &g_fe_467738 };
 // The board box metrics are written by name elsewhere in the game, never through a pointer: the game loads
 // each once in 0x759F0 and keeps it across the stores through `screen`. Written here so they aren't constants
 // (esc251, as decompdecomp's harness; they were escaped before).
