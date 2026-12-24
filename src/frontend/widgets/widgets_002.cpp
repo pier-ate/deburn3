@@ -159,10 +159,30 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
 
 struct STallySide { int row, player; };     // case 6's loop position; row is not used there
 
-// FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING k2x 59 -> 39: case 17's mode has no first value (945 insns as the game); its unset text is
-// read from [ebp+8] here, [ebp-0x10] in the game; k1x 175 -> 59: case 6's counter is a struct member, see there; the notes on
-// `imul i,0x27E0` below are answered by that. Left: case 8 reads m_layerW two rows late, case 17 (the game has no copy of
-// `extra`: its default arm loads mode from [ebp+8] and the unset text from [ebp-0x10]), case 20's EAX/ECX/EDX rotation; 30 forms.
+// Type 8's prompt. l2x: a helper of its own, so its text is read before its parent as in the game (39 -> 36).
+static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wchar_t *text)
+{
+    TallySetParent(t, parent);
+    t->FreeSprites();
+    ShowPrompt(t, text, 4, &g_feColourOne);
+}
+
+// Types 19 and 20: the points total in the centre row. l2x: expanded in both cases, not shared after the switch (36 -> 1): VC
+// joins the two copies, but only after they have advanced the EAX / ECX / EDX rotation.
+static __forceinline void TallyShowPoints(C_vt_003AB488 *w, int points)
+{
+    unsigned short *s = g_feTextHeap;
+    g_feTextHeap += 0x10;
+    FormatMoney(s, points);
+    FeTallySetMode(TallyOf(w), TallyLayer(w), s, 0, 5, 0, 0);
+    g_sfx.Func_141F90(1.0f, 1.0f);
+    g_sfx.PlayCashBonus();
+}
+
+// FUNCTION: 0x000b5d80 ?TallyStartRow@@
+// l2x 39 -> MATCH: the two helpers above, and cases 5 and 17 share `textL` (the slot case 17 reads unset). History:
+// k2x 59 -> 39: case 17's mode has no first value (945 insns as the game); k1x 175 -> 59: case 6's counter is a struct
+// member, see there; the notes on `imul i,0x27E0` below are answered by that.
 // i4x 191 -> 175 (case 6's idx set first, replaced under the flag); before: score 279 (w51h: the whole remaining diff is case 6 and what follows it (945 vs 944 insns, so every later jump / jump-table operand is shifted by 2: ~78 of the rows are only that); the cause is the game's EBX zero register, created before the loop (`xor ebx,ebx; xor esi,esi`, then `cmp esi,ebx`, `cmp ecx,ebx`, and after the loop `cmp eax,ebx`, `mov [edi+0x50],ebx`): with EBX taken, ESI = i has no free partner for a pointer IV, hence the `imul i,0x27E0`; ours has no zero register until after the loop (`test`, then `xor edx,edx`) and so strength-reduces; nothing in the source (index, accessor, row reference) changes that, see ltcg-matching esc50/esc192 on when a zero register exists); (f26a, was 340: FeTallySetMode declared (t, parent, text, ..): the game evaluates the text before the layer at all 9 sites), was 1525 before esc255's port of ddc's body (the 0x3B1684 pivot load in ShowPrompt, the case 4 `add edi,0x20` anim pointer, faithful sfx bodies + an aligned provider chain in the harness): entry convention, frame, case layout and the shared 19/20 tail follow the game; left: case 6 strength-reduces racerPool[i] into a pointer IV (game keeps `imul` and EBX=0 as a zero register; f26a: for-loop, an inline accessor, explicit `i * 0x27e0`, a copied index are all neutral), case 17 homes mode in EBX/text in [ebp+8] (game the reverse: mode stays in extra's home [ebp+8], text in EBX and read from [ebp-0x10] on the unset path; f26a: writing `extra` in place 406, a function-level text shared with case 5 / 18 neutral, mode declared at the top 411, mode before text neutral, a default arm 289), the register copies `mov ecx,esi; mov eax,ebx` at the last FeTallySetMode site are swapped ((parent, .., t) 371 and (parent, t, text) 314 do not fix it), register-allocation ties in cases 4, 9-11, 13)
 // i3x 279 -> 191: case 17's mode exposed (CONV_EXPOSE), case 18 with one text variable. Left: case 6's
 // `imul i,0x27E0` (~100 rows with the shifted jumps). ~75 more loop forms tried (goto, while, break, unsigned, enum,
@@ -177,7 +197,11 @@ struct STallySide { int row, player; };     // case 6's loop position; row is no
 void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
 {
     bool breakerFlag = (&g_breakerState.m_4fa)[1];         // 0x73A15B (TODO(merge): CBreakerState +0x4FB is unnamed)
-    int points;
+#if defined(_M_IX86) && _MSC_VER < 1400
+    const wchar_t *textL;                                   // cases 5 and 17; case 17 passes it unset for some awards
+#else
+    const wchar_t *textL = 0;
+#endif
 
     *(float *)&w->m_a4[0xd4 - 0xa4] = g_audioTime;          // +0xD4 start time
     *(float *)&w->m_a4[0xd8 - 0xa4] = s_rowDuration[type];  // +0xD8 duration
@@ -207,7 +231,6 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
     case 5: {
         int *score = (int *)&w->m_a4[0xcc - 0xa4];
         const wchar_t *textR;
-        const wchar_t *textL;
         if (arg || score[0] > 0) {
             textL = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
@@ -260,16 +283,10 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x22a0 / 4], 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
-    case 8: {
-        CFeTallyObj *t = TallyOf(w);
-        int parent = t->m_layerW;
-        const wchar_t *text = g_textBank->strings[0x22a4 / 4];
-        TallySetParent(t, parent);
-        t->FreeSprites();
-        ShowPrompt(t, text, 4, &g_feColourOne);
+    case 8:
+        TallyShowPrompt(TallyOf(w), TallyLayer(w), g_textBank->strings[0x22a4 / 4]);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
-    }
     case 9: {
         int n = w->GetCount(arg);
         CFeTallyObj *t = TallyOf(w);
@@ -386,27 +403,26 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
 #else
         int mode = extra;
 #endif
-        const wchar_t *text;                    // the game leaves it unset for other awards
-        switch (arg) {
+        switch (arg) {                          // textL is left unset for other awards, as in the game
         case 13:
-            text = g_textBank->strings[0x99c / 4];
+            textL = g_textBank->strings[0x99c / 4];
             mode = 2;
             g_engineDuckTime = g_worldTime + 0.25f;
             g_sfx.Play(g_sfx.m_channelA, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
             g_sfx.Play(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
             break;
         case 12:
-            text = g_textBank->strings[0x998 / 4];
+            textL = g_textBank->strings[0x998 / 4];
             mode = 3;
             g_sfx.PlayMedal(1, false);
             break;
         case 11:
-            text = g_textBank->strings[0x994 / 4];
+            textL = g_textBank->strings[0x994 / 4];
             mode = 4;
             g_sfx.PlayMedal(2, false);
             break;
         }
-        FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, mode, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), textL, 0, mode, 0, 0);
         return;
     }
     case 18: {
@@ -432,22 +448,15 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
     }
     case 19:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xb78 / 4], 0, 0, 0, 0);
-        points = g_73B938;
-        break;
+        TallyShowPoints(w, g_73B938);
+        return;
     case 20:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xbbc / 4], 0, 0, 0, 0);
-        points = g_73B938 + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
-        break;
+        TallyShowPoints(w, g_73B938 + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768));
+        return;
     default:
         return;
     }
-    // types 19 and 20: the points total in the centre row
-    unsigned short *s = g_feTextHeap;
-    g_feTextHeap += 0x10;
-    FormatMoney(s, points);
-    FeTallySetMode(TallyOf(w), TallyLayer(w), s, 0, 5, 0, 0);
-    g_sfx.Func_141F90(1.0f, 1.0f);
-    g_sfx.PlayCashBonus();
 }
 
 // FUNCTION: 0x000b69a0
