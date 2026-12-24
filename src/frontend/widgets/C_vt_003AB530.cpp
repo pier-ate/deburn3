@@ -411,16 +411,27 @@ static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitc
     angle *= g_k3A1248;                 // m4x: a statement of its own keeps the game's order (720 first)
     float b = (Cos(angle) + 1.0f) * 0.5f;
     float inv = 1.0f - b;
-    pitch = kGlobePitch[g->m_5c] * inv + kGlobePitch[g->m_58] * b;
+    float one = 1.0f;                   // m17w: `* one` picks the factor a product is formed in; no instruction
     if (!back) {
-        float from = kGlobeYaw[g->m_58];
-        b *= from;                      // i6w: the old region's share in place, before the test (505 -> 499)
-        if (kGlobeYaw[g->m_5c] > from)
-            yaw = b + kGlobeYaw[g->m_5c] * inv;
-        else
-            yaw = (kGlobeYaw[g->m_5c] + 360.0f) * inv + b;
+        int to = g->m_5c;
+        const float &newPitch = kGlobePitch[g->m_5c];   // m19w: its address first: the game reads m_5c before m_58
+        float oldShare = kGlobePitch[g->m_58];
+        float newShare = (int)g > 0 ? newPitch : newPitch;  // matching: equal arms, no instruction
+        pitch = newShare * inv + oldShare * b;
+        b = (b * one) * kGlobeYaw[g->m_58];
+        if (kGlobeYaw[to] > kGlobeYaw[g->m_58]) {
+            if ((int)g > to * 4)        // matching: equal arms, no instruction; the byte offset in the test gives it EAX
+                inv = kGlobeYaw[to] * (inv * one);
+            else
+                inv = kGlobeYaw[to] * (inv * one);
+            b = (b * one) + inv;
+            yaw = b;
+        } else {
+            yaw = (kGlobeYaw[to] + 360.0f) * inv + b;
+        }
     } else {
-        inv *= kGlobeYaw[g->m_5c];      // m5x: the new region's share in place, before the test (this arm matches)
+        pitch = kGlobePitch[g->m_5c] * inv + kGlobePitch[g->m_58] * b;
+        inv = (inv * one) * kGlobeYaw[g->m_5c];     // m5x: the new region's share in place, before the test
         if (kGlobeYaw[g->m_58] > kGlobeYaw[g->m_5c])
             yaw = kGlobeYaw[g->m_58] * b + inv;
         else
@@ -461,23 +472,12 @@ static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
 // fade of states 0 and 5/6 is stored by a copy in each (the game's shared tail is a jump into the second one), state 2
 // computes its level step by step in `v`, every white is stored field by field, TurnBlend names `inv`; harness: FloorF
 // (0x1AF40) is a COMDAT. Left: the shared tail itself (0xC79C6), the text / scale slots, the scratch-register order.
-// FUNCTION: 0x000c6720 (NONMATCHING m17w 81 unchanged, scratch 6 (60 builds; build/agent_m17w/c6720_best.txt), NOT applied (equal arms, a volatile read, two borders). TurnBlend's
-// forward arm is right with `one` inside every product and each statement in equal arms on `(int)g > 0`: `b = (b * one) * yaw[m_58]`; first arm `inv = yaw[m_5c] * (inv * one); b = (b * one) + inv; yaw = b;`; the back arm's share
-// the same way. State 0: sprite into a local, border, the two stores, border, the copy. Left in the 6: the two index loads (m_5c, m_58) in the wrong order, registers right; a reference to pitch[m_5c] taken first gives the order but turns EAX / ECX (10).
-// m14w 81 unchanged, 6 forms on m12w's 73: the old yaw read volatile in the test (to split it from the product) 86, all four reads volatile 75, the new yaw in a local 103. m12w 81 unchanged, 46 forms; scratch 73 without a border: forward arm `if ((int)g > 0) b *= yaw[m_58]; else b *= yaw[m_58];` (keeps its halves
-// apart, 79) and its new pitch read volatile (pitch rows right, 73). Left there: `mulss b,[yaw]` in place, eax / ecx turned. m10w 81 unchanged, 15 forms of TurnBlend's forward arm: `b *=` straight from the table (as the back arm), either sum
-// order, steps through inv / b, the test turned round, the pitch computed per arm: 99, VC joins the two halves; one sum after the test 303. m9w 87 -> 81, 55 builds: state 7 reads the sprite before it clears the timer. Not applied, 65 / 66: state 0
-// the same with a BLOCK_BORDER between its two stores and the position copy (-9), and case 3 with TurnBlend's head written out and a
-// BLOCK_BORDER after the first arm's `yaw = ..` (65; it keeps the forward arm's halves apart), or there `b *=` the old yaw read volatile
-// (66, 1240 instructions as the game). Left then: b multiplied in place by the memory operand, as in the back arm. m5x 109 -> 87: TurnBlend's back arm multiplies the new region's share in place (no row
-// left there), its forward arm reads the old yaw once, state 7 clears m_60 through a pointer. Left: VC joins `x * inv + b` of
-// the forward arm's two halves, the game does not. Older: m4x 395 -> 109 (m2p's parameter order included; 91 with pi / 180 multiplied before 720 in TurnBlend, not the game's order): the Lerp result stored without a name (the game's fifth vector, frame 0x54),
+// FUNCTION: 0x000c6720 (m19w 81 -> 0: TurnBlend's forward arm (reference to the new pitch first, two equal-arm forms) and state 0's two borders.
+// Each is needed: without the arms on newShare 9, without the first border 6, without the second 15. No volatile read. m5x 109 -> 87, m9w 87 -> 81. Older: m4x 395 -> 109 (m2p's parameter order included; 91 with pi / 180 multiplied before 720 in TurnBlend, not the game's order): the Lerp result stored without a name (the game's fifth vector, frame 0x54),
 // the position copied component by component in states 2, 3/4 and 5/6 (not in 0 and 7), the count texts in buffers under 8 bytes.
 // Left: TurnBlend's
 // forward arm (the old share multiplied in place in b's register), the m_60 store of states 0 and 7. Older: i6w 505 -> 395:the last LerpCall's result bound to a const reference before the position store, state 5/6's tint copied before the white fill, TurnBlend's old-region share in place, `x * 360` in a local; older: i2w 748 -> 505;older: w48j 895 -> 851 (865 from the first lever; then state 0's `m_60 * (2/3) * 180 + 180` reads 2/3 from .rdata 0x386EF4 as `g_k386EF4[0]` (harness rdata.nogl.cpp defines it; a literal 0.6666667f * 180.0f folds to 120.0f and the compiler then factors the sum as (x*K + 1) * 180) and splits `deg = m_60 * g_k386EF4[0] * 180.0f; rad = (deg + 180.0f) * g_k3A1248`: 872 for the line alone, 851 with the split; the same split at case 2's `(x * 180 + 180)` site measured 855, worse, not kept): `int parent = g_feTexDict.m_textureId;` is read at the top, before `if (!m_sprite)` (the game loads [0x557A34] into ECX ahead of `push edi; xor edi,edi; cmp eax,edi`); the late read had the position copy in the first states rotate its scratch registers (EDX/EAX/ECX instead of EAX/ECX/EDX): those rows now agree, what is left is the 8-byte-higher slot numbering ([esp+0x18]/[esp+0x14] where the game has [esp+0x10]/[esp+0xc]) and case 8's -100.0 (loaded first, stored after the dt multiply; only an AssignRef-style store lever moves it: not used); older w46b 1230 -> 895, insns 1227 -> 1230 (game 1240), skeleton 215 -> 106: (1) the SetupStyledTextB stand-in (harness slot0.cpp) takes `this` on the stack (CONV_STACK_THIS: conv SAME, 974 -> 877); (2) case 5/6's three alpha values are `float a = 1.0f; if (m_60 > 0.25f) a = 0; else if (m_60 > 0) a = ..` with m_60 re-read per compare (the game's loads are per block; a `float t = m_60` local with nested ternaries: 1058 -> 987), `deg = a * 180.0f` as its own statement (987 -> 974); (3) TurnDoneStrip: icon-1 uv1/uv0 have no default initialisers (the game stores none: 1230 -> 1186), `pivot` is declared in each arm after the white fill (1178 -> 1124), each SetImage arm has its own `white` and the final SetStripColours4 a fresh one (an address-escaped local is reloaded before every sprite colour store: 1124 -> 1068); (4) TurnBlend's `by = b * yaw[m_58]` shared by both yaw arms (1068 -> 1058); (5) AL 0xff idiom SOLVED: SGlobeData::b37 is a signed `char` while b34/b35/b36 are unsigned char: the game keeps 255 in AL for the three unsigned stores and the signed -1 for b37 stays an immediate (the compiler shares equal constants, and 255 != -1); score 877 -> 895 only because the scratch-register rotation now starts one register off, the instruction stream is 7 closer. Left: case 2's out-of-line else arm (game: after the case's colour code, jumping back into the v store), states 0 and 5/6's per-arm white / tint words 0 and 3 with the tail copying words 1, 2 (StripFade9 expanded in both arms with return: 1343, no cross-jump), registers. Older: w40b 1341 -> 1230(insns 1267 -> 1227, game 1240; skeleton 241 -> 215): states 0 and 5/6 end in ONE shared nine-colour store (`stripAlpha = ..; break;` out of the switch, then white/tint/SetStripColours9 once: the game's `jmp 0xc79c6` from state 0 into the tail state 5/6 falls into; 1341 -> 1251), and state 0's alpha is written straight into stripAlpha instead of a local `s` copied (the cos arithmetic then stays x87 as the game's: 1251 -> 1230). Tried, worse: white/tint as switch-level CVec4 locals filled per state (1300); case 2's `if (m_60 <= 0.6f) {B} else {A}` to put the game's far arm (+0x4b2, after the colour code) last (1266). Left: case 2's else arm is out of line in the game; the AL 0xff idiom; slots/registers. Older: w36b 2194 -> 1341, insns 987 -> 1267 (game 1240), skeleton diff 515 -> 241: states 3 and 4 are two separate blocks of the game's jump table (the draft's `case 3: case 4:` was one block with an `m_54 == 3` test): TurnDoneSnap / TurnDoneStrip / TurnDoneEnd / TurnBlend(back) TU-local forceinline helpers, with m_60 cleared right after the snap in state 3 and after the strip in state 4 (the game's two done blocks differ in that store, which is why the compiler does not cross-jump the whole block: with identical text it merged them, 1886); CVec4::operator= (0x116A0) out of line in both turn blocks through SetCamPos under #pragma inline_depth(0) (esc254, moviegains.cpp CopyVec4: 1968 -> 1886); left: the game keeps 0xff in AL for the b34/b35 stores of cases 8/0/1/3/4 (`a = b = 0xff` chains and separate stores both give immediates), cases 0 and 5/6 share the nine-colour store tail (jmp 0xc79c6) with the tint words 0 and 3 loaded before the jump and 1, 2 in the tail, ours expands it twice, scratch registers and slots; older: convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
-// Remaining differences seen: (1) the game keeps 0xff in AL for the 0x34/0x35 byte stores but stores 0x37 as an immediate; (2) the
-// position copy uses ECX/EDX/ECX in the game (ours EDX/EAX/ECX); (3) case 8 loads -100.0 first and stores it after the dt multiply;
-// (4) the Lerp (0x340E0) and CVec4::operator= (0x116A0) calls are out of line in states 3-6 but inlined (movaps) in states 0 and 7;
+// The Lerp (0x340E0) and CVec4::operator= (0x116A0) calls are out of line in states 3-6 but inlined (movaps) in states 0 and 7;
 // the stand-in set (harness/frontend/widgets/C_vt_003AB530.slot0.cpp) expands the header inline Lerp.
 // The globe widget's update: spin / fly-in / strip fade state machine.
 // Slot 0 (update, dt on the stack): m_54 is the state. 8 = intro spin, 0 = fly in, 1 = strip appears, 2 = strip
@@ -526,9 +526,13 @@ void CB3GlobeComponent::Slot0(int arg)
         yaw = kGlobeYaw[m_58];
         if (m_60 > 1.5f) {
             GlobeMoveCue();
+            CFeSpriteDef *sprite = m_sprite;
+            // matching: two borders, no instruction; they keep the stores between the sprite's load and the copy
+            BLOCK_BORDER(globe_c6720_load)
             m_60 = 0.0f;
             m_54 = 1;
-            COPY_POS();
+            BLOCK_BORDER(globe_c6720_copy)
+            ((SGlobeData *)((char *)sprite + 0x20))->pos = *(SGlobeVec3 *)&POS;
             GS->Sp()->SetAngles(pitch, yaw);
             SPRITE_FLAGS();
             GS->Sp()->SetScale(1.0f, 0.0f);

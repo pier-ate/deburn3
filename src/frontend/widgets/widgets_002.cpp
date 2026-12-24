@@ -763,10 +763,17 @@ static __forceinline void ScaleRef(float &v, float s)
     v *= s;
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING m17w 190 unchanged, 44 builds, scratch 176 (build/agent_m17w/s/b63.py "q5"): the text's position is a local of its own (`CVec2 org = pos - drop;`), not `off` again; with m14w's 185 on top the three
-// flags fall right, and with ctr set first and off last (199, s/b64.py "r4") off, org and the first half size share one slot as in the game. Left there: ctr's slot (ours before off, game behind glowSz) and the glyph scale's. In plain C++ alone 194. m14w 190 unchanged, 49 builds: `UTF16 buf[10]` with CONV_EXPOSE(buf) gives the game's frame (0xC4) and the buffer's place ([bc]);
-// with `UTF16 c` that is 194, with the texture's and the loop's g_font read volatile 185 (not kept). Left then: ctr at [40] and off at [58], the game the other way
-// round (off has more references there: ctr first / off last, no `half`, a rectangle helper: no change), glyph scale at [20] for [18], the three flags. m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
+// The digits' size on screen: a returned value, which gives the text part the game's slots (m19w).
+static __forceinline CVec2 GlyphScale(const CVec2 &texSize, const CVec2 &size)
+{
+    CVec2 s = texSize * size;
+    s = CVec2(s.x * 0.7f, s.y * 0.7f);
+    return s;
+}
+
+// FUNCTION: 0x000b6f90 (NONMATCHING m19w 190 -> 147, 40 builds; scratch 62, build/agent_m19w/b6f90_best.txt: `UTF16 buf[10]` + CONV_EXPOSE(buf), `UTF16 c` not set in the arms, the first Find on buf[0], the
+// texture's and the loop's g_font read volatile. There every stack slot is the game's (the glyph scale as the result of an inlined helper did it); left: the cos product's two loads,
+// one store of the 0x40 fade, step + org in the loop loads org first. No good: `one` inside a TU-local sum / product helper (slots move 210-296). m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
 // of its own, ScaleRef for the fades; half / centre / offset / rect / uv locals split 190-458. m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
 // product * 0.7 component by component, `step + off`. Left: (1) slots: the game has `off` at [40] sharing with the head's `size * 0.5f`
 // temporary and ctr at [58], ours the other way round plus one slot more; its text buffer lies behind all 16-byte vectors; gl shares
@@ -793,18 +800,19 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     bool textOn = false;
     unsigned char bits = fx->bits;
     CVec2 half = spr->size * 0.5f;
-    CVec2 off = half;
-    CVec2 sc = off;
+    CVec2 ctr = half;
+    CVec2 sc = ctr;
     CVec4 col1;
     col1 = spr->colour;
-    CVec2 ringSz = off;
+    CVec2 ringSz = ctr;
     CVec4 col2;
     col2 = spr->colour;
-    CVec2 glowSz = off;
+    CVec2 glowSz = ctr;
     CVec4 col3;
     col3 = spr->colour;
-    CVec2 ctr = off;
+    CVec2 off = ctr;
     float lit = 1.0f;
+    float one = 1.0f;                   // `* one` picks the factor a product is formed in; no instruction (m19w)
 
     if ((bits & 1) && t < 0.5f) {
         float u = t * 2.0f;
@@ -841,7 +849,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         float m = t * 4.0f - 1.0f;
         float e = 1.0f - m * m;
         float k = e * e * 0.5f + 1.0f;
-        ScaleRef(sc.x, k);
+        sc.x = (k * one) * sc.x;
         ScaleRef(sc.y, k);
     }
     if ((bits & 0x10) && fx->number != 0 && t < 1.0f) {
@@ -851,7 +859,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         off.y += (t2 * (0.3f - 1.3f) - 0.3f) * spr->size.y;     // folded 0xBF7FFFFF at 0x3B1FB0, not -1.0f
     }
     if ((bits & 0x20) && t < 0.4f) {
-        float t25 = t * g_k3A2D50;      // the game reads the shared constant (m3b, m4x 199 -> 196)
+        float t25 = (t * one) * g_k3A2D50;     // the game reads the shared constant (m3b, m4x 199 -> 196)
         float k = 4.0f - t25 * 3.0f;
         ringSz.x = ringSz.x * k;
         ringSz.y = ringSz.y * k;
@@ -863,8 +871,9 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     if (bits & 0x40) {
         if (t < 1.0f) {
             float k = 1.0f - t;
-            col2.w *= k;
-            col1.w *= k;
+            float a1 = col1.w;
+            col2.w = (col2.w * one) * k;
+            col1.w = (a1 * one) * k;
         } else {
             ringOn = false;
             col1.w = 0.0f;
@@ -917,8 +926,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
 
         float pen = 0.0f;
         CVec2 ts = ((const SFontView *)g_font)->texSize;
-        CVec2 gl = ts * spr->size;
-        gl = CVec2(gl.x * 0.7f, gl.y * 0.7f);
+        CVec2 gl = GlyphScale(ts, spr->size);
         const UTF16 *p = buf;           // k3x: after the glyph scale, as the game (0xB75F5)
         const SFontView *font = ((const SFontView *)g_font);
         const SFontGlyph *g = font->Find((unsigned short)c);
@@ -947,8 +955,9 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
 
         float mid = (cp[-1].x + g_2dCorners[0].x) * 0.5f;
         CVec2 drop(mid, spr->size.y * 0.35f);
+        CVec2 step;
         CVec2 pos = off + spr->pos;
-        off = pos - drop;
+        CVec2 org = pos - drop;
         CVec4 mainCol;
         mainCol = spr->colour;
         mainCol.w = lit * spr->colour.w;
@@ -956,17 +965,17 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         zero.v = _mm_setzero_ps();
         shadow = zero;
         shadow.w = mainCol.w * lit;
-        CVec2 step = spr->size * g_fe_56FC3C;
+        step = spr->size * g_fe_56FC3C;
         Set2DTexture(((const SFontView *)g_font)->texture);
         for (int i = 0; i < 4; i++) {
-            CVec2 at = step + off;
+            CVec2 at = step + org;
             Draw2DRects((const C2DColour *)&shadow, &at, g_2dCorners, n, g_2dUVs);
             if (i & 1)
                 step.x = 0.0f - step.x;
             else
                 step.y = 0.0f - step.y;
         }
-        Draw2DRects((const C2DColour *)&mainCol, &off, g_2dCorners, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&mainCol, &org, g_2dCorners, n, g_2dUVs);
     }
 }
 

@@ -858,7 +858,8 @@ static __forceinline bool KbShifted(const CB3OnScreenKeyboardComponent *kb)
     return (kb->m_18 ^ kb->m_19) != 0;
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING m17w 133 unchanged, 19 builds on m6x's 44: the store inside the `this` expression, by memset, as `&= 0`, m_18 read back as the argument, a 64-bit key 44; the 64-bit key in a local 119.
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING m19w 133 unchanged, 23 builds on m6x's 44: page ids unescaped in the driver 44, as constants 101 (VC folds them, so the game's table is not visible);
+// the store in an inlined helper with a border as the flag argument 66-70; the pair in a local puts the store right (index first gives the default arm's EAX / ECX) but no arm gets ECX / EDX or EDX / EAX. m17w 133 unchanged, 19 builds on m6x's 44: the store inside the `this` expression, by memset, as `&= 0`, m_18 read back as the argument, a 64-bit key 44; the 64-bit key in a local 119.
 // m16w 133 unchanged, 30 builds on m6x's 44: loads into locals keep the late store, and a BLOCK_BORDER at the head of the 8 and the 0xA
 // arm keeps all three arms apart up to the joined tail, but every arm then takes EAX / ECX (game ECX / EDX, EDX / EAX, EAX / ECX): 82-84. Func_CF0D0 taking two ints gives no more. m14w 133 unchanged, 14 builds: the key passed through an inlined helper (`Func_CF0D0(m_18 = false, PageOf(type, index))`, no volatile) puts the store
 // right in the default arm too, but joins the arms (119); page ids as writable data 44. m12w 133 unchanged, 29 forms on m6x's 44: loads into ints, then `m_18 = false`, then the call puts the store right in the default arm, but arms written alike get the same two registers and are joined (78-136), a BLOCK_BORDER per arm too; arms written differently keep them apart (122). m9w: 17 forms, none below 44 (the page ids as native const data the same; the key's fields in locals put the store right but merge the arms). j1x 133: one shared type + drop-shift tail 279 (too
@@ -1134,7 +1135,8 @@ static __forceinline bool KeyIs(const CFeIdPair &key, int row, int col)
     return key.type == row && key.index == col;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING m17w 212 unchanged, 26 builds: borders at the head or end of the icon arms 212, equal arms on their last stores 290-731, six spellings of
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING m19w 212 unchanged, 32 builds: row / column stay in ECX / EDX whatever the declaration, dead assignments, a do-while or equal-arm uses do
+// (212-240); one struct for row, column and cell base 361; the measure store per arm 468-495, through `row + key.index` with i raised now 239; a border in front of the icons' pivot store 249-515. m17w 212 unchanged, 26 builds: borders at the head or end of the icon arms 212, equal arms on their last stores 290-731, six spellings of
 // row / column 212-242, six header orders 212-268. m14w 225 -> 212, 57 builds: the header stores in the game's order (cells, maxSize, column 1's 2.0, rowv ..). The measure store
 // through `row + key.index` is right (`[row+col+0x1b]`) once i is raised by an equal-arm store of the 25.0 on `i > (int)this`, index in EBX (252). Left: row / column
 // in ECX / EDX exchanged; the icon arms' tails: the game reloads row, column, 0.5 and 29.0 inside each arm, ours in one joined block
