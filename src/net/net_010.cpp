@@ -13,7 +13,8 @@ void CNetPlayer::ResetMessages()
 
 // FUNCTION: 0x000fbf50 (NONMATCHING; i7s 42 -> 15: the messages are reset in unrolled loops of 2, 8 and 10. Left: the game has
 // `or eax,-1` in front of the first block's stores, ours after the four zero bytes (560 store orders of the first loop,
-// loop shapes, memset / __int64 forms: 12 at best with a contrived order). i4s 42 unchanged, 793 climbed Reset forms: orders, AssignRef, wrappers. Store scheduling only. All instructions are the same; the
+// loop shapes, memset / __int64 forms: 12 at best with a contrived order; k4s, not kept: messages 0 and 1 written out
+// with volatile flags / seq / ack / type / reliable stores 6, fewer of them 11-15, a volatile store in the loop 142). i4s 42 unchanged, 793 climbed Reset forms: orders, AssignRef, wrappers. Store scheduling only. All instructions are the same; the
 // original interleaves the stores of the first two and last resets differently (`or eax,-1`
 // before the first store, `pop edi` before the last six). Array vs. explicit calls, pointer
 // forms and the Reset store order were tried; sv33_08 also tried a for loop (not unrolled, 577),

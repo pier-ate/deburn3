@@ -436,7 +436,7 @@ PortSettingsSave keeps sections it does not own (the `[online]` section survives
 - The 9 net-session traps of pc-port.md "Traps left" have bodies: Crt_2147A0/214820/214840/214910 = SocketLookup*
   (0x2147A0 rewritten: **behaviour bug in src/eaonline/dirtynetxbox.cpp SocketLookupNew**, the game's takes the
   peer's entry text as its argument, ours parses a 0), Crt_2425D0 (voice shutdown: voice is never started),
-  Crt_NullSub20CD0, KeWaitForSingleObject, HandleFD7D0 / HandleFE100 (messages 6 / 0x12, from the disassembly).
+  Crt_NullSub20CD0, KeWaitForSingleObject, HandleFD7D0 / HandleFE100 (messages 6 / 0x12; in src/ since k4s).
   Traps still left in the online code: Buddy friends hook 0x21E590, RankQueryViewDone, ProtoHttpGet, Voip*,
   SslCertVerify (only for a '*' secure host), LobbyAddDone, CBuddyClient::GetMessageA, GetOnlineMemHooks.
 
@@ -511,7 +511,7 @@ CXNetLink sends to `<address>:1000` and identifies a sender by its address alone
   address (on5)" below).
 
 Logs: `deburn3: online: peer 'Bravo' at 127.0.0.1: its race port 1000 is UDP 41010`, and the peer link set-up
-(`peer lookup of ...`, `peer lookup done`, `player N linked (message 6)`).
+(`peer lookup of ...`, `peer lookup done`; the `player N linked (message 6)` line went when src/ got HandleFD7D0, k4s).
 
 ### What else the lobby path needed
 

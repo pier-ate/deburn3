@@ -63,13 +63,22 @@ static const char *HexParse(const char *pText, unsigned int *pValue)
     return pText;
 }
 
-// FUNCTION: 0x0021C440 _NetMd5Digest (NONMATCHING 9; ea22e: an empty range ends the loop (`break`, the game's `je` past the loop test: 11 -> 9); the copy of pText after the first Update, a for loop, a static __inline HexParse copy for the start value (165) and a 300-s permuter run (9) did not move the registers; the game keeps the text pointer in ESI and its copy in EBP (ours the reverse: EBP is the parameter, ESI the copy); everything else agrees; tried: loop variable = the parameter with a saved copy (29), first Update through the copy, pNext/pCur splits; ea16e: the first Update and the null test through either name, the copy made at the declaration / before Init (all 11) or between Init and Update (25); best score 11)
+static __inline const char *SkipComma(const char *pText)
+{
+    if (*pText == ',')
+    {
+        ++pText;
+    }
+    return pText;
+}
+
+// FUNCTION: 0x0021C440 _NetMd5Digest (k4s 9 -> MATCH: the parameter walks, the copy pStart keeps the text)
 // MD5 of pText (iLen bytes, < 0 = strlen), of every memory range its "start:end," hex pairs name inside the window
 // [g_uNetMd5Lo, g_uNetMd5Hi), and of pText again; the digest goes to pOut (CryptMd5Final)
 void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
 {
     CryptMd5T md5;
-    const char *pNext = pText;
+    const char *pStart = pText;
     const char *pCur;
     unsigned int uStart;
     unsigned int uEnd;
@@ -80,7 +89,7 @@ void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
     {
         do
         {
-            pCur = pNext;
+            pCur = pText;
             uStart = 0;
             for (;;)
             {
@@ -112,17 +121,13 @@ void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
             }
             if (*pCur != ':')
             {
-                pNext = 0;
+                pCur = 0;
             }
             else
             {
-                pCur = HexParse(pCur + 1, &uEnd);
-                if (*pCur == ',')
-                {
-                    ++pCur;
-                }
-                pNext = pCur;
+                pCur = SkipComma(HexParse(pCur + 1, &uEnd));
             }
+            pText = pCur;       // matching: set once behind the arms; set in each arm the loop's copy pCur is lost (29)
             // an empty range ends the list (the game's `je` goes straight past the loop test)
             if (uStart == 0)
             {
@@ -136,9 +141,9 @@ void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
             {
                 CryptMd5Update(&md5, (const unsigned char *)uStart, (int)(uEnd - uStart));
             }
-        } while (pNext != 0);
+        } while (pText != 0);
     }
-    CryptMd5Update(&md5, (const unsigned char *)pText, iLen);
+    CryptMd5Update(&md5, (const unsigned char *)pStart, iLen);
     CryptMd5Final(&md5, pOut, iOutLen);
 }
 

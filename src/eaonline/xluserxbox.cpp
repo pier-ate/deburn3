@@ -234,10 +234,7 @@ static const unsigned int _XlUser_aTags[8] =
     '-upd', '-bsy', '-act', '-msg', '-inv', '-pin', '-dup', 0
 };
 
-// FUNCTION: 0x00210BB0 _XlUserFn_210BB0 (NONMATCHING the tag-table loop: the game reloads uTag into EDX each iteration,
-// ours compares against a hoisted register; tried: while-with-break; ea23e: int-cast lvalue, a one-case switch on
-// the tag, the -svc test inside the loop condition (12), table-first compare (8), a pointer to the table, a
-// volatile table, three static __inline helper splits, permuter 300 s: all 7; best score 7)
+// FUNCTION: 0x00210BB0 _XlUserFn_210BB0 (k4s 7 -> MATCH)
 XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState)
 {
     XlUserEntryT *pEntry = 0;
@@ -256,7 +253,12 @@ XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState)
         uIndex = 0;
         if (pRef->uTag != '-svc')
         {
-            while ((uIndex < 8) && (pRef->uTag != _XlUser_aTags[uIndex++]))
+            // matching: both sides are read afresh, each into a register, in every round; volatile and the assignment
+            // together (without the assignment 6-7)
+            unsigned int uTag;
+
+            while ((uIndex < 8) && ((uTag = *(volatile unsigned int *)&pRef->uTag) !=
+                                    ((const volatile unsigned int *)_XlUser_aTags)[uIndex++]))
             {
             }
         }

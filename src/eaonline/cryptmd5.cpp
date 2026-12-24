@@ -155,7 +155,7 @@ void CryptMd5Update(CryptMd5T *pCtx, const unsigned char *pData, int iLen)
     }
 }
 
-// FUNCTION: 0x002255E0 _CryptMd5Final (NONMATCHING register allocation: the game keeps the output pointer in EDI loaded before the padding loop and the length in EDX, the hex table pointer in EBP; ours differs; tried: pHex local after the transform, pDst copy, load order of uCount; suspect: variable declaration order; best score 46)
+// FUNCTION: 0x002255E0 _CryptMd5Final (NONMATCHING 26 (k4s, was 46: the byte's word in a local of its own per round); left: uWord has a slot of its own in the game (`push ecx`), ours takes pOut's dead home; iLen is loaded before the hex table. pOut itself walking gives the slot but loads pOut late (74); struct / array / volatile word, length copies, a const table pointer: 26 or worse)
 void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)
 {
     unsigned int uWord;
@@ -197,20 +197,26 @@ void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)
     pHex = g_pcMd5Hex;
     for (i = 0; i < 16; i++)
     {
+        unsigned int uCur;
+
         if ((i & 3) == 0)
         {
-            uWord = pCtx->aState[i >> 2];
+            uCur = pCtx->aState[i >> 2];
+        }
+        else
+        {
+            uCur = uWord;
         }
         if (iLen >= 0x21)
         {
-            *pDst++ = pHex[(uWord >> 4) & 0xF];
-            *pDst++ = pHex[uWord & 0xF];
+            *pDst++ = pHex[(uCur >> 4) & 0xF];
+            *pDst++ = pHex[uCur & 0xF];
         }
         else if (i < iLen)
         {
-            *pDst++ = (char)uWord;
+            *pDst++ = (char)uCur;
         }
-        uWord >>= 8;
+        uWord = uCur >> 8;
     }
     if (iLen >= 0x21)
     {

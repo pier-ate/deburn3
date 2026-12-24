@@ -1102,7 +1102,7 @@ static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
     return (CNetSession *)((int *)p)[3];
 }
 
-// FUNCTION: 0x001b6e10 (NONMATCHING i3n 181 -> 22: two separate reads of the flags byte in SealMsg, SIpOctets, one loop counter for both loops; left: from `m->ack = owner` to the g_netTypeHook call the scratch registers are one step off (the game loads `hello` into CL before it stores ack, and `id` into EDX before the pushes of Func_1B80C0); ~200 forms of those statements all give 22)
+// FUNCTION: 0x001b6e10 (NONMATCHING k4s 22 -> 12: the id for Func_1B80C0 read first (volatile; a plain local 22). Left: `hello` loaded into CL before the ack store in the game, behind it (DL) in ours; volatile stores / slot reads there 12, a volatile `hello` 102. i3n 181 -> 22: two separate reads of the flags byte in SealMsg, SIpOctets, one loop counter for both loops; ~200 forms of those statements all give 22)
 // Transmit pass of one player: sends every in-slot message that is waiting, then every out-queue entry
 // whose peer stamp is stale, through the player's transport.
 void CNetPlayer::Func_1B6E10()
@@ -1121,7 +1121,8 @@ void CNetPlayer::Func_1B6E10()
                 CNetMsgHeader *msg = m_inSlots[i].msg;
                 int size = m_inSlots[i].m_04;
                 if (msg->reliable & 1) {
-                    PlayerSession(this)->Func_1B80C0(id, (const unsigned char *) msg, size);
+                    int to = *(MATCH_VOLATILE int *) &id;       // matching: the id is read before the size is pushed
+                    PlayerSession(this)->Func_1B80C0(to, (const unsigned char *) msg, size);
                     m_inSlots[i].msg->flags &= 0xfe;
                     continue;
                 }

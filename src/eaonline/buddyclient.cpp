@@ -915,53 +915,47 @@ static __forceinline int BuddySockRecvUdp(BuddySockT *pSock, void *pBuf, int iSi
     return iResult;
 }
 
-// FUNCTION: 0x00220C70 _BuddySockRecv (NONMATCHING 24 (j1s, was 138: the time stamp and the datagram path are inlined
-// helpers): the game pops EDI / ESI inside each return path, ours right after the `test 0x20`; 14 forms of the tail: 24)
-// (sock, buffer, size, flags (0x20: report "would block" as 0), optional source address + length)
-int BuddySockRecv(BuddySockT *pSock, void *pBuf, int iSize, unsigned int uFlags, unsigned char *pFrom, int *pFromLen)
+// flag 0x20 exchanges the results 0 (would block) and -1 (nothing received)
+static __forceinline int BuddyRecvNoBlock(int iResult, unsigned int uFlags)
 {
-    int iGot;
-    int iResult;
-
-    if (pSock->iType == 2 && pSock->iProto == 0xFE)
-    {
-        iResult = BuddySockRecvUdp(pSock, pBuf, iSize, pFrom, pFromLen);
-    }
-    else
-    {
-        if (pFrom == 0)
-        {
-            iGot = XnetRecv(pSock->iSocket, pBuf, iSize, 0);
-        }
-        else
-        {
-            iGot = XnetRecvFrom(pSock->iSocket, pBuf, iSize, 0, pFrom, pFromLen);
-            if (iGot > 0)
-            {
-                BuddyStampTime(pFrom);
-            }
-        }
-        if (iGot == 0)
-        {
-            iResult = -1;
-        }
-        else
-        {
-            iResult = BuddyXnetResult(iGot);
-        }
-    }
     if (uFlags & 0x20)
     {
         if (iResult == -1)
         {
-            return 0;
+            iResult = 0;
         }
-        if (iResult == 0)
+        else if (iResult == 0)
         {
             iResult = -1;
         }
     }
     return iResult;
+}
+
+// FUNCTION: 0x00220C70 _BuddySockRecv (k4s 24 -> MATCH: each arm has its own copy of the 0x20 tail, which VC merges
+// after it has placed the pops)
+// (sock, buffer, size, flags (0x20: report "would block" as 0), optional source address + length)
+int BuddySockRecv(BuddySockT *pSock, void *pBuf, int iSize, unsigned int uFlags, unsigned char *pFrom, int *pFromLen)
+{
+    int iGot;
+
+    if (pSock->iType == 2 && pSock->iProto == 0xFE)
+    {
+        return BuddyRecvNoBlock(BuddySockRecvUdp(pSock, pBuf, iSize, pFrom, pFromLen), uFlags);
+    }
+    if (pFrom == 0)
+    {
+        iGot = XnetRecv(pSock->iSocket, pBuf, iSize, 0);
+    }
+    else
+    {
+        iGot = XnetRecvFrom(pSock->iSocket, pBuf, iSize, 0, pFrom, pFromLen);
+        if (iGot > 0)
+        {
+            BuddyStampTime(pFrom);
+        }
+    }
+    return BuddyRecvNoBlock((iGot == 0) ? -1 : BuddyXnetResult(iGot), uFlags);
 }
 
 // FUNCTION: 0x00221020 _BuddyLookupFree (destructor of a name-lookup object: its XDK handles, then the block; stored at +0x0C by 0x221050)

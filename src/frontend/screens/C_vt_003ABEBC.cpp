@@ -117,7 +117,7 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
-    float gain = w->Raw<float>(0x4C);
+    float gain = w->Raw<MATCH_VOLATILE float>(0x4C);     // matching (k4s, 37 -> 31): loaded before +0x44
     float a = w->Raw<float>(0x44) - gain * rowTop;
     StartSetupBar(((CFeSpriteSetup *)w->Raw<void *>(0x38)), &anchor, &pivot, 640.0f + diff, a, slid, (const CVec4 *)g_feCameraTarget);
 }
@@ -175,7 +175,8 @@ static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, 
     item->locked = locked;
 }
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING i3s 127 -> 60: the early pop after sprintf is the
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING k4s 37 -> 31: volatile read of the bar's gain fixes
+// the tail; left: XMM4/XMM5 exchanged between the zero and the pitch, the index order in the four block takes. i3s 127 -> 60: the early pop after sprintf is the
 // NEXT callee's aligned entry (Utf8ToUnicode holds an 8-aligned object: ALIGN_NEED in the driver, 116; the whole-program
 // link scored 116 already); the row entry through SetItem, the taken block's heap / used list through two pointers, the
 // bar's vectors in MoveBar's order (60). Left: [edx+eax+4] index order in the four block takes (9 address forms, no

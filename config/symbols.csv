@@ -4295,7 +4295,8 @@ address,name,kind,convention,confidence,source,notes
 0x0054F3D8,g_spriteTuneC,data,float,guess,p230_rend,tuning float read by DrawBoostSprite
 0x004D9198,g_flareQuad,data,CFlareQuadVertex[4],likely,p230_rend,4 vertices stride 0x18 (x y z colour u v); g_flareCorners is its u,v view at +0x10
 0x001006C0,CB3NetworkPlayer::Vfn00,func,thiscall this=ecx 5 stack args ret 0x14 (virtual slot 0),medium,p231_net,connection setup: RegisterMessages; race ptr; message tables -1/5; Func_100440; voice peer add; msg slot 6; strncpy addr + sscanf a.b.c.d
-0x000FD7D0,HandleFD7D0,func,msg handler (msg unused session),low,p231_net,receive handler installed for message 6 by Vfn00 (not decompiled)
+0x000FD7D0,HandleFD7D0,func,cdecl msg handler (unused msg session),medium,k4s,second handler of message 6 (installed by CB3NetworkPlayer::Vfn00): the sender (msg+8) goes from state 2 to 3 and is marked live (+0x4B0)
+0x000FE100,HandleFE100,func,cdecl msg handler (msg unused session),medium,k4s,handler of message 0x12: copies the 0x60-byte snapshot header to *0x4D5144 and flags the sender (msg+4) at +0x4F8
 0x004D5368,g_game+0x2E1C8,data,int,low,p231_net,set to 1 by 0x1012B0 when the stamp jumps more than 4 ahead
 0x000E7C40,CB3PostEventComponent::Func_E7C40,function,custom(eax=this;esi=pos;stack=outA,outB;ret 8),medium,p232_fe,row slide-in fade values + first-arrival cue (Play 0xB701A7E2A9E00000 1.0 1.5 0.2)
 0x000989F0,COnlineScreen3ABE54::Func_989F0,function,custom(edi=this),medium,p232_fe,takes typed keyboard text (name page 0 / password page 1, 4..17 chars else prompt 2)

@@ -408,7 +408,7 @@ int SslDisconnect(SslT *pSsl)
     return 0;
 }
 
-// FUNCTION: 0x00224400 SslUpdate (NONMATCHING 4: only the frame slots of iCertLen / iConnIdLen (game L+8 / L+4, ours L+4 / L+8); ea20e: SslRecBuild's pSsl register fixed (7 -> 4); tried: declaration and statement order, iResult for either length, `&pData[iCipherLen]`, a stepped pData for the cipher, the iConnIdLen store after the memcpy (136), pMsg + 11 for the verify (188); ea22e: the lengths in block scope / mixed scopes, pRec->iConnIdLen as the memcpy count, a pCipher local, a 300-s permuter run (all 4); the message buffer shares one object with the RSA state, see Work)
+// FUNCTION: 0x00224400 SslUpdate (k4s 4 -> MATCH: the SERVER-HELLO lengths are one struct, see Hello; three ints: two slots exchanged. The message buffer shares one object with the RSA state, see Work)
 // one step of the connection: pumps the pending record out and the next record in, then advances the state:
 // 1 lookup, 2 connect, 3 wait for the socket, then the SSL2 handshake: 10 CLIENT-HELLO, 11 SERVER-HELLO,
 // 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 16 open (0x14 = plain socket)
@@ -418,9 +418,13 @@ void SslUpdate(SslT *pSsl)
     int iResult;
     unsigned char *pMsg;
     unsigned char *pData;
-    int iCipherLen;
-    int iCertLen;
-    int iConnIdLen;
+    // the lengths in the SERVER-HELLO; one struct, which fixes their frame slots
+    struct
+    {
+        int iCipherLen;
+        int iConnIdLen;
+        int iCertLen;
+    } Hello;
     CryptMd5T Ctx;
     // the outgoing handshake message and the RSA state are one object: stores into the message then reload
     // pRec's fields, as the address of the whole escapes with &Work.Rsa (two separate locals: 144, this: 97)
@@ -555,20 +559,20 @@ void SslUpdate(SslT *pSsl)
             {
                 // SERVER-HELLO: certificate, cipher specs, connection id
                 pMsg = SslRecParse(pSsl);
-                iCertLen = (pMsg[5] << 8) | pMsg[6];
-                iCipherLen = (pMsg[7] << 8) | pMsg[8];
-                iConnIdLen = (pMsg[9] << 8) | pMsg[10];
+                Hello.iCertLen = (pMsg[5] << 8) | pMsg[6];
+                Hello.iCipherLen = (pMsg[7] << 8) | pMsg[8];
+                Hello.iConnIdLen = (pMsg[9] << 8) | pMsg[10];
                 pData = pMsg + 11;
-                if (SslCertVerify(pSsl, &pRec->Cert, pData, iCertLen) < 0)
+                if (SslCertVerify(pSsl, &pRec->Cert, pData, Hello.iCertLen) < 0)
                 {
                     pSsl->iType = 0x1003;
                 }
                 else
                 {
-                    pData += iCertLen;
+                    pData += Hello.iCertLen;
                     memcpy(pRec->aCipher, pData, 3);
-                    pRec->iConnIdLen = iConnIdLen;
-                    memcpy(pRec->aConnId, pData + iCipherLen, iConnIdLen);
+                    pRec->iConnIdLen = Hello.iConnIdLen;
+                    memcpy(pRec->aConnId, pData + Hello.iCipherLen, Hello.iConnIdLen);
                     pSsl->iType = 12;
                     pRec->iRdEnd = 0;
                     pRec->iRdPos = 0;

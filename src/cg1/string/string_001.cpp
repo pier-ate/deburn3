@@ -105,33 +105,33 @@ extern inline UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 
     return dst;
 }
 
-// FUNCTION: 0x001b2f90  (NONMATCHING: register choice only. The game keeps the format pointer in EAX and the character in DX, ours ECX and AX; block layout matches; tried: decl order, int return local, while-ptr/for loops, else-if, shared return label, `while(*s){c=*s++}` + separate `n` for the char after '%' [gives s=EAX/n=DX/movzx after stores but c in CX, extra push esi, dst/fmt move to EBX/EDI and costs WStrFormat]; suspect: c and the post-'%' char are one variable in a loop shape not yet found; best score 36; esc671 (36 holds): `while (*s) { c = *s++; ..continue.. }` 82, `while ((c = *s) != 0)` / for-break 69, an int digit local 36, a result variable with a shared tail 48, `unsigned int c` 42. Returning `s[-1] - '0'` after `*fmt = ++s` scores 24 (all rows register names + the memory re-read; c still takes AX, so the return value is not what gives c its register) and a 420 s permuter run only found the WRONG `return *s - '0'` after the increment (22): neither kept)
+// FUNCTION: 0x001b2f90  (NONMATCHING 16, k4s, was 36: the character written is a variable of its own, set in both arms of the '%' test, the second character read straight into it. Left: only ECX / EDX exchanged between d and the character. d declared first, the write in both arms (62), as a helper, stores swapped (20), `*s` tests (29), int types (27-64): 16 or worse. Older: one variable c in every loop shape 36-82; `return *s - '0'` after the increment is WRONG code)
 // Copies format text up to the next "%1".."%9" and returns the digit, or 0 at the end of the
 // format. "%%" is a literal '%'; a '%' before anything else is dropped.
 int CopyToNextArg(UTF16 **dst, const UTF16 **fmt)     // not static: the final link's /ORDER needs the name, LNK4037
 {
     const UTF16 *s = *fmt;
-    UTF16 c = *s;
     UTF16 *d = *dst;
-    while (c != 0) {
-        s++;
+    while (*s) {
+        UTF16 c = *s++;
+        UTF16 out;      // matching: set in both arms, never a copy of c that is changed later
         if (c == '%') {
-            c = *s;
-            if (c == '%') {
+            out = *s;
+            if (out == '%') {
                 s++;
             } else {
-                if (c >= '1' && c <= '9') {
+                if (out >= '1' && out <= '9') {
                     s++;
                     *dst = d;
                     *fmt = s;
-                    return c - '0';
+                    return out - '0';
                 }
-                goto next;
+                continue;
             }
+        } else {
+            out = c;
         }
-        *d++ = c;
-    next:
-        c = *s;
+        *d++ = out;
     }
     *d = 0;
     *dst = d;

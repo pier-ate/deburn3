@@ -63,11 +63,12 @@ void SetTitleKey(const char *key)
 // f38w (6, unchanged): the eight stores after m_14 as one inline (LinkClearState(this)), all nine as one inline,
 // the strncpy in an inline too, a dst local in front: all 6; the inline of eight in front of `m_14 = 0` 8, behind
 // the strncpy 30. The f38u one-statement rule does not move a pushed argument here either.
-// FUNCTION: 0x001b5e70 (NONMATCHING m_14 store scheduled after the strncpy dst push in the game, before it here; tried: non-LTCG strncpy stand-in, dst local, literal local, int sizes, state-first, chained zero, zero local, loop/explicit m_2c, caller byte store, &m_addrText[0], this cast, this-copy local, inline CopyAddr helper, m_14 later/twice, hook/recv store swaps, socket first; suspect: scheduler tie, not source; esc271: strncpy first (49), second (30), after memset (46), a char* dst local with 16 (6); /G7 and /G5 do not move it either; no look-alike; esc318: char *dst local named after the other stores with m_14 last before the call (8), m_state = m_14 chain, src literal local, size_t count local (all 6); class: scheduler tie (one store vs the last push); esc576: permuter 500 s mix (6); best score 6)
+// FUNCTION: 0x001b5e70 (k4s: matches with the two first stores volatile, see below; earlier: m_14 store scheduled after the strncpy dst push in the game, before it here; tried: non-LTCG strncpy stand-in, dst local, literal local, int sizes, state-first, chained zero, zero local, loop/explicit m_2c, caller byte store, &m_addrText[0], this cast, this-copy local, inline CopyAddr helper, m_14 later/twice, hook/recv store swaps, socket first; suspect: scheduler tie, not source; esc271: strncpy first (49), second (30), after memset (46), a char* dst local with 16 (6); /G7 and /G5 do not move it either; no look-alike; esc318: char *dst local named after the other stores with m_14 last before the call (8), m_state = m_14 chain, src literal local, size_t count local (all 6); class: scheduler tie (one store vs the last push); esc576: permuter 500 s mix (6); best score 6)
 void CXNetLink::Reset()
 {
-    m_14 = 0;
-    m_state = 0;
+    // k4s: both stores volatile keep this order in front of the strncpy's pushes (either one alone: 6).
+    *(MATCH_VOLATILE int *)&m_14 = 0;
+    *(MATCH_VOLATILE int *)&m_state = 0;
     m_users = NULL;
     m_recvBuf = NULL;
     m_08 = -1;

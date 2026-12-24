@@ -1682,7 +1682,7 @@ void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
 struct CNetMsgJoin;
 void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session);       // 0xFDBA0 (net_013.cpp)
-void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (not decompiled)
+void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
 
 #define NET_MSG_AT(off) ((CNetMsgHeader *)((char *)this + (off)))
 
@@ -1980,9 +1980,53 @@ void CNetPlayer::Func_100440()
 #define NET_PLAYER_FIELD(p, type, off) (*(type *)((char *)(p) + (off)))
 #define NET_MSG_AT_P(p, off) ((CNetMsgHeader *)((char *)(p) + (off)))
 
-// Handler installed for message 6 (0xFD7D0, not decompiled).
-void HandleFD7D0(CNetMsgHeader *msg, int unused, CNetSession *session);
-void NullFunction();                            // 0x20CD0 (src/app/app_003.cpp)
+// The player a handler's message belongs to (null for the local one), as net_013.cpp's FindSender.
+static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
+{
+    if (id == session->m_localPlayerId)
+        return 0;
+    for (int i = 0; i < session->m_numPlayers; i++)
+        if (session->m_players[i] && session->m_players[i]->id == id)
+            return session->m_players[i];
+    return 0;
+}
+
+// FUNCTION: 0x000fd7d0 HandleFD7D0
+// Second handler of message 6 (the player id is the header's `ack`, as in HandleMark): a player in state 2 goes to
+// state 3 and is marked live. The session argument is not used; the game reads g_netSession.
+void HandleFD7D0(int unused, CNetMsgHeader *msg, CNetSession *session)
+{
+    CNetPlayer *player = MsgPlayer(&g_netSession, msg->ack);
+    if (player && player->m_4F0 == 2) {
+        player->m_4F0 = 3;
+        NET_PLAYER_FIELD(player, unsigned char, 0x4b0) = 1;
+    }
+}
+
+// The race snapshot's header (0x60 bytes), carried by message 0x12.
+struct CSnapHeader;
+extern CSnapHeader *g_snapshotInHeader;         // 0x004D5144 (src/gamemodes/gamemodes_013.cpp)
+struct SMsgSnapHeader
+{
+    CNetMsgHeader hdr;                          // +0x00
+    int           data[0x18];                   // +0x10
+};
+
+// FUNCTION: 0x000fe100 HandleFE100
+// Takes the snapshot header a player sent and notes that it came (+0x4F8).
+void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session)
+{
+    CNetPlayer *player = MsgPlayer(session, msg->seq);
+    if (player && g_snapshotInHeader) {
+        if (msg->flags & NETMSG_PENDING) {
+            memcpy(g_snapshotInHeader, ((SMsgSnapHeader *)msg)->data, sizeof(((SMsgSnapHeader *)msg)->data));
+            msg->flags &= ~NETMSG_PENDING;
+        }
+        NET_PLAYER_FIELD(player, unsigned char, 0x4f8) = 1;
+    }
+}
+
+void NullFunction();                           // 0x20CD0 (src/app/app_003.cpp)
 extern "C" int __cdecl sscanf(const char *s, const char *format, ...);     // 0x243B8E (libcmt)
 
 // FUNCTION: 0x001006c0 ?Vfn00@CB3NetworkPlayer@@
@@ -2541,7 +2585,7 @@ static __forceinline CVec4 VecOf(__m128 v)
 
 // Position as a fraction of the padded world bounds, the two velocity vectors clamped to the
 // +-127 bounds, then everything quantised. Shared by both packers up to the message offsets.
-// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING i1n 169 -> 28: the clamps write one local twice (`out = MaxOf(v, lo); out = MinOf(out, hi)`), the bounds are by-value VecOf temporaries, the sign flag is set first in AbsFrac, and the fraction packer keeps `whole << 16` (dead in the word, but it orders `neg` before `subss`). Left: only the last component (c2.z): XMM0/XMM1 swapped and w copied to ECX where the game works in ESI; tried (28): the last value named, through a pointer, a three-component helper, the tag in a helper, w as int / unsigned short; worse: tag stored first 63, c2 packed before c1 64, `*out++` 117)
+// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING 2, k4s 28 -> 2 with the two volatile reads at the end; left: the second exit reads the tag into CL in the game, AL in ours; the tag stored in each arm 6-28. i1n 169 -> 28: the clamps write one local twice (`out = MaxOf(v, lo); out = MinOf(out, hi)`), the bounds are by-value VecOf temporaries, the sign flag is set first in AbsFrac, and the fraction packer keeps `whole << 16` (dead in the word, but it orders `neg` before `subss`). Tried (28): the last value named, through a pointer, a three-component helper, the tag in a helper, w as int / unsigned short; worse: tag stored first 63, c2 packed before c1 64, `*out++` 117)
 void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2)
 {
     CONV_STACK_ASM(msg);    // t4: not CONV_STACK (g17 rule 1: &msg aliases the escaped locals); whole-program 191 -> 169
@@ -2564,8 +2608,8 @@ void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec
     msg->v[2] = PackFixed88(c1.z);
     msg->v[3] = PackFixed88(c2.x);
     msg->v[4] = PackFixed88(c2.y);
-    msg->v[5] = PackFixed88(c2.z);
-    msg->tag = tag;
+    msg->v[5] = PackFixed88(*(MATCH_VOLATILE float *)&c2.z);    // matching: as in PackFull 0x103950
+    msg->tag = *(MATCH_VOLATILE char *)&tag;                    // matching: the word stays in ESI (17 without)
 }
 
 // The tail the packer reads (the event flags and the two racer-mask arrays PickMaskSlot scans).
@@ -2586,7 +2630,7 @@ struct SPoseTailPack
                                             // three of the scalar slots in 0x1020A0, in the game above them
 };
 
-// FUNCTION: 0x00103950 ?PackFull@CPoseMatrixFull@@ (NONMATCHING i1n 152 -> 11 with Pack 0x103150's forms; left: XMM0/XMM1 swapped in the last component (c2.z) only)
+// FUNCTION: 0x00103950 ?PackFull@CPoseMatrixFull@@ (k4s 11 -> MATCH: the volatile read of the last component; i1n 152 -> 11 with Pack 0x103150's forms)
 void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const SByte3 *in, const SPoseTailPack *tail, unsigned short extra)
 {
     CONV_STACK_ASM(msg);    // t4: as Pack 0x103150; whole-program 174 -> 152
@@ -2609,7 +2653,9 @@ void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 
     msg->v[2] = PackFixed88(c1.z);
     msg->v[3] = PackFixed88(c2.x);
     msg->v[4] = PackFixed88(c2.y);
-    msg->v[5] = PackFixed88(c2.z);
+    // matching: the last component is read once into a register of its own (plain read: XMM0 / XMM1 exchanged, 11;
+    // named local, pointer, accessor, copied vector: 11 or worse)
+    msg->v[5] = PackFixed88(*(MATCH_VOLATILE float *)&c2.z);
     msg->pad2b = 0;
     *(SByte3 *)msg->in = *in;
     msg->m_13 = (unsigned char)tail->m_04;

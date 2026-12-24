@@ -230,55 +230,6 @@ void LobbyEventTrace(LobbyApiRefT *, const SLobbyEvent *) {}
 // never made (VoipStartup), and the game's own code returns at once when the library is not started (0x41D294 == 0)
 void Crt_2425D0(void *) {}
 
-// 0xFD7D0 (message 6's receive handler, NetPlayerAddSlot in C_vt_003AC6E8.cpp): the sender (arg 2 + 8) not
-// ourselves (g_netSession+0x78): its player whose state (+0x4F0) is 2 goes to 3 and is flagged (+0x4B0)
-struct CNetMsgHeader;
-struct CNetSession;
-void HandleFD7D0(CNetMsgHeader *, int from, CNetSession *)
-{
-    char *ns = (char *)0x572980;                    // g_netSession (the game reads it absolutely here)
-    int id = *(int *)((char *)from + 8);
-    if (id == *(int *)(ns + 0x78))
-        return;
-    int n = *(int *)(ns + 0x28);
-    for (int i = 0; i < n; i++) {
-        char *pl = ((char **)(ns + 8))[i];
-        if (pl && *(int *)(pl + 8) == id) {
-            if (*(int *)(pl + 0x4F0) == 2) {
-                *(int *)(pl + 0x4F0) = 3;
-                pl[0x4B0] = 1;
-                fprintf(stderr, "deburn3: online: player %d linked (message 6)\n", id);
-            }
-            return;
-        }
-    }
-}
-
-// 0xFE100 (message 0x12's receive handler): from another player (msg+4), copies the message's 0x60-byte block
-// (+0x10) to the buffer at 0x4D5144 when the message's bit 0 is set (and clears it), and flags the player (+0x4F8)
-void HandleFE100(CNetMsgHeader *msg, int, CNetSession *session)
-{
-    char *m = (char *)msg, *ns = (char *)session;
-    int id = *(int *)(m + 4);
-    if (id == *(int *)(ns + 0x78))
-        return;
-    int n = *(int *)(ns + 0x28);
-    for (int i = 0; i < n; i++) {
-        char *pl = ((char **)(ns + 8))[i];
-        if (pl && *(int *)(pl + 8) == id) {
-            void *dst = *(void **)0x4D5144;
-            if (!dst)
-                return;
-            if (m[0] & 1) {
-                memcpy(dst, m + 0x10, 0x60);
-                m[0] &= ~1;
-            }
-            pl[0x4F8] = 1;
-            return;
-        }
-    }
-}
-
 // ---- other names of decompiled functions (src/ names some addresses twice) ----
 #pragma comment(linker, "/alternatename:_NetConnElapsed=_PortEaTick")                   // 0x243210
 #pragma comment(linker, "/alternatename:_ProtoAriesTick=_PortEaTick")
