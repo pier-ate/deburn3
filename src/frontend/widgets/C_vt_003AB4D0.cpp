@@ -2949,11 +2949,13 @@ static __forceinline void EntryCaption(CB3SatNavComponent *w, CFeSpriteDef **slo
 {
     if (!*slot2)
         *slot2 = g_feTexDict.Alloc(w->SprParent(), layer);
-    pt.y -= 15.0f;
-    if (rev > 0.0f)
+    if (rev > 0.0f) {                   // k3x: both components in each arm; the extra uses give `pt` the lower slot
         pt.x -= 35.0f;
-    else
+        pt.y -= 15.0f;
+    } else {
         pt.x += 35.0f;
+        pt.y -= 15.0f;
+    }
     wchar_t *text = (wchar_t *)((char *)w + 0x8F0);
     FormatTitleText(text, (const wchar_t *)g_textBank->strings[244], 0x20, false);
     CVec2 pivot(rev, 1.0f);
@@ -2970,12 +2972,11 @@ static __forceinline void EntryFlashInit(CFeFlashSprite *s, const CVec2 *anchor,
     p->m_34 = (unsigned char)b34;
     p->m_35 = (unsigned char)b35;
     p->m_20 = i20;
-    p->m_36 = (unsigned char)b36;   // before the offset (i3w: 0xDA0B0 112 -> 81)
-    CVec2 off = *pivot * *size;     // before the float stores (i1w: 0xDA0B0 131 -> 112)
     p->m_30 = f30;
     p->m_28 = 0.0f;
     p->m_24 = 0.0f;
-    s->pos = *anchor - off;
+    p->m_36 = (unsigned char)b36;
+    s->pos = *anchor - *pivot * *size;
     s->size = *size;
     s->colour = *col;
     s->draw = FeDrawFlash;
@@ -3060,9 +3061,10 @@ static __forceinline void ReleaseEntrySlots(CFeSpriteDef **slot, CFeSpriteDef **
     }
 }
 
-// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i3w 112 -> 81: the third icon byte is stored
-// before the pivot offset; 60 other forms of the two arms, the helpers and the locals' order: none better, the pt / size slots
-// never swap. i1w 165 -> 112: three region helpers that each
+// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (k3x 81 -> MATCH: stack slots follow the number of uses in the
+// source: the caption's `pt.y -= 15` written in both arms (pt below size, and the zero / 0.5 registers with it: 37), the icon
+// bytes and the position in plain member order (21), one release arm in an if / else-if chain (l8 / l9 / i slots: 0).
+// Older: i3w 112 -> 81. i1w 165 -> 112: three region helpers that each
 // read m_region (the count is stored between the first two), the arms' icon numbers before `white` and `size`, the
 // flash's pivot offset before its float stores; left: pt / size slots swapped, the zero in xmm0 (game xmm2);
 // h16w 523 -> 165, insns 535 = the
@@ -3086,17 +3088,13 @@ void CB3SatNavComponent::Func_DA0B0()
         CFeSpriteDef **slot = (CFeSpriteDef **)((char *)this + 0x18C) + i;
         CFeSpriteDef **slot2 = slot + 13;
         int id = m_ids[m_region][i];
-        if (id < full) {
-            if (Status(i))
-                EntryFlashCourse(this, slot, slot2, i, id, tag, l8, l9, pt, size);
-            else
-                ReleaseEntrySlots(slot, slot2, l8, l9);
-        } else {
-            if (Status(i))
-                EntryFlashOther(this, slot, slot2, i, id, l8, l9, pt, size);
-            else
-                ReleaseEntrySlots(slot, slot2, l8, l9);
-        }
+        // k3x: one release for both kinds (two copies count l8 / l9 twice and move them to lower stack slots)
+        if (id < full && Status(i))
+            EntryFlashCourse(this, slot, slot2, i, id, tag, l8, l9, pt, size);
+        else if (id >= full && Status(i))
+            EntryFlashOther(this, slot, slot2, i, id, l8, l9, pt, size);
+        else
+            ReleaseEntrySlots(slot, slot2, l8, l9);
     }
     for (int n = Raw<int>(0x8E0); n < 12; n++) {
         if ((&Raw<void *>(0x18C))[n]) {
