@@ -19608,5 +19608,14 @@
   "functions": 4254,
   "matched_bytes": 1471440,
   "game_bytes": 1697528
+ },
+ {
+  "svg": "2026-12-25_030030.svg",
+  "date": "2026-12-25",
+  "time": "2026-12-25 03:00:30",
+  "matched": 4113,
+  "functions": 4254,
+  "matched_bytes": 1472227,
+  "game_bytes": 1697528
  }
 ]
