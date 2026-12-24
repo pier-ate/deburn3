@@ -45,7 +45,10 @@ int CB3HUDPrimaryMessageHandler::IsDone()
 // guard; an identity inline reproduces that (as gamemodes_007.cpp does).
 static inline float StaticInit(float v) { return v; }
 
-// FUNCTION: 0x00055150 (NONMATCHING m8h 67 unchanged, 36 forms on m1c's 41: `* one` on every operand of scale, h and f, scale formed before or
+// FUNCTION: 0x00055150 (NONMATCHING 24; m10h 67 -> 24, 60 forms: `(h.x * one) * Cos(a)` loads h.x first, which also puts scale in XMM1.
+// With n read volatile right before `corners[0].x = 0` (not kept) it is 8, all 157 instructions right: only the reloads after the
+// draw call stand in another order (game 0.5, 0, hx; ours hx, 0.5, 0). hx through `* one` 8-117, borders 8-12, hx behind the vectors
+// 72, fewer or more vectors 8. History: m8h 67 unchanged, 36 forms on m1c's 41: `* one` on every operand of scale, h and f, scale formed before or
 // around the alpha, borders: 41 or worse. m5c 67 unchanged, 23 forms: on m1c's 41, equal arms or volatile reads on scale, h.x and the cosine all
 // stay 41; what is left is one choice, `scale` formed in XMM1 (ours XMM0) before f * 6. m3c 67 unchanged, 38 more forms on m1c's 41 (the volatile read must be the one into n; in the product 101):
 // scale's constant loaded first through a local, helpers, volatile, equal arms, one-pass loops all 41 or worse. m1c 67 unchanged, ~50 forms: a volatile store of `h.x * Cos(a)` into h.x gives 49, with a volatile read of ctx->count 41; not kept (volatile without a match), pointer / helper / CVec2 temporary forms of the same store 67. i2d 67 unchanged, 20 forms of h, the colour and the corners (83 at best). h15d 67 unchanged, 29 hand forms + 313 climbed (h.x / scale / cosine forms, the count read elsewhere). h13d 79 -> 67: both corner / uv pairs are set before the half size (~750 more forms of the
@@ -67,6 +70,7 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     corners[0].y = 0.0f;
     uv[0].x = 0.0f;
     uv[0].y = 0.0f;
+    float one = 1.0f;
     float hx = spr->size.x * 0.5f;
     CVec2 half = spr->size * 0.5f;
     CVec2 origin = spr->pos + half;
@@ -86,7 +90,7 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
                 h.y = h.y * scale;
                 float a = 0.25f - f;
                 a = a * a * 100.530968f;    // 32pi (0x42C90FDB at 0x3B1FD4; esc208: was 100.53096f)
-                h.x = h.x * Cos(a);
+                h.x = (h.x * one) * Cos(a);     // h.x as the left factor (m10h)
             }
             corners[0] = CVec2(0.0f - h.x, 0.0f - h.y);
             corners[1] = h;
@@ -190,7 +194,7 @@ static __forceinline void AwardCue(int kind, int award, int extra)
     g_sfx.PlayAward(kind, award, extra);
 }
 
-// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING m9h 13 unchanged, 26 forms: equal arms on arg / extra / pos / kind with `row` in the condition 17-183, `row` stays at slot 0x20. m8h 13 unchanged, 56 forms: one more reference to `row` puts every slot right, but every form without its extra load goes back to 13. m4c 13 unchanged, 51 forms: a volatile store of `row` puts every stack slot right (score 54, one extra reload), so `row` needs one more reference; i3p 171 -> 13: flagB is set by the first if and tested by a second one that
+// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING m10h 13 unchanged, 20 forms: pivot / share as own locals 13-37, flagA set in each arm or later 21-61, `row` through a reference 13. m9h 13 unchanged, 26 forms: equal arms on arg / extra / pos / kind with `row` in the condition 17-183, `row` stays at slot 0x20. m8h 13 unchanged, 56 forms: one more reference to `row` puts every slot right, but every form without its extra load goes back to 13. m4c 13 unchanged, 51 forms: a volatile store of `row` puts every stack slot right (score 54, one extra reload), so `row` needs one more reference; i3p 171 -> 13: flagB is set by the first if and tested by a second one that
 // places the icon; VC threads the jumps, which puts the kind 4 / 3 arm after the layout arm's kind 3 case, as in the game. Left: only
 // row's stack slot (game [esp+0x10], ours the hole at [esp+0x20]; extra and replay 4 bytes higher); no gain from ~150 forms and 499 climbed.
 // h18d 171: the icon in a local, the owner read again in the layout arm (~600 forms). h8d 270 -> 171: the harness's prompt-text and icon
@@ -715,7 +719,7 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
 
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
 
-// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z (NONMATCHING m9h 6 unchanged, 14 forms: equal-arm compound floats 6-87, the reload order never moves. m8h 6 unchanged, 10 forms: t through `* one` / `+ zero` 40-66. Only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; esc322 class: reload order of three values live across SinCosVec2 (the real 0x486E0 body is a leaf using XMM0 only, yet the game reloads XMM5-7: the game's caller treats it as clobbering all XMM, as XmmBusy8 does); esc563 (6 each): k before the call with `0.5f < t`, k folded into `sc * (..)`, extra parentheses on the t - 0.5 and icon->time reads; `d = t - 0.5f` shared by the test and f 51; 500 s permuter --gen mix 6; esc658: no new source form tried (read only): the three reloads are compensation code at the end of the call block for values the other path keeps (t XMM5 from entry, 1.0 XMM7 from the fade test, 0.5 XMM6 from the pos sum), wanted only at the join's `comiss xmm5,xmm6`; the game's order 0.5, t, 1.0 is neither register order, first-definition order (t, 1.0, 0.5) nor next-use order, and `0.5f < t` compiles to the same comiss, so no statement order is left to try; best score 6)
+// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z (NONMATCHING m10h 6 unchanged, 9 forms: the ramp, the test or the half through inline helpers, a second t, 0.5f named 6; the whole score block as a helper 56. m9h 6 unchanged, 14 forms: equal-arm compound floats 6-87, the reload order never moves. m8h 6 unchanged, 10 forms: t through `* one` / `+ zero` 40-66. Only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; esc322 class: reload order of three values live across SinCosVec2 (the real 0x486E0 body is a leaf using XMM0 only, yet the game reloads XMM5-7: the game's caller treats it as clobbering all XMM, as XmmBusy8 does); esc563 (6 each): k before the call with `0.5f < t`, k folded into `sc * (..)`, extra parentheses on the t - 0.5 and icon->time reads; `d = t - 0.5f` shared by the test and f 51; 500 s permuter --gen mix 6; esc658: no new source form tried (read only): the three reloads are compensation code at the end of the call block for values the other path keeps (t XMM5 from entry, 1.0 XMM7 from the fade test, 0.5 XMM6 from the pos sum), wanted only at the join's `comiss xmm5,xmm6`; the game's order 0.5, t, 1.0 is neither register order, first-definition order (t, 1.0, 0.5) nor next-use order, and `0.5f < t` compiles to the same comiss, so no statement order is left to try; best score 6)
 // f3a (10 forms, none kept): the three reloads are ordinary instructions scheduled into the middle of the call
 // block (after the k product), so the order is the one they were inserted in. Tested whether a later-created
 // variable for t would follow 0.5: a `float u = t` copy for the spiral and score blocks 6, the spiral block in a

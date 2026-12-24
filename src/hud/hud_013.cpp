@@ -270,7 +270,7 @@ static __forceinline void ScoreListFree(CFeTexDict *dict, void *mem, int layer)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING 255; m6c unchanged, 12 forms: buf in a register with a volatile spill, r / idx exposed or not (rule 60) 368-465; m5c 417 -> 255, 67 forms: buf, dict and idx
+// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING 255; m10h unchanged, 42 forms: every subset of buf / dict / idx / r exposed 345-437, r stored volatile 286, idx 285-419, equal arms on slot or w 265-437; m6c unchanged, 12 forms: buf in a register with a volatile spill, r / idx exposed or not (rule 60) 368-465; m5c 417 -> 255, 67 forms: buf, dict and idx
 // memory-resident instead of r (buf puts w in EBX and slot in EDI: 373; dict and idx: 255), the freed block's `next` read first
 // (-28). Frame and homes are now the game's, 72 rows differ besides slots. Left: the freed block's links go through ECX with the layer in
 // EDX (game ESI and ECX), idx's loop reads racers[idx] into EDI (game ECX, everything of the search through ECX), buf is kept in EDI in
