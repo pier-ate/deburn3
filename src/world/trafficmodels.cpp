@@ -3436,7 +3436,12 @@ static __forceinline float LodDist2(float lod)
 // matrix rows, light loop, sort keys).
 // h18c (396 holds, 23 forms): lod / dsq per loop 400-405, the +0x373E4 store in two arms 400, the flow copy storing the car
 // first (the game's order, 0x1A4F20) 399, one vel / origin pair for both glow loops 567, `word` read through maskp 452.
-// FUNCTION: 0x001a4710 (NONMATCHING j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
+// k1v 149 -> 5: one vel / origin pair for both light loops, together with the model box as one object `bb` (430 without it; as CVec4[2] the link calls the array constructor)
+// and the two squared LOD distances as one array, far first (325 -> 56); one counter `i` shared by the flow scan, the near-list model
+// loop and the two effect loops (30 -> 10); the flow copy loop as a pointer to the lod member (10 -> 5). Left: the two LOD
+// products load [view+0x90] first (the game the global: arrays, struct members, references, a member inline all the same), and
+// [k + ids] in the first light loop (11 index forms).
+// FUNCTION: 0x001a4710 (NONMATCHING k1v 5; older notes: j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
 // switch, for the pointer to a by-value result; a store in each arm 604-671. h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the
 // near list's matrix as one CMatrix copy, the effect loops' car pointer moved to the frame (+0x70 / +0x1360). About 700
@@ -3453,8 +3458,9 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     up.z = 0.0f;
     if (!*(int *)tw || !g_trafficDrawOn)
         return;
-    float near2 = LodDist2(g_trafficLodNear);
-    float far2 = LodDist2(g_trafficLodFar);
+    float lodDist2[2];                          // far, near
+    lodDist2[1] = LodDist2(g_trafficLodNear);
+    lodDist2[0] = LodDist2(g_trafficLodFar);
     int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
 
     SRenderFrame frame;
@@ -3489,7 +3495,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         float d2 = DistSq4(((CB3TrafficVehicle *)d)->m_matrix.row[3], eye, dsq);
         if (d2 > g_trafficDrawDist2 && !(fl & 4))
             continue;
-        int lod = d2 > near2 ? 0 : (d2 > far2 ? 1 : 2);
+        int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
         const float *at = &TF(float, d + 0x70, 0x30);
         if (fl & 4) {
             TF(signed char, d, 0xCA) = (signed char)FindDriverInBatch(at, batch);
@@ -3510,13 +3516,15 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 CMatrix m;
                 m = ((CB3TrafficVehicle *)d)->m_matrix;
                 NormaliseLook(&m);
-                CVec4 boxMax, boxMin, lp;
+                // The model's box in one object. Not a CVec4[2]: the whole-program link calls the array constructor for it.
+                struct SModelBox { CVec4 hi, lo; } bb;
+                CVec4 lp;
                 const CVec4 *box = (const CVec4 *)(TF(char *, d, 0xB0) + 0xE80);
-                boxMax.v = box[0].v;
-                boxMin.v = box[1].v;
+                bb.hi.v = box[0].v;
+                bb.lo.v = box[1].v;
                 lp = TransformPoint(m, eye);
-                inside = lp.x >= boxMin.x && lp.y >= boxMin.y && lp.z >= boxMin.z
-                    && boxMax.x >= lp.x && boxMax.y >= lp.y && boxMax.z >= lp.z;
+                inside = lp.x >= bb.lo.x && lp.y >= bb.lo.y && lp.z >= bb.lo.z
+                    && bb.hi.x >= lp.x && bb.hi.y >= lp.y && bb.hi.z >= lp.z;
             }
         }
         if (!inside) {
@@ -3543,13 +3551,14 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         }
     }
 
-    for (int i = 0; i < g_hudCarCount; i++) {
+    int i;                                      // one counter for this loop, the near-list model loop and the two effect loops
+    for (i = 0; i < g_hudCarCount; i++) {
         char *car = (char *)g_flowCars[i];
         float dsq;
         float d2 = DistSq4(TF(CVec4, TF(char *, car, 0x204), 0x30), eye, dsq);
         if (d2 > g_trafficDrawDist2)
             continue;
-        int lod = d2 > near2 ? 0 : (d2 > far2 ? 1 : 2);
+        int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
         signed char s = (signed char)FindDriverInBatch(&TF(float, car, 0x1390), batch);
         TF(signed char, car, 0x13BA) = s;
         if (!BatchShows(sb, s))
@@ -3593,15 +3602,22 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                             TF(float, TF(char *, d, 0xB0), 0x14));
     }
     int nf = flow.n;
-    for (int i = 0; i < nf; i++) {
-        flowLods[i] = (signed char)flow.e[i].lod;
-        flowCars[i] = flow.e[i].car;
+    int f = 0;
+    if (nf > 0) {
+        // The game walks the list by the lod member and reads the car behind it.
+        const int *lod = &flow.e[0].lod;
+        do {
+            flowCars[f] = ((const SFlowDraw *)((const char *)lod - offsetof(SFlowDraw, lod)))->car;
+            flowLods[f] = (signed char)*lod;
+            f++;
+            lod = (const int *)((const char *)lod + sizeof(SFlowDraw));
+        } while (f < nf);
     }
 
     SetupModelBlur((SModelBlurLights *)&g_modelBlurState);
     char *block = tw + 0x363C0;
     memset(block, 0, 0x410 * 4);
-    for (int i = n - 1; i >= 0; i--) {
+    for (i = n - 1; i >= 0; i--) {
         char *d = cars[i];
         char *model = TF(char *, tw, 0x343F0 + TF(unsigned char, d, 0x176) * 4);
         float inv = 1.0f / TF(float, model, 0x18);
@@ -3644,21 +3660,21 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         DrawModelAtLod(&g_modelBlurState, (CMatrix *)(flowCars[i] + 0x1360), flowCars[i] + 0x13E0, flowLods[i]);
     ResetBlurDeviceState();
 
-    for (int i = 0; i < n; i++) {
+    for (i = 0; i < n; i++) {
         char *car = cars[i] + 0x70;             // the drawn frame; its effect flag is at +0x58
         if (TF(char, car, 0x58))
             RenderTraffic_CarFx(car);
     }
-    for (int i = nf - 1; i >= 0; i--) {
+    for (i = nf - 1; i >= 0; i--) {
         char *car = flowCars[i] + 0x1360;
         if (TF(char, car, 0x58))
             RenderTraffic_CarFx(car);
     }
 
     CGlowModelRef *glow = (CGlowModelRef *)tw;
+    CVec4 vel, origin;                          // shared by the two light loops
     for (int i = 0; i < TF(int, *(char **)tw, 0x38); i++) {
         char *light = tw + 0x117CC + i * 0x18;
-        CVec4 vel, origin;
         switch (TF(unsigned char, light, 0x14)) {
         case 0:
             vel = g_glowVecs[2];
@@ -3692,18 +3708,17 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
     unsigned word = TF(unsigned, tw, 0x36320);
     int w = 0;
-    CVec4 vel2, origin2;
-    vel2 = g_glowVecs[2];
-    origin2 = g_glowVecs[4];
+    vel = g_glowVecs[2];
+    origin = g_glowVecs[4];
     unsigned bit = 1;
     for (int i = 0; i < TF(int, *(char **)tw, 0xB0); i++) {
         if (bit & ~word) {
             if (!TF(char, tw, 0x363BA)) {
                 CVec4 pu = glow->model->points[i].up * -1.0f;
-                origin2 = Vec4Cross(up, pu);
-                origin2 *= 0.5f;
+                origin = Vec4Cross(up, pu);
+                origin *= 0.5f;
             }
-            glow->Streak(i, &origin2, &vel2, (const CTrafficRacer *)cam);
+            glow->Streak(i, &origin, &vel, (const CTrafficRacer *)cam);
         }
         if (bit < 0x7f000000) {
             bit <<= 1;
