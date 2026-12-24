@@ -234,7 +234,11 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
     FormatScoreLine(buf, size, index, msg);
 }
 
-// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING m3c 35 unchanged, 25 forms: the late `add esp,8` moves in none of them (blocks, one-pass loops, wrappers, a switch), nor in the link (33). m2c 35 unchanged: a volatile read of size.x in at.x 33, plus equal arms on
+// FUNCTION: 0x0004e450 HudDrawPopupBar
+// m6c 35 -> MATCH: FormatScoreLine's `add esp,8` stands before the measuring because a block ends there: the font read (volatile,
+// 16 without it) and BLOCK_BORDER, core/conv.h (27 without it; 30 C++ forms leave a compare or change the registers). size.x is loaded
+// before pos.x with a volatile read (6 without it), and both 0.5f are the object s_half is set from (0x3B1684, 25-30 with one).
+// History: (m3c 35 unchanged, 25 forms: the late `add esp,8` moves in none of them (blocks, one-pass loops, wrappers, a switch), nor in the link (33). m2c 35 unchanged: a volatile read of size.x in at.x 33, plus equal arms on
 // MeasureFontAdvance's font 29, then only the early `add esp,8` after FormatScoreLine is left; an alignment need in the callees
 // does nothing. i6p 42 -> 35: the corner loop is a for loop with a one-pass inner loop, which stops the unrolling. Left: the pop after FormatScoreLine, size.x before pos.x in at.x (30 more forms: no change). i2d 42 unchanged, 18 loop forms (for / while are unrolled by four: 471-974). h17d 42 unchanged, 41 forms: the corner loop with its own count test (inlined helper 44, a `short` index 77, a pointer end 62, int for loops unroll: 525), the stack pop, at.x. h7d: 42 with FormatScoreLine 0x4ED40 as (buf, size, index, msg) (merge item),
 // 57 without. The harness was at fault: with the real render2d_006 bodies (.r2d6.cpp) and without the
@@ -281,7 +285,7 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
         }
     }
     CVec2 at;
-    at.x = spr->size.x + spr->pos.x;
+    at.x = *(MATCH_VOLATILE float *)&spr->size.x + spr->pos.x;      // matching: size.x is loaded first
     at.y = spr->pos.y;
     float lead = scale.x * 46.0f;
     CVec4 col = Lerp(g_hudManager.barColour, g_hudManager.white, grow) * spr->colour;
@@ -309,7 +313,10 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
     UTF16 buf[0x40];
     while (msg) {
         FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);
-        float w = MeasureFontAdvance(g_hudFont, (const unsigned short *)buf);
+        // matching: the font is loaded in the block of the call above, whose arguments are popped before the measuring
+        const CFont *font = *(const CFont *MATCH_VOLATILE *)&g_hudFont;
+        BLOCK_BORDER(measure)
+        float w = MeasureFontAdvance(font, (const unsigned short *)buf);
         w = w * scale.x * 25.0f;
         at.x -= w * slide + lead;
         slide = 1.0f;
@@ -319,8 +326,8 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
             if (1.0f > grow) {
                 float f = LerpF(1.5f, 1.0f, grow);
                 float k = 1.0f - f;
-                float midX = (g_2dCorners[n - 1].x + g_2dCorners[0].x) * 0.5f;
-                float midY = spr->size.y * 0.5f + spr->pos.y;
+                float midX = (g_2dCorners[n - 1].x + g_2dCorners[0].x) * g_k3B1684;
+                float midY = spr->size.y * g_k3B1684 + spr->pos.y;
                 CVec2 c(midX * k, midY * k);
                 // The inner loop runs once: it keeps VC from unrolling the outer one by four, and the game's own
                 // `test n / jle` in front of the loop stays (a plain `for` 524-552, a do-while loses the test).

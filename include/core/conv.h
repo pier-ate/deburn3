@@ -62,6 +62,15 @@
 #else
 #define CONV_DECLARED(fn)
 #endif
+// BLOCK_BORDER(name): an assembler label without an instruction (m6c). The compiler keeps a block border there, which every
+// C++ form tried loses or pays for with a compare: nothing is scheduled across it, and the pops of the calls in front of it
+// are not merged with later ones (0x4E450, 0x1C8F70). Only for a function that matches with it; `name` once per function;
+// not in an inlined helper, and never the target of a goto (that switches the optimizer off for the function).
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+#define BLOCK_BORDER(name) __asm { name: }
+#else
+#define BLOCK_BORDER(name)
+#endif
 // MATCH_VOLATILE: `volatile` used only where it is the only form found that reproduces the game's code
 // (docs/RULES.md POLICY 2026-10-17: a documented exception like hand asm; each use carries a comment saying
 // why / which forms were tried). A PC build may define it empty.

@@ -50,7 +50,8 @@ static __forceinline float GX(const CVec2 &v) { return v.x; }
 static __forceinline float GY(const CVec2 &v) { return v.y; }
 static __forceinline void SetR(CVec2 &d, const float &x, const float &y) { d.x = x; d.y = y; }
 
-// FUNCTION: 0x000fae00 ?DrawFePanelEx@@ (NONMATCHING 54. m5c unchanged, 60 forms; NOT kept because it does not reach 0: 22 with
+// FUNCTION: 0x000fae00 ?DrawFePanelEx@@ (NONMATCHING 54. m6c unchanged, 60 forms, 22 again: the pair at 0xFB30C (pos.x loaded, size.x added) stays reversed
+// in every order, reference, equal-arm and block form (22-183); BLOCK_BORDER in the corners 41-57. m5c unchanged, 60 forms; NOT kept because it does not reach 0: 22 with
 //   CVec4 wideLo = *(ctxp ? &g_fePanelColourWide : &g_fePanelColourWide) * spr->colour;     (equal arms on the ADDRESS stop VC
 //   sharing the two equal products: 28) and
 //   q[0].Set(GX(edge) + GX(g_2dCorners[7]), GY(c[6]) - GY(edge));     in the top line (22).

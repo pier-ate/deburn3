@@ -600,7 +600,8 @@ static __forceinline void StopRumbleInline(CInput *in)
 static inline CLock *StatusLock(int off) { return reinterpret_cast<CLock *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 static inline int StatusWord(int off) { return *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 
-// FUNCTION: 0x00015f10 (NONMATCHING h7d 53 -> 34: Func_63590's stand-in needs an aligned stack like the real body (the frame of 8);
+// FUNCTION: 0x00015f10 (NONMATCHING 34; m6c unchanged, 52 forms: empty loops, dead ifs, switches, BLOCK_BORDER all 34 (a border with one
+// predecessor does not make the compiler forget the zero in EBX: it needs a join where EBX is unknown on one edge). h7d 53 -> 34: Func_63590's stand-in needs an aligned stack like the real body (the frame of 8);
 // CONV_ALIGN_NEED here is not needed. Left: g_profile's store takes its value from EBX (the game: an immediate) and the four
 // bytes that shift every jump. m2c: the merge item (record 0x44CB20 and g_profile as one object) is WRONG: its score 0 came only
 // from the driver's record of 0x400 bytes, which the store at +0x49C overran; with a record of 0x49C bytes or more, or a real struct

@@ -335,7 +335,7 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
     return a + (b - a) * f;
 }
 
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 73; m5c 136 -> 133 -> 73: the third band's cut factor before the two
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 73; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two
 // stops are copied; 0.51f is the const object at 0x389DD0 (m3b), all seven reads or it costs. Left, 14 rows besides slots:
 // `axis.y *= inv` in place in XMM3 (equal arms on it 138), the y term as the sum's left operand in the loop (its operand
 // orders 73, equal arms 609-643), one load and one copy in the third band. History: 136; i9p unchanged, ~1,000 forms: 134 at best, but 0x5C380 then
