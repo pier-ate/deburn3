@@ -243,28 +243,46 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
 }
 
 // The two arrows fade with the slide time (the first and last row show them highlighted). The game re-reads
-// g_fe_557A60 for each arrow (0xE34BD, 0xE3528), not the slot's local t; h9w: one product per arm.
+// g_fe_557A60 for each arrow (0xE34BD, 0xE3528), not the slot's local t.
+static __forceinline void FadeDownArrow(CB3ScrollVSelectComponent *w)
+{
+    CFeSpriteDef *down = w->Raw<CFeSpriteDef *>(0x34);
+    CVec4 c;
+    c = down->colour;
+    float alpha = w->Raw<CFeListPos *>(0xC)->pos != w->Raw<CFeListPos *>(0xC)->count - 1 ? g_feFade.colour.w : g_feColourHighlight.w;
+    // m1x: the volatile read keeps the fade's load behind the test, a register of its own (0xE3528, 0xE37F9, 0xE3841)
+    c.w = *(MATCH_VOLATILE float *)&g_fe_557A60 * alpha;
+    down->colour = c;
+}
+
 static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w)
 {
     CFeSpriteDef *up = w->Raw<CFeSpriteDef *>(0x30);
     CVec4 c;
     c = up->colour;
-    if (w->Raw<CFeListPos *>(0xC)->pos != 0)
-        c.w = g_fe_557A60 * g_feFade.colour.w;
-    else
-        c.w = g_fe_557A60 * g_feColourHighlight.w;
+    float alpha = w->Raw<CFeListPos *>(0xC)->pos != 0 ? g_feFade.colour.w : g_feColourHighlight.w;
+    c.w = *(MATCH_VOLATILE float *)&g_fe_557A60 * alpha;
     up->colour = c;
-    CFeSpriteDef *down = w->Raw<CFeSpriteDef *>(0x34);
-    CVec4 c2;
-    c2 = down->colour;
-    float fade = g_fe_557A60;           // h10w: the fade and the arrow's alpha in locals (0xE33B0 87 -> 53)
-    float alpha;
-    if (w->Raw<CFeListPos *>(0xC)->pos != w->Raw<CFeListPos *>(0xC)->count - 1)
-        alpha = g_feFade.colour.w;
-    else
-        alpha = g_feColourHighlight.w;
-    c2.w = fade * alpha;
-    down->colour = c2;
+    FadeDownArrow(w);
+}
+
+// The same in the slide-in phase, where the game loads the up arrow's fade in front of the test (0xE34BD) and multiplies
+// into its register: one product per arm. m1x: both arms of `up ? x : x` are the same read; it leaves no instruction and
+// only turns the product's operands.
+static __forceinline void FadeArrowsIn(CB3ScrollVSelectComponent *w)
+{
+    CFeSpriteDef *up = w->Raw<CFeSpriteDef *>(0x30);
+    CVec4 c;
+    c = up->colour;
+    if (w->Raw<CFeListPos *>(0xC)->pos != 0) {
+        float alpha = g_feFade.colour.w;
+        c.w = (up ? g_fe_557A60 : g_fe_557A60) * alpha;
+    } else {
+        float alpha = g_feColourHighlight.w;
+        c.w = (up ? g_fe_557A60 : g_fe_557A60) * alpha;
+    }
+    up->colour = c;
+    FadeDownArrow(w);
 }
 
 static __forceinline void SetColourAlpha(CVec4 &colour, float alpha)
@@ -310,7 +328,8 @@ static __forceinline void CopyColour(CVec4 &dst, const CVec4 &src) { dst.v = src
 // the up arrow's product (game `mulss t,k`, ours `mulss k,t`; the same locals there 109-138), the down arrow's fade is
 // loaded before the test (game after the join), and in case 3/4's slide loop i / the row pointer are ECX / EDX (game EDX /
 // ECX) with p's two stores crossed (13 forms of that loop: none better).
-// FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING 53 since h10w; esc478 784 -> 364: the phase-5 body moved into
+// FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (MATCH, m1x 38 -> 0: the arrows' fade read volatile behind
+// the test (25), equal-arm ternaries on `a` (2) and on the up arrow's fade with its alpha in a local per arm (0). History: 53 since h10w; esc478 784 -> 364: the phase-5 body moved into
 // the switch between case 2 and case 3/4 (arm order 2, 5, 3/4 from jump table 0xE3968) and the arrow ternaries test `!=`
 // with the fade value first; reading g_fe_557A60 in FadeArrows instead of t: 393/375 (worse). Left: case 2 builds the
 // SlideBar arguments itself and jumps into a shared call tail (0xE35E1 jmp), ours shares the whole SlideBar; older note:
@@ -334,7 +353,7 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
             p.x = Raw<float>(0x44) - (1.0f - (v - off) * g_fe_5718B4) * 320.0f - spr->size.x * Raw<float>(0x4C);
             spr->pos = p;
         }
-        FadeArrows(this);
+        FadeArrowsIn(this);
         SlideBar(this, t);
         return;
     }
@@ -377,7 +396,7 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
         float a, b;
         if (t < 0.5f) {
             b = t * 2.0f;
-            a = 1.0f - b;
+            a = keep >= 0 ? 1.0f - b : 1.0f - b;    // m1x: equal arms, no instruction; turns XMM1 / XMM2 (25 -> 2)
         } else {
             b = 1.0f;
             a = -1.0f;

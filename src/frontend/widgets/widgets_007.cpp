@@ -603,13 +603,11 @@ static __forceinline void FeListText(CFeSpriteDef *spr, CFont *font, const CVec2
                                      float height)
 {
     float w = HudFontTextWidth(font, text);
-    CFont **fontSlot = (CFont **)&spr->invSize.x;   // esc592: slot locals (esc590 form) as the matched SetupFontText; 98 -> 91
-    const unsigned short **textSlot = (const unsigned short **)&spr->invSize.y;
-    float *invWidth = (float *)&spr->m_28;
-    *fontSlot = font;
-    *textSlot = text;
+    int *slot = (int *)&spr->invSize;   // m1x: font, text and 1 / width all through one pointer (one each: 34, this: 18)
+    slot[0] = (int)font;
+    slot[1] = (int)text;
     float sw = w * height;
-    *invWidth = 1.0f / w;
+    ((float *)slot)[2] = 1.0f / w;
     CVec2 sz(sw, height);
     CVec2 off(*pivot * CVec2(sw, height));
     spr->pos = *anchor - off;
@@ -629,7 +627,8 @@ static __forceinline void FeListTextAt(CFeSpriteDef *spr, CFont *font, const flo
     *(const unsigned short **)&spr->invSize.y = text;
     *(float *)&spr->m_28 = 1.0f / w;
     CVec2 off(*pivot * sz);
-    spr->pos = CVec2(x, row->y) - off;
+    CVec2 *pos = &spr->pos;         // m1x: also puts the two texture searches' [base+index] in the game's order
+    *pos = CVec2(x, row->y) - off;
     spr->size = sz;
     spr->colour = *colour;
     spr->draw = draw;
@@ -651,10 +650,9 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
                                       const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1,
                                       int flags)
 {
-    int *raw = (int *)spr;
-    raw[0xC] = (int)texture;
-    raw[0xD] = flags;
-    CVec2 *uv = (CVec2 *)&raw[8];       // h10w: both corners through one pointer (0xEB5E0 70 -> 61)
+    CVec2 *uv = (CVec2 *)&spr->invSize; // h10w: both corners through one pointer (0xEB5E0 70 -> 61); m1x: the texture and
+    ((int *)uv)[4] = (int)texture;      // the frame (+0x30, +0x34) through it too
+    ((int *)uv)[5] = flags;
     uv[0] = *uv0;
     uv[1] = *uv1;
     CVec2 off = *size * *pivot;
@@ -665,7 +663,7 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
 }
 
 // h7w (72, no change kept): a template climb over the text / image helpers, the sums and the pitch read found 70 at best.
-// FUNCTION: 0x000eb5e0 (NONMATCHING 61, h10w 70 -> 61: FeListImage's UV pair through one CVec2 pointer; h8w 72 -> 70: 0x4084C0 / 0x4084C8 declared as the CVec2s they are; esc592 98 -> 72: y0 written `k + g` (VC loads a sum's operands in reverse, esc578: the game
+// FUNCTION: 0x000eb5e0 (NONMATCHING 43, m1x 61 -> 43: FeListText and FeListImage store their run of fields through one pointer, FeListTextAt places through `CVec2 *pos`; a volatile read of the pitch in loop 4 on top gives 12, not kept (no MATCH), then only the 1/w store in loops 2 / 3 is left: the game loads x between the divss and the store; h10w 70 -> 61: FeListImage's UV pair through one CVec2 pointer; h8w 72 -> 70: 0x4084C0 / 0x4084C8 declared as the CVec2s they are; esc592 98 -> 72: y0 written `k + g` (VC loads a sum's operands in reverse, esc578: the game
 // loads g_fe_571B2C into XMM0 and adds the hoisted k in XMM6; 91 -> 72), FeListText's font/text/1-over-w stores
 // through named slot locals as the matched SetupFontText 0x1C1B20 (98 -> 91). Tried: the slots in FeListTextAt too (121), only
 // the 1/w slot (95), off before the slot stores (98), `float ax = x` or `CVec2 anc(x, row->y)` before the 1/w store for (a)
