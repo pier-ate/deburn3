@@ -186,9 +186,8 @@ void LobbyTrackerOnColumn(void *, void *, LobbyTrackerT *view)
 
 // ---- the game's session layer (src/net/), the names of SDK functions it calls ----
 
-// 0x2147A0 SocketLookupNew. Its src/ body (NONMATCHING) takes no argument and parses a zero; the game's reads its
-// one argument ([esp+0x10] after the frame, 0x214806): the peer's entry text, as BuddyHexParse's "$<hex>" (a
-// behaviour bug of the decompilation, fixed here: parsing 0 would read address 1)
+// 0x2147A0 SocketLookupNew: its one argument is the peer's entry text, as BuddyHexParse's "$<hex>". The src/ body used
+// to parse a zero instead; it is correct (and matches) since k1s, so this copy could give way to it
 extern "C" int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText);
 extern "C" void *DirtyMemAlloc(int iSize);
 extern "C" void __stdcall XNetFn_3392B4(void *);

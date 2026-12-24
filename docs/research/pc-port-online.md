@@ -434,8 +434,8 @@ PortSettingsSave keeps sections it does not own (the `[online]` section survives
   (LobbyApiSetPlayInfo = LobbyApiRoomDecode 0x216810, NetConnControl = BuddyXboxControl, the session's lobby
   callbacks A/B = Func_FD710 / NotifyLobbyEvent, LobbyStateCallback = LobbyLoginCallback 0x1BA500, ...).
 - The 9 net-session traps of pc-port.md "Traps left" have bodies: Crt_2147A0/214820/214840/214910 = SocketLookup*
-  (0x2147A0 rewritten: **behaviour bug in src/eaonline/dirtynetxbox.cpp SocketLookupNew**, the game's takes the
-  peer's entry text as its argument, ours parses a 0), Crt_2425D0 (voice shutdown: voice is never started),
+  (0x2147A0 rewritten: src/eaonline/dirtynetxbox.cpp SocketLookupNew then parsed a 0 where the game's takes the
+  peer's entry text as its argument; corrected in src/ and matching since k1s), Crt_2425D0 (voice shutdown: voice is never started),
   Crt_NullSub20CD0, KeWaitForSingleObject, HandleFD7D0 / HandleFE100 (messages 6 / 0x12; in src/ since k4s).
   Traps still left in the online code: Buddy friends hook 0x21E590, RankQueryViewDone, ProtoHttpGet, Voip*,
   SslCertVerify (only for a '*' secure host), LobbyAddDone, CBuddyClient::GetMessageA, GetOnlineMemHooks.
