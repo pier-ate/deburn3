@@ -164,6 +164,9 @@ def hdd_source(spec):
     return p
 
 
+SHOW = {"on": False}         # --show (and `pacing`, `timing --real`, which measure real presents): a visible window
+
+
 def port_env(cfg, scene, rundir, gfx, extra_env=None, real_clock=False):
     st = cfg["settings"]
     env = dict(os.environ)
@@ -176,6 +179,8 @@ def port_env(cfg, scene, rundir, gfx, extra_env=None, real_clock=False):
         "B3_HDD": os.path.join(rundir, "hdd"),
         "B3_CACHE": os.path.join(rundir, "cache"),
         "B3_GFX": gfx,
+        "B3_WINDOW_HIDDEN": "0" if SHOW["on"] else "1",     # no window on the user's desktop, no focus taken (--show)
+        "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",              # executables older than B3_WINDOW_HIDDEN: at least no focus
         "B3_AUDIO": "null",
         "B3_VSYNC": "0",
         "B3_HANGDUMP": str(st.get("hangdump_s", 20)),
@@ -1706,6 +1711,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--gfx", default="vulkan", choices=["vulkan", "headless"])
     ap.add_argument("--tag", default="")
+    ap.add_argument("--show", action="store_true", help="visible windows (default: hidden, except pacing / timing --real)")
     ap.add_argument("--no-report", action="store_true")
     ap.add_argument("--port", type=int, default=1341, help="first xemu GDB port (never 1250: the user's)")
     ap.add_argument("--option", action="append")
@@ -1731,6 +1737,7 @@ def main():
         raise SystemExit("port 1250 is the user's own xemu")
     cfg = load_config(a.config)
     SEED["on"] = not a.no_seed
+    SHOW["on"] = a.show or a.command == "pacing" or (a.command == "timing" and a.real)
     if a.command == "list":
         return cmd_list(cfg, a)
     if a.command == "init":

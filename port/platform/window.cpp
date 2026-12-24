@@ -277,6 +277,11 @@ SDL_Window *PortWindowCreate(const char *title, int width, int height, uint64_t 
     SDL_WindowFlags flags = (SDL_WindowFlags)(sdlFlags | SDL_WINDOW_RESIZABLE);
     if (PortSettingsGet().fullscreen)
         flags |= SDL_WINDOW_FULLSCREEN;
+    // $B3_WINDOW_HIDDEN=1 (the test tools set it): the window is never shown and never takes the focus; the pictures are
+    // still drawn, so screenshots work.
+    const char *hidden = getenv("B3_WINDOW_HIDDEN");
+    if (hidden && *hidden && strcmp(hidden, "0") != 0)
+        flags = (SDL_WindowFlags)((flags & ~SDL_WINDOW_FULLSCREEN) | SDL_WINDOW_HIDDEN);
     ClampToDesktop(&width, &height);
     s_window = SDL_CreateWindow(title, width, height, flags);
     if (!s_window) {
