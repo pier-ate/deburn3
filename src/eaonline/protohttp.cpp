@@ -10,7 +10,8 @@ void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 void OnlineFree(void *pMem);                  // 0x1FEDC0
 int  sprintf(char *pBuf, const char *pFormat, ...);                  // 0x243215
 
-// FUNCTION: 0x00219020 _ProtoHttpCreate (NONMATCHING only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs, `if (pBuf) { if (pHttp) .. }`, the failure branch first (ea21e, all 9); the permuter's MATCH needs a duplicated `pBuf != 0` test and `if (pBuf) return pHttp; else return pHttp;` (dead code, not applied): the game gives pBuf more weight than ours; ea23e: goto fail / nossl, an else arm, one
+// FUNCTION: 0x00219020 _ProtoHttpCreate (k1s 9 -> MATCH: one `if (failed) { clean up } else { fill in }` with a single return.
+// Earlier notes: only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs, `if (pBuf) { if (pHttp) .. }`, the failure branch first (ea21e, all 9); the permuter's MATCH needs a duplicated `pBuf != 0` test and `if (pBuf) return pHttp; else return pHttp;` (dead code, not applied): the game gives pBuf more weight than ours; ea23e: goto fail / nossl, an else arm, one
 // `pSsl && pBuf && pHttp` test with separate cleanup ifs (VC threads it to the same code), ternary clamp, nulling
 // the freed locals, reordered stores and declarations: all 9; best score 9)
 ProtoHttpT *ProtoHttpCreate(int iBufSize)
@@ -26,22 +27,24 @@ ProtoHttpT *ProtoHttpCreate(int iBufSize)
     pSsl = SslNew();
     pBuf = (char *)DirtyMemAlloc(iBufSize);
     pHttp = (ProtoHttpT *)DirtyMemAlloc(sizeof(ProtoHttpT));
-    if (pSsl != 0)
+    if ((pSsl == 0) || (pBuf == 0) || (pHttp == 0))
     {
-        if (pBuf != 0 && pHttp != 0)
+        if (pSsl != 0)
         {
-            memset(pHttp, 0, sizeof(ProtoHttpT));
-            pHttp->iState = 0;
-            pHttp->pSsl = pSsl;
-            pHttp->pBuf = pBuf;
-            pHttp->iBufSize = iBufSize;
-            return pHttp;
+            SslDestroy(pSsl);
         }
-        SslDestroy(pSsl);
+        if (pBuf != 0)
+        {
+            OnlineFree(pBuf);
+        }
     }
-    if (pBuf != 0)
+    else
     {
-        OnlineFree(pBuf);
+        memset(pHttp, 0, sizeof(ProtoHttpT));
+        pHttp->iState = 0;
+        pHttp->pSsl = pSsl;
+        pHttp->pBuf = pBuf;
+        pHttp->iBufSize = iBufSize;
     }
     return pHttp;
 }
@@ -55,7 +58,7 @@ void ProtoHttpDestroy(ProtoHttpT *pHttp)
 }
 
 // case-insensitive compare (the game expands it inline: tolower by xor 0x20 on 'A'..'Z')
-static int ProtoHttpStrICmp(const char *pA, const char *pB)
+static __inline int ProtoHttpStrICmp(const char *pA, const char *pB)
 {
     int iDiff;
     char a;
@@ -78,7 +81,8 @@ static int ProtoHttpStrICmp(const char *pA, const char *pB)
     return iDiff;
 }
 
-// FUNCTION: 0x00219570 _ProtoHttpRequest (NONMATCHING first pass, parses [scheme://]host[:..]/path, reuses or reopens the connection and queues "GET|HEAD url HTTP/1.0"; tried: `char aScheme[0x40] = ""` (memset form 464 -> 404); suspect: the game inlines strlen/strcpy/strcat as loops and rep movs, unrolls the host copy 4x, stricmp as a local static; best score 404)
+// FUNCTION: 0x00219570 _ProtoHttpRequest (k1s 404 -> MATCH: the scheme copied by index, the host bound unsigned (sizeof), the compare an
+// __inline, HEAD / GET from the old mode. Earlier notes: first pass, parses [scheme://]host[:..]/path, reuses or reopens the connection and queues "GET|HEAD url HTTP/1.0"; tried: `char aScheme[0x40] = ""` (memset form 464 -> 404); suspect: the game inlines strlen/strcpy/strcat as loops and rep movs, unrolls the host copy 4x, stricmp as a local static; best score 404)
 int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
 {
     char aScheme[0x40] = "";
@@ -99,12 +103,12 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
     }
     if (*pScan == ':' && pScan - pText < 0x40)
     {
-        for (i = 0; *pText != ':'; i++, pText++)
+        for (i = 0; pText[i] != ':'; i++)
         {
-            aScheme[i] = *pText;
+            aScheme[i] = pText[i];
         }
         aScheme[i] = 0;
-        pText += 1;
+        pText += i + 1;
     }
     while (*pText != 0 && *pText <= ' ')
     {
@@ -114,9 +118,9 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
     {
         pText += 2;
     }
-    for (i = 0; i < 0xFF; i++)
+    for (i = 0; i < sizeof(aHost) - 1; i++)
     {
-        if (*pText <= ' ' || *pText == '/' || *pText == '?')
+        if (*pText <= ' '|| *pText == '/' || *pText == '?')
         {
             break;
         }
@@ -148,7 +152,8 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
     {
         return -2;
     }
-    strcpy(pHttp->pBuf, iMode == 1 ? "HEAD " : "GET ");
+    // the game's bug: this tests the PREVIOUS request's mode (0x2197DD), the new one is stored below
+    strcpy(pHttp->pBuf, pHttp->iMode == 1 ? "HEAD " : "GET ");
     strcat(pHttp->pBuf, pText);
     strcat(pHttp->pBuf, aTail);
     pHttp->iReqCount++;
@@ -168,7 +173,9 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
     return 0;
 }
 
-// FUNCTION: 0x002190E0 _ProtoHttpUpdate (NONMATCHING first pass: states 1-4 agree in structure, the header parse and body loop differ in register homes / order (44 moved, 42 operand, 23 regalloc, 10 missing); tried: one form; suspect: the inlined number / strstr loops, ebx=2 / ebp=3 constants kept in registers; best score 266; the state machine: 1 connecting, 2 send the request, 3 first byte, 4 header, 5 body, 6 done, 7 failed)
+// FUNCTION: 0x002190E0 _ProtoHttpUpdate (k1s 266 -> MATCH: the head scan's cursor set before its end, the blank scan testing for the
+// NUL too, the body loop a while with the full-buffer case first and one shared failure block, and the done test after the
+// header as two arms that both store 6 (one `||` moves that block behind the body loop). Earlier: first pass: states 1-4 agree in structure, the header parse and body loop differ in register homes / order (44 moved, 42 operand, 23 regalloc, 10 missing); tried: one form; suspect: the inlined number / strstr loops, ebx=2 / ebp=3 constants kept in registers; best score 266; the state machine: 1 connecting, 2 send the request, 3 first byte, 4 header, 5 body, 6 done, 7 failed)
 void ProtoHttpUpdate(ProtoHttpT *pHttp)
 {
     char aTemp[0x100];
@@ -223,8 +230,9 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
         }
         if (pHttp->iState == 4 && pHttp->iBufEnd > 4)
         {
+            pHead = pHttp->pBuf;
             pEnd = pHttp->pBuf + pHttp->iBufEnd - 3;
-            for (pHead = pHttp->pBuf; pHead != pEnd; pHead++)
+            for (; pHead != pEnd; pHead++)
             {
                 if (pHead[0] == '\r' && pHead[1] == '\n' && pHead[2] == '\r' && pHead[3] == '\n')
                 {
@@ -249,7 +257,7 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
                 pHttp->iState = 7;
                 return;
             }
-            while (*pText > ' ')
+            while (*pText != 0 && *pText > ' ')
             {
                 pText++;
             }
@@ -285,7 +293,11 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
             pHttp->iUnk118 = strstr(pHttp->pBuf, "\nConnection: close") != 0;
             pHttp->pBuf[pHttp->iHeadSize - 2] = '\r';
             pHttp->pBuf[pHttp->iHeadSize - 1] = '\n';
-            if (pHttp->iMode == 1 || (pHttp->iBodySize >= 0 && pHttp->iBodyRecv >= pHttp->iBodySize))
+            if (pHttp->iMode == 1)
+            {
+                pHttp->iState = 6;
+            }
+            else if (pHttp->iBodySize >= 0 && pHttp->iBodyRecv >= pHttp->iBodySize)
             {
                 pHttp->iState = 6;
             }
@@ -295,57 +307,52 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
             }
         }
     }
-    if (pHttp->iState == 5)
+    while (pHttp->iState == 5)
     {
-        do
+        if (pHttp->iBufEnd > 0 && pHttp->iBufRead == pHttp->iBufEnd)
         {
-            if (pHttp->iBufEnd > 0 && pHttp->iBufRead == pHttp->iBufEnd)
+            pHttp->iBufEnd = 0;
+            pHttp->iBufRead = 0;
+        }
+        if (pHttp->iBufSize - pHttp->iBufEnd <= 0)
+        {
+            if (pHttp->iMode == 4)
             {
-                pHttp->iBufEnd = 0;
-                pHttp->iBufRead = 0;
-            }
-            if (pHttp->iBufSize - pHttp->iBufEnd > 0)
-            {
-                iResult = SslRecv(pHttp->pSsl, pHttp->pBuf + pHttp->iBufEnd, pHttp->iBufSize - pHttp->iBufEnd);
-                if (iResult == 0)
+                while (SslRecv(pHttp->pSsl, aTemp, sizeof(aTemp)) > 0)
                 {
-                    break;
-                }
-                if (iResult == -1)
-                {
-                    if (pHttp->iBodySize != -1 && pHttp->iBodySize != pHttp->iBodyRecv)
-                    {
-                        pHttp->iState = 7;
-                        break;
-                    }
-                    pHttp->iBodySize = pHttp->iBodyRecv;
-                    SslDisconnect(pHttp->pSsl);
-                    pHttp->iState = 6;
-                    break;
-                }
-                if (iResult < 0)
-                {
-                    pHttp->iState = 7;
-                    break;
-                }
-                pHttp->iBufEnd += iResult;
-                pHttp->iBodyRecv += iResult;
-                if (pHttp->iBodySize >= 0 && pHttp->iBodyRecv >= pHttp->iBodySize)
-                {
-                    pHttp->iState = 6;
                 }
             }
-            else
+            break;
+        }
+        iResult = SslRecv(pHttp->pSsl, pHttp->pBuf + pHttp->iBufEnd, pHttp->iBufSize - pHttp->iBufEnd);
+        if (iResult == 0)
+        {
+            break;
+        }
+        if (iResult == -1)
+        {
+            if (pHttp->iBodySize != -1 && pHttp->iBodySize != pHttp->iBodyRecv)
             {
-                if (pHttp->iMode == 4)
-                {
-                    while (SslRecv(pHttp->pSsl, aTemp, sizeof(aTemp)) > 0)
-                    {
-                    }
-                }
-                break;
+                goto failed;
             }
-        } while (pHttp->iState == 5);
+            pHttp->iBodySize = pHttp->iBodyRecv;
+            SslDisconnect(pHttp->pSsl);
+            pHttp->iState = 6;
+            break;
+        }
+        if (iResult < 0)
+        {
+        failed:
+            pHttp->iState = 7;
+            break;
+        }
+        pHttp->iBufEnd += iResult;
+        pHttp->iBodyRecv += iResult;
+        if (pHttp->iBodySize >= 0 && pHttp->iBodyRecv >= pHttp->iBodySize)
+        {
+            pHttp->iState = 6;
+            break;
+        }
     }
     if (pHttp->iState == 7)
     {

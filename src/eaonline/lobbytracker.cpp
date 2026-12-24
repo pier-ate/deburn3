@@ -27,7 +27,7 @@ void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
     }
 }
 
-// FUNCTION: 0x0021B860 _LobbyTrackerOnView (NONMATCHING only the switch compare tree differs: the game roots it at 'over' (0x6F766572, a 4-node tree 0 / 'over' / 'time' / 'uviw', 'over' sharing the -1 exit), ours roots at 'time' because VC drops a case whose body equals the default; tried: `case 'over': default:`, separate identical 'over' body; suspect: an if-chain or another default; everything after the switch is the same; best score 51.
+// FUNCTION: 0x0021B860 _LobbyTrackerOnView (k1s 51 -> MATCH: a fifth value with a body of its own, not a label on the 'over' body. Earlier notes: only the switch compare tree differs: the game roots it at 'over' (0x6F766572, a 4-node tree 0 / 'over' / 'time' / 'uviw', 'over' sharing the -1 exit), ours roots at 'time' because VC drops a case whose body equals the default; tried: `case 'over': default:`, separate identical 'over' body; suspect: an if-chain or another default; everything after the switch is the same; best score 51.
 // ea18e: VC roots a 4-value tree at index 2 ('time'); the game's 'over' root is index 2 of FIVE values, so the
 // source had one more case with the -1 body below 'over' (dropped after the tree was built): `case 'busy':` on the
 // 'over' body gives the game's root and upper half, but then ours lays the main path, not the -1 default, right
@@ -63,6 +63,11 @@ void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView
         pView->iRowSize = -2;
         return;
     case 'over':
+        pView->iRowSize = -1;
+        return;
+    // The original has a fifth code below 'over' with the default's action: it roots the compare tree at 'over' and
+    // leaves no compare of its own, so its spelling is lost ('busy' stands in, no effect either way).
+    case 'busy':
         pView->iRowSize = -1;
         return;
     default:

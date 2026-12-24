@@ -57,9 +57,9 @@ int __stdcall XNetFn_3392A9(XnKidT *pKid, XnKeyT *pKey);                // XDK 0
 int __stdcall XNetXnAddrToInAddr(XnAddrT *pAddr, XnKidT *pKid, unsigned int *pInAddr);   // XDK 0x3392BF
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);      // 0x2155A0
 
-// FUNCTION: 0x002147A0 _SocketLookupNew (NONMATCHING 25 (j1s, was 45: g_auXnLast cleared with memset); left: the game reads auZero[1] back from its slot for the
-// last argument (ours pushes 0) and stores it after the cmpsd set-up; char array, XnKidT and union forms: 25 or worse)
-SocketLookupT *SocketLookupNew(void)
+// FUNCTION: 0x002147A0 _SocketLookupNew (k1s 25 -> MATCH, behaviour bug: the slot pushed last is the function's parameter, the peer's
+// entry text, not auZero[1]; ours parsed address 0. auZero cleared with memset)
+SocketLookupT *SocketLookupNew(const char *pText)
 {
     SocketLookupT *pLookup;
     unsigned int auZero[2];
@@ -70,14 +70,13 @@ SocketLookupT *SocketLookupNew(void)
         return 0;
     }
     memset(pLookup, 0, sizeof(SocketLookupT));
-    auZero[0] = 0;
-    auZero[1] = 0;
+    memset(auZero, 0, sizeof(auZero));
     if (memcmp(g_auXnLast, auZero, sizeof(auZero)) != 0)
     {
         XNetFn_3392B4(g_auXnLast);
         memset(g_auXnLast, 0, sizeof(g_auXnLast));
     }
-    SocketFn_2206A0(&pLookup->user, 8, auZero[1]);
+    SocketFn_2206A0(&pLookup->user, 8, (int)pText);
     return pLookup;
 }
 
@@ -167,7 +166,21 @@ int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
     return 1;
 }
 
-// FUNCTION: 0x00214A30 _SocketTextToAddr (NONMATCHING the game indexes `[esi+ebp+4]` with i in ESI and pAddr in EBP and keeps the zero in dl; ours strength-reduces to a running pointer; tried: for and do-while loops; best score 73)
+// The decimal digits at pText into *pByte; returns the first character after them. Through the byte's address the
+// index in SocketTextToAddr stays an index, as in the game.
+static __forceinline const char *SocketParseByte(unsigned char *pByte, const char *pText)
+{
+    *pByte = 0;
+    while ((*pText >= '0') && (*pText <= '9'))
+    {
+        *pByte = (unsigned char)((*pByte * 10) + (*pText & 15));
+        pText++;
+    }
+    return pText;
+}
+
+// FUNCTION: 0x00214A30 _SocketTextToAddr (k1s 73 -> MATCH: the digit loop as an inlined helper that takes the byte's
+// address. Earlier notes: the game indexes `[esi+ebp+4]` with i in ESI and pAddr in EBP and keeps the zero in dl; ours strength-reduces to a running pointer; tried: for and do-while loops; best score 73)
 // "a.b.c.d" into the four address bytes; 0, or -1 (address cleared) when the text is not four numbers
 int SocketTextToAddr(SockAddrT *pAddr, const char *pText)
 {
@@ -176,12 +189,7 @@ int SocketTextToAddr(SockAddrT *pAddr, const char *pText)
     i = 0;
     do
     {
-        pAddr->aAddr[i] = 0;
-        while ((*pText >= '0') && (*pText <= '9'))
-        {
-            pAddr->aAddr[i] = (unsigned char)((pAddr->aAddr[i] * 10) + (*pText & 15));
-            pText++;
-        }
+        pText = SocketParseByte(&pAddr->aAddr[i], pText);
         if (*pText != ((i >= 3) ? 0 : '.'))
         {
             pAddr->aAddr[1] = 0;
@@ -202,7 +210,9 @@ int SocketTextToAddr(SockAddrT *pAddr, const char *pText)
     {                                       \
         *(pOut)++ = (char)(((uByte) / 100) + '0'); \
         (uByte) %= 100;                     \
-    }                                       \
+        *(pOut)++ = (char)(((uByte) / 10) + '0'); \
+        (uByte) %= 10;                      \
+    }                                     \
     if ((uByte) > 9)                        \
     {                                       \
         *(pOut)++ = (char)(((uByte) / 10) + '0'); \
@@ -210,7 +220,8 @@ int SocketTextToAddr(SockAddrT *pAddr, const char *pText)
     }                                       \
     *(pOut)++ = (char)((uByte) + '0');
 
-// FUNCTION: 0x00214AB0 _SocketAddrToText (NONMATCHING the game divides with `mov ecx,100; cdq; idiv ecx` and reuses the remainder in edx (a divisor that is not folded to a multiply), ours uses the multiply-by-reciprocal; tried: `#pragma optimize("s")` (198, worse); suspect: variable divisors / a /Os-style helper; best score 136)
+// FUNCTION: 0x00214AB0 _SocketAddrToText (k1s 136 -> MATCH: a byte over 99 writes its tens digit in the same arm; ours
+// left a zero tens digit out ("10.105.0.1" as "10.15.0.1"). Earlier notes, wrong: the game divides with `mov ecx,100; cdq; idiv ecx` and reuses the remainder in edx (a divisor that is not folded to a multiply), ours uses the multiply-by-reciprocal; tried: `#pragma optimize("s")` (198, worse); suspect: variable divisors / a /Os-style helper; best score 136)
 // "a.b.c.d" into pText (needs 16 characters); returns pText
 char *SocketAddrToText(SockAddrT *pAddr, char *pText, int iLen)
 {

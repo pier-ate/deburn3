@@ -74,7 +74,7 @@ void RankQueryListDone(struct LobbyApiT *pApi, struct LobbyApiEventT *pEvent, vo
 int  RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, const char **apNames, int iNames,
                       RankNotifyT pfNotify, void *pUser);                      // 0x21A8B0 (ea16a)
 int  RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry);   // 0x21A770 (ea13a)
-char *RankQueryGetField(RankQueryT *pQuery, int iUnused, int iField, char *pOut, int iSize);   // 0x21ACA0 (ea13a)
+char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, int iSize);   // 0x21ACA0 (ea13a)
 
 #ifdef __cplusplus
 }

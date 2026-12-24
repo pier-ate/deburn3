@@ -481,15 +481,15 @@ static __forceinline int EaCacheIndex(EaCacheT *pCache, EaKeyT *pKey)
     return -1;
 }
 
-// FUNCTION: 0x00222450 _EaCacheUpdate (NONMATCHING 78 (j1s, was 206: one text buffer, the key search in an inlined
-// helper, the masked differences in int); left: register rotations in the send loop and pCache loaded after the first
-// call where the game loads it at entry. The names in the poll record are guesses)
+// FUNCTION: 0x00222450 _EaCacheUpdate (k1s 78 -> MATCH: one entry-table pointer for the whole function, set before the
+// first call; j1s 206 -> 78: one text buffer, the key search in an inlined helper, the masked differences in int. The names in the poll record are guesses)
 // age the cache: expire stale entries, send queries for the entries that are due (at most one per 100 ms since
 // the last send) and process the answers the resolver has ready
 void EaCacheUpdate(EaCacheT *pCache)
 {
     char aText[0x80];
     EaDnsResultT oResult;
+    EaCacheEntryT *pEntries = pCache->aEntry;
     unsigned int uNow = (unsigned int)NetConnElapsed();
     unsigned int uSecs = (uNow - pCache->iTick0C) / 1000;
     unsigned int uDue;
@@ -503,15 +503,15 @@ void EaCacheUpdate(EaCacheT *pCache)
         pCache->iTick0C += uSecs * 1000;
     }
     uDue = (uNow - pCache->iTick10) / 100;
-    for (i = uSent = 0; i < pCache->uUsed; i++)
+    for (uSent = i = 0; i < pCache->uUsed; i++)
     {
-        EaCacheEntryT *pEntry = &pCache->aEntry[i];
+        EaCacheEntryT *pEntry = &pEntries[i];
 
         if (pEntry->ucAge16 == pCache->ucClock)
         {
             if (((pCache->ucClock - pEntry->ucStamp) & 0xFF) >= 60u)
             {
-                pCache->aEntry[i] = pCache->aEntry[pCache->uUsed - 1];
+                pEntries[i] = pEntries[pCache->uUsed - 1];
                 pCache->uUsed--;
             }
             else
@@ -549,7 +549,6 @@ void EaCacheUpdate(EaCacheT *pCache)
         }
         else
         {
-            EaCacheEntryT *pEntries = pCache->aEntry;
             int iIndex = TagFieldGetNumber(TagFieldFind(aText, "NAME"), 0);
             EaCacheEntryT *pEntry;
 

@@ -102,7 +102,8 @@ static void Sha1Extract(EaSha1T *pCtx, unsigned char *pOut, unsigned int uLen)
     }
 }
 
-// FUNCTION: 0x00226B90 Sha1Block (NONMATCHING 249: regalloc (game keeps ctx in edi from the entry, ours loads it late), no unroll with `!=` loops; tried: `<` vs `!=` loop conditions; best score 249)
+// FUNCTION: 0x00226B90 Sha1Block (k1s 249 -> MATCH: every round loop has its own block temporary and sets its own start (one function-wide
+// temporary: 168), the words read as pBlock[i * 4 + k])
 // static; eax = 64 byte block, stack = context
 static void Sha1Block(EaSha1T *pCtx, const unsigned char *pBlock)
 {
@@ -112,13 +113,12 @@ static void Sha1Block(EaSha1T *pCtx, const unsigned char *pBlock)
     unsigned int uC;
     unsigned int uD;
     unsigned int uE;
-    unsigned int uTemp;
     int i;
 
     for (i = 0; i != 16; i++)
     {
-        aW[i] = (((((unsigned int)pBlock[0] << 8) | pBlock[1]) << 8 | pBlock[2]) << 8) | pBlock[3];
-        pBlock += 4;
+        aW[i] = (((((unsigned int)pBlock[i * 4] << 8) | pBlock[i * 4 + 1]) << 8 | pBlock[i * 4 + 2]) << 8)
+                | pBlock[i * 4 + 3];
     }
     for (i = 16; i != 80; i++)
     {
@@ -132,39 +132,39 @@ static void Sha1Block(EaSha1T *pCtx, const unsigned char *pBlock)
     uE = pCtx->aState[4];
     for (i = 0; i != 20; i++)
     {
-        uTemp = EA_ROL(uA, 5) + ((~uB & uD) | (uC & uB)) + aW[i] + uE + 0x5A827999;
+        unsigned int uNew = ((~uB & uD) | (uC & uB)) + EA_ROL(uA, 5) + aW[i] + uE + 0x5A827999;
         uE = uD;
         uD = uC;
         uC = EA_ROL(uB, 30);
         uB = uA;
-        uA = uTemp;
+        uA = uNew;
     }
-    for (; i != 40; i++)
+    for (i = 20; i != 40; i++)
     {
-        uTemp = EA_ROL(uA, 5) + (uD ^ uC ^ uB) + aW[i] + uE + 0x6ED9EBA1;
+        unsigned int uNew = EA_ROL(uA, 5) + (uD ^ uC ^ uB) + aW[i] + uE + 0x6ED9EBA1;
         uE = uD;
         uD = uC;
         uC = EA_ROL(uB, 30);
         uB = uA;
-        uA = uTemp;
+        uA = uNew;
     }
-    for (; i != 60; i++)
+    for (i = 40; i != 60; i++)
     {
-        uTemp = EA_ROL(uA, 5) + (((uC | uB) & uD) | (uC & uB)) + aW[i] + uE + 0x8F1BBCDC;
+        unsigned int uNew = (((uC | uB) & uD) | (uC & uB)) + EA_ROL(uA, 5) + aW[i] + uE + 0x8F1BBCDC;
         uE = uD;
         uD = uC;
         uC = EA_ROL(uB, 30);
         uB = uA;
-        uA = uTemp;
+        uA = uNew;
     }
-    for (; i != 80; i++)
+    for (i = 60; i != 80; i++)
     {
-        uTemp = EA_ROL(uA, 5) + (uD ^ uC ^ uB) + aW[i] + uE + 0xCA62C1D6;
+        unsigned int uNew = EA_ROL(uA, 5) + (uD ^ uC ^ uB) + aW[i] + uE + 0xCA62C1D6;
         uE = uD;
         uD = uC;
         uC = EA_ROL(uB, 30);
         uB = uA;
-        uA = uTemp;
+        uA = uNew;
     }
     pCtx->aState[0] += uA;
     pCtx->aState[1] += uB;
@@ -229,7 +229,7 @@ void EaSha1Update(EaSha1T *pCtx, const unsigned char *pData, unsigned int uLen)
     }
 }
 
-// FUNCTION: 0x00226E70 EaSha1Final (NONMATCHING 24: both memsets keep uN in edx and form `lea edi` before `mov edx,ecx`, the game has uN in eax and the lea after `shr ecx,2`; tried (ea10e): uN without a local, `aBuf + uN`, a pad local, signed uN, a uCount local, declaration order; ea10e fixed the helper parameter order (ctx first) and the fill set before the add; best score 24)
+// FUNCTION: 0x00226E70 EaSha1Final (k1s 24 -> MATCH: the padding is a plain zeroing loop, which VC turns into the rep stosd. Earlier notes: both memsets keep uN in edx and form `lea edi` before `mov edx,ecx`, the game has uN in eax and the lea after `shr ecx,2`; tried (ea10e): uN without a local, `aBuf + uN`, a pad local, signed uN, a uCount local, declaration order; ea10e fixed the helper parameter order (ctx first) and the fill set before the add; best score 24)
 void EaSha1Final(EaSha1T *pCtx, unsigned char *pOut, int iLen)
 {
     unsigned char ucFill;
@@ -240,20 +240,18 @@ void EaSha1Final(EaSha1T *pCtx, unsigned char *pOut, int iLen)
     if (64 - pCtx->uCount < 9)
     {
         pCtx->aBuf[pCtx->uCount] = ucFill;
-        uN = pCtx->uCount + 1;
-        if (uN < 64)
+        for (uN = pCtx->uCount + 1; uN < 64; uN++)
         {
-            memset(&pCtx->aBuf[uN], 0, 64 - uN);
+            pCtx->aBuf[uN] = 0;
         }
         Sha1Block(pCtx, pCtx->aBuf);
         ucFill = 0;
         pCtx->uCount = 0;
     }
     pCtx->aBuf[pCtx->uCount] = ucFill;
-    uN = pCtx->uCount + 1;
-    if (uN < 56)
+    for (uN = pCtx->uCount + 1; uN < 56; uN++)
     {
-        memset(&pCtx->aBuf[uN], 0, 56 - uN);
+        pCtx->aBuf[uN] = 0;
     }
     pCtx->aBuf[56] = 0;
     pCtx->aBuf[57] = 0;

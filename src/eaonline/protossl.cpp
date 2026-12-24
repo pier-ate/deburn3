@@ -206,7 +206,8 @@ static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
     return iResult;
 }
 
-// FUNCTION: 0x00223240 SslRecParse (NONMATCHING register allocation and the order of the iRdEnd load / push ebp, edi; the game computes aIn first (lea edi) then adds the 2 / 3 header (sbb idiom); tried: if/else, 3 - (a > 0x7F), ternary; best score 41)
+// FUNCTION: 0x00223240 SslRecParse (k1s 41 -> MATCH: `pData += (*pData > 0x7F) ? 2 : 3` through pData itself, the length as
+// iRdEnd - (pData - aIn), `iLen - 16` written at each use. Earlier notes: register allocation and the order of the iRdEnd load / push ebp, edi; the game computes aIn first (lea edi) then adds the 2 / 3 header (sbb idiom); tried: if/else, 3 - (a > 0x7F), ternary; best score 41)
 // checks and decrypts the record in pRec->aIn; returns its payload (0 on a bad MAC)
 static unsigned char *SslRecParse(SslT *pSsl)
 {
@@ -217,15 +218,8 @@ static unsigned char *SslRecParse(SslT *pSsl)
     unsigned char aSeq[4];
     unsigned char aDigest[16];
 
-    if (pRec->aIn[0] > 0x7F)
-    {
-        pData += 2;
-    }
-    else
-    {
-        pData += 3;
-    }
-    iLen = (int)((pRec->aIn + pRec->iRdEnd) - pData);
+    pData += (*pData > 0x7F) ? 2 : 3;
+    iLen = pRec->iRdEnd - (int)(pData - pRec->aIn);
     if (pRec->iMacLen > 0)
     {
         EaArc4Apply(&pRec->aStream, pData, iLen);
@@ -235,8 +229,7 @@ static unsigned char *SslRecParse(SslT *pSsl)
         aSeq[3] = (unsigned char)pRec->iSeqIn;
         CryptMd5Init(&Ctx);
         CryptMd5Update(&Ctx, pRec->aMacSecret, pRec->iMacLen);
-        iLen -= 16;
-        CryptMd5Update(&Ctx, pData + 16, iLen);
+        CryptMd5Update(&Ctx, pData + 16, iLen - 16);
         CryptMd5Update(&Ctx, aSeq, 4);
         CryptMd5Final(&Ctx, (char *)aDigest, 16);
         if (memcmp(aDigest, pData, 16) != 0)
@@ -246,33 +239,31 @@ static unsigned char *SslRecParse(SslT *pSsl)
         else
         {
             pData += 16;
-            pRec->iRdEnd = iLen;
-            pRec->iRdPos = iLen;
+            pRec->iRdEnd = iLen - 16;
+            pRec->iRdPos = iLen - 16;
         }
     }
     pRec->iSeqIn++;
     return pData;
 }
 
-// FUNCTION: 0x002234B0 SslOidFind (NONMATCHING register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; ea16e: direct g_aSslOid[i] indexing in do / for / `++i` forms (18-36), a 300-s permuter run (18); ea22e: the table as a TU `static const` folds a top-tested for loop's first test (18 instead of 36) but moves no register, unsigned i, one `&&` test, break + `return tbl[i].iId` (43); best score 18)
+// FUNCTION: 0x002234B0 SslOidFind (k1s 18 -> MATCH: the id in a result variable, `break`, one return.
+// Earlier notes: register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; ea16e: direct g_aSslOid[i] indexing in do / for / `++i` forms (18-36), a 300-s permuter run (18); ea22e: the table as a TU `static const` folds a top-tested for loop's first test (18 instead of 36) but moves no register, unsigned i, one `&&` test, break + `return tbl[i].iId` (43); best score 18)
 int SslOidFind(const unsigned char *pData, int iLen)
 {
-    const SslOidT *pOid = g_aSslOid;
     int i = 0;
+    int iId = 0;
 
     do
     {
-        if (iLen >= pOid->iLen)
+        if ((iLen >= g_aSslOid[i].iLen) && (memcmp(pData, g_aSslOid[i].aData, g_aSslOid[i].iLen) == 0))
         {
-            if (memcmp(pData, pOid->aData, pOid->iLen) == 0)
-            {
-                return g_aSslOid[i].iId;
-            }
+            iId = g_aSslOid[i].iId;
+            break;
         }
-        pOid++;
         i++;
-    } while (pOid->iId != 0);
-    return 0;
+    } while (g_aSslOid[i].iId != 0);
+    return iId;
 }
 
 // FUNCTION: 0x00223350 EaMd5Hash

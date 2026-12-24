@@ -464,7 +464,8 @@ typedef struct BuddyCharRangeT
 } BuddyCharRangeT;
 
 // UTF-8 sequence at pText (ECX) -> one UCS-2 unit in *pOut (ESI); returns the sequence length (1-3, or the lead-bit count)
-// FUNCTION: 0x00220550 _BuddyUtf8Decode (NONMATCHING 20: convention matches (ecx text, esi out); the 2-byte arm's `mov eax, 2` sits before the ands and the zero-extend of c uses dx in the game, ax in ours; tried locals usLo/usHi, iLen set first, c copy for the lead-bit loop (fixed the convention); best score 20)
+// FUNCTION: 0x00220550 _BuddyUtf8Decode (k1s 20 -> MATCH: the 2-byte arm reads the lead byte from pText again.
+// Earlier notes: convention matches (ecx text, esi out); the 2-byte arm's `mov eax, 2` sits before the ands and the zero-extend of c uses dx in the game, ax in ours; tried locals usLo/usHi, iLen set first, c copy for the lead-bit loop (fixed the convention); best score 20)
 static int BuddyUtf8Decode(unsigned short *pOut, const unsigned char *pText)
 {
     unsigned char c = pText[0];
@@ -478,12 +479,9 @@ static int BuddyUtf8Decode(unsigned short *pOut, const unsigned char *pText)
     }
     if ((c & 0xE0) == 0xC0)
     {
-        unsigned short usLo = pText[1];
-        unsigned short usHi = c;
-
-        iLen = 2;
-        *pOut = (usLo & ~0xC0) | ((usHi & ~0xE0) << 6);
-        return iLen;
+        // matching: the lead byte through pText again, not c, keeps it in the game's DX
+        *pOut = (unsigned short)(((unsigned short)pText[1] & ~0xC0) | (((unsigned short)pText[0] & ~0xE0) << 6));
+        return 2;
     }
     if ((c & 0xF0) == 0xE0)
     {
@@ -1677,9 +1675,33 @@ int g_iBuddyModeM = 'M';                // 0x3C5EB4 (invite-list add)
 
 void BuddyClientFn21DB40(struct BuddyXboxT *pX, const char *pText, void *pUser);    // 0x21DB40 (BuddyXboxNotifyT)
 
-// FUNCTION: 0x0021C930 _BuddyLangFind (static, register conv: EBX = language codes, EDI = their count; key, out and size on the stack)
 // The name of the first language of pLangs the product iKey lists, copied to pDst; returns its code, or 0.
-static __inline unsigned short BuddyLangFind(int iKey, char *pDst, int iSize, const unsigned short *pLangs, int iCount)
+// Two copies: the game calls it for the client's own languages and expands it for the single code of a record.
+static __forceinline short BuddyLangFindInline(int iKey, const unsigned short *pLangs, int iCount, char *pDst, int iSize)
+{
+    int i;
+    int j;
+
+    for (i = 0; s_aBuddyLangs[i].iKey != 0; i++)
+    {
+        if (s_aBuddyLangs[i].iKey == iKey)
+        {
+            for (j = 0; j < iCount; j++)
+            {
+                if (pLangs[j] == s_aBuddyLangs[i].usLang)
+                {
+                    TagFieldCopyStr(pDst, iSize, s_aBuddyLangs[i].pName);
+                    return s_aBuddyLangs[i].usLang;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+// FUNCTION: 0x0021C930 _BuddyLangFind (static, register conv: EBX = language codes, EDI = their count; key, out and size on the stack)
+// Its own body: as a wrapper around the inline copy it no longer matches (4).
+static short BuddyLangFind(int iKey, const unsigned short *pLangs, int iCount, char *pDst, int iSize)
 {
     int i;
     int j;
@@ -1803,7 +1825,7 @@ static __inline BuddyRecT *BuddyClientFindRec(BuddyClientT *pClient, const char 
     return pRec;
 }
 
-// FUNCTION: 0x0021CB70 _BuddyClientRecvChat (NONMATCHING 78: convention matches (EBX = event, client on the stack); the game saves EDI only inside the '@' branch (pDomain) and merges the two USER SetString tails with the no-'@' block placed last, ours saves EDI at entry; first draft, TIME went to iD (+0xC); best score 78) (static, register conv: EBX = event; client on the stack)
+// FUNCTION: 0x0021CB70 _BuddyClientRecvChat (k1s 78 -> MATCH: the domain part has its own `if (pAt != 0)` after the USER if / else. Earlier notes: convention matches (EBX = event, client on the stack); the game saves EDI only inside the '@' branch (pDomain) and merges the two USER SetString tails with the no-'@' block placed last, ours saves EDI at entry; first draft, TIME went to iD (+0xC); best score 78) (static, register conv: EBX = event; client on the stack)
 // 'RECV': a chat message. The sender "user@domain/resource" is split into USER / DOMN / RSRC, the event becomes 'chat'
 // with the message's TIME, and goes to the message callback.
 static void BuddyClientRecvChat(BuddyClientT *pClient, BuddyEventT *pEv)
@@ -1830,6 +1852,13 @@ static void BuddyClientRecvChat(BuddyClientT *pClient, BuddyEventT *pEv)
             *pDot = 0;
         }
         TagFieldSetString(aRec, 0x800, "USER", aName);
+    }
+    else
+    {
+        TagFieldSetString(aRec, 0x800, "USER", aUser);
+    }
+    if (pAt != 0)
+    {
         pDomain = pAt + 1;
         pRes = strchr(pDomain, '/');
         if (pRes != 0)
@@ -1842,17 +1871,15 @@ static void BuddyClientRecvChat(BuddyClientT *pClient, BuddyEventT *pEv)
             TagFieldSetString(aRec, 0x800, "RSRC", pRes + 1);
         }
     }
-    else
-    {
-        TagFieldSetString(aRec, 0x800, "USER", aUser);
-    }
     pEv->pRec = aRec;
     pEv->iD = TagFieldGetNumber(TagFieldFind(aRec, "TIME"), 0);
     pEv->iA = 'chat';
     pClient->pMsgCb(pClient, pEv, pClient->pMsgUser);
 }
 
-// FUNCTION: 0x0021CCF0 _BuddyClientParsePresence (NONMATCHING 227: control flow and calls agree; register homes differ: the game keeps pEv in EBX, pProd in EBP, iFull in EDI and &pRec->aStatus in a stack slot, ours pEv in EBP / the status pointer in EBX; the middle BuddyLangFind call (count 1, local code) is expanded inline in the game and called in ours; tried a pStatus local and direct pRec->aStatus (153 -> 227 once the function stopped being static: as a static it took a register convention); best score 153 as static, 227 cdecl as the game)
+// FUNCTION: 0x0021CCF0 _BuddyClientParsePresence (k1s 227 -> MATCH: the code letters by shift instead of byte pointers
+// into aLang (227 -> 56), BuddyLangFind returning short with its register parameters second and third, a return in the
+// last arm. Earlier notes: control flow and calls agree; register homes differ: the game keeps pEv in EBX, pProd in EBP, iFull in EDI and &pRec->aStatus in a stack slot, ours pEv in EBP / the status pointer in EBX; the middle BuddyLangFind call (count 1, local code) is expanded inline in the game and called in ours; tried a pStatus local and direct pRec->aStatus (153 -> 227 once the function stopped being static: as a static it took a register convention); best score 153 as static, 227 cdecl as the game)
 // A presence record ('PGET' / roster) into a buddy record: SHOW index, CHNG, TITL, PROD (+ EXTR), STAT (EX, the
 // language fields), ATTR bit 10 -> flag 0x1000. Returns 1 when the record has no CHNG field (a full update).
 int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT *pRec)
@@ -1899,9 +1926,9 @@ int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT 
     TagFieldGetString(pProd, pRec->aStatus, 0x50, "");
     if (pRec->aStatus[0] != 0)
     {
-        BuddyLangFind(pClient->iSku, pRec->aLang, 0x14, (const unsigned short *)pClient->aLang, 1);
-        pRec->aLangCode[0] = ((char *)pClient->aLang)[1];
-        pRec->aLangCode[1] = ((char *)pClient->aLang)[0];
+        BuddyLangFind(pClient->iSku, (const unsigned short *)pClient->aLang, 1, pRec->aLang, 0x14);
+        pRec->aLangCode[0] = (char)(pClient->aLang[0] >> 8);
+        pRec->aLangCode[1] = (char)pClient->aLang[0];
         pRec->aLangCode[2] = 0;
         TagFieldGetString(pProd, pRec->aStatus, 0x50, "");
         return iFull;
@@ -1911,8 +1938,8 @@ int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT 
     {
         const char *pField;
 
-        aCode[0] = ((char *)&pClient->aLang[i])[1];
-        aCode[1] = ((char *)&pClient->aLang[i])[0];
+        aCode[0] = (char)(pClient->aLang[i] >> 8);
+        aCode[1] = (char)pClient->aLang[i];
         aCode[2] = 0;
         pField = TagFieldFind(aStat, aCode);
         if (pField != 0)
@@ -1922,18 +1949,18 @@ int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT 
             pRec->aLangCode[1] = aCode[1];
             pRec->aLangCode[2] = 0;
             usCode = (unsigned short)((aCode[0] << 8) | (short)aCode[1]);
-            BuddyLangFind(iKey, pRec->aLang, 0x14, &usCode, 1);
+            BuddyLangFindInline(iKey, &usCode, 1, pRec->aLang, 0x14);
             break;
         }
     }
     if (pRec->aLangCode[0] == 0)
     {
-        unsigned short usFound = BuddyLangFind(iKey, pRec->aLang, 0x14, (const unsigned short *)pClient->aLang,
-                                               pClient->iLangs);
+        short sFound = BuddyLangFind(iKey, (const unsigned short *)pClient->aLang, pClient->iLangs, pRec->aLang, 0x14);
 
-        pRec->aLangCode[1] = (char)usFound;
+        pRec->aLangCode[0] = (char)(sFound >> 8);
+        pRec->aLangCode[1] = (char)sFound;
         pRec->aLangCode[2] = 0;
-        pRec->aLangCode[0] = (char)(usFound >> 8);
+        return iFull;
     }
     return iFull;
 }
@@ -2403,7 +2430,8 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
     return iResult;
 }
 
-// FUNCTION: 0x0021F630 _BuddyClientUpdate (NONMATCHING ~398 of 959 instructions: frame, calls and block order agree; the game loads the packet kind (ev.iB) into EAX once and reuses it across the if chain until a call, ours compares memory (`cmp [esp+0x14], imm`), and the game hoists the constant 1 into EBP where ours hoists -1 (ESI) and 'auth'; tried the out-of-line helper copies (1040 -> 544), the host ternary (-> 410); best score ~398)
+// FUNCTION: 0x0021F630 _BuddyClientUpdate (k1s 398 -> MATCH: the 'USCH' error arm comes first and drops the search
+// callback even when there is none to call (`pReply = 0` stands outside its if); that alone gave 8. Earlier notes: ~398 of 959 instructions: frame, calls and block order agree; the game loads the packet kind (ev.iB) into EAX once and reuses it across the if chain until a call, ours compares memory (`cmp [esp+0x14], imm`), and the game hoists the constant 1 into EBP where ours hoists -1 (ESI) and 'auth'; tried the out-of-line helper copies (1040 -> 544), the host ternary (-> 410); best score ~398)
 // The buddy client's pump (BuddyApiFlush): the host lookup -> ProtoAriesConnect + 'AUTH'; connection / reconnect
 // timers; presence refresh; the request time-outs; then every queued ProtoAries packet, by kind (ltcg-matching.md
 // "ea14e"; game-architecture.md "EA online SDK"). Returns the client clock.
@@ -2481,7 +2509,9 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             if (pClient->iState == 5 && pClient->aSlots[0].pReply != 0 && pClient->aSlots[0].iTimeout != 0 &&
                 uNow > (unsigned int)pClient->aSlots[0].iTimeout)
             {
-                pClient->aSlots[0].iTimeout = 0;
+                int *pTimeout = &pClient->aSlots[0].iTimeout;
+
+                *pTimeout = 0;      // matching: through a pointer the store stays in front of the call's push
                 ProtoAriesDisconnect(pClient->pAries);
                 BuddyClientSetState(pClient, 3);
             }
@@ -2766,22 +2796,25 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
         {
             if (TagFieldGetNumber(TagFieldFind(ev.pRec, "ID"), 0) == 3)
             {
-                if (ev.iC == 0)
+                if (ev.iC != 0)
                 {
-                    pClient->iUnk9C0 = TagFieldGetNumber(TagFieldFind(ev.pRec, "SIZE"), 0);
-                }
-                else if (ev.iC == 'susr')
-                {
-                    pClient->iUnk9C0 = 0;
+                    if (ev.iC == 'susr')
+                    {
+                        pClient->iUnk9C0 = 0;
+                    }
+                    else
+                    {
+                        ev.iA = 'user';
+                        if (pClient->aSlots[3].pReply != 0)
+                        {
+                            pClient->aSlots[3].pReply(pClient, &ev, pClient->aSlots[3].pArg);
+                        }
+                        pClient->aSlots[3].pReply = 0;
+                    }
                 }
                 else
                 {
-                    ev.iA = 'user';
-                    if (pClient->aSlots[3].pReply != 0)
-                    {
-                        pClient->aSlots[3].pReply(pClient, &ev, pClient->aSlots[3].pArg);
-                        pClient->aSlots[3].pReply = 0;
-                    }
+                    pClient->iUnk9C0 = TagFieldGetNumber(TagFieldFind(ev.pRec, "SIZE"), 0);
                 }
             }
         }

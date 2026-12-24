@@ -123,7 +123,9 @@ static __inline void BuddyEntryDropMsg(BuddyEntryT *pEntry, int iIndex)
 // inline copy of BuddyRosterFreeMsg 0x2114B0 (in BuddyApiDropOldest 0x212450, where a plain __inline stays out of line)
 static __forceinline int BuddyEntryFreeMsg(BuddyEntryT *pEntry, int iIndex)
 {
-    if (LobbyListGet(pEntry->pMsgs, iIndex) != 0 && pEntry->pOwner != 0)
+    void *pList = pEntry->pMsgs;
+
+    if (LobbyListGet(pList, iIndex) != 0 && pEntry->pOwner != 0)
     {
         pEntry->pOwner->iMsgTotal--;
     }
@@ -1434,7 +1436,9 @@ int BuddyApiProbeLimit(BuddyApiT *pApi)
     return -5;
 }
 
-// FUNCTION: 0x00212450 _BuddyApiDropOldest (NONMATCHING 58 (ea24e, was 116): block layout now the game's: one
+// FUNCTION: 0x00212450 _BuddyApiDropOldest (k1s 58 -> MATCH: iResult = 0 before the free, -1 in an else arm, one
+// return; the initialisers in the order message / time / best; the list pointer a local in BuddyEntryFreeMsg.
+// Earlier notes: ea24e, was 116: block layout now the game's: one
 // `if (roster && count > 0)` block with the early exit (`return iResult`, -1) after it, `int iIndex = 0;` + `for (;`
 // (the count tested once), `if (pBest != 0) { return free; } return -1;` (the -1 block after the tail), and
 // BuddyEntryFreeMsg __forceinline (a plain __inline stays out of line here: 101 insns); left: register homes: the game
@@ -1445,14 +1449,15 @@ int BuddyApiProbeLimit(BuddyApiT *pApi)
 // frees the oldest queued message over the roster (bInGameOnly: only buddies in a game; bReadOnly: only read ones)
 int BuddyApiDropOldest(BuddyApiT *pApi, int bInGameOnly, int bReadOnly)
 {
-    int iResult = -1;
-    int iIndex = 0;
-    int iCount;
-    int iMsg;
+    // the order of these initialisers decides which register each -1 gets
     int iBestMsg = -1;
     unsigned int uTime = 0xFFFFFFFF;
     unsigned int uBest = 0xFFFFFFFF;
+    int iIndex = 0;
     BuddyEntryT *pBest = 0;
+    int iResult = -1;
+    int iCount;
+    int iMsg;
     BuddyEntryT *pEntry;
     BuddyRecT *pRec;
 
@@ -1483,9 +1488,13 @@ int BuddyApiDropOldest(BuddyApiT *pApi, int bInGameOnly, int bReadOnly)
         }
         if (pBest != 0)
         {
-            return BuddyEntryFreeMsg(pBest, iBestMsg);
+            iResult = 0;
+            BuddyEntryFreeMsg(pBest, iBestMsg);
         }
-        return -1;
+        else
+        {
+            iResult = -1;
+        }
     }
     return iResult;
 }
@@ -1508,9 +1517,9 @@ static void BuddyApiAddEntry(BuddyApiT *pApi, const char *pName, int iArg)
     }
 }
 
-// FUNCTION: 0x002125F0 _BuddyApiRequestEx (NONMATCHING 46 (j1s, was 130: the old mark in an unsigned int, usMark updated
-// with `|=`): only the first test's arms are left: the game lays the AddEntry arm first and the `return -4` after it;
-// if / else, switch, do-while, goto forms of that order move the return to the end and pull CanRequest up (138))
+// FUNCTION: 0x002125F0 _BuddyApiRequestEx (k1s 46 -> MATCH: the first test is the inline BuddyApiOnline, with an
+// if / else inside it (the same if / else under the test written out scores 169). j1s 130 -> 46: the old mark in an
+// unsigned int, usMark updated with `|=`)
 // sets the flags iFlags of buddy pName (0x100000 = add to the roster, iArg = its mark bits)
 int BuddyApiRequestEx(BuddyApiT *pApi, const char *pName, int iFlags, int iArg, BuddyApiCallbackT pCb, void *pUser)
 {
@@ -1522,13 +1531,16 @@ int BuddyApiRequestEx(BuddyApiT *pApi, const char *pName, int iFlags, int iArg, 
     BuddyRecT tOld;
 
     memset(&tOld, 0, sizeof(tOld));
-    if (pApi == 0 || pApi->iState != 2)
+    if (!BuddyApiOnline(pApi))
     {
-        if (iFlags != 0x100000)
+        if (iFlags == 0x100000)
+        {
+            BuddyApiAddEntry(pApi, pName, iArg);
+        }
+        else
         {
             return -4;
         }
-        BuddyApiAddEntry(pApi, pName, iArg);
     }
     pEntry = 0;
     if (pApi->pRoster != 0 && (pFound = BuddyClientFind(pApi->pClient, pName)) != 0 && pFound->pEntry != 0)
@@ -1695,7 +1707,7 @@ void BuddyApiFlush(BuddyApiT *pApi)
     }
 }
 
-// FUNCTION: 0x00212B00 _BuddyApiConnectCb (NONMATCHING 36 (ea17e, was 151): the message type is a switch with the unknown-type default first (the game lays the sprintf, 'conn', then 'auth' out in that order), conn bodies 1, 3, 2/4, 6, auth bodies auth, 0, netw, user, miss/bsod/msrc, default; left: the game's code tree still tests 'bsod' (`cmp; jg dflt; je dflt`), ours drops it as a default case (the miss/bsod/msrc body equals the default one before the tree is built in ours, only after it in the game); tried: bsod alone in its own body; ea24e: a 240-s permuter run reached 29 only with an unused stack local (not applied); best score 36)
+// FUNCTION: 0x00212B00 _BuddyApiConnectCb (k1s 36 -> MATCH: the tree has eight values, one of them dropped at its leaf. Earlier notes: ea17e, was 151: the message type is a switch with the unknown-type default first (the game lays the sprintf, 'conn', then 'auth' out in that order), conn bodies 1, 3, 2/4, 6, auth bodies auth, 0, netw, user, miss/bsod/msrc, default; left: the game's code tree still tests 'bsod' (`cmp; jg dflt; je dflt`), ours drops it as a default case (the miss/bsod/msrc body equals the default one before the tree is built in ours, only after it in the game); tried: bsod alone in its own body; ea24e: a 240-s permuter run reached 29 only with an unused stack local (not applied); best score 36)
 // connection / login progress: iState 1 connecting, 2 online, 3 bad login, 4 bad user, 5 network, 6 other, 7 ..
 void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
 {
@@ -1752,6 +1764,11 @@ void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
             pApi->iState = 4;
             break;
         case 'bsod':
+            pApi->iState = 6;
+            break;
+        // The original has one more code between 'bsod' and 'miss' with the default's action: it shapes the compare
+        // tree and leaves no compare of its own, so its spelling is lost ('dupl' stands in, no effect either way).
+        case 'dupl':
             pApi->iState = 6;
             break;
         case 'miss':
