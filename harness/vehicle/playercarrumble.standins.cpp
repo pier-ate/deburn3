@@ -114,15 +114,6 @@ void RegisterTuning(CVehicleTuning *record, CVehicle *car)
     g_rtCar1 = car;
 }
 
-// 0x134710 (car=EAX, record=ECX): leaf, keeps EAX.
-void CopyTuning(CVehicleTuning *record, CVehicle *car)
-{
-    ASM_OPAQUE();   // the game body expands Cos (fcos asm)
-    char *r = (char *)car->m_racer;
-    *(int *)(r + 0x1F0) = *(int *)((char *)record + 0xB8);
-    *(int *)(r + 0xCAC) = *(int *)((char *)record + 0xC8);
-}
-
 // 0x1AB5F0 (buf=EDX): copy of the matched src/debug/entitymgr.cpp body.
 bool EntityMgr_ClearBuffers(void *buf)
 {

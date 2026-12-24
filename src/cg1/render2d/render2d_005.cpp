@@ -1177,6 +1177,10 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
 // return x * texSize`), which gives the game's XMM2 sum; left: only the scratch register `next` is loaded into at the
 // four returns (game EAX/EAX/ECX/ECX at +0x157/+0x182/+0x19a/+0x1d1, ours ECX/ECX/EDX/EAX) and the early exit's two
 // stores (game *cursor then *next; that source order gave 47 here); best score 15)
+// m12v (15 kept, 64 forms; 9 not kept): `next` read volatile before `*cursor = text` in the early exit (13), plus the flag / limit return's store in
+// equal arms (`const unsigned short **n = next; if ((int)n > (int)text) *n = text - 1; else *n = text - 1;`): 9. That turns three returns right; left
+// are the newline return (next in ECX, game EAX, its store before the movaps) and the last return (next in EAX, game ECX).
+// The same store in equal arms at those two changes nothing, volatile there 9-14, a border 20.
 // FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING 15; m9v unchanged, 53 forms: 13 again only with m4c's volatile read, `next` in equal arms 15-88. m4c 15 unchanged, 25 forms: 13 with `next` read through volatile before `*cursor = text` in the early exit (that exit then agrees), not kept. h17d 15 unchanged with h15w's parameter order, 31 forms of the six `next` stores (an EndLine helper, references, value before store): 15 at best. Convention, block layout and arithmetic follow the game (score 47,
 // from 265 as drafted); left: register picks only: the early exit and the newline return load `next` into ECX
 // (game EAX), and the flag/limit return builds its sum in XMM0 (game XMM2, the x register); tried (M6): text

@@ -1714,6 +1714,9 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 // (`add edx,eax` against `add eax,edx`; its own copy of the helper in six forms: same), and two loads exchanged at the end of
 // the vehicle loop (+0x64a) and of its flag 0x20 test (+0x55b; volatile counter stores turn that pair back: 21).
 // m7s: `any` volatile and equal arms on UnlockByKeys' r argument: 213.
+// m12v (23 kept, 39 forms): BLOCK_BORDER behind the first `g = 0` gives 21 (the +0x55b pair turns as a side effect, so that pair is only
+// numbering); left there: the first jle, the second key loop's sum, the +0x64a pair. Second group loop as while / do-while 23, its counter read
+// volatile or named 45-203, equal arms on neutral stores 23, a border anywhere in the second loop 148-272.
 // FUNCTION: 0x0001c340 (NONMATCHING 23, m8v)
 // m9v (23 unchanged, 19 forms): the volatile `g` store in both arms or before the test 57-162, the second loop's bound in equal arms
 // 151-279, a second UnlockByKeys copy 23-372.
