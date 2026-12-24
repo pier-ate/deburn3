@@ -36,10 +36,10 @@ extern "C" __declspec(dllexport) float HarnessEntry(float s, float t)
     CVec4 c = CosV(k);
     g_vecs[1] = c;
 
-    // 0x45CB8: v.z -= 10; DivideInPlace(v, s); LengthV(v)
+    // 0x45CB8: v.z -= 10; v /= s; LengthV(v)
     CVec4 v = g_vecs[0];
     v.z -= 10.0f;
-    CVec4 r = DivideInPlace(v, s);
+    CVec4 r = v /= s;
     g_vecs[2] = r;
     return LengthV(v);
 }

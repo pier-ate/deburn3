@@ -160,6 +160,10 @@ struct __declspec(align(16)) CVec4
     // EAX, result in XMM0). Defined in src/net/net_019.cpp.
     float NormaliseFast();
 
+    // 0x000458C0: divides by s in place, returning a copy (this in ECX, s in XMM0, return slot in EAX).
+    // Defined in src/render/render_022.cpp. A member: its caller sets the return slot up before `this` (0x459C0).
+    CVec4 operator/=(float s);
+
     // 0x000BFB10 (carstats, W4D): componentwise -=, returning a copy (this in ECX, o pushed,
     // return slot in EAX, ret 4); the counterpart of operator+=.
     CVec4 operator-=(const CVec4 &o)

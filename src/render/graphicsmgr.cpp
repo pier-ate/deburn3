@@ -236,8 +236,10 @@ static __forceinline int TryAcquireInline(CLock &lock, int id)
 static __forceinline void FixupInline(CPackedTable *t)
 {
     t->m_entries = (SPackedEntry *)((char *)t->m_entries + (int)t);
-    for (int i = 0; i < t->m_count; i++)
-        t->m_entries[i].m_data += (int)t;
+    for (int i = 0; i < t->m_count; i++) {
+        const int &k = i;       // gives the third image's register loop its [entries + offset] order (0x3CB23)
+        t->m_entries[k].m_data += (int)t;
+    }
 }
 
 // Copies one packed image to `dst`, fixes up both tables and registers the resources (all inlined in 0x3C8A0).
@@ -272,12 +274,11 @@ static __forceinline void CopyResourceImage(const SResourceImage &img, char *&ds
 #define GM_VS(decl, fn, off) D3DDevice_CreateVertexShader(decl, fn, GM_FIELD(off), 0)
 #define GM_PS(def, off) D3DDevice_CreatePixelShader(&def, GM_FIELD(off))
 
-// FUNCTION: 0x0003c8a0 (NONMATCHING i4b 696 -> 1: the masked video flags are used once more after the widescreen test, by something that
+// FUNCTION: 0x0003c8a0 (MATCH, m3b 1 -> 0: FixupInline indexes through a `const int &`; the last row was in the loop AFTER it. i4b 696 -> 1: the masked video flags are used once more after the widescreen test, by something that
 //   leaves no code: OpenRenderWare takes them as parameters it never reads. That gives the game's `movzx eax,al; and eax,1;
 //   cmp eax,1; sete al`, keeps the 1 as a register constant from the top of the function, and with that `this` wins EBX and
 //   arrives in EAX (ours had it on the stack). The first image has its own helper that calls Fixup, the raster store comes
-//   before `target`, CreateFromRasters is the real body in the harness. Left: one [edi+ecx] / [ecx+edi] in the third image's
-//   register loop (0x3CB23); dead int locals move it, 20 spellings of the loop and of the call do not. Older attempts:
+//   before `target`, CreateFromRasters is the real body in the harness. Older attempts:
 //   docs/research/batches/w35.md, h11b.md.)
 // Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the packed shader images, every
 // vertex/pixel shader the game uses, the cube probe, the 640x480 frame target, and a 0.95 gamma ramp.

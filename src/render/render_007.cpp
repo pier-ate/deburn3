@@ -865,7 +865,10 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
     out->w = w;
 }
 
-// FUNCTION: 0x000365d0  (NONMATCHING: h1f 120 -> 68, convention SAME (big=EAX, height=XMM5): the four vectors go
+// FUNCTION: 0x000365d0  (NONMATCHING 68; m3b ~85 forms, nothing kept: the pool as a plain local, inline, equal-arm
+//   ternary or pointer 70-84; vel pinned for its `lea` (75, but all 130 instructions, 8 rows of other mnemonics: pos is
+//   then loaded at entry and vel late, as in the game); two calls, one per arm, 353-396. Left: the game picks the pool with
+//   `add ebx` on `this` in place (ours `lea`), with EBX / EBP exchanged. h1f 120 -> 68, convention SAME (big=EAX, height=XMM5): the four vectors go
 // through one by-value setter (SetPointVec: the game's `movaps xmm2,xmm0` for y = w in the plain arm). Left: the
 // game loads `this` into the pool register EBX and adds 0x94 / 0x40 in two arms, pos in EBP from the entry; ours
 // has pool = EBP, `add ebp,0x40` / `add ebp,0x54`. Tried on top: pool as ternary, if/else, reference,

@@ -1169,7 +1169,7 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
             float a = level * 0.5f + 1.0f;
             float b = a * h3;
             float range = g_bfEdge410 * 2.0f;
-            float uv = 0.130859375f;
+            float uv = g_k388380;       // the .rdata object, as in 0x4AE40 (m3b 463 -> 462)
             float c = a * w40;
             CVec2 *q = pts;
             CVec2 *t = uvs;
