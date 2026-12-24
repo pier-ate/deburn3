@@ -104,9 +104,18 @@ static inline float &OwnerFloat(void *base, int off) { return *(float *)((char *
 // m_model (the part model block). Both are void* in CPhysicsDebug.
 static inline CVec4 &VecAt(void *base, int off) { return *(CVec4 *)((char *)base + off); }
 static inline float &FloatAt(void *base, int off) { return *(float *)((char *)base + off); }
-static inline CMatrix &MatAt(void *base, int off) { return *(CMatrix *)((char *)base + off); }
-// The owner's eight part poses (+0x700), one matrix each.
-static __forceinline const CMatrix *PartRows(void *owner) { return (const CMatrix *)((char *)owner + 0x700); }
+// m27p: the owner is the car damage record (SCarDamage, physics/cardamage.h); its pose arrays as the overlay reads them.
+struct SOverlayPoses
+{
+    char    pad000[0x180];
+    CMatrix partBase[6];                // +0x180
+    char    pad300[0x700 - 0x300];
+    CMatrix partInput[8];               // +0x700
+    char    pad900[0xC00 - 0x900];
+    CMatrix pairB[6][2];                // +0xC00 two per part
+    char    padF00[0xF30 - 0xF00];
+    float   pairData[6][2];             // +0xF30 two per part
+};
 // A small marker rect where the model's bound segment (ent[lo]..ent[hi]) meets the owner's line.
 // m1p: the rect's centre is a vector of the caller (one for both ticks): it then has the original's stack slot.
 static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour, CVec4 &r)
@@ -141,6 +150,7 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
 // m11l 59 -> 42: owner in a local, the row accesses written out, the row 2 address for the use behind the call through memcpy. Left: [owner + offset] for
 // [offset + owner] in both loops and one EAX / ECX / EDX step from the second loop's second matrix address on, two counters' slots. The same memcpy
 // on that address gives the game's `lea ecx` but 51. Equal arms / named references / indexed matrices on either loop 42-274.
+// m27p (42, 33 builds): the owner typed with [part][end] arrays (SOverlayPoses) gives the same code without the memcpy; owner read again at each use 133-136.
 // FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 42; m1p 181 -> 59: the ticks' centre as one function-scope vector gives the
 // original's slots 0x20 / 0x30 for the ticks and the colours (rule 33), the second loop copies m.row[3] into p, and both shaft
 // ends are built in d in two steps. Left: &q in EDI across operator- in the first loop (ours keeps the owner), and
@@ -182,19 +192,14 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     CVec4 centre;                           // the two suspension ticks' rect centre
     for (int i = 0; i < 8; i++) {
         float s = FloatAt(dbg->m_model, 0xa70 + i * 4);
-        void *owner = dbg->m_owner;
-        p = PartRows(owner)[i].row[3];
-        d = PartRows(owner)[i].row[2] * s;
+        const SOverlayPoses *poses = (const SOverlayPoses *)dbg->m_owner;   // m27p: replaces m11l's memcpy of the row's address (42 too)
+        p = poses->partInput[i].row[3];
+        d = poses->partInput[i].row[2] * s;
         d = Vec4Add(p, d);
-        h1 = Vec4Sub(PartRows(owner)[i].row[0], PartRows(owner)[i].row[2]) * 0.2f * 0.3f;
+        h1 = Vec4Sub(poses->partInput[i].row[0], poses->partInput[i].row[2]) * 0.2f * 0.3f;
         h1 = Vec4Add(d, h1);
-        // m11l: the row's address through memcpy, so that it stays in a register over the call of operator- below
-        const CVec4 *row = &PartRows(owner)[i].row[2];
-        const CVec4 *axis;
-        memcpy(&axis, &row, sizeof(axis));
-        const CVec4 &q = *axis;
-        nr = -PartRows(owner)[i].row[0];
-        h2 = Vec4Sub(nr, q) * 0.2f * 0.3f;
+        nr = -poses->partInput[i].row[0];
+        h2 = Vec4Sub(nr, poses->partInput[i].row[2]) * 0.2f * 0.3f;
         h2 = Vec4Add(d, h2);
         CDebugArrow *lines = &arrow;
         lines->Set(red, p, d, h1, h2);
@@ -219,11 +224,10 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
 
     for (int i = 0; i < ((const signed char *)(*(void **)((char *)dbg->m_matrix + 0x40)))[0xc]; i++) {
         for (int k = 0; k < 2; k++) {
-            int j = i * 2 + k;
-            CMatrix r = MatAt(dbg->m_owner, 0xc00 + j * 0x40) * MatAt(dbg->m_owner, 0x180 + i * 0x40);
+            CMatrix r = ((SOverlayPoses *)dbg->m_owner)->pairB[i][k] * ((SOverlayPoses *)dbg->m_owner)->partBase[i];
             CMatrix m;
             m = r;
-            float s = FloatAt(dbg->m_owner, 0xf30 + j * 4);
+            float s = ((SOverlayPoses *)dbg->m_owner)->pairData[i][k];
             p = m.row[3];
             d = m.row[2] * s;
             d = Vec4Add(p, d);

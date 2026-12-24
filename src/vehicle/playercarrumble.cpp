@@ -3723,6 +3723,8 @@ static __forceinline void BicyclePush(CVehicle *car, const CVec4 &f, const CVec4
 
 // m25p: difftest agrees but for the last bit of +0x100..+0x10C: the game divides by inertiaDt twice (0x11D169, 0x11D1C5), ours folds the second into
 // `x * (-1 / inertiaDt)`. `damp /= inertia * dt; damp = 0.0f - damp;` gives both divisions and the game's bits, but 757 (build/agent_m25p/s11c.py p3).
+// m27p: seven more forms 623-795. The folding is this compiler's alone: the source as written says `0 - x / y`, which is the game's arithmetic, so a
+// compiler that keeps to IEEE rules (the PC port, /fp:precise) needs no other form.
 // FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (NONMATCHING 599; i9p 687 -> 599, ~5,400 annealed
 // forms of statement order and operand order: the force after the loop is an inlined push (BicyclePush), `inertia * dt`
 // and `w - w0` are named, the grip is a CVec2, the engine torque is set by an if / else. Left: in the four-step loop the

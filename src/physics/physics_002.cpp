@@ -3094,6 +3094,15 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
 }
 
 // ---- the part skin blend (0x12B390) ---------------------------------------------------------------------------
+struct SSkinModel                       // m27p: the skin tables of the part model (SCarPartModel, physics/cardamage.h)
+{
+    char          pad000[0xAE2];
+    unsigned char bone[6][2];           // +0xAE2 two bones per part
+    unsigned char wheelBone[6][2];      // +0xAEE two bones per wheel
+    char          padAFA[0xB14 - 0xAFA];
+    float         weight[6][2];         // +0xB14
+    float         wheelWeight[6][2];    // +0xB44
+};
 static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 {
     d.row[0] += s.row[0] * w;
@@ -3163,8 +3172,8 @@ void __stdcall Func_12B390(void *record)
         ab.a.row[1].v = _mm_setzero_ps();
         ab.a.row[2].v = _mm_setzero_ps();
         ab.a.row[3].v = _mm_setzero_ps();
-        int type = *(int *)((char *)fx->model + 0xAC4 + i * 4);
-        if ((type == 2 || type == 3 || type == 6) && *(float *)((char *)fx->model + 0xD30 + i * 0x40) > 0.1f) {
+        int type = fx->model->partType[i];
+        if ((type == 2 || type == 3 || type == 6) && fx->model->partBase[i].row[3].x > 0.1f) {
             ab.b.row[0].v = _mm_setzero_ps();
             ab.b.row[1].v = _mm_setzero_ps();
             ab.b.row[2].v = _mm_setzero_ps();
@@ -3173,8 +3182,8 @@ void __stdcall Func_12B390(void *record)
         }
         sum = 0.0f;
         for (int j = 0; j < 2; j++) {
-            float w = *(float *)((char *)fx->model + 0xB14 + i * 8 + j * 4);
-            int idx = *(unsigned char *)((char *)fx->model + 0xAE2 + i * 2 + j);
+            float w = ((SSkinModel *)fx->model)->weight[i][j];
+            int idx = ((SSkinModel *)fx->model)->bone[i][j];
             if (w == 0.0f)
                 break;
             sum += w;
@@ -3199,12 +3208,12 @@ void __stdcall Func_12B390(void *record)
             { CVec4 t = axes.row[3]; t *= rest; ab.b.row[3] += t; }
         }
         CVec4 pos;                              // m11l: one per loop again, now that the mirrored point is a local (283 -> 269)
-        pos.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
+        pos.v = fx->model->partBase[i].row[3].v;
         fx->damage->partBase[i].row[3] = TransformPoint(ab.a, pos);
         if (!mirror)
             continue;
         CVec4 dm[2];                            // m14l: the direction [0] and the mirrored point [1] are one object
-        dm[1].v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
+        dm[1].v = fx->model->partBase[i].row[3].v;
         float mx = dm[1].x;
         dm[1].x = -mx;
         CVec4 moved = TransformPoint(ab.b, dm[1]);  // m11l: first, as in the game (306 -> 283): fx->damage is loaded behind it and the frame is 0x294
@@ -3218,8 +3227,8 @@ void __stdcall Func_12B390(void *record)
             dm[0].z = 0.0f;
         }
         dm[0].Normalise();
-        if (*(int *)((char *)fx->model + 0xAC4 + i * 4) == 6) {          // w48a: the game re-reads the type here
-            if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 0)
+        if (fx->model->partType[i] == 6) {          // w48a: the game re-reads the type here
+            if (fx->model->partKind[i] != 0)
                 continue;
             // m27p: a second reference to the record's pointer, partBase[i] written out in both reads (97 -> 70; a pointer to the row 97)
             const SCarDamage *&block = (const SCarDamage *&)fx->damage;
@@ -3228,7 +3237,7 @@ void __stdcall Func_12B390(void *record)
             CMatrix rc = r;            // game: rep movsd copy-construct, then 4 movaps (esc452)
             dmg->partBase[i] = rc;
         } else {
-            if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 2)
+            if (fx->model->partKind[i] != 2)
                 continue;
             CVec4 c = Vec4Cross(dm[0], dmg->partBase[i].row[1]);
             c.Normalise();
@@ -3251,12 +3260,12 @@ void __stdcall Func_12B390(void *record)
         ab.a.row[3].v = _mm_setzero_ps();
         const float *wt;
         int j;
-        for (j = 0, wt = (const float *)((char *)fx->model + 0xB44 + k * 8); j < 2; j++, wt++) {
+        for (j = 0, wt = ((SSkinModel *)fx->model)->wheelWeight[k]; j < 2; j++, wt++) {
             float w = *wt;
             if (w == 0.0f)
                 break;
             { float s = *wt; s += sum; sum = s; }   // m4p: the weight read again: the game's `addss` into the loaded sum
-            int idx = *(unsigned char *)((char *)fx->model + 0xAEE + k * 2 + j);
+            int idx = ((SSkinModel *)fx->model)->wheelBone[k][j];
             CMatrix R;
             R = fx->damage->partResult[idx];
             AddScaled(ab.a, R, w);
@@ -3264,7 +3273,7 @@ void __stdcall Func_12B390(void *record)
         float rest = 1.0f - sum;
         AddScaled(ab.a, axes, rest);            // m25p: the same code as four Vec4Add
         CVec4 pos;
-        pos.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
+        pos.v = fx->model->bodyRest[k].row[3].v;
         float oldY = fx->damage->body[k].row[3].y;
         fx->damage->body[k].row[3] = TransformPoint(ab.a, pos);
         float &y = fx->damage->body[k].row[3].y;
