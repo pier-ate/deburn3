@@ -273,12 +273,9 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
     ((CMatrix *)(base + 0x40))->row[3].w = 1.0f;
 }
 
-// The per-level swizzle: on everywhere but in tools/ltcgfull.py's plain whole-program link. g8: with the XG calls that
-// link ends in LNK1000 "Internal error during BuildImage" (Link.Exe, ExceptionAddress 0047BDCE).
-// k1t: the crash is only xgraphicsltcg's swizzler.obj missing __SEH_prolog / __SEH_epilog. With libcmt's sehprolg.obj on
-// the line, swizzler.obj in front of globals.obj in the library member list and -DB3_LINK_LIBCMT the link works and this
-// function goes 418 -> 101 (relink k1_r4; 0xBA6A0 is lost there, so it is not the default recipe).
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || defined(B3_LINK_LIBCMT) || !defined(B3_WHOLE_PROGRAM)
+// The per-level swizzle: always on, but for tools/ltcgfull.py with B3_LTCGFULL_LIBCMT=0 (the link recipe up to
+// ltcgfull_i16). That link lacks libcmt's __SEH_prolog / __SEH_epilog, and the XG calls crash it (m9l).
+#if defined(B3_LINK_LIBCMT) || !defined(B3_WHOLE_PROGRAM)
 #define WATER_SWIZZLE
 #endif
 

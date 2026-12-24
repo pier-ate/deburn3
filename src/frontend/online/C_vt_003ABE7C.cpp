@@ -203,6 +203,10 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
 // m4p (16): AssignRef / volatile / equal arms on the pair 16, BLOCK_BORDER between or behind the stores 29-32; players, i and j all
 // read as volatile 15 (not kept).
 // FUNCTION: 0x0009c910 (NONMATCHING esc122 tried: int-array index `((int *)screen)[n * 18 (+1)]`, a 0x48-byte row struct (both 16), the index inline (23), CONV_STACK / CONV_STACK_ASM on i, j (16); only scheduling of the (i, j) pair stores and the players load (block B22): the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local, `*(SPair *)&i` struct copy (64); esc108: the shared `mov al,1; ret` tail is fixed by early returns (40 -> 16); a by-value CgsID or 8-byte struct parameter for (i, j) (header change) gives the game's [esi+edx*8] stores but hoists j instead of players (41), a local `SPair pr = {i, j}` copy 45, `list[..].m_08/m_0C` fields 27, `m_34 <= players` 19; best score 16)
+// m9l (16 kept, 12 in a scratch copy): `int pl = VOLATILE players;` first, then the (i, j) pair as `rows[n].pair = *(SPair *)&i`
+// (0x48-byte rows, 8-byte struct copy) gives every row of the pair; that turns the scratch rotation of the compare behind it, which
+// comes back when its read and its store name the +0x34 field in two ways (list[count].m_34, a raw offset). Left there: `shl eax,3`
+// + [eax+esi+0x161c] twice where the game has [esi+eax*8+0x161c] and a lea. The same volatile reads with two int stores: 15.
 // k2o (16, unchanged): 28 more forms (the id pair or a CgsID by value as parameters 41, max helpers 16).
 // Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
 // bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable

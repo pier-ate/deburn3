@@ -2413,4 +2413,19 @@ build/relink/f43f_null (HEAD 8c87a727's copies of the 22 src TUs changed since 2
 - `tools/fullwhy.py build/relink/f43f_r2`: the non-online front end has three link-only differences left, all
   known: 0x6EEE0 / 0x6E730 (the folded flow twins, f42l) and 0x74C60 (f42m).
 
+## m9l: sehprolg.obj and swizzler.obj, LoadWaterTextures 0x40820 in the default recipe (2026-12-25)
+
+Batch report: docs/research/batches/m9l.md. New baseline build/ltcgfull_i17: 4063 of 4257.
+
+- **Recipe.** `B3_LTCGFULL_LIBCMT` (default 1; 0 = the recipe up to ltcgfull_i16, another baseline) links libcmt's
+  sehprolg.obj first and xgraphicsltcg's swizzler.obj in front of globals.obj (config/ltcgfull_lib_members.txt) and
+  defines B3_LINK_LIBCMT. The LNK1000 "Internal error during BuildImage" that XGSwizzleRect used to cause was only the
+  missing `__SEH_prolog` / `__SEH_epilog`. 0x40820: 418 -> MATCH in the link. relink.py follows the snapshot's setting.
+- **False native references.** tools/nativerefs.py no longer counts `.XTLID` (a table of address and id) or unaligned
+  dwords in data. Five library functions were wrongly pinned to their declared convention: XGBytesPerPixelFromFormat,
+  D3DResource_GetType 0x34C8F0, SwapFlip 0x350DB0, SetRenderState_DoNotCullUncompressed 0x355000,
+  CommonSetTextureBumpEnv 0x355700. The game passes each of them a register argument.
+- **0x14B600** differed in the link only because its callee BuildLangDir 0x1CC130 had two registers exchanged; the
+  match of 0x1CC130 (ltcg-matching: one more use of a pointer inside the loop, by equal arms) cures both.
+
 

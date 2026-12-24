@@ -16,6 +16,25 @@ class Config(unittest.TestCase):
         self.assertEqual(len(rows), len(set(rows)))
         self.assertIn(("xgraphicsltcg.lib", r"obj\i386\header.obj"), rows)
 
+    def test_libcmt_switch(self):       # (m9l) sehprolg.obj and swizzler.obj come and go together
+        saved = {k: os.environ.pop(k, None) for k in ("B3_LTCGFULL_LIBCMT", "B3_LTCGFULL_LIB_MEMBERS",
+                                                      "B3_LTCGFULL_LIB_MEMBERS_FILE")}
+        try:
+            crt = ("libcmt.lib", r"obj\i386\sehprolg.obj")
+            rows = libmembers.read_config()
+            self.assertIn(crt, rows)
+            self.assertIn(libmembers.SWIZZLER, rows)
+            self.assertTrue(libmembers.libcmt_enabled())
+            os.environ["B3_LTCGFULL_LIB_MEMBERS"] = "0"
+            self.assertFalse(libmembers.libcmt_enabled())
+            del os.environ["B3_LTCGFULL_LIB_MEMBERS"]
+            os.environ["B3_LTCGFULL_LIBCMT"] = "0"
+            self.assertFalse(libmembers.libcmt_enabled())
+            self.assertEqual(libmembers.read_config(), [r for r in rows if r not in (crt, libmembers.SWIZZLER)])
+        finally:
+            os.environ.pop("B3_LTCGFULL_LIBCMT", None)
+            os.environ.update({k: v for k, v in saved.items() if v is not None})
+
     def test_obj_name_keeps_the_path(self):
         self.assertEqual(libmembers.obj_name(r"obj\i386\debug.obj"), "obj__i386__debug.obj")
 

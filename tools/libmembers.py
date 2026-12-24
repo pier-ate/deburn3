@@ -39,8 +39,20 @@ def enabled():
     return os.environ.get("B3_LTCGFULL_LIB_MEMBERS", "1") == "1"
 
 
+SWIZZLER = ("xgraphicsltcg.lib", r"obj\i386\swizzler.obj")
+
+
+def libcmt_enabled():
+    """(m9l) Default on: the rows of the list that XGSwizzleRect needs (libcmt's sehprolg.obj, a native object with
+    __SEH_prolog / __SEH_epilog, and swizzler.obj) are linked and ltcgfull defines B3_LINK_LIBCMT, which turns the
+    swizzle calls of LoadWaterTextures 0x40820 on. Without sehprolg.obj those calls end the link in LNK1000.
+    B3_LTCGFULL_LIBCMT=0 = the recipe up to ltcgfull_i16, another baseline; also off when the member objects are off
+    or when the list has no libcmt row."""
+    return enabled() and any(lib.lower() == "libcmt.lib" for lib, _m in read_config())
+
+
 def read_config(path=None):
-    """[(lib file name, member name)] in file order."""
+    """[(lib file name, member name)] in file order (without the libcmt / swizzler rows if B3_LTCGFULL_LIBCMT=0)."""
     rows = []
     # $B3_LTCGFULL_LIB_MEMBERS_FILE: another list for experiments
     for ln in open(path or os.environ.get("B3_LTCGFULL_LIB_MEMBERS_FILE") or CONFIG, encoding="utf-8"):
@@ -48,6 +60,8 @@ def read_config(path=None):
         if ln:
             lib, member = ln.split(None, 1)
             rows.append((lib, member.strip()))
+    if os.environ.get("B3_LTCGFULL_LIBCMT", "1") == "0":
+        rows = [r for r in rows if r[0].lower() != "libcmt.lib" and r != SWIZZLER]
     return rows
 
 

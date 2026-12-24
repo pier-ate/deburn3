@@ -870,8 +870,7 @@ static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
     return false;
 }
 
-// m8v (22 unchanged, 14 forms): equal arms on strcpy's name 60, on the other locals 22-73.
-// FUNCTION: 0x001cc130 (NONMATCHING 22; m5v unchanged, 30 forms: a copy of name set in one or both arms 22, equal arms on
+// FUNCTION: 0x001cc130 (MATCH, m9l 22 -> 0: strcpy written as a loop with one more use of name in it, see there. Older notes: m5v 22, 30 forms: a copy of name set in one or both arms 22, equal arms on
 // name[a] / name[b] 58-92; the copy written in both arms of `if ((int)name > 0)` gives the game's name ESI / mode EBX and
 // byte BL (45), but then the loop stands twice. h12a unchanged, 26 forms; the copy as a `name++` loop gives the game's body registers but adds `mov esi,ecx` (57-66); h2h: 22 holds over 451 generated forms (build/agent_h2h/bl.py); f38z (22 holds, scratch header copies, build/agent_f38z/mk.py): the declaration order does not set the homes: (buf, a, p4, b, name), (name, buf, a, b, p4), (p4, name, buf, a, b), (buf, a, b, p4, name) all build the same code, name EBX / mode ESI. MakeSoundPath 0x1CC260 only forwards name, so the register is chosen HERE, by this body's allocation (game: name ESI, mode EBX, a EDI with the else arm's byte read from the stack home, copy loop: difference EAX / byte BL; ours: difference in ESI, byte AL). Same code from the copy as `while ((*t++ = *s++) != 0)`, a do-while with a named char, a mode local; indexed copy loops 30 / 74. esc301 tried, all 22 or worse: declaration (buf, a, b, p4, name) in header/src/caller (22), a driver caller holding an object and a zero live across MakeSoundPath like 0x14B600 (22), d initialised to a before the helper (96), plain `else d = a` (62); registers differ: game name=ESI / mode=EBX, ours name=EBX / mode=ESI; the strcpy loop temp is BL in the game, AL here; tried: name and p4 swapped in the declaration (link fails: header decl is the merge item), the volatile re-read of a in the else arm (62 -> 22, kept), a volatile re-read also at the buf[a] store (77), a pointer name copy, a named index copy, a mode local, the strcpy as a do-while byte loop, valid-digit arm first (73); suspect: the name/mode ESI/EBX homes come from the declaration order (game order is p4 first); best score 22)
 // p4=EAX, name=ESI, buf/a/b on the stack (cdecl).
@@ -904,7 +903,17 @@ void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name,
         // `d = a`, a named copy of a, the same re-read also at the buf[a] store (77), pointer name copy.
         d = *(MATCH_VOLATILE unsigned char *)&a;
     }
-    strcpy(buf, name);
+    // strcpy(buf, name), written out. matching: the equal arms are one more use of name inside the loop (no
+    // instruction), which gives name ESI and p4 EBX
+    const char *s = name;
+    char *t = buf;
+    char ch;
+    do {
+        ch = name ? *s : *s;
+        *t = ch;
+        s++;
+        t++;
+    } while (ch);
     if (d >= 10 && d < 36)
         buf[a] = (char)(d + 'A' - 10);
     else if (d <= 10)

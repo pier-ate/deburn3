@@ -6,6 +6,10 @@
 # in every sublink; the rule is that globals.obj is the last CIL module: an xgraphicsltcg member or a game object
 # after it gives D3D::BlockOnTime 0x351770 stdcall instead of the game's time-in-EAX (final-link.md "f41d").
 # Keep globals.obj the last row; add a member here when `python tools/libmembers.py --pulled <dir>` lists one.
+# (m9l) swizzler.obj (XGSwizzleRect, XGBytesPerPixelFromFormat: LoadWaterTextures 0x40820) needs __SEH_prolog /
+# __SEH_epilog; without libcmt's sehprolg.obj (native code) the link ends in LNK1000 "Internal error during
+# BuildImage". B3_LTCGFULL_LIBCMT=0 leaves both rows out (the recipe up to ltcgfull_i16).
+libcmt.lib obj\i386\sehprolg.obj
 d3d8ltcg.lib obj\i386\clear.obj
 d3d8ltcg.lib obj\i386\resource.obj
 d3d8ltcg.lib obj\i386\d3dbase.obj
@@ -36,4 +40,5 @@ d3d8ltcg.lib obj\i386\combiner.obj
 d3d8ltcg.lib obj\i386\enum.obj
 xgraphicsltcg.lib obj\i386\header.obj
 xgraphicsltcg.lib obj\i386\xgmath.obj
+xgraphicsltcg.lib obj\i386\swizzler.obj
 d3d8ltcg.lib obj\i386\globals.obj

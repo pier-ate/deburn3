@@ -2750,7 +2750,9 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 // m4p (18): the first product by component 40-203 or with named references 18, both centres in two statements or with a named half 18-57.
 // FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING i4o 266 -> 18: `at` is the centre moved in
 // place (`at.x -= 9; at.x -= 1` / `at.x += 10`), not a second vector; the ic stores in the game's order; the second arrow's
-// vectors in blocks of their own. Left: the first arrow's x product loads out.pos first (its y the size first, as in
+// vectors in blocks of their own. m9l (18 kept, 12 in a scratch copy): the first product as `CVec2(VOLATILE out.pos.x * size.x,
+// size.y * out.pos.y)`, then `out.pos = tint->pos + scaled`, and the second arrow's product declared, then assigned, without
+// its block: both products right, only the slots below left; 9 more forms of the second centre 12-34. Left: the first arrow's x product loads out.pos first (its y the size first, as in
 // 0x1C4320), and the second centre's temporaries sit at +0x18 / +0x28 / +0x18 (ours +0x20 / +0x18 / +0x28); ~1,400 forms)
 // w55a: 418 -> 308 with the placement written as DrawFeIcon (0x1C4320, MATCH) does: `out` is a copy of the sprite's
 // pos/size/colour, then transformed in place (`scaled = out.pos * tint->size; out.pos = scaled + tint->pos`,

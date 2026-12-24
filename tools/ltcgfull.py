@@ -47,6 +47,9 @@ another baseline) links the CIL-library members of
 config/ltcgfull_lib_members.txt as explicit objects in front of the libraries (tools/libmembers.py), d3d8ltcg's
 globals.obj last: the CIL module order that gives D3D::BlockOnTime 0x351770 the game's time-in-EAX convention
 (+0x1C8DA0 +0x3BFB0 +0x3D500, 0 lost; final-link.md "f41d"). A member still pulled from a library is reported.
+m9l: B3_LTCGFULL_LIBCMT (default 1; =0 is the recipe up to ltcgfull_i16, another baseline) links libcmt's sehprolg.obj
+and xgraphicsltcg's swizzler.obj from the same list, defines B3_LINK_LIBCMT and references XGSwizzleRect /
+XGUnswizzleRect natively, as RenderWare does: LoadWaterTextures 0x40820 418 -> MATCH. The json records "libcmt".
 
 Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else addr):
     addr  (default since esc697) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
@@ -78,6 +81,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import harness  # noqa: E402
+import libmembers  # noqa: E402
 import repo_paths  # noqa: E402
 import srcsets  # noqa: E402
 import xdk  # noqa: E402
@@ -89,9 +93,13 @@ FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
 # deleted each other's objects: LNK1181, C1083 "Invalid argument"); ebxhunt.py and fullgap.py read it too.
 # esc686: XDK libraries of the whole-program link ($B3_LTCGFULL_LIBS overrides; "" = none, the pre-esc686 link)
 DEFAULT_LIBS = "d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib"
-# A native reference to any of these three ends the link in LNK1000 "Internal error during BuildImage" (each alone,
-# in a link of one native object + the three libraries: build/agent_esc686/minibisect.py); the other 53 are fine.
-NATIVE_REF_CRASH = {"XGBytesPerPixelFromFormat", "XGSwizzleRect", "XGUnswizzleRect"}
+# (m9l) Library functions that never get a native reference, whatever the list says: false pointers. The only dword equal
+# to XGBytesPerPixelFromFormat's address is its row in the XTL id table (.XTLID 0x77815C), and both game callers pass the
+# format in EAX (with the reference LoadWaterTextures 0x40820 scores 50). XGSwizzleRect and XGUnswizzleRect stood here
+# until m9l: they crashed the link (LNK1000), which only needed libcmt's sehprolg.obj (tools/libmembers.py).
+NATIVE_REF_FALSE = {"XGBytesPerPixelFromFormat"}
+# what a link without sehprolg.obj (B3_LTCGFULL_LIBCMT=0) must leave out as well
+NATIVE_REF_NEEDS_LIBCMT = {"XGSwizzleRect", "XGUnswizzleRect"}
 OUT = os.path.abspath(os.environ.get("B3_LTCGFULL_OUT") or os.path.join(ROOT, "build", "ltcgfull"))
 
 
@@ -102,12 +110,15 @@ def _obj_path(src):
     return os.path.join(OUT, "obj", os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__") + ".obj")
 
 
-EXTRA_DEFINES = (["-DB3_WHOLE_PROGRAM"] if os.environ.get("B3_LTCGFULL_WHOLE") != "0" else []) + os.environ.get("B3_LTCGFULL_DEFINES", "").split()     # mvplink adds /DB3_MVP (src/ switches for the MVP boot build)
+EXTRA_DEFINES = ((["-DB3_WHOLE_PROGRAM"] if os.environ.get("B3_LTCGFULL_WHOLE") != "0" else [])
+                 + (["-DB3_LINK_LIBCMT"] if os.environ.get("B3_LTCGFULL_LIBS", DEFAULT_LIBS).split()
+                    and libmembers.libcmt_enabled() else [])
+                 + os.environ.get("B3_LTCGFULL_DEFINES", "").split())     # mvplink adds /DB3_MVP (src/ switches for the MVP boot build)
 # (g8) B3_WHOLE_PROGRAM: defined only here (the harness never defines it) = bodies the harness cannot link next to the
 # real libraries but the whole-program link can: DrawSparkList 0x44170 (render_020.cpp: `#if defined(B3_MVP) ||
 # defined(B3_FINAL_DRAFTS) || defined(B3_WHOLE_PROGRAM)`). $B3_LTCGFULL_WHOLE=0 = the old link without it (baseline
-# 3449 before g8). Caution: a body that pulls XG/CIL objects (LoadWaterTextures' XGSwizzleRect, 0x40820) ends this
-# link in LNK1000 "Internal error during BuildImage", so it is NOT keyed on this macro. $B3_LTCGFULL_DEFINES = extra
+# 3449 before g8). (m9l) B3_LINK_LIBCMT: libcmt's sehprolg.obj is on the line, so LoadWaterTextures 0x40820 may call
+# XGSwizzleRect; $B3_LTCGFULL_LIBCMT=0 = the link without both (LNK1000 otherwise). $B3_LTCGFULL_DEFINES = extra
 # compiler flags for experiments; write them with `-D`, not `/D` (Git Bash rewrites an env value starting with `/`
 # into a path: three g8 runs silently defined nothing).
 
@@ -543,7 +554,6 @@ def link(objs, exports):
     # declared stdcall instead of the game's time-in-EAX (its cycle with SetFence / MakeRequestedSpace is entered
     # elsewhere); as link inputs they reproduce the game's state in any order, without config's pin.
     if libs:
-        import libmembers
         if libmembers.enabled():
             extra_libs = "\n".join(libmembers.expand_lines(extra_libs.splitlines(), libmembers.extract())) + "\n"
     native =os.environ.get("B3_LTCGFULL_NATIVE_REFS", "1")     # "0" = off, "1" = the config list, else a list file
@@ -558,7 +568,8 @@ def link(objs, exports):
         # it escape as in the game: +0x43020 +0x44470 +0x38200 +0x3B6B0. $B3_LTCGFULL_NATIVE_DATA=0 skips those.
         names = [("__stdcall",) + m.groups() for m in (re.fullmatch(r"_(\w+)@(\d+)", n) for n in listed) if m]
         names += [("__fastcall",) + m.groups() for m in (re.fullmatch(r"@(\w+)@(\d+)", n) for n in listed) if m]
-        names = [n for n in names if n[1] not in NATIVE_REF_CRASH]
+        skip = NATIVE_REF_FALSE | (set() if libmembers.libcmt_enabled() else NATIVE_REF_NEEDS_LIBCMT)
+        names = [n for n in names if n[1] not in skip]
         data = [n[1:] for n in listed if re.fullmatch(r"_[A-Za-z]\w*", n)]
         if os.environ.get("B3_LTCGFULL_NATIVE_DATA", "1") == "0":
             data = []
@@ -660,6 +671,7 @@ def compare_all(a, objs, failed):
     import linkpad
     json.dump(dict(files=per_file, matched=matched, total=total, order=order, pad=linkpad.setting(),
                    icf=os.environ.get("B3_LTCGFULL_ICF") != "0",     # relink.py follows the snapshot's setting
+                   libcmt=libmembers.libcmt_enabled(),
                    root_order=os.environ.get("B3_LTCGFULL_ROOT_ORDER", "0")), open(jpath, "w"), indent=1)
 
 

@@ -34,6 +34,7 @@ usage:
 
 Link flags follow ltcgfull ($B3_LTCGFULL_LINKFLAGS) and the snapshot (/OPT:ICF as its ltcgfull.json's "icf" key says;
 off for snapshots up to ltcgfull_i7, which have no key; $B3_LTCGFULL_ICF=0/1 overrides), so a null relink reproduces it.
+The same for B3_LINK_LIBCMT (m9l: on if the snapshot's link.rsp names sehprolg.obj; $B3_LTCGFULL_LIBCMT=0/1 overrides).
 Outputs go under build/ only; the snapshot is never touched. Inputs are read through tools/repo_paths.py (the XDK
 and the original XBE are found there by xdk.py / ltcgfull.py).
 
@@ -198,6 +199,15 @@ def follow_icf(snap):
     os.environ["B3_LTCGFULL_ICF"] = "1" if icf else "0"
 
 
+def follow_libcmt(lines):
+    """(m9l) B3_LINK_LIBCMT for the compiles as in the snapshot (its link.rsp names libcmt's sehprolg.obj or not),
+    unless $B3_LTCGFULL_LIBCMT says otherwise; before `import ltcgfull`, which reads it. A water.obj with the swizzle
+    calls in a link without sehprolg.obj ends in LNK1000."""
+    if "B3_LTCGFULL_LIBCMT" not in os.environ:
+        on = any("sehprolg.obj" in line_base(l).lower() for l in lines)
+        os.environ["B3_LTCGFULL_LIBCMT"] = "1" if on else "0"
+
+
 def do_link(xdk, out, rsp, timeout):
     dll, mapf = os.path.join(out, "game.dll"), os.path.join(out, "game.map")
     for f in (dll, mapf):
@@ -274,6 +284,7 @@ def main(argv=None):
         ap.error(str(e))
     out = os.path.join(RELINK_DIR, a.name)
     os.makedirs(os.path.join(out, "obj"), exist_ok=True)
+    follow_libcmt(lines)
     import ltcgfull
     import xdk
     edits, srcs = [], []

@@ -1313,10 +1313,12 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStream
     }
 }
 
-// l1w (110 holds, 43 forms): one more use of `index` gives the game's homes (stream EBP, index EDI, the counter EBX): Setup's mode
-// as `(flags & 1) != 0` has them all, but not the game's `movsx ecx,..; and ecx,1` (165).
-// m4p (110): index read later 126-133 or again 218, in second locals 110, material as int 242, the flag bits as int 110; 13 forms.
-// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (NONMATCHING h18v 160 -> 110: one 16-bit material local, multiplied by 0x28 at each use instead of a byte offset local; 28 more forms did not move the homes. h13v 294 -> 160: full member paths in the block loops (INST_BLOCK), 189; the material index read first, `rotate` set before `spin`, 160; 148 forms tried. Left: stream in EBP, the counter in EBX, the index in EDI with a slot, `vis == 2` in a slot, frame 0x44. Before: register allocation and frame: the game keeps stream in EBP and g_streamIndex only in a stack slot (reloaded per type), the loop counter in EBX and the type index in ESI; ours takes EBX for g_streamIndex, EDI for stream, EBP for the counter and a 0x38 frame (game 0x44); control flow, callees and all stores match; tried: hoisted rec pointer vs re-read table pointer per use (re-read is closer), material offset int vs pointer)
+// h13v / h18v: full member paths in the block loops, the material index read first, one 16-bit material local.
+// m9l (110 -> 0): two things. The mode's two equal arms on `index` (no instruction, no other behaviour: index has been read
+// through before) count as one more use of `index` inside the loop, which gives it EDI, stream EBP and the counter EBX; the
+// cast to int in both arms keeps the `movsx`. The first record address in a local of its own (`rec`), all others from the
+// table again, gives [table + offset] instead of [offset + table] in the five accesses that are read once.
+// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (MATCH)
 // Light chains, instanced scenery and crash props of the stream's second pass; see the notes above.
 void __stdcall RenderStreamDecals(CWorldStream *stream)
 {
@@ -1336,14 +1338,17 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
     if (Field<char>(&g_graphicsManager, 0x59)) {
         for (int i = 0; i < index->m_34; i++) {
 #define DECAL_REC (Field<char *>(index, 0x38) + i * 0x70)   // re-read: the game reloads the table pointer each use
-            short material = Field<short>(DECAL_REC, 0x5C);
+            char *rec = DECAL_REC;
+            short material = Field<short>(rec, 0x5C);
             bool rotate = false;
             float spin = 0.0f;
             if (Field<unsigned char>(DECAL_REC, 0x62) & 4) {
                 rotate = true;
                 spin = Field<float>(DECAL_REC, 0x6C);
             }
-            g_lightVolume.Setup(DECAL_REC + 0x20, Field<signed char>(DECAL_REC, 0x62) & 1,
+            // matching: equal arms, see the note above
+            g_lightVolume.Setup(DECAL_REC + 0x20, (index ? (int)Field<signed char>(DECAL_REC, 0x62)
+                                                         : (int)Field<signed char>(DECAL_REC, 0x62)) & 1,
                                 *(const CLightBox *)DECAL_REC, (int *)(Field<char *>(index, 8) + material * 0x28),
                                 Field<float>(DECAL_REC, 0x64) * Field<float>(DECAL_REC, 0x64),
                                 Field<float>(DECAL_REC, 0x68) * Field<float>(DECAL_REC, 0x68), spin, rotate);
