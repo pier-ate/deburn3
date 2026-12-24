@@ -858,7 +858,8 @@ static __forceinline bool KbShifted(const CB3OnScreenKeyboardComponent *kb)
     return (kb->m_18 ^ kb->m_19) != 0;
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING m12w 133 unchanged, 29 forms on m6x's 44: loads into ints, then `m_18 = false`, then the call puts the store right in the default arm, but arms written alike get the same two registers and are joined (78-136), a BLOCK_BORDER per arm too; arms written differently keep them apart (122). m9w: 17 forms, none below 44 (the page ids as native const data the same; the key's fields in locals put the store right but merge the arms). j1x 133: one shared type + drop-shift tail 279 (too
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING m14w 133 unchanged, 14 builds: the key passed through an inlined helper (`Func_CF0D0(m_18 = false, PageOf(type, index))`, no volatile) puts the store
+// right in the default arm too, but joins the arms (119); page ids as writable data 44. m12w 133 unchanged, 29 forms on m6x's 44: loads into ints, then `m_18 = false`, then the call puts the store right in the default arm, but arms written alike get the same two registers and are joined (78-136), a BLOCK_BORDER per arm too; arms written differently keep them apart (122). m9w: 17 forms, none below 44 (the page ids as native const data the same; the key's fields in locals put the store right but merge the arms). j1x 133: one shared type + drop-shift tail 279 (too
 // long for VC to copy into the arms, unlike Func_CE080's); one by-value CFeIdPair parameter 130; ~100 forms. h13w 136 -> 133: CFeIdPair::Is returns bool as `return a && b;`; h1i 140 -> 136: the shift state through KbShifted() at all three places. Reading the key's index through the pair as well gives 134 and the game's slots for the three saved flags ([esp+0xd..0xf]), but LTCG then sees no use of the `index` parameter and drops it from the callers (0xCDF80..0xCE040 lost): the real parameter is one by-value CFeIdPair, a header change with 25 call sites. Left: the game stores the xor byte itself (`mov [esp+0xf],dl`) where ours adds a setne, and every scratch register after it is one step on in the rotation (game EDX,EAX, ours EAX,ECX); Is() returning bool gives 3 more (header change, see build/reports/h1i.txt). Tried, no gain: the xor stored without `!= 0` as bool / char / unsigned char / int / one-element array / struct member (264-293: the zero register is lost), `^=`, the toggles as `!x`, `? :`, `^ 1`, `< 1`, the enable test as an outer if, the flags read in the other order. Older: w58d: 286 -> 141, insns 202 -> 191 (game 189): the zero register was lost to the saved shift flag: `bool shiftState = m_18 ^ m_19` was allocated to EBX (xor result kept in BL, reloaded after the two EBX-this calls) so no zero constant formed; `(m_18 ^ m_19) != 0` leaves the xor in DL, the flags go to the stack and the zero takes EBX (`m_18 != m_19` gives 156); left: the game stores the xor byte straight (`mov [esp+0xf],dl`) where ours has `setne [esp+0x13]` later, ours puts altState into the dead `index` param slot, Is() tested as AL, sete register choice. Older, w51h: ours has 5 zero stores (m_1B, m_1A, three m_18 in DropOneShotShift) and no zero register although EBX is free (BL is only a short-lived temp for the shift xor); the game's EBX zero turns every `x == false` / `> 0` / WStrLen test into `cmp x,bl` and keeps the three flag bytes straight in [esp+0xd..0xf]; `Func_CF0D0(m_18 = false, ..)` (store after the argument set-up, as the game's `xor al,al; mov [esi+0x18],bl; call` tail) gives the same 286; structure, calls and arms otherwise equal; NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
 // m6x: 44 with only three rows left, NOT applied (volatile reads and an equal-arm ternary, no MATCH). Together: KbShifted returns
 // `unsigned char` = m_18 ^ m_19 and shiftState is one too (no setne, as the game); its last read
@@ -1131,7 +1132,10 @@ static __forceinline bool KeyIs(const CFeIdPair &key, int row, int col)
     return key.type == row && key.index == col;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING m10w 230 -> 225, 25 builds: `row` computed once per row, after
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING m14w 225 -> 212, 57 builds: the header stores in the game's order (cells, maxSize, column 1's 2.0, rowv ..). The measure store
+// through `row + key.index` is right (`[row+col+0x1b]`) once i is raised by an equal-arm store of the 25.0 on `i > (int)this`, index in EBX (252). Left: row / column
+// in ECX / EDX exchanged; the icon arms' tails: the game reloads row, column, 0.5 and 29.0 inside each arm, ours in one joined block
+// (borders, break / goto, tail statements written per arm 456-1811). m10w 230 -> 225, 25 builds: `row` computed once per row, after
 // the column index is cleared. Worse: the width stored through `row + key.index` 415-475, equal arms on i 409-421. k2x 234 -> 230: `row` set once before the loops; k1x 349 -> 234, ~420 builds: the loop position is one
 // CFeIdPair (the column loop is exact now, the arms are chained as in the game), each draw arm sets the cell index. Left: row / column in
 // ECX / EDX, game EDX / ECX; the measure store through row + column (`lea eax,[edx+ecx+0x1b]`: written so, row takes EBX from the
@@ -1146,13 +1150,14 @@ static __forceinline bool KeyIs(const CFeIdPair &key, int row, int col)
 void CB3OnScreenKeyboardComponent::Func_CE2B0()
 {
     SFeKbGrid &g = Raw<SFeKbGrid>(0x28);
-    g.rowv = &RowMetric(this, 0);
-    g.colv = &ColMetric(this, 0);
     g.cells = &Raw<SFeKbCell>(0x140);
+    g.maxSize = CVec2(-1.0f, -1.0f);
+    ColMetric(this, 1).offset = 2.0f;           // m14w: up here, as the game stores it (225 -> 212)
+    g.rowv = &RowMetric(this, 0);
     g.rows = 5;
     g.cols = 15;
+    g.colv = &ColMetric(this, 0);
     g.arg = 0;
-    g.maxSize = CVec2(-1.0f, -1.0f);
     // the metrics are addressed straight off `this` (a local base pointer made [eax + k] stores)
     RowMetric(this, 0).offset = 0.0f; RowMetric(this, 0).extent = 29.0f; RowMetric(this, 0).flexible = false;
     RowMetric(this, 1).offset = 9.0f; RowMetric(this, 1).extent = 29.0f; RowMetric(this, 1).flexible = false;
@@ -1160,7 +1165,7 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
     RowMetric(this, 3).offset = 4.0f; RowMetric(this, 3).extent = 29.0f; RowMetric(this, 3).flexible = false;
     RowMetric(this, 4).offset = 4.0f; RowMetric(this, 4).extent = 29.0f; RowMetric(this, 4).flexible = false;
     ColMetric(this, 0).offset = 0.0f; ColMetric(this, 0).extent = 29.0f; ColMetric(this, 0).flexible = false;
-    ColMetric(this, 1).offset = 2.0f; ColMetric(this, 1).extent = 76.0f; ColMetric(this, 1).flexible = false;
+    ColMetric(this, 1).extent = 76.0f; ColMetric(this, 1).flexible = false;
     // k1x: one {row, column} pair for both loops, as in Func_CF0D0 (type = row, index = column). VC does not strength-reduce
     // an index built from a struct member, so the column loop and the cell addresses are recomputed as in the game.
     int row = 0;            // k2x: declared and set before the loops (234 -> 230)

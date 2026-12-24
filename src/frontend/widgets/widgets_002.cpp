@@ -763,7 +763,9 @@ static __forceinline void ScaleRef(float &v, float s)
     v *= s;
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
+// FUNCTION: 0x000b6f90 (NONMATCHING m14w 190 unchanged, 49 builds: `UTF16 buf[10]` with CONV_EXPOSE(buf) gives the game's frame (0xC4) and the buffer's place ([bc]);
+// with `UTF16 c` that is 194, with the texture's and the loop's g_font read volatile 185 (not kept). Left then: ctr at [40] and off at [58], the game the other way
+// round (off has more references there: ctr first / off last, no `half`, a rectangle helper: no change), glyph scale at [20] for [18], the three flags. m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
 // of its own, ScaleRef for the fades; half / centre / offset / rect / uv locals split 190-458. m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
 // product * 0.7 component by component, `step + off`. Left: (1) slots: the game has `off` at [40] sharing with the head's `size * 0.5f`
 // temporary and ctr at [58], ours the other way round plus one slot more; its text buffer lies behind all 16-byte vectors; gl shares
