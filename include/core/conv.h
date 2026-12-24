@@ -71,6 +71,14 @@
 #else
 #define BLOCK_BORDER(name)
 #endif
+// LOOP_UNROTATED(): dead asm without an operand, first statement of a loop body (m12s, 0x175190). It keeps VC7 from moving the
+// loop's test to the bottom, so the code in front of the loop and its copy at the end are joined late and the loop head gets no
+// pad. Unlike CONV_EXPOSE(x) it leaves every variable in its register.
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+#define LOOP_UNROTATED() if (0) { __asm nop }
+#else
+#define LOOP_UNROTATED()
+#endif
 // MATCH_VOLATILE: `volatile` used only where it is the only form found that reproduces the game's code
 // (docs/RULES.md POLICY 2026-10-17: a documented exception like hand asm; each use carries a comment saying
 // why / which forms were tried). A PC build may define it empty.

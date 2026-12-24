@@ -405,14 +405,6 @@ struct SSweepDist { float m_d, m_e; };
 // An entry of a track's point list: two indices into the road point table.
 struct SSweepPtPair { unsigned short m_a, m_b; };
 
-// LOOP_UNROTATED (m12s, also in ai_016.cpp): dead asm without an operand in a loop body. It keeps VC7 from moving the loop's test to
-// the bottom, so the code in front of the loop and its copy at the end are joined late, as in the game's walks.
-#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
-#define LOOP_UNROTATED() if (0) { __asm nop }
-#else
-#define LOOP_UNROTATED()
-#endif
-
 // AIAddSweptBox's walks are inlined helpers that work on their own copy of the (segment, node) pair and hand the result
 // out through pointers at the end, like KeyLookup 0x175570: that keeps the pair in stack slots while `dir` has ESI (i6a).
 
