@@ -14,7 +14,7 @@ void CSfxPlayer::PlayIntro()
 {
     if (!m_busy) {
         CSoundParams params;
-        params.m_sound = FindBankSound(&kIntroL, (void *)m_channelB, 0);
+        params.m_sound = FindBankSound((void *)m_channelB, &kIntroL, 0);
         if (params.m_sound) {
             params.m_volume = 0.5f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -22,7 +22,7 @@ void CSfxPlayer::PlayIntro()
             params.m_pan = -1.0f;
             g_soundMgr.m_player.Play(&params);
         }
-        params.m_sound = FindBankSound(&kIntroR, (void *)m_channelB, 0);
+        params.m_sound = FindBankSound((void *)m_channelB, &kIntroR, 0);
         if (params.m_sound) {
             params.m_pan = 1.0f;
             g_soundMgr.m_player.Play(&params);

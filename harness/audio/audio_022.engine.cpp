@@ -7,7 +7,7 @@ static void (*volatile g_coreFp)();
 static volatile int g_coreSink;
 
 // 0x1C99D0: id=EAX, bank and flags on the stack, ret 8.
-CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 {
     CONV_STACK(bank);
     CONV_STACK(flags);
@@ -35,7 +35,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     for (Node *node = *(Node **)&m_pad[0x34]; node; node = node->next) {
         Bank *b = &node->bank;
         if (b->loaded) {
-            CSound *sound = FindBankSound(id, b, flags);
+            CSound *sound = FindBankSound(b, id, flags);
             if (sound)
                 return sound;
         }

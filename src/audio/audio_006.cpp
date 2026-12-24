@@ -16,7 +16,7 @@ void CSfxPlayer::StartSpeakerTest()
     m_testLevel = 1.0f;
     if (!m_testVoiceA) {
         CSoundParams params;
-        params.m_sound = FindBankSound(&kSfxTestL, (void *)m_channelB, 0);
+        params.m_sound = FindBankSound((void *)m_channelB, &kSfxTestL, 0);
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -28,7 +28,7 @@ void CSfxPlayer::StartSpeakerTest()
     }
     if (!m_testVoiceB) {
         CSoundParams params;
-        params.m_sound = FindBankSound(&kSfxTestR, (void *)m_channelB, 0);
+        params.m_sound = FindBankSound((void *)m_channelB, &kSfxTestR, 0);
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;

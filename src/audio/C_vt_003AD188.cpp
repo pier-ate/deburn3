@@ -1129,7 +1129,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 {
     CSoundParams params;
     if (channel)
-        params.m_sound = FindBankSound(&id, (void *)channel, 0);
+        params.m_sound = FindBankSound((void *)channel, &id, 0);
     else
         params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
     if (params.m_sound) {
@@ -1343,7 +1343,7 @@ void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     if (*(int *)((char *)other->m_racer + 0x1920) == 0)
         human = true;
     CSoundParams params;
-    params.m_sound = FindBankSound(&kCarPosCueB, (void *)m_channelA, 1);
+    params.m_sound = FindBankSound((void *)m_channelA, &kCarPosCueB, 1);
     params.m_volume = *(float *)((char *)this + 0x5C);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     g_engineDuckTime = g_worldTime + g_k387C04;
@@ -1458,7 +1458,7 @@ void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     if (*(int *)((char *)other->m_racer + 0x1920) == 0)
         human = true;
     CSoundParams params;
-    params.m_sound = FindBankSound(&kCarPosCue, (void *)m_channelA, 1);
+    params.m_sound = FindBankSound((void *)m_channelA, &kCarPosCue, 1);
     params.m_volume = *(float *)((char *)this + 0x58);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     params.m_pos.x = pos.x;
@@ -1536,7 +1536,7 @@ void CSfxPlayer::PlayBoostLoss()
 {
     static const CgsID id = 0x5585572C7804B600ui64;     // BOOSTLOSS
     CSoundParams params;
-    params.m_sound = FindBankSound(&id, (void *)m_channelA, 0);
+    params.m_sound = FindBankSound((void *)m_channelA, &id, 0);
     if (params.m_sound) {
         params.m_volume = g_boostLossVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -1553,7 +1553,7 @@ void CSfxPlayer::PlayBoostGain()
 {
     static const CgsID id = 0x558557275C523400ui64;
     CSoundParams params;
-    params.m_sound = FindBankSound(&id, (void *)m_channelA, 0);
+    params.m_sound = FindBankSound((void *)m_channelA, &id, 0);
     if (params.m_sound) {
         params.m_volume = g_boostGainVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;

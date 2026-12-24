@@ -62,7 +62,7 @@ bool CEngineDecel::Init(const char *name)
         m_bank = g_soundMgr.m_banks.Load(name, 0, 0x2000);
         if (!m_bank)
             return false;
-        m_sound = FindBankSound(&kEngineDecelId, m_bank, 0);
+        m_sound = FindBankSound(m_bank, &kEngineDecelId, 0);
     }
     m_rpm = 0.0f;
     m_level = 0.0f;
@@ -125,7 +125,7 @@ bool CEngineLayers::Load()
         CSound **sound = m_sounds;
         const CEngineLayerCfg *cfg = g_engineLayerCfg;
         for (int n = 3; n != 0; n--) {
-            *sound = FindBankSound(&cfg->id, m_bank, 0);
+            *sound = FindBankSound(m_bank, &cfg->id, 0);
             cfg++;
             sound++;
         }
@@ -951,9 +951,9 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
         // branches (f19a: one call with a `?:` argument selects EAX only, 192 -> 137).
         if (!m_voices[i]) {
             if (i <= 1)
-                params.m_sound = FindBankSound(&g_engineSoundIds[1], g_soundMgr.m_engineBank, 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_engineSoundIds[1], 1);
             else
-                params.m_sound = FindBankSound(&g_engineSoundIds[sel], g_soundMgr.m_engineBank, 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_engineSoundIds[sel], 1);
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
@@ -962,9 +962,9 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
             }
         } else {
             if (i <= 1)
-                params.m_sound = FindBankSound(&g_engineSoundIds[1], g_soundMgr.m_engineBank, 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_engineSoundIds[1], 1);
             else
-                params.m_sound = FindBankSound(&g_engineSoundIds[sel], g_soundMgr.m_engineBank, 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_engineSoundIds[sel], 1);
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
@@ -1185,7 +1185,7 @@ bool CVehicleAudio::Init(CgsID id, int c)
         if (ok) {
             ok = m_decel.Init(m_slot->m_bank->m_name);
             CBankHandle *bank = m_slot->m_bank;
-            m_sound18C = FindBankSound(&kEngineSoundId, bank, 0);
+            m_sound18C = FindBankSound(bank, &kEngineSoundId, 0);
             if (!m_sound18C)
                 m_sound18C = g_soundMgr.m_banks.FindSound(&kEngineSoundId, 0);
         }

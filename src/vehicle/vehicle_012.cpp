@@ -612,7 +612,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         invWindow.y = k;
         pivot.x = flagScale;
         pivot.y = 0.0f;
-        spr.SetupStyledText(0.0f, 0.0f, lineH, 2, text, &anchor, &pivot, &invWindow,&col1, g_font);
+        spr.SetupStyledText(0.0f, 0.0f, lineH, text, &anchor, &pivot, &invWindow, 2, &col1, g_font);
         TagDrawSprite(spr, out);
     }
 
@@ -625,7 +625,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         pivot.x = 0.0f;
         pivot.y = 1.0f;
         float lineH = bar * 2.0f;
-        spr.SetupStyledText(0.0f, 0.0f, lineH, 2, g_hudTagName, &anchor, &pivot, &invWindow, &col2, g_font);
+        spr.SetupStyledText(0.0f, 0.0f, lineH, g_hudTagName, &anchor, &pivot, &invWindow, 2, &col2, g_font);
         TagDrawSprite(spr, out);
 
         pivot.x = 4.0f;         // the bar's size
@@ -683,8 +683,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         invWindow.y = 0.03f;
         pivot.x = 0.5f;
         pivot.y = 1.0f;
-        spr.SetupStyledTextB(0.0f, 0.0f, lineH, 2, (unsigned short *)((char *)b + 0x1984), &invWindow, &anchor,
-                             &pivot, &col1, g_font);
+        spr.SetupStyledTextB(0.0f, 0.0f, lineH, (unsigned short *)((char *)b + 0x1984), &invWindow, &anchor, &pivot, 2, &col1, g_font);
         TagDrawSprite(spr, out);
     }
 }

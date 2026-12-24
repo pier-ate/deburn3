@@ -144,14 +144,14 @@ bool CAmbientLoop::Init()
     }
     if (self->m_bankGeneric) {
         CgsID crashId = CgsIDFromString("crashescap");
-        self->m_crash = FindBankSound(&crashId, self->m_bankGeneric, 0);
+        self->m_crash = FindBankSound(self->m_bankGeneric, &crashId, 0);
         if (self->m_bankA) {
             CgsID skidSmall1Id = CgsIDFromString("smltrafskd12");
-            self->m_skidSmall1 = FindBankSound(&skidSmall1Id, self->m_bankA, 0);
+            self->m_skidSmall1 = FindBankSound(self->m_bankA, &skidSmall1Id, 0);
             CgsID skidSmall2Id = CgsIDFromString("smltrafskd22");
-            self->m_skidSmall2 = FindBankSound(&skidSmall2Id, self->m_bankA, 0);
+            self->m_skidSmall2 = FindBankSound(self->m_bankA, &skidSmall2Id, 0);
             CgsID skidLargeId = CgsIDFromString("lrgtrafskd");
-            self->m_skidLarge = FindBankSound(&skidLargeId, self->m_bankA, 0);
+            self->m_skidLarge = FindBankSound(self->m_bankA, &skidLargeId, 0);
         }
         StopVoice();
         StopVoices();
@@ -1107,7 +1107,7 @@ void CVehicleSoundSlot::Stop()
     params.m_maxDistance = 150.0f;
     for (unsigned i = 0; i < r->set->count; i++) {
         const CgsID *id = &r->set->ids[i].id;
-        params.m_sound = FindBankSound(id, r->bank, 0);
+        params.m_sound = FindBankSound(r->bank, id, 0);
         StartVoice(r->voiceA[i], &params);
         if (r->voiceBOn)
             StartVoice(r->voiceB[i], &params);
@@ -1573,7 +1573,7 @@ void CVehicleSoundBank::Stop()
     for (unsigned i = 0; i < r->set->count; i++) {
         switch (r->set->entries[i].type & 0xF) {
         case 2:
-            params.m_sound = FindBankSound(&r->set->entries[i].id, r->bank, 0);
+            params.m_sound = FindBankSound(r->bank, &r->set->entries[i].id, 0);
             if (!params.m_sound)
                 params.m_sound = g_soundMgr.m_banks.FindSound(&kFallbackSound, 0);
             StartVoice(r->voice, &params);
@@ -1583,7 +1583,7 @@ void CVehicleSoundBank::Stop()
             *(int *)&g_engineDsp.m_filters[i] = r->set->entries[i].type >> 4;
             break;
         case 0:
-            params.m_sound = FindBankSound(&r->set->entries[i].id, r->bank, 0);
+            params.m_sound = FindBankSound(r->bank, &r->set->entries[i].id, 0);
             StartChannel(r->streams[i], &params, filters);
             break;
         }

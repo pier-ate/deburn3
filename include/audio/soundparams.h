@@ -54,7 +54,7 @@ struct CVoice
 };
 
 // 0x001C99D0 (id=EAX, bank and flags on the stack, ret 8): looks a sound up in a bank.
-CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags);
+CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags);
 
 struct CSoundParams
 {

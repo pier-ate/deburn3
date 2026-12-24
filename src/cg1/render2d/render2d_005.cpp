@@ -221,7 +221,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 }
 
 // FUNCTION: 0x001c1bf0
-void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *scale, const CVec4 *colour, CFont *font)
+void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *scale, int style, const CVec4 *colour, CFont *font)
 {
     SetupFontText(height, font, anchor, pivot, colour, text, g_2dTextDraw[style]);
     CVec2 ts(scale->x / size.x, scale->y / size.y);
@@ -240,9 +240,7 @@ void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsi
 }
 
 // FUNCTION: 0x001c4ee0
-void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
-                                    const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
-                                    CFont *font)
+void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, const unsigned short *text, const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot, int style, const CVec4 *colour, CFont *font)
 {
     SetupFontText(height, font, anchor, pivot, colour, text, g_2dTextDrawB[style]);
     CVec2 ts(scale->x / size.x, scale->y / size.y);
@@ -978,7 +976,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         break;
     case 1:
     case 2:
-        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &at, pivot, &cell->colour, cell->font);
+        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, text, &cell->scale, &at, pivot, cell->style, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
@@ -1042,7 +1040,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         break;
     case 1:
     case 2:
-        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, text, &at, pivot, &cell->scale, &cell->colour, cell->font);
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
@@ -1080,7 +1078,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
         break;
     case 1:
     case 2:
-        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &anchor, &pivot, &cell->colour, cell->font);
+        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, text, &cell->scale, &anchor, &pivot, cell->style, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionTextB(zero, zero, cell->height, text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
@@ -1106,7 +1104,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
         break;
     case 1:
     case 2:
-        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &anchor, &pivot, &cell->scale, &cell->colour, cell->font);
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->text, &anchor, &pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
@@ -1145,7 +1143,7 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
         break;
     case 1:
     case 2:
-        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &at, pivot, &cell->scale, &cell->colour, cell->font);
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->text, &at, pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &at, pivot, &cell->colour, cell->font, (int)cell);

@@ -943,7 +943,7 @@ bool CMusicPlayerImpl::Func_1543B0()
     m_5e4 = g_soundMgr.m_banks.Load((char *)this + 0x58C, 0, 0x800);
     if (!m_5e4)
         return false;
-    m_5e8 = (int)FindBankSound(&kMusicCueSoundId, m_5e4, 0);
+    m_5e8 = (int)FindBankSound(m_5e4, &kMusicCueSoundId, 0);
     m_flags618 &= ~0x10u;
     m_614++;
     if (m_614 == 10)

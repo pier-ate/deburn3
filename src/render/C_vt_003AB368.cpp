@@ -1215,7 +1215,7 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
             else
                 col = clear;
             col.w = tint.w * (1.0f - level * level * 0.25f);
-            Draw2DTriangles(6, &col, &origin, pts, uvs);
+            Draw2DTriangles(&col, 6, &origin, pts, uvs);
         }
         v = vPrev;
         level = level - step;

@@ -132,7 +132,7 @@ PIN_FUNC(sprintf);
 // 0x146530 AmbientSlotUpdate is the real function now (src/audio/audio_014.cpp).
 
 // 0x1C99D0: id=EAX, bank/flags on the stack, ret 8.
-CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 {
     CONV_STACK(bank);
     CONV_STACK(flags);
@@ -193,7 +193,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     // this stand-in (the matched real body 0x1C9E50 gives the same); see ltcg-matching.md "esc211".
     for (CSoundBankNode *node = *(CSoundBankNode **)&m_pad[0x34]; node; node = node->next) {
         if (node->loaded) {
-            CSound *sound = FindBankSound(id, node->bank, flags);
+            CSound *sound = FindBankSound(node->bank, id, flags);
             if (sound)
                 return sound;
         }

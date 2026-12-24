@@ -49,9 +49,7 @@ float FloorUser(float x) { return FloorF(x); }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_s0Sink[1] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
-void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, int style, const unsigned short *text,
-                                    const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot,
-                                    const CVec4 *colour, CFont *font)
+void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, const unsigned short *text, const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot, int style, const CVec4 *colour, CFont *font)
 {
     // esc352: render2d_005's body (0x1C4EE0) over the c5b20 file's game-body SetupFontText, for the game's
     // convention (style=EAX, text=EDX, scale=EDI, height XMM2; the opaque stand-in built regs[ecx edx] xmm0

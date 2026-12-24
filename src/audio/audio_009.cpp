@@ -14,7 +14,7 @@ void CSfxVoiceOwner::PlayStart()
     if (voice)
         return;
     CSoundParams params;
-    params.m_sound = FindBankSound(&kStartSound, bank, 0);
+    params.m_sound = FindBankSound(bank, &kStartSound, 0);
     if (params.m_sound) {
         params.m_volume = 0.25f;        // esc62: the game reads 0.25 (0x3B1730); 0.5f matched the masking harness
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;

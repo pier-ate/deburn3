@@ -27,7 +27,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     for (Node *node = *(Node **)&m_pad[0x34]; node; node = node->next) {
         Bank *b = &node->bank;
         if (b->loaded) {
-            CSound *sound = FindBankSound(id, b, f);
+            CSound *sound = FindBankSound(b, id, f);
             if (sound)
                 return sound;
         }

@@ -24,7 +24,7 @@ void CSoundMgr::DisableEffects() { m_effectsOn = false; }
 extern "C" void __cdecl SoundcoreNoglCall();
 #endif
 // 0x1C99D0: id=EAX, bank and flags on the stack, ret 8.
-CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 {
     CONV_STACK(bank);
     CONV_STACK(flags);
@@ -53,7 +53,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     CONV_STACK(flags);
     for (CSoundBankNode *node = *(CSoundBankNode **)&m_pad[0x34]; node; node = node->next) {
         if (node->loaded) {
-            CSound *sound = FindBankSound(id, node->bank, flags);
+            CSound *sound = FindBankSound(node->bank, id, flags);
             if (sound)
                 return sound;
         }

@@ -294,7 +294,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 17: FeCameraSetupScaled(spr, v2 + 2, col, v2 + 1, v2, v2 + 3, &g_feCamera); break;
     case 18: Set2DMode(count); break;
     case 20: HudBeginBatch(); break;
-    case 19: Draw2DTriangles(count, col, v2, v2 + 1, v2 + 2); break;
+    case 19: Draw2DTriangles(col, count, v2, v2 + 1, v2 + 2); break;
     case 13: Set2DPrimitive(count); break;
     case 21: Set2DScissor(v2 + 1, v2); break;
     case 22: g_sink = Step2DPool(count, rec); break;

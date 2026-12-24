@@ -39,7 +39,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     for (Node *node = *(Node **)&m_pad[0x34]; node; node = node->next) {
         Bank *b = &node->bank;
         if (b->loaded) {
-            CSound *sound = FindBankSound(id, b, flags);
+            CSound *sound = FindBankSound(b, id, flags);
             if (sound)
                 return sound;
         }
@@ -315,7 +315,7 @@ static __forceinline CgsID VariantBaseId(CgsID id)
 // number (id % 1600) removed; the count is the signed byte at +0x3A9. With `flags` set the
 // trimmed name's last characters (hex digits) give a variant count and a base, and a random
 // variant is picked.
-CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 {
     CSoundBank *index = (CSoundBank *)bank;
     CgsID key = VariantBaseId(*id);

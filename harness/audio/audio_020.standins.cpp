@@ -60,7 +60,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     return (void *)m_pad[0];
 }
 // 0x1C99D0: id=EAX, bank/flags on the stack, ret 8.
-CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 {
     CONV_STACK(bank);
     CONV_STACK(flags);

@@ -321,7 +321,7 @@ void CTrackAudio::Func_150480(bool useVolumeA, const CVec4 *pos, float time)
     params.m_z = pos->z;
     params.m_volume = volume;
     params.m_20 = 1.0f;
-    params.m_sound = FindBankSound(&kFadeSoundId, fade->m_bank, 1);
+    params.m_sound = FindBankSound(fade->m_bank, &kFadeSoundId, 1);
     float jitter = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (!fade->m_8DF) {
@@ -380,7 +380,7 @@ void CTrackAudio::Func_150040(const CVec4 *pos, float time, char useAltVolume)
     params.m_volume = volume;
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD86D9380ui64;
-    params.m_sound = FindBankSound(&kSoundId, win->m_bank, 1);
+    params.m_sound = FindBankSound(win->m_bank, &kSoundId, 1);
     float jitter = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (g_game.IsShowingReplay()) {
@@ -430,7 +430,7 @@ void CTrackAudio::Func_150260(const CVec4 *pos, float time, char useAltVolume)
     params.m_volume = volume;
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD894A380ui64;
-    params.m_sound = FindBankSound(&kSoundId, r->m_bank, 1);
+    params.m_sound = FindBankSound(r->m_bank, &kSoundId, 1);
     float jitter = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (g_game.IsShowingReplay()) {
@@ -1087,7 +1087,7 @@ struct CRacerTrack
 
 float g_audio3EC410 = 0.8f;             // 0x003EC410 (.data, volume of the track loops; defined here since h16a)
 
-// FUNCTION: 0x00151d30 (NONMATCHING i1a: 27 in the whole-program link (0x151B70: 39) because g_audio3EC410 / g_audio3EC40C are exported
+// FUNCTION: 0x00151d30 (MATCH m3s 8 -> 0: the stop tail tests a copy of the slot and reads the slot again through a reference local (twin 0x151B70). History: i1a: 27 in the whole-program link (0x151B70: 39) because g_audio3EC410 / g_audio3EC40C are exported
 // there and so re-read late; both are only loaded in the image, never address-taken: config/data_noescape.csv. h15a 8 unchanged, 14 more forms of the tail here and in 0x151B70, 8-10; structure, convention (this=ESI, aligned frame), calls and the loop-carried state in EBX/[esp+0xC] match; differences: the induction pointer is racer+0x44 (ours) vs racer+0x48 (game), so every racer offset is +/-4, and the game schedules the g_audio3EC410 load/push and the velocity stores interleaved; tried: int active, per-component pos, nested stop test, info pointer first, z-first pos, byte-offset racer pointer, volume local; suspect: the game's racer view reads one more field near +0x48 (or pos.z as base), and the stop tail's `mov edi,eax` copy = an inline helper taking the voice by value; esc140: `const CVec3f &p = racer->m_pos` as in 0x151B70 gives 26 -> 20 (active first is neutral with it); esc297 20 -> 8: `active = 0` before `pos.y = p.y` (or first) puts the game's xor ebx/test dl before the y/z stores; left: the stop tail's `mov edi,eax` copy, as in 0x151B70 (cond-assign `(voice = slot) != 0` and `!= 0` forms: 8); esc664: the tail shape `mov eax,[m]; test; je; mov edi,eax` exists at exactly two sites in all decompiled game functions (here and 0x151B70; build/agent_esc664/testcopy.py), so it is not a helper's signature (0x151990's tail, the same ReleaseVoice code, loads EDI directly in the game too); 24 tail forms all give identical code (8): 4-byte aggregate copy / memcpy of the slot (esc660), int or CVoice* test then cast, a second aggregate copy, phi forms (`active ? 0 : slot`, `v = 0; if (!active) v = slot;`, if/else, bool stop, goto, early returns); a `CVoice **slot` variable declared at the top and assigned in the loop (uninitialised at the tail) becomes a real register variable and breaks the loop (115-149); best score 8)
 // Keeps the loop voice (+0x878) of the first local racer whose car state asks for it: starts it, moves
 // it with the car and fades it, and stops it when no racer wants it (this=ESI).
@@ -1121,8 +1121,11 @@ void CTrackAudio::Func_151D30()
         }
     }
     if (!active) {
-        CSfxVoice *voice = At<CSfxVoice *>(0x878);
-        if (voice) {
+        CSfxVoice *held = At<CSfxVoice *>(0x878);
+        if (held) {
+            // m3s: read again through a reference, the voice gets a register of its own (game: mov edi,eax)
+            CSfxVoice *&slot = At<CSfxVoice *>(0x878);
+            CSfxVoice *voice = slot;
             RwSoundStop(voice->sound, 0);
             RwSoundSetCallback(voice->sound, 0);
             voice->active = false;
@@ -1136,7 +1139,7 @@ void CTrackAudio::Func_151D30()
 extern int g_ambientFlag4A1DD0;         // 0x004A1DD0 (g_activeAmbientSlots + 8)
 float g_audio3EC40C = 0.4f;             // 0x003EC40C (.data, volume of the alarm loop)
 
-// FUNCTION: 0x00151b70 (NONMATCHING h12a 8 unchanged: AssignRef on m_860, a member helper, a held local 8, slot references 26; w21b: twin 0x151990 (MATCH) ends in ReleaseVoice(At<CSfxVoice *>(0x868)) with a counted flaggedCount and a racer pointer in EDI, so it does not show the game's `mov eax,[esi+0x860]; test; je; mov edi,eax` copy; the only 3 diff rows are that load/test/copy, unchanged; racer IV base now = game via `const CVec3f &p = racer->m_pos` (sv60_02, 23 -> 14); pos.z/active store order fixed by `active = 0` before `pos.z = p.z` (esc140, 14 -> 8); left: the stop tail tests the voice in EAX then copies to EDI (ours loads EDI directly); tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail, z-pointer pos, info local; esc140 (all 8 with active first, or 10 with an extra test): by-value Stop helper under `if (v)`, ref helper with the copy inside its null test, a derived-struct member Stop, a pointer/reference to the slot, an inline getter for the voice, early returns, `if (!active && m_860)` before ReleaseVoice (10); esc274: the `m_860 = 0` store moved inside the null test (the game's je skips it; score unchanged), tried ReleaseVoice, block-scoped/condition-declared v, CVoice* test then CSfxVoice* read, slot reference (all 8); esc370 (all 8): a CVoice ** slot local in the loop for both call arguments, an int-typed voice test, early returns with a second copy local, a `CVoice **slot` tail (test and store through it, or test only), v assigned in the loop's test, `v = 0` at the top; a `CSfxVoice *&slot` declared before the loop for everything: 44 rows; xmmclobber: no callee clobber difference; esc569: permuter 600 s mix 532 variants (8); the matched look-alike 0x151990 (ReleaseVoice tail) loads EDI directly, the game loop here holds &m_860 in EDI (`lea edi,[esi+0x860]`) for the two calls, 0x151990's loop has its racer pointer in EDI instead; esc664: 24 more tail forms tried on the twin 0x151D30 (see its note), all identical code; f37a: a loop guard does not make the copy either: `for (v = slot; v; v = slot)` and a guarded do-while fold to the same code (8), `while (slot) { v = slot; .. }` 30, `while (!active && slot)` 20, `while ((v = slot) != 0)` 33; best score 8)
+// FUNCTION: 0x00151b70 (MATCH m3s 8 -> 0: the stop tail as in 0x151D30, with `v` still at function scope: a block-local v, or testing the member itself, costs many other functions of this file their match. History: h12a 8 unchanged: AssignRef on m_860, a member helper, a held local 8, slot references 26; w21b: twin 0x151990 (MATCH) ends in ReleaseVoice(At<CSfxVoice *>(0x868)) with a counted flaggedCount and a racer pointer in EDI, so it does not show the game's `mov eax,[esi+0x860]; test; je; mov edi,eax` copy; the only 3 diff rows are that load/test/copy, unchanged; racer IV base now = game via `const CVec3f &p = racer->m_pos` (sv60_02, 23 -> 14); pos.z/active store order fixed by `active = 0` before `pos.z = p.z` (esc140, 14 -> 8); left: the stop tail tests the voice in EAX then copies to EDI (ours loads EDI directly); tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail, z-pointer pos, info local; esc140 (all 8 with active first, or 10 with an extra test): by-value Stop helper under `if (v)`, ref helper with the copy inside its null test, a derived-struct member Stop, a pointer/reference to the slot, an inline getter for the voice, early returns, `if (!active && m_860)` before ReleaseVoice (10); esc274: the `m_860 = 0` store moved inside the null test (the game's je skips it; score unchanged), tried ReleaseVoice, block-scoped/condition-declared v, CVoice* test then CSfxVoice* read, slot reference (all 8); esc370 (all 8): a CVoice ** slot local in the loop for both call arguments, an int-typed voice test, early returns with a second copy local, a `CVoice **slot` tail (test and store through it, or test only), v assigned in the loop's test, `v = 0` at the top; a `CSfxVoice *&slot` declared before the loop for everything: 44 rows; xmmclobber: no callee clobber difference; esc569: permuter 600 s mix 532 variants (8); the matched look-alike 0x151990 (ReleaseVoice tail) loads EDI directly, the game loop here holds &m_860 in EDI (`lea edi,[esi+0x860]`) for the two calls, 0x151990's loop has its racer pointer in EDI instead; esc664: 24 more tail forms tried on the twin 0x151D30 (see its note), all identical code; f37a: a loop guard does not make the copy either: `for (v = slot; v; v = slot)` and a guarded do-while fold to the same code (8), `while (slot) { v = slot; .. }` 30, `while (!active && slot)` 20, `while ((v = slot) != 0)` 33; best score 8)
 // Like Func_151D30 for the second loop voice (+0x860): starts it for the first local racer whose
 // car state asks for it (or while an ambient flag is set), moves and fades it, and stops it when no
 // racer wants it (this=ESI).
@@ -1158,7 +1161,7 @@ void CTrackAudio::Func_151B70()
             active = 1;
             if (!At<CVoice *>(0x860)) {
                 float startTime;
-                CSound *sound = At<CSound *>(0x840) = FindBankSound(&kLoopSoundId, At<void *>(0x880), 1);
+                CSound *sound = At<CSound *>(0x840) = FindBankSound(At<void *>(0x880), &kLoopSoundId, 1);
                 Func_1509F0(&pos, sound, g_audio3EC40C, (CSoundParams *)&At<char>(0x3E0),
                             (CVoice **)&At<char>(0x860), &startTime);
                 At<signed char>(0x8D2) = (signed char)i;
@@ -1174,8 +1177,11 @@ void CTrackAudio::Func_151B70()
         }
     }
     if (!active) {
-        if (At<CSfxVoice *>(0x860)) {
-            v = At<CSfxVoice *>(0x860);
+        CSfxVoice *held = At<CSfxVoice *>(0x860);
+        if (held) {
+            // m3s: read again through a reference, the voice gets a register of its own (game: mov edi,eax)
+            CSfxVoice *&slot = At<CSfxVoice *>(0x860);
+            v = slot;
             RwSoundStop(v->sound, 0);
             RwSoundSetCallback(v->sound, 0);
             v->active = false;
@@ -1238,7 +1244,7 @@ void CTrackAudio::Func_151490(const CVec3f *pos, float t, bool flag)
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
-    CSound *sound = FindBankSound(&kAlarmSoundId, At<void *>(0x880), 1);
+    CSound *sound = FindBankSound(At<void *>(0x880), &kAlarmSoundId, 1);
     params.m_sound = sound;
     float volumeMin = At<float>(0x89C);
     params.m_volume = (At<float>(0x8A0) - volumeMin) * t + volumeMin;
@@ -1312,10 +1318,10 @@ void CTrackAudio::Func_1516C0(const CVec4 *pos)
     float volume;
     if (hudHidden) {
         g_engineDuckTime = g_worldTime + g_k3A55F8;
-        sound = FindBankSound(&kLoudSoundId, At<void *>(0x880), 1);
+        sound = FindBankSound(At<void *>(0x880), &kLoudSoundId, 1);
         volume = 1.0f;
     } else {
-        sound = FindBankSound(&kQuietSoundId, At<void *>(0x880), 1);
+        sound = FindBankSound(At<void *>(0x880), &kQuietSoundId, 1);
         volume = 0.5f;
     }
     params.m_volume = volume;
@@ -1424,7 +1430,7 @@ void CTrackAudio::Func_150B90()
             params.m_z = *(float *)(emitter + 0x828);
             params.m_looped = false;
             params.m_volume = 1.0f;
-            params.m_sound = FindBankSound(&kEmitterSoundId, At<void *>(0x880), 1);
+            params.m_sound = FindBankSound(At<void *>(0x880), &kEmitterSoundId, 1);
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
             params.m_priority = 5;
             g_soundMgr.m_player.Play(&params);
@@ -1644,7 +1650,7 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *timeBits, bool forced)
     params.m_volume = volume;
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x72231F9BBA8081C0ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
     params.m_priority = 3;
     g_soundMgr.m_player.Play(&params);
@@ -1691,7 +1697,7 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *timeBits, bool force)
     params.m_volume = volume;
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x72231F97E86ADBC0ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
     params.m_priority = 3;
     g_soundMgr.m_player.Play(&params);
@@ -1737,7 +1743,7 @@ void CTrackAudio::Func_14D5F0(const CVec4 *worldPos, float cueTime, bool lowPrio
     params.m_volume = volume;
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x72231F8BBB3BDC00ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
     params.m_priority = lowPriority ? 1 : 3;
     g_soundMgr.m_player.Play(&params);
@@ -1779,9 +1785,9 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     static const CgsID kSoundIdB = 0x7DFA266669AA26C0ui64;
     // Two calls (the compiler merges their tails), not one call with a ?: argument (62 -> 2).
     if ((unsigned)rng[0] % 10 < 5)
-        params.m_sound = FindBankSound(&kSoundIdA, At<void *>(0x880), 1);
+        params.m_sound = FindBankSound(At<void *>(0x880), &kSoundIdA, 1);
     else
-        params.m_sound = FindBankSound(&kSoundIdB, At<void *>(0x880), 1);
+        params.m_sound = FindBankSound(At<void *>(0x880), &kSoundIdB, 1);
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
@@ -1837,7 +1843,7 @@ void CTrackAudio::Func_14F130(const CVec4 *pos, float time, bool lowPriority)
         volume = volume * 2.0f;
     params.m_volume = volume;
     static const CgsID kSoundId = 0x7DFA266635D86140ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     float jitteredScale = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitteredScale;
     params.m_priority = lowPriority ? 1 : 2;
@@ -1888,7 +1894,7 @@ void CTrackAudio::Func_14F3E0(const CVec4 *pos, float time)
         volume = volume * 2.0f;
     params.m_volume = volume;
     static const CgsID kCueSoundId = 0x7DFA266669AA26C0ui64;
-    params.m_sound = FindBankSound(&kCueSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kCueSoundId, 1);
     float jittered = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jittered;
     if (g_game.IsShowingReplay()) {
@@ -1941,7 +1947,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
         volume = volume * 2.0f;
     params.m_volume = volume;
     static const CgsID kSoundId = 0x7DFA266635D86140ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
@@ -1977,7 +1983,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
         d *= 4.0f;
         d -= 2.0f;
         params.m_z += d;
-        params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+        params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
         params.m_volume = Jitter(g_k3A69B4) * vol;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * At<float>(0x7B8);
         voice = g_soundMgr.m_player.Play(&params);
@@ -1998,7 +2004,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
         d *= 4.0f;
         d -= 2.0f;
         params.m_z += d;
-        params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+        params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
         params.m_volume = Jitter(g_k3A69B4) * vol;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * At<float>(0x7C0);
         voice = g_soundMgr.m_player.Play(&params);
@@ -2226,7 +2232,7 @@ void CTrackAudio::Func_14EEA0(const CVec4 *pos, float time)
         volume = volume * 2.0f;
     params.m_volume = volume;
     static const CgsID kSoundId = 0x7DFA26669FBC1200ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
@@ -2266,7 +2272,7 @@ void CTrackAudio::Func_14EB00(const CVec4 *pos, float time)
     params.m_volume = (At<float>(0x5EC) - At<float>(0x5E8)) * progress + At<float>(0x5E8);
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD8618A40ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
@@ -2298,7 +2304,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float time)
     params.m_volume = (At<float>(0x604) - At<float>(0x600)) * windowFrac + At<float>(0x600);
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD8889A40ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
@@ -2338,7 +2344,7 @@ void CTrackAudio::Func_14FC80(const CVec4 *pos, float time)
     params.m_volume = (At<float>(0x61C) - At<float>(0x618)) * fade + At<float>(0x618);
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD86F3640ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     if (g_game.IsShowingReplay()) {
@@ -2379,7 +2385,7 @@ void CTrackAudio::Func_14FE60(const CVec4 *pos, float time)
     params.m_volume = (At<float>(0x634) - At<float>(0x630)) * fade + At<float>(0x630);
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD8964640ui64;
-    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSoundId, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     if (g_game.IsShowingReplay()) {
@@ -2781,10 +2787,10 @@ bool CAudioGame1150::Func_14B600()
         for (int k = 0; k < 8; k++)
             Fld<char>(this, 0x514 + k) = 0;
         Fld<CSound *>(this, 0x84C) = g_soundMgr.m_banks.FindSound(&kTrkAlarmId39CB30, 0);
-        Fld<CSound *>(this, 0x844) = FindBankSound(&kTrkSoundId39CB48, t->m_bank, 0);
-        Fld<CSound *>(this, 0x848) = FindBankSound(&kTrkSoundId39CB40, t->m_bank, 0);
-        Fld<CSound *>(this, 0x858) = FindBankSound(&kTrkSoundId39CB50, t->m_bank, 0);
-        Fld<CSound *>(this, 0x85C) = FindBankSound(&kTrkSoundId39CB60, t->m_bank, 0);
+        Fld<CSound *>(this, 0x844) = FindBankSound(t->m_bank, &kTrkSoundId39CB48, 0);
+        Fld<CSound *>(this, 0x848) = FindBankSound(t->m_bank, &kTrkSoundId39CB40, 0);
+        Fld<CSound *>(this, 0x858) = FindBankSound(t->m_bank, &kTrkSoundId39CB50, 0);
+        Fld<CSound *>(this, 0x85C) = FindBankSound(t->m_bank, &kTrkSoundId39CB60, 0);
         TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x868));
         TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x860));
         TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x870));
@@ -2805,7 +2811,7 @@ bool CAudioGame1150::Func_14B600()
         Fld<bool>(this, 0x8D7) = false;
         for (int i = 0; i < 6; i++)
             ((CAmbientAudio *)&t->m_loops[i])->Reset();
-        Fld<CSound *>(this, 0x854) = FindBankSound(&kTrkLoopId39CB80, t->m_bank, 1);
+        Fld<CSound *>(this, 0x854) = FindBankSound(t->m_bank, &kTrkLoopId39CB80, 1);
         TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x864));
         Fld<int>(this, 0x864) = 0;
         if (!g_752D80) {

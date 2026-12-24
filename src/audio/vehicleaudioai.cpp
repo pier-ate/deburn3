@@ -60,9 +60,9 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
     void *bank = m_bank;
     if (bank) {
         CgsID idle = CgsIDFromString("crashescap");
-        m_idleSounds[0] = FindBankSound(&idle, bank, 0);
+        m_idleSounds[0] = FindBankSound(bank, &idle, 0);
         idle = CgsIDFromString("crashescap");
-        m_idleSounds[1] = FindBankSound(&idle, m_bank, 0);
+        m_idleSounds[1] = FindBankSound(m_bank, &idle, 0);
         StopIdle();
         bool ok = InitCommon(id, c);
         if (ok) {

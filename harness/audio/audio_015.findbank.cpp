@@ -9,7 +9,7 @@
 #include "cg1/cgsid.h"
 
 extern "C" unsigned __int64 __stdcall func_00244A20(unsigned __int64 a, unsigned __int64 b);
-CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 {
     char *entries = (char *)bank;
     int count = entries[0x3A9];
