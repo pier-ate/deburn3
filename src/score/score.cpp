@@ -1181,7 +1181,7 @@ struct CAwardTracker
     void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
 };
 
-// FUNCTION: 0x00198e60 (NONMATCHING 9; k1a unchanged, 24 forms with the counter at +0x68 as an object with an inlined Add: 56-89; i3a unchanged, 405 generated forms; h15a 14 -> 9: the hit counter and the +0x500 store last (148 of 325 orders of the five statements built; AssignRef 13 at best); h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
+// FUNCTION: 0x00198e60 (NONMATCHING 9; m1b unchanged, ~95 forms: equal-arm ternaries on the loads turn the registers step by step, down to 7 with a volatile store of +0x500 (not kept: the +0x68 load still comes before that store); k1a unchanged, 24 forms with the counter at +0x68 as an object with an inlined Add: 56-89; i3a unchanged, 405 generated forms; h15a 14 -> 9: the hit counter and the +0x500 store last (148 of 325 orders of the five statements built; AssignRef 13 at best); h11a no change, 19 forms of the hit counter as an inlined struct method 56-93; esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
 // f7a: 11 more forms of the five statements, none better: +0x500 store first with levels before/after the increment
 // (61 / 51: the head is then the game's except the +0x68/+0x80 load order, but the Credit argument set-up turns into
 // movzx + another push order), post-increment and re-read (61, 68), `hits = old + 1` stored after the levels load
@@ -2023,7 +2023,8 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING 26; k1a unchanged, 28 forms of an inlined award step without the exposed points (parameter
+// FUNCTION: 0x001987a0 (m1b MATCH, 26 -> 0: kind stored and points read back through volatile, instead of CONV_EXPOSE(points);
+// g_tradePoints and rb read first. History: k1a unchanged, 28 forms of an inlined award step without the exposed points (parameter
 // orders, kind chosen inside / outside, points by reference): 44-84; i3a unchanged, 182 generated forms; h9a: no one-step edit helps; h6a 31 -> 26: rb and combo before points, the bonus as a ternary assignment (~120 forms;
 // rb exposed 67, kind exposed 33-38, the ternary as the argument 36). h3e no change at 31, 10 forms: a separate `total` local 55 (kind exposed 54), ternary
 // total 41, step helper variants 48-92, const-ref parameters 59-61; h1e 37 -> 31: the closing flash tests are `A && B .. else if (C && D)`, not
@@ -2058,15 +2059,19 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
     CRaceProgress *pa = &RawAt<CRacer *>(a, 0x13F4)->progress;
     CRaceProgress *pb = &RawAt<CRacer *>(b, 0x13F4)->progress;
     bool head = Func_197F90((CCarEntity *)a, (CCarEntity *)b, m) == 1;
+    int unit = g_tradePoints;
     CRacer *rb = RawAt<CRacer *>(b, 0x13F4);
     char *combo = (char *)pa + 0x124;
-    int points = g_tradePoints;
-    CONV_EXPOSE(points);
-    int kind = 4;
+    int points = unit;
+    // The game spills kind and points around the test. The volatile store of kind and the volatile read of points are the
+    // only forms found that keep both in memory (m1b: without the first 77, without the second 42).
+    int kind;
+    *(MATCH_VOLATILE int *)&kind = 4;
     if (!head)
         kind = 3;
-    points = RawAt<bool>(RawAt<CRacer *>(combo, 0x148), 0x11EE) ? points + g_tradePointsBonus : points;
-    ScoreComboStep((CScoreCombo *)combo, kind, rb, points, 0);
+    int total = RawAt<bool>(RawAt<CRacer *>(combo, 0x148), 0x11EE)
+        ? *(MATCH_VOLATILE int *)&points + g_tradePointsBonus : points;
+    ScoreComboStep((CScoreCombo *)combo, kind, rb, total, 0);
     float boost = g_tradeBoost;
     if (!g_game.IsShowingReplay()) {
         float v = (RawAt<float>(pa, 0x118) + RawAt<float>(pa, 0x114)) * boost;
@@ -2271,7 +2276,7 @@ struct SSplitDist { float dist; float rest; };                              // g
 static __forceinline int NodeSplitOf(const SSplitSeg *seg, unsigned short node) { return seg->track->nodes[node].split; }
 static __forceinline float SplitDist(int i) { return ((const SSplitDist *)g_raceState.splits)[i].dist; }
 
-// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 7, link 7; i7a 42 -> 7: a dead test on the racer pointer, typed records for the split distances, the real ai_016 bodies in the harness (KeyLookup never reads its ECX argument: a pinned stand-in shifts the stack slots). Left: the scratch register of the last split read, ~40 forms; h18a: KeyFind's stand-in without its idx pin, 43 -> 42; h9a unchanged: 18 forms; the real ai_016 callees linked in front of the
+// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 7, link 7; m1b unchanged, 31 forms: 7-20; i7a 42 -> 7: a dead test on the racer pointer, typed records for the split distances, the real ai_016 bodies in the harness (KeyLookup never reads its ECX argument: a pinned stand-in shifts the stack slots). Left: the scratch register of the last split read, ~40 forms; h18a: KeyFind's stand-in without its idx pin, 43 -> 42; h9a unchanged: 18 forms; the real ai_016 callees linked in front of the
 // harness give 42, KeyFind's stand-in without its four CONV_STACK pins 42 too: the link's 30 is not one callee; h3e no change, 17 forms: the key lookup as an inline helper (segment and index
 // through out pointers 50, returned 104, a {segment, index} struct 80, &idx as the output 54), the racer through `slot`, a
 // slots pointer or a g_world view 43. Left: racer in ESI first, `node` in found's slot, one register rotation; h1e 97 -> 43: InitScoreEvt's
@@ -2898,7 +2903,7 @@ static __forceinline bool CarHitWithin(const char *prog, int off, float window)
     return true;
 }
 
-// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; k1a unchanged, 11 forms of the grade sum: 8-55; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; m1b unchanged, 48 forms, a volatile g_frameTime 11; k1a unchanged, 11 forms of the grade sum: 8-55; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
 // ThresholdUpdate 0x192D20 and the tail as an inline reset 8-44, volatile g_frameTime 11 (fixes the sum, moves the EDX
 // load), a second name for `p` fixes `[edi+ecx]` but flips the timer sum (7, not applied); h3e 152 -> 8: (1) the racer slots read as a nested member of
 // g_world whose innermost offset equals the timers' (+0x528): the game's preheader and `[edi + ecx]` read (194 alone);
