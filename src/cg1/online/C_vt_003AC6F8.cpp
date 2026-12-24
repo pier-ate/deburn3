@@ -1708,7 +1708,8 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
     return GetRequestStatus();
 }
 
-// FUNCTION: 0x001bb6b0 (NONMATCHING 49; m7c unchanged, 44 forms: a BLOCK_BORDER between `player` and its test in both loops 31 (the offset then
+// FUNCTION: 0x001bb6b0 (NONMATCHING 49; m8h unchanged, 83 forms: typed rows in both loops 74, in one loop 94 (gives the other loop's shape), memcpy
+// copies no effect, a volatile test with the border 47; m7c unchanged, 44 forms: a BLOCK_BORDER between `player` and its test in both loops 31 (the offset then
 // shares ESI with the address: game imul in ECX, lea esi); equal arms on `player` with the +0x1C0 test as condition give the first loop's
 // shape, but in the second loop (74-136). m5c unchanged, 37 forms: equal arms on the second loop's pointer with the callback as the condition
 // 44, but they leave a dead load of it (not kept); the first loop's address split 128-194. i4s 49 unchanged, 56 forms: typed rows with an `SLobbyRows *g` local give the second loop exactly but rotate the first (74). History: address split in the connected loop: the original loads m_game into EDX, tests [ecx+edx+0x1c0] and only then lea esi,[ecx+edx]; the second list loop also tail-differs (jmp to its test); tried: raw char* offsets, memset values, call inline in args, typed m_players test, off local, integer address arithmetic i*0x64+(int)game (no change), SLobbyPlayer* = &game->m_players[i] (129, worse); suspect: both player loops were one shared inline helper or the game pointer had another type; best score 49)

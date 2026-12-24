@@ -26,7 +26,8 @@ static __forceinline void AddTo(int &value, int amount) { value += amount; }
 static __forceinline void AddTo(__int64 &value, __int64 amount) { value += amount; }
 static __forceinline void SubFrom(__int64 &value, __int64 amount) { value -= amount; }
 
-// FUNCTION: 0x001b58e0  (NONMATCHING 14, m7c unchanged, 40 forms: no ternary but a BLOCK_BORDER after `__int64 d = now - m_lastCount.QuadPart;`
+// FUNCTION: 0x001b58e0  (NONMATCHING 14, m8h unchanged, 48 forms: a `last` local with equal arms on the whole divided sum 18 (only m_maxBehind's
+// halves in EDX / ECX for ECX / EDX), 21 ways to turn that pair 18-134, memset / memcpy zeros 35-94; m7c unchanged, 40 forms: no ternary but a BLOCK_BORDER after `__int64 d = now - m_lastCount.QuadPart;`
 // gives 10 (the same two rows left), not kept. m4c 47 -> 14: m3c's best form (~280 forms) kept by decision of the coordinator, though it has
 // equal arms without a match; all 162 instructions, no volatile. Left: m_lastCount's high half in EBP (game EDX, m_accum's high half loaded after the sbb). With m_lastCount read into a local first
 // that is right too and the only thing left is EBX <-> EDI over the whole function (35); equal arms on `behind - m_maxBehind + m_stepTicks - 1`

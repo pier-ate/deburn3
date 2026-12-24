@@ -981,7 +981,7 @@ struct SPlayerListView
     SPlayerListMsg msg;                     // +0xC80
 };
 
-// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (NONMATCHING m3c 6 unchanged, 12 forms (equal arms and volatile accesses in the copy 6). i4s 99 -> 6 (about 2,000 climbed): the table and
+// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (NONMATCHING m8h 6 unchanged, 14 forms: source and target pointers from the counter 177-210, others 6-89. m3c 6 unchanged, 12 forms (equal arms and volatile accesses in the copy 6). i4s 99 -> 6 (about 2,000 climbed): the table and
 // the message as members of one view of the player, a count local, the message copy with a walked source and an indexed
 // destination. Left: `mov eax,ebp` stands before `lea ecx,[edx+0xcb0]` in ours, after it in the game; ~60 forms of that copy
 // (helpers, pointer / reference locals, AssignRef, index types) are all 6, two walked pointers 52. Older: body shape and p in EDX agree (fastcall dummy first param); original keeps the states pointer live in EBP across the function and makes separate src/dst pointer bumps in the message copy, mine merges them (ecx+eax addressing) and drops EBP; tried: indexed loops, struct overlay, pointer loops, fastcall dummy, dst/src declaration order; esc379 (best stays 99): the game loads m_numPlayers once (`mov edi,[count]` before the loop), but a hoisted `count` local scores 105 (sp still in EAX, not EBP), plus dst from msg+0x30 139, an indexed SPlayerListMsg copy 192)

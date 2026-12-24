@@ -173,7 +173,8 @@ static __forceinline CVec2 LineAt(const CVec2 &anchor, const CVec2 &bar, float d
     return CVec2(anchor.x, bar.y + dy);
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING m3c 17 unchanged, 26 forms (conditions on t in equal arms 17-117, copies of t 17-24). m2c 17 unchanged: `k = fadeIn ? 1.0f - t : t` 12, with a volatile dead store of t 22-30. h15d 55 -> 17: one vector `at` updated in place for both bars, the two line positions through an inlined
+// FUNCTION: 0x00050f60  (m8h 17 -> MATCH: `float k = t * one` (one = a local 1.0f) after the fade, k for t in every use behind it: the value gets a
+// number of its own, which puts it in XMM3. The history: m3c 17 unchanged, 26 forms (conditions on t in equal arms 17-117, copies of t 17-24). m2c 17 unchanged: `k = fadeIn ? 1.0f - t : t` 12, with a volatile dead store of t 22-30. h15d 55 -> 17: one vector `at` updated in place for both bars, the two line positions through an inlined
 // LineAt helper (`addss y,[size]`; written out, the operands cross), bottomMove.y loaded before x and then scaled, the prompt read
 // into a local for the position store. Left: only t in XMM4 and at.x / bottomMove.y in XMM3, the game's the other way round (~2,900
 // more forms climbed; `float k = fadeIn ? 1.0f - t : t` puts them right (12) but drops the game's store of t at 0x50FE2). h13d 61 -> 55: the shift through an inlined helper, both line positions as named vectors. h10d 79 -> 61: `t * 0.0f` written at each use, the top line's x read before the bar's store,
@@ -185,6 +186,7 @@ static __forceinline CVec2 LineAt(const CVec2 &anchor, const CVec2 &bar, float d
 // Older: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view; esc428 261 -> 251: m_prompt read at every use (the game reloads [edi+0x34] for the colour store), pos stored after the colour is built; pool declared before view: no change; esc441: 231 with g_feTexture464658 escaped in the driver; esc520 231 -> 132: the bar positions as in-place `pos = s_xPos; pos -= / += move` (fadeIn now in EBX, view spilled, as the game); left: the game computes slide before topSize.y*t and finishes both top components before storing (named topAt = top - move: 165; CVec2(0,h)*t: 190))
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
+    float one = 1.0f;
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId + 2;
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn)) {
@@ -194,8 +196,9 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
     }
     if (fadeIn)
         t = 1.0f - t;
+    float k = t * one;      // matching: a new value for the compiler's register order; no instruction comes out (m8h)
 
-    CVec2 topMove(t * 0.0f, s_topSize.y * t);
+    CVec2 topMove(k * 0.0f, s_topSize.y * k);
     CVec2 at = s_topPos;
     at -= topMove;
     m_topBar->pos = at;
@@ -203,8 +206,8 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
 
     CVec2 bottomMove;
     bottomMove.y = s_bottomSize.y;
-    bottomMove.x = t * 0.0f;
-    bottomMove.y *= t;
+    bottomMove.x = k * 0.0f;
+    bottomMove.y *= k;
     at = s_bottomPos;
     at += bottomMove;
     m_bottomBar->pos = at;
@@ -213,7 +216,7 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
 
     if (!(view->pools[pool].flags & 1)) {
         CVec2 pos = s_promptPos;
-        pos += CVec2(t * 0.0f, (kScreenHeight - s_promptPos.y) * t);
+        pos += CVec2(k * 0.0f, (kScreenHeight - s_promptPos.y) * k);
         pos -= m_prompt->size;
         CHudSprite *prompt = m_prompt;
         prompt->pos = pos;
@@ -221,7 +224,7 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
         colour.x = 1.0f;
         colour.y = 1.0f;
         colour.z = 1.0f;
-        colour.w = 1.0f - t;
+        colour.w = 1.0f - k;
         m_prompt->colour = colour;
     }
 }
