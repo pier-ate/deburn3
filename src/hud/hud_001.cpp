@@ -92,7 +92,7 @@ void CB3HUDCrashStyle::SetCount()
     m_centre = half + counter->pos;
 }
 
-// FUNCTION: 0x0004f020  (NONMATCHING esc583 22 -> 8: g_hudTextures' address escapes (hud_001.standins.cpp), which keeps the m_progress/m_localPlayer stores above its load; left: the game stores m_label before reloading m_root for the second AllocSprite (ours loads m_root first); permuter 600 s no gain. esc539 115 -> 22: the bar's size is a named `CVec2 size(width, 27.0f)` used for the pivot product and the size store (the game's extra 0x10 of locals at +0x28, 27*0.6 folded), and the harness's _stricmp is opaque (hud_001.stricmp.nogl.cpp: the game reloads g_hudTextures after each Find). Left: the game stores m_progress before m_localPlayer and the g_hudTextures load, and reloads m_root after each m_label/m_counter store (ours hoists both); tried esc539: no pool local (worse), m_progress before view/pool (no change), a CTexDict local (no change), a second Init call site with the other widget 0x3FEF88 (no change). Older: pool+1 local, root local per AllocSprite)
+// FUNCTION: 0x0004f020  (k1p 8 -> MATCH: `pool + 1` in a local of its own, set next to `pool`. Older: esc583 22 -> 8: g_hudTextures' address escapes (hud_001.standins.cpp), which keeps the m_progress/m_localPlayer stores above its load; left: the game stores m_label before reloading m_root for the second AllocSprite (ours loads m_root first); permuter 600 s no gain. esc539 115 -> 22: the bar's size is a named `CVec2 size(width, 27.0f)` used for the pivot product and the size store (the game's extra 0x10 of locals at +0x28, 27*0.6 folded), and the harness's _stricmp is opaque (hud_001.stricmp.nogl.cpp: the game reloads g_hudTextures after each Find). Left: the game stores m_progress before m_localPlayer and the g_hudTextures load, and reloads m_root after each m_label/m_counter store (ours hoists both); tried esc539: no pool local (worse), m_progress before view/pool (no change), a CTexDict local (no change), a second Init call site with the other widget 0x3FEF88 (no change). Older: pool+1 local, root local per AllocSprite)
 bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -102,15 +102,16 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
+    int frontPool = pool + 1;           // named next to pool, not written at each use (8 -> MATCH)
     m_progress = &g_raceState.racerPool[player].progress;
     m_localPlayer = player;
     m_buttonTex = g_hudTextures->Find("B_Button");
     m_iconTex = g_hudTextures->Find("HUD_crash_breaker");
     m_shown = 0;
     m_label = view->AllocSprite(pool, m_root);
-    m_counter = view->AllocSprite(pool + 1, m_root);
+    m_counter = view->AllocSprite(frontPool, m_root);
     m_bar = view->AllocSprite(pool, m_root);
-    m_icon = view->AllocSprite(pool + 1, m_root);
+    m_icon = view->AllocSprite(frontPool, m_root);
 
     SetLabel(false);
     SetIcon();

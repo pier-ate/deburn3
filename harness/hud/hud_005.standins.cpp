@@ -3,4 +3,4 @@
 #define HUD_FONTTEXT_GAMEBODY
 #include "hud_text_standins.h"
 #include "hud_title_standins.h"
-#include "hud_prompt_standins.h"
+// SetPromptText 0x5AA60: the real body, hud_005.prompt.cpp

@@ -38,7 +38,8 @@ static const unsigned char s_boostPolys[4][5] =
 static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
 static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
 
-// FUNCTION: 0x0004fca0  (NONMATCHING h7d 122 -> 12. The harness was at fault (184 / 122 there, 52 in the whole-program link):
+// FUNCTION: 0x0004fca0  (NONMATCHING k1p 12 -> 7: the fade kept in fade[k] and pos[k] in a local, both needed. Left: EDI / ESI for the
+// stepped row offset at the first loop's end, ECX / EDX for the fade pointer at the second's. h7d 122 -> 12. The harness was at fault (184 / 122 there, 52 in the whole-program link):
 // the real render2d_006.cpp now stands for the 2D draws and hud_standins.h is gone. Then: one CVec4 `colour` and one `k` for both
 // loops (52 -> 34, the game's shared slot), the uv row and the second loop's corner row each in a pointer local, pos / uv
 // declared at the top (-> 12). Left: the first loop's fade pointer and row offset sit in each other's spill slot ([esp+0x18] /
@@ -94,7 +95,8 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     for (k = 0; k < 4; k++) {
         const unsigned char *poly = s_boostPolys[k];
         int n = poly[0];
-        CVec2 *p = pos[k];
+        CVec2 *corners = pos[k];
+        CVec2 *p = corners;
         CVec2 *uvs = uv[k];
         CVec2 *q = uvs;
         int j = n;
@@ -103,11 +105,10 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
             *p++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(verts) + at);
             *q++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(s_boostUV) + at);
         } while (--j);
-        float a = fade[k] * pulse;
-        a = a * 2.0f - a * a;
-        fade[k] = a;
-        colour = Lerp(dim, lit, a);
-        Draw2DTexturedStrip(&colour, &spr->pos, pos[k], n, uvs);
+        fade[k] *= pulse;                   // in the array each time, and pos[k] in a local: the game's two spill slots
+        fade[k] = fade[k] * 2.0f - fade[k] * fade[k];
+        colour = Lerp(dim, lit, fade[k]);
+        Draw2DTexturedStrip(&colour, &spr->pos, corners, n, uvs);
     }
     HudFlush(1);
 

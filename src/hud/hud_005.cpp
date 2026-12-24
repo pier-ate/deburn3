@@ -63,7 +63,7 @@ bool CMessageWidget::ChooseMessage()
 // (movss, not the game's two integer registers); `(m_sprite = Alloc())->SetPromptText` 53-82 (no reload, the store
 // sinks to the end), temporaries in the argument list 47-66. Left: the game evicts EDX (pivot.y) for the m_style
 // load and stores pivot.x only when ECX is needed for the text; ours the reverse.
-// FUNCTION: 0x00050790  (NONMATCHING h5h: 0 in a scratch build once SetPromptText 0x5AA60 is declared (font, pos, pivot, colour, a, b, c,
+// FUNCTION: 0x00050790  (MATCH; k1p: without its volatile read of m_sprite, which `slot` replaces. Older: h5h: 0 in a scratch build once SetPromptText 0x5AA60 is declared (font, pos, pivot, colour, a, b, c,
 // height, text, d, maxWidth): the position of the register parameters schedules this store; shared header, so a merge item,
 // docs/research/batches/h5h. Without it: slots are = game; only the pivot store schedule differs, game stores pivot.y early and pivot.x after lea of pivot, with x/y in ECX/EDX swapped vs ours; tried: pivot/pos declaration order, local sprite pointer, volatile reload of m_sprite (47 -> 22), pivot assigned after decl, y-then-x field copies, anchor pointer, pos assigned later; suspect: SetPromptText stand-in shape or a CVec2 helper in the original; best score 22; f7b: AssignRef(m_sprite, ..) gives the game's m_sprite reload without volatile but keeps the store ahead of `push FLT_MAX` (30), a `CHudSprite **slot` (35), `(m_sprite = Alloc())->SetPromptText` (82), AssignRef / a CVec2 pointer for the pivot copy, pivot declared first, temporaries in the argument list (all 22); CVec2 cannot be passed by value (C2719), so no by-value wrapper)
 void CMessageWidget::Update(float dt)
@@ -78,11 +78,11 @@ void CMessageWidget::Update(float dt)
             if (m_timer <= 0.0f) {
                 if (ChooseMessage()) {
                     m_timer = 0.0f;
+                    CHudSprite **slot = &m_sprite;          // read back through it for the call: the game's reload
                     m_sprite = view->AllocSprite(pool, m_root);
                     CVec2 pos(0.0f, 0.0f);
                     CVec2 pivot = g_hudAnchors[m_anchor];
-                    CHudSprite *s = *(CHudSprite *MATCH_VOLATILE *)&m_sprite;   // MATCH_VOLATILE: plain scores 22 -> 47
-                    s->SetPromptText(g_hudFont, &pos, &pivot, &g_hudManager.barColour, m_style, m_flag, 0, 64.0f, m_text, 0, FLT_MAX);
+                    (*slot)->SetPromptText(g_hudFont, &pos, &pivot, &g_hudManager.barColour, m_style, m_flag, 0, 64.0f, m_text, 0, FLT_MAX);
                     return;
                 }
                 m_timer += g_timeStep;

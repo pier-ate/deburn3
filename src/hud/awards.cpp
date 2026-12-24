@@ -11,7 +11,7 @@
 #include "core/rdataconst.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 
-// FUNCTION: 0x00059d20  (NONMATCHING esc616 87 -> 49: bar u/v through `float *uv = &bar->u` (hud_007's esc107 form);
+// FUNCTION: 0x00059d20  (k1p 18 -> MATCH: `pool + 1` in a local of its own, set next to `pool` (0x4F020); in the link too once g_hudWideBar escapes, config/data_cppescape.csv, else 8. Older: esc616 87 -> 49: bar u/v through `float *uv = &bar->u` (hud_007's esc107 form);
 // left: player EDI/view EBX swapped (17 regalloc rows), the label pivot/pos stores (the game stores pivot.y before the
 // pushes and pos.y last; esc590's split member order gives other rows, 49). Older: player/pool web EDI vs view EBX swapped, ours EBX/EDI; bar u store scheduled late and v store after size; tried: Place helper for the bar, u before size, u/v after Place, pool/view order swap, m_progress first, bar pivot local, v before u, view decl after m_progress (98), icons-first (110); suspect: the game computes m_progress (imul edi,player*0x27e0) before the view lea (ebx), but moving the view decl after m_progress scores worse; the old score-56 build used separate g_hudBarColour/g_hudWhite globals, retired (esc130), so it no longer reproduces; compare look-alike hud_010 0x53ED0; best score 73 with the old shared SetText stand-in (this=EBX, ret 0x1c: unfaithful); esc457: score 115 with esc425's faithful SetText (this + 7 on the stack, ret 0x20), the same source; the frame is then 0x28 where the game has 0x18 (16 bytes more locals), the lead to follow; esc507 115 -> 87: the bar's locals and SetText's pivot/pos each in a `{ }` block share the game's slots (frame 0x18); left: player EDI/view EBX swapped, bar u/v stores scheduled after pos/size, view-after-m_progress 112;
 // f38j (score 18 = 17 regalloc rows, the swap only): every position of the view and pool declarations among the five
@@ -26,6 +26,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
+    int frontPool = pool + 1;           // named next to pool, not written at each use (18 -> MATCH)
     m_pulse = 0.0f;
     m_progress = (CAwardProgress *)&g_raceState.racerPool[player].progress;
     m_icons = false;
@@ -34,8 +35,8 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     m_label = view->AllocSprite(pool, m_root);
     m_count = view->AllocSprite(pool, m_root);
     if (m_icons) {
-        m_next = view->AllocSprite(pool + 1, m_root);
-        m_nextCount = view->AllocSprite(pool + 1, m_root);
+        m_next = view->AllocSprite(frontPool, m_root);
+        m_nextCount = view->AllocSprite(frontPool, m_root);
     } else {
         m_next = 0;
         m_nextCount = 0;

@@ -703,39 +703,16 @@ static __forceinline void SetupOnlineRaceArm(SRaceSetupData *data, CEventRequest
     data->event = CgsIDFromString(g_onlineRaceEvent);
 }
 
-// FUNCTION: 0x0005fd30  (NONMATCHING h19c: 18 after 31 forms with an empty trace helper in the arms. only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; esc580: one/both arms written out, different-but-equal arm expressions (`-1 + n`, an `int n` block), goto into case 0's tail, an `if (0) { case 0: }` fall-through, case orders 1,0,4,3,2 (all 16; non-adjacent 0/1 orders 55-96: VC merges adjacent identical cases before layout), mode stored after the arm (74); best score 16)
-// f38h (16, 19 more forms, docs/research/batches/f38h.md): the game merges its 3 / 2 arms as ours (case 3 jumps
-// forward into case 2's copy); only the 0 / 1 pair keeps the earlier copy. The mode as a helper parameter (pointer
-// or bool), `default:` first, `switch (int)`, and one arm written out with a different IL type (unsigned
-// subtraction, unsigned lvalue or read, the track as __int64, the event through a local; either arm): all 16.
-// Both arms written out with different signedness 18; the mode stored last 71; one arm's stores reordered 60-64.
-// f42a (16, 5 forms, build/agent_f42a/gen_5fd30.py): a backward `goto` from case 1 into case 0's arm, a
-// `for (;;) { arm; break; case 1: mode = ..; }` loop-back, case 0 leaving through a `goto done` past the switch:
-// all 16 (VC lays the shared arm after the later case every time); case 1 as the LAST case (goto or its own
-// copy) 74-84.
-// The online set-up (mode 3): the local car first, the other players' cars from slot 7.
-CRaceSetup *SetupOnlineRace(CEventRequest *request)
+// The rules object of the event's mode and what it needs of the set-up. An inlined helper in which case 0 leaves by
+// `return` and the other cases by `break`: the game keeps the tail that cases 0 and 1 share in case 0 (0x5FE06), with
+// `break` in both VC keeps case 1's copy.
+static __forceinline void SetupOnlineRaceMode(SRaceSetupData *data, CEventRequest *request)
 {
-    SRaceSetupData *data = g_onlineSetup.Data();
-    memset(data, 0, sizeof(*data));
-    g_onlineSetup.m_owner = g_onlineOwner;
-    request->m_used = 1;
-    data->numA = 1;
-    data->numB = 0;
-    data->cars[0] = request->m_cars[0];
-    data->colours[0] = request->m_colours[0];
-    if (request->m_rules[2] != 4) {
-        for (int i = 1; i < request->NumPlayers(); i++) {
-            data->cars[6 + i] = request->m_cars[i];
-            data->colours[6 + i] = request->m_colours[i];
-        }
-    }
-    data->flag = request->m_171 != false;
     switch ((unsigned)request->m_rules[2]) {
     case 0:
         g_onlineSetup.m_mode = &g_onlineRules0;
         SetupOnlineRaceArm(data, request);
-        break;
+        return;
     case 1:
         g_onlineSetup.m_mode = &g_onlineRules1;
         SetupOnlineRaceArm(data, request);
@@ -763,6 +740,39 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
         data->event = g_tourEvent;
         break;
     }
+}
+
+// FUNCTION: 0x0005fd30  (NONMATCHING k1p 18 -> 2: the mode switch in an inlined helper that case 0 leaves by `return`. Left: the two
+// words of data->track in front of the track search load high first (game low first), the load-order tie of
+// SetupMultiRace 0x5F4A0. Older: h19c: 18 after 31 forms with an empty trace helper in the arms. only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; esc580: one/both arms written out, different-but-equal arm expressions (`-1 + n`, an `int n` block), goto into case 0's tail, an `if (0) { case 0: }` fall-through, case orders 1,0,4,3,2 (all 16; non-adjacent 0/1 orders 55-96: VC merges adjacent identical cases before layout), mode stored after the arm (74); best score 16)
+// f38h (16, 19 more forms, docs/research/batches/f38h.md): the game merges its 3 / 2 arms as ours (case 3 jumps
+// forward into case 2's copy); only the 0 / 1 pair keeps the earlier copy. The mode as a helper parameter (pointer
+// or bool), `default:` first, `switch (int)`, and one arm written out with a different IL type (unsigned
+// subtraction, unsigned lvalue or read, the track as __int64, the event through a local; either arm): all 16.
+// Both arms written out with different signedness 18; the mode stored last 71; one arm's stores reordered 60-64.
+// f42a (16, 5 forms, build/agent_f42a/gen_5fd30.py): a backward `goto` from case 1 into case 0's arm, a
+// `for (;;) { arm; break; case 1: mode = ..; }` loop-back, case 0 leaving through a `goto done` past the switch:
+// all 16 (VC lays the shared arm after the later case every time); case 1 as the LAST case (goto or its own
+// copy) 74-84.
+// The online set-up (mode 3): the local car first, the other players' cars from slot 7.
+CRaceSetup *SetupOnlineRace(CEventRequest *request)
+{
+    SRaceSetupData *data = g_onlineSetup.Data();
+    memset(data, 0, sizeof(*data));
+    g_onlineSetup.m_owner = g_onlineOwner;
+    request->m_used = 1;
+    data->numA = 1;
+    data->numB = 0;
+    data->cars[0] = request->m_cars[0];
+    data->colours[0] = request->m_colours[0];
+    if (request->m_rules[2] != 4) {
+        for (int i = 1; i < request->NumPlayers(); i++) {
+            data->cars[6 + i] = request->m_cars[i];
+            data->colours[6 + i] = request->m_colours[i];
+        }
+    }
+    data->flag = request->m_171 != false;
+    SetupOnlineRaceMode(data, request);
     if (request->m_177) {
         request->m_177 = false;
         g_onlineSetup.m_mode->V51();
