@@ -431,7 +431,7 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING k2s 17 -> 8: the head stores as
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING m4c 8 unchanged, 36 forms: `m_2C = 0` as a volatile store after both .row stores gives the game's order but for that store, which then stands behind the draw / drawText stores; k2s 17 -> 8: the head stores as
 // plain assignments in member order, no AssignRef (the +0x674 / +0x638 addresses then hold EAX / ECX and every head value goes
 // through EDX as in the game). Left: the last `m_2C = 0` three rows early; about 100 forms of the hook stores: 8 at best.
 // Before: h6d 28 -> 17: the text scale

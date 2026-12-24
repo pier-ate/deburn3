@@ -26,11 +26,8 @@ static __forceinline void AddTo(int &value, int amount) { value += amount; }
 static __forceinline void AddTo(__int64 &value, __int64 amount) { value += amount; }
 static __forceinline void SubFrom(__int64 &value, __int64 amount) { value -= amount; }
 
-// FUNCTION: 0x001b58e0  (NONMATCHING m3c 47 unchanged, ~280 forms. Best 14, not kept (equal arms without a match), all 162 instructions, no volatile:
-//     m_pending += m_lastFrames;
-//     __int64 d = this ? now - m_lastCount.QuadPart : now - m_lastCount.QuadPart;
-//     AddTo(m_accum, d);  behind = m_accum - m_stepTicks * m_pending;
-// Left there: m_lastCount's high half in EBP (game EDX, m_accum's high half loaded after the sbb). With m_lastCount read into a local first
+// FUNCTION: 0x001b58e0  (NONMATCHING 14, m4c 47 -> 14: m3c's best form (~280 forms) kept by decision of the coordinator, though it has
+// equal arms without a match; all 162 instructions, no volatile. Left: m_lastCount's high half in EBP (game EDX, m_accum's high half loaded after the sbb). With m_lastCount read into a local first
 // that is right too and the only thing left is EBX <-> EDI over the whole function (35); equal arms on `behind - m_maxBehind + m_stepTicks - 1`
 // put those two right and turn only the scratch registers of that expression (18). i1c 47 (the scores below were measured with /GL stand-ins for the XAPI counter and __allmul, whose
 // register use LTCG could see; with native stand-ins the old body was 188): the counter read in an inline of its own gives the 8-byte frame,
@@ -44,9 +41,11 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     __int64 now = ReadTicks();
     __int64 behind;
     if (!m_paused) {
-        AddTo(m_pending, m_lastFrames);
+        m_pending += m_lastFrames;
         if (m_pending > 0) {
-            m_accum += now - m_lastCount.QuadPart;
+            // equal arms: matching only, no code comes out of the condition
+            __int64 d = this ? now - m_lastCount.QuadPart : now - m_lastCount.QuadPart;
+            AddTo(m_accum, d);
             behind = m_accum - m_stepTicks * m_pending;
         } else {
             m_lastCount.QuadPart = now;

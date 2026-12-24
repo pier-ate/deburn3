@@ -233,7 +233,7 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 22; k2p 103 -> 22: BlendKeys writes
+// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 22; m4c unchanged, 47 forms: 16 with g_camAimLimit read through volatile, not kept; k2p 103 -> 22: BlendKeys writes
 // its two points through a pointer (so the members are read again after it), `seg` read before the last BlendKeys with ShotLanePoint's arguments by
 // reference (46; either alone 183-224), the mode-0 tail in an `if (m_20 == 0)` block, which gives every stack slot of the game. Left: `sete al` (ours cl) and
 // the push order of the last BlendKeys, `lim`'s operand order (4 forms, no effect). i9p unchanged, 16 forms: references or
@@ -1691,11 +1691,10 @@ struct CRoadTrackView
     bool            m_loops;            // +0x0E
 };
 #define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
-// FUNCTION: 0x001634a0 (NONMATCHING: h5a 60 unchanged: hill climb over both loops, segment and index read again at any use (same code); 59 with a `cum` pointer in each backward arm, not kept. h3g: 8 parameter orders of RoadWalk, 60 (current, and lane last) or 93-106. h1g (60 unchanged, 30 forms + 600 s permuter, 59 only with junk copies): forceinline step / length helpers, seg = &g_roadSegs[..] before i, a named next node (111), a length helper on the track pointer (136); XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop (CSEs the track, sends lane to the stack, 60->88), i declared before seg (same code); suspect: forward seg/i ECX<->EDX swap is a regalloc tie, backward m_dist hoist needs a shape that does not CSE m_track; best score 60; tried esc530 (backward loop only, differing lines 39 base): i read first, ternary len, `m_dist->m_cum`, `if (i != 0)` (41), a pointer local per arm (40), `&m_dist[i]` pointer with p[-2] / d[-1] (37, not kept: the m_dist hoist still missing), the pointer form in both loops (57); f9b (44 variants, none below 59): seg / i / len at function scope, either load order in either loop, an `int k = i` index, `d = m_dist` in the else arm only (71), reversed arms (70); the game's backward m_dist "hoist" is the two arms starting with the same two instructions (base in EDX in both, index in EBP), merged after register allocation: ours has the base in EBP and the index in EDX in the else arm, so nothing merges; a source-level hoist CSEs m_track, which the game reloads. NB the harness --show rows for this VA print the next function's window, use --dump RoadWalk to compare)
-// l4c (60 kept, ~95 forms, 29 at best): equal arms (rule 24) in both loops give loop 1 exactly: `i = *idx; seg = i ? *road : *road;` in
-// loop 1, `seg = *road; i = seg ? *idx : *idx;` in loop 2 (39). Left then: in loop 2's else arm m_dist sits in EBP and
-// the index in EDX, the game has them the other way round, which is what lets the two arms' starts merge. A pointer
-// `d = m_dist + i` in that arm with `(frac ? *frac : *frac) * len` gives 29 (base EBP, index ESI). Not kept: no match.
+// FUNCTION: 0x001634a0 (MATCH m4c, see the next lines. Before: h5a 60 unchanged: hill climb over both loops, segment and index read again at any use (same code); 59 with a `cum` pointer in each backward arm, not kept. h3g: 8 parameter orders of RoadWalk, 60 (current, and lane last) or 93-106. h1g (60 unchanged, 30 forms + 600 s permuter, 59 only with junk copies): forceinline step / length helpers, seg = &g_roadSegs[..] before i, a named next node (111), a length helper on the track pointer (136); XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop (CSEs the track, sends lane to the stack, 60->88), i declared before seg (same code); suspect: forward seg/i ECX<->EDX swap is a regalloc tie, backward m_dist hoist needs a shape that does not CSE m_track; best score 60; tried esc530 (backward loop only, differing lines 39 base): i read first, ternary len, `m_dist->m_cum`, `if (i != 0)` (41), a pointer local per arm (40), `&m_dist[i]` pointer with p[-2] / d[-1] (37, not kept: the m_dist hoist still missing), the pointer form in both loops (57); f9b (44 variants, none below 59): seg / i / len at function scope, either load order in either loop, an `int k = i` index, `d = m_dist` in the else arm only (71), reversed arms (70); the game's backward m_dist "hoist" is the two arms starting with the same two instructions (base in EDX in both, index in EBP), merged after register allocation: ours has the base in EBP and the index in EDX in the else arm, so nothing merges; a source-level hoist CSEs m_track, which the game reloads. NB the harness --show rows for this VA print the next function's window, use --dump RoadWalk to compare)
+// m4c 60 -> MATCH, three levers, all needed: equal arms on the segment in loop 1 (without them 21) and on the index in loop 2 (11), both l4c's,
+// and in loop 2 the track pointer read once through volatile in front of the `i == 0` test (39 without). The volatile read is
+// what keeps the later reads of m_track (the game loads it again for m_loops) while both arms use one m_dist in EDX.
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
 // looped track or crossing onto the neighbouring road through the node's link for `lane`; backwards
@@ -1704,8 +1703,8 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
 {
     // i8p: no CONV_STACK pin on any pointer: they keep the stack without one, and a pin moves 0x15F5E0's locals (148 -> 103)
     while (dist > 0.0f) {
-        CRoadSeg *seg = *road;
         unsigned short i = *idx;
+        CRoadSeg *seg = i ? *road : *road;      // equal arms: matching only (turns i / seg to EDX / ECX), no code
         float len;
         if (i == 0)
             len = TRK(seg)->m_dist[0].m_cum;
@@ -1733,12 +1732,13 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
     }
     while (dist < 0.0f) {
         CRoadSeg *seg = *road;
-        unsigned short i = *idx;
+        unsigned short i = seg ? *idx : *idx;   // equal arms: matching only
+        CRoadTrackView *track = *(CRoadTrackView *MATCH_VOLATILE *)&seg->m_track;   // matching only: read before the test, and again below
         float len;
         if (i == 0)
-            len = TRK(seg)->m_dist[0].m_cum;
+            len = track->m_dist[0].m_cum;
         else
-            len = TRK(seg)->m_dist[i].m_cum - TRK(seg)->m_dist[i - 1].m_cum;
+            len = track->m_dist[i].m_cum - track->m_dist[i - 1].m_cum;
         float rem = *frac * len;
         if (-dist > rem) {
             if (i > 0) {
