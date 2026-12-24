@@ -144,7 +144,7 @@ void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
     m_route->Place(link, dist, offset, 1);
     m_route->GetFrame(m_route->m_30, &g_trafficFrames[m_route->m_49]);
     bool scripted = (m_174 >> 2) & 1;
-    m_route->Attach(link, scripted, 0);
+    m_route->Attach(link, scripted, false);
     m_link = 0;
     m_linkDist = 0.0f;
     m_route->m_flags &= ~ROUTEFLAG_PENDING;

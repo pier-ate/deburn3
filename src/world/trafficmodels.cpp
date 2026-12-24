@@ -2613,7 +2613,7 @@ struct CRouteView
 // (docs/research/batches/f38m.md, f38o.md). Earlier levers kept: minus/pt/off locals for the k select (esc332).
 // `path` is really the junction the route attaches to (its links list nodes and the points along them).
 // FUNCTION: 0x001a09f0
-void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
+void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, bool flags)
 {
     CONV_STACK(path);
     const CJunction *junction = (const CJunction *) path;
@@ -2627,7 +2627,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
         if (node->m_links->point[junction->links[LINK_POINT][i]] != (int) r->m_30) {
             continue;
         }
-        if (!scripted && !(char) flags) {
+        if (!scripted && !flags) {
             int offset = node->PickOffset((unsigned char *) & r->m_4c, r->m_4d, junction->links[LINK_POINT][i], &r->m_24);
             r->m_48 = offset;
             r->m_38 = node->NextTable(r->m_4c, junction->links[LINK_POINT][i], offset, &r->m_47);
@@ -3739,17 +3739,17 @@ static __forceinline void CallUpdateLaneLink(CPathLanes *path, CTrafficCar *car)
 {
     UpdateLaneLink(path, 3, car);
 }
-static __forceinline void CallAttach(CTrafficRoute *route, CTrafficPath *path, bool scripted, int flags)
+static __forceinline void CallAttach(CTrafficRoute *route, CTrafficPath *path, bool scripted, bool flags)
 {
     route->Attach(path, scripted, flags);
 }
 
-// FUNCTION: 0x0019f1c0 ?Advance@CTrafficCar@@QAE_NH@Z
+// FUNCTION: 0x0019f1c0 ?Advance@CTrafficCar@@QAE_N_N@Z
 // Moves a lane car along its path by speed * frame time. Bit 0 of m_flags is set when it crosses a path point; the
 // car's frame (g_trafficFrames[m_49]) is rebuilt with GetFrame and shifted sideways by the clamped lane offset
 // m_lateral. On a crossing it re-links the lane (unless the driver is scripted) and re-attaches the route.
 // Returns false when the car is inactive or ran off the end of the path.
-bool CTrafficCar::Advance(int flags)
+bool CTrafficCar::Advance(bool flags)
 {
     m_flags &= 0xFE;
     if (!mode)
@@ -3909,8 +3909,10 @@ struct __declspec(align(16)) CRacerViewRec
 // h3d 0x1A20F0, 159 -> 148: progress[0] stored before leadLap, +0x363A0 read at both uses, the inactive racer's flags
 // stored after its position. About 270 forms: `pos` as a CVec4 local or a pointer 193-268 (it is an __m128), the
 // lane-car loop with its own count local, for loops or a bitmap pointer (all 148-160).
-// FUNCTION: 0x001a20f0 (NONMATCHING i5v 61 -> 49: the inactive arm reads the physics pointer before the position. Left: the active
-// arm's `mov edx,[eax+0xe80]` order (m_69 stored before the pointer is read costs 118) and `xor edx,edx; mov dl` for Advance's flag;
+// FUNCTION: 0x001a20f0 (NONMATCHING m1w 49 -> 34: CTrafficCar::Advance takes a bool, not an int (`xor edx,edx; mov dl`). Left: with m_69
+// stored first and x read before z the active arm is the game's exactly, but the entity pointer then stays in EDX (game EDI) and `i`
+// takes EDI (143; about 25 forms that keep the pointer live or read it per arm: 143-274); the vtable load for Velocity one store
+// late; leadProgress / progress[0] store order. i5v 61 -> 49: the inactive arm reads the physics pointer before the position;
 // h19c 72 -> 61: `word++` in the lane-car loop's increment (after base) and the
 // entity pointer read once before the arms, which puts i in [esp+0x14] and the cursor in [esp+0x18] as in the game.
 // Left there: the game reads the entity pointer after +0x1920 and into EDI, and arm 1 stores m_69 before it reads the

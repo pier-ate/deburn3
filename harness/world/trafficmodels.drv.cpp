@@ -150,7 +150,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
     g_fsink = TrafficCarLaneOffset(c);   // 0x19FE03: mov esi,edi
     g_sink += g_trafficSystem.StepLaneChoice(side, idx);
-    ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx);
+    ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx != 0);
     g_trafficSystem.SetLanesFromData();
     g_sink += node->Init((const CNodeLinks *)d);
     node->AssignLinkCars(side);

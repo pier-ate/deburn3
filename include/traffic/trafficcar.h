@@ -40,7 +40,7 @@ struct CTrafficRoute
     // declared LAST: SettleOnLane 0x19F3B0 loads it before the pushes of the stack arguments (f39b, R9).
     bool Place(CTrafficPath *path, float param, float offset, int mode);
     // 0x1A09F0 (not decompiled): this=EBX, three stack arguments (ret 0xC).
-    void Attach(CTrafficPath *path, bool scripted, int flags);
+    void Attach(CTrafficPath *path, bool scripted, bool flags);     // bool: CTrafficCar::Advance hands its bool on whole
     // 0x19FFA0 (not decompiled): the lane frame at path parameter t (this in ECX, ret 8).
     // Defined as CTrafficCar::GetFrame (same record); this view forwards so the final link
     // needs no alias (esc54).

@@ -56,7 +56,7 @@ void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 }
 
 // 0x1A09F0: this in EBX (arrives directly), three stack arguments, ret 0xC.
-void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
+void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, bool flags)
 {
     CONV_STACK(path); CONV_STACK(scripted); CONV_STACK(flags);
     int a = g_sink, b = g_sink2;        // two long-lived locals take ESI/EDI, leaving EBX for this
