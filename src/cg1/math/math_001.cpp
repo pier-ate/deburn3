@@ -69,7 +69,8 @@ static __forceinline float AxisAt(const CVec4 &v, int offset)
     return *(const float *)((const char *)&v + offset);
 }
 
-// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING h15a 50 -> 15: `result |= call` in each arm instead of
+// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING 15, m5v unchanged, 14 forms: volatile reads of single
+// ClipAxis operands and box references 15, the box values in locals 63-71, tMax before tMin 43. h15a 50 -> 15: `result |= call` in each arm instead of
 // one `int r` (the slots of result / tMin / from / dir are then the game's), the early exits leave a `do { } while (0)` by `break` (the
 // game's `mov eax,esi`; `return result` 23, goto 44), the leaf casts take (seg, mesh, out), as CastSegmentMesh 0x1B26F0 does (the game
 // adds up the mesh address before it pushes seg), `to` read into a local in ClipAxis. Left: the order of the three copies in the first

@@ -3391,7 +3391,8 @@ static __forceinline int AutoBox(const char *racer) { return FAT(int, racer, 0x1
 // A float field read by value: VC then loads the field first and multiplies the copy.
 static __forceinline float FieldValue(const float &v) { return v; }
 
-// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 23; m2v 39 -> 23: GapShare called in each arm of the
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 23; m5v unchanged, 37 forms: the +0x152A flag in other
+// spellings 23-154, the gear compare through helpers 23-101, gearbox named in each Step arm 30. m2v 39 -> 23: GapShare called in each arm of the
 // choice of record, which places the gap read and `cc - a` in front of it. Left: `setne dl` (ours al) and the EAX / ECX / EDX turn after it. k1p 46 -> 39: gearbox named at the top; i6v 123 -> 46: the +0x152A flag stored as `a && b` inside the test of a (the second test costs no
 // code but takes one scratch register, which turns the whole EAX / ECX / EDX rotation back), x in two steps, +0x13C4 read by value. Left: the gap read before
 // the choice of record (12 forms with by-value helpers, edge / gap / b changed in place: worse), `setne dl` and the pad register at the two Step calls. h15v 246 -> 123: every gap test through InGap, the interpolation's share as its own value, AutoBox as an int, `MaxF(0.1f, brakeTh)`, an int `held`, the steering step inside each arm. The instructions are the game's except the gap read and `cc - a`, which the game does before the choice of record (locals for them move a / b / cc to other registers: 174). The other rows are one rotation of EAX / ECX / EDX from 0x11F18C on (`setne dl`, ours al; writing the +0x152A flag as a `?:` rotates it back but isn't the game's code: 120) and the branch offsets. Older: h12v 292 -> 246: spd read after the flags, nearB's
