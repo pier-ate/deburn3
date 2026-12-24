@@ -48,7 +48,9 @@ static __forceinline CVec2 LayoutRow(const CVec2 &base, const CVec2 &step, float
     return off + base;
 }
 
-// FUNCTION: 0x000eddc0 (NONMATCHING i3x 92 -> 46: the row's end cap is 500 wide, not 110 (behaviour), and the row image's
+// FUNCTION: 0x000eddc0 (NONMATCHING m6x, not applied, 28: both `product + base` sums through an add helper of their own whose
+// left operand is a volatile read, `*(MATCH_VOLATILE const float *)&t.x + o.x`; left then: the last row's product and the two
+// base/index orders. i3x 92 -> 46: the row's end cap is 500 wide, not 110 (behaviour), and the row image's
 // size comes before its pivot; left: the operand order of `off + base` in the text row and of the row placed again, two
 // base/index orders; ~600 builds of row helpers, sums and Get(). h16w 275 -> 92: (1) the header sprite is read again from w->m_0C after the loop
 // (0xEE36B; frees a spill slot: every stack slot is the game's now, 197); (2) the table read as a CVec2 array (140); (3)

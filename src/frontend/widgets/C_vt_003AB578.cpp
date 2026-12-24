@@ -280,7 +280,9 @@ static __forceinline void CursorSetImage(CFeSpriteDef *def, const CVec2 *pos, co
 // h7w 33 -> 18 (template climb, 682 builds): CursorSetImage copies uv1 as a CVec2 and subtracts `*pivot * *size` as an
 // expression temporary (fixes both sprite mulss rows); left: the first text's offset.x load / x store order, one
 // `sw` mulss a row early, and the first CursorFindTexture's `[ebx+edx+8]` base/index.
-// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING h8w 18, no change: 239 forms of the first text's anchor and the arrow sizes, 21 of the inlined SetImage / SetupFontText / Find bodies; w15b 45 -> 33: the first text's anchor is written `pos[0] * scale + offset`
+// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING m6x, not applied, 9: the first text's anchor through an add helper of
+// its own that reads the global volatile, `*(MATCH_VOLATILE const float *)&o.x + t.x`; left then: the second text's mulss one
+// row early and CursorFindTexture's base/index. h8w 18, no change: 239 forms of the first text's anchor and the arrow sizes, 21 of the inlined SetImage / SetupFontText / Find bodies; w15b 45 -> 33: the first text's anchor is written `pos[0] * scale + offset`
 // like the second's: the written operand order of CVec2 operator*(a, b) decides which global the first mulss loads, and
 // it is INVERTED for this site (written `scale * pos[0]` ours loaded pos.x first, the game loads scale first; the
 // second text's `pos[1] * scale` loads pos first as the game does); the add's written order and a named anchor local

@@ -38,7 +38,7 @@ void DetachNextPart(CRacer *racer)
         if (part >= 0 && CarDamage(car)->m_partState[part] == PART_ATTACHED) {
             if (car->m_control == 1)
                 CarEffects(car)->FlashPart(car, part, 1.0f, 0.5f);
-            CarEffects(car)->PlayEffect(car, racer->progress.snapA, racer->progress.snapB, 1.0f, 0.5f);
+            CarEffects(car)->PlayEffect(car, *(const CgsID *)&racer->progress.snapA, 1.0f, 0.5f);
             char &state = CarDamage(car)->m_partState[part];
             if (state == PART_ATTACHED || state == PART_LOOSE)
                 state = PART_DETACHED;
@@ -55,7 +55,7 @@ void DetachNextPart(CRacer *racer)
 // h13c: 42 holds (11 forms: effect call per arm 160, part state through a reference / switch / inline).
 // m5s (21 forms, 42 holds): equal arms on snapA 41, on snapB 47, on both 59 (fewer register rows, but the state's address is formed
 // before its load, 3 instructions short); on the racer, the car or the damage pointer 42-47.
-// FUNCTION: 0x00023de0(NONMATCHING h10c: 42 after 15 forms of the effect call and the detach as inlines with locals; h5h: 42 holds after ~175 forms and every FlashPart / PlayEffect parameter order; the scratch
+// FUNCTION: 0x00023de0 (MATCH m5b 42 -> 0: PlayEffect takes one CgsID, and phase 1's detach is one `||` test. History: h10c: 42 after 15 forms of the effect call and the detach as inlines with locals; h5h: 42 holds after ~175 forms and every FlashPart / PlayEffect parameter order; the scratch
 // registers run one step off from 0x23F8B to 0x240B8. Older: phase-1 detach block: game loads the state through ECX=[car+0xCC4] then `lea ecx` and stores via [ecx], ours stores [eax+ebp+0x4B2] (1 byte shorter), plus eax/ecx/edx naming at the PlayEffect set-up and the IsStructuralPart table; tried: hoisted type/count locals, state read forms, char&/char* state locals, damage local before/after the effects, do-while phase 2; esc154: a forceinline `DetachIfOn(char *p)` / `(char &s)` helper for the phase-1 store 68 (the game's phase 2 is the lea-first form, phase 1 loads [ecx+ebp+0x4B2] before its lea); the PlayEffect set-up and the d load are an EAX/ECX rename (game racer=ECX, d=ECX; ours EAX); hk3_35: pointer-walk outer loop over g_playerSlots (ps++) 44 = same, CCarEntity** walk 52, `char *p = &CarDamage(car)->...` re-evaluated after PlayEffect 68, `CRacer *racer` local 44 = same, `char *p` ptr-read form 68; the UpdateCarParts-only driver (build/agent_hk3_35/drv_upd.cpp) shows no diff rows for 0x23de0 (rows print for DetachNextPart only), so the remaining diff is unseen; suspect: the PlayEffect stand-in (this=EBX via asm xor esi/edi, the notes' "NOT yet reproduced") sets the post-call register homes (racer ECX vs EAX), and the phase-1 store form; best score 44; esc239: the decompdecomp rewrite below (index loops, re-read state tests) scores 42)
 // h18c (42 holds): the car at each place of FlashPart's and PlayEffect's parameter lists, header, stand-ins and all
 // callers changed together (20 builds): 42; the two words as one 64-bit id: 55; racer / words / damage / state in array
@@ -107,10 +107,8 @@ void UpdateCarParts()
                         if (car->m_control == 1) {
                             CarEffects(car)->FlashPart(car, part, 1.0f, 0.5f);
                         }
-                        CarEffects(car)->PlayEffect(car, car->m_racer->progress.snapA, car->m_racer->progress.snapB, 1.0f, 0.5f);
-                        if (CarDamage(car)->m_partState[part] == PART_ATTACHED) {
-                            CarDamage(car)->m_partState[part] = PART_DETACHED;
-                        } else if (CarDamage(car)->m_partState[part] == PART_LOOSE) {
+                        CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.snapA, 1.0f, 0.5f);
+                        if (CarDamage(car)->m_partState[part] == PART_ATTACHED || CarDamage(car)->m_partState[part] == PART_LOOSE) {
                             CarDamage(car)->m_partState[part] = PART_DETACHED;
                         }
                     }
@@ -151,7 +149,7 @@ void UpdateCarParts()
                         if (car->m_control == 1) {
                             CarEffects(car)->FlashPart(car, part, 1.0f, 0.5f);
                         }
-                        CarEffects(car)->PlayEffect(car, car->m_racer->progress.snapA, car->m_racer->progress.snapB, 1.0f, 0.5f);
+                        CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.snapA, 1.0f, 0.5f);
                         if (CarDamage(car)->m_partState[part] == PART_ATTACHED || CarDamage(car)->m_partState[part] == PART_LOOSE) {
                             CarDamage(car)->m_partState[part] = PART_DETACHED;
                         }

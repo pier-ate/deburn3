@@ -37,8 +37,9 @@ struct CPartEffects
     void *m_car;                        // +0x1C
     // 0x12B280 (this=ESI, car=EAX, ret 0xC): flash a part.
     void FlashPart(CCarEntity *car, int part, float intensity, float duration);
-    // 0x12AD60 (this=EBX, car=EAX, ret 0x10): fire the racer's two snapshot words as an effect.
-    void PlayEffect(CCarEntity *car, int a, int b, float intensity, float duration);
+    // 0x12AD60 (this=EBX, car=EAX, ret 0x10): fire the part effect for the racer's snapshot id. One 64-bit id, not two
+    // ints: that is what gives its caller 0x23DE0 the game's registers (m5b).
+    void PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration);
     // 0x12FEE0 (physics_002; this=EAX, ret 8): bind the effects to a definition and damage state (p3_trf).
     void Func_12FEE0(CCarDef *def, CCarDamage *damage);
 };

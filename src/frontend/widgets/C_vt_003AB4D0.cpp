@@ -3486,10 +3486,12 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
         : (sc = CVec2(1.0f, 1.0f)));
 }
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m5x 223 -> 99: both zoom chains are one long
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m6x 99 -> 95: the panel's two zero points in the
+// other order. A box of its own in SatNavArrive puts two other slots right but exchanges it with the quotient: 97; ten forms
+// of `x == g_fe57173C_4.x` never copy x. m5x 223 -> 99: both zoom chains are one long
 // expression handed to a helper that covers the rest (SatNavOutRest / SatNavInRest), and the out arm has a size of its own:
-// frame 0x74 as in the game, 864 instructions of 867. Left: the box of SatNavArrive and two temporaries exchange slots, the
-// event page's two zero points are stored in the other order, `g_fe57173C_4.x == x` copies x in the game (0xDB641), and two
+// frame 0x74 as in the game, 864 instructions of 867. Left: the box of SatNavArrive and two temporaries exchange slots,
+// `g_fe57173C_4.x == x` copies x in the game (0xDB641), and two
 // loop pads that follow the size. Older: m4x 237 -> 223: SatNavZoomIn above, the first box
 // position used without a name, one CVec4 per colour store. Left: 8 rows and the slots (frame 0x64, game 0x74): the Lerp results still
 // share one slot. Older: l1x 282 -> 237:EventFirstId written out with a
@@ -3598,8 +3600,8 @@ void CB3SatNavComponent::Func_DB4E0()
             tint.y = 1.0f;
             tint.z = 1.0f;
             tint.w = tt2;
+            CVec2 scale(0.0f, 0.0f);        // m6x: before `origin`, as in the event page (99 -> 95)
             CVec2 origin(0.0f, 0.0f);
-            CVec2 scale(0.0f, 0.0f);
             Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, carCount, &Raw<SUiItemList>(0x294));
             Raw<char>(0x290) = 0;
         }

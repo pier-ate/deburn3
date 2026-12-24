@@ -140,7 +140,8 @@ struct SPromptColours
     CVec4 mid, lo;
 };
 
-// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING m5c 124 -> 122: the quad pointer set before the random seeds, b before a. Only
+// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING m7c 122 unchanged, 43 forms: ours has two alignment holes of 8 bytes, the game puts
+// {o0, s1} and {o1..o4} together; a third vector for the sheared point gives the game's frame (149, slots only). m5c 124 -> 122: the quad pointer set before the random seeds, b before a. Only
 // stack slots are then left: with s2.x for s1.x in `sx` no other row differs and the frame is the game's 0x154, but the
 // score is 143 (the slots of the temporaries; 26 forms, names do not matter). i2d 137 -> 124: the edge factors in a vector, as in PromptDrawA; the instructions agree now, left: 82 stack-slot rows (frame 0x164, game 0x154); 15 forms of the shadow colours, blocks and random generator: no change. h18d 180 -> 137: the edge offset as one vector that is scaled, copied and then sheared in place (~90 forms). h15d 180, whole-program link 240 -> 185: the two colours in a struct. h13d 188 -> 180: the edge size from a helper that takes the size by reference,
 // the black before the offsets, uvs written at each call (~560 forms climbed). h7d 232 -> 193, harness only: SetPalette's stand-in is opaque (it was a leaf,

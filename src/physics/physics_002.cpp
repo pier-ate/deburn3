@@ -1797,17 +1797,16 @@ static __forceinline CVec4 ModelPartPos(const CPartFx *fx, int part)
     return fx->m_model->slot[g_partSlotTable[part]].pos;
 }
 
-// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@HHMM@Z
+// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@_KMM@Z
 // h3e 310 -> MATCH: the two part boxes are GetBoxFrom<true> with the part a constant (156), each box a local of
 // PlayEffect's own block instead of a helper's (31), and the push direction set through the pointer that is then
 // passed to MovePartClamped (0; stores through fx->m_150[] and a second address expression: 31).
 // Superseded notes: (w23c: unchanged 310; `sum *= 0.5f; Assign(.., sum)` calls CVec4::operator*= (0x115C0) out of line here (312, instruction count 302 = the game by accident); the game's order is s5 copy (table +0x14), s4 copy, addps, THEN the 0.5 load; esc550: the function-wide inline_depth(0) and its depth(1) islands lifted (only operator= through PeAssignOutOfLine), 310 -> 330; then the damage local dropped (`m_b = ..; if (!m_b)`, the 0x101B store through m_b: the game reloads [ebx+0x14]): car arrives in EAX as in the game (conv SAME), 330 -> 310; frame now 0x58 (game 0x88, was 0x28); left: the 0.5 constant is loaded before the s5/s4 copies and the add sinks to the mulps, s5/s4/half slots; tried: half by assignment / declared first, Vec4Add, sum declared first (310), s4/s5 by assignment (368); esc463 530 -> 310: PlayPart's bounds through collisionhull.h's asm Vec4Min/Vec4Max (bounds[0] = b, bounds[1] = q, mn/mx of (bounds[1], bounds[0]), stored back) puts `this` in EBX as the game has it (the asm takes ESI/EDI), and `CVec4 top = v` (the game copies v with integer moves and reads top.z); left: car arrives in ECX (game EAX: damage/def then swap EAX/ECX), s5/s4/half slots (game 0x10/0x30/0x20, ours 0x20/0x10/0x50), the game's slot-pos temp is a separate copy before `pp` (int copy then movaps load/store; `CVec4 slot = ..; pp.v = slot.v` is coalesced); older note: convention (car=EAX, four stack dwords, ret 0x10) and the body through the m_140 / m_150 setup, slot copies and the 0.06 / 0.012 constants are as the game in shape; differs: the game keeps this in EBX directly (ours arrives in ECX and is copied to EDI), keeps bounds/A/B/v in separate slots (frame 0x88 vs ours 0x28) and the CPartFx::MovePartClamped / PosePart call-site register set-up is unchecked past that; tried: CarDamage()/CarDef() written out (the inline_depth(0) pragma stops them inlining), CVec4 sum via intrinsics, forceinline PlayPart helper)
 // Plays the part-closing effect for the car: binds to its parts, opens the flaps by the intensity
 // and pushes the two end parts of the layout inwards between their box corners.
-void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, float duration)
+void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration)
 {
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(id);
     CONV_STACK(intensity);
     CONV_STACK(duration);
     m_car = car;
@@ -1826,8 +1825,7 @@ void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, fl
         return;
     SCarPartFx *fx = (SCarPartFx *)this;
     CPartFx *parts = (CPartFx *)this;   // the same object
-    ((int *)&fx->m_owner)[0] = a;
-    ((int *)&fx->m_owner)[1] = b;
+    *(CgsID *)&fx->m_owner = id;
     fx->m_047 = 1;
     fx->damage->m_101b = 1;
     parts->Func_1298B0(intensity * 0.06f);

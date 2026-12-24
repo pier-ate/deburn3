@@ -1,5 +1,6 @@
 // Message-state reset for the online session and its players.
 #include "net/netsession_min.h"
+#include "core/conv.h"
 
 // FUNCTION: 0x000FBED0
 void CNetPlayer::ResetMessages()
@@ -11,19 +12,10 @@ void CNetPlayer::ResetMessages()
     }
 }
 
-// FUNCTION: 0x000fbf50 (NONMATCHING m3c 15 unchanged, 34 forms on m2c's: dead stores, equal arms, one-pass loops, the stores in the loop's exit 2-42. m2c 15 unchanged: the first two messages written out, all ten flags/seq/ack/type/reliable
-// stores volatile 6 (`or eax,-1` after the first flags store), with seq before flags 2 (those two stores crossed); not kept. i7s 42 -> 15: the messages are reset in unrolled loops of 2, 8 and 10. Left: the game has
-// `or eax,-1` in front of the first block's stores, ours after the four zero bytes (560 store orders of the first loop,
-// loop shapes, memset / __int64 forms: 12 at best with a contrived order; k4s, not kept: messages 0 and 1 written out
-// with volatile flags / seq / ack / type / reliable stores 6, fewer of them 11-15, a volatile store in the loop 142). i4s 42 unchanged, 793 climbed Reset forms: orders, AssignRef, wrappers. Store scheduling only. All instructions are the same; the
-// original interleaves the stores of the first two and last resets differently (`or eax,-1`
-// before the first store, `pop edi` before the last six). Array vs. explicit calls, pointer
-// forms and the Reset store order were tried; sv33_08 also tried a for loop (not unrolled, 577),
-// a 4x5 / 5x4 unrolled loop (516), m[i] through a local pointer and a walked pointer (worse);
-// suspect: scheduler window position in the long store block; best score 42; w56c: a file-local
-// ResetMsg helper with the Reset stores in other orders (flags/reliable first 61, dest/stamp/type first 130,
-// the header's order 42): instances 2-9 already match, the three regimes (first two, middle, last ten) are
-// the scheduler's, not the source order)
+// FUNCTION: 0x000fbf50
+// m7c 15 -> 0: messages 0 and 1 written out with a block border after message 0's first two stores. i7s 42 -> 15: the others
+// are reset in two loops that VC unrolls (2..9 and 10..19). Without the border no form of about 1,500 did better than 2
+// (all ten stores volatile): the constant stores of one long run are sorted by the scheduler, zeros first.
 void CNetSession::ResetMessages()
 {
     m_active = false;
@@ -32,9 +24,26 @@ void CNetSession::ResetMessages()
         if (m_players[i])
             m_players[i]->ResetMessages();
     }
-    // Three groups, each a loop that VC unrolls: the store order changes at message 2 and at message 11.
-    for (int a = 0; a < 2; a++)
-        m_sessionMsgs[a].Reset();
+    // The first two messages are written out: the game writes both `dest` and both `stamp` fields after everything else.
+    // m7c: the block border keeps the zero bytes of message 1 from moving in front of message 0's -1 stores (15 without it).
+    CNetMsgHeader &m0 = m_sessionMsgs[0];
+    CNetMsgHeader &m1 = m_sessionMsgs[1];
+    m0.flags = 0;
+    m0.seq = -1;
+    BLOCK_BORDER(firstMessage)
+    m0.ack = -1;
+    m0.type = -1;
+    m0.reliable = 0;
+    m1.flags = 0;
+    m1.seq = -1;
+    m1.ack = -1;
+    m1.type = -1;
+    m1.reliable = 0;
+    m0.dest = 0xFF;
+    m1.dest = 0xFF;
+    m0.stamp = 0xFFFF;
+    m1.stamp = 0xFFFF;
+    // The rest in two loops that VC unrolls: the store order changes at message 11.
     for (int b = 2; b < 10; b++)
         m_sessionMsgs[b].Reset();
     for (int c = 10; c < NET_SESSION_MSGS; c++)

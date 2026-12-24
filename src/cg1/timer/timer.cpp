@@ -26,7 +26,8 @@ static __forceinline void AddTo(int &value, int amount) { value += amount; }
 static __forceinline void AddTo(__int64 &value, __int64 amount) { value += amount; }
 static __forceinline void SubFrom(__int64 &value, __int64 amount) { value -= amount; }
 
-// FUNCTION: 0x001b58e0  (NONMATCHING 14, m4c 47 -> 14: m3c's best form (~280 forms) kept by decision of the coordinator, though it has
+// FUNCTION: 0x001b58e0  (NONMATCHING 14, m7c unchanged, 40 forms: no ternary but a BLOCK_BORDER after `__int64 d = now - m_lastCount.QuadPart;`
+// gives 10 (the same two rows left), not kept. m4c 47 -> 14: m3c's best form (~280 forms) kept by decision of the coordinator, though it has
 // equal arms without a match; all 162 instructions, no volatile. Left: m_lastCount's high half in EBP (game EDX, m_accum's high half loaded after the sbb). With m_lastCount read into a local first
 // that is right too and the only thing left is EBX <-> EDI over the whole function (35); equal arms on `behind - m_maxBehind + m_stepTicks - 1`
 // put those two right and turn only the scratch registers of that expression (18). i1c 47 (the scores below were measured with /GL stand-ins for the XAPI counter and __allmul, whose

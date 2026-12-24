@@ -99,7 +99,7 @@ address,name,kind,convention,confidence,source,notes
 0x000FBE60,SeqDiff,func,a=ax b=cx window=dx ret=ax,matched,net/net_009,16-bit wrapping clock difference
 0x000FBE80,CNetPlayer::SetAddress,func,this=edx ip=stack ret 4,likely,net/net_009,NONMATCHING
 0x000FBED0,CNetPlayer::ResetMessages,func,this=stack ret 4,matched,net/net_010,
-0x000FBF50,CNetSession::ResetMessages,func,this=esi,likely,net/net_010,NONMATCHING (store order)
+0x000FBF50,CNetSession::ResetMessages,func,this=esi,likely,net/net_010,MATCH (m7c)
 0x000FEDB0,ComparePlayerIds,func,cdecl,likely,net/net_015,qsort callback; NONMATCHING (block layout)
 0x000FEDF0,CNetSession::SortPlayerIds,func,this=esi,matched,net/net_015,
 0x000FEEE0,NetAllPlayersFinished,func,ret=al,matched,net/net_017,

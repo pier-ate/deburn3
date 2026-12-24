@@ -197,7 +197,7 @@ static __declspec(noinline) void CallBind(SCarPartFx *fx, SCarDefinition *def, S
 }
 static __declspec(noinline) void CallPlay(CPartEffects *e, CCarEntity *car, int a, int b, float t)
 {
-    e->PlayEffect(car, a, b, 1.0f, t);      // 0x23db4: this=EBX, car=EAX, push 0.5f; push 1.0f
+    e->PlayEffect(car, *(CgsID *)&e->m_a, 1.0f, t);     // 0x23db4: this=EBX, car=EAX, push 0.5f; push 1.0f
 }
 static __declspec(noinline) void CallIK(CPartFx *fx, float a, float t, int sel)
 {

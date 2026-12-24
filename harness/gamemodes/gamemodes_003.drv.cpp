@@ -24,9 +24,9 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
 
 // 0x12AD60: this=EBX, car=EAX, four stack arguments, ret 0x10.
 // (NOT yet reproduced: this lands in EDI/ESI here; see docs/research/wave4-gameplay.md.)
-void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, float duration)
+void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration)
 {
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(intensity); CONV_STACK(duration);
+    CONV_STACK(id); CONV_STACK(intensity); CONV_STACK(duration);
     m_b = car;
     g_fp();
     __asm { xor esi, esi }              // uses ESI and EDI itself, so `this` is homed in EBX
