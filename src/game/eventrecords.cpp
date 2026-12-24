@@ -522,6 +522,7 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 // h14c: in the whole-program link the two loads of data->track at 0x5F712 / 0x5F718 are exchanged (2). The harness shows
 // the same with the real PickEventCar 0x5EC40 and a stand-in CgsIDFromString; with that one's real body too it matches.
 // ~40 forms of the track copies, the finder and PickEventCar's helpers leave the 2.
+// k1: a symbol-pad tie (tools/padscan.py: 0 at 3 of 8 pads); 8 more forms of the finder, none better.
 // The multi-car race set-up (mode 1): the local car, then the request's other cars as team B.
 CRaceSetup *SetupMultiRace(CEventRequest *request)
 {

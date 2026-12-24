@@ -3431,6 +3431,7 @@ static __forceinline int AutoBox(const char *racer) { return FAT(int, racer, 0x1
 static __forceinline float FieldValue(const float &v) { return v; }
 
 // m12v (23 unchanged, 8 builds): the +0x152A flag stored in equal arms 23-69.
+// m21s (15 forms with m20s, 2 holds): unsigned / bool flags, the order of the `and` 2; the flags as a struct 4, compare order 12, helpers 72-81.
 // FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 2; m16v 23 -> 2, plain C++: CGearbox::Step takes (pedal, wheel, boost, autoBox), so
 // boost is evaluated in front of wheel (16), and `gearbox` is named right in front of the two Step calls (2). Left: `setne dl` for the +0x152A flag, ours AL.
 // The game takes one more single-use scratch value in front of the setne and none behind it: 43 forms of the flag and of the tests above it, 2-127. m9v unchanged, 63 forms: equal arms on single values 23-131, the box forms 96-191; `setne` stays in AL (game DL). m5v unchanged, 37 forms: the +0x152A flag in other

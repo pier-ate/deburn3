@@ -34,7 +34,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 XINC = os.path.join(ROOT, "build", "port", "xinc_noasm")
 
-GUARD_RE = re.compile(r"^(\s*#\s*(?:if|elif)\s+)(!?)defined\(_M_IX86\)(\s*(?://.*|/\*.*)?)$", re.M)
+GUARD_RE = re.compile(r"^(\s*#\s*(?:if|elif)\s+)(!?)defined\(_M_IX86\)(?: && (?:defined\(_MSC_VER\) && )?_MSC_VER < 1400)?(\s*(?://.*|/\*.*)?)$", re.M)   # g6: the old compiler's guard too
 ANY_GUARD_RE = re.compile(r"_M_IX86")
 ASM_RE = re.compile(r"\b__asm\b|\b_asm\b")
 
@@ -111,11 +111,6 @@ SUBST = {
          "    m = MaxF(*(float *)((char *)m_pose + 0x8F4) - c2, ext.y);   // maxss a, b\n"),
         ("    clamped = fx->m_17c < 0.0f ? 0.0f : (fx->m_17c > 1.0f ? 1.0f : fx->m_17c);\n",
          "    clamped = ClampF(fx->m_17c, 0.0f, 1.0f);\n"),
-    ],
-    "src/net/C_vt_003AC6E8.cpp": [
-        # minps t, [hi]: t's lane unless t < hi is false (NaN / equal zeros take hi)
-        ("    r.v = _mm_min_ps(hi->v, _mm_max_ps(v->v, lo->v));\n",
-         "    r.v = _mm_min_ps(_mm_max_ps(v->v, lo->v), hi->v);   // minps t, [hi]\n"),
     ],
     "src/cg1/math/math_001.cpp": [
         # movmskps takes the sign bit: -0.0 and negative NaNs count as outside, as in the asm

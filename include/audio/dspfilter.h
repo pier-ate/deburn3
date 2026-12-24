@@ -21,7 +21,7 @@ inline float MinSS(float a, float b)
 
 // cvttss2si in inline asm (esc83): the operand is a memory variable, so the product is stored and
 // converted from its slot (`movss [x],xmm0; cvttss2si eax,[x]`, 0x152B00). Result left in EAX.
-#if defined(_M_IX86)
+#if defined(_M_IX86) && _MSC_VER < 1400     // g6: other compilers take the cast (the same instruction)
 #pragma warning(push)
 #pragma warning(disable : 4035)
 inline int TruncSS(float f)

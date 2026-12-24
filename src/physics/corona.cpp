@@ -1324,8 +1324,10 @@ struct SFxWobbleSlot                                                    // strid
 };
 struct SFxWobbleView
 {
-    char     pad00[0x64570];
-    float    m_wobbleA, m_wobbleB, m_time, m_dt;                        // +0x64570..+0x6457C
+    char          pad00[0xC0];
+    SFxWobbleSlot slots[3][8];                                          // +0xC0
+    char          pad18C0[0x64570 - 0x18C0];
+    float         m_wobbleA, m_wobbleB, m_time, m_dt;                   // +0x64570..+0x6457C
 };
 
 // h2b: a by-value setter ending with z: the last field stored is where VC anchors the loop's walk pointer.
@@ -1353,7 +1355,7 @@ static __forceinline void FxSetXYZ(CVec4 *out, float x, float y, float z)
 // m4p (8): 21 forms with AssignRef / volatile / equal arms on time, old, def (8-481); a BLOCK_BORDER stops the unrolling (392).
 // m10l (8): 13 more forms, 8-481: volatile and equal arms stop the unrolling as well.
 // m22p (8): 31 forms: loop shapes, slot indexing, helpers, scopes 8-344.
-// FUNCTION: 0x0017f360 (NONMATCHING h15b 56 -> 8: written as 3 x 8 loops with a def local, each wobble in a named float (`def->scale * wx`) and the generator step in place (rng->Int() 26): every crossed mulss is the game's. Left: one movaps of the first unrolled copy a few rows early. h9b: 56 holds, 118 climber builds over 3 x 8 nested loops, walking / indexed / referenced slots, a def or scale local. h6b 75 -> 56: written out in the loop with the slot indexed (`s[i].`) and x / z computed straight into `old`: base, stores and head pad are the game's. Left: the two factors of mulss crossed in some of the eight unrolled copies (scale first / wobble first differs per copy) and one movaps a row early; ~250 climber builds over statement order, operand order, two-statement products and helpers give nothing lower. h3b: 18 more forms (references, parentheses, scaled helpers), 74 at best with a split product, not applied. h2b 163 -> 75: the slot pointer walks (`s++`), x and z go into `old` first and are stored back x, y, z by a by-value setter: walk pointer base and store order now the game's. Left: z's mulss operands crossed (game loads wobbleB, multiplies by def->scale) and the loop-head pad behind it; with z passed directly instead of through old.z the operands are right but x's cross and the registers swap (101 / 130); manual 8x unrolling 152-334. Older: w51f 172 -> 163 (the generator tail is CRandom::Int on a CRandom * at +0x64558, then `rng->a` copied to +0x64550: the game's `sar/shl/add edx,ecx/add eax,edx; store a; add eax,ecx; store b; reload a` tail now matches; the old local-copy form (`a = (a << 16) + ((a >> 16) + b)` in registers) gave the right sums but kept b in ECX and no reload: 172 -> 170 only); w49ah 181 -> 172: stores in the order z, x, y (`s->v.z = z; s->v.x = x; s->v.y = old.y`, x computed before the copy; the stores come out x, y, z in the emitted code, the game has x, z, y); the induction anchor follows the statement order, not a field: with time first it is slot1.def (+0x10C), with time last slot1.v (+0x170), the game's is slot0.v.z (+0x78); `unsigned i`, `i != 24` (no unroll: 385), nested 3x8 with `s += 8`: same loop layout; ours enters the loop with `jmp head; pad` (a jmp over the head pad: the game has no pad, its head sits at +0x35 unaligned); older: convention, frame (0x10, one shared CVec4 temp), call and tail match; the loop differs: the game walks slot 0 of each block (eax=this+0x138, +0x100 steps, z-store before the y-store, wobbleB loaded first) while ours rebases the induction pointer mid-block, pads the loop head and orders the x/z loads differently; tried: nested for, do-while 3x8 forceinline helper, per-element local CVec4 (0x80 frame), shared CVec4 reference param, z computed first, int-copy of the vector; esc422: a plain `for (i < 24)` loop is unrolled 8x by the compiler into the same 3x8 shape (200 either way); with it, z as a float local computed BEFORE the vector copy loads wobbleB first as in the game: 200 -> 181 (z after the copy 181, stores x,z,y 217, block-local CVec4 181); left: the induction base (game eax = slot0+0x78, ours slot1+0xC) shifts every displacement, the loop head gets an 11-byte pad (`jmp; lea esp,[esp]; mov edi,edi`; game none at the same +0x35 offset), XMM0/XMM1 swapped between the copy and z; best score 181)
+// FUNCTION: 0x0017f360 (MATCH, m27p 8 -> 0: `slots[3][8]` a member of the view, one reference per slot (54) and no local for s.def (0). Older: h15b 56 -> 8: written as 3 x 8 loops with a def local, each wobble in a named float (`def->scale * wx`) and the generator step in place (rng->Int() 26): every crossed mulss is the game's. Left: one movaps of the first unrolled copy a few rows early. h9b: 56 holds, 118 climber builds over 3 x 8 nested loops, walking / indexed / referenced slots, a def or scale local. h6b 75 -> 56: written out in the loop with the slot indexed (`s[i].`) and x / z computed straight into `old`: base, stores and head pad are the game's. Left: the two factors of mulss crossed in some of the eight unrolled copies (scale first / wobble first differs per copy) and one movaps a row early; ~250 climber builds over statement order, operand order, two-statement products and helpers give nothing lower. h3b: 18 more forms (references, parentheses, scaled helpers), 74 at best with a split product, not applied. h2b 163 -> 75: the slot pointer walks (`s++`), x and z go into `old` first and are stored back x, y, z by a by-value setter: walk pointer base and store order now the game's. Left: z's mulss operands crossed (game loads wobbleB, multiplies by def->scale) and the loop-head pad behind it; with z passed directly instead of through old.z the operands are right but x's cross and the registers swap (101 / 130); manual 8x unrolling 152-334. Older: w51f 172 -> 163 (the generator tail is CRandom::Int on a CRandom * at +0x64558, then `rng->a` copied to +0x64550: the game's `sar/shl/add edx,ecx/add eax,edx; store a; add eax,ecx; store b; reload a` tail now matches; the old local-copy form (`a = (a << 16) + ((a >> 16) + b)` in registers) gave the right sums but kept b in ECX and no reload: 172 -> 170 only); w49ah 181 -> 172: stores in the order z, x, y (`s->v.z = z; s->v.x = x; s->v.y = old.y`, x computed before the copy; the stores come out x, y, z in the emitted code, the game has x, z, y); the induction anchor follows the statement order, not a field: with time first it is slot1.def (+0x10C), with time last slot1.v (+0x170), the game's is slot0.v.z (+0x78); `unsigned i`, `i != 24` (no unroll: 385), nested 3x8 with `s += 8`: same loop layout; ours enters the loop with `jmp head; pad` (a jmp over the head pad: the game has no pad, its head sits at +0x35 unaligned); older: convention, frame (0x10, one shared CVec4 temp), call and tail match; the loop differs: the game walks slot 0 of each block (eax=this+0x138, +0x100 steps, z-store before the y-store, wobbleB loaded first) while ours rebases the induction pointer mid-block, pads the loop head and orders the x/z loads differently; tried: nested for, do-while 3x8 forceinline helper, per-element local CVec4 (0x80 frame), shared CVec4 reference param, z computed first, int-copy of the vector; esc422: a plain `for (i < 24)` loop is unrolled 8x by the compiler into the same 3x8 shape (200 either way); with it, z as a float local computed BEFORE the vector copy loads wobbleB first as in the game: 200 -> 181 (z after the copy 181, stores x,z,y 217, block-local CVec4 181); left: the induction base (game eax = slot0+0x78, ours slot1+0xC) shifts every displacement, the loop head gets an 11-byte pad (`jmp; lea esp,[esp]; mov edi,edi`; game none at the same +0x35 offset), XMM0/XMM1 swapped between the copy and z; best score 181)
 // CB3EffectsManager::Update: steps the sparks, latches the world time and stamps it on 3x8 slots whose
 // x/z get the wobble scaled by their def; then advances the additive generator.
 void CB3EffectsManager::Func_17F360()
@@ -1361,18 +1363,17 @@ void CB3EffectsManager::Func_17F360()
     SFxWobbleView *w = (SFxWobbleView *)this;
     UpdateSparks((SSparkParticle *)&g_fxFireSys, w->m_dt);
     w->m_time = g_worldTime;
-    SFxWobbleSlot *s = (SFxWobbleSlot *)((char *)this + 0xC0);
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
-            s[i * 8 + j].time = w->m_time;
+            SFxWobbleSlot &s = w->slots[i][j];  // m27p: the slots as a 3 x 8 member of the view, s.def read at each use
+            s.time = w->m_time;
             CVec4 old;
-            old = s[i * 8 + j].v;
-            SFxWobbleDef *def = s[i * 8 + j].def;
+            old = s.v;
             float wobbleA = w->m_wobbleA;
-            old.x = def->scale * wobbleA;
+            old.x = s.def->scale * wobbleA;
             float wobbleB = w->m_wobbleB;
-            old.z = def->scale * wobbleB;
-            FxSetXYZ(&s[i * 8 + j].v, old.x, old.y, old.z);
+            old.z = s.def->scale * wobbleB;
+            FxSetXYZ(&s.v, old.x, old.y, old.z);
         }
     }
     // The CRandom::Int step in place: the game stores a, b and re-reads a for the copy at +0x64550

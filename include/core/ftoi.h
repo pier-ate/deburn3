@@ -10,7 +10,7 @@
 #pragma warning(disable : 4035)         // no return value: the asm leaves it in EAX
 inline int FloatToInt(float f)
 {
-#if defined(_M_IX86)
+#if defined(_M_IX86) && _MSC_VER < 1400     // g6: the result left in EAX is VC 7.1's; the cast is the same instruction
     __asm cvttss2si eax, f
 #else
     return (int)f;

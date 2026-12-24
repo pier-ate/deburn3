@@ -905,6 +905,9 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 // FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z
+// k1: 2 in the whole-program link: LTCG sees every callee there and that none writes g_breakerRandScale, and exchanges the two reloads at
+// the latch. A write that emits nothing (`*(int *)&g_breakerRandScale = *(int *)&g_breakerRandScale;` in the loop) gives 0, but its `&` lets the
+// scale escape: 0x183140 and 0x184BE0 (physics/corona.cpp) are lost then. ~100 forms without an address: 2 or worse.
 // f39f 17 -> MATCH, two steps: (1) 17 -> 2: the car behind is looked up with GetTrafficCar in EACH arm of the
 // lane-car if/else (`sc = GetTrafficCar(path->firstCar)` / `sc = GetTrafficCar(car's +0x45)`) and null-tested after
 // the join: the test block then has two predecessors, so the game's explicit `test ecx,ecx` after
@@ -1113,7 +1116,7 @@ float CRoadNode::RandomTime(int group, int slot, float add)
 {
     unsigned u = g_trafficRandom.Int();
     float base = 60.0f / m_times[group][slot];
-    float r = (float)u * kRandScale - 0.5f;
+    float r = (float)u * g_breakerRandScale - 0.5f;     // k1: 0x54F46C as at 0x1A5E0D, not this file's kRandScale
     float jitter = (r + r) * base;          // a separate statement stops the compiler factoring base out
     return jitter * 0.3f + base + add;
 }
@@ -1122,7 +1125,7 @@ float CRoadNode::RandomTime(int group, int slot, float add)
 int CRoadNode::PickSlot(int group, float scale)
 {
     unsigned r = g_trafficRandom.Int();
-    float limit = (float)r * kRandScale * scale;
+    float limit = (float)r * g_breakerRandScale * scale;        // k1: 0x54F46C (0x1A65C7)
     float sum = 0.0f;
     for (int i = 0; i < 6; i++) {
         if (i == 11)

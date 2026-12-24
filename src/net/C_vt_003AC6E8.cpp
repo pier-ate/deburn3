@@ -2094,9 +2094,14 @@ void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned short id)
     RACE->m_1a95 = 1;
     SPoseTail tail;
     SNetRaceRec *r = RACE;
-    // PORT: the decoder writes a 32-bit stamp over the 16-bit param's 4-byte stack slot (as the game does);
-    // a portable build should decode into an int local and keep its low 16 bits.
+#if defined(_M_IX86) && _MSC_VER < 1400
+    // The decoder writes a 32-bit stamp over the 16-bit param's 4-byte stack slot (as the game does).
     ((CPoseMatrixFull *)&r->m_19c0)->UnpackFull((const SCarPoseMsg *)m, &r->m_1a00, &r->m_1a10, &r->m_1a20, &tail, (int *)&id);
+#else
+    int stamp = id;                     // g6: an int of its own; only its low 16 bits are used
+    ((CPoseMatrixFull *)&r->m_19c0)->UnpackFull((const SCarPoseMsg *)m, &r->m_1a00, &r->m_1a10, &r->m_1a20, &tail, &stamp);
+    id = (unsigned short)stamp;
+#endif
     RACE->m_1a20.m_24 = tail.m_14;
     RACE->m_1a20.m_25 = tail.m_15;
     RACE->m_1a20.m_26 = tail.m_16;
@@ -2417,7 +2422,12 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
         // the rows are copied by hand through the temporary's address (a `const CMatrix &` copy
         // reads the slot off ESP instead; a __forceinline helper drops the copy) (esc119).
         CMatrix rot;
+#if defined(_M_IX86) && _MSC_VER < 1400
         const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);
+#else
+        const CMatrix &rtRef = CMatrix::Rotation(axis, angle * t);  // g6: a reference keeps the temporary alive
+        const CMatrix *rt = &rtRef;
+#endif
         rot.row[0].v = rt->row[0].v;
         rot.row[1].v = rt->row[1].v;
         rot.row[2].v = rt->row[2].v;

@@ -36,7 +36,9 @@ const CSoundParams *volatile g_abEscapeParams;
 static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
 {
     g_abFp();
-    // no escape: the real Play copies the block, so callers drop overwritten defaults (0x147EA0, esc21)
+    // k1: the block escapes, as in the link: StartVoice 0x1CC910 hands &params->m_x to RwSoundSetVec (outside LTCG). Without this
+    // 0x146530 matched here with a store order that the whole-program link does not give (10). 0x147EA0 (esc21) still matches.
+    g_abEscape = (void *)&params->m_x;
     g_abSink = params->m_voice + player->m_pad[1];
     g_abFp();
     g_abSink = player->m_pad[4] + player->m_pad[5];

@@ -77,7 +77,12 @@ void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
     c->m_68 = slot;
     CQuatPos *qp = (CQuatPos *)&out->quat;
     CMatrix m;
-    const CMatrix *qm = &qp->ToMatrix();
+#if defined(_M_IX86) && _MSC_VER < 1400
+    const CMatrix *qm = &qp->ToMatrix();    // VC 7.1 leaves the temporary's slot alone; other compilers may reuse it
+#else
+    const CMatrix &qmRef = qp->ToMatrix();  // g6: a reference keeps the temporary alive
+    const CMatrix *qm = &qmRef;
+#endif
     CopyMatrix(m, *qm);
     CSlotCar *to = g_slotCars[c->m_68].car;
     CopyMatrix(m, m * *(const CMatrix *)((char *)g_slotCars[c->m_6c].car + 0x70));
@@ -181,8 +186,13 @@ static __forceinline void Turn(CMatrix &m, const CVec4 &axis, float in, float dt
     m.row[3].v = _mm_setzero_ps();
     // The game copies the Rotation result into rot through the returned pointer (EAX) (esc119).
     CMatrix rot;
+#if defined(_M_IX86) && _MSC_VER < 1400
     const CMatrix *rt = &CMatrix::Rotation(axis, car ? UnitSignF(in) * in * in * dt * 90.0f
                                                      : UnitSignF(in) * in * in * dt * 90.0f);
+#else
+    const CMatrix &rtRef = CMatrix::Rotation(axis, UnitSignF(in) * in * in * dt * 90.0f);   // g6: keeps it alive
+    const CMatrix *rt = &rtRef;
+#endif
     rot.row[0].v = rt->row[0].v;
     rot.row[1].v = rt->row[1].v;
     rot.row[2].v = rt->row[2].v;

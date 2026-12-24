@@ -1055,6 +1055,7 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
 // w49f: `g_snapshot.base + h.size` straight into `end` (no base/size locals, h.size in the sum): still 1. The loads
 // are base then size in both; the game's lea is [base+size], ours [size+base] whatever the source order; fullscore
 // says the whole-program link scores 6 (worse), so no harness repair to chase.
+// k1: the load pair of the memcpy is a symbol-pad tie (tools/padscan.py: 0 at 2 of 3 pads); 12 forms leave the same pads.
 // A snapshot arrives: copy the header and the payload into the buffer and prepare it.
 void ReceiveSnapshot()
 {

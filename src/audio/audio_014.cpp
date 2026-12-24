@@ -1555,6 +1555,7 @@ void CVehicleSoundBank::Update()
 // m8s (23 forms, 6 holds): walked stream / filter pointers in a guarded do-while (0x122830's fix) 58-161, with a border behind them 27, border alone 12.
 // m11s (14 builds, 6 holds): element references, dead first values, an own counter 6; a walked stream pointer 117; equal arms on the addresses 141-148.
 // m17s (13 forms, 6 holds): byte offsets written out, element pointers, dead addresses 6; a named offset or renamed index 130-142.
+// m21s (8 forms, 6 holds): StartChannel as a read-only stand-in, streams / filter as typed records 6; an int counter 9; the channel in a local 160.
 // FUNCTION: 0x00149b30 (NONMATCHING 6; i3a 49 -> 6: the counter is passed by value to StartChannel's ignored third parameter (i1a / i2a:
 // the same 6 with the parameter on FindBankSound or StartVoice). Left: the order of the two entry stores [esp+0x10] / [esp+0x14]
 // (about 5,600 forms by i2a: 6 or worse). h15a 49 unchanged:22 forms with an exposed counter 151-175. h12a 52 -> 49: the entries are read through the set at each use and the volatile counter is gone. Left:
@@ -1849,13 +1850,14 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         }
         CgsSoundParams params;
         CgsID id = CgsIDFromString(name);
-        params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
+        CSound *sound = g_soundMgr.m_banks.FindSound(&id, 0);
         params.m_x = matCol30->x;
         params.m_y = matCol30->y;
         params.m_z = matCol30->z;
         float volume = level * ratio;               // m15s: in the game's order; as statements they fix t's slot too
         volume *= t;
         volume *= param;
+        params.m_sound = sound;                     // k1: stored here (0x1469C3); in front of the reads of *matCol30 the link kept it there
         params.m_volume = volume;
         v->volume = volume;
         params.m_looped = false;

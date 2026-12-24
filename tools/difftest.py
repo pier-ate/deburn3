@@ -11,6 +11,9 @@ usage: python tools/difftest.py 0x<va> .. [--trials 400] [--time 40] [--seed 1] 
                                                    call log of both sides; --trace adds the writes
   --dir      take our function from this build (ltcgfull: real conventions and callees) instead of the harness DLL
   --jobs N   functions in parallel (default 4)   --out F   default build/reports/difftest.tsv
+  --pin S    (g6) start state for a function whose made-up one goes nowhere: `key=value|value;..` or @file. Keys: ecx, xmm0,
+             stk4 (stack argument), 0x4D5370 (a global), H3+0x10 (heap object 3), H3+0x10*8 (8 dwords); values: ints, 0.5f, H3. Mutations go on top.
+  --calls N  give a trial up after N calls (default 400): higher for functions with loops
 
 How it works
   memory     unknown memory is made up on first read, from (seed, address) and the KIND of the reading instruction: a
@@ -66,6 +69,7 @@ import xcuvals  # noqa: E402
 ROOT = repo_paths.ROOT
 IMG_END = 0x800000
 CODE = (0x11000, 0x2CC200)
+INTO = {0x245EE0}           # __allshl: both sides run the game's copy (the harness DLL has a dummy, the game's side got a stub) (g6)
 RODATA = (0x36B7C0, 0x3B2354)
 DATA_LO, DATA_HI = 0x36B7C0, 0x778000
 STACK, STACK_SIZE = 0x0D000000, 0x100000
@@ -75,7 +79,7 @@ SCR = 0x0C000000            # scratch page: a trap at SCR (the return address), 
 HEAP, HSTEP, HNUM = 0x20000000, 0x40000, 4096
 LIMIT = 80000             # instructions per emu_start in the function itself
 RLIMIT = 60000              # .. in a callee
-MAXCALLS = 400
+MAXCALLS = int(os.environ.get("B3_DIFFTEST_CALLS", 400))
 MAXWRITES = 4000            # .. in a callee
 F32 = struct.Struct("<f")
 U32 = struct.Struct("<I")
@@ -575,7 +579,45 @@ def call_pairs(o, n):
     return out
 
 
+def pin_key(k):
+    """'ecx' / 'xmm0' / 'stk4' (stack argument) / '0x4D5370' / 'H3+0x10' (heap object 3) -> key of the overrides."""
+    k = k.strip()
+    if re.match(r"xmm\d$", k):
+        return "x", int(k[3])
+    if k in GP:
+        return "r", k
+    m = re.match(r"(stk|H)(\d+)(?:\+(\w+))?$", k)
+    if m:
+        off = int(m.group(3) or "0", 0)
+        return ESP0 + int(m.group(2)) + off if m.group(1) == "stk" else HEAP + int(m.group(2)) * HSTEP + off
+    return int(k, 0)
+
+
+def pin_values(v):
+    """'1|2|0.5f|H3+0x10' -> dwords."""
+    out = []
+    for x in v.split("|"):
+        x = x.strip()
+        out.append(fbits(float(x[:-1])) if re.match(r"-?[\d.]+f$", x) else pin_key(x) if x[0] == "H" else int(x, 0) & 0xFFFFFFFF)
+    return out
+
+
+def read_pins(specs):
+    """[(key, [values])] of --pin arguments: 'key=value|value;key=..' or @file (one per line, # comments)."""
+    out = []
+    for s in specs or ():
+        if s.startswith("@"):
+            s = ";".join(l.split("#")[0] for l in open(s[1:], encoding="utf-8"))
+        for a, b in (p.split("=") for p in s.split(";") if p.strip()):
+            a, _, n = a.partition("*")              # key*N: N dwords from there on
+            k = pin_key(a)
+            out += [(k + 4 * i if n else k, pin_values(b)) for i in range(int(n, 0) if n else 1)]
+    return out
+
+
 class Func:
+    pins = ()               # read_pins(): the start state of every trial
+
     """One function, ready to run on both sides."""
 
     def __init__(self, t, va, sym=None):
@@ -624,7 +666,7 @@ class Func:
         img = m.img
         self.patches = {}
         votes = collections.defaultdict(collections.Counter)
-        gimgr, oimgr = (0x10000, 0x778000), (img.base, m.dll[1])
+        gimgr, oimgr = (0x10000, 0x778000), (img.base, m.dll[1] + 0x200000)
         for a, b, conf, _k, _i, _j in datacheck.aligned_pairs(self.gi, self.oi, gimgr, oimgr):
             votes[b][a] += 3 if conf == "hi" else 1
         self.votes, name_notes = votes, []
@@ -652,16 +694,37 @@ class Func:
                         v, off = o.imm & 0xFFFFFFFF, i.imm_offset
                     else:
                         continue
+                    if off and m.dll[1] <= v < m.dll[1] + 0x200000 and votes.get(v):
+                        # (g6) a member behind a small stand-in at the end of our DLL (g_world + 0x12B7D0, 0x1A20F0)
+                        self.patches[i.address + off] = votes[v].most_common(1)[0][0]
                     if not off or not img.base <= v < m.dll[1]:
                         continue
                     a = self.game_addr(v, rng, votes.get(v), name_notes)
                     if a is not None and a != v:
                         self.patches[i.address + off] = a
+        self.loop_ends()
         self.names = name_notes
         code = bytearray(m.base_dll)
         for at, a in self.patches.items():
             code[at - img.base:at - img.base + 4] = U32.pack(a)
         self.code = code
+
+    def loop_ends(self):
+        """(g6) `mov r, start .. cmp r, end`: the end of an array lies in the symbol behind it, whose address in the game is
+        another one (0x115130 never left its loop). End = the game's start + our distance, when the game compares with it."""
+        gcmp = {i.operands[1].imm & 0xFFFFFFFF for i in self.gi
+                if i.mnemonic == "cmp" and i.operands[1].type == x86.X86_OP_IMM}
+        start = {}
+        for i in self.oi:
+            if i.mnemonic not in ("mov", "cmp") or i.operands[0].type != x86.X86_OP_REG or i.operands[1].type != x86.X86_OP_IMM:
+                continue
+            r, v, at = i.operands[0].reg, i.operands[1].imm & 0xFFFFFFFF, i.address + i.imm_offset
+            if i.mnemonic == "mov":
+                start[r] = (v, self.patches.get(at))
+            elif start.get(r, (0, None))[1] is not None:
+                a = start[r][1] + v - start[r][0]
+                if a in gcmp:
+                    self.patches[at] = a
 
     def game_addr(self, v, rng, vote, notes):
         img = self.m.img
@@ -711,6 +774,10 @@ class Func:
         al = vote.most_common(1)[0][0] if vote else None
         if ro and nm is None and not (sym or "").startswith("??_7"):
             return None
+        if ro and nm and off:                               # (g6) an unlisted constant behind a named one (g_kFltOne, 0x115130)
+            v4 = bytes(self.m.base_dll[v - img.base:v - img.base + 4])
+            if v4 != bytes(self.m.gmem[nm[2]:nm[2] + 4]):
+                return al if al and v4 == bytes(self.m.gmem[al:al + 4]) else None
         if nm and al is not None and off and not ro and nm[2] != al:
             size = self.t.absmap.sizes.get(datacheck.ident(sym or "") or "")
             if size and off >= size:                        # an unlisted static behind the symbol, not a part of it
@@ -952,6 +1019,8 @@ class Func:
         m, u = self.m, self.m.u
         if m.dll[0] <= t < m.dll[1] and s.target is None:
             t = self.t.fva(t) or t
+        if t >= m.dll[0] and self.t.oimg.names.get(t) == "__allshl":
+            t = 0x245EE0
         esp = u.reg_read(m.reg["esp"])
         tail = s.kind == "jmp"
         if not STACK + 0x40000 < esp <= ESP0 + 0x80:
@@ -961,7 +1030,7 @@ class Func:
             esp += 4                                    # as if the call were still to be made
         # a function only one side calls (or a helper of our DLL without a game address): go into it
         if (t in self.only or t >= m.dll[0] and t < m.dll[1] and t != m.img.base) and (CODE[0] <= t < CODE[1] or t >= IMG_END) \
-                and not 0x1D0000 <= t < 0x257580 and s.target is not None:
+                and not 0x1D0000 <= t < 0x257580 and s.target is not None or t in INTO and s.target is not None:
             body = t
             if t < IMG_END and self.side == "o":
                 # the convention our code was compiled for must be the game's; else run our own copy
@@ -1299,6 +1368,14 @@ class Func:
             return HEAP + rnd.randrange(HNUM) * HSTEP
         return rnd.getrandbits(32)
 
+    def pinned(self, rnd, over, p):
+        """The start state's pins (--pin) laid over a copy of the overrides, each with probability p."""
+        n = dict(over)
+        for k, vals in self.pins:
+            if rnd.random() < p:
+                n[k] = rnd.choice(vals)
+        return n
+
     def test(self, trials, seconds, seed, stop=None):
         """Runs the trials. A result dict (stop: the state of that trial instead)."""
         m = self.m
@@ -1319,10 +1396,12 @@ class Func:
             while n < trials and time.time() - t0 < seconds:
                 n += 1
                 if not corpus or rnd.random() < 0.2:
-                    sd, over = seed * 1000 + n, {}
+                    sd, over = seed * 1000 + n, self.pinned(rnd, {}, 1) if self.pins else {}
                 else:
                     sd, over, reads = corpus[-1 - int(len(corpus) * rnd.random() ** 2)] if rnd.random() < 0.7 else rnd.choice(corpus)
                     over = self.mutate(rnd, reads, over)
+                    if self.pins:
+                        over = self.pinned(rnd, over, 0.9)
                 self.inputs.append((sd, over))
                 cur.clear()
                 st, found = self.trial(sd, over)
@@ -1408,7 +1487,9 @@ def job(a):
         return [(va, tu, dict(verdict="UNSUPPORTED", err="build: %s" % e)) for va in vas]
     for va in vas:
         try:
-            r = Func(t, va, opt.get("sym")).test(opt["trials"], opt["time"], opt["seed"])
+            f = Func(t, va, opt.get("sym"))
+            f.pins = read_pins(opt.get("pin"))
+            r = f.test(opt["trials"], opt["time"], opt["seed"])
         except Fault as e:
             r = dict(verdict="UNSUPPORTED", err=str(e))
         except Exception as e:  # noqa: BLE001
@@ -1421,6 +1502,7 @@ def job(a):
 def replay(tu, va, opt):
     t = Tester(tu, opt["dir"])
     f = Func(t, va, opt.get("sym"))
+    f.pins = read_pins(opt.get("pin"))
     # what a trial does depends on the ones before it (learned kinds, the corpus): run them all
     st, found, sd, over, ent = f.test(opt["replay"], 200, opt["seed"], opt["replay"])
     print("seed %d, %d overrides: %s" % (sd, len(over), st))
@@ -1449,6 +1531,8 @@ def main(argv=None):
     ap.add_argument("--time", type=float, default=40)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--dir")
+    ap.add_argument("--pin", action="append")
+    ap.add_argument("--calls", type=int, default=400)
     ap.add_argument("--sym")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--replay", type=int)
@@ -1460,7 +1544,10 @@ def main(argv=None):
     if a.open:
         vas += [int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", open(a.open).read())]
     tus = tu_of()
-    opt = dict(dir=a.dir, trials=a.trials, time=a.time, seed=a.seed, sym=a.sym, replay=a.replay, trace=a.trace)
+    global MAXCALLS
+    MAXCALLS = a.calls
+    os.environ["B3_DIFFTEST_CALLS"] = str(a.calls)      # the worker processes read it
+    opt = dict(pin=a.pin, dir=a.dir, trials=a.trials, time=a.time, seed=a.seed, sym=a.sym, replay=a.replay, trace=a.trace)
     if a.replay:
         return replay(tus[vas[0]], vas[0], opt)
     by = collections.defaultdict(list)

@@ -1196,6 +1196,9 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
 #define state ((char *)stateArg)
 #define blk ((char *)block)
 #define pl ((char *)placement)
+    // k1: one counter for every loop below, first used just before `model`: the order of their two reloads at 0x308B4 follows the
+    // symbol numbers modulo 64 (tools/padscan.py), and it is wrong at 4 of 64 pads here, at 16 with `i` declared at the loops.
+    int i = 0;
     char *model = MvpF<char *>(pl, 0x40);
     unsigned short arg = (unsigned char)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
     MvpF<void *>(state, 0x370) = &g_blurTabA;
@@ -1204,7 +1207,6 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
     M = *placement;
     if (!MvpF<char>(pl, 0x5B) && !MvpF<char>(blk, 0x1022))
         return;
-    int i;                                                          // one counter for every loop below
     char **lods = (char **)(model + 0x4C);                          // the nearest present LOD, then the nearest lower one
     char **slot = &lods[lod];
     char *lo = *slot;
