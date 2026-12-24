@@ -69,7 +69,7 @@ static __forceinline float AxisAt(const CVec4 &v, int offset)
     return *(const float *)((const char *)&v + offset);
 }
 
-// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING 15, m5v unchanged, 14 forms: volatile reads of single
+// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING 15, m9v unchanged, 14 forms: volatile dead copies per axis in ClipAxis 74-126. m5v unchanged, 14 forms: volatile reads of single
 // ClipAxis operands and box references 15, the box values in locals 63-71, tMax before tMin 43. h15a 50 -> 15: `result |= call` in each arm instead of
 // one `int r` (the slots of result / tMin / from / dir are then the game's), the early exits leave a `do { } while (0)` by `break` (the
 // game's `mov eax,esi`; `return result` 23, goto 44), the leaf casts take (seg, mesh, out), as CastSegmentMesh 0x1B26F0 does (the game
@@ -178,7 +178,7 @@ int CCollMesh::Query(const void *a, void *b)
     return result;
 }
 
-// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING 10; m6v unchanged, 24 forms: own locals, by-value structs, references and equal arms for one box value of the
+// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING 10; m9v unchanged, 22 forms: blocks, declarations, equal arms and a box reference 10, `end` as a reference 12, `to` in equal arms 40-102. m6v unchanged, 24 forms: own locals, by-value structs, references and equal arms for one box value of the
 // first or third ClipAxis 10-148. h15a 30 -> 10: CastSegmentFloatMesh takes (seg, mesh, cb, user) like
 // CastSegmentMesh (30 -> 12), `to` read into a local in ClipAxis (12 -> 10). h9a 68 -> 30: the changes of Query
 // 0x1AF980 above; left: the copy order of the first and third ClipAxis. h8a 220 -> 68: the changes of Query 0x1AF980

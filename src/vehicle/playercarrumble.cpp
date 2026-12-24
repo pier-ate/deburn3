@@ -3153,7 +3153,8 @@ struct CMvpWallCrash
 
 // h5v (189 holds, 12 forms): the first loop in a forceinline helper or as a while 363-388, `acc` through a reference 231, the
 // counts set in an init helper, nested ifs, `self` with its arms swapped: 189.
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING 144; m6v unchanged, 53 builds: a volatile store of `acc.countFlat = 0` gives the
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING 144; m9v unchanged, 15 forms: the volatile store with equal arms on `self`'s count / the racer test / `before` 116-156, with the
+// crash arms 242, with a do-while 364; the count stored through equal arms of its address 150-163. m6v unchanged, 53 builds: a volatile store of `acc.countFlat = 0` gives the
 // game's single zero and its reloads of the count (116); with the first contact loop as `if (n > 0) do {} while` 100, and `crash` as the
 // condition of equal arms on the two reads behind the crash test 94 (not kept). Left: the EAX / ECX / EDX turn from that loop on. i5v 168 -> 144: the contact counter declared first and stored as the
 // counts' zero, the self factor of vel.w loaded first. Left: the game uses ONE zero register (ESI, the counter) for the compare
@@ -3396,7 +3397,7 @@ static __forceinline int AutoBox(const char *racer) { return FAT(int, racer, 0x1
 // A float field read by value: VC then loads the field first and multiplies the copy.
 static __forceinline float FieldValue(const float &v) { return v; }
 
-// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 23; m5v unchanged, 37 forms: the +0x152A flag in other
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 23; m9v unchanged, 63 forms: equal arms on single values 23-131, the box forms 96-191; `setne` stays in AL (game DL). m5v unchanged, 37 forms: the +0x152A flag in other
 // spellings 23-154, the gear compare through helpers 23-101, gearbox named in each Step arm 30. m2v 39 -> 23: GapShare called in each arm of the
 // choice of record, which places the gap read and `cc - a` in front of it. Left: `setne dl` (ours al) and the EAX / ECX / EDX turn after it. k1p 46 -> 39: gearbox named at the top; i6v 123 -> 46: the +0x152A flag stored as `a && b` inside the test of a (the second test costs no
 // code but takes one scratch register, which turns the whole EAX / ECX / EDX rotation back), x in two steps, +0x13C4 read by value. Left: the gap read before

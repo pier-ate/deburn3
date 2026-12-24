@@ -1715,6 +1715,8 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 // the vehicle loop (+0x64a) and of its flag 0x20 test (+0x55b; volatile counter stores turn that pair back: 21).
 // m7s: `any` volatile and equal arms on UnlockByKeys' r argument: 213.
 // FUNCTION: 0x0001c340 (NONMATCHING 23, m8v)
+// m9v (23 unchanged, 19 forms): the volatile `g` store in both arms or before the test 57-162, the second loop's bound in equal arms
+// 151-279, a second UnlockByKeys copy 23-372.
 // i9v (289 -> 189): g / c / i / group / cls / e once for both loops 282 (stack slots); a counter cleared between the memsets 261
 // (VC still stores it after the second one, as the game does); `any` one variable for both UnlockByKeys expansions 226;
 // `level` cleared before FindVehicleIdByKey 189: `any` then stays in its slot (the game's) instead of EBP. Left: that

@@ -1307,7 +1307,7 @@ static __forceinline int MinIR(const int &a, const int &b)
 
 // m8v (71 unchanged, 9 forms): a MaxIR(const int &, const int &) helper for left / top (against `left` / `top`) 71-74, against 0 107, returning
 // a reference 123.
-// FUNCTION: 0x001c8510 (NONMATCHING 71; m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
+// FUNCTION: 0x001c8510 (NONMATCHING 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
 // left's zero volatile fields of one struct, Height read (volatile) between the two stores, y1 re-read into a local in the test, D3DRECT
 // declared first, CONV_ALIGN_NEED dropped. Left there: x1 in ECX (game EDX), left's cmovl (a branch), a copy of Height before bottom's cmovle. m3c 71 unchanged, 34 forms: edges as struct / array / constructor 72-132; `left = x0; if (x0 < 0) left = 0` with volatile y0 / y1 66 at 98/98 instructions. m1c 71 unchanged, 20 forms: y0 / y1 written by volatile stores with the clamps in the game's order (left, right, top, bottom) 56, both spilled as in the game; left's zero in memory too gives 62 and 8 more frame bytes; not kept, volatile without a match. h15d 78 -> 71: the clamps against `top` / `left`, the bottom through MinIR, x1 before y is read
 // (~300 forms climbed). Left: eight values live, the game spills y0, y1 and left's zero. h13d 88 -> 78: the order of the edges and clamps climbed, ~470 forms (the mode store stays after

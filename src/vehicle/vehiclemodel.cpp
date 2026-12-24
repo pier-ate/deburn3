@@ -1864,7 +1864,7 @@ void UpdateSpeedSpread(CModelSpeedView *m);                 // 0x18E710
 #pragma inline_depth(0)
 static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
 #pragma inline_depth()
-// FUNCTION: 0x0018d790 (NONMATCHING 27; m5v unchanged, 17 forms: the members read into locals before the by-reference
+// FUNCTION: 0x0018d790 (m9v MATCH, see the last note; m5v 27, 17 forms: the members read into locals before the by-reference
 // copies in six orders 28-43, volatile reads and stores 27-28. h3c 27 unchanged, ~75 forms: every KeyAcquire parameter order (27 or 55), declaration orders, value / reference wrappers, a TrackKey member helper (29-44), a stored bool (72-75); left: game mode=EDI, idx=EAX, the key stored after the idx load. Earlier: layout and prologue now match (and esp,-16, this=EBX, ctx=ESI, early-out block last); the original spills the `m_19bd != 0` argument of Func_11F890 through a stack byte at [esp+0x1c] and reloads it as a dword (ours keeps it in EBX), keeps the flag byte at [esp+0x13] (ours 0x12) and loads m_18c4/m_1920 before m_18ca; tried: CONV_ALIGN_NEED vs a dead CVec4 local, operator= (calls out of line under inline_depth(0)), unsigned short vs unsigned idx, local declaration orders, flat vs nested early-out)
 // f10a 78 -> 62: the Func_11F890 flag as `bool b = true; if (!m_19bd) b = false;` (the game's two byte stores
 // around a jne; `!= 0` and `? true : false` give setne). f11a 62 -> 57: CVehicle::Func_11F890's first parameter is
@@ -1874,6 +1874,9 @@ static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
 // copy) and declared last, with a `mode` local after key. Left: register picks before the KeyAcquire call only (game
 // mode=EDI, idx=EAX; ours mode=EAX, idx=EDX, key stored earlier). Tried: `!!mode`, `mode ? true : false`, `0 != mode`,
 // a ctx local (27), unsigned mode 29, idx first 35, no mode local 44-46, a bool local 72-75.
+// m9v 27 -> 10 -> MATCH: an equal-arm condition on the ctx argument, `idx && flag && key`, in that order: each variable in
+// it takes the first free scratch register, one after the other (idx EAX, flag ECX, key EDX), which leaves EDI to mode;
+// `key && idx` 15, `idx && key && flag` 14. Then the four stores behind the call as key, node, flag, out (10 -> 0).
 void CModelSlot1::Func_18D790()
 {
     if (*m_1798 == 0)
@@ -1889,12 +1892,13 @@ void CModelSlot1::Func_18D790()
         unsigned char flag = m_keyFlag;
         float out = m_keyOut;
         unsigned short idx = m_node;
-        if (!KeyAcquire(&key, &flag, &out, mode != 0, &idx, (CKeyCtx *)&m_40))
+        // m9v: both arms are the same address; the condition only sets the order in which idx, flag and key get registers
+        if (!KeyAcquire(&key, &flag, &out, mode != 0, &idx, (CKeyCtx *)(idx && flag && key ? &m_40 : &m_40)))
             m_1904++;
         if (key) {
-            m_keyFlag = flag;
             m_key = key;
             m_node = idx;
+            m_keyFlag = flag;
             m_keyOut = out;
             CRoadSeg *seg = (CRoadSeg *)key;
             m_18fc = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
