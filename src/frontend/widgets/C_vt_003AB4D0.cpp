@@ -3392,7 +3392,11 @@ extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry
 extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING j1x 314 -> 282: `tt >= 0.5f` in every arm of both zoom
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING l1x 282 -> 237: EventFirstId written out with a
+// second id at all three places (-38), the list stores through the full path (-5), `tt` after the box sum (-2). Left: 12
+// unaligned rows and the slots: the game gives each by-value result a slot of its own (0x58, 0x30, 0x20, 0x60, 0x68, 0x70; true
+// offsets), ours one (0x58); 0xDAED0's last row is the same fault. No effect on that: block scopes, goto chain, `?:`, named /
+// reference results, an opaque / plain / memory-writing Lerp. j1x 314 -> 282:`tt >= 0.5f` in every arm of both zoom
 // chains (the game's jb leaves for the last else); ~290 forms of the box point, Lerp results, mode and wait loop: no gain; i8w 314: the 0x20 missing frame bytes are four Lerp / box result slots (0x24, 0x30, 0x64, 0x68, 0x70 in the game, all 0x58 in ours); the zoom chains as `?:`, as inlines with one return per arm, named results: 314-743; i7w 363 -> 314: the first layout box position is a named local; left: the game gives most by-value results a slot of their own (frame 0x74, ours 0x54); ~55 forms, among them unbraced arms, const references, wrappers and one `half` for the arm; i6w 527 -> 363:the three box reads call the plain GetLayoutBoxPosAt (480), `sc = a * b; sc = sc / c;` in two statements, the event arm's flag store in its own break-out block, the real GetTrackInfo in the driver; behaviour: the event list panel's tint.w is 1.0f (0xDC1B8..0xDC1D0), ours was 0; left: the game gives every by-value call result its own slot (frame 0x74, ours 0x54); older: i5w 783 -> 527(484 with g_fe4A1D50 escaped in the driver, not kept: it does not escape in the game and costs 0xDAED0): read again from the game: `anchor` / `size` are two function-level points, the vehicle's anchor is its point plus the layout box (BUG fixed: Init got the unit), the hold arm sits in its natural place, the stream wait is a flag loop, `sc` serves both arms, `box` and the colours are declared, then assigned. With a plain twin of GetLayoutBoxPos (as GetLayoutBoxEndAt; the game keeps XMM1 / XMM2 across the call, so it is no COMDAT) 392: a merge item for camera_003.cpp. Older: h18w 800 -> 783: the zoom chain's hold arm last; h12w 843 -> 800 (link 811 -> 753): both zoom chains test
 // `tt >= 0.5f && tt < end` in their second arm (the game's extra jb at 0xDB790 / 0xDBB4D; the 409 misaligned rows of the
 // old diff came from that one missing branch), `sc` and `s8` are function-level locals, the box point is added in place.
@@ -3497,8 +3501,8 @@ void CB3SatNavComponent::Func_DB4E0()
         // steady state: the panel zooms in at the entry
         if (g_fe_4D4244 == 0x17) {
             box = GetLayoutBoxPosAt(region, pos);
-            tt = g_audioTime - g_fe4A1D5C;
             box += g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18);
+            tt = g_audioTime - g_fe4A1D5C;
             if (tt < 0.5f) {
                 sc = CVec2(0.0f, 0.0f);
             } else if (tt >= 0.5f && tt < g_fe_5715DC) {
@@ -3569,9 +3573,14 @@ void CB3SatNavComponent::Func_DB4E0()
     int sel = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     int last = Raw<int>(0x300);
     if (last != sel) {
-        CgsID prev = GetEventTrack(EventFirstId(last));
+        // l1x: EventFirstId written out with a second id (282 -> 244), as in Func_E0740
+        CgsID lastId = g_events[last];
+        CgsID lastFirst = lastId < kNumEventGroups ? g_eventGroups[lastId][0] : lastId;
+        CgsID prev = GetEventTrack(lastFirst);
         Raw<int>(0x300) = sel;
-        CgsID track = GetEventTrack(EventFirstId(sel));
+        CgsID selId = g_events[sel];
+        CgsID selFirst = selId < kNumEventGroups ? g_eventGroups[selId][0] : selId;
+        CgsID track = GetEventTrack(selFirst);
         Raw<float>(0x708) = 0.0f;
         Func_E09F0();
         if (track != prev) {
@@ -3603,11 +3612,12 @@ void CB3SatNavComponent::Func_DB4E0()
         }
     }
     if (Raw<char>(0x290)) {
-        CgsID tr = GetEventTrack(EventFirstId(Raw<int>(0x300)));
+        CgsID eventId = g_events[Raw<int>(0x300)];
+        CgsID firstId = eventId < kNumEventGroups ? g_eventGroups[eventId][0] : eventId;
+        CgsID tr = GetEventTrack(firstId);
         int index = m_id;
         int off = (PickRegionBase(m_region) + index) * sizeof(SPickList2);      // Func_E1CA0's form
-        SUiItemList *list = &Raw<SUiItemList>(0x294);
-        list->m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
+        Raw<SUiItemList>(0x294).m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
         Raw<SUiItemList>(0x294).m_count = ((SPickList2 *)((char *)g_fe_41A360 + off))->count;
         Raw<SUiItemList>(0x294).m_08 = 10.0f;
         Raw<SUiItemList>(0x294).m_0c = 1.0f;

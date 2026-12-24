@@ -512,34 +512,33 @@ static __forceinline void SetImageRef(CFeSprite *s, const CVec2 &pos, const CVec
 {
     s->SetImage(&pos, &pivot, &size, &colour, tex, &uv0, &uv1, 0);
 }
-// One of the loader picture's two image sprites (the picture, the bottom strip); uvHeight: the texels shown.
-static __forceinline void LoaderImage(CFeSprite *s, float posY, float height, float uvHeight, float base, float uvRight,
-                                      float width)
+// One of the loader picture's two image sprites (the picture, the bottom strip). l1x: SetImage's body, inlined, with every
+// vector a temporary of the caller's argument list (105 -> 16): VC then builds uv1, uv0 and size before the first store.
+static __forceinline void LoaderImage(CFeSprite *s, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
+                                      const CVec4 &colour, CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
 {
     int *raw = (int *)s;
-    CVec2 uv0(base, base);
-    raw[0xC] = (int)g_fe464660;
+    raw[0xC] = (int)tex;
     raw[0xD] = 0;
-    CVec2 uv1(uvRight, uvHeight * 0.0625f - base);
-    raw[8] = ((const int *)&uv0)[0];
-    raw[9] = ((const int *)&uv0)[1];
-    raw[0xA] = ((const int *)&uv1)[0];
-    raw[0xB] = ((const int *)&uv1)[1];
-    s->Place(CVec2(0.0f, posY), CVec2(0.0f, 0.0f), CVec2(width, height), g_fe557970, (PFN_FeSpriteFn)Draw2DImage);
+    *(CVec2 *)&raw[8] = uv0;
+    *(CVec2 *)&raw[0xA] = uv1;
+    s->Place(pos, pivot, size, colour, (PFN_FeSpriteFn)Draw2DImage);
 }
 // One of its two icon quads, fading between the alphas f0 and f1.
-static __forceinline void LoaderQuad(CFeSprite *s, float posY, float height, float uvHeight, float f0, float f1,
-                                     float base, float uvRight, float width)
+static __forceinline void LoaderQuad(CFeSprite *s, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
+                                     const CVec4 &colour, float f0, float f1, const CVec2 &uv0, const CVec2 &uv1)
 {
     int *raw = (int *)s;
-    *(CVec2 *)&raw[8] = CVec2(base, base);      // i1x: assigned temporaries, the first before the alphas (147 -> 137)
     ((float *)s)[0xC] = f0;
     ((float *)s)[0xD] = f1;
-    *(CVec2 *)&raw[0xA] = CVec2(uvRight, uvHeight * 0.0625f - base);
-    s->Place(CVec2(0.0f, posY), CVec2(0.0f, 0.0f), CVec2(width, height), g_fe557970, (PFN_FeSpriteFn)DrawFeQuadIcon92);
+    *(CVec2 *)&raw[8] = uv0;
+    *(CVec2 *)&raw[0xA] = uv1;
+    s->Place(pos, pivot, size, colour, (PFN_FeSpriteFn)DrawFeQuadIcon92);
 }
 
-// FUNCTION: 0x000ba1c0 ?Func_BA1C0@CB3BackgroundComponent@@QAEXM@Z (NONMATCHING i8x 108 -> 105: the UV base named and loaded first, one use left on the global; a separate helper with its own store order per quad gives 101, not kept; i4x 137 -> 108: the UV base read from g_fe_56FD1C at each use, so all the XMM registers are the game's; left: the quads' store order and temporaries (~500 forms of the helpers: none below 108); i1x 147 -> 137: the quads' UV pairs as assigned temporaries; ~300 orders of the helpers' stores, of base / right / width and of Place's arguments leave the zero / base swap; h11w 345 -> 147: two helpers (image, quad) instead of one with a flag, `right - base` named once after the t arm, the two heights read from their globals at every use; the frame is the game's now; left: zero in XMM1 / base in XMM2 (ours swapped) and the quads' store order; older: w50b 377 -> 345: the SetImage call's five CVec2s are expression temporaries (SetImageRef: const-reference parameters, then the address) and uv0/uv1 are declared before pos/pivot/size, so the arm's slots and push order are the game's (pivot 0x8, size 0x10, uv1 0x18, pos 0x20, uv0 0x28 in the game, all +0x10 in ours); left: the game's loop counter / flag / texId share the pivot slot at the bottom of the frame and ours keeps counter+flag (one slot) and texId below the temps, 0x48 vs 0x38; tried w50b: the uv window as a CFeImageCtx-style overlay (`view->uv0 = CVec2(base, base)`, 366), uv temps through a const-ref copy helper (354), flag as `t < 0 ? 0 : t` after an `if (t >= 0)` arm (381); older: register numbering and frame: same instruction stream, but the game keeps zero/t/base/right/width in XMM1/3/2/7/6 (ours 2/4/1/3/6) and its frame is 0x38 (ours 0x48, the colour CVec4 and uv/pos temps are not packed like the game's); tried: 4 builds: Place helper with float stores, CVec2 uv0/uv1 int-copy helper, hoisted base/right/width locals, flag assigned per arm; w27d (377, no change): the game's frame is exactly colour 16 + the BA1C0Sprite temps 16 (its uv0/uv1 int-copy slots share the frame bytes of the dead texId spill [esp+0x10] and the loop counter), ours gives the four BA1C0Sprite temps their own 16 bytes (0x48); the game also computes `right - base` and the `(h + 16) * 0.0625 - base` product into XMM0/XMM4 with the zero in XMM1 and base in XMM2, i.e. 2/3 of the diff rows are the XMM number shift of that one frame/register choice)
+// FUNCTION: 0x000ba1c0 ?Func_BA1C0@CB3BackgroundComponent@@QAEXM@Z (NONMATCHING l1x 105 -> 16: every vector of the four sprites is a
+// temporary in the helpers' argument lists; left: the first image's `xor edx,edx; mov [eax+0x34],edx` 14 rows late (35 forms:
+// 16 or worse); i8x 108 -> 105: the UV base named and loaded first, one use left on the global; a separate helper with its own store order per quad gives 101, not kept; i4x 137 -> 108: the UV base read from g_fe_56FD1C at each use, so all the XMM registers are the game's; left: the quads' store order and temporaries (~500 forms of the helpers: none below 108); i1x 147 -> 137: the quads' UV pairs as assigned temporaries; ~300 orders of the helpers' stores, of base / right / width and of Place's arguments leave the zero / base swap; h11w 345 -> 147: two helpers (image, quad) instead of one with a flag, `right - base` named once after the t arm, the two heights read from their globals at every use; the frame is the game's now; left: zero in XMM1 / base in XMM2 (ours swapped) and the quads' store order; older: w50b 377 -> 345: the SetImage call's five CVec2s are expression temporaries (SetImageRef: const-reference parameters, then the address) and uv0/uv1 are declared before pos/pivot/size, so the arm's slots and push order are the game's (pivot 0x8, size 0x10, uv1 0x18, pos 0x20, uv0 0x28 in the game, all +0x10 in ours); left: the game's loop counter / flag / texId share the pivot slot at the bottom of the frame and ours keeps counter+flag (one slot) and texId below the temps, 0x48 vs 0x38; tried w50b: the uv window as a CFeImageCtx-style overlay (`view->uv0 = CVec2(base, base)`, 366), uv temps through a const-ref copy helper (354), flag as `t < 0 ? 0 : t` after an `if (t >= 0)` arm (381); older: register numbering and frame: same instruction stream, but the game keeps zero/t/base/right/width in XMM1/3/2/7/6 (ours 2/4/1/3/6) and its frame is 0x38 (ours 0x48, the colour CVec4 and uv/pos temps are not packed like the game's); tried: 4 builds: Place helper with float stores, CVec2 uv0/uv1 int-copy helper, hoisted base/right/width locals, flag assigned per arm; w27d (377, no change): the game's frame is exactly colour 16 + the BA1C0Sprite temps 16 (its uv0/uv1 int-copy slots share the frame bytes of the dead texId spill [esp+0x10] and the loop counter), ours gives the four BA1C0Sprite temps their own 16 bytes (0x48); the game also computes `right - base` and the `(h + 16) * 0.0625 - base` product into XMM0/XMM4 with the zero in XMM1 and base in XMM2, i.e. 2/3 of the diff rows are the XMM number shift of that one frame/register choice)
 void CB3BackgroundComponent::Func_BA1C0(float t)
 {
     int layer = m_layer + 2;
@@ -566,10 +565,14 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
         flag = t;
     }
     float uvRight = right - base;
-    LoaderImage(Raw<CFeSprite *>(0x38), 0.0f, g_fe_56FD20 + 1.0f, g_fe_56FD20, base, uvRight, width);
-    LoaderImage(Raw<CFeSprite *>(0x44), g_fe_56FDC4, g_fe_56FD20, g_fe_56FD20, base, uvRight, width);
-    LoaderQuad(Raw<CFeSprite *>(0x3C), g_fe_56FE18 + 1.0f, g_fe_56FD64, g_fe_56FD64, 1.0f, flag, base, uvRight, width);
-    LoaderQuad(Raw<CFeSprite *>(0x40), g_fe_56FDA8, g_fe_56FD64, g_fe_56FD64, flag, 1.0f, base, uvRight, width);
+    LoaderImage(Raw<CFeSprite *>(0x38), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD20 + 1.0f), g_fe557970,
+                g_fe464660, CVec2(base, base), CVec2(uvRight, g_fe_56FD20 * 0.0625f - base));
+    LoaderImage(Raw<CFeSprite *>(0x44), CVec2(0.0f, g_fe_56FDC4), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD20), g_fe557970,
+                g_fe464660, CVec2(base, base), CVec2(uvRight, g_fe_56FD20 * 0.0625f - base));
+    LoaderQuad(Raw<CFeSprite *>(0x3C), CVec2(0.0f, g_fe_56FE18 + 1.0f), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD64),
+               g_fe557970, 1.0f, flag, CVec2(base, base), CVec2(uvRight, g_fe_56FD64 * 0.0625f - base));
+    LoaderQuad(Raw<CFeSprite *>(0x40), CVec2(0.0f, g_fe_56FDA8), CVec2(0.0f, 0.0f), CVec2(width, g_fe_56FD64), g_fe557970,
+               flag, 1.0f, CVec2(base, base), CVec2(uvRight, g_fe_56FD64 * 0.0625f - base));
 }
 
 // FUNCTION: 0x000ba990
