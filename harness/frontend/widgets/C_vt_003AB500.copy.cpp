@@ -3,7 +3,8 @@
 #include "frontend/C_vt_003AB500.h"
 #include "frontend/feicons.h"
 
-__declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst)
+// l3x: a COMDAT as in the owning TU (callers treat it as clobbering every register: 0xE5570 93 -> 30 alone).
+extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst)
 {
     const int *s = (const int *)src;
     int *d = (int *)dst;

@@ -338,8 +338,29 @@ static __forceinline int NextHint(CB3PromptsComponent *w, int i, int &e)
     }
     return j;
 }
+// Room between two text sprites (Func_D4C80), less the 5 pixel margin: right edge to right edge, and left to left.
+static __forceinline float RightEdge(const CFeSpriteDef *s)
+{
+    return s->size.x + s->pos.x;
+}
+static __forceinline bool EndsBeyond(const CFeSpriteDef *text, const CFeSpriteDef *other)
+{
+    return RightEdge(other) < RightEdge(text);
+}
+static __forceinline float RightEdgeGap(const CFeSpriteDef *text, const CFeSpriteDef *other)
+{
+    return RightEdge(text) - RightEdge(other) - 5.0f;
+}
+static __forceinline float LeftEdgeGap(const CFeSpriteDef *text, const CFeSpriteDef *other)
+{
+    return other->pos.x - text->pos.x - 5.0f;
+}
 
-// FUNCTION: 0x000d4c80 (NONMATCHING i8w 243 -> 157: a `hint` local again for the first test and both anchors, read through
+// FUNCTION: 0x000d4c80 (NONMATCHING l3x 157 -> 120: the right-edge test and the limits in small helpers that take both
+// sprites (EndsBeyond, RightEdgeGap: the sprite of the test stays in ESI for the limit), j / e unset as in the game
+// (older compilers only; the #else keeps 10). ~110 forms. Every other row follows from the game's three loop values
+// (i-1, 10-i, &kHintOrder[i]): no form makes VC keep them (i counted from -1 or -2, prev / next locals, an order pointer,
+// `while (++i < 11)`, unsigned i, own loops or helpers for each search). Older: i8w 243 -> 157: a `hint` local again for the first test and both anchors, read through
 // kHintOrder[i] while `slot` comes from `ord` (two values, so the pointer dies early and EBX = slot as in the game), the
 // slot's text through SlotText, the first forward search in NextHint, one local for the scaled sprite; ~380 forms. The
 // loop counted from -1 (`prev`) 155, j/e unset 146. Left: the game's three loop values (i-1, 10-i, &kHintOrder[i]; ours
@@ -360,7 +381,11 @@ void CB3PromptsComponent::Func_D4C80()
     // esc632 behaviour fix: e and j start at 10 (game `mov [ebp-0x10],0xa` at 0xD4CA7, then loaded into EAX/EDX
     // (and XMM0 for limit) before the loop). j is read by `j < 11` below on a slot-0 pass that skipped the
     // search loop, so leaving it uninitialised was undefined; 10 makes that test true, as in the game.
+#if defined(_M_IX86) && _MSC_VER < 1400
+    int j, e;               // l3x: unset, as in the game: VC loads both from the stack slot that holds 10
+#else
     int j = 10, e = 10;
+#endif
     float limit;
     const int *ord = kHintOrder;    // w52j: walked as a pointer, the game's [ebp-0xc] = &kHintOrder[i] induction variable
     for (int i = 0; i < 11; i++, ord++) {
@@ -390,7 +415,7 @@ void CB3PromptsComponent::Func_D4C80()
                 for (j = i + 1; j < 11; j++) {
                     e = kHintOrder[j];
                     if (VisibleHintButton(this, e)) {
-                        limit = Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x - SlotText(this, slot)->pos.x - 5.0f;
+                        limit = LeftEdgeGap(SlotText(this, slot), Raw<CFeSpritePtr>(0x48 + e * 4));
                         break;
                     }
                 }
@@ -409,20 +434,16 @@ void CB3PromptsComponent::Func_D4C80()
             }
             // the limit is worked out in each arm; VC merges the three copies
             if (Raw<CFeSpritePtr>(0xA0) && j >= 0 && 0.5f >= g_hintScale[e]
-                && SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x
-                   > Raw<CFeSpritePtr>(0x9C)->size.x + Raw<CFeSpritePtr>(0x9C)->pos.x) {
-                limit = (SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x)
-                      - (Raw<CFeSpritePtr>(0x9C)->size.x + Raw<CFeSpritePtr>(0x9C)->pos.x) - 5.0f;
+                && EndsBeyond(SlotText(this, slot), Raw<CFeSpritePtr>(0x9C))) {
+                limit = RightEdgeGap(SlotText(this, slot), Raw<CFeSpritePtr>(0x9C));
             } else {
                 for (j = i - 1; j >= 0; j--) {
                     e = kHintOrder[j];
                     if (VisibleHintButton(this, e)) {
                         if (0.5f >= g_hintScale[e])
-                            limit = (SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x)
-                                  - (Raw<CFeSpritePtr>(0x1C + e * 4)->size.x + Raw<CFeSpritePtr>(0x1C + e * 4)->pos.x) - 5.0f;
+                            limit = RightEdgeGap(SlotText(this, slot), Raw<CFeSpritePtr>(0x1C + e * 4));
                         else
-                            limit = (SlotText(this, slot)->size.x + SlotText(this, slot)->pos.x)
-                                  - (Raw<CFeSpritePtr>(0x48 + e * 4)->size.x + Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x) - 5.0f;
+                            limit = RightEdgeGap(SlotText(this, slot), Raw<CFeSpritePtr>(0x48 + e * 4));
                         break;
                     }
                 }

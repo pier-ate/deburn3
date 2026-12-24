@@ -106,8 +106,9 @@ bool C_vt_003AB4A0::Refresh()
 }
 
 // FUNCTION: 0x000d3cb0
-// Copies a sprite definition (dst=EAX, src=ECX, caller-pop; a leaf).
-__declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst)
+// Copies a sprite definition (dst=EAX, src=ECX, caller-pop; a leaf). A COMDAT in the game (l3x): its callers
+// treat it as clobbering every register (0xE5570 reloads 0.0 after it), hence `extern inline`.
+extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst)
 {
     // Dword-wise except the colour (a CVec4 assignment: movaps); the implicit operator= is out of line.
     const int *s = (const int *)src;

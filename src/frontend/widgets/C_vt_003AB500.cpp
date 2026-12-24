@@ -1264,27 +1264,25 @@ static __forceinline int RacerPlace(int racer)
 
 // j1x (115, no change): as a member function (this on the stack) 113; ~100 forms of the head (node, layer, anchor, invSize).
 // h10w 202 -> 115: the head is SetRowType inlined (SetRowTypeSplit); the place search is an inlined function with
-// its own returns; the mode pointer is read before the player test; the score's three stores go through one local.
-// Left: the parent / row homes in the node block (game EDI / EDX), the anchor's 0.0 (the game subtracts in place, ours
-// keeps the register for the next call), scratch registers after 0xE5782.
-// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING w57d 209 (no change, only read): the 53 regalloc rows are one choice: the game loads row into EDX first (`mov edx,[ebp+0xc]`, lea ecx,[edx+edx*8]) and homes parent in EDI, ours homes row in EDI and parent in EDX, so every later `[ebx+edx]` / reload row differs; the head float registers (denominator xmm5 / sz.x xmm3 vs ours xmm3 / xmm5) follow; w49ad 214 -> 209: isRacer declared before `online` (the game stores [esp+0x16]=1 before [esp+0x17]=al), `lobbySlot` NOT initialised (the game never writes its slot on the p == NULL path: no `mov [esp+0x18],0`; it is only read when `online` and the player exists), textIdx as `int textIdx = racer; if (g_fe_463D51) textIdx += 0x242; else textIdx += 0x2f4;` (the game branches: add eax,0x242 / jmp / add eax,0x2f4; the ternary `racer + (f ? 0x242 : 0x2f4)` is the branch-free neg/sbb/and form); tried and worse: the anchor as an inline `CVec2(g_fe_571A14, 0.0f) - pivot * sz` (223) or declared after the invSize stores (230) (the game loads anchor.x only after the pivot*sz temp stores, but those forms move the other loads), item / layer / parent declaration orders (215 / 209, no gain), `CVec2 corner = pivot * sz` temp (209, no change); left: the game's callee-saved homes (parent EDI, row reloaded into EDX; ours row in EDI, parent in EDX), the head float schedule (denominator / sz.x / 30.0 registers xmm5/xmm3/xmm4 vs ours xmm3/xmm5/xmm4 plus an early anchor.x load) and the zero-register reuse (the game re-zeroes xmm0 / xmm2 before the two calls; ours keeps one xmm2). Before: esc613 235 -> 214: the
+// its own returns; the mode pointer is read before the player test.
+// l3x 115 -> 16: FeCopySprite 0xD3CB0 is `extern inline` (its COMDAT copy makes the callers treat it as clobber-all, so
+// the anchor's 0.0 is not carried over it); member function (index addressing [slot+this]); the mode pointer read before
+// the player pointer; the score stores written in both arms. Left: in the score arms the game copies score to EAX and
+// keeps &g_playerScore[racer] in ECX (a store after the if gives that, but swaps the homes of row / parent: 30).
+// FUNCTION: 0x000e5570 ?Func_E5570@CB3PostEventComponent@@QAGXHHH@Z (NONMATCHING w57d 209 (no change, only read): the 53 regalloc rows are one choice: the game loads row into EDX first (`mov edx,[ebp+0xc]`, lea ecx,[edx+edx*8]) and homes parent in EDI, ours homes row in EDI and parent in EDX, so every later `[ebx+edx]` / reload row differs; the head float registers (denominator xmm5 / sz.x xmm3 vs ours xmm3 / xmm5) follow; w49ad 214 -> 209: isRacer declared before `online` (the game stores [esp+0x16]=1 before [esp+0x17]=al), `lobbySlot` NOT initialised (the game never writes its slot on the p == NULL path: no `mov [esp+0x18],0`; it is only read when `online` and the player exists), textIdx as `int textIdx = racer; if (g_fe_463D51) textIdx += 0x242; else textIdx += 0x2f4;` (the game branches: add eax,0x242 / jmp / add eax,0x2f4; the ternary `racer + (f ? 0x242 : 0x2f4)` is the branch-free neg/sbb/and form); tried and worse: the anchor as an inline `CVec2(g_fe_571A14, 0.0f) - pivot * sz` (223) or declared after the invSize stores (230) (the game loads anchor.x only after the pivot*sz temp stores, but those forms move the other loads), item / layer / parent declaration orders (215 / 209, no gain), `CVec2 corner = pivot * sz` temp (209, no change); left: the game's callee-saved homes (parent EDI, row reloaded into EDX; ours row in EDI, parent in EDX), the head float schedule (denominator / sz.x / 30.0 registers xmm5/xmm3/xmm4 vs ours xmm3/xmm5/xmm4 plus an early anchor.x load) and the zero-register reuse (the game re-zeroes xmm0 / xmm2 before the two calls; ours keeps one xmm2). Before: esc613 235 -> 214: the
 // invSize pointer stores after the pivot/anchor locals (the game stores invSize right before pos); esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
 // race (offline), then the caption, the name text, the label and the place/score figures.
-void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer)
+void __stdcall CB3PostEventComponent::Func_E5570(int row, int slot, int racer)
 {
-    CONV_STACK(w);
-    CONV_STACK(row);
-    CONV_STACK(slot);
-    CONV_STACK(racer);
-    SetRowTypeSplit(w, row, 6, 4);
+    SetRowTypeSplit(this, row, 6, 4);
     bool isRacer = true;
     bool online = g_fe_5A3759;
     SNetSlot *lobbySlot;            // only read when `online` and the player exists
     if (online) {
-        CNetPlayer *p = g_netSession.m_players[racer];
         CB3GameMode *mode = g_game.current->mode;
+        CNetPlayer *p = g_netSession.m_players[racer];
         int score;
         if (p) {
             int id = p->id;
@@ -1297,28 +1295,28 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
                 score = g_playerScore[racer];
             }
             isRacer = false;
-            RowByte(w, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, id);
+            RowByte(this, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, id);
         } else {
             score = mode->V58();
-            RowByte(w, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, g_netSession.m_localPlayerId);
+            RowByte(this, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, g_netSession.m_localPlayerId);
         }
         int shown = g_playerScore[racer];
-        RowInt(w, 0x180)[slot] = shown;
+        RowInt(this, 0x180)[slot] = shown;
         if (score == 0) {
-            RowInt(w, 0x1a0)[slot] = shown;
+            RowInt(this, 0x1a0)[slot] = shown;
+            g_playerScore[racer] = shown;
         } else {
-            RowInt(w, 0x1a0)[slot] = score;
-            shown = score;
+            RowInt(this, 0x1a0)[slot] = score;
+            g_playerScore[racer] = score;
         }
-        g_playerScore[racer] = shown;
     } else {
-        RowByte(w, 0x1c0)[slot] = (unsigned char)RacerPlace(racer);
+        RowByte(this, 0x1c0)[slot] = (unsigned char)RacerPlace(racer);
         int total = *(int *)((char *)&g_game + 0x2e148 + racer * 4);
-        RowInt(w, 0x1a0)[slot] = total;
-        RowInt(w, 0x180)[slot] = total - *(int *)((char *)&g_game + 0x2e128 + racer * 4);
+        RowInt(this, 0x1a0)[slot] = total;
+        RowInt(this, 0x180)[slot] = total - *(int *)((char *)&g_game + 0x2e128 + racer * 4);
     }
-    w->Func_E7A70(0.0f, slot);
-    FeRowSetCaption(w, row, 0, slot);
+    Func_E7A70(0.0f, slot);
+    FeRowSetCaption(this, row, 0, slot);
     int textIdx = racer;
     if (g_fe_463D51)
         textIdx += 0x242;
@@ -1339,15 +1337,15 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
     } else {
         text = g_textBank->strings[textIdx];
     }
-    FeRowSetText(w, row, 1, text, 0.0f, 60.0f);
-    FeRowLabel(w->m_140[slot], w, row, 3, 1.0f, -g_k3A7964);
+    FeRowSetText(this, row, 1, text, 0.0f, 60.0f);
+    FeRowLabel(m_140[slot], this, row, 3, 1.0f, -g_k3A7964);
     int icon = racer;
     if (g_fe_463D51) {
         icon = racer * 2;
-        FeRowIcon(w, row, icon, 4, 270.0f);
+        FeRowIcon(this, row, icon, 4, 270.0f);
         icon++;
     }
-    FeRowIcon(w, row, icon, 2, 370.0f);
+    FeRowIcon(this, row, icon, 2, 370.0f);
 }
 
 // FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVCB3PostEventComponent@@@Z
@@ -1367,12 +1365,12 @@ bool Func_E59A0(CB3PostEventComponent *component)
     int i;
     if (isOnline) {
         for (i = 0; i < playerCount; i++) {
-            Func_E5570(component, component->m_138, i, (signed char)g_playerOrder[i]);
+            component->Func_E5570(component->m_138, i, (signed char)g_playerOrder[i]);
             component->m_138++;
         }
     } else {
         for (i = 0; i < playerCount; i++) {
-            Func_E5570(component, component->m_138, i, *((signed char *)&g_game + 0x2e178 + i));
+            component->Func_E5570(component->m_138, i, *((signed char *)&g_game + 0x2e178 + i));
             component->m_138++;
         }
     }
@@ -3051,7 +3049,7 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
     w->SetItemsOfType(type, value, flag);
 }
 
-// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING l2x 53 unchanged: loop 3's fade arms and the `f2 > 0` test behind them in one helper that returns the test (`if (f > 0 && f < 1) { fade[0] = f; return true; } fade[0] = -1; return f > 0;`) keep all the branches (715 insns as the game) and give 25 here, but 138 -> 162 in the whole-program link (0.4 in XMM3, not XMM2, through the function), not kept; older: i7x 53 unchanged: f28a's second `fade = g_feRowFadeA` (18 here) is also worse in the whole-program link, 138 -> 156; h18w 53 unchanged: loop 3's fade test named as a bool and tested negated gives 24 here (both stores kept, the -1 arm first) but 138 -> 160 in the whole-program link, not kept; h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
+// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING l3x 53 -> 18, also in the link (the links that looked worse exported four globals by mistake): loop 3's fade arm sets `fade` again, as the other two fade arms do (715 insns as the game); a helper that returns the test gives 25. Left: three reload ties after calls (the game restores the spilled fb / h / s1 between the 0.4 / 1.0 constants and the 0.0, ours fb before 0.4 and h / s1 after 0.0). No effect on them: one variable for any set of fb / b2 / h / s1 / f, a zero variable at eleven places, copies, references, declarations apart from the assignment; older: l2x 53 unchanged: loop 3's fade arms and the `f2 > 0` test behind them in one helper that returns the test (`if (f > 0 && f < 1) { fade[0] = f; return true; } fade[0] = -1; return f > 0;`) keep all the branches (715 insns as the game) and give 25 here, but 138 -> 162 in the whole-program link (0.4 in XMM3, not XMM2, through the function), not kept; older: i7x 53 unchanged: f28a's second `fade = g_feRowFadeA` (18 here) is also worse in the whole-program link, 138 -> 156; h18w 53 unchanged: loop 3's fade test named as a bool and tested negated gives 24 here (both stores kept, the -1 arm first) but 138 -> 160 in the whole-program link, not kept; h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; f33a 53 unchanged, 27 more forms of loop 3's fade arm, none moves it: the else
 // value read back (`A[0] = A[1]` / through fade: 56), `(float)-1` / double literal, the loop-2 idiom (`if (in) { lit = A;
 // A[0] = f2; } if (!lit) A[0] = -1;` with a second pointer 53, with fade itself and no early assignment 63, [1] stored in
@@ -3245,6 +3243,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             float f2 = a2 * k;
             cursor += 0.4f;
             if (f2 > 0.0f && f2 < 1.0f) {
+                fade = g_feRowFadeA;        // as in the other fade arms; no code, but the arm keeps both its branches
                 g_feRowFadeA[0] = f2;
             } else {
                 g_feRowFadeA[0] = -1.0f;
