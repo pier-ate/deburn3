@@ -523,7 +523,7 @@ static const float kPromptScale3 = 1.0f;
 static const float kPromptOffset0 = -0.175f;
 static const float kPromptOffset2 = 0.0f;
 
-// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING 34; m9r unchanged, 9 forms: pen.x read into a local (volatile) behind the quad block, with equal arms or steps on the product, 293-296 (any added local moves the frame); m10h 34 unchanged, 10 forms: `* one` or split steps on pen.x 102-201. m8h 34 unchanged, 27 forms: the step through `* one`, equal arms, volatile, named copies 67-294; no form makes the
+// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING 34; m12r unchanged, 59 forms: 6 with `adv` as one variable, `pen.x += (glyphScale.x * one) * adv` and equal arms on `glyphScale.x > pen.x` around the next `text++`; left the order of two reloads at +0x557 (game glyphScale.x, pen.x);m9r unchanged, 9 forms: pen.x read into a local (volatile) behind the quad block, with equal arms or steps on the product, 293-296 (any added local moves the frame); m10h 34 unchanged, 10 forms: `* one` or split steps on pen.x 102-201. m8h 34 unchanged, 27 forms: the step through `* one`, equal arms, volatile, named copies 67-294; no form makes the
 // copy of glyphScale.x. h17d 34 unchanged, 17 forms of the pen.x step (34 at best). h9d, 1166 -> 34 with g_2dCorners / g_2dUVs declared as one object
 // (cg1/twod.h; see build/reports/h9d.txt), 0x5AA60 still MATCH: every point in CVec2 operator form with walking pointers set
 // before the static tables, `scale->y` read again for spread and half (that keeps scale in EAX), `pen` one CVec2 with y stored
@@ -843,7 +843,7 @@ static __forceinline float HalfSum(float a, float b)
     return a;
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 281; m10h unchanged, 27 forms: ang.z in two statements gives the game's order of that sum and the early view->m_0c load but
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 281; m12r unchanged, 78 forms: 262 with volatile reads in nx, c.x and ang.z and AddXY for o2 / o3; `g = spr->size * grow * 0.5f * (1.0f - k)` with k formed first puts the slots 0x10..0x34 right (307);m10h unchanged, 27 forms: ang.z in two statements gives the game's order of that sum and the early view->m_0c load but
 // moves 0.5f (297); with inv's two stores volatile also the direct store of inv (372); two CVec4 instead of SPromptColours 304; `* one` 383-406; m5c 291 -> 281: 2.5f is the const object at 0x3A2D50 (m3b). In the game `a`, the
 // five origins and `g` share one slot (raw 0x18), the products' temporaries sit at 0x20; one vector for all of them
 // 370-451, `const CVec2 &size` 410, inv written directly 295, exposed 492. History: l1s 415 -> 291: the ghost offset in three statements on one variable (its
