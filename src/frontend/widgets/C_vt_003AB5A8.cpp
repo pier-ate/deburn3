@@ -1122,7 +1122,7 @@ static __forceinline bool KeyIs(const CFeIdPair &key, int row, int col)
     return key.type == row && key.index == col;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING k1x 349 -> 234, ~420 builds: the loop position is one
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING k2x 234 -> 230: `row` set once before the loops; k1x 349 -> 234, ~420 builds: the loop position is one
 // CFeIdPair (the column loop is exact now, the arms are chained as in the game), each draw arm sets the cell index. Left: row / column in
 // ECX / EDX, game EDX / ECX; the measure store through row + column (`lea eax,[edx+ecx+0x1b]`: written so, row takes EBX from the
 // index, 415); the three icon arms' tails merged; the grid header's store order (35 orders). i7x 401 -> 349: the column loop's test as a switch, the header's
@@ -1153,6 +1153,7 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
     ColMetric(this, 1).offset = 2.0f; ColMetric(this, 1).extent = 76.0f; ColMetric(this, 1).flexible = false;
     // k1x: one {row, column} pair for both loops, as in Func_CF0D0 (type = row, index = column). VC does not strength-reduce
     // an index built from a struct member, so the column loop and the cell addresses are recomputed as in the game.
+    int row = 0;            // k2x: declared and set before the loops (234 -> 230)
     CFeIdPair key;
     key.index = 2;
     do {
@@ -1165,7 +1166,7 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
     } while (++key.index < 15);
     for (key.type = 0; key.type < 5; key.type++) {
         for (key.index = 0; key.index < 15; key.index++) {
-            int row = key.type * 15;
+            row = key.type * 15;
             // enabled: everything but row 0 (except the text field), (3,10..11), (4,3..7),
             // (4,9..11) (the wide keys' spare cells) and (2,11). The game stores per arm (the
             // row folded into each address), so each arm indexes the cell itself; the last test

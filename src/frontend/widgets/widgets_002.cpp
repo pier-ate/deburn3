@@ -159,7 +159,8 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
 
 struct STallySide { int row, player; };     // case 6's loop position; row is not used there
 
-// FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING k1x 175 -> 59: case 6's counter is a struct member, see there; the notes on
+// FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING k2x 59 -> 39: case 17's mode has no first value (945 insns as the game); its unset text is
+// read from [ebp+8] here, [ebp-0x10] in the game; k1x 175 -> 59: case 6's counter is a struct member, see there; the notes on
 // `imul i,0x27E0` below are answered by that. Left: case 8 reads m_layerW two rows late, case 17 (the game has no copy of
 // `extra`: its default arm loads mode from [ebp+8] and the unset text from [ebp-0x10]), case 20's EAX/ECX/EDX rotation; 30 forms.
 // i4x 191 -> 175 (case 6's idx set first, replaced under the flag); before: score 279 (w51h: the whole remaining diff is case 6 and what follows it (945 vs 944 insns, so every later jump / jump-table operand is shifted by 2: ~78 of the rows are only that); the cause is the game's EBX zero register, created before the loop (`xor ebx,ebx; xor esi,esi`, then `cmp esi,ebx`, `cmp ecx,ebx`, and after the loop `cmp eax,ebx`, `mov [edi+0x50],ebx`): with EBX taken, ESI = i has no free partner for a pointer IV, hence the `imul i,0x27E0`; ours has no zero register until after the loop (`test`, then `xor edx,edx`) and so strength-reduces; nothing in the source (index, accessor, row reference) changes that, see ltcg-matching esc50/esc192 on when a zero register exists); (f26a, was 340: FeTallySetMode declared (t, parent, text, ..): the game evaluates the text before the layer at all 9 sites), was 1525 before esc255's port of ddc's body (the 0x3B1684 pivot load in ShowPrompt, the case 4 `add edi,0x20` anim pointer, faithful sfx bodies + an aligned provider chain in the harness): entry convention, frame, case layout and the shared 19/20 tail follow the game; left: case 6 strength-reduces racerPool[i] into a pointer IV (game keeps `imul` and EBX=0 as a zero register; f26a: for-loop, an inline accessor, explicit `i * 0x27e0`, a copied index are all neutral), case 17 homes mode in EBX/text in [ebp+8] (game the reverse: mode stays in extra's home [ebp+8], text in EBX and read from [ebp-0x10] on the unset path; f26a: writing `extra` in place 406, a function-level text shared with case 5 / 18 neutral, mode declared at the top 411, mode before text neutral, a default arm 289), the register copies `mov ecx,esi; mov eax,ebx` at the last FeTallySetMode site are swapped ((parent, .., t) 371 and (parent, t, text) 314 do not fix it), register-allocation ties in cases 4, 9-11, 13)
@@ -379,8 +380,12 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         g_sfx.PlaySteal();
         return;
     case 17: {
+#if defined(_M_IX86) && _MSC_VER < 1400
+        int mode;                               // k2x: unset for other awards too (59 -> 39): it lives in extra's stack
+                                                // slot, so the game passes extra there
+#else
         int mode = extra;
-        CONV_EXPOSE(mode);                      // i3x: mode stays in extra's slot, text takes EBX (279 -> 200)
+#endif
         const wchar_t *text;                    // the game leaves it unset for other awards
         switch (arg) {
         case 13:

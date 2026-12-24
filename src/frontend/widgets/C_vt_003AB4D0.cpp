@@ -805,7 +805,8 @@ static __forceinline void ReleaseEntrySlot(int &slot, int layer)
     }
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING j1x 111 -> 8: the known-entry event arm sets `show`, then clears it for a zero text,
+// FUNCTION: 0x000d6d20 (NONMATCHING k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
+// class loop; j1x 111 -> 8: the known-entry event arm sets `show`, then clears it for a zero text,
 // and stands in front of the vehicle arm. Left: two reloads one row early / late (profile, entryPtr). h18w 152 -> 111: the known-entry vehicle arm in front of the event arm; h14w 180 -> 158: VehicleInDb's inner loop as a guarded do-while (165), the entry index as an unsigned address difference; left: the colour's slot (game 0x60, ours 0x70), entryPtr reloaded after the arms, a register copy of the +0x8DC counter, the id / numClasses reload order; no change from the entry pointer's spelling, inlined status / icon helpers, the counter's forms and a 172-build climb; colour scopes 228-261; older: h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
 // frees after it, `show` set in each successful arm: that alone puts the frees' first part after the event loop and the
 // rest at the end (1091 -> 454 -> 340); (2) the driver uses the real assets_011.cpp (IsEventOnCourse / GetEventType:
@@ -951,9 +952,10 @@ end:
         }
         if (!e[0])
             e[0] = (int)g_feTexDict.Alloc(w.Active(), layerA);
-        CFeSpriteDef *label = (CFeSpriteDef *)e[0];
+        CFeSpriteDef *label;
         {
             CVec2 pos(kEntryLabelX + alpha, y);
+            label = (CFeSpriteDef *)e[0];       // k2x: read after the position (8 -> 2)
             label->SetupFontText(labelH, g_font, &pos, &pivot, (const CVec4 *)&(&g_feFade.colour)[sel], (const unsigned short *)g_textBank->strings[textId], DrawFeMenuText);
         }
         ShowWhole(label);
@@ -2796,7 +2798,7 @@ void CB3SatNavComponent::Func_E0250(float dt)
 
 extern struct CTexture *g_feTexture464514;      // 0x00464514 (g_carSlots+0x4FC; placeholder name)
 
-// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (NONMATCHING 2; i8w 21 -> 2, in the whole-program link 51 -> 32: the selection read into a second local in front of FindEventVehicle; left here: the base / index order of the two profile loads. The index written out again at its uses after the call scores 0 in the harness but 116 in the link, where it is loaded again: not kept; earlier: h8w 27 -> 21: the driver has the real EventKindText. 71 forms of the status / locked chains: none removes the jump past the second compare; h1i 107 -> 27: the badge's uv / size points in their own block (frame 0x30), the reward id tested as one __int64, the lock test's entry compared unsigned (two compares as in the game), `zero` declared after the texture id, g_feTexture464514 escaped in the driver. Left: ours jumps from the status branch's -1 arm past the second compare with its own `xor cl,cl` (every later branch target is 2 off), the SIB order of the two profile reads, one `shl ecx,4`; tried: status and lock as inline helpers with int / unsigned / reference parameters, ternaries, `entry < 0`, `~entry == 0`. Before h1i: esc585 255 -> 173: the shared EventFirstId
+// FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (MATCH since k2x, 2 -> 0: the profile pointer is set once before `sel` and read again after the call, which makes it the index register of `[sel + profile + disp]`; history: i8w 21 -> 2, in the whole-program link 51 -> 32: the selection read into a second local in front of FindEventVehicle; left here: the base / index order of the two profile loads. The index written out again at its uses after the call scores 0 in the harness but 116 in the link, where it is loaded again: not kept; earlier: h8w 27 -> 21: the driver has the real EventKindText. 71 forms of the status / locked chains: none removes the jump past the second compare; h1i 107 -> 27: the badge's uv / size points in their own block (frame 0x30), the reward id tested as one __int64, the lock test's entry compared unsigned (two compares as in the game), `zero` declared after the texture id, g_feTexture464514 escaped in the driver. Left: ours jumps from the status branch's -1 arm past the second compare with its own `xor cl,cl` (every later branch target is 2 off), the SIB order of the two profile reads, one `shl ecx,4`; tried: status and lock as inline helpers with int / unsigned / reference parameters, ternaries, `entry < 0`, `~entry == 0`. Before h1i: esc585 255 -> 173: the shared EventFirstId
 // written out in the body as `id = g_events[..]; first = id < kNumEventGroups ? g_eventGroups[id][0] : id;` (the
 // header helper stays: changing it lost 0xE27E0, esc584); the ternary straight into GetEventTrack(..) 295, the
 // two lines above the root load 192; esc377 272 -> 255: status and locked as
@@ -2831,9 +2833,12 @@ void CB3SatNavComponent::Func_E0740()
     entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     // i8w: a second read of the selection, in front of the call, used by the later tests: the second -1 test stays (21 -> 2).
     // Read after the call instead it scores 0 here, but the whole-program link then loads it again (116 there).
+    // k2x: `profile` gets its first value before `sel` does and is read again after the call: the variable defined later
+    // is the base register of `profile[0x386 + sel]`, the earlier one the index (2 -> 0).
+    signed char *profile = (signed char *)g_profile;
     int sel = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     CVehicle *veh = FindEventVehicle(entry);
-    signed char *profile = (signed char *)g_profile;
+    profile = (signed char *)g_profile;
     bool isVehicle = g_widgetMgr.m_w0070.m_isVehicle;
     int status;
     if (entry == -1)

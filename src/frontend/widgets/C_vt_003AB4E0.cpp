@@ -548,7 +548,7 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// FUNCTION: 0x000bdd90 (NONMATCHING 38, h6w: 29 more forms (y / s spellings, a SmoothStep helper by value 103 / by reference 38, a CVec2 position local 205), none better. esc334: tried FeEase inline helper (109), s1/s2 locals, t local (46); convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos;
+// FUNCTION: 0x000bdd90 (NONMATCHING k2x 38 -> 33: `s` set before `step`, so the final `movaps xmm0,xmm1` is gone (79 insns as the game); left: 3.0 loaded early into XMM1; h6w: 29 more forms (y / s spellings, a SmoothStep helper by value 103 / by reference 38, a CVec2 position local 205), none better. esc334: tried FeEase inline helper (109), s1/s2 locals, t local (46); convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos;
 // esc265 (ddc): the driver's direct call removed (BCBA0 is the only caller; the direct call put index on the
 // stack), BCBA0 through the EntryPos wrapper, `index -= pos` in place and s reused for the second smoothstep:
 // 80 -> 46; left: x/2.0 xmm4/xmm5 swap, the mode test hoisted above the first load; best score 46)
@@ -569,6 +569,7 @@ void CB3CarouselComponent::Release()
 CVec2 *Func_BDD90(CB3CarouselComponent *w, CVec2 *out, int index)
 {
     int mode = w->Raw<int>(0x230);
+    float s = 0.0f;                         // k2x: the eased time, set before the step (38 -> 33)
     float baseY = 232.0f;
     float step, slide;
     if (mode == 0) {
@@ -589,7 +590,7 @@ CVec2 *Func_BDD90(CB3CarouselComponent *w, CVec2 *out, int index)
     else
         index -= w->m_pos;
     float y = (float)index * step + baseY;
-    float s = (3.0f - w->m_stateTime * 2.0f) * w->m_stateTime * w->m_stateTime;
+    s = (3.0f - w->m_stateTime * 2.0f) * w->m_stateTime * w->m_stateTime;
     s = (3.0f - s * 2.0f) * s * s;
     if (state == 1) {
         y = (y - step) + s * step;

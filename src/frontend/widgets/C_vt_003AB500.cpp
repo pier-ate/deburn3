@@ -2672,7 +2672,8 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING k1x 113 -> 84: the blocks and
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING k2x 84 -> 68: recB cleared again in the
+// offline arm gives recB EBP / id EBX as in the game; k1x 113 -> 84: the blocks and
 // every branch are the game's now (fail block behind the success return, three return copies). Left: recB EBX / id EBP (game the
 // other way round), the register rotation of the return copies, one mov in case 0x100's !recB arm; ~190 forms. h16w 165 -> 113: the net players through g_netSession, and in case 0x40 the `b == 0xFF` test and the !res arm each with a return of their own (`if (res) a = ..; else {..}`), only !recB / !recA share fail40; 560 builds. Left: case 0x100's !recB return is merged with the shared block (the game keeps a full copy), the homes of id and recB swapped, the slots of result and t; f43b 165 unchanged, 16 variants: two causes. (1) recB's zero / pointer lives in EBP and the two-player id in EBX in the game, the other way round in ours (regwebs: same webs, homes swapped; declaration order of recB / result / net, one function-scope id: no change). (2) The game keeps THREE full `return RowText(0x9CC)` copies (case 0x40's !res arm at 0xE5FA0, its fail block at 0xE5FFA laid out AFTER the kind return, case 0x100's !recB arm) and jumps to the shared notext block from cases 4 / 0x80 / 0x100's second test; ours puts the fail block at its last goto (in front of `a = res[0x94]`) and merges case 0x100's two tag stores. `if (!recA) goto fail40;` keeps the block there with the branch inverted (178); `goto notext` in the fail block and the !res arm scores 140 but removes the game's return copies (457 instructions for 473: further from the game's shape, not kept); goto notext everywhere 221. Before: draft from the disassembly, mvp_loop55; esc607 169 -> 165: BreakerKind called through the (unused until now) esc44 RowBreakerKind wrapper takes state=EDX as the game (was a, b in EAX/ECX and state on the stack); esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
@@ -2721,6 +2722,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
     } else {
         res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
         recA = 0;
+        recB = 0;                       // k2x: cleared again here (homes of recB and id: 84 -> 68)
     }
     CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
     switch (bit) {
