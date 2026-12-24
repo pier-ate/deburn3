@@ -1249,7 +1249,8 @@ void ResetAIDriver(CB3AICar *self, int)
 float g_aiRiskScale;                                     // 0x005a96ec
 // ==== end datadefs ====
 
-// FUNCTION: 0x0016fcd0 (NONMATCHING h15a 6 unchanged: every order of the three zero stores x AssignRef on any subset, 6-20; only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores; esc46: per-loop float v, one shared int i, *c straight into MaxF, swapped-param MaxF2 (no change); esc50_slots: 0x1C and 0x24 are not locals but the caller's dead incoming stack-parameter homes (probably a at +0x1C and c at +0x24 after the pushes; not verified): the game homes MaxF's first operand (*c) at 0x1C and v at 0x24, ours the reverse, so the knob is which parameter slot frees first, not any local's declaration; sv47_07: the colouring is the game's ({v loop1, i loop2} share one home, {cur loop1, v loop2} the other), only the two classes' homes are swapped; MaxF(*c, v) without the cur copy: no change; sv82_07: swapping the arms (`channel >= 0x80` first) flips the block layout, 177; permuter 450 s reached 7 with a contorted body (float *c_0 = c copy, chained `*a = *c_0 = 0.0f`, int i_0 hoisted for loop 2: build/agent_sv82_07/perm), not applied; lead: a copy of c or the zeroing order may decide which dead param home each class gets; esc133: the MaxF spill homes follow the IL order of the three zero stores: chained `*a = *b = *c = 0.0f` (c stored first) gives the game's homes (9 -> 6), but then the stores come out c, b, a (game a, b, c; separate statements a, b, c give the swapped homes; *c = *b = *a, a then c=b, b=a then c, a c0 copy: all 9); the game's source references c first yet stores a first, form unknown; best score 6; esc323 class: stack-slot packing (dead param homes), skip; esc566: the homes follow the FIRST pointer
+// FUNCTION: 0x0016fcd0
+// (l2a 6 -> MATCH: the store to *c in both arms of an if. History: h15a 6 unchanged: every order of the three zero stores x AssignRef on any subset, 6-20; only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores; esc46: per-loop float v, one shared int i, *c straight into MaxF, swapped-param MaxF2 (no change); esc50_slots: 0x1C and 0x24 are not locals but the caller's dead incoming stack-parameter homes (probably a at +0x1C and c at +0x24 after the pushes; not verified): the game homes MaxF's first operand (*c) at 0x1C and v at 0x24, ours the reverse, so the knob is which parameter slot frees first, not any local's declaration; sv47_07: the colouring is the game's ({v loop1, i loop2} share one home, {cur loop1, v loop2} the other), only the two classes' homes are swapped; MaxF(*c, v) without the cur copy: no change; sv82_07: swapping the arms (`channel >= 0x80` first) flips the block layout, 177; permuter 450 s reached 7 with a contorted body (float *c_0 = c copy, chained `*a = *c_0 = 0.0f`, int i_0 hoisted for loop 2: build/agent_sv82_07/perm), not applied; lead: a copy of c or the zeroing order may decide which dead param home each class gets; esc133: the MaxF spill homes follow the IL order of the three zero stores: chained `*a = *b = *c = 0.0f` (c stored first) gives the game's homes (9 -> 6), but then the stores come out c, b, a (game a, b, c; separate statements a, b, c give the swapped homes; *c = *b = *a, a then c=b, b=a then c, a c0 copy: all 9); the game's source references c first yet stores a first, form unknown; best score 6; esc323 class: stack-slot packing (dead param homes), skip; esc566: the homes follow the FIRST pointer
 // stored: `*c = zero, *a = zero; *b = zero;` has the game's homes but the c-first store order (8); a-first forms
 // (`*c = *b = (*a = 0)`, c-first pointer copies, an inline Clear(c, b, a)) all 9; permuter 600 s mix: 6;
 // f2b (still 6): the spill temps are the inlined MaxF's a/b/r (core/maths.h, __asm). Game slots: +0x24 (c's dead
@@ -1259,14 +1260,19 @@ float g_aiRiskScale;                                     // 0x005a96ec
 // follows the IL order of the first STORE through each pointer and nothing else: `*c = 0` first then the
 // three stores a, b, c (the dead store is removed early) 9, an inline ClearRisk(a, b, c) (arguments evaluated
 // c first, stores a, b, c) 9, tools/namesearch.py on a, b, c, v, i, j, f, width INSENSITIVE (17 builds).
-// Open: what stores through c before a in the game's IL and is emitted after it.)
+// l2a: a store in both arms is merged late, so c's home is listed first while the store is still emitted last.)
 // Risk summary of one channel: *a = average risk over the car's width (the m_440 channels from `channel`
 // outwards; a blocked (7) channel counts as 0), *b = the sum of the risk of free channels beyond the car's
 // edge, *c = the largest per-channel risk inside the width.
 void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *b, float *c)
 {
     const float k = 8.0f / 255.0f;
-    *a = *b = *c = 0.0f;
+    *a = 0.0f;
+    *b = 0.0f;
+    if (channel < 0x80)     // both arms clear c: matching only (order of MaxF's spill homes)
+        *c = 0.0f;
+    else
+        *c = 0.0f;
     if (m_444 == 0.0f)
         return;
     unsigned char width = m_440;

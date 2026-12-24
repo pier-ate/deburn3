@@ -203,6 +203,8 @@ extern CVec4 g_feItemColour;  // 0x00557880
 // FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING w54b: the whole diff is the order of the first two row-base spills (game cells 0x3B0 -> [esp+1c] then texts 0xB40 -> [esp+14]; ours texts then cells; the slots themselves agree); re-tried with variants.py: texts+cb at row scope before cells 60, icon at row scope first 24, cb before texts 23, all four at row scope in the game's order 34; esc385 105 -> 19: the rows are table rows 2..shown+2 of the screen's row tables (cells +0x40, texts +0xB10, callbacks +0xD38, icons +0xBA0, the first two rows are the header) in a `for (row = 2; row < shown + 2; row++, first++)` (first++ in the header, not the body: 75 -> 23), the fifth arm is `else if (col == 4)` (the game tests it), texts declared before cells (setup order). Left: only the end-of-row strength-reduced pointer increments: game cells, icons, texts, callbacks then first; ours texts, cells, icons, callbacks. Tried: esc387 explicit row pointers advanced in the for header in the game's order (213), cells hoisted to the row scope (23); icon pointer declared at the top (after cells 30, after cb 24), `first++, row++` (71: cells first but first++ moves in, esi reload at loop head); esc396 (score now 23 at HEAD): texts/cb hoisted to the row scope after cells (23), cells/icon/texts/cb all row scope in the game's order (24), cb declared before texts (23), texts/cb/icon as per-use expressions (58): ours always sets up texts (0xB40) before cells (0x3B0), whatever the declaration order; earlier: per-column callback address vs row base, bases at 0x3B0/0xB40/0xDC0 with negative offsets, a do-while over `left`)
 // k2o (23, unchanged): the row addresses at row / column / arm scope or written out, all 72 combinations; the list
 // position is stored in both cases as in the game (branch 0xB22D8 now lands on the store).
+// l2a (Opus): 23 -> 14: the four row addresses at row scope in the order callbacks, icon, texts, cells. The set-up
+// spills now agree; left: the end of the row advances texts before cells (the game cells first), one byte longer.
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
 // prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
@@ -230,11 +232,12 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
     int shown = Min(5, RankQueryCount(g_netSession.m_lobby.m_rankQuery));
     {
         for (int row = 2; row < shown + 2; row++, first++) {
+            void **cb = (void **)(self + 0xD48 + row * 0x3C);
+            char *icon = self + 0xBA0 + row * 0x20;
+            unsigned short **texts = (unsigned short **)(self + 0xB18 + row * 0x14);
             char *cells = self + 0x90 + row * 0x190;
             for (int col = 0; col < 5; col++) {
                 char field[0x20];
-                unsigned short **texts = (unsigned short **)(self + 0xB18 + row * 0x14);
-                void **cb = (void **)(self + 0xD48 + row * 0x3C);
                 if (col == 0) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
@@ -277,7 +280,6 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
                     cb[5] = (void *)DrawFeCellFitB;
                     cb[6] = (void *)FeDrawCellText;
                 } else if (col == 4) {
-                    char *icon = self + 0xBA0 + row * 0x20;
                     RawAt<int>(icon, 8) = 0;
                     cb[8] = 0;
                     cb[9] = 0;
