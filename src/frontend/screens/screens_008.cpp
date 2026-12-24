@@ -134,8 +134,9 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING m5c 27 unchanged, 37 forms: m3c's 35 form (all instructions, mode / session in each other's register) with
-// equal arms on mode, session or either call, second pointers, session set elsewhere: always 35. m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
+// FUNCTION: 0x000759f0 (m13w 27 -> MATCH, 35 forms: the count stored in each arm, the session's table read before the score is stored, the score
+// read back volatile in equal arms on `(int)mode > 0`; in the whole-program link 41 -> 21, not a match there: the cell stores / constant loads
+// from 0x46798C on are scheduled in another order, same values). Older: m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
 // swapped (35). The link's 41 is the same rows, plus the place of one cell store / constant load pair and the scratch rotation going on for
 // one more call: not a separate source problem. m1c 43 -> 27, ~105 forms: the score's first store volatile in place of CONV_EXPOSE(score), the name's
 // format read in the call. Left: the count in EAX (game ECX, one step of the scratch rotation from there to the first score call)
@@ -176,17 +177,15 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
 {
     InitBoardLayout();
     void *mode = *(void **)((char *)g_session + 0x1B8);
-    int count;
     if (SessionBool(mode, 0x98) && !SessionBool(mode, 0xA0) && !g_fe_5A3759) {
-        count = *((unsigned char *)&g_game + 0x2E183) + 1;
+        *(int *)&g_fe_56D810[8] = *((unsigned char *)&g_game + 0x2E183) + 1;
     } else {
         int n = 0;
         for (int i = 0; i < g_netSession.m_numPlayers; i++)
             if (g_netSession.m_players[i])
                 n++;
-        count = g_numLocalRacers + n + 1;
+        *(int *)&g_fe_56D810[8] = g_numLocalRacers + n + 1;
     }
-    *(int *)&g_fe_56D810[8] = count;
     g_fe_467980[0].x = 0.0f;
     g_fe_467980[1].x = 7.0f; g_fe_467980[2].x = 7.0f; g_fe_467980[3].x = 7.0f; g_fe_467980[4].x = 7.0f;
     g_fe_467980[5].x = 7.0f; g_fe_467980[6].x = 7.0f; g_fe_467980[7].x = 7.0f; g_fe_467980[8].x = 7.0f;
@@ -202,10 +201,19 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     void *session = g_session;
     {
         int score;
-        // matching (m1c): the score lives only in its slot (0x75B37 store, 0x75B3E reload); a volatile store instead of
-        // CONV_EXPOSE(score) lets later vectors share that slot, as in the game
-        *(MATCH_VOLATILE int *)&score = SessionInt(mode, 0xF8);
-        if (score < SessionInt(session, 0x18))
+        int got = SessionInt(mode, 0xF8);
+        // matching (m13w): the session's function table is read before the score is stored (0x75B33 / 0x75B37), and the
+        // score is read back from its slot once (volatile, 0x75B3E). Both arms are the same read: the condition only counts
+        // as one more use of `mode`, which puts mode in ESI and session in EDI.
+        char *table = *(char **)session;
+        score = got;
+        int limit = (*(PFN_SessionInt *)(table + 0x18))(session);
+        int first;
+        if ((int)mode > 0)
+            first = *(MATCH_VOLATILE int *)&score;
+        else
+            first = *(MATCH_VOLATILE int *)&score;
+        if (first < limit)
             score = SessionInt(mode, 0xF8);
         else if (g_onlineBoard[0].m_used)
             goto withName;

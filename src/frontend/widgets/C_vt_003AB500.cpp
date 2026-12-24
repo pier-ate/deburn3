@@ -730,7 +730,7 @@ static __forceinline void PostDigits(UTF16 *p, unsigned n, UTF16 sep)
     IntToWStr(p, n, 1, sep);
 }
 
-// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING m10w 20 unchanged, 10 forms: volatile reads / stores and equal arms on the '+' pointer 20. m8w 20 unchanged, 12 forms: one variable for both characters with the border 13, others 20-128. m6x, not applied: a BLOCK_BORDER before
+// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING m13w 20 unchanged, 51 builds; new: `index` still read after the '+' store (`plus = index ? plus + 1 : plus + 1`) puts the '+' pointer in EAX as in the game, but then `gained` takes EDX and both heap copies and the character ECX, the game the reverse: 37. m10w 20 unchanged, 10 forms: volatile reads / stores and equal arms on the '+' pointer 20. m8w 20 unchanged, 12 forms: one variable for both characters with the border 13, others 20-128. m6x, not applied: a BLOCK_BORDER before
 // PostDigits 13, with `(short)index` too 11; left then: the '+' pointer in EBX, game EAX. i5x 20, not applied: the separator read through a `const UTF16 &` helper scores 13, but FormatMoney 0x63F50, FormatDistance 0x640B0 and 0x7C210 then stop matching in the whole-program link (g_thousandSep's address escapes); 173 more plus / separator forms none below 13; h1j 41 -> 20: the digits go to a separate `digits` pointer set to text + 1 inside the minus arm, which also makes the old short index copy unnecessary; left: the '+' block keeps its pointer in EAX in the game (`mov eax,[row]; mov dx,[plus]; mov [eax],dx; add eax,2`), ours in EBX + lea; tried: plus forms, sign or separator read into a local, a PutGained helper, a row-buffer helper, a slot pointer: all 20; `(short)index` at that one read 11, not kept (it adds a movsx the game does not have). Before: esc367 43 -> 41: `one` = the literal 1.0f, not g_k3B168C[0]; esc341 60 -> 43: frame and slots now match; the 1.0 is one `one` local read after the fabs and before the branch (the game's movss xmm1,[1.0] between comiss and jb, reused by the tick test; 60 -> 51 -> 43); left: our `short index_0` copy gives `movsx ebx` where the game has `mov ebx` (1 byte, shifts every jump), and the "+n" prefix store's registers; dropping the short copy or an int copy costs the frame (119-133: index stays in its param slot); unsigned short same 43; earlier: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
 // Row count-up: the displayed amount of item `index` is (m_1a0 - m_180) scaled by (1 - t) (all of it when t
 // is ~0); formats the gained part as "+n" into the item's second buffer (mode 1) and the remaining value
@@ -1782,7 +1782,9 @@ extern float g_fe_571A38;               // 0x00571A38
 // each use (a `clock` pointer local: 58), prog pinned with CONV_STACK_ASM (CONV_EXPOSE: 61), the last clock store
 // after the +0x1F9 reset. Left: the game re-reads dt from its parameter slot at the first add and at the join
 // after the m_134 block, ours keeps it in XMM2/XMM0; dt exposed or pinned, a separate `t`, a `past` local: no change.
-// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING m10w 49 -> 45, 25 builds: dt itself takes `m_13c - horizon`
+// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING m13w 45 unchanged, 40 builds; not applied, 13: m10w's 16 form with the clock sum stored through a
+// volatile as well (`*(volatile float *)&m_13c = m_13c + *(volatile float *)&dt`); left there: that sum loads dt first, and dt's
+// reload after the first E8A70 call stands above the xorps. m10w 49 -> 45, 25 builds: dt itself takes `m_13c - horizon`
 // after a copy (`elapsed`) for the two tests on the old value: gives the game's `movaps xmm2,xmm0`. Not applied, 16: on top of that the
 // first sum with a volatile read of dt (`m_13c + dt`), and in the row loop, right after the E8260 call, a volatile read of dt into a local,
 // a BLOCK_BORDER, then i1 / i0, the local in the last ClampF. Left then: that first sum loads dt before m_13c (a volatile m_13c gives the
@@ -2677,11 +2679,9 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING m2x 64 -> 60, ~125 builds:
-// case 0x100's !recB arm returns directly and stores through tag: its instructions are the game's now but for the store, which
-// indexes there (`[w + (t + mode) * 2]`). Written so, ours has the same registers as in the !mode[0x72] arm and VC merges the two (97);
-// they differ in the game because of the rotation, so the step from case 0x40's !res arm on comes first (no effect: own fail copies,
-// equal-arm ternaries, arm orders, the kind call per arm). k4x 68 -> 64: no `goto notext` / `goto fmt` any
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (m13w 60 -> MATCH, 25 builds: case 0x40's
+// `(mode == 0) * 0x27E0` in equal arms on itself takes one step out of the EAX / ECX / EDX rotation; case 0x100's !recB arm then has other
+// registers than the arm below, so it can index the tag word like it without being merged. Older: k4x 68 -> 64: no `goto notext` / `goto fmt` any
 // more: every no-value arm returns RowText(0x9CC) itself and case 8 has its own copy of case 0x200's tail (VC merges the
 // copies, but only after they have advanced the EAX / ECX / EDX rotation: cases 0x10, 0x20 and 0x80 now have the game's
 // registers). Left: the same rotation is one step off from case 0x40's !res arm on, and case 0x100's !recB arm; k2x 84 -> 68: recB cleared again in the
@@ -2823,7 +2823,12 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
                 } else
                     b = *(unsigned char *)(g_739C60 + 0x1CD4);
             } else
-                b = *((unsigned char *)g_739C60 + 0x1CD4 + (mode == 0) * 0x27E0);
+            {
+                // matching (m13w): both arms are the same offset; written so, the value does not advance the compiler's
+                // EAX / ECX / EDX rotation, and every register from the !res arm below on is the game's
+                int offset = (mode == 0) * 0x27E0;
+                b = *((unsigned char *)g_739C60 + 0x1CD4 + (offset ? offset : offset));
+            }
         }
         // k1x: the whole success path inside the test puts the shared fail block behind its return, as in the game
         if (b != 0xFF) {
@@ -2864,7 +2869,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         int extra;
         if (net) {
             if (!recB) {
-                *tag = (unsigned short)bit;     // m2x: through tag, or VC merges it with the arm below
+                ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                 return RowText(0x9CC);
             }
             if (!((char *)g_game.current->mode)[0x72]) {
@@ -3059,7 +3064,7 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
     w->SetItemsOfType(type, value, flag);
 }
 
-// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING l3x 53 -> 18, also in the link (the links that looked worse exported four globals by mistake): loop 3's fade arm sets `fade` again, as the other two fade arms do (715 insns as the game); a helper that returns the test gives 25. Left: three reload ties after calls (the game restores the spilled fb / h / s1 between the 0.4 / 1.0 constants and the 0.0, ours fb before 0.4 and h / s1 after 0.0). No effect on them: one variable for any set of fb / b2 / h / s1 / f, a zero variable at eleven places, copies, references, declarations apart from the assignment; older: l2x 53 unchanged: loop 3's fade arms and the `f2 > 0` test behind them in one helper that returns the test (`if (f > 0 && f < 1) { fade[0] = f; return true; } fade[0] = -1; return f > 0;`) keep all the branches (715 insns as the game) and give 25 here, but 138 -> 162 in the whole-program link (0.4 in XMM3, not XMM2, through the function), not kept; older: i7x 53 unchanged: f28a's second `fade = g_feRowFadeA` (18 here) is also worse in the whole-program link, 138 -> 156; h18w 53 unchanged: loop 3's fade test named as a bool and tested negated gives 24 here (both stores kept, the -1 arm first) but 138 -> 160 in the whole-program link, not kept; h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
+// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING m13w 18 unchanged, 8 builds: clamp helpers with the zero as a local inside 20-53, MinF / MaxF 83. l3x 53 -> 18, also in the link (the links that looked worse exported four globals by mistake): loop 3's fade arm sets `fade` again, as the other two fade arms do (715 insns as the game); a helper that returns the test gives 25. Left: three reload ties after calls (the game restores the spilled fb / h / s1 between the 0.4 / 1.0 constants and the 0.0, ours fb before 0.4 and h / s1 after 0.0). No effect on them: one variable for any set of fb / b2 / h / s1 / f, a zero variable at eleven places, copies, references, declarations apart from the assignment; older: l2x 53 unchanged: loop 3's fade arms and the `f2 > 0` test behind them in one helper that returns the test (`if (f > 0 && f < 1) { fade[0] = f; return true; } fade[0] = -1; return f > 0;`) keep all the branches (715 insns as the game) and give 25 here, but 138 -> 162 in the whole-program link (0.4 in XMM3, not XMM2, through the function), not kept; older: i7x 53 unchanged: f28a's second `fade = g_feRowFadeA` (18 here) is also worse in the whole-program link, 138 -> 156; h18w 53 unchanged: loop 3's fade test named as a bool and tested negated gives 24 here (both stores kept, the -1 arm first) but 138 -> 160 in the whole-program link, not kept; h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; f33a 53 unchanged, 27 more forms of loop 3's fade arm, none moves it: the else
 // value read back (`A[0] = A[1]` / through fade: 56), `(float)-1` / double literal, the loop-2 idiom (`if (in) { lit = A;
 // A[0] = f2; } if (!lit) A[0] = -1;` with a second pointer 53, with fade itself and no early assignment 63, [1] stored in

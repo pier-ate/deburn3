@@ -48,7 +48,7 @@ static __forceinline CVec2 LayoutRow(const CVec2 &base, const CVec2 &step, float
     return off + base;
 }
 
-// FUNCTION: 0x000eddc0 (NONMATCHING m9w: 42 forms on top of m6x's, none below 28. m6x, not applied, 28: both `product + base` sums through an add helper of their own whose
+// FUNCTION: 0x000eddc0 (NONMATCHING m13w 46 unchanged, 7 builds: table rows by template index or read field by field 57-330. m9w: 42 forms on top of m6x's, none below 28. m6x, not applied, 28: both `product + base` sums through an add helper of their own whose
 // left operand is a volatile read, `*(MATCH_VOLATILE const float *)&t.x + o.x`; left then: the last row's product and the two
 // base/index orders. i3x 92 -> 46: the row's end cap is 500 wide, not 110 (behaviour), and the row image's
 // size comes before its pivot; left: the operand order of `off + base` in the text row and of the row placed again, two
