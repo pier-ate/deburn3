@@ -5962,6 +5962,7 @@ address,name,kind,convention,confidence,source,notes
 0x0075481C,g_promptTextStaticGuard,data,,medium,esc467,MeasurePromptText 0x5DFD0 function-static init guard bits (1 = kScale 0x7547B4; 2 = kOffset 0x7547A4)
 0x007547B4,g_promptTextScale,data,,medium,esc467,"MeasurePromptText size scales {0.5,0.625,0.8,1.0}, built at run time under 0x75481C bit 1"
 0x007547A4,g_promptTextOffset,data,,medium,esc467,"MeasurePromptText baseline offsets {-0.175,-0.175,0,0}, built at run time under 0x75481C bit 2"
+0x00754C64,s_titleLimit,data,,medium,m12w,function-local static in FeTitleLine (inlined in 0xC4AC0): title width limit = g_5705B0 - 60; guard bit 0 at 0x754C68
 0x00407010,g_fe_407010,data,-,medium,esc474,".data CVec2 (1.2, 1.2): BuildRow 0xC4690 text scale numerator"
 0x00119C90,CVehicle::Func_119C90,func,this=eax,likely,esc488,"decompiled in src/vehicle/playercarrumble.cpp; starts right after 0x119C00's ret at 0x119C8F (no padding); called from 0x19418E and 0x1941A3"
 0x003B1EBC,g_k3B1EBC,data,float,likely,esc495,".rdata 1/65535 (1.5259022e-05); fe3d 0xF31E0 reads it (a literal folds pitch*180*k into a constant the game's pool lacks)"

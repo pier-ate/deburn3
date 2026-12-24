@@ -548,7 +548,7 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// FUNCTION: 0x000bdd90 (NONMATCHING m10w 33 unchanged, 22 forms: `* one` on any factor, 3.0 as 2.0 + 1.0 or in baseY's variable, the last sums as
+// FUNCTION: 0x000bdd90 (NONMATCHING m12w 33 unchanged, 16 forms: 3.0 read volatile behind y still lands in XMM1 (33; 47 with a border), equal arms on the last products 33-57. m10w 33 unchanged, 22 forms: `* one` on any factor, 3.0 as 2.0 + 1.0 or in baseY's variable, the last sums as
 // steps: all 33; a return per arm 46. m8w 33 unchanged, 18 forms: 3.0 read volatile or from an extern constant, a BLOCK_BORDER 47, y spellings 33-88. k2x 38 -> 33: `s` set before `step`, so the final `movaps xmm0,xmm1` is gone (79 insns as the game); left: 3.0 loaded early into XMM1; h6w: 29 more forms (y / s spellings, a SmoothStep helper by value 103 / by reference 38, a CVec2 position local 205), none better. esc334: tried FeEase inline helper (109), s1/s2 locals, t local (46); convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos;
 // esc265 (ddc): the driver's direct call removed (BCBA0 is the only caller; the direct call put index on the
 // stack), BCBA0 through the EntryPos wrapper, `index -= pos` in place and s reused for the second smoothstep:
@@ -1035,7 +1035,7 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
     spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, id, size, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m10w 14 unchanged, not applied 10 (31 builds): no CONV_EXPOSE(id), the id read volatile in the
+// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m12w 14 unchanged, 8 forms: volatile id store at each place 14-20, the flag in equal arms 14, SetupIcon through a helper 38. m10w 14 unchanged, not applied 10 (31 builds): no CONV_EXPOSE(id), the id read volatile in the
 // SetVehicleIcon call: the store sits as in the game; left: id / pal in each other's slot and the `push 0`. m9w 14 unchanged, 22 forms: a volatile store of the id after the height 12, not applied. 14, h16w 16 -> 14: SetupIcon (feicons.h) takes (anchor, pivot, size, kind, id, colour, flag); left: `push 0` before the colour's lea, the id store two rows late. MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
 // forceinline wrappers, SFeCarEntry view, count-down k loop, lock slot pointer with lock[-4] as the icon slot,
 // the locked tint by memcpy (a CVec4 assignment 142), the palette byte passed as is: 374 -> 56; left: ESI/EDI

@@ -510,6 +510,7 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 }
 
 // FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
+// m12w: 35 more forms on top of m4x's, none below 2: m_scroll in EDX when read once, in EAX when used in equal arms, never in ESI.
 // m9w: 25 more forms on top of m4x's, none below 2.
 // m4x: `WStrCmpInline(i ? m_nameB[row] : m_nameB[row], saved)` gives 2 (not applied: only m_scroll's register is left, game ESI,
 // ours EDX; 30 forms on top of it, none below 2).
