@@ -221,7 +221,8 @@ static const float kShotRoadsideHeight = 2.5f;  // 0x003A2D50 (mode 0)
 
 // (f22a: RoadFind 0x1752A0 lives in its home TU, src/ai/ai_016.cpp; the MVP copy that sat here is gone)
 
-static __forceinline CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg *seg)
+// The arguments are references: the game reads the members again in each arm (k2p).
+static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &node, CRoadSeg *const &seg)
 {
     CVec4 v;
     if (side == 1)
@@ -232,7 +233,10 @@ static __forceinline CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 103; i9p unchanged, 16 forms: references or
+// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 22; k2p 103 -> 22: BlendKeys writes
+// its two points through a pointer (so the members are read again after it), `seg` read before the last BlendKeys with ShotLanePoint's arguments by
+// reference (46; either alone 183-224), the mode-0 tail in an `if (m_20 == 0)` block, which gives every stack slot of the game. Left: `sete al` (ours cl) and
+// the push order of the last BlendKeys, `lim`'s operand order (4 forms, no effect). i9p unchanged, 16 forms: references or
 // pointers to m_08 / m_18, m_1C == 0 written otherwise, the lim product in 3 operand orders (all 103); ShotLanePoint inline in the
 // body 208, its arguments by reference 163. The callees write what the game's do. i8p 148 -> 103: RoadWalk without its pin; one `look` for both modes 117, the tail of mode 0 in a helper 153. i5p 440 -> 148 (~2,100 climbed forms + 60 by hand): mode 1 keeps the eye and the
 // pose in one matrix as V04 0x15DCB0 does (`look = CamLookAt(&look, ..)`), the way ahead is scaled and added in d itself; mode 0 reads both node indices
@@ -299,8 +303,8 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         m_18 = *(unsigned short *)(rc + 0x18C8);
         m_08 = *(CRoadSeg **)(rc + 0x18C4);
         m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
-        unsigned char sidA = m_08->m_id;
         unsigned short nA = m_18, nB = m_18;    // both before the first search, as in the game
+        unsigned char sidA = m_08->m_id;
         RoadFind(m_08, nA, 0, &sidA, &nA, true);
         CRoadSeg *roadA = &g_roadSegs[sidA];
         unsigned char sidB = m_08->m_id;
@@ -329,7 +333,8 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         float dist = ClampF(*(float *)(rc + 0x64) * 2.0f, kShotMinDist, kShotMaxDist);
         RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
         CVec4 w;
-        w.v = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, m_1C == 0, m_0C).v;
+        CRoadSeg *seg = m_08;
+        w.v = BlendKeys(m_18, (CKeyIndex *)seg->m_track, m_1C == 0, m_0C).v;
         CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
         w.v = _mm_add_ps(w.v, (r * 1.0f).v);
         w.y = w.y + kShotRoadsideHeight;
@@ -337,61 +342,60 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         break;
     }
     }
-    if (m_20 != 0)
-        return true;
-
-    // Mode 0: aim the roadside shot at the racer (the V04 steps without the pitch fallback).
-    out->m_10 = kShotFovRoadside;
-    CMatrix a;
-    a.row[0].v = g_vecX.v;
-    a.row[1].v = g_vecY.v;
-    a.row[2].v = g_vecZ.v;
-    a.row[3] = out->pos;
-    CMatrix look;
-    look.row[0].v = g_vecX.v;
-    look.row[1].v = g_vecY.v;
-    look.row[2].v = g_vecZ.v;
-    look.row[3].v = a.row[3].v;
-    NormaliseLook(&look);
-    CVec4 d;
-    d.v = TransformPoint(look, racer->m_pos).v;
-    float len = d.Length();
-    float yaw = ATan2(d.x, d.GetZ()) * g_k395D78;
-    float s = d.y / len;
-    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
-    float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
-    float lim = Get(g_camAimLimit) * out->m_10;
-    if (Abs(pn) > step)
-        pn = pn - UnitSignF(pn) * step;
-    else
-        pn = 0.0f;
-    const CVec4 &rel = Vec4Sub(a.row[3], racer->m_pos);
-    yaw = (((CVec4 *)(rc + 0x10))->Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
-    CVec4 saved;
-    saved.v = a.row[3].v;
-    a.row[3].v = _mm_setzero_ps();
-    CMatrix rot;
-    rot = CMatrix::Rotation(a.row[1], yaw);
-    {
-        CMatrix t = a * rot;
-        a = t;
+    if (m_20 == 0) {    // a block of its own: its locals share stack slots with mode 1's (k2p)
+        // Mode 0: aim the roadside shot at the racer (the V04 steps without the pitch fallback).
+        out->m_10 = kShotFovRoadside;
+        CMatrix a;
+        a.row[0].v = g_vecX.v;
+        a.row[1].v = g_vecY.v;
+        a.row[2].v = g_vecZ.v;
+        a.row[3] = out->pos;
+        CMatrix look;
+        look.row[0].v = g_vecX.v;
+        look.row[1].v = g_vecY.v;
+        look.row[2].v = g_vecZ.v;
+        look.row[3].v = a.row[3].v;
+        NormaliseLook(&look);
+        CVec4 d;
+        d.v = TransformPoint(look, racer->m_pos).v;
+        float len = d.Length();
+        float yaw = ATan2(d.x, d.GetZ()) * g_k395D78;
+        float s = d.y / len;
+        float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
+        float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
+        float lim = Get(g_camAimLimit) * out->m_10;
+        if (Abs(pn) > step)
+            pn = pn - UnitSignF(pn) * step;
+        else
+            pn = 0.0f;
+        const CVec4 &rel = Vec4Sub(a.row[3], racer->m_pos);
+        yaw = (((CVec4 *)(rc + 0x10))->Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
+        CVec4 saved;
+        saved.v = a.row[3].v;
+        a.row[3].v = _mm_setzero_ps();
+        CMatrix rot;
+        rot = CMatrix::Rotation(a.row[1], yaw);
+        {
+            CMatrix t = a * rot;
+            a = t;
+        }
+        rot = CMatrix::Rotation(a.row[0], pn);
+        {
+            CMatrix t = a * rot;
+            a = t;
+        }
+        float r0 = a.row[0].y;
+        float roll = 0.0f - ATan2(r0, Sqrt(1.0f - r0 * r0)) * g_k395D78;    // named: its Rotation result gets a slot of its own (i5p)
+        rot = CMatrix::Rotation(a.row[2], roll);
+        {
+            CMatrix t = a * rot;
+            a = t;
+        }
+        a.row[3].v = saved.v;
+        a.Orthonormalise();
+        out->Pose().FromMatrix(a);
+        Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
     }
-    rot = CMatrix::Rotation(a.row[0], pn);
-    {
-        CMatrix t = a * rot;
-        a = t;
-    }
-    float r0 = a.row[0].y;
-    float roll = 0.0f - ATan2(r0, Sqrt(1.0f - r0 * r0)) * g_k395D78;    // named: its Rotation result gets a slot of its own (i5p)
-    rot = CMatrix::Rotation(a.row[2], roll);
-    {
-        CMatrix t = a * rot;
-        a = t;
-    }
-    a.row[3].v = saved.v;
-    a.Orthonormalise();
-    out->Pose().FromMatrix(a);
-    Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
     return true;
 }
 
@@ -884,8 +888,9 @@ CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
     unsigned ia = ((const CKeyPair *)tbl->m_idx)[i].k[base], ib = ((const CKeyPair *)tbl->m_idx)[i + 1].k[base];
     const CVec4 *pts = (const CVec4 *)g_pickupState[4];
     CVec4 v[2];
-    v[0].v = pts[ia].v;
-    v[1].v = pts[ib].v;
+    CVec4 *p = v;       // written through a pointer: the callers read their members again after the call (0x15F5E0, k2p)
+    p[0].v = pts[ia].v;
+    p[1].v = pts[ib].v;
     return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
 

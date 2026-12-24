@@ -2681,7 +2681,7 @@ address,name,kind,convention,confidence,source,notes
 0x0057087C,g_fe_57087C,data,float,tentative,p33_fe,help box width
 0x0046889C,g_fe_46889C,data,CFeHelpText,likely,p33_fe,single help entry (text, list pos/count at +4)
 0x005578B0,g_fe_5578B0,data,CVec4,tentative,p33_fe,g_feColourHighlight+0x10
-0x0010DD20,CSlotCar::Func_10DD20,function,custom(this=EBX zeroA=EAX slot=ECX table/zeroB stack ret 8),medium,esc685,crash start of a racer's car (src/vehicle/crashprops.cpp; NONMATCHING 214; declared (table; zeroB; slot; zeroA)); 0x7df bytes
+0x0010DD20,CSlotCar::Func_10DD20,function,custom(this=EBX zeroA=EAX slot=ECX table/zeroB stack ret 8),medium,esc685,crash start of a racer's car (src/vehicle/crashprops.cpp; declared (table; zeroB; slot; zeroA)); 0x7df bytes
 0x001066A0,CPlayerCar::VelocityAt,function,custom(this=ECX out=EAX ret 4),medium,p34_veh,m_B0 + m_D0 x (p - pos)
 0x00106630,Func_106630,function,custom(eax=car),medium,p34_veh,removes component of m_E0 along matrix row 2
 0x00186BB0,SFxHitCar::HitSound,func,"this=EDI,type=ESI,arg stack ret 4",likely,p35_phys,plays track-audio hit sound via 0x14E510; types 3,5,6 also call 0x187E40
@@ -4760,7 +4760,7 @@ address,name,kind,convention,confidence,source,notes
 0x0055A120,g_55A120,data,,low,p318_game,"object passed to 0x72A30 by the single-race mode state 3"
 0x00160B90,InitCamTuning,function,custom(this=EAX),medium,p319_came,sets camera-effect spring defaults and registers them with the ValueDB (cfg path +0x240); caller 0x167291
 0x0015C130,C_vt_003A9514::V04,function,thiscall ret 8,medium,p319_came,free-camera update (pad sticks; modes 0-3 orbit/follow)
-0x0015F5E0,C_vt_003A9AB8::V02,function,thiscall ret 4,low,p319_came,slot 2 of the road-following camera (not decompiled)
+0x0015F5E0,C_vt_003A9AB8::V02,function,thiscall ret 4,low,p319_came,slot 2 of the road-following camera (src/camera/cameratuning.cpp)
 0x0016D420,AIAddSweptBox,function,stdcall,medium,p321_ai,"ten stack args (map,kind,side,dist,cover,p0,p1,at0,at1,box) ret 0x28; callers 0x16E7F7 0x16EA2E 0x16EFD7"
 0x0016F000,AIFindBestChannel,function,stdcall,medium,p321_ai,"map on stack ret 4; best channel by triangle-weighted free-space score; caller GenerateTarget 0x16CDAF"
 0x00173E40,CAILaneView::SideFlags,function,custom(this=EAX; pos,node,thr stack; ret 0xC),medium,p320_ai,which lane-edge sides pos is beyond thr; aligned frame; caller 0x170B30
