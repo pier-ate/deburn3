@@ -50,7 +50,7 @@ public:
     // r2_fe (added) members. Names are placeholders.
     // 0xCED80 with its true signature (a and b are bool: callers load them `xor reg,reg; mov reg8,[x]`).
     void Func_CED80B(unsigned char flag, bool a, bool b);
-    void Func_CF2E0(int type, int index);           // 0xCF2E0 (this=EAX, type/index on the stack, ret 8)
+    void Func_CF2E0(CFeIdPair page);                // 0xCF2E0 (this=EAX, the pair by value on the stack, ret 8; g5: was two ints read through &type, undefined)
     void Func_CF0D0(bool flag, int type, int index); // 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8)
     void Func_CF0D0(bool flag, CFeIdPair page);     // 0xCF0D0 (i2x: the page id is one by-value pair; the int form is no longer defined)
     void SetText(const UTF16 *text, bool flag);     // 0xD0060 (this on the stack, text=ECX, flag on the stack, ret 8)

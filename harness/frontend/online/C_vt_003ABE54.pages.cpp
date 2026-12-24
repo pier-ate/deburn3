@@ -14,13 +14,12 @@ void CB3OnScreenKeyboardComponent::Func_CE080() { g_pqSink[3] = (int)this; g_pqC
 void CB3OnScreenKeyboardComponent::Func_CE140() { g_pqSink[4] = (int)this; g_pqClob(); }
 void CB3OnScreenKeyboardComponent::Func_CE200() { g_pqSink[5] = (int)this; g_pqClob(); }
 void CB3OnScreenKeyboardComponent::Func_CE250() { g_pqSink[6] = (int)this; g_pqClob(); }
-void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
 {
-    CONV_STACK(type);
-    CONV_STACK(index);
+    CONV_STACK(page);
     g_pqSink[7] = (int)this;
     g_pqClob();
-    g_pqSink[8] = type + index;
+    g_pqSink[8] = page.type + page.index;
 }
 void CSfxPlayer::PlayKbMove() { g_pqSink[9] = (int)this; g_pqClob(); }
 void CSfxPlayer::PlayKbSelect() { g_pqSink[10] = (int)this; g_pqClob(); }

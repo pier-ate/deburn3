@@ -54,13 +54,12 @@ void CB3OnScreenKeyboardComponent::Func_CE140() { g_s0Sink[5] = (int)this; g_s0C
 void CB3OnScreenKeyboardComponent::Func_CE200() { g_s0Sink[6] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::Func_CE250() { g_s0Sink[7] = (int)this; g_s0Clob(); }
 // 0xCF2E0: this=EAX, type and index on the stack, ret 8.
-void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
 {
-    CONV_STACK(type);
-    CONV_STACK(index);
+    CONV_STACK(page);
     g_s0Sink[8] = (int)this;
     g_s0Clob();
-    g_s0Sink[9] = type + index;
+    g_s0Sink[9] = page.type + page.index;
 }
 // 0xD0120: this=ECX, value=EAX; calls out.
 void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_s0Sink[10] = value; g_s0Sink[11] = (int)this; g_s0Clob(); }

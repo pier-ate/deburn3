@@ -404,7 +404,7 @@ void C_vt_003ABEF4::Slot0()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            kb.Func_CF2E0(kb.m_page.type, kb.m_page.index);
+            kb.Func_CF2E0(kb.m_page);
             g_sfx.PlayKbSelect();
             return;
         }

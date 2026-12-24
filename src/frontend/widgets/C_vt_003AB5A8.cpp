@@ -261,7 +261,7 @@ bool CB3OnScreenKeyboardComponent::Func_CD7F0()
 // FUNCTION: 0x000cdf80
 void CB3OnScreenKeyboardComponent::Func_CDF80()
 {
-    Func_CF2E0(g_fePageIds[0].type, g_fePageIds[0].index);
+    Func_CF2E0(g_fePageIds[0]);
     if (m_page.type != 1 || m_page.index != 1)
         Func_CF0D0(false, g_fePageIds[0]);
 }
@@ -269,7 +269,7 @@ void CB3OnScreenKeyboardComponent::Func_CDF80()
 // FUNCTION: 0x000cdfc0
 void CB3OnScreenKeyboardComponent::SelectPage2()
 {
-    Func_CF2E0(g_fePageIds[1].type, g_fePageIds[1].index);
+    Func_CF2E0(g_fePageIds[1]);
     if (m_page.type != 2 || m_page.index != 1)
         Func_CF0D0(false, g_fePageIds[1]);
 }
@@ -277,7 +277,7 @@ void CB3OnScreenKeyboardComponent::SelectPage2()
 // FUNCTION: 0x000ce000
 void CB3OnScreenKeyboardComponent::SelectPage3()
 {
-    Func_CF2E0(g_fePageIds[2].type, g_fePageIds[2].index);
+    Func_CF2E0(g_fePageIds[2]);
     if (m_page.type != 3 || m_page.index != 1)
         Func_CF0D0(false, g_fePageIds[2]);
 }
@@ -285,7 +285,7 @@ void CB3OnScreenKeyboardComponent::SelectPage3()
 // FUNCTION: 0x000ce040
 void CB3OnScreenKeyboardComponent::SelectPage4()
 {
-    Func_CF2E0(g_fePageIds[3].type, g_fePageIds[3].index);
+    Func_CF2E0(g_fePageIds[3]);
     if (m_page.type != 4 || m_page.index != 1)
         Func_CF0D0(false, g_fePageIds[3]);
 }
@@ -858,7 +858,7 @@ static __forceinline bool KbShifted(const CB3OnScreenKeyboardComponent *kb)
     return (kb->m_18 ^ kb->m_19) != 0;
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING m21w 133 unchanged, 9 builds on m6x's 44: the key's words read volatile into locals 117, with a border per arm 82, as arguments 44. m19w 133 unchanged, 23 builds on m6x's 44: page ids unescaped in the driver 44, as constants 101 (VC folds them, so the game's table is not visible);
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXUCFeIdPair@@@Z (NONMATCHING g5 133 -> 130: the page is one by-value CFeIdPair (behaviour fix). m21w 133 unchanged, 9 builds on m6x's 44: the key's words read volatile into locals 117, with a border per arm 82, as arguments 44. m19w 133 unchanged, 23 builds on m6x's 44: page ids unescaped in the driver 44, as constants 101 (VC folds them, so the game's table is not visible);
 // the store in an inlined helper with a border as the flag argument 66-70; the pair in a local puts the store right (index first gives the default arm's EAX / ECX) but no arm gets ECX / EDX or EDX / EAX. m17w 133 unchanged, 19 builds on m6x's 44: the store inside the `this` expression, by memset, as `&= 0`, m_18 read back as the argument, a 64-bit key 44; the 64-bit key in a local 119.
 // m16w 133 unchanged, 30 builds on m6x's 44: loads into locals keep the late store, and a BLOCK_BORDER at the head of the 8 and the 0xA
 // arm keeps all three arms apart up to the joined tail, but every arm then takes EAX / ECX (game ECX / EDX, EDX / EAX, EAX / ECX): 82-84. Func_CF0D0 taking two ints gives no more. m14w 133 unchanged, 14 builds: the key passed through an inlined helper (`Func_CF0D0(m_18 = false, PageOf(type, index))`, no volatile) puts the store
@@ -883,31 +883,32 @@ static __forceinline bool KbShifted(const CB3OnScreenKeyboardComponent *kb)
 // cell types its character (CFA90); the modifier/key caption cells are rebuilt when the flags
 // changed and the cursor cell is redrawn. this=EAX; `type` and `index` are the two words of a
 // CFeIdPair passed by value (the pair's address is taken for Is()).
-void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
+// g5: was (int type, int index) with the pair read through (CFeIdPair *)&type: undefined, and the compiler
+// stored altState over the low byte of `index`'s slot, so the symbols and cursor keys were not recognised.
+void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
 {
-    const CFeIdPair *page = (const CFeIdPair *)&type;
     bool shiftState = KbShifted(this);
     bool altState = m_1A;
     bool symState = m_1B;
-    if (Raw<bool>(0x3080 + type * 15 + index) == false)
+    if (Raw<bool>(0x3080 + page.type * 15 + page.index) == false)
         return;
-    if (type == 1 && index == 1) {
+    if (page.type == 1 && page.index == 1) {
         m_18 = (m_18 == false);
-    } else if (type == 2 && index == 1) {
+    } else if (page.type == 2 && page.index == 1) {
         m_19 = (m_19 == false);
-    } else if (type == 3 && index == 1) {
+    } else if (page.type == 3 && page.index == 1) {
         m_1A = (altState == false);
         m_1B = false;
-    } else if (page->Is(g_fePageIds[3].type, g_fePageIds[3].index)) {
+    } else if (page.Is(g_fePageIds[3].type, g_fePageIds[3].index)) {
         m_1B = (symState == false);
         m_1A = false;
-    } else if (page->Is(g_fePageIds[7].type, g_fePageIds[7].index)) {
+    } else if (page.Is(g_fePageIds[7].type, g_fePageIds[7].index)) {
         if (Raw<int>(0x0C) > 0) {
             KbCursorLeft(this);
             Raw<bool>(0x1E) = true;
             Raw<float>(0x20) = 0.0f;
         }
-    } else if (page->Is(g_fePageIds[8].type, g_fePageIds[8].index)) {
+    } else if (page.Is(g_fePageIds[8].type, g_fePageIds[8].index)) {
         if (Raw<int>(0x0C) < WStrLen(Raw<UTF16 *>(0x30D4))) {
             KbCursorRight(this);
             Raw<bool>(0x1E) = true;
@@ -917,23 +918,23 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
         // The game types the key FIRST, then drops a one-shot shift (esc472 behaviour fix: the draft
         // reset the shift and redrew the shift cells before typing, so the key came out unshifted).
         // Each arm types and then drops the shift (the game repeats the shift test after each call).
-        if (type == 3 && index >= 9 && index < 12) {
+        if (page.type == 3 && page.index >= 9 && page.index < 12) {
             Func_CFA90(8);
             DropOneShotShift(this);
-        } else if (type == 4 && index >= 2 && index < 8) {
+        } else if (page.type == 4 && page.index >= 2 && page.index < 8) {
             Func_CFA90(0x20);
             DropOneShotShift(this);
-        } else if (type == 4 && index >= 8 && index < 12) {
+        } else if (page.type == 4 && page.index >= 8 && page.index < 12) {
             Func_CFA90(0xA);
             DropOneShotShift(this);
         } else {
-            Func_CFA90(*Raw<UTF16 *>(0x30DC + (type * 15 + index) * 4));
+            Func_CFA90(*Raw<UTF16 *>(0x30DC + (page.type * 15 + page.index) * 4));
             DropOneShotShift(this);
         }
     }
     if (shiftState != KbShifted(this) || altState != m_1A || symState != m_1B)
         Func_CED80B(KbShifted(this), m_1A, m_1B);
-    ShowAt(this, true, type, index);
+    ShowAt(this, true, page.type, page.index);
 }
 
 #include "frontend/fetextrecord.h"

@@ -155,7 +155,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     float a = WIDGET_AT(float, 0x44);
     a -= WIDGET_AT(float, 0x4C) * rowTop;
     SetupBarHere((CFeSpriteSetup *)WIDGET_AT(void *, 0x38), &anchor, &pivot, diff + 640.0f, a, slid,
-                 (const CVec4 *)g_feCameraTarget);
+                 &g_feWhite);       // m20s: 0x557990 under the name the rest of this file uses (16 -> 14)
 }
 
 // CFeSpriteSetup::SetupPanelEx (0xFAD30) expanded in place (the same body as src/frontend/widgets/C_vt_003AB538.cpp).
@@ -382,7 +382,7 @@ void COnlineScreen3ABFAC::Slot0()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.Func_CF2E0(w.m_page.type, w.m_page.index);
+            w.Func_CF2E0(w.m_page);
             g_sfx.PlayKbSelect();
             return;
         }

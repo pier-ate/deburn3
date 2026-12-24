@@ -1316,7 +1316,7 @@ void COnlineScreen3ABE7C::Slot0()
             }
         }
         if (g_game.input.MenuAccept(0)) {
-            dlg.Func_CF2E0(dlg.m_page.type, dlg.m_page.index);
+            dlg.Func_CF2E0(dlg.m_page);
             BrowseSfxKbSelect();
         }
         return;

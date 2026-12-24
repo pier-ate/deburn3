@@ -34,13 +34,12 @@ void CB3OnScreenKeyboardComponent::Func_CE080() { g_s1Sink[4] = (int)this; g_s1C
 void CB3OnScreenKeyboardComponent::Func_CE140() { g_s1Sink[5] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::Func_CE200() { g_s1Sink[6] = (int)this; g_s1Clob(); }
 void CB3OnScreenKeyboardComponent::Func_CE250() { g_s1Sink[7] = (int)this; g_s1Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
 {
-    CONV_STACK(type);
-    CONV_STACK(index);
+    CONV_STACK(page);
     g_s1Sink[8] = (int)this;
     g_s1Clob();
-    g_s1Sink[9] = type + index;
+    g_s1Sink[9] = page.type + page.index;
 }
 // 0xCD7F0: this=ECX (kept), calls out.
 struct CS1Pinned { __declspec(noinline) void Touch() { g_s1Sink[11] = (int)this; g_s1Clob(); } };

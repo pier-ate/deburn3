@@ -56,7 +56,7 @@ void C_vt_003ABFDC::Slot0()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.Func_CF2E0(w.m_page.type, w.m_page.index);
+            w.Func_CF2E0(w.m_page);
             g_sfx.PlayKbSelect();
             return;
         }

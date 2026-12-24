@@ -2234,7 +2234,7 @@ void CB3OnlineLobbyPage::Func_9F7D0()
         g_sfx.PlayKbMove();
     } else if (OnlineConfirmPressed()) {
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
-        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        w.Func_CF2E0(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (in->m_A0) {
         g_widgetMgr.m_w0F40.Func_CDF80();

@@ -251,7 +251,7 @@ void COnlineScreen3ABF94::Slot0()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            g_widgetMgr.m_w0F40.Func_CF2E0(g_widgetMgr.m_w0F40.m_page.type, g_widgetMgr.m_w0F40.m_page.index);
+            g_widgetMgr.m_w0F40.Func_CF2E0(g_widgetMgr.m_w0F40.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -595,7 +595,7 @@ void COnlineScreen3ABF94::PollPageInput()
         w.Func_CE250();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        w.Func_CF2E0(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
         w.Func_CDF80();
@@ -1730,7 +1730,7 @@ void COnlineScreen3ABF94::PollDialog10()
         keyboard.Func_CE250();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        keyboard.Func_CF2E0(keyboard.m_page.type, keyboard.m_page.index);
+        keyboard.Func_CF2E0(keyboard.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
         keyboard.Func_CDF80();

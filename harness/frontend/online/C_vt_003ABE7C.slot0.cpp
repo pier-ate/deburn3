@@ -103,11 +103,10 @@ void CB3OnScreenKeyboardComponent::Func_CE080() { g_s0Sink[22] = (int)this; g_s0
 void CB3OnScreenKeyboardComponent::Func_CE140() { g_s0Sink[23] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::Func_CE200() { g_s0Sink[24] = (int)this; g_s0Clob(); }
 void CB3OnScreenKeyboardComponent::Func_CE250() { g_s0Sink[25] = (int)this; g_s0Clob(); }
-void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
+void CB3OnScreenKeyboardComponent::Func_CF2E0(CFeIdPair page)
 {
-    CONV_STACK(type);
-    CONV_STACK(index);
+    CONV_STACK(page);
     g_s0Sink[26] = (int)this;
     g_s0Clob();
-    g_s0Sink[27] = type + index;
+    g_s0Sink[27] = page.type + page.index;
 }

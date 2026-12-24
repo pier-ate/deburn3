@@ -187,7 +187,7 @@ void COnlineScreen3AC0F0::Func_ABB90()
         g_sfx.PlayKbMove();
     } else if (in->m_40) {
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
-        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        w.Func_CF2E0(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (in->m_A0) {
         g_widgetMgr.m_w0F40.Func_CDF80();

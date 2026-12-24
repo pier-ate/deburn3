@@ -325,7 +325,7 @@ void C_vt_003AC09C::Slot0()
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
-        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        w.Func_CF2E0(w.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressed12(0)) {
         g_widgetMgr.m_w0F40.Func_CDF80();
@@ -406,6 +406,8 @@ void CheckSaveFlow();                   // 0x18AC0
 extern bool g_fe_4D423D;                // 0x004D423D
 
 // FUNCTION: 0x0007f1e0 ?Slot0@C_vt_003ABF54@@UAEXXZ
+// g5: the two volatile reads of g_timeStep keep the game's load order (global first, M5) now that Func_CF2E0 takes the
+// page by value; 38 other forms of the sums and the call leave 1 or 2 of them swapped (6-12).
 // i3s 87 -> MATCH: the shared keyboard block stands in result 0 case 12 and once more in full in result 11; result 10
 // tests `!empty` first and leaves with `break`; result 9 stores the slot in each arm, so the test comes first.
 // Older attempts (h4l 93 -> 87: the state is stored before m_24 in case 6. Tried: results 9-11 through one inlined ChooseSlot / PickSlot helper with `empty` as its argument (100-346), full copies of the keyboard block in some or all arms (133-346), the keyboard through a reference (105), `empty` read first in result 9 (106). f33a 93 unchanged, 12 layouts of results 9-11: the game's order is head 10, test, keyboard block, `jmp end`, head 11 (`jmp test`), then the shared "slot in use" block falling into the end; ours head 10, `jmp test`, head 11, test. Finding: result 11 written as a FULL copy of result 10 with NO `empty` variable (`s->slot = 2; if (slots[2].empty) {..} else {..}`) still gives `mov al,[empty]` + one merged `cmp al,bl` test, so the game's AL is VC's own cross-jump temporary, not evidence of a source variable (but VC then keeps result 11's copy and moves head 10 in front of it: 150 / 151; with the keyboard block also copied into result 9 and result 0 case 12: 169, into one of them: 267 / 286). The "in use" block as a label after result 11 (switch end, inside result 11's if, or between the cases) with `if (!empty) goto full`: 161 (VC copies the test into result 11); result 11 testing itself: 140 / 159. Not kept. Also open: the game loads g_timeStep first in both `m_24` sums, result 9's slot store after the compare, `mov ecx,this` before `mov al,1` / `push` at the keyboard calls. t10 96 -> 93 (harness/frontend/screens/screens_019.kb.cpp: the Func_D0860 stand-in had textId on the stack, ret 0x14; the game has it in EDX, ret 0x10: a first call `D0860Regs(0, textId)` to a PIN_FUNC'd __fastcall sink homes it in EDX); w32e 96 unchanged: the remaining rows are 1-byte jump-displacement ripples from ONE layout difference: the game lays result 9/10's `have` block out right after the shared `test`, then result 11's block (`cmp sub,4; jne; mov al,[slot2 empty]; mov [ebp+0xc],2; jmp test`, 0x7F683), then the shared else block (0x7F69A); ours puts result 11's block BEFORE `test` and result 10's `jmp`s over it; written with case 11 before case 10 (label `test:` in case 10, goto from case 11): 155 (result 10's block moves before the test instead), reverted; also textId EDX at 0xD0860 (esc537/esc590 class); esc537: the Func_D0860 stand-in (screens_019.kb.cpp) with the text looked up into a local first: textId still pushed (96); without its four CONV_STACKs two args go to EAX/ECX and textId still not EDX (104); both reverted; esc420 193 -> 96: the shared tails the game keeps at their first copy are written out in full in the later arms (result 3's close tail 193 -> 164, result 2 case 13's FeStartScreenBack 164 -> 100: a goto makes one block that ours places after its last user; a full copy is cross-jumped to the first copy as in the game), Func_D0860 stand-in = the game's wrapper body (this=EBX) 100 -> 96 (textId still on the stack/EAX, game EDX). Left: result 11 jumps back to result 10's test in the game; ours lays the test after result 11 (full test+have+else copy in result 11: 153; `if (empty) goto have;` + else copy: 310); s->m_24 add operand order (swapping the source operands: no change). Before esc420: block layout only: frame, state-0xE cue handler and results 12/0 match instruction for instruction; the game keeps the first copy of the shared tails (0x7F691 close block in result 0 case 15, 0x7F7E0 keyboard block in result 10) and jumps back to them from the later arms, ours emits the one merged copy after the last user; tried: goto labels into result 0 case 15 and result 10, fallthrough case 16 into 15)
@@ -439,7 +441,7 @@ void C_vt_003ABF54::Slot0()
         }
         if (g_game.input.MenuAccept(0)) {
             CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
-            w.Func_CF2E0(w.m_page.type, w.m_page.index);
+            w.Func_CF2E0(w.m_page);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -674,10 +676,10 @@ void C_vt_003ABF54::Slot0()
     }
     switch (s->sub) {
     case 5:
-        s->m_24 = g_timeStep + s->m_24;
+        s->m_24 = *(MATCH_VOLATILE float *)&g_timeStep + s->m_24;
         break;
     case 6:
-        s->m_24 = g_timeStep + s->m_24;
+        s->m_24 = *(MATCH_VOLATILE float *)&g_timeStep + s->m_24;
         if (s->m_24 > 1.0f) {
             s->sub = 7;
             s->m_24 = 0.0f;

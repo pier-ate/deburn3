@@ -232,5 +232,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     ProviderCDDD0(v);
     ProviderCD7F0();
     x->Func_CED80B((unsigned char)v, v > 1, v > 2);
-    x->Func_CF2E0(v, v + 1);
+    { CFeIdPair pg; pg.type = v; pg.index = v + 1; x->Func_CF2E0(pg); }
 }
