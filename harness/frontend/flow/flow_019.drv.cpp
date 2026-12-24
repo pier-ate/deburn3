@@ -277,7 +277,6 @@ CFeFade g_feFade;
 void *g_feCurrentScreen;
 bool g_fe_57BD1C;
 int g_language;
-const char *const g_onlineLocales[8] = { 0 };
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")

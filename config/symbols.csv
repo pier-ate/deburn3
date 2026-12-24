@@ -153,6 +153,7 @@ address,name,kind,convention,confidence,source,notes
 0x001B2C60,Utf8ToUnicode,func,src=edx dst=eax size=stack,guess,src/cg1/string/unicode.cpp,"100 callers; esc4: (src, dst, size)"
 0x001B2CE0,Utf8ToUnicodeChecked,func,dst=eax src=edx size=stack,guess,src/cg1/string/unicode.cpp,"returns ConversionResult; esc4: (src, dst, size)"
 0x003A6868,kTrailingBytesForUTF8,data,,likely,disasm,"then offsetsFromUTF8 0x3A6968, firstByteMark 0x3A6980"
+0x003A69E8,g_onlineLocales,data,,confirmed,disasm,12 locale strings by g_language (en en ja de fr es it ko en pt nl sv)
 0x001B2DF0,WStrCopy,func,dst=eax src=ecx,matched,src/cg1/string/string_001.cpp,plain copy of the header inline WStrCpy (R6e esc40); esc4: returns UTF16* (end of copy)
 0x001B2E20,WStrNCpy,func,dst=eax src=ecx size=stack,guess,src/cg1/string/string_001.cpp,
 0x001B2E60,WStrCat,func,dst=eax src=ecx,matched,src/cg1/string/string_001.cpp,

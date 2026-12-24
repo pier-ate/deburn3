@@ -431,7 +431,10 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING h6d 28 -> 17: the text scale
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING k2s 17 -> 8: the head stores as
+// plain assignments in member order, no AssignRef (the +0x674 / +0x638 addresses then hold EAX / ECX and every head value goes
+// through EDX as in the game). Left: the last `m_2C = 0` three rows early; about 100 forms of the hook stores: 8 at best.
+// Before: h6d 28 -> 17: the text scale
 // g_fe_56BD78 read at every use, no local (zero and g_k3A35C4 then take the game's XMM3 / XMM2). Tried on top, all 17: `neg` as
 // a local, the +0x674 / column addresses in locals, the head stores through pointers or references, every place of the two
 // m_2C stores. h4l 54 -> 28: the second loop
@@ -447,13 +450,12 @@ bool C_vt_003ABEB4::Func_82010()
     SGoalScreenView *v = (SGoalScreenView *) this;
     CVec4 colour;
     colour.v = g_feColourSelected.v;
-    // matching: AssignRef is a plain store; its dead reference result moves the head block's schedule (esc631/esc636)
-    AssignRef(v->m_630, v->hooks);
-    AssignRef(v->m_634, v->m_610);
     v->m_620 = 5;
     v->m_624 = 2;
     v->m_628 = v->columns;
     v->m_62C = &v->m_674;
+    v->m_630 = v->hooks;
+    v->m_634 = v->m_610;
     *(CVec2 *)v->m_618 = CVec2(-1.0f, -1.0f);
     v->m_674 = 48.0f;
     v->m_67C = false;

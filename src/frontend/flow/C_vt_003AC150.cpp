@@ -442,12 +442,12 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
     return 0;
 }
 
-// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING h15c 15 -> 8 (driver: PackPeer's
-// real body); left: two stack slots exchanged, 330 climbed forms. h10c: 15 after 150 forms (scopes, pins, the slot loop as an inline).
+// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ (k2s 8 -> MATCH: the player loops count in `value`, the first `out`
+// declared in the block of its call. Before: h15c 15 -> 8 (driver: PackPeer's real body); left: two stack slots exchanged, 330 climbed forms. h10c: 15 after 150 forms (scopes, pins, the slot loop as an inline).
 // h5p 27 -> 15: the slot search is the inline FindSlotOf(pl) (numSlots / id registers); the i / out2 slots and the
 // msg[11] store are left. ~900 more forms (message fill through inlines, i and out2 at other scopes, without the
-// value / screen pins) stay at 15.
-// NONMATCHING f10d 61 -> 27: the second arm tests the racer's kind field again (`racer->kind == 1`, a re-read)
+// value / screen pins) stay at 15.)
+// f10d 61 -> 27: the second arm tests the racer's kind field again (`racer->kind == 1`, a re-read)
 // instead of the `kind` local: with the local VC knows kind == 0 on the first arm's failure paths and threads
 // them to the latch; with the re-read it keeps the game's `cmp eax,1` re-test and compares the SENT byte
 // against AL. That removes (1) below. Left at 27: the player loops' numSlots/id in EDX/ECX (ours ECX/EDX),
@@ -467,10 +467,11 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
 // byte). value set: the local player's record (g_block73B8A0), else the race's racers followed by
 // the session's player slots. The sibling 0x6A480 posts to a screen object instead.
 // The second loop is written out in both arms (the game does not merge them).
+// matching (k2s): the player loops count in the `value` parameter, whose test is over by then (its slot [esp+0x64]).
 #define SENT(n) (*((unsigned char *)this + 0x20 + (n)))
 #define POST_SLOT_PEERS(BLK)                                                                    \
-    for (int i = 0; i < g_netSession.m_numPlayers; i++) {                                       \
-        CNetPlayer *pl = g_netSession.m_players[i];                                             \
+    for (value = 0; value < g_netSession.m_numPlayers; value++) {                               \
+        CNetPlayer *pl = g_netSession.m_players[value];                                         \
         if (pl == 0)                                                                            \
             continue;                                                                           \
         SNetSlot *slot = FindSlotOf(pl);                                                        \
@@ -490,9 +491,9 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
     const void *blk;
     int msg[14];
     if ((char)value) {
-        int out;
         int local = *(signed char *)((char *)&g_raceState + 0x1A08);
         if (g_73B8A8 && !SENT(local)) {
+            int out;
             net->Send(g_netSession.m_localPlayerId, &g_block73B8A0, &out);
             net->Key();
             Func_87830();

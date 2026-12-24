@@ -63,6 +63,8 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
 static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a) * 0.5f; }
 
 // FUNCTION: 0x000fa840 ?DrawFePanel@@ (NONMATCHING; i4s 166 -> 88 with the real 2D draw bodies in the harness (net_002.r2d6.cpp; the old form scores 220 there): origin first, corner 18 through a reference, the midpoints through one inline; left: the game stores q[4] and q[5] later, each just before its midpoint. History: w55d 317 -> 166, 226 insns vs 225: levers that paid: q[4] / q[5] written per field or Set() (direct movss stores; q[4].y first, as the game stores it), q[3] = q[1] + (q[5] - q[1]) * 0.5f (the game reads q[5], not q[4]: the y difference folds to q[1].y - q[1].y), the end cap as q[0].x = q[5].x; q[0].y = q[1].y - v1.y; q[1] = q[0] + v1 (operator+); left: the game keeps the two operator+ temporaries of the g_2dCorners[18]/[19] sums at [esp+0x28]/[0x2c], separate from the operator* temporaries at 0x20/0x24 (ours shares one set), places `mulss xmm1,xmm3` (v0.y = a.y * 1.0) after the second sum, and register numbers in the q[2]/q[3] chains (xmm6/xmm5 against ours xmm4); older: stack slots of the CVec2 temporaries (a/v0/v1, corner temps) are allocated differently; tried: named vs direct corner stores, a scoped/unscoped/inlined, v0/v1 order, origin first)
+// (k2s 88 kept: q[4] / q[5] stored as pairs in x, y order, before or between the midpoints, by field, Set, CVec2 or
+// by-value reads: 101-112 or worse)
 // Draw callback of the panel sprite: a textured body, a coloured gradient strip and a textured end cap.
 void DrawFePanel(CFeSpriteDef *spr, void *ctx)
 {

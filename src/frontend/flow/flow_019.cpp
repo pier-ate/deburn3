@@ -65,6 +65,11 @@ static inline SFlowState1A8 *View1A8(C_vt_003AC1A8 *s)
 
 extern unsigned char g_fe_564900[];     // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
 
+// 0x003A69E8 (.rdata; its strings, 0x3AC204..0x3AC22C, follow this file's vtable 0x3AC1E4): locale codes by g_language.
+extern const char *const g_onlineLocales[12] = {
+    "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
+};
+
 // A 64-bit id from its two halves (stored apart in the lobby records). The union form matters: a shift / or composes
 // the value in registers, dword stores into the target schedule differently (0x6D100 22 -> 0).
 static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
@@ -227,7 +232,24 @@ void CLobbyFlowState::RejoinResult(int result)
 CgsID PickRandomTrackB();                               // 0x9AC40 (C_vt_003ABECC)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
-// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (NONMATCHING h15c: 79, about 1,000 climbed forms (with both arms storing +0x13A8
+// Opens the lobby screen on the joined game's parameters. OnMessage expands it in three arms; VC merges two of them.
+static __forceinline void OpenJoinedGame(CLobbyFlowState *st, CB3OnlineLobbyPage *scr, const SLobbyGameInfo &info)
+{
+    g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
+    scr->At<unsigned>(0x1330) |= 1;
+    scr->At<char>(0x13A8) = 1;
+    st->m_done = 1;
+    scr->Open((int)info.m_name);
+}
+
+// The text by value: the game reads the text bank before it stores the name on its stack slot (0x6D8BF).
+static __forceinline void FormatUserName(CUtf8Text name, UTF16 *dst, const UTF16 *fmt)
+{
+    FormatWithText(name, dst, fmt);
+}
+
+// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (k2s 79 -> MATCH: the joined-game block written in each of its three
+// arms, both ids through JoinId, the name by value. h15c: 79, about 1,000 climbed forms (with both arms storing +0x13A8
 // before m_done the arms merge as in the game, but the scratch registers rotate from +0x27F: 114); h12c: 80 holds, 366 climbed forms; h11c 122 -> 80: `prev` is the CState pointer, its id read at each
 // compare (the game's `cmp [esi+8]`); both g_tourEvent words stored before Open; the 64-bit id tested as `!= 0`. Left: ApplyResult's
 // this in ECX (game EDX), EAX / ECX / EDX rotations, Joined's split load/or/store. esc420 193 -> 122: the c==2 arm ends in its own `return;` (143 -> 122: the game keeps the c==0 copy of Show(0x44F) and jumps back from c==2; without the return both arms are one block placed at c==2);case 5 calls RejoinResult, a second function with JoinResult's body (the game keeps the case 4 and 5 blocks apart; the linker folded the callees) 193 -> 156; the Joined block's m_done/0x13A8 stores written in the other order so it no longer merges whole with the first arm 156 -> 143 (the game cross-jumps only the tail from the 0x13A8 store; ours now keeps two full copies; either block reordered scores the same). Left: the game's Joined does load/or/store around the push where ours does `or [mem],1`; prev in ESI vs EAX in the kState compares; ApplyResult's this in ECX (game EDX; it is NONMATCHING in this TU). Tried for the c chain: goto into the c==0 arm (same), switch (jump table, worse). Before:
@@ -286,8 +308,9 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
         {
             FieldAt<int>(&g_sfx, 0x70) = g_netSession.m_numPlayers;
             if (!g_fe_57BD1C) {
-                g_fe_463B70 = 0;
-                g_fe_463B74 = 0;
+                // the pair 0x463B70 / 74, through the block's one name here and below (esc696)
+                g_lobbyRace.m_ids[0][0] = 0;
+                g_lobbyRace.m_ids[0][1] = 0;
                 g_netSession.Func_1B7CC0();
                 g_menuFlow.SetState(kState_928, 0);
                 return;
@@ -297,14 +320,10 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
             CState *prev = reinterpret_cast<CState *>(b);
             if (prev->m_id == kState_018 || c != 0) {
                 if (_stricmp(g_netSession.m_lobby.m_game->m_owner, g_netSession.m_lobby.m_userName) != 0
-                    || prev->m_id != kState_630)
-                    goto Joined;
-                if (g_fe_564900[0x701] == 0 && g_fe_564900[0x702] == 0) {
-                    g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
-                    scr->At<unsigned>(0x1330) |= 1;
-                    scr->At<char>(0x13A8) = 1;
-                    st->m_done = 1;
-                    scr->Open((int)info.m_name);
+                    || prev->m_id != kState_630) {
+                    OpenJoinedGame(st, scr, info);
+                } else if (g_fe_564900[0x701] == 0 && g_fe_564900[0x702] == 0) {
+                    OpenJoinedGame(st, scr, info);
                 } else {
                     CgsID track;
                     if (info.m_mode >= 2 && info.m_mode <= 4) {
@@ -324,35 +343,25 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
                     info.m_trackHi = (unsigned)(track >> 32);
                     SLobbyGameInfo &rec = scr->At<SLobbyGameInfo>(0x12E0);
                     rec = info;
-                    ((unsigned *)&g_tourTrack)[0] = rec.m_trackLo;
-                    ((unsigned *)&g_tourTrack)[1] = rec.m_trackHi;
-                    ((unsigned *)&g_tourEvent)[0] = rec.m_eventLo;
-                    ((unsigned *)&g_tourEvent)[1] = rec.m_eventHi;
+                    g_tourTrack = JoinId(rec.m_trackLo, rec.m_trackHi);
+                    g_tourEvent = JoinId(rec.m_eventLo, rec.m_eventHi);
                     scr->Open((int)rec.m_name);
                     scr->At<char>(8) = 1;
                     st->m_done = 1;
                 }
+            } else if (prev->m_id == kState_6F8 && *(CgsID *)g_lobbyRace.m_ids[0] != 0) {
+                OpenJoinedGame(st, scr, info);
             } else {
-                if (prev->m_id == kState_6F8 && *(CgsID *)&g_fe_463B70 != 0)
-                    goto Joined;
                 scr->At<int>(0x1394) = (unsigned char)info.m_1b[2];
                 scr->At<int>(0x1398) = (unsigned char)info.m_18[1];
                 st->m_done = 0;
                 scr->At<char>(9) = 1;
                 st->ShowLobbyCar();
             }
-            if (0) {
-Joined:
-                g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
-                scr->At<unsigned>(0x1330) |= 1;
-                st->m_done = 1;
-                scr->At<char>(0x13A8) = 1;
-                scr->Open((int)info.m_name);
-            }
             CUtf8Text name;
             name.text = info.m_name;
             UTF16 text[100];
-            FormatWithText(name, text, g_textBank->strings[0xBF2]);
+            FormatUserName(name, text, g_textBank->strings[0xBF2]);
             char user[104];
             char password[104];
             UnicodeToUtf8(text, user, 100);
@@ -366,7 +375,7 @@ Joined:
     case STATEMSG_UPDATE:
         if (st->m_done != 1 && g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0) {
             st->m_done = 1;
-            g_feObject.CloseScreen();
+            ((CFeObject *)&g_feFade)->CloseScreen();        // g_feObject: one object, one name in this function
             g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
             scr->At<unsigned>(0x1330) |= 1;
             scr->At<char>(0x13A8) = 1;

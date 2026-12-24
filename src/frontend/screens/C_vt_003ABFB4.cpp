@@ -114,7 +114,9 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
 
 // FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING i1d first harness build 159 -> 16: SetCurrentScreen,
 // operator= out of line, the page base and the car set-up as inlined helpers. Left: the clears of 0x55927F and the phase
-// store stand among the widget's stores in ours, in front of them in the game)
+// store stand among the widget's stores in ours, in front of them in the game. k2s 16 kept, about 60 forms: every order
+// of SetCurrentScreen's stores, AssignRef on any of them or on the widget's, an inlined open helper: all 16; the shared
+// OpenBackground (backgroundopen.h) 52, the layer read later or once 39-84)
 // The credits screen of the extras menu (g_screenMgr+0x1078, 0x55A408): becomes the current screen, shows
 // the title and lobby widgets and fills in the selected lobby slot's car.
 bool CExtrasCredits::Show()
