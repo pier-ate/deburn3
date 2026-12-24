@@ -134,7 +134,10 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING i3s 43 unchanged, ~450 climbed forms. Best 36 in the harness (no CONV_EXPOSE(score),
+// FUNCTION: 0x000759f0 (NONMATCHING m1c 43 -> 27, ~105 forms: the score's first store volatile in place of CONV_EXPOSE(score), the name's
+// format read in the call. Left: the count in EAX (game ECX, one step of the scratch rotation from there to the first score call)
+// and `cmp [slot],eax` for the game's load + `cmp ecx,eax`. That compare matches with `int limit = SessionInt(..)` first and `first`
+// read volatile from the score in both arms of an if (194 of 194 instructions, no missing one), but mode / session then swap ESI / EDI: 35. i3s 43 unchanged, ~450 climbed forms. Best 36 in the harness (no CONV_EXPOSE(score),
 // no session local, the name's format read in the call), not kept: it scores 50 in the whole-program link where this one
 // scores 41, and the game's score is memory-resident as here. i2d 43 unchanged, 19 forms (count stored late 46). h10d 55 -> 43: the name's format string is read before the name is set. h7d 55 unchanged (41 in the whole-program link: the score's slot is shared there): ~375 forms of
 // the count, the compares, the cell store order and the session read; the real FormatInt / Func_ECB60 bodies (95). h4l 55 unchanged, 24 forms: the count as an inlined function with a return per arm
@@ -195,8 +198,10 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     // slot unused the game goes straight to the format (0x75CC1 `je 0x75B58`) with the first read.
     void *session = g_session;
     {
-        int score = SessionInt(mode, 0xF8);
-        CONV_EXPOSE(score);             // f43k: the game keeps the score only in [esp+0x18] (0x75B37 store, 0x75B3E reload for the compare)
+        int score;
+        // matching (m1c): the score lives only in its slot (0x75B37 store, 0x75B3E reload); a volatile store instead of
+        // CONV_EXPOSE(score) lets later vectors share that slot, as in the game
+        *(MATCH_VOLATILE int *)&score = SessionInt(mode, 0xF8);
         if (score < SessionInt(session, 0x18))
             score = SessionInt(mode, 0xF8);
         else if (g_onlineBoard[0].m_used)
@@ -216,9 +221,8 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     if (0) {
     withName:
         CUtf8Text name;
-        const unsigned short *format = g_textBank->strings[0x2F0];
         name.text = (const char *)g_onlineBoard[0].m_player;
-        ResultNameText(name, g_fe_467A28[0][2], format);
+        ResultNameText(name, g_fe_467A28[0][2], g_textBank->strings[0x2F0]);
         g_fe_56D730.colour = g_fe_56D660.colour;
         g_fe_56D730.m_18 = g_fe_56D660.m_18;
         g_fe_56D730.m_20 = g_fe_56D660.m_20;

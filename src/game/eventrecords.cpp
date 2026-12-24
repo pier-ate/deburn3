@@ -397,7 +397,11 @@ picked:
     return *(const SCarId *)&result;
 }
 
-// FUNCTION: 0x0005f0a0 (NONMATCHING 58, i3p 69 -> 58: i not exposed, the colour compared
+// FUNCTION: 0x0005f0a0 (NONMATCHING 58, m1c unchanged, ~100 forms. Best structure (63, not kept): no CONV_EXPOSE, the car first as in the
+// game, `const SCarId &c = request->m_cars[j]; if (c.lo == slot.lo && c.hi == (i ? slot.hi : slot.hi) && colours[j] == colour)`: every
+// slot, i / slot in EBP / EDI and the order of the tests are then the game's; left: the inner loop loads the slot's side into
+// ECX (game: the j side into EDX), and i is not spilled to [esp+0x20] (frame 0x18 for 0x1c). Without the equal arms the slot's lo is
+// hoisted out of the inner loop (119). i3p 69 -> 58: i not exposed, the colour compared
 // before the car's two halves (the game tests the car first: that order costs 119, open), 1,900 climbed forms. h8d 77 -> 68: the car compare on whole 64-bit ids (168 before the pins); a climb over
 // 575 forms of the colour search gives nothing lower. h5h: 77 holds; without either CONV_EXPOSE 93-112, seven forms of the car compare and three of the
 // colour step 77-141. Older: h2k 122 -> 77: PickEventCar's stand-in takes picks in EAX and stage in ECX as the game's (118), the opponent index and the colour live in stack slots (CONV_EXPOSE: the game stores both at every write; stage EDI and index EBP now agree, 98 -> 82) and the picked car is compared through a reference (77); left: extra re-reads of the index, slot numbering (game colour 0xc, uses 0x10, bestUses 0x14, k 0x18, best 0x1c, i 0x20), the inner compare's registers; no gain: index copies, nested compares, exposing slot too (141), permuter 600 s 72 (`short best`: not applied); earlier: structure and instruction shapes agree; only the register homes of stage/picks/loop index differ (game EDI/ESI/EBP with picks and the index spilled around the colour loop, here rotated); tried: slot local vs recomputed m_used+i, PickEventCar as SCarId __stdcall; esc411: the PickEventCar stand-in took request in EDX (game: on the stack): CONV_STACK(request) in the driver (172 -> 160, picks now ESI as in the game); the j-loop bound written `request->m_used + i` (the game recomputes it for the down-counter) while `slot` stays for the cars/colour indexing (160 -> 122); left: stage/slot EBP vs the game's EDI and i EDI vs EBP (one swap), which also makes ours hoist cars[slot].lo into a stack temp where the game keeps i's spill slot; class: regalloc, permuter; best score 122)

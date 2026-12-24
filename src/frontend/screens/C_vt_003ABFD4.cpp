@@ -58,7 +58,7 @@ static __forceinline void SoundScreenAlign16()
     (void)align16;
 }
 
-// FUNCTION: 0x000828f0 ?Func_828F0@C_vt_003ABFD4@@ (NONMATCHING h17d 17 unchanged, 37 forms: a plain int count 116 wherever it is set, a `short` count 58 (zero stays in EDI, count in memory; a movsx too many); the whole of Open expanded with mode 7 (backgroundopen.h) also 17 and needs no SoundScreenAlign16. h16d 28 -> 17: the list through a pointer, the last loop's bound read once into a local; two of the three `volatile` locals dropped (a, c: same code). Left: the title in EAX (ours EDX), the three set-up instructions of the fill loop. In the game count is an ordinary local spilled to [esp+0x14] (EAX keeps it over the fill, reloaded only where rep stosd clobbers it), with 0 in EDI and 3 in EDX; a plain int takes EDI (116-121 in 15 forms), CONV_EXPOSE 65. MATCH_VOLATILE `count` stays for review. h10d 44 -> 28: `count = 2` before the first row. h6d (44 kept): 37 with the row count and the prompt mask as
+// FUNCTION: 0x000828f0 ?Func_828F0@C_vt_003ABFD4@@ (NONMATCHING m1c 17 -> 2, ~80 forms: count is a plain int whose last store (3) alone is volatile; all three volatile 59, `= 2` and `= 3` 116. Left: the first title in EAX (ours EDX). No gain (all 2-3): equal arms on the title, the text bank or its table, a title / table local, one title local shared by the three rows, the body set-up in a helper. Older: h17d 17 unchanged, 37 forms: a plain int count 116 wherever it is set, a `short` count 58 (zero stays in EDI, count in memory; a movsx too many); the whole of Open expanded with mode 7 (backgroundopen.h) also 17 and needs no SoundScreenAlign16. h16d 28 -> 17: the list through a pointer, the last loop's bound read once into a local; two of the three `volatile` locals dropped (a, c: same code). Left: the title in EAX (ours EDX), the three set-up instructions of the fill loop. In the game count is an ordinary local spilled to [esp+0x14] (EAX keeps it over the fill, reloaded only where rep stosd clobbers it), with 0 in EDI and 3 in EDX; a plain int takes EDI (116-121 in 15 forms), CONV_EXPOSE 65. MATCH_VOLATILE `count` stays for review. h10d 44 -> 28: `count = 2` before the first row. h6d (44 kept): 37 with the row count and the prompt mask as
 // `volatile int` (then zero stays in EDI and 3 in EDX as in the game), not kept: volatile without a match; plain ints 76 at best over 1,000
 // forms. Older: prologue/this=EBX/and esp,-16 reproduced via a dead CVec4 local, but the original keeps a live 16-byte object (sub esp,0x18 with count/a/c at [esp+0x14..0x1c]) and shares edi=0 / edx=3 constant registers; ours uses eax/ecx for the zeros and keeps a/c in registers; tried: no CVec4 (and esp,-8 only), ALIGN_UNTRUSTED_CALL driver, dead CVec4; esc390: the driver's IsShowingReplay stand-in now reads `this` (+0x2E1D0) so it keeps the game's this=EAX (`mov eax,0x4A71A0` before the call): 115 -> 106; left: ours hoists the m_rows[1]/m_rows[2] = 1/2 stores above the m_body1/m_body2 stores (the game keeps them last, constant in ECX), the rep-stosd tail order and the case-1 SetText argument registers)
 // h2l (44, unchanged). Tried: count / a / c as plain ints (160; only count plain 155), as one aligned array, struct or
@@ -91,7 +91,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     body->m_10 = 0;
     body->m_04 = 0;
     v->m_rows[0] = 0;
-    volatile int count = 1;
+    int count = 1;
     if (!g_game.IsShowingReplay() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
         int *row = &v->m_rows[1];
         v->m_mode = 1;
@@ -114,7 +114,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
             v->m_body2.m_10 = 0;
             v->m_body2.m_04 = 0;
             *row = 2;
-            count = 3;
+            *(volatile int *)&count = 3;        // matching (m1c): count is stored in its stack slot here
             if (!x)
                 v->m_mode = 3;
         }
