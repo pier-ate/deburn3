@@ -27,7 +27,9 @@ static inline void StickBoost(float &digital, float stick)
     }
 }
 
-// FUNCTION: 0x00019a10  (NONMATCHING h15c 12 -> 2: CPadDevice::Get's test sits in a bool local, which works like f4b's
+// FUNCTION: 0x00019a10  (MATCH m3c 2 -> 0: UpdateBody's 0.67f and 0.03f (include/game/input.h)
+// read g_k384150 / g_k384148. These are real const objects of the game: 0x384148-0x38415C hold exactly the six pad-repeat constants
+// next to g_menuButtons, outside the float pool (core/rdataconst.h's rule), and only this file expands UpdateBody. h15c 12 -> 2: CPadDevice::Get's test sits in a bool local, which works like f4b's
 // (1) without a new member function (that one cost corona.cpp 0x186030, an ordering tie). Left: 0.67f and 0.01f load
 // in the other order; only a named constant object moves them (f4b's (2), not used: a duplicate-constant symbol). f4b: MATCHes (3/3 in this TU) with two changes to the shared
 // include/game/input.h, tested through a scratch copy of the header and left as a merge item (docs/research/

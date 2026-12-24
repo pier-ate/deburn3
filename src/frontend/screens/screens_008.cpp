@@ -134,7 +134,9 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING m1c 43 -> 27, ~105 forms: the score's first store volatile in place of CONV_EXPOSE(score), the name's
+// FUNCTION: 0x000759f0 (NONMATCHING m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
+// swapped (35). The link's 41 is the same rows, plus the place of one cell store / constant load pair and the scratch rotation going on for
+// one more call: not a separate source problem. m1c 43 -> 27, ~105 forms: the score's first store volatile in place of CONV_EXPOSE(score), the name's
 // format read in the call. Left: the count in EAX (game ECX, one step of the scratch rotation from there to the first score call)
 // and `cmp [slot],eax` for the game's load + `cmp ecx,eax`. That compare matches with `int limit = SessionInt(..)` first and `first`
 // read volatile from the score in both arms of an if (194 of 194 instructions, no missing one), but mode / session then swap ESI / EDI: 35. i3s 43 unchanged, ~450 climbed forms. Best 36 in the harness (no CONV_EXPOSE(score),

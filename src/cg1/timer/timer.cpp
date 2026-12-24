@@ -26,7 +26,13 @@ static __forceinline void AddTo(int &value, int amount) { value += amount; }
 static __forceinline void AddTo(__int64 &value, __int64 amount) { value += amount; }
 static __forceinline void SubFrom(__int64 &value, __int64 amount) { value -= amount; }
 
-// FUNCTION: 0x001b58e0  (NONMATCHING i1c 47 (the scores below were measured with /GL stand-ins for the XAPI counter and __allmul, whose
+// FUNCTION: 0x001b58e0  (NONMATCHING m3c 47 unchanged, ~280 forms. Best 14, not kept (equal arms without a match), all 162 instructions, no volatile:
+//     m_pending += m_lastFrames;
+//     __int64 d = this ? now - m_lastCount.QuadPart : now - m_lastCount.QuadPart;
+//     AddTo(m_accum, d);  behind = m_accum - m_stepTicks * m_pending;
+// Left there: m_lastCount's high half in EBP (game EDX, m_accum's high half loaded after the sbb). With m_lastCount read into a local first
+// that is right too and the only thing left is EBX <-> EDI over the whole function (35); equal arms on `behind - m_maxBehind + m_stepTicks - 1`
+// put those two right and turn only the scratch registers of that expression (18). i1c 47 (the scores below were measured with /GL stand-ins for the XAPI counter and __allmul, whose
 // register use LTCG could see; with native stand-ins the old body was 188): the counter read in an inline of its own gives the 8-byte frame,
 // the clamp as SubFrom + AddTo on a ready product the game's code (70 -> 60), m_pending bumped through a reference EBX / EBP (47). Left: the
 // game loads m_pending again for the multiply and adds the high half in EDX; ours keeps m_pending in EAX and uses `adc [esi+0x14],ecx`; about

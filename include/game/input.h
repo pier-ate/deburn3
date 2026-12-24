@@ -67,6 +67,11 @@ inline int CPadDevice::Down(int i) const { return Get(i) > kPadDeadZone; }
 
 // MaxF (out-of-line copy 0x000198E0, game_009) is in include/core/maths.h.
 
+// The pad-repeat constants are const objects of the game: 0x384148-0x38415C holds the six of them beside g_menuButtons, outside the
+// compiler's constant pool. Only these two have to be read by name (0x19A10; the other four match as literals).
+extern const float g_k384148;           // 0x00384148  0.03f: press threshold
+extern const float g_k384150;           // 0x00384150  0.67f: delay before the first repeat
+
 // Auto-repeat state of one menu direction or button. Out-of-line copy of Update at 0x00019900
 // (this=EAX, value=XMM1, repeat=ECX, dt on the stack, ret 4).
 struct CPadRepeat                       // 12 bytes
@@ -108,10 +113,10 @@ struct CPadRepeat                       // 12 bytes
             } else {
                 held = 0;
             }
-        } else if (last < 0.03f && value >= 0.03f) {
+        } else if (last < g_k384148 && value >= g_k384148) {
             pressed = 1;
             held = 1;
-            timer = 0.67f;
+            timer = g_k384150;
         }
         last = value;
     }
