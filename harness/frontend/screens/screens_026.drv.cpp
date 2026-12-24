@@ -35,14 +35,13 @@ bool g_fe_5A3759;
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 char g_463C78[0x100];
-int  g_fe_463C88, g_fe_463C8C;
 bool g_fe_463D49, g_fe_463D4A, g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
 signed char g_fe_463D57;
 CPromptButtons g_promptButtons[16];
 int g_buttonTextIds[10];
 
 // The fields these functions read sit in objects whose addresses the game takes.
-void *volatile g_026Escape[] = { &g_fe_5A3759, &g_463C78, &g_fe_463C88, &g_fe_463C8C, &g_fe_463D49,
+void *volatile g_026Escape[] = { &g_fe_5A3759, &g_463C78, &g_fe_463D49,
                                  &g_fe_463D4A, &g_fe_463D4D, &g_fe_463D4E, &g_fe_463D4F, &g_fe_463D51,
                                  &g_fe_463D57, &g_textBank, g_netSessionStorage, &g_session};   // esc284: g_promptButtons unescaped (game W0 A0)
 

@@ -13,8 +13,10 @@
 struct CFrontEndRequest
 {
     void Func_61E40();                  // 0x61E40 (this ESI; p36_fe: caches session-dependent flags in the block)
-    char pad000[0x18];
-    int  m_18;                          // +0x18 arrow value 0x87DE0 passes to SetArrow
+    char pad000[0x10];
+    int  m_10;                          // +0x10 title text id of the series event screen (0x87AD0; 0x463C88, m18w)
+    int  m_14;                          // +0x14 title text id of the prompt screens (0x87B40, 0x87C30; 0x463C8C, m18w)
+    int  m_18;                         // +0x18 arrow value 0x87DE0 passes to SetArrow
     unsigned m_1c;                      // +0x1C bit flags of the rows the front end shows (0xE5270 walks bits 1..0x20)
     char pad020[0x24 - 0x20];
     unsigned m_24;                      // +0x24 row bits of the mask screen's prompt list (0x87600 tests 1/2/4/8; 0x463C9C)

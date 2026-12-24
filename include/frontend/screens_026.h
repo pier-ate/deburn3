@@ -71,8 +71,7 @@ void Func_C8A60(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, thi
 
 // Placeholders: the menu-state block at 0x463C78 (see modes007.h g_463C78).
 extern char g_463C78[];                 // 0x00463C78
-extern int  g_fe_463C88;                // 0x00463C88
-extern int  g_fe_463C8C;                // 0x00463C8C
+// m18w: 0x463C88 / 0x463C8C are g_frontEndRequest.m_10 / m_14 (frontend/loadscreen.h)
 extern bool g_fe_463D49;                // 0x00463D49
 extern bool g_fe_463D4A;                // 0x00463D4A
 extern bool g_fe_463D4D;                // 0x00463D4D

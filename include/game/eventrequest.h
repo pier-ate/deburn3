@@ -29,7 +29,9 @@ public:
     int   m_used;                       // +0x14
     char  pad18[0x24 - 0x18];
     int   m_numCars;                    // +0x24
-    char  pad28[0x80 - 0x28];
+    char  pad28[0x30 - 0x28];
+    int   m_30;                         // +0x30 the player slot (0/1) being shown (0x463B20: 0x71AF0's header; m18w)
+    char  pad34[0x80 - 0x34];
     SCarId m_cars[kMaxEventCars];       // +0x80
     int   m_colours[kMaxEventCars];     // +0xC0
     // Added for the team-crash and online set-ups (0x5FB20, 0x5FD30). TODO(header): +0x1C and
@@ -42,7 +44,8 @@ public:
     bool  m_171;                        // +0x171
     char  pad172[0x174 - 0x172];
     bool  m_twoPlayers;                 // +0x174 a second local player
-    char  pad175[0x177 - 0x175];
+    char  pad175[0x176 - 0x175];
+    bool  m_176;                        // +0x176 set when a language is picked (0x463C66: headdu.cpp; m18w)
     bool  m_177;                        // +0x177 (online: the mode's slot 51 is called once)
 
     int  &NumPlayers() { return *(int *)(pad18 + (0x1C - 0x18)); }   // +0x1C (online)

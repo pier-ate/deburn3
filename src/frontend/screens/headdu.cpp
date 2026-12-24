@@ -23,7 +23,7 @@ extern void      *g_textBankBuffer;     // 0x004D539C (g_game+0x2E1FC) buffer fo
 extern void      *g_headBankBuffer;     // 0x004D53A0 (g_game+0x2E200) buffer for Data/Head??.bin
 extern int        g_textBankSize;       // 0x003F9CDC size of that buffer (a pool table entry)
 extern int        g_headBankSize;       // 0x003F9CEC
-extern bool       g_fe_463C66;          // 0x00463C66
+#include "game/eventrequest.h"          // g_eventRequest.m_176 (0x463C66)
 extern CVec4      g_feListColour;   // 0x00557980
 
 enum { TEXT_LANGUAGE_PROMPT = 0x97C };
@@ -170,7 +170,7 @@ void C_vt_003AC034::Slot0()
             g_game.SetHeadBank(m_headBuf);
             m_state = 0x17;
             g_fe_557A6C = g_game.input.m_b38;
-            g_fe_463C66 = true;
+            g_eventRequest.m_176 = true;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;

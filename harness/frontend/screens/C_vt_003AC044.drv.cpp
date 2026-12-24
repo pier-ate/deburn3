@@ -19,13 +19,14 @@
 void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
 
-int g_gameMode, g_fe_463AFC, g_fe_463B20;
+int g_gameMode, g_fe_463AFC;
 unsigned char g_fe_463C63;
 unsigned short *g_feTextHeap;
 UTF16 g_playerNames[2][18];
-// esc329: re-escaped g_fe_463B20 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// m18w: 0x463B20 is g_eventRequest.m_30, no global of its own (the game takes the request's address)
+CEventRequest g_eventRequest;
 // esc312: re-escaped g_feTextHeap, g_fe_463C63, g_fe_463AFC, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeHeader[] = { g_playerNames, &g_feTextHeap, &g_fe_463C63, &g_fe_463AFC, &g_gameMode, &g_fe_463B20 };
+void *volatile g_escapeHeader[] = { g_playerNames, &g_feTextHeap, &g_fe_463C63, &g_fe_463AFC, &g_gameMode, &g_eventRequest };
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
 void *volatile g_esc342Fe[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };

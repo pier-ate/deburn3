@@ -805,7 +805,7 @@ static __forceinline void ReleaseEntrySlot(int &slot, int layer)
     }
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING m15w 2 unchanged, 8 builds: a dead assignment, own counter, c first, n by reference: same. m9w 2 unchanged, 9 forms of VehicleInDb's class loop: do / while / reference the same, a count local 8, swapped compares 6, a BLOCK_BORDER after the vehicle loop 231. k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
+// FUNCTION: 0x000d6d20 (NONMATCHING m18w 2 unchanged, 6 builds: a named count with a volatile re-read 8-179. m15w 2 unchanged, 8 builds: a dead assignment, own counter, c first, n by reference: same. m9w 2 unchanged, 9 forms of VehicleInDb's class loop: do / while / reference the same, a count local 8, swapped compares 6, a BLOCK_BORDER after the vehicle loop 231. k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
 // class loop; j1x 111 -> 8: the known-entry event arm sets `show`, then clears it for a zero text,
 // and stands in front of the vehicle arm. Left: two reloads one row early / late (profile, entryPtr). h18w 152 -> 111: the known-entry vehicle arm in front of the event arm; h14w 180 -> 158: VehicleInDb's inner loop as a guarded do-while (165), the entry index as an unsigned address difference; left: the colour's slot (game 0x60, ours 0x70), entryPtr reloaded after the arms, a register copy of the +0x8DC counter, the id / numClasses reload order; no change from the entry pointer's spelling, inlined status / icon helpers, the counter's forms and a 172-build climb; colour scopes 228-261; older: h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
 // frees after it, `show` set in each successful arm: that alone puts the frees' first part after the event loop and the
@@ -1154,7 +1154,6 @@ static CVec2 kArrowUpUv0(0.0f, 0.0f);           // 0x4A3450
 static CVec4 kPickShade(_mm_set_ps(0.4f, 0.0f, 0.0f, 0.0f));   // 0x408160
 extern CVec4 g_fePanelColourA;                  // 0x005579A0
 extern CVec4 g_fe557970;                        // 0x00557970 (g_feFade+0xF0)
-extern int g_fe55A078;                          // 0x0055A078 (the region the picker was opened for)
 extern const int g_pickTitleText[];             // 0x0039F9B0 (declared again below)
 
 // The game calls the header inline Min (0x114E0, core/maths.h) out of line here.
@@ -1460,7 +1459,7 @@ void CB3SatNavComponent::Func_DC3E0()
     PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x23C), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(kBarBase, kPickPanelH), g_fe557970,
                    g_fe464660, CVec2(kPickUvInset, kPickUvInset), CVec2(kPickUvEndX - kPickUvInset, kPickUvEndY - kPickUvInset));
     // i6w: the text in a local first (191 -> 149): the game stores the two points after its load
-    const unsigned short *title = g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_fe55A078)]];
+    const unsigned short *title = g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_screenMgr.m_s0CE0.m_08)]];     // m18w: 0x55A078, the region the picker was opened for
     PickSetText((CFeSprite *)Raw<CFeSpriteDef *>(0x244), CVec2(kBarBase * 0.5f, 78.0f), CVec2(0.5f, 0.0f), 24.0f, title);
     PickPlacePanel(Raw<CFeSpriteDef *>(0x240), CVec2(kBarBase, 75.0f), CVec2(1.0f, 0.0f), CVec2(kBarBase - 10.0f, 30.0f), *(CVec4 *)g_feCameraTarget);
     PlaceBar(1.0f);

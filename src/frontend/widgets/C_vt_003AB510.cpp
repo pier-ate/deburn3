@@ -108,7 +108,6 @@ extern float     g_fe_571F38;           // 0x00571F38 (logo centre y)
 extern CVec4     g_fe_4088D0;           // 0x004088D0 (the inner node's pos and size)
 extern CTexture *g_feTitleLogo4645D0;   // 0x004645D0 (the BURNOUT 3 logo texture)
 extern CVec2     g_feTitleLogoUV[2];    // 0x00557760 (uv0, uv1)
-extern float     g_feClock4AE200;       // 0x004AE200
 
 // 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4C8.cpp): the free-list take with the
 // early `return 0`.
@@ -288,6 +287,6 @@ bool C_vt_003AB510::Func_EE710()
         ((CFeSprite *)m_28)->SetImage(&logoPos, &pivot, &logoSize, &white, g_feTitleLogo4645D0, &g_feTitleLogoUV[0],
                                       &g_feTitleLogoUV[1], 0);
     }
-    *(float *)&m_2c = g_feClock4AE200;
+    *(float *)&m_2c = g_audioTime;
     return true;
 }

@@ -56,10 +56,9 @@ float      g_fe_571F34, g_fe_571F3C, g_fe_571EC4, g_fe_571F2C, g_fe_571F24, g_fe
 CVec4      g_fe_4088D0;                 // 0x004088D0
 CTexture  *g_feTitleLogo4645D0;         // 0x004645D0
 CVec2      g_feTitleLogoUV[2];          // 0x00557760
-float      g_feClock4AE200;             // 0x004AE200
 void *volatile g_escapeEE710[] = { &g_textBank, &g_feFade, &g_fe_571EC4, &g_fe_571F2C,
                                    &g_fe_571F24, &g_fe_571F38, &g_fe_4088D0, &g_feTitleLogo4645D0, g_feTitleLogoUV,
-                                   &g_feClock4AE200, &g_font };
+                                   &g_font };
 
 C_vt_003AB510 g_widget;
 float g_fe_4088DC, g_fe_571F40;

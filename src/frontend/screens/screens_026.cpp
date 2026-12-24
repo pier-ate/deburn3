@@ -272,7 +272,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 // FUNCTION: 0x00087ad0
 bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 {
-    Init(a, list, g_fe_463C88);
+    Init(a, list, g_frontEndRequest.m_10);
     if (g_fe_463D49) {
         g_widgetMgr.m_w6620.Func_E54F0();   // 0xE54F0 CB3PostEventComponent::Func_E54F0 (this=EDI)
         if (!g_fe_463D4A)
@@ -286,7 +286,7 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 // FUNCTION: 0x00087b40
 bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
 {
-    Init(a, list, g_fe_463C8C);
+    Init(a, list, g_frontEndRequest.m_14);
     Func_E6780(&g_widgetMgr.m_w6620);
     if (!g_widgetMgr.m_w6620.m_active)
         a = false;
@@ -306,7 +306,7 @@ bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
             id = 0xB1A;
         } else {
             Func_E6780(&g_widgetMgr.m_w6620);
-            id = g_fe_463C8C;
+            id = g_frontEndRequest.m_14;
         }
     }
     Init(a, list, id);
@@ -321,7 +321,7 @@ bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
 // FUNCTION: 0x00087c30
 bool CMaskScreenView::PromptConfirm()
 {
-    Init(false, 0, g_fe_463C8C);
+    Init(false, 0, g_frontEndRequest.m_14);
     m_38 = 2;
     SetPromptBar(0x124, 5);
     return true;
@@ -330,7 +330,7 @@ bool CMaskScreenView::PromptConfirm()
 // FUNCTION: 0x00087cb0
 bool CMaskScreenView::PromptSelect()
 {
-    Init(false, 0, g_fe_463C8C);
+    Init(false, 0, g_frontEndRequest.m_14);
     m_38 = 1;
     SetPromptBar(0x123, 4);
     return true;
@@ -340,7 +340,7 @@ bool CMaskScreenView::PromptSelect()
 // The countdown prompt: the text is the screen's string with a number (21) formatted into it.
 bool CMaskScreenView::Func_87D30()
 {
-    Init(false, 0, g_fe_463C8C);
+    Init(false, 0, g_frontEndRequest.m_14);
     m_38 = 3;
     *(float *)m_pad40 = g_k3A7950;
     int value = 21;

@@ -20,8 +20,7 @@ CTexDict *g_feTextures;                 // 0x004D41D0
 CVec4 g_fePanelColourA;                 // 0x005579A0
 CVec4 g_fe557970;                       // 0x00557970
 struct CTexture *g_feArrowTexture[32];  // 0x00464654
-int g_fe55A078;                         // 0x0055A078
-void *volatile g_dcEscape[] = { &g_feTextures, &g_fePanelColourA, &g_fe557970, &g_feTexture464658, &g_fe464660, &g_fe55A078 };
+void *volatile g_dcEscape[] = { &g_feTextures, &g_fePanelColourA, &g_fe557970, &g_feTexture464658, &g_fe464660 };
 
 // 0x2DDF0 CTexDict::Find: this=ESI (used after the call), name on the stack.
 CTexture *CTexDict::Find(const char *name)

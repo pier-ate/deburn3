@@ -30,7 +30,6 @@ struct SWStrArg
 
 extern int g_gameMode;                  // 0x00463AF4
 extern int g_fe_463AFC;                 // 0x00463AFC
-extern int g_fe_463B20;                 // 0x00463B20 the player slot (0/1) being shown
 extern unsigned char g_fe_463C63;       // 0x00463C63
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
@@ -89,7 +88,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
             if (g_fe_463C63) {
                 g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x16A]);    // [bank+0x5A8] at 0x71F4D (was 0x1EA, "From The Ashes")
             } else {
-                const UTF16 *arg = g_textBank->strings[0x2F4 + g_fe_463B20];
+                const UTF16 *arg = g_textBank->strings[0x2F4 + g_eventRequest.m_30];
                 const UTF16 *fmt = g_textBank->strings[0x9CE];
                 UTF16 *dst = g_feTextHeap;
                 g_feTextHeap += 0x29;
@@ -102,7 +101,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
             g_feTextHeap += 0x29;
             SWStrArg a;
             a.buf[0] = 0;
-            a.text = g_playerNames[g_fe_463B20 % 2];
+            a.text = g_playerNames[g_eventRequest.m_30 % 2];
             WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
             g_widgetMgr.m_w0A98.SetText(0xE, dst);
         }

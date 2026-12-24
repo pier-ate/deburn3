@@ -22,14 +22,14 @@ void      *g_textBankBuffer;
 void      *g_headBankBuffer;
 int        g_textBankSize;
 int        g_headBankSize;
-bool       g_fe_463C66;
 CVec4      g_feListColour;
 int        g_language;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_language
-// esc329: re-escaped g_fe_463C66 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// m18w: 0x463C66 is g_eventRequest.m_176, no global of its own (the game takes the request's address)
+CEventRequest g_eventRequest;
 // esc371: g_textBankBuffer/g_headBankBuffer are g_game fields (+0x2E1FC/+0x2E200, 0x4D539C/0x4D53A0) and g_game's
 // address is taken: escaped, so Activate's loads stay below its `this` stores as in the game
-void *volatile g_drvEscape[] = { &g_loadQueue, &g_fe_463C66, &g_textBankBuffer, &g_headBankBuffer };
+void *volatile g_drvEscape[] = { &g_loadQueue, &g_eventRequest, &g_textBankBuffer, &g_headBankBuffer };
 
 // 0x154A0: this=EDI (kept), calls out.
 void CB3FrontEnd::Func_154A0()
