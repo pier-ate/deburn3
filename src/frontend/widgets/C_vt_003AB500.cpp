@@ -730,7 +730,7 @@ static __forceinline void PostDigits(UTF16 *p, unsigned n, UTF16 sep)
     IntToWStr(p, n, 1, sep);
 }
 
-// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING m8w 20 unchanged, 12 forms: one variable for both characters with the border 13, others 20-128. m6x, not applied: a BLOCK_BORDER before
+// FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING m10w 20 unchanged, 10 forms: volatile reads / stores and equal arms on the '+' pointer 20. m8w 20 unchanged, 12 forms: one variable for both characters with the border 13, others 20-128. m6x, not applied: a BLOCK_BORDER before
 // PostDigits 13, with `(short)index` too 11; left then: the '+' pointer in EBX, game EAX. i5x 20, not applied: the separator read through a `const UTF16 &` helper scores 13, but FormatMoney 0x63F50, FormatDistance 0x640B0 and 0x7C210 then stop matching in the whole-program link (g_thousandSep's address escapes); 173 more plus / separator forms none below 13; h1j 41 -> 20: the digits go to a separate `digits` pointer set to text + 1 inside the minus arm, which also makes the old short index copy unnecessary; left: the '+' block keeps its pointer in EAX in the game (`mov eax,[row]; mov dx,[plus]; mov [eax],dx; add eax,2`), ours in EBX + lea; tried: plus forms, sign or separator read into a local, a PutGained helper, a row-buffer helper, a slot pointer: all 20; `(short)index` at that one read 11, not kept (it adds a movsx the game does not have). Before: esc367 43 -> 41: `one` = the literal 1.0f, not g_k3B168C[0]; esc341 60 -> 43: frame and slots now match; the 1.0 is one `one` local read after the fabs and before the branch (the game's movss xmm1,[1.0] between comiss and jb, reused by the tick test; 60 -> 51 -> 43); left: our `short index_0` copy gives `movsx ebx` where the game has `mov ebx` (1 byte, shifts every jump), and the "+n" prefix store's registers; dropping the short copy or an int copy costs the frame (119-133: index stays in its param slot); unsigned short same 43; earlier: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
 // Row count-up: the displayed amount of item `index` is (m_1a0 - m_180) scaled by (1 - t) (all of it when t
 // is ~0); formats the gained part as "+n" into the item's second buffer (mode 1) and the remaining value
@@ -1782,7 +1782,12 @@ extern float g_fe_571A38;               // 0x00571A38
 // each use (a `clock` pointer local: 58), prog pinned with CONV_STACK_ASM (CONV_EXPOSE: 61), the last clock store
 // after the +0x1F9 reset. Left: the game re-reads dt from its parameter slot at the first add and at the join
 // after the m_134 block, ours keeps it in XMM2/XMM0; dt exposed or pinned, a separate `t`, a `past` local: no change.
-// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING m9w, not applied, 28 (42 builds): m_13c and dt read volatile in one sum; `past` = a volatile read of dt in both arms of the m_134 test, set before `horizon` in the first with a BLOCK_BORDER between the two, and used for the `<= 1.0f` test and the clamp. Every store and reload is then in place; left: `past` in XMM2 from the start (the game loads XMM0 and copies it), the 1.0f loaded after the subtraction, 0.25f after dt. h8w 49, no change: 118 forms of the clock add, horizon and the prog block; ours keeps dt in XMM2 from the first add, the game adds it from the param slot and reloads it on both ways into the join; h1j 134 -> 91: prog is memory-homed in the game (CONV_EXPOSE) and has no initial 0; left: horizon re-read from its slot and dt from the param slot in the row loop, and at the join after the m_134 block; tried: horizon exposed 160-194, dt exposed 147, prog assigned straight from the clamp 164, a separate t / past / c per block: no change. f43b: read only (134): the game's frame is 0x1C for our 0x14 (two more float slots: the fcos results of the two blocks at +0x14 / +0x18 and the horizon at +0x10, ours shares them) and its first cosine block is laid out after the m_134 block; not a statement-order case; tried earlier: dt as t / separate t, nested
+// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING m10w 49 -> 45, 25 builds: dt itself takes `m_13c - horizon`
+// after a copy (`elapsed`) for the two tests on the old value: gives the game's `movaps xmm2,xmm0`. Not applied, 16: on top of that the
+// first sum with a volatile read of dt (`m_13c + dt`), and in the row loop, right after the E8260 call, a volatile read of dt into a local,
+// a BLOCK_BORDER, then i1 / i0, the local in the last ClampF. Left then: that first sum loads dt before m_13c (a volatile m_13c gives the
+// order but drops the two reloads of dt in the arms, 40), and dt's reload stands above the `xorps` after the first E8A70 call.
+// m9w, not applied, 28 (42 builds): m_13c and dt read volatile in one sum; `past` = a volatile read of dt in both arms of the m_134 test, set before `horizon` in the first with a BLOCK_BORDER between the two, and used for the `<= 1.0f` test and the clamp. Every store and reload is then in place; left: `past` in XMM2 from the start (the game loads XMM0 and copies it), the 1.0f loaded after the subtraction, 0.25f after dt. h8w 49, no change: 118 forms of the clock add, horizon and the prog block; ours keeps dt in XMM2 from the first add, the game adds it from the param slot and reloads it on both ways into the join; h1j 134 -> 91: prog is memory-homed in the game (CONV_EXPOSE) and has no initial 0; left: horizon re-read from its slot and dt from the param slot in the row loop, and at the join after the m_134 block; tried: horizon exposed 160-194, dt exposed 147, prog assigned straight from the clamp 164, a separate t / past / c per block: no change. f43b: read only (134): the game's frame is 0x1C for our 0x14 (two more float slots: the fcos results of the two blocks at +0x14 / +0x18 and the horizon at +0x10, ours shares them) and its first cosine block is laid out after the m_134 block; not a statement-order case; tried earlier: dt as t / separate t, nested
 // tail-call placement, volatile first clock store (kept), split 360 and pi/180 multiplies, function-scope c,
 // prog=0 init, volatile horizon (228), volatile dt param (242), no volatile clock store (235), dropping the unused
 // ClampF ct (223; the game keeps that clamp: 334 insns vs ours 319); suspect: the game keeps horizon in a stack
@@ -1841,20 +1846,21 @@ void CB3PostEventComponent::Func_E84E0(float dt)
     }
     if (m_1c8[0x35] != 0) {
         if (m_1c8[0x30] < 0) {
-            float u = *(float *)&m_13c - horizon;
+            float elapsed = dt;             // m10w: dt itself takes the difference, as in the loop below
+            dt = *(float *)&m_13c - horizon;
             float prog;
             CONV_STACK_ASM(prog);           // h1j: the game keeps prog in its own stack slot
-            if (u > 1.0f) {
+            if (dt > 1.0f) {
                 m_1c8[0x30] = 0;
-                if (dt <= 1.0f) {
+                if (elapsed <= 1.0f) {
                     for (int k = 0; k < 8; k++)
                         if (m_140[16 + k] != m_140[24 + k])
                             PostEventCue141FF0();
                 }
                 prog = 1.0f;
             } else {
-                float cu = ClampF(u, 0.0f, 1.0f);
-                float ct = ClampF(dt, 0.0f, 1.0f);
+                float cu = ClampF(dt, 0.0f, 1.0f);
+                float ct = ClampF(elapsed, 0.0f, 1.0f);
                 (void)ct;
                 if (cu > 0.0f && 1.0f > cu) {
                     for (int k = 0; k < 8; k++)

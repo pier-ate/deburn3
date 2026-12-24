@@ -4047,8 +4047,24 @@ extern const int kPickerFrontTex[6];    // 0x39F848 (.rdata: {0x42, 0x43}, {0x4E
 // CVec4 objects, is an aligned call edge (R7c) from a forced-alignment caller: in the whole-program link it
 // put the EBX records of FeViewPassA 0x41480 / FeViewPassB 0x41EC0 on the stack (R7a) and cost FeEndView and
 // FeViewDrawPasses 0x42AD0 their matches. The game's passes take the record in EBX.
-static __forceinline void FeSetEndViewDraw(CFeSpriteDef *quad)
+// m10l / m10w: matching: this helper also fills the quad, through four inlines that must stay four different
+// functions, each with a CVec2 of its own. That gives FeEndView 0xFAC70 its register pushes at entry, as in the
+// game (20 -> 0 in the whole-program link).
+static __forceinline void FeQuadUv0(CVec2 *p, const CVec2 &v) { CVec2 r = v; *p = r; }
+static __forceinline void FeQuadUv1(CVec2 *p, const CVec2 &v) { CVec2 r = v; *p = r; }
+static __forceinline void FeQuadPos(CVec2 *p, const CVec2 &v) { CVec2 r = v; *p = r; }
+static __forceinline void FeQuadSize(CVec2 *p, const CVec2 &v) { CVec2 r = v; *p = r; }
+static __forceinline void FeEndViewQuad(CFeSpriteDef *quad, const CVec2 &uv0, const CVec2 &uv1, const CVec2 &anchor,
+                                        const CVec2 &size)
 {
+    FeQuadUv0(&((CVec2 *)((char *)quad + 0x20))[0], uv0);
+    FeQuadUv1(&((CVec2 *)((char *)quad + 0x20))[1], uv1);
+    ((float *)quad)[0x30 / 4] = 1.0f;
+    ((float *)quad)[0x34 / 4] = 0.7f;
+    FeQuadPos(&quad->pos, anchor);
+    CVec2 *sz = &quad->size;            // esc628 (esc612's size pointer): 92 -> 84
+    FeQuadSize(sz, size);
+    quad->colour = *(CVec4 *)g_feCameraTarget;
     quad->draw = (PFN_FeSpriteDraw)FeEndView;
 }
 
@@ -4084,7 +4100,7 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
 // helper's `anchor - pivot` sum in its own pair ([esp+0x18], size at 0x10 sharing the dead parent slot,
 // pivot 0x20, anchor 0x28) where ours folds the sum into anchor's pair (0x28) and puts size at 0x18; tried:
 // `spr->pos = anchor - pivot` / named `CVec2 pos` local / size declared first (all 84 or 60, no slot change).
-// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m9w 2 unchanged, 10 forms. i3w 48 -> 2: each pair of sprites is a loop of two that
+// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m10w 2 unchanged, 8 forms (parent volatile, equal arms); the quad is filled by FeEndViewQuad. m9w 2 unchanged, 10 forms. i3w 48 -> 2: each pair of sprites is a loop of two that
 // VC unrolls: all slots and SIB orders follow. Left: `parent` goes through ECX in the Alloc loop, the game's through EAX (20
 // forms of the loop, the locals' order and a wrapper: all 2; CFeTexDict::Alloc's parameter order is settled, esc621).
 // i1w 60 -> 48: the quad's four points built before
@@ -4118,15 +4134,7 @@ void CB3SatNavComponent::Func_DDCF0()
     CVec2 uv0(0.1f, 0.1f);
     CVec2 anchor(0.0f, 0.0f);
     CVec2 size(640.0f, 640.0f);
-    ((CVec2 *)((char *)quad + 0x20))[0] = uv0;
-    ((CVec2 *)((char *)quad + 0x20))[1] = uv1;
-    ((float *)quad)[0x30 / 4] = 1.0f;
-    ((float *)quad)[0x34 / 4] = 0.7f;
-    quad->pos = anchor;
-    CVec2 *sz = &quad->size;            // esc628 (esc612's size pointer): 92 -> 84
-    *sz = size;
-    quad->colour = *(CVec4 *)g_feCameraTarget;
-    FeSetEndViewDraw(quad);
+    FeEndViewQuad(quad, uv0, uv1, anchor, size);
     Raw<float>(0x704) = 0.0f;
     g_fe4A1D64 = 0.0f;
     Raw<float>(0x9B0) = 0.0f;

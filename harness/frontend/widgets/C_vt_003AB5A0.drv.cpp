@@ -183,7 +183,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int i, float x, char player, b
     RowCallerA(i, x);
     RowCallerB(i, x);
     ALIGN_UNTRUSTED_CALL(g_w5A0.SetPromptTexts(g_pi, g_pText, g_pB1, g_pB2, g_pi, g_pflag));
-    ALIGN_UNTRUSTED_CALL(g_w5A0.Func_CCC90());
+    g_w5A0.Func_CCC90();        // m10w: direct, from an unaligned frame, as the game's callers (0x86800 ..): keeps `mov ecx` ahead of the pops
     PromptCaller(g_pText);
     return g_w5A0.Poll(player, accept);
 }

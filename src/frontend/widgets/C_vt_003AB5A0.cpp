@@ -481,7 +481,30 @@ static __forceinline void ReopenPrompts(CB3PromptsComponent *w, unsigned __int64
     w->Func_D4700(flags, c);
 }
 
-// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING h1j 154 -> 131: the re-open arm is Func_D5DA0's body inlined with the saved flags / count read in the argument list (ReopenPrompts), so the pair is tested in EAX:ECX and copied to EDI:hi in the arm; the freed slots as two unrolled loops (no effect). Left: only the zero register (EBX, the game EDI). Lab: any single byte use (the m_active store, the flag60 test or one m_active test) puts the zero in EBX; with none at all it goes to EBP; getters, casts, an early return: 131. History: f43b 159 -> 154: the saved count is tested in memory and read into `c` only in the re-open arm, as the game (`cmp [esi+0x90],edi`, then `mov esi,[esi+0x90]` at the arm's head); the zero register is unchanged (with it in EDI the game keeps the flags pair in EAX:ECX for the test and copies it to EDI:EBX in the arm); the flags re-read in each place 172, direct byte tests 161. w20d 159: root cause is the register of the constant zero, not the statements: the game's zero web sits in EDI (xor edi,edi just before the first pointer test) because it has NO byte use (m_active = 0 is `mov byte [esi+0xa],0`, the 0x60 and overlay tests are `mov al,[m]; test al,al`, the same default form as 0xD5DA0), so its temp is EBX and nothing is saved in EBP; ours has byte uses of the zero (`mov [esi+0xa],bl`, `cmp byte,bl`) which restrict the web to EBX and push the tail's three values into EBP; the matched twins 0xD1440/0xB8A10 do use bl for the same byte store (the zero web is shared with the pointer zero there); w20d tried (all 159, tail-form identical): `bool`/`unsigned char` 0x60 test in place of the char local, overlay.m_active tested directly, Func_D5DA0 for the else arm (177); open question: what source makes the byte stores/tests leave the pointer-zero web; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified CB3PromptsComponent::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
+// CFeTexDict::FreeInline for Func_CCC90, with the null passed in (`nil` is always 0).
+static __forceinline void FreePromptSprite(CFeTexDict &dict, void *mem, int layer, int nil)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &dict.m_layers[layer].blocks;
+    if ((int)block->next != nil)
+        block->next->prev = block->prev;
+    if ((int)block->prev != nil) {
+        block->prev->next = block->next;
+        block->prev = (CFeBlock *)nil;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if ((int)block->next != nil)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ
+// (MATCH m10w 131 -> 0, 54 builds: (1) the null is a memset local, which VC does not see as the constant 0: it gets a register of its own (EDI)
+// and the byte store and byte tests stay out of it (131 -> 76); (2) the slot tests of both loops read the slot in equal arms on `v`, which
+// puts `this` above the null (ESI, 76 -> 7); (3) the driver calls it directly from an unaligned function, as the game's callers do (7 -> 0:
+// `mov ecx` in front of the pops). Older, all with the constant 0: h1j 154 -> 131:the re-open arm is Func_D5DA0's body inlined with the saved flags / count read in the argument list (ReopenPrompts), so the pair is tested in EAX:ECX and copied to EDI:hi in the arm; the freed slots as two unrolled loops (no effect). Left: only the zero register (EBX, the game EDI). Lab: any single byte use (the m_active store, the flag60 test or one m_active test) puts the zero in EBX; with none at all it goes to EBP; getters, casts, an early return: 131. History: f43b 159 -> 154: the saved count is tested in memory and read into `c` only in the re-open arm, as the game (`cmp [esi+0x90],edi`, then `mov esi,[esi+0x90]` at the arm's head); the zero register is unchanged (with it in EDI the game keeps the flags pair in EAX:ECX for the test and copies it to EDI:EBX in the arm); the flags re-read in each place 172, direct byte tests 161. w20d 159: root cause is the register of the constant zero, not the statements: the game's zero web sits in EDI (xor edi,edi just before the first pointer test) because it has NO byte use (m_active = 0 is `mov byte [esi+0xa],0`, the 0x60 and overlay tests are `mov al,[m]; test al,al`, the same default form as 0xD5DA0), so its temp is EBX and nothing is saved in EBP; ours has byte uses of the zero (`mov [esi+0xa],bl`, `cmp byte,bl`) which restrict the web to EBX and push the tail's three values into EBP; the matched twins 0xD1440/0xB8A10 do use bl for the same byte store (the zero web is shared with the pointer zero there); w20d tried (all 159, tail-form identical): `bool`/`unsigned char` 0x60 test in place of the char local, overlay.m_active tested directly, Func_D5DA0 for the else arm (177); open question: what source makes the byte stores/tests leave the pointer-zero web; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified CB3PromptsComponent::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
 // Release (vtable slot 1): frees the layout sprites and heap blocks, then re-opens the overlay
 // widget with the saved parameters (or releases it when they are all zero).
 void C_vt_003AB5A0::Func_CCC90()
@@ -490,27 +513,30 @@ void C_vt_003AB5A0::Func_CCC90()
     m_active = false;
     g_feTexDict.Free(m_layer, v->setup);
     g_feTexDict.Free(m_layer + 1, v->textBox);
-    if (v->bar) {
+    int nil;                                // always 0
+    memset(&nil, 0, sizeof(nil));           // matching: a null the compiler does not see as a constant
+    if ((int)v->bar != nil) {
         g_feTexDict.Free(m_layer + 1, v->bar);
-        v->bar = 0;
+        v->bar = (CFeSpriteDef *)nil;
     }
+    // matching: the equal arms raise `this` above the null (no instruction)
     for (int i = 0; i < 2; i++) {
-        if (v->labels[i]) {
-            g_feTexDict.FreeInline(v->labels[i], m_layer + 1);
-            v->labels[i] = 0;
+        if ((int)((int)v > 0 ? v->labels[i] : v->labels[i]) != nil) {
+            FreePromptSprite(g_feTexDict, v->labels[i], m_layer + 1, nil);
+            v->labels[i] = (CFeSpriteDef *)nil;
         }
     }
     for (int j = 0; j < 3; j++) {
-        if (v->icons[j]) {
-            g_feTexDict.FreeInline(v->icons[j], m_layer + 1);
-            v->icons[j] = 0;
+        if ((int)((int)v > 0 ? v->icons[j] : v->icons[j]) != nil) {
+            FreePromptSprite(g_feTexDict, v->icons[j], m_layer + 1, nil);
+            v->icons[j] = (CFeSpriteDef *)nil;
         }
     }
-    v->setup = 0;
-    v->textBox = 0;
+    v->setup = (CFeSpriteSetup *)nil;
+    v->textBox = (CFeSpriteDef *)nil;
     if (!v->flag60 && g_feScreenPhase == 5) {
         CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
-        if (Raw<unsigned __int64>(0x88) == 0 && Raw<int>(0x90) == 0) {
+        if (Raw<unsigned __int64>(0x88) == 0 && Raw<int>(0x90) == nil) {
             if (overlay.m_active)
                 overlay.CB3PromptsComponent::Release();
         } else {

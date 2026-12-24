@@ -763,7 +763,8 @@ static __forceinline void ScaleRef(float &v, float s)
     v *= s;
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
+// FUNCTION: 0x000b6f90 (NONMATCHING m10w 196 -> 190, 40 builds: glowOn is set before the two glow sizes. No change: the 2.5 product as a statement
+// of its own, ScaleRef for the fades; half / centre / offset / rect / uv locals split 190-458. m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
 // product * 0.7 component by component, `step + off`. Left: (1) slots: the game has `off` at [40] sharing with the head's `size * 0.5f`
 // temporary and ctr at [58], ours the other way round plus one slot more; its text buffer lies behind all 16-byte vectors; gl shares
 // sc's slot; (2) g_font is loaded only where it is used in the game, ours hoists the loads of the glyph loop and of the texture onto the
@@ -805,9 +806,9 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     if ((bits & 1) && t < 0.5f) {
         float u = t * 2.0f;
         float g = u + 1.0f;
+        glowOn = true;                  // m10w: before the two sizes (196 -> 190)
         glowSz.x = glowSz.x * g;
         glowSz.y = glowSz.y * g;
-        glowOn = true;
         col3.w *= 1.0f - u;
     }
     if ((bits & 2) && t < 0.75f) {

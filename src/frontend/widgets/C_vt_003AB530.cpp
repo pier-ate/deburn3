@@ -461,7 +461,8 @@ static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
 // fade of states 0 and 5/6 is stored by a copy in each (the game's shared tail is a jump into the second one), state 2
 // computes its level step by step in `v`, every white is stored field by field, TurnBlend names `inv`; harness: FloorF
 // (0x1AF40) is a COMDAT. Left: the shared tail itself (0xC79C6), the text / scale slots, the scratch-register order.
-// FUNCTION: 0x000c6720 (NONMATCHING m9w 87 -> 81, 55 builds: state 7 reads the sprite before it clears the timer. Not applied, 65 / 66: state 0
+// FUNCTION: 0x000c6720 (NONMATCHING m10w 81 unchanged, 15 forms of TurnBlend's forward arm: `b *=` straight from the table (as the back arm), either sum
+// order, steps through inv / b, the test turned round, the pitch computed per arm: 99, VC joins the two halves; one sum after the test 303. m9w 87 -> 81, 55 builds: state 7 reads the sprite before it clears the timer. Not applied, 65 / 66: state 0
 // the same with a BLOCK_BORDER between its two stores and the position copy (-9), and case 3 with TurnBlend's head written out and a
 // BLOCK_BORDER after the first arm's `yaw = ..` (65; it keeps the forward arm's halves apart), or there `b *=` the old yaw read volatile
 // (66, 1240 instructions as the game). Left then: b multiplied in place by the memory operand, as in the back arm. m5x 109 -> 87: TurnBlend's back arm multiplies the new region's share in place (no row

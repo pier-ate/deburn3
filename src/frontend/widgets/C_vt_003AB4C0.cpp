@@ -622,7 +622,7 @@ static __forceinline void SetCorner(CVec2 &p, float x, float y)
     p.y = y;
 }
 
-// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING h12w 526 -> 8 (295 insns both): (1) the mixed corners go through
+// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING m10w 8 unchanged, 12 forms (named corners, equal arms on c[2] / c[3], `+=` for the slants). h12w 526 -> 8 (295 insns both): (1) the mixed corners go through
 // SetCorner; (2) one `break` for all three loop exits and one `if (*t == 0) {rewind; return n;}` after the loop;
 // (3) c, u advanced before n, u declared before baseline, c before n; (4) `!(uv.x >= 0)` for the space test (the game's
 // jb, not ja); (5) no CONV_STACK pins. Left: 4 rows, two orders between the c+3 pointer (EDI) and the c+2 one (EBX):
