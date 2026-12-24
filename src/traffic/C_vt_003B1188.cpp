@@ -920,6 +920,8 @@ extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.
 // `mag = (c ? mc * t2 : mc * t2) * k5 + edge`; t2 computed before t1. Left: the wheel-matrix pointer's store and its
 // first load (order), which of t1 / t2 is the copied product, the slots of k5 and t1 (0x30 / 0x38). `t1` before `t2` 28 (then only
 // XMM6 / XMM7 are exchanged there); walked wheel pointers 23-51, a named wheel matrix 72-163.
+// m11s (86 forms on top of that, 23 holds): with `t1` first the game wants c3 XMM5, frame time XMM6, c2 XMM7; plain gives c2 before the frame
+// time, `inv = c ? 1.0f / ft : 1.0f / ft` gives the frame time before c3 (28 both); nothing found that lands between.
 // h3d (141 holds, 476 toggle combinations): vR / slip / G / len / mag stepped through `float &` locals, const-reference
 // Dot results, MinF in one statement, both row pairs through the car's pointer, cone order: none under 141.
 // h2d 280 -> 141: `at = Vec4Add(up, P)` (operand order, the largest step), `G = (-1.0f / len) * mag`, the two impulse scales

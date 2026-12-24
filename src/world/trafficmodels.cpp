@@ -1502,7 +1502,7 @@ float TrafficCarLaneOffset(CTrafficCar *car)
 }
 
 // FUNCTION: 0x001a0f50
-extern inline __declspec(noinline) float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
+float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
 {
     CVec4 d;
     d.v = _mm_sub_ps(g_trafficFrames[self->m_49].m.row[3].v, g_trafficFrames[other->m_49].m.row[3].v);
@@ -1644,7 +1644,13 @@ static __forceinline void BrakeForRacer(CRacer *racer, CB3TrafficVehicle *by) { 
 // d.v statement and around c->body): drv then sits in EBX with the game's frame. With the BrakeForRacer call in equal arms on
 // `(int)c > 0` as well, every other row of both loops and of the owner block is right (178, 36 rows without slots; that test stays).
 // So c needs one more use there. Left besides: 0.0f lives in XMM3 across the second half (0x19FA25, 0x19FB60); ours loads it at each use.
-// FUNCTION: 0x0019f560 (NONMATCHING i9v 320; h17c 379 -> 357 (link 462 -> 448): h16c's climbed body with both Func_111750 calls in
+// m11s 320 -> 249: TrafficCarGap is a plain function again (as an inline copy it clobbers every XMM register, so no zero could live in
+// XMM3 across its calls), and the driver escapes g_trafficFrozen (the game reads it after the m_18 store, 0x19FDEB). Scratch 33 (not
+// used: equal arms, not 0; build/agent_m11s/a19f8.py `gap`): m7s's plain part, equal arms on c->body for the half length, and nested
+// equal arms on `drv > 0` / `c > 0` around `mode = 4` in the first loop. All that is left there: the first loop's head loads the frame
+// into EAX before the index (the game the index first, 0x19F680), the two lea after it one register on, and a jmp + 6-byte pad for the
+// game's 7-byte pad at 0x19F85C. 25 more forms (index forms, do-while 383, other nestings 53-195): 33 or worse.
+// FUNCTION: 0x0019f560 (NONMATCHING m11s 249; i9v 320; h17c 379 -> 357 (link 462 -> 448): h16c's climbed body with both Func_111750 calls in
 // BrakeForRacer, now that the parameters are (mgr, other, racer, zero) as at 0x19F824 / 0x19F9EB; frame and homes of drv and c
 // as the game's. Left: the game keeps fr ([esp+0x14]) and both loop counters ([esp+0x24], [esp+0x1c]) in memory only; a
 // counter per loop 368, fr after the early return 419, references / struct members for them fold. In the link `this` is
@@ -3464,6 +3470,7 @@ static __forceinline float LodDist2(float lod)
 // m5s: 28 changes of blocks elsewhere on top of that form (a guard in front of each loop, bool locals, BLOCK_BORDER in eleven
 // places): the row never turns.
 // m8s: 11 more forms of the index read on top of it (pointer + k first, a typed record, the flag read first, volatile, borders): 1 or 73-129.
+// m11s: 11 more on the 1-row form (dead early first values for k, the index and the definition pointer): all 1.
 // FUNCTION: 0x001a4710 (NONMATCHING k1v 5; older notes: j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
 // switch, for the pointer to a by-value result; a store in each arm 604-671. h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the

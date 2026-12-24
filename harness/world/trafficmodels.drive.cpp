@@ -20,7 +20,7 @@ CFlowCar      *g_flowCars[8];
 CRaceState     g_raceState;
 CCarMgr        g_carMgr;
 CRacerSlotRec  g_slotCars[8];
-void *volatile harness_escape_drive[] = { g_trafficDrivers, g_flowCars, &g_raceState, &g_carMgr, g_slotCars };
+void *volatile harness_escape_drive[] = { g_trafficDrivers, g_flowCars, &g_raceState, &g_carMgr, g_slotCars, &g_trafficFrozen };
 
 // 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.
 CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
