@@ -1563,7 +1563,7 @@ const char *g_skidGroup[7] = { "Sound/Skids", "Sound/Skids/Sample1", "Sound/Skid
 // Clear 0x13B480 differently (9 -> 0).
 bool g_skidTuned;                                               // 0x004A1DC6
 
-// The three layer blocks are 0x48 bytes apart from 0x003EC108;the tuned floats start at +8 of each.
+// The three layer blocks are 0x48 bytes apart from 0x003EC108; the tuned floats start at +8 of each.
 #define LCF(base, k) ((float *)g_engineLayerCfg + (base) + (k))
 #define SKID_INL(name, gi, var) RegisterFloatInline(name, g_skidGroup[gi], var, g_skidCfg)
 #define SKID_OUT(name, gi, var) \

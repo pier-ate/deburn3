@@ -4094,6 +4094,10 @@ IntToWStr calls; T56 thresholds).
   defined these two `extern inline` (or inline with something forcing emission); no header move is needed.
   A header move would also have collided with every harness stand-in that defines IntToWStr itself
   (online_standins.h, widgets_002, hud_012, inttowstr_leaf.h, ...).
+- **Corrected by k2t (2026-12-24): Utf8ToUnicode 0x1B2C60 is a plain function.** 0x8BFF0 keeps XMM0 across its call
+  (0x8C0F9) and 0xA1AC0 keeps XMM0-6 (0xA1F93), which esc512's "0 of 14 sites" had missed; as a plain function 0x8BFF0
+  goes 86 -> 33 in the whole-program link and 0xA1AC0 matches there. IntToWStr stays `extern inline`. The text below is
+  the state before that.
 - **Applied.** src/cg1/string/string_001.cpp IntToWStr and unicode.cpp Utf8ToUnicode are `extern inline`; esc512's
   CG1_STR_CLOBBER() hook is gone. Harness stand-ins that carried esc512's CLOB_XMM_ALL() are `extern inline`
   (`extern inline __declspec(noinline)` for the small bodies, which would otherwise expand): widgets_002,
