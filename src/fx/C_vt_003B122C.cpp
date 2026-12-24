@@ -309,7 +309,7 @@ struct SModelFxVert                     // 0x20 bytes
 // The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
 struct SModelFxData { const CVec4 *m_pos; int m_04; bool m_disabled; char m_09[3]; void *m_texture; };
 
-// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (NONMATCHING 29; h9c: about 135 more forms, none better (`centre +=` 33); f43j 35 -> 29: the matrix is ASSIGNED
+// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (MATCH, k1b 29 -> 0: `off` assigned twice. Older: h9c: about 135 more forms, none better (`centre +=` 33); f43j 35 -> 29: the matrix is ASSIGNED
 // (`CMatrix m; m = qp->ToMatrix();`), not initialised, and row 0 is read through a reference: the call's return
 // slot is m itself, operator= copies through the returned pointer and only row 0's copy survives (rows 1-3 are
 // dead stores) = the game's `movaps xmm0,[eax]; movaps [esp+0x110],xmm0`; a CVec4 copy of the row (`right.v =
@@ -341,8 +341,11 @@ void CModelFx1::Update(int player)
     CVec4 hi, lo, left, rgt;
     hi.v = _mm_add_ps(centre.v, g_fxModelExtent.v);
     lo.v = _mm_sub_ps(centre.v, g_fxModelExtent.v);
-    left = Vec4Sub(centre, right * 1.4f);
-    rgt = Vec4Add(centre, right * 1.4f);
+    CVec4 off;                          // one vector for both offsets: two temporaries load `right` too early (29)
+    off = right * 1.4f;
+    left = Vec4Sub(centre, off);
+    off = right * 1.4f;
+    rgt = Vec4Add(centre, off);
     v[0].x = hi.x; v[0].y = hi.y; v[0].z = hi.z; v[0].uv = g_fxModelUV2;
     v[1].x = left.x; v[1].y = left.y; v[1].z = left.z; v[1].uv = g_fxModelUV[2];
     v[2].x = lo.x; v[2].y = lo.y; v[2].z = lo.z; v[2].uv = g_fxModelUV[0];

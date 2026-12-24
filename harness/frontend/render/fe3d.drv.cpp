@@ -58,11 +58,13 @@ unsigned g_rsDefault93;                 // 0x004D6B34
 float g_debugQuadAlpha;                 // 0x004A1D34
 CVec4 g_feColourSelected;               // 0x00557890
 static void (*volatile g_fp0)();
-__declspec(noinline) void Flush2D() { g_fp0(); }                // 0x1C69C0
-__declspec(noinline) void HudEndBatch() { g_fp0(); }            // 0x1C6F30
-__declspec(noinline) void Present2D() { g_fp0(); }              // 0x1C6B30
-__declspec(noinline) void BeginDebugDraw() { g_fp0(); }         // 0x43920
-__declspec(noinline) void ResetAlphaBlend() { g_fp0(); }        // 0x43B80
+// k1b: a sink of its own each, or the linker folds the five identical bodies into one address (tools/foldaudit.py)
+static volatile int g_sinkFlush, g_sinkEnd, g_sinkPresent, g_sinkBegin, g_sinkReset;
+__declspec(noinline) void Flush2D() { g_sinkFlush = 0; g_fp0(); }           // 0x1C69C0
+__declspec(noinline) void HudEndBatch() { g_sinkEnd = 0; g_fp0(); }         // 0x1C6F30
+__declspec(noinline) void Present2D() { g_sinkPresent = 0; g_fp0(); }       // 0x1C6B30
+__declspec(noinline) void BeginDebugDraw() { g_sinkBegin = 0; g_fp0(); }    // 0x43920
+__declspec(noinline) void ResetAlphaBlend() { g_sinkReset = 0; g_fp0(); }   // 0x43B80
 static CFeSpriteDef *volatile g_globeSpr;
 static void *volatile g_globeCtx;
 // j1b: an aligned provider, as in the whole-program link: DrawGlobeBackdrop then pops Rotation's argument before the
