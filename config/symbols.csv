@@ -4842,7 +4842,6 @@ address,name,kind,convention,confidence,source,notes
 0x0017EE00,FxInit17EE00,function,stdcall,likely,p345_phys,CB3EffectsManager init: lists/pools/layers/sparks/trails reset and textures bound; fx on the stack ret 4
 0x00182CB0,FxBurst182CB0,function,custom (dir=EAX; fx/pos/vel/rate/h/big on stack ret 0x18),likely,p345_phys,trail points and sparks along a segment
 0x003F731C,g_fxMemOff,data,int[10] (-1 until first use),likely,p345_phys,0x3F731C..0x3F7340
-0x005492F0,g_fxStamps,data,float[2][18][20] (one float per 0x50),likely,p345_phys,set to g_worldTime by FxInit17EE00 to 0x549E30
 0x0060E2F0,g_fxRng,data,CRandom,likely,p345_phys,seeded 0xFD462907/0x02B9D6F8 by FxInit17EE00
 0x0041A530,g_fxSparkAcc,data,float,likely,p345_phys,fractional spark count carried between FxBurst182CB0 calls
 0x0009ADB0,PickRandomTrackInRegion,function,stdcall,medium,p348_fron,CgsID(int region) random open track of region U/E/A; callers 0x6D820 0x8CB9B 0x8D1FA 0x99981 0x9A61C
@@ -5793,6 +5792,7 @@ address,name,kind,convention,confidence,source,notes
 0x003EC278,g_trafficGroup,data,char*,likely,p547_aud,"Sound/Traffic"
 0x003EC27C,g_trafficGroupLarge,data,char*,likely,p547_aud,"Sound/CrashingTraffic/Skids/Large"
 0x003EC280,g_trafficGroupSmall,data,char*,likely,p547_aud,"Sound/CrashingTraffic/Skids/Small"
+0x003EC080,g_miscSoundCfgPath,data,char*,high,k1t,"../export/ValueDB/Sound/Misc.cfg" (0x136DA0 boost volume registrations)
 0x003EC284,g_boostCfgPath,data,char*,high,w6b,"../export/ValueDB/Sound/Boost.cfg" (CAudioGame1A90::Init 0x1434E0 boost registrations)
 0x003EC288,g_boostGroup,data,char*,high,w6b,"Sound/Boost"
 0x003EC28C,g_pitchCurveGroup,data,char*,likely,p547_aud,"Sound/Doppler" group used for the pitch curve tables

@@ -1238,15 +1238,15 @@ void CVehicleAudio::ResetState()
     m_soundA4 = 0;
     m_voiceA = 0;
     m_voiceB = 0;
-    g_valueDB->m_registry.RegisterFloat("Boost Volume", g_boostGroupA, &g_boostVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost Ready Volume", g_boostGroupB, &g_boostReadyVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost In Volume", g_boostGroupB, &g_boostInVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost Out Volume", g_boostGroupB, &g_boostOutVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost Chain Volume", g_boostGroupB, &g_boostChainVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Boost Loop Volume", g_boostGroupB, &g_vehicleTuned479EC0, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("AI Boost In Volume", g_boostGroupB, &g_aiBoostInVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("AI Boost Out Volume", g_boostGroupB, &g_audio47A020, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("AI Boost Loop Volume", g_boostGroupB, &g_aiBoostLoopVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Volume", g_boostGroupA, &g_boostVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Ready Volume", g_boostGroupB, &g_boostReadyVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost In Volume", g_boostGroupB, &g_boostInVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Out Volume", g_boostGroupB, &g_boostOutVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Chain Volume", g_boostGroupB, &g_boostChainVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Loop Volume", g_boostGroupB, &g_vehicleTuned479EC0, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost In Volume", g_boostGroupB, &g_aiBoostInVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost Out Volume", g_boostGroupB, &g_audio47A020, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost Loop Volume", g_boostGroupB, &g_aiBoostLoopVolume, g_miscSoundCfgPath, 0.0f, 0.0f, 0, 0);
     g_boostVolumesRegistered = true;
 }
 

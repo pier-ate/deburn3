@@ -17,7 +17,10 @@
 #pragma inline_depth(0)
 #define CopyMatrix(d, s) do { const CMatrix &s_ = (s); (d).row[0].v = s_.row[0].v; (d).row[1].v = s_.row[1].v;     (d).row[2].v = s_.row[2].v; (d).row[3].v = s_.row[3].v; } while (0)
 
-// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@ (NONMATCHING score 20 in the harness, but 0 in the whole-program link (h16a, relink h16aL3): do not tune it in the harness; esc629: `look = ToMatrix()` and/or `look = CamLookAt(..)`
+// FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@
+// k1t: matches in the harness too since the driver links the real LookBasis 0xBFB50 (common/lookbasis_real.h). The
+// opaque stand-in was why the two matrix results never shared a slot there; the notes below predate that.
+// (Forms tried before: esc629: `look = ToMatrix()` and/or `look = CamLookAt(..)`
 // moved into `static __forceinline` helpers taking `CMatrix &look` (either one or both): 8, frame 0x138, no sharing;esc620: NOT an out-pointer API: with
 // `CMatrix *CamLookAtP(CMatrix *out, ..)` LTCG passes out in ESI (ret slot in a register, conv DIFF, Setup loses
 // EDI), while the game pushes the slot as the by-value hidden return (stack +4); so ToMatrix/CamLookAt are by

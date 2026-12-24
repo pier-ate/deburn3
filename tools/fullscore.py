@@ -92,7 +92,8 @@ def main():
                 hs = harness.score(o, harness.func_insns(htext[hv - htva:], hv,
                                                          next((v for v in hstarts if v > hv), None)), orig_img, himg)
                 fs = harness.score(o, harness.func_insns(ftext[fv - ftva:], fv,
-                                                         next((v for v in fstarts if v > fv), None)), orig_img, fimg)
+                                                         next((v for v in fstarts if v > fv), None)), orig_img, fimg,
+                                   (fbase, fbase + 0x1000))     # undefined symbols: wildcards, as in ltcgfull.py
             except Exception:  # noqa: BLE001
                 continue
             if fs == hs:

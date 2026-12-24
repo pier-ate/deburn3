@@ -57,6 +57,7 @@ def scores(tu, d=None):
     syms = harness.map_symbols(mapf)
     sstarts = sorted(set(syms.values()))
     img = (base, base + 0x1000000)
+    unres = dllcmp.unresolved(d or default_dir(tu), img)
     out = []
     for va, deco, name, _nm in ca.annotated(tu):
         c = candidates(syms, deco, name)
@@ -66,7 +67,7 @@ def scores(tu, d=None):
         v = syms[c[0]]
         o, oimg = dllcmp.game_insns(va)
         ins = harness.func_insns(text[v - tva:], v, next((s for s in sstarts if s > v), None))
-        out.append((va, harness.score(o, ins, oimg, img), name))
+        out.append((va, harness.score(o, ins, oimg, img, unres), name))
     return out
 
 

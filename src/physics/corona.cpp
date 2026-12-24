@@ -1027,7 +1027,7 @@ struct SFxInitView
 };
 struct SFxListName { const char *name; int arg; };
 extern int g_fxMemOff[10];              // 0x003F731C..0x003F7340 (-1 until first use)
-extern float g_fxStamps[2][18][20];     // 0x005492F0 (one float per 0x50 bytes)
+#include "render/trailcamhist.h"        // g_trailCamHist: 0x005492F0 is its first entry's time (k1t; was a second object, g_fxStamps)
 extern CRandom g_fxRng;                 // 0x0060E2F0
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (hud/hudwidget.h)
 
@@ -1274,7 +1274,7 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
     float t = g_worldTime;
     for (int i = 0; i < 2; i++)
         for (int j = 0; j < 18; j++)
-            g_fxStamps[i][j][0] = t;
+            g_trailCamHist[i][j].time = t;
     for (int n = 0; n < 6; n++) {
         SFxTrailSlot &tr = f->trails[n];
         tr.texture = g_hudTextures->Find(((const SFxTrailDefView *)tr.def)->name);

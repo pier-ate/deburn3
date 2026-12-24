@@ -275,8 +275,10 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 
 // The per-level swizzle: on everywhere but in tools/ltcgfull.py's plain whole-program link. g8: with the XG calls that
 // link ends in LNK1000 "Internal error during BuildImage" (Link.Exe, ExceptionAddress 0047BDCE).
-// (j1b: a relink of build/ltcgfull_i8, library members linked explicitly, still ends there at the same address.)
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || !defined(B3_WHOLE_PROGRAM)
+// k1t: the crash is only xgraphicsltcg's swizzler.obj missing __SEH_prolog / __SEH_epilog. With libcmt's sehprolg.obj on
+// the line, swizzler.obj in front of globals.obj in the library member list and -DB3_LINK_LIBCMT the link works and this
+// function goes 418 -> 101 (relink k1_r4; 0xBA6A0 is lost there, so it is not the default recipe).
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || defined(B3_LINK_LIBCMT) || !defined(B3_WHOLE_PROGRAM)
 #define WATER_SWIZZLE
 #endif
 
@@ -291,6 +293,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 // locked texture memory, then swizzled through a temporary linear copy. `out` receives the 18 textures.
 bool __stdcall LoadWaterTextures(CTexture **out)
 {
+    CONV_STACK(out);                    // k1t: one call site, so the link passed it in EAX (the pin was only in a stand-in)
     *out = g_hudTextures->Find("WaterFresnel");
     for (int n = 0; n < 17; n++) {
         // matching: the texture pointer is read from its array slot at every use; the full-size level is written out

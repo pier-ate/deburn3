@@ -497,9 +497,12 @@ def render_diff(rows, full=False, context=2, max_rows=None, run=6, score=None):
 SCORE_OPERAND, SCORE_MNEMONIC, SCORE_INDEL, SCORE_MAPPING = 1, 3, 4, 2
 
 
-def score(orig_ins, new_ins, orig_img, new_img):
+def score(orig_ins, new_ins, orig_img, new_img, unresolved=None):
     """Distance between two instruction lists: a weighted edit distance over the same address-masked
-    instruction text that compare() uses. 0 exactly when compare() reports MATCH."""
+    instruction text that compare() uses. 0 exactly when compare() reports MATCH.
+    `unresolved` (lo, hi): as in compare(), new-side addresses left out of the 1:1 mapping check. Pass it for a
+    whole-program link: every undefined table there is the image base, and counting those pairs as conflicts made
+    41 of 78 functions look worse in the link than in their harness (k1t, snapshot ltcgfull_i9)."""
     o_lo, o_hi = orig_ins[0].address, orig_ins[-1].address + orig_ins[-1].size
     n_lo, n_hi = new_ins[0].address, new_ins[-1].address + new_ins[-1].size
     a = [(text(i, o_lo, o_hi), i.mnemonic, i.size) for i in orig_ins]
@@ -548,6 +551,8 @@ def score(orig_ins, new_ins, orig_img, new_img):
             i -= 1
         else:
             j -= 1
+    if unresolved:
+        pairs = [(x, y) for x, y in pairs if not unresolved[0] <= y < unresolved[1]]
     fatal, _ = mapping_conflicts(pairs)
     return d[na][nb] + SCORE_MAPPING * len(set(fatal))
 

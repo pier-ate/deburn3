@@ -77,7 +77,13 @@ def score_of(va, name, build):
     """Score of `name` in `build` against the game's function at va (0 = MATCH)."""
     o, oimg = game_insns(va)
     ins, img = load(build, name)
-    return harness.score(o, ins, oimg, img)
+    return harness.score(o, ins, oimg, img, unresolved(build, img))
+
+
+def unresolved(build, img):
+    """The address range of undefined symbols in a whole-program link (game.dll: ltcgfull, relink, sublinks), for
+    harness.score(); None for a harness DLL, where an undefined symbol counts."""
+    return (img[0], img[0] + 0x1000) if os.path.basename(locate(build)[0]) == 'game.dll' else None
 
 
 def texts(ins):
@@ -114,7 +120,7 @@ def main(argv=None):
             ins, img = load(b, name)
         except (FileNotFoundError, LookupError) as e:
             sys.exit('%s: %s' % (b, e))
-        print('%s: score %d (%d insns, game %d)' % (b, harness.score(o, ins, oimg, img), len(ins), len(o)))
+        print('%s: score %d (%d insns, game %d)' % (b, harness.score(o, ins, oimg, img, unresolved(b, img)), len(ins), len(o)))
         loaded.append(ins)
     tx = (lambda ins: mask(texts(ins))) if '--mask' in argv else texts
     if len(loaded) == 2:

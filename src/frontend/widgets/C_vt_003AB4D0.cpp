@@ -1300,15 +1300,18 @@ static __forceinline void PickSetText(CFeSprite *spr, const CVec2 &pos, const CV
 
 static __forceinline void PickPlacePanel(CFeSpriteDef *box, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size, const CVec4 &colour)
 {
-    box->invSize = CVec2(1.0f / size.x, 1.0f / size.y);
-    AssignRef(*(int *)&box->m_28, 0x48);
-    // an integer zero (the same bits as 0.0f): the game keeps one zero in EBX from the arrows to here, which also decides
-    // where the code after the two scan arms is placed
-    AssignRef(*(int *)&box->m_2C, 0);
+    AssignRef(box->invSize, CVec2(1.0f / size.x, 1.0f / size.y));   // k1t: through a pointer, 21 -> 8
+    // matching: both through one pointer (AssignRef on each: 8). m_2C is an integer zero (the same bits as 0.0f): the
+    // game keeps one zero in EBX from the arrows to here, which also decides where the code after the two scan arms is placed
+    struct SPanelInts { int m_28, m_2C; };
+    SPanelInts *ints = (SPanelInts *)&box->m_28;
+    ints->m_28 = 0x48;
+    ints->m_2C = 0;
     ((CFeSprite *)box)->Place(anchor, pivot, size, colour, (PFN_FeSpriteFn)DrawFePanelEx);
 }
 
-// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i7w 149 -> 40: the vehicle arm's scan uses `found` itself (48), the +0x23C image's +0x34 after both uv corners; left: XMM3 / XMM4 swapped (kBarBase), the last panel's +0x20 / +0x28 stores; i6w 191 -> 149:the title text read into a local before PickSetText; left: XMM3 / XMM4 swapped (kBarBase), +0x34's place in the fourth sprite; older: i5w 1154 -> 191,1001 insns both: (1) the layout: the panel's
+// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (MATCH since k1t: 40 -> 21 with the real SetText in the driver, -> 0
+// with the last panel's +0x20 and +0x28 / +0x2C stores through pointers. History: i7w 149 -> 40: the vehicle arm's scan uses `found` itself (48), the +0x23C image's +0x34 after both uv corners; left: XMM3 / XMM4 swapped (kBarBase), the last panel's +0x20 / +0x28 stores; i6w 191 -> 149:the title text read into a local before PickSetText; left: XMM3 / XMM4 swapped (kBarBase), +0x34's place in the fourth sprite; older: i5w 1154 -> 191,1001 insns both: (1) the layout: the panel's
 // +0x2C is an INTEGER 0; one more use of the zero in EBX joins the two zero webs, the edge from the event arm gets its own `xor ebx,ebx`
 // block and the join moves up behind that arm (888 -> 414); (2) one `found` for both arms, `pick` for the vehicle arm's second scan, both
 // status tests through PickStatus / IsEntryLocked on the indexed member (1154 -> 888); (3) colours declared, then assigned (frame 0x48);
@@ -1318,7 +1321,7 @@ static __forceinline void PickPlacePanel(CFeSpriteDef *box, const CVec2 &anchor,
 // layouts (goto join, do/while(0), switch, a show-style `arrows` flag, tail in a helper or in both arms, scans as
 // inlines with one or two returns) gives that. A second `if (m_isVehicle)` around the vehicle arm scores 969 but the game
 // has no second test: not kept. Older: w49p 1181 -> 1154 (`int l0f = layer + 0xF;` declared first: the seven layer sums then come out in the game's order (+0x10, +0xA, +0x11, +0x12, +0x13, +0xF, +0x14: the whole prologue now matches but for slot offsets; the 42 one-item moves of that order are all >= 1154); left: frame 0x58 vs 0x48; the node's second store group (pos, size, colour through `active`) is stored size/colour first and the zero pos pair next to the `p` store, the game stores it in source order (`CVec2` / one-statement forms of the pos, size and p stores: identical or worse, 1192); layout as below) older: w41b 1192 -> 1181 (insns 1001 game / 998 ours, skeleton 370 -> 369): PickAddChild in the HudAddChild store order (parent, pos, `block++; n = block`, size, colour) gives the game's first store group exactly (1192 -> 1181); Place with CVec2 temporaries is neutral here (all-constant / kBarBase operands). THE DOMINANT DIFFERENCE IS LAYOUT (about 270 `moved` rows): the game's order is [non-vehicle scans][join: `sel = Min(sel,5)` + the free loop head][vehicle arm][arrows][free-loop bodies][sprites]; the vehicle arm jumps BACK into the join (`jle +0x2cc` after the arrows test, `jmp +0x2ce` after them) and the free loop's bodies sit after the arrows; ours is [scans][vehicle arm][join at +0x696]. Tried in a toy TU (build/agent_w41b/toy*.cpp, XDK cl /O2): an if/else with a loop-bearing shared tail in either arm order, an out-of-line call at the head of the second arm, the tail duplicated through a `__forceinline` helper in both arms (no tail merge): all give [arm][arm][join]; one `found` variable shared by both arms (`sel = found` copy at the end of each, as the game's `mov edx,[esp+8]; mov [esp+8],edx` suggests): skeleton 439 (worse); a goto-based [A][join][goto tail][B][goto join] layout (not kept, plain-source rule): 936 insns, score 1760. Open: what source puts the join between the two arms. (older: w38 1209 -> 1192 (w37a landed 1391 -> 1209)): the node's eight pos/size/colour stores are written through `CGt2dFrame *active = (CGt2dFrame *)Active()` so the AddChild copy of them is not deleted as dead (the game keeps both groups; see Func_D8530); tried w38 (worse, reverted): `if (m_isVehicle) { B } else { A }` for the scan arms (1460: the game's `test al,al; jne B` is the then-arm-first layout already); left: the game's join (`sel = Min(sel, 5)` + the free loop) sits right after the non-vehicle arm with the vehicle arm placed after it, ours puts the vehicle arm first and jumps to a later join (ours `jne +0x2d3` / `jmp +0x696`); the game's `IsEventLocked` second `cmp eax,-1` after the PickStatus branch is folded away in ours; esc174: Min_114E0 stand-in clobbers like the COMDAT original, 1458 -> 1393)
-// NONMATCHING: the control flow, both Min calls, the null-block free-list pops, the entry/arrow/free loops and the
+// Oldest note (long before the match): the control flow, both Min calls, the null-block free-list pops, the entry/arrow/free loops and the
 // seven sprite set-ups follow the disassembly, and the convention (this=EDI, and esp,-16) agrees. Differs: frame
 // 0x78 vs the game's 0x48 (ours keeps separate slots for the SetText pivot/pos and the Place temporaries, the game
 // overlaps them in [esp+0x38..0x4c]), so every [esp+N] after the prologue shifts; the inlined AddChild stores the

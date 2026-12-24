@@ -2384,7 +2384,9 @@ extern int g_channelSerial;                                        // 0x004A1EE8
 // Next start serial (inlined into StartChannel 0x1CAE30 and StartVoice 0x1CC910).
 static inline int NextChannelSerial() { return g_channelSerial++; }
 
-// FUNCTION: 0x001ca9a0 (NONMATCHING f9c 44 -> 10, see below)
+// FUNCTION: 0x001ca9a0
+// (MATCH since k1t, 10 -> 0: the driver no longer takes PlaceVoice's address, so LTCG reuses the dead argument slots as
+// the game does (10 -> 3); one `v` for both volume blocks, also holding the scaled value (3 -> 0). The notes below are older.)
 // (f9c 44 -> 10: the gain product written out in both arms (`gain * g * groupVol` / `gain * groupVol`, the form
 // the frequency already had) gives the game's `mulss xmm0,[g]`; `v *= g` under an if loaded g into XMM2 + movaps.
 // Left: 10 stack-slot rows, one swap: the game keeps gainSet in place's dead arg slot [esp+0x3c] and the
@@ -2453,12 +2455,12 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
         if (ch->handleB)
             RwVoiceSetChannelLevel((void *)ch->levelsB, ch->countB, b);
     }
+    float v;
     if (p->m_30 >= 0.0f) {
         ch->gain = p->m_30;
         gainSet = true;
     }
     {
-        float v;
         if (!ch->noScale)
             v = ch->gain * g_audio4A1EF0 * groupVol;
         else
@@ -2467,15 +2469,14 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
             v = 0.0f;
         else if (v > 1.0f)
             v = 1.0f;
-        float dsp = v * 0.375f;
-        RwDspSetValueF(ch->handleA, dsp);
+        v *= 0.375f;
+        RwDspSetValueF(ch->handleA, v);
         if (ch->handleB)
-            RwDspSetValueF(ch->handleB, dsp);
+            RwDspSetValueF(ch->handleB, v);
     }
     if (p->m_volume >= 0.0f && !gainSet)
         ch->gain = p->m_volume;
     if (!gainSet) {
-        float v;
         if (!ch->noScale)
             v = ch->gain * g_audio4A1EF0 * groupVol;
         else

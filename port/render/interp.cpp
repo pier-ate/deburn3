@@ -1443,7 +1443,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
     {0x4D9190, 0x4D9410},   // g_flareQuad, g_flareSunA / B, g_flareProjX
     {0x4D9430, 0x4E1430},   // g_streakVerts (render_007.cpp: the light streaks' vertex scratch, 0x20 a vertex;
                             // declared [256], used past it: up to 0x4DD9A0 seen; nothing named up to 0x549280)
-    {0x5492B0, 0x549DF0},   // g_trailCamHist (both views: split screen's second at 0x549850), g_fxStamps
+    {0x5492B0, 0x549DF0},   // g_trailCamHist (both views: split screen's second at 0x549850)
     {0x549E50, 0x549F30},   // g_lightVolume
     {0x5A9A00, 0x60E000},   // g_effectsManager (timer, pools)
     {0x60E680, 0x60E6B0},   // g_tagRangeB

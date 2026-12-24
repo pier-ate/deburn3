@@ -34,19 +34,7 @@ CTexture *CTexDict::Find(const char *name)
     return (CTexture *)g_dcSink[3];
 }
 
-// 0xF68E0 CFeSprite::SetText.
-void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
-{
-    ALIGN_NEED();
-    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
-    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
-    g_dcSink[4] = (int)text;
-    g_dcSink[5] = (int)pivot;
-    g_dcClob();
-    this->pos = *pos;
-    this->colour = *colour;
-    this->colour.w = colour2->w + height + scale + maxWidth + flags;
-}
+// 0xF68E0 CFeSprite::SetText: the real body, C_vt_003AB4D0.settext.cpp (k1t).
 
 // 0x114E0 Min (cdecl, both on the stack).
 extern "C" int __cdecl Min_114E0(int a, int b) { g_dcSink[6] = a; g_dcClob(); return b; }   // esc174: COMDAT asm original = full clobbers (R8)

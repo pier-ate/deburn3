@@ -596,12 +596,7 @@ extern bool g_752D81;                  // 0x00752D81 (gamemodes/modes007.h; a bl
 // Per view a history of 18 camera matrices (g_graphicsManager+0x500) with the time each was taken; 0x38200
 // shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
 // times, each seen through that time's camera (motion-blurred streaks), in immediate mode.
-struct STrailCamHist
-{
-    CVec4 row[4];                       // +0x00 camera matrix rows
-    float time;                         // +0x40 (g_fxStamps, corona.cpp)
-};
-extern STrailCamHist g_trailCamHist[2][18];    // 0x005492B0 (0x5A0 per view)
+#include "render/trailcamhist.h"        // g_trailCamHist (k1t: shared with corona.cpp's 0x17EE00)
 static bool s_trailSparksOn;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
 extern float g_frameTime;               // 0x0060EA1C

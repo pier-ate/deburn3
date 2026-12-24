@@ -85,7 +85,7 @@ bool g_surroundTuned;
 bool g_boostVolumesRegistered;
 float g_engineDuckTime;
 float g_boostVolume, g_boostReadyVolume, g_boostInVolume, g_boostOutVolume, g_boostChainVolume, g_aiBoostInVolume, g_aiBoostLoopVolume;
-const char *g_boostCfgPath = "cfg";
+const char *g_miscSoundCfgPath = "cfg";
 const char *g_boostGroupA = "ga";
 const char *g_boostGroupB = "gb";
 void *volatile harness_escape_boost[] = {&g_engineDuckTime, &g_boostVolumesRegistered, &g_boostVolume, &g_boostReadyVolume, &g_boostInVolume, &g_boostOutVolume, &g_boostChainVolume, &g_aiBoostInVolume, &g_aiBoostLoopVolume};

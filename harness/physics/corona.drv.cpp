@@ -362,7 +362,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
 
 // ---- p345_phys: 0x17EE00 ----
 int g_fxMemOff[10];                         // 0x003F731C
-float g_fxStamps[2][18][20];                // 0x005492F0
+#include "render/trailcamhist.h"
+STrailCamHist g_trailCamHist[2][18];        // 0x005492B0
 CRandom g_fxRng;                            // 0x0060E2F0
 CEnvironment g_environment;                 // 0x0060E040
 CTexDict *g_hudTextures;                    // 0x004D1FE0

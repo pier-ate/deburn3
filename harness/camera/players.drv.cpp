@@ -49,16 +49,7 @@ void CMatrix::Orthonormalise()
 // esc300: the real body (MATCH in src/frontend/widgets/carstats.cpp; keep in step), was an opaque
 // g_fp/g_escape stand-in.
 #include "core/basis.h"
-// 0xBFB50: dir=EAX, up=ECX, return slot in EBX (stand-in as in C_vt_003A93BC.drv.cpp).
-CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
-{
-    CMatrix m;
-    ALIGN_NEED();
-    m.row[0].x = dir.x;
-    m.row[1].x = up.x;
-    g_fp();
-    return m;
-}
+#include "common/lookbasis_real.h"          // k1t: the real 0xBFB50 (was an opaque g_fp stand-in): Setup 0x15BD10 20 -> MATCH
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 {
     CVec4 pos;

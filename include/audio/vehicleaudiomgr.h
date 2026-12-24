@@ -226,7 +226,7 @@ extern float g_boostOutVolume;          // 0x00479EC4
 extern float g_boostChainVolume;        // 0x0047A028
 extern float g_aiBoostInVolume;         // 0x0047A02C
 extern float g_aiBoostLoopVolume;       // 0x0047A018
-extern const char *g_boostCfgPath;      // 0x003EC080 (ValueDB cfg argument)
+extern const char *g_miscSoundCfgPath;  // 0x003EC080 "../export/ValueDB/Sound/Misc.cfg" (not audio_014's g_boostCfgPath 0x3EC284)
 extern const char *g_boostGroupA;       // 0x003EC084 (ValueDB group of "Boost Volume")
 extern const char *g_boostGroupB;       // 0x003EC088 (ValueDB group of the other boost volumes)
 extern float g_audio47A020;             // 0x0047A020 (volume of the timed loop on a non-player racer; p155_aud)
