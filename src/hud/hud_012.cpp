@@ -713,6 +713,44 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);
 extern CFont *g_font;                   // 0x004D6180
 extern UTF16 g_barTitleBuf[];           // 0x00463A50 shared scratch for the formatted prompt title
 
+// CFeTexDict::Alloc 0x1C6850 a second time, with the layer as the first parameter (m9h). ShowBarEntry loads and pushes the
+// parent before it sets up the layer, most other callers the other way round, and one declaration can't give both. The two
+// bodies compile to the same code, so the linker's /OPT:ICF folds them into the one function at 0x1C6850.
+struct CTexDictNodes : CFeTexDict
+{
+    CFeSpriteDef *AllocNode(int layer, int parent);
+};
+
+// Moves the first block of the list's heap free list to the front of its used list; 0 if the heap is empty.
+static inline CFeBlock *MoveBlock(CFeBlockList *list)
+{
+    CFeHeap *heap = list->heap;
+    CFeBlock *b = heap->freeList;
+    if (!b)
+        return 0;
+    heap->freeList = b->next;
+    if (b->next)
+        b->next->prev = 0;
+    CFeBlock *used = list->used;
+    if (!used) {
+        b->next = used;
+    } else {
+        b->next = used;
+        used->prev = b;
+    }
+    list->used = b;
+    return b;
+}
+
+CFeSpriteDef *CTexDictNodes::AllocNode(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeBlock *block = MoveBlock(&m_layers[layer].blocks);
+    char *spr = (char *)(block + 1);
+    *(int *)(spr + 0x38) = parent;
+    return (CFeSpriteDef *)spr;
+}
+
 // The text-box set-up block of case 24, built once (guard bit 0 of the dword at 0x754C60).
 struct SBarBoxParams
 {
@@ -724,9 +762,8 @@ struct SBarBoxParams
     __forceinline SBarBoxParams() : x(1.5f), y(1.5f), size(30.0f), scale(-5.0f), font(g_font), a(0), b(-1) {}
 };
 
-// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING 150 only because of CFeTexDict::Alloc's declared parameter order: i5p, with
-// `Alloc(int layer, int parent)` and `dict->Alloc(e->layer, (int)e->sprite)` here this body scores 0 (0x585B0, which wants the order of today, keeps its
-// 0 through a forwarder: merge item in the i5p report). i5p 159 -> 150: temporaries for the prompts' pos / pivot, the second length tests its first
+// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (MATCH m9h 150 -> 0: AllocNode(layer, parent), a second body of
+// CFeTexDict::Alloc with the other parameter order (above); /OPT:ICF folds the two. History: i5p 159 -> 150: temporaries for the prompts' pos / pivot, the second length tests its first
 // character before the loop, the colours constructed. h14d 152 -> 159 = the whole-program link's score: the driver now links the real SetPromptText (hud_012.prompt.cpp; the stand-in never read pos / pivot / colour). ~2,400 forms: 125 at best with the game's `ret 0x10`; the 72-75 forms are false, they push `text` (ret 0x14) or give frame 0x38 for the game's 0x48. h7d 161 -> 152: the run-out test is `slide < 0`
 // with the free first. No gain: temporaries for pos / pivot, a sprite local, box constructor forms (~230 variants), the real
 // SetPromptText (159) or SetupTextBox body. h5h: no gain. The 161 is flattered: SetPromptText's
@@ -745,7 +782,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         WStrNCpy(buf, text, 0x40);
         e->slide = kBar_bec;
         if (!e->m_00)
-            e->m_00 = (int)dict->Alloc((int)e->sprite, e->layer);
+            e->m_00 = (int)((CTexDictNodes *)dict)->AllocNode(e->layer, (int)e->sprite);
         {
             CHudSprite *sp = (CHudSprite *)e->sprite;   // esc437: loaded once, 8 stores through it (game)
             sp->pos.x = 0.0f;

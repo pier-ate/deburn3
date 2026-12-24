@@ -1708,7 +1708,9 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
     return GetRequestStatus();
 }
 
-// FUNCTION: 0x001bb6b0 (NONMATCHING 49; m8h unchanged, 83 forms: typed rows in both loops 74, in one loop 94 (gives the other loop's shape), memcpy
+// FUNCTION: 0x001bb6b0 (NONMATCHING 49; m9h unchanged, 60 forms 69-175: typed rows in both loops (74) make the second loop exact and give the first the
+// second's shape (lea, then test [esi+0x1c0]); the game's first loop tests [ecx+edx+0x1c0] and forms the row after it, which only came out in the
+// second loop when that one alone was typed (94). `last` read as (i + 1) * 0x64 off the game pointer 69-99. m8h unchanged, 83 forms: typed rows in both loops 74, in one loop 94 (gives the other loop's shape), memcpy
 // copies no effect, a volatile test with the border 47; m7c unchanged, 44 forms: a BLOCK_BORDER between `player` and its test in both loops 31 (the offset then
 // shares ESI with the address: game imul in ECX, lea esi); equal arms on `player` with the +0x1C0 test as condition give the first loop's
 // shape, but in the second loop (74-136). m5c unchanged, 37 forms: equal arms on the second loop's pointer with the callback as the condition

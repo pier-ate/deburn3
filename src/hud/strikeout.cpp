@@ -95,7 +95,7 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     } while (--n);
 }
 
-// FUNCTION: 0x00054d90 (NONMATCHING m8h 8 unchanged, 12 forms: values through `* one` / `+ zero` locals 8-122, the reload order never moves. m3c 8 unchanged, 17 forms: equal arms on u / alpha 8, the two steps inside the arms 47-80, 0.8f as g_k3A5600 35. h2k 29 -> 8: the trail's fading alpha and the shrink-back's factor are ONE local (`alpha`: the game's
+// FUNCTION: 0x00054d90 (NONMATCHING m9h 8 unchanged, 15 forms 8-110 (equal-arm float stores). m8h 8 unchanged, 12 forms: values through `* one` / `+ zero` locals 8-122, the reload order never moves. m3c 8 unchanged, 17 forms: equal arms on u / alpha 8, the two steps inside the arms 47-80, 0.8f as g_k3A5600 35. h2k 29 -> 8: the trail's fading alpha and the shrink-back's factor are ONE local (`alpha`: the game's
 // `movss xmm4,[col.w]; mulss xmm4,alpha`) and the two size factors are written in the products (permuter's merge_locals;
 // the merge with q/p named: 37). Left: only the reload order after the trail's second draw (game u, alpha, t, zero;
 // ours zero, t, u, alpha); no gain: declaration orders of t/u/alpha, both conditions swapped or nested (35), do-while,
@@ -190,7 +190,7 @@ static __forceinline void AwardCue(int kind, int award, int extra)
     g_sfx.PlayAward(kind, award, extra);
 }
 
-// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING m8h 13 unchanged, 56 forms: one more reference to `row` puts every slot right, but every form without its extra load goes back to 13. m4c 13 unchanged, 51 forms: a volatile store of `row` puts every stack slot right (score 54, one extra reload), so `row` needs one more reference; i3p 171 -> 13: flagB is set by the first if and tested by a second one that
+// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING m9h 13 unchanged, 26 forms: equal arms on arg / extra / pos / kind with `row` in the condition 17-183, `row` stays at slot 0x20. m8h 13 unchanged, 56 forms: one more reference to `row` puts every slot right, but every form without its extra load goes back to 13. m4c 13 unchanged, 51 forms: a volatile store of `row` puts every stack slot right (score 54, one extra reload), so `row` needs one more reference; i3p 171 -> 13: flagB is set by the first if and tested by a second one that
 // places the icon; VC threads the jumps, which puts the kind 4 / 3 arm after the layout arm's kind 3 case, as in the game. Left: only
 // row's stack slot (game [esp+0x10], ours the hole at [esp+0x20]; extra and replay 4 bytes higher); no gain from ~150 forms and 499 climbed.
 // h18d 171: the icon in a local, the owner read again in the layout arm (~600 forms). h8d 270 -> 171: the harness's prompt-text and icon
@@ -715,7 +715,7 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
 
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
 
-// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z (NONMATCHING m8h 6 unchanged, 10 forms: t through `* one` / `+ zero` 40-66. Only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; esc322 class: reload order of three values live across SinCosVec2 (the real 0x486E0 body is a leaf using XMM0 only, yet the game reloads XMM5-7: the game's caller treats it as clobbering all XMM, as XmmBusy8 does); esc563 (6 each): k before the call with `0.5f < t`, k folded into `sc * (..)`, extra parentheses on the t - 0.5 and icon->time reads; `d = t - 0.5f` shared by the test and f 51; 500 s permuter --gen mix 6; esc658: no new source form tried (read only): the three reloads are compensation code at the end of the call block for values the other path keeps (t XMM5 from entry, 1.0 XMM7 from the fade test, 0.5 XMM6 from the pos sum), wanted only at the join's `comiss xmm5,xmm6`; the game's order 0.5, t, 1.0 is neither register order, first-definition order (t, 1.0, 0.5) nor next-use order, and `0.5f < t` compiles to the same comiss, so no statement order is left to try; best score 6)
+// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z (NONMATCHING m9h 6 unchanged, 14 forms: equal-arm compound floats 6-87, the reload order never moves. m8h 6 unchanged, 10 forms: t through `* one` / `+ zero` 40-66. Only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; esc322 class: reload order of three values live across SinCosVec2 (the real 0x486E0 body is a leaf using XMM0 only, yet the game reloads XMM5-7: the game's caller treats it as clobbering all XMM, as XmmBusy8 does); esc563 (6 each): k before the call with `0.5f < t`, k folded into `sc * (..)`, extra parentheses on the t - 0.5 and icon->time reads; `d = t - 0.5f` shared by the test and f 51; 500 s permuter --gen mix 6; esc658: no new source form tried (read only): the three reloads are compensation code at the end of the call block for values the other path keeps (t XMM5 from entry, 1.0 XMM7 from the fade test, 0.5 XMM6 from the pos sum), wanted only at the join's `comiss xmm5,xmm6`; the game's order 0.5, t, 1.0 is neither register order, first-definition order (t, 1.0, 0.5) nor next-use order, and `0.5f < t` compiles to the same comiss, so no statement order is left to try; best score 6)
 // f3a (10 forms, none kept): the three reloads are ordinary instructions scheduled into the middle of the call
 // block (after the k product), so the order is the one they were inserted in. Tested whether a later-created
 // variable for t would follow 0.5: a `float u = t` copy for the spiral and score blocks 6, the spiral block in a
@@ -1010,7 +1010,8 @@ struct CBarSlotRef
     short pool;
 };
 
-// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING m6c 3 unchanged, 50 forms 3-54: `pool ? zero : 0` gives a fresh xor (5), but in EAX with the pool in AX. h17d 3 unchanged, 14 more forms of the cleared pair. h15d 3 unchanged, 24 forms (memset local elsewhere, SetRef / ClearRef helpers, whole-struct copy, store orders): the zero register stays EAX, the game's is EDX. h13d 18 -> 3: the root through a slot, the pool
+// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (MATCH m9h 3 -> 0, 70 forms: the cleared pair set up before the root, and an
+// equal-arm store of m_130 on `(short)(int)r == pool`. History: m6c 3 unchanged, 50 forms 3-54: `pool ? zero : 0` gives a fresh xor (5), but in EAX with the pool in AX. h17d 3 unchanged, 14 more forms of the cleared pair. h15d 3 unchanged, 24 forms (memset local elsewhere, SetRef / ClearRef helpers, whole-struct copy, store orders): the zero register stays EAX, the game's is EDX. h13d 18 -> 3: the root through a slot, the pool
 // id read before the first pair, the second pair copied from a memset pair (the game's fresh `xor edx,edx`: only a
 // memset local escapes the EBX zero). Left: that zero is in EAX, the game's in EDX. Tried h13d: ~100 forms (memset
 // straight into the members 13-16 with a `lea`, value-initialised structs 13-17, every order of the tail stores >= 3).
@@ -1061,6 +1062,8 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_slot[0] = 0;
     m_slot[1] = 0;
     m_2c = 0;
+    CBarSlotRef none;                   // h13d: the second pair is copied from a cleared one (a zero of its own)
+    memset(&none, 0, sizeof(none));
     CHudSprite **root = &m_root;        // h13d: through a slot, so it is loaded after the zero stores (18 -> 10)
     CGt2dFrame *n = StrikeAddChild((CGt2dFrame *)*root);
     m_node = n;
@@ -1075,8 +1078,6 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
     m_b4 = 0.0f;
-    CBarSlotRef none;                   // h13d: the second pair is copied from a cleared one (a zero of its own)
-    memset(&none, 0, sizeof(none));
     short *poolId = &m_poolId;
     short pool = *poolId;               // read before the first pair is written
     int *c0 = &m_c0;                    // esc626: slots on c0/c4/138/13c keep them above `pop edi` (36 -> 20)
@@ -1087,7 +1088,12 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     short *p13c = &m_13c;
     *p138 = none.id;
     *p13c = none.pool;
-    m_130 = -5.0f;
+    // Matching (m9h): both arms are the same and no instruction is left. The compare keeps `r` (EAX) and `pool` (CX) alive
+    // up to here, so the zero of the second pair gets EDX.
+    if ((short)(int)r == pool)
+        m_130 = -5.0f;
+    else
+        m_130 = -5.0f;
     m_134 = 0;
     m_118 = g_k3A7950;
     return true;

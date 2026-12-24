@@ -981,7 +981,8 @@ struct SPlayerListView
     SPlayerListMsg msg;                     // +0xC80
 };
 
-// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (NONMATCHING m8h 6 unchanged, 14 forms: source and target pointers from the counter 177-210, others 6-89. m3c 6 unchanged, 12 forms (equal arms and volatile accesses in the copy 6). i4s 99 -> 6 (about 2,000 climbed): the table and
+// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (MATCH m9h 6 -> 0, 38 forms: the message copy with a
+// byte counter, its source through a `states` local. History: m8h 6 unchanged, 14 forms: source and target pointers from the counter 177-210, others 6-89. m3c 6 unchanged, 12 forms (equal arms and volatile accesses in the copy 6). i4s 99 -> 6 (about 2,000 climbed): the table and
 // the message as members of one view of the player, a count local, the message copy with a walked source and an indexed
 // destination. Left: `mov eax,ebp` stands before `lea ecx,[edx+0xcb0]` in ours, after it in the game; ~60 forms of that copy
 // (helpers, pointer / reference locals, AssignRef, index types) are all 6, two walked pointers 52. Older: body shape and p in EDX agree (fastcall dummy first param); original keeps the states pointer live in EBP across the function and makes separate src/dst pointer bumps in the message copy, mine merges them (ecx+eax addressing) and drops EBP; tried: indexed loops, struct overlay, pointer loops, fastcall dummy, dst/src declaration order; esc379 (best stays 99): the game loads m_numPlayers once (`mov edi,[count]` before the loop), but a hoisted `count` local scores 105 (sp still in EAX, not EBP), plus dst from msg+0x30 139, an indexed SPlayerListMsg copy 192)
@@ -991,7 +992,8 @@ struct SPlayerListView
 void __fastcall SendPlayerList(int unused, CNetPlayer *p)
 {
     SPlayerListView *v = (SPlayerListView *)p;
-    int *state = v->list.states;
+    int *states = v->list.states;
+    int *state = states;
     int left = 8;
     do {
         state[-8] = -1;
@@ -1012,15 +1014,12 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p)
     return;
 changed:
     if (!(v->msg.flags & NETMSG_PENDING) && p->m_4F0 == 3) {
-        // matching: one side of this copy walks a pointer and the other is indexed; two indexed (or two walked)
-        // sides become one register plus an offset
-        const int *src = v->list.states;
-        int i = 0;
-        do {
-            v->msg.ids[i] = src[-8];
-            v->msg.states[i] = *src++;
-            i++;
-        } while (i < 8);
+        // matching: the copy counts in bytes (m9h); an int index stays in the addresses or merges the two sides, a walked
+        // source is set up before the target. ids stand 32 bytes in front of states in both tables.
+        for (int k = 0; k < 32; k += 4) {
+            *(int *)((char *)v->msg.ids + k) = *(const int *)((const char *)states + k - 32);
+            *(int *)((char *)v->msg.states + k) = *(const int *)((const char *)states + k);
+        }
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xffff)
             clock = 0;
@@ -1030,7 +1029,7 @@ changed:
         v->msg.flags |= NETMSG_PENDING;
         v->msg.type = 9;
         v->msg.reliable = 1;
-        i = 0;
+        int i = 0;
         do {
             v->list.sentIds[i] = v->list.ids[i];
             v->list.sentStates[i] = v->list.states[i];
@@ -2587,7 +2586,8 @@ static __forceinline CVec4 VecOf(__m128 v)
 
 // Position as a fraction of the padded world bounds, the two velocity vectors clamped to the
 // +-127 bounds, then everything quantised. Shared by both packers up to the message offsets.
-// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING 2, m6c 10 forms with the last component packed per arm 12-28; m3c 12 forms of the tag's read and store 2-75; k4s 28 -> 2 with the two volatile reads at the end; left: the second exit reads the tag into CL in the game, AL in ours; the tag stored in each arm 6-28. i1n 169 -> 28: the clamps write one local twice (`out = MaxOf(v, lo); out = MinOf(out, hi)`), the bounds are by-value VecOf temporaries, the sign flag is set first in AbsFrac, and the fraction packer keeps `whole << 16` (dead in the word, but it orders `neg` before `subss`). Tried (28): the last value named, through a pointer, a three-component helper, the tag in a helper, w as int / unsigned short; worse: tag stored first 63, c2 packed before c1 64, `*out++` 117)
+// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (MATCH m9h 2 -> 0, 64 forms: the sign tested again behind the packed word, one tag store per
+// arm. History: 2, m6c 10 forms with the last component packed per arm 12-28; m3c 12 forms of the tag's read and store 2-75; k4s 28 -> 2 with the two volatile reads at the end; left: the second exit reads the tag into CL in the game, AL in ours; the tag stored in each arm 6-28. i1n 169 -> 28: the clamps write one local twice (`out = MaxOf(v, lo); out = MinOf(out, hi)`), the bounds are by-value VecOf temporaries, the sign flag is set first in AbsFrac, and the fraction packer keeps `whole << 16` (dead in the word, but it orders `neg` before `subss`). Tried (28): the last value named, through a pointer, a three-component helper, the tag in a helper, w as int / unsigned short; worse: tag stored first 63, c2 packed before c1 64, `*out++` 117)
 void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2)
 {
     CONV_STACK_ASM(msg);    // t4: not CONV_STACK (g17 rule 1: &msg aliases the escaped locals); whole-program 191 -> 169
@@ -2610,8 +2610,25 @@ void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec
     msg->v[2] = PackFixed88(c1.z);
     msg->v[3] = PackFixed88(c2.x);
     msg->v[4] = PackFixed88(c2.y);
-    msg->v[5] = PackFixed88(*(MATCH_VOLATILE float *)&c2.z);    // matching: as in PackFull 0x103950
-    msg->tag = *(MATCH_VOLATILE char *)&tag;                    // matching: the word stays in ESI (17 without)
+    // Matching (m9h): PackFixed88 written out, and its sign tested a second time, so that each exit reads the tag into a
+    // register of its own (AL / CL). The volatile stores keep the first exit's two stores in order.
+    int whole;
+    bool neg;
+    float frac = AbsFrac(*(MATCH_VOLATILE float *)&c2.z, whole, neg);   // volatile read as in PackFull 0x103950
+    unsigned w = (whole << 8) - (unsigned)(frac * -256.0f);
+    if (neg)
+        w |= 0x8000;
+    else
+        w &= 0x7fff;
+    unsigned short last = (unsigned short)w;
+    if (neg) {
+        char t = tag;
+        *(MATCH_VOLATILE unsigned short *)&msg->v[5] = last;
+        *(MATCH_VOLATILE char *)&msg->tag = t;
+    } else {
+        msg->v[5] = last;
+        msg->tag = tag;
+    }
 }
 
 // The tail the packer reads (the event flags and the two racer-mask arrays PickMaskSlot scans).

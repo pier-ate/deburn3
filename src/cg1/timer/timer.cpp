@@ -26,7 +26,8 @@ static __forceinline void AddTo(int &value, int amount) { value += amount; }
 static __forceinline void AddTo(__int64 &value, __int64 amount) { value += amount; }
 static __forceinline void SubFrom(__int64 &value, __int64 amount) { value -= amount; }
 
-// FUNCTION: 0x001b58e0  (NONMATCHING 14, m8h unchanged, 48 forms: a `last` local with equal arms on the whole divided sum 18 (only m_maxBehind's
+// FUNCTION: 0x001b58e0  (MATCH m9h 14 -> 0, 42 forms: the old count in a local (35, only EBX / EDI exchanged), then `frames += extra`
+// in equal arms. History: 14, m8h unchanged, 48 forms: a `last` local with equal arms on the whole divided sum 18 (only m_maxBehind's
 // halves in EDX / ECX for ECX / EDX), 21 ways to turn that pair 18-134, memset / memcpy zeros 35-94; m7c unchanged, 40 forms: no ternary but a BLOCK_BORDER after `__int64 d = now - m_lastCount.QuadPart;`
 // gives 10 (the same two rows left), not kept. m4c 47 -> 14: m3c's best form (~280 forms) kept by decision of the coordinator, though it has
 // equal arms without a match; all 162 instructions, no volatile. Left: m_lastCount's high half in EBP (game EDX, m_accum's high half loaded after the sbb). With m_lastCount read into a local first
@@ -46,7 +47,8 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
         m_pending += m_lastFrames;
         if (m_pending > 0) {
             // equal arms: matching only, no code comes out of the condition
-            __int64 d = this ? now - m_lastCount.QuadPart : now - m_lastCount.QuadPart;
+            __int64 last = m_lastCount.QuadPart;
+            __int64 d = this ? now - last : now - last;
             AddTo(m_accum, d);
             behind = m_accum - m_stepTicks * m_pending;
         } else {
@@ -80,7 +82,11 @@ done:
     if (m_bonusFrames > 0 && frames == minFrames) {
         int extra = Min(m_bonusFrames, maxFrames - minFrames);
         m_bonusFrames = extra;
-        frames += extra;
+        // matching (m9h): equal arms, no code comes out; two more uses of `frames` give it EDI and `behind` EBX
+        if (frames > (int)this)
+            frames += extra;
+        else
+            frames += extra;
         m_accum += m_stepTicks * extra;
     }
     m_bonusFrames = 0;

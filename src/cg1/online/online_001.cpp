@@ -1102,7 +1102,8 @@ static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
     return (CNetSession *)((int *)p)[3];
 }
 
-// FUNCTION: 0x001b6e10 (NONMATCHING k4s 22 -> 12: the id for Func_1B80C0 read first (volatile; a plain local 22). Left: `hello` loaded into CL before the ack store in the game, behind it (DL) in ours; volatile stores / slot reads there 12, a volatile `hello` 102. i3n 181 -> 22: two separate reads of the flags byte in SealMsg, SIpOctets, one loop counter for both loops; ~200 forms of those statements all give 22)
+// FUNCTION: 0x001b6e10 (MATCH m9h 12 -> 0, 40 forms: the message pointer read through volatile behind the `hello` byte, the id a
+// plain argument again. History: k4s 22 -> 12: the id for Func_1B80C0 read first (volatile; a plain local 22). Left: `hello` loaded into CL before the ack store in the game, behind it (DL) in ours; volatile stores / slot reads there 12, a volatile `hello` 102. i3n 181 -> 22: two separate reads of the flags byte in SealMsg, SIpOctets, one loop counter for both loops; ~200 forms of those statements all give 22)
 // Transmit pass of one player: sends every in-slot message that is waiting, then every out-queue entry
 // whose peer stamp is stale, through the player's transport.
 void CNetPlayer::Func_1B6E10()
@@ -1117,12 +1118,16 @@ void CNetPlayer::Func_1B6E10()
             if (!(m->flags & 2)) {
                 m->seq = localId;
                 m_inSlots[i].msg->ack = owner;
-                m_inSlots[i].msg->dest = hello;
+                {
+                    // matching (m9h): the byte is read before the message pointer
+                    unsigned char h = (unsigned char)hello;
+                    CNetMsgHeader *q = *(CNetMsgHeader * MATCH_VOLATILE *)&m_inSlots[i].msg;
+                    q->dest = h;
+                }
                 CNetMsgHeader *msg = m_inSlots[i].msg;
                 int size = m_inSlots[i].m_04;
                 if (msg->reliable & 1) {
-                    int to = *(MATCH_VOLATILE int *) &id;       // matching: the id is read before the size is pushed
-                    PlayerSession(this)->Func_1B80C0(to, (const unsigned char *) msg, size);
+                    PlayerSession(this)->Func_1B80C0(id,(const unsigned char *) msg, size);
                     m_inSlots[i].msg->flags &= 0xfe;
                     continue;
                 }

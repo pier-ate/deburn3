@@ -398,7 +398,10 @@ picked:
 }
 
 // FUNCTION: 0x0005f0a0 (NONMATCHING 59; 58 until include/game/input.h read g_k384148 / g_k384150 by name: either of the two alone gives
-// 59, both as literals 58 (m5c): an accident of numbering, not a cause to look for here. m4c unchanged, 51 forms: closest `c.lo == *(volatile int *)&slot.lo && c.hi == slot.hi` with CONV_EXPOSE, same score but fewer edits, not kept; m1c unchanged, ~100 forms. Best structure (63, not kept): no CONV_EXPOSE, the car first as in the
+// 59, both as literals 58 (m5c): an accident of numbering, not a cause to look for here. m9h unchanged, 69 forms: closest 55, not kept (volatile + equal
+// arms, not 0): no CONV_EXPOSE, the car first, both halves and the colours read as volatile, `i ? hi : hi` on the slot's hi, and a dropped volatile read of i
+// after the j loop, which gives the spill of i to [esp+0x20], every other slot and the 0x1c frame; left there: the j loop's registers only (game EDX for the
+// loaded half and EAX for the counter; ours ECX and ESI) and the hi compare's operand order. m4c unchanged, 51 forms: closest `c.lo == *(volatile int *)&slot.lo && c.hi == slot.hi` with CONV_EXPOSE, same score but fewer edits, not kept; m1c unchanged, ~100 forms. Best structure (63, not kept): no CONV_EXPOSE, the car first as in the
 // game, `const SCarId &c = request->m_cars[j]; if (c.lo == slot.lo && c.hi == (i ? slot.hi : slot.hi) && colours[j] == colour)`: every
 // slot, i / slot in EBP / EDI and the order of the tests are then the game's; left: the inner loop loads the slot's side into
 // ECX (game: the j side into EDX), and i is not spilled to [esp+0x20] (frame 0x18 for 0x1c). Without the equal arms the slot's lo is
