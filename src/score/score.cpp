@@ -2589,7 +2589,9 @@ static __forceinline SNearVec2 PlaceNear(const SNearVec2 &c, const SNearVec2 &a,
     return SNearVec2(rx, ry);
 }
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 407; i9a 489 -> 407, ~900 generated forms: operator- and the placing helper
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 329; m2b 407 -> 329, 42 forms: one boxMin for both cars (rule 44: 358), C declared before D (335), A before B
+// (330), C scaled whole (329). No gain on top: one centre for both 399-411, an extent vector apart from half 358-405, boxMax locals
+// 347-370, tw through PlaceNear 426, own assigned field by field 519-546, volatile centre 381-415. i9a 489 -> 407, ~900 generated forms: operator- and the placing helper
 // build their result in the constructor, boxMin's fields assigned, B before A, thalf / tcentre assigned after their declaration, the
 // racer's length first in `reach`. Left: `centre` (and own.y) in memory at [esp+0x18] in the game's transforms, ours in XMM: the game
 // adds half + min into a fresh register (`movaps xmm0,xmm3; addss xmm0,xmm2`), ours into min's. Older: i3a 563 -> 489, ~1,400 climbed forms: half and centre assigned after their
@@ -2625,25 +2627,25 @@ bool DetectNormalNearMiss(char *p, char *tc)
     half = half * 0.5f;
     SNearVec2 centre;
     centre = boxMin + half;
-    SNearVec2 B(NM_F(r, 0x30), NM_F(r, 0x38));                 // own axes (row 2, row 0), scaled to half axes below
-    SNearVec2 A(NM_F(r, 0x10), NM_F(r, 0x18));
+    SNearVec2 A(NM_F(r, 0x10), NM_F(r, 0x18));                 // own axes (row 0, row 2), scaled to half axes below
+    SNearVec2 B(NM_F(r, 0x30), NM_F(r, 0x38));
     SNearVec2 own = PlaceNear(centre, A, B, SNearVec2(NM_F(r, 0x40), NM_F(r, 0x48)));
     B *= half.y;
     A *= half.x;
     const char *tb = *(char **)(tc + 0xB0);
-    SNearVec2 tboxMin = SNearVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98));
+    boxMin.x = NM_F(tb, 0xE90);                                // the traffic model's box now
+    boxMin.y = NM_F(tb, 0xE98);
     SNearVec2 thalf;
-    thalf = SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - tboxMin;
+    thalf = SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - boxMin;
     thalf = thalf * 0.5f;
     SNearVec2 tcentre;
-    tcentre = thalf + tboxMin;
-    SNearVec2 D(NM_F(tc, 0x90), NM_F(tc, 0x98));               // the traffic car's axes
-    SNearVec2 C(NM_F(tc, 0x70), NM_F(tc, 0x78));
+    tcentre = thalf + boxMin;
+    SNearVec2 C(NM_F(tc, 0x70), NM_F(tc, 0x78));               // the traffic car's axes
+    SNearVec2 D(NM_F(tc, 0x90), NM_F(tc, 0x98));
     SNearVec2 tw;
     tw.x = tcentre.y * D.x + tcentre.x * C.x + NM_F(tc, 0xA0);
     tw.y = C.y * tcentre.x + D.y * tcentre.y + NM_F(tc, 0xA8);
-    C.y *= thalf.x;
-    C.x *= thalf.x;
+    C *= thalf.x;
     D *= thalf.y;
     SNearVec2 d;
     d = tw - own;
@@ -2903,7 +2905,7 @@ static __forceinline bool CarHitWithin(const char *prog, int off, float window)
     return true;
 }
 
-// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; m1b unchanged, 48 forms, a volatile g_frameTime 11; k1a unchanged, 11 forms of the grade sum: 8-55; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; m2b unchanged, 12 forms; m1b unchanged, 48 forms, a volatile g_frameTime 11; k1a unchanged, 11 forms of the grade sum: 8-55; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
 // ThresholdUpdate 0x192D20 and the tail as an inline reset 8-44, volatile g_frameTime 11 (fixes the sum, moves the EDX
 // load), a second name for `p` fixes `[edi+ecx]` but flips the timer sum (7, not applied); h3e 152 -> 8: (1) the racer slots read as a nested member of
 // g_world whose innermost offset equals the timers' (+0x528): the game's preheader and `[edi + ecx]` read (194 alone);
@@ -3254,7 +3256,7 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 3; i8a 41 -> 3, ~900 forms: a dead conditional keeps the test in EBX (so -1 is
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 3; m2b unchanged, 10 forms (3-9); i8a 41 -> 3, ~900 forms: a dead conditional keeps the test in EBX (so -1 is
 // not hoisted there), the ids are cleared as eight 0xFF bytes, i7a's dead test is gone. Left: `lea esi,[eax+edx]` in the
 // reset loop, ours [edx+eax] (~500 loop forms). i7a 92 -> 41: a dead test on the tailgated racer's pointer lets the reset block be plain stores; left: our -1 lives in EBX across the function, the game's in EAX for two stores; i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
 // stepped pointer, +0x5B4 read once; 90 with a volatile read of g_frameTime, not used. h15a 96 unchanged, ~70 forms of the reset block (the only part left): an 8-step byte loop
