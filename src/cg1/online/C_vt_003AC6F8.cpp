@@ -1708,7 +1708,8 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
     return GetRequestStatus();
 }
 
-// FUNCTION: 0x001bb6b0 (NONMATCHING; i4s 49 unchanged, 56 forms: typed rows with an `SLobbyRows *g` local give the second loop exactly but rotate the first (74). History: address split in the connected loop: the original loads m_game into EDX, tests [ecx+edx+0x1c0] and only then lea esi,[ecx+edx]; the second list loop also tail-differs (jmp to its test); tried: raw char* offsets, memset values, call inline in args, typed m_players test, off local, integer address arithmetic i*0x64+(int)game (no change), SLobbyPlayer* = &game->m_players[i] (129, worse); suspect: both player loops were one shared inline helper or the game pointer had another type; best score 49)
+// FUNCTION: 0x001bb6b0 (NONMATCHING 49; m5c unchanged, 37 forms: equal arms on the second loop's pointer with the callback as the condition
+// 44, but they leave a dead load of it (not kept); the first loop's address split 128-194. i4s 49 unchanged, 56 forms: typed rows with an `SLobbyRows *g` local give the second loop exactly but rotate the first (74). History: address split in the connected loop: the original loads m_game into EDX, tests [ecx+edx+0x1c0] and only then lea esi,[ecx+edx]; the second list loop also tail-differs (jmp to its test); tried: raw char* offsets, memset values, call inline in args, typed m_players test, off local, integer address arithmetic i*0x64+(int)game (no change), SLobbyPlayer* = &game->m_players[i] (129, worse); suspect: both player loops were one shared inline helper or the game pointer had another type; best score 49)
 // Slot 19: reports the players of game `id` to `cb` (the callback of ListPlayers). While connected
 // that is our own game, otherwise the game with that id in the request's or the buddy's list.
 void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)

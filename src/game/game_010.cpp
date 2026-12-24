@@ -6,6 +6,7 @@
 #include "core/byval.h"                 // Get
 #include "core/conv.h"
 #include "core/vec4.h"
+#include "core/rdataconst.h"
 
 // The text part of a sprite (CHudSprite +0x20, filled by SetPromptText; CHudSprite names those
 // bytes u/v/textScale). Placeholder names.
@@ -139,7 +140,9 @@ struct SPromptColours
     CVec4 mid, lo;
 };
 
-// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING i2d 137 -> 124: the edge factors in a vector, as in PromptDrawA; the instructions agree now, left: 82 stack-slot rows (frame 0x164, game 0x154); 15 forms of the shadow colours, blocks and random generator: no change. h18d 180 -> 137: the edge offset as one vector that is scaled, copied and then sheared in place (~90 forms). h15d 180, whole-program link 240 -> 185: the two colours in a struct. h13d 188 -> 180: the edge size from a helper that takes the size by reference,
+// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING m5c 124 -> 122: the quad pointer set before the random seeds, b before a. Only
+// stack slots are then left: with s2.x for s1.x in `sx` no other row differs and the frame is the game's 0x154, but the
+// score is 143 (the slots of the temporaries; 26 forms, names do not matter). i2d 137 -> 124: the edge factors in a vector, as in PromptDrawA; the instructions agree now, left: 82 stack-slot rows (frame 0x164, game 0x154); 15 forms of the shadow colours, blocks and random generator: no change. h18d 180 -> 137: the edge offset as one vector that is scaled, copied and then sheared in place (~90 forms). h15d 180, whole-program link 240 -> 185: the two colours in a struct. h13d 188 -> 180: the edge size from a helper that takes the size by reference,
 // the black before the offsets, uvs written at each call (~560 forms climbed). h7d 232 -> 193, harness only: SetPalette's stand-in is opaque (it was a leaf,
 // so XMM values stayed live across the flush path), as in the whole-program link. No gain from ~1,500 forms of the offsets, shadow
 // colours, loop and strip helper. Left: ours' frame is 4 slots smaller, ex keeps two loads folded into mulss. h2k 338 -> 232 (351 -> 338 came with Draw2DTexturedStrip's unpinned convention): ex/ey are scalars (no `w` vector: its copy-out was four extra movs), shear one statement per product, s2 built before s1, `ff = fade * fade` with the slide sum in two statements and shadowB.w stored before pos.y (VC factored the one-expression form), and `count` itself counts down (the game has one slot, [esp+0x3c]; ours copied it to `remaining`); left: cols and everything above them 0x10 lower than the game's, s2.x low at [esp+0x30] in the game, 1.0/0.0/halfBlack in XMM3/XMM4/XMM5 (ours XMM4/XMM5/XMM3) with halfBlack reloaded at the loop head, one 0.036 constant register for both products; no gain: declaration orders of col/shadowA/shadowB, uvs first, s1/s2 field by field or built from each other, black before shear (265), inv after the set-up (263); w60f 381 -> 351: (1) the five strip origins are by-reference arguments of the forceinline StripAt, which copies each into its own local before taking its address (the game ranks them as an inlined helper's locals: o1..o4 end up contiguous at 0xE8..0x100, o0 at 0xC8, next to the game's 0xF0..0x108 / 0xD0; a function-scope `CVec2 o[5]` ranked them low, 0x58..0x78); (2) `CVec2 w = CVec2(view->scale, spr->size.y) * 0.036f; ey = w.y; ex = spr->size.x * w.x` instead of two scalar products: the game loads 0.036 once into XMM3 for both products and the frame grows by 0x10 to 0x154 as the game's (the scalar form is 0x144: 363, 109 stack-slot rows; this form 60 stack-slot rows but 363 insns vs the game's 352: the CVec2 copy-out adds four movs); a leftover dead `CVec2 o[5]` after (1) scored 347 (dead: removed); left: the game's col/shadowA at 0xC0 / 0xD0 and shadowB at 0xE0 are 0x10 above ours, the fade>0 block and the copy-outs of w; w49i 384 -> 381 (the five strip origins in one function-scope CVec2 o[5], same as five scalars-in-one-statement locals); slotrefs: the game keeps o1..o4 contiguous at the TOP of the frame (0x100..0x11C, after the CVec4 cols/Lerp temps) and o0 at 0xE0, ours puts them low (0x28..0x3C) below cols (0x60 vs the game's 0x40) = 0x20 more bytes in front of cols, the Lerp hidden temps (0x7C vs 0x5C) and inv (0xDC vs 0xA0) follow; no declaration/scope form moved them; esc451: 615 -> 430, frame now 0x154 as the game: the LerpCall
@@ -206,9 +209,9 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         g_2dTexture = tex;
     }
 
-    rng.a = -0x75bcd16;
-    rng.b = 0x75bcd15;
     CVec2 *quad = g_2dCorners;
+    rng.b = 0x75bcd15;
+    rng.a = -0x75bcd16;
     do {
         float r = (float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f - (view->m_0c + view->m_0c);
         float fade = ClampF(r, 0.0f, 1.0f);
@@ -332,7 +335,10 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
     return a + (b - a) * f;
 }
 
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 136; i9p unchanged, ~1,000 forms: 134 at best, but 0x5C380 then
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 73; m5c 136 -> 133 -> 73: the third band's cut factor before the two
+// stops are copied; 0.51f is the const object at 0x389DD0 (m3b), all seven reads or it costs. Left, 14 rows besides slots:
+// `axis.y *= inv` in place in XMM3 (equal arms on it 138), the y term as the sum's left operand in the loop (its operand
+// orders 73, equal arms 609-643), one load and one copy in the third band. History: 136; i9p unchanged, ~1,000 forms: 134 at best, but 0x5C380 then
 // goes 124 -> 127 (not kept); first difference: `axis.y *= inv` in the other operand order. i2d 139 -> 136: axis stored member by member (its scaling in 6 forms, the dot product in 10: no gain). h18d 204 -> 139: parameter order as in DrawFadeQuads, the third band's test against 0.48 (was 0.51), the axis scaled in place (~300 forms). Left: operand roles of the loop's dot product, a few temporaries' slots. h13d 230 -> 204: LerpAB sets b's pointer first, axis.y before axis.x (~370 forms climbed). h10d 823 -> 230: the walk is a counted loop (the compiler makes the
 // (count + 2) / 6 trip count itself: -> 416, 261 without a hand-written count), uvs declared right before count (count then stays on the stack
 // and uvs in EDX: the whole loop set-up agrees), the axis from references. Left: the first 15 instructions (the game loads dir->x first). w48i 823 unchanged: a count-up loop with the /6 in the loop condition (`do {..} while (++q < (unsigned)(count + 2) / 6)`) scored 947 (reverted); the preheader order is not settled by where q is written; the game's two pointer set-ups before the `mul` and count in ESI (`add esi,2; mul esi`) are one allocation decision, ours loads count into EAX; the by-value LerpAB temps are real in the game (seven result temps), so the w48i by-reference rule of 0x18A170 does not apply here; w47b 823, no change: conv lines read first (SAME, no stand-in issue: PromptDrawA/CallGradient are the only callers, Draw2DColouredVerts and LerpCall are the real bodies); the register difference is the whole preheader: the game loads count into ESI (`mov esi,[ebp+0x14]; cmp esi,4`), forms corners-uvs (`mov eax,[ebp+0x10]; lea ecx,[eax+4]; sub eax,edx; mov [esp+0x1c],eax`) and `lea ebx,[edx+0xc]` BEFORE `add esi,2; mov eax,0xAAAAAAAB; mul esi`, so uvs (EDX) is dead before the mul clobbers EDX and keeps its register; ours loads count into EAX and does `lea edx,[eax+2]; mul edx` first, so uvs is demoted to the stack and corners takes ECX (this is the (R2) demotion of the notes below, now located exactly: it is the order of the count test / q computation against the two pointer set-ups, which the c/uv/q declaration order does not move); w14b 863 -> 823: the cut points through the by-reference CutPoint helper (see it); the frame is still 0x464 against the game's 0x454 and uvs is on the stack (ours dir=EAX span=EDX corners=ECX): the preheader's /6 (`mul`) clobbers EDX before uvs is used, so R2 demotes uvs and promotes corners, while the game does `add esi,2; mul esi` after `lea ebx,[edx+0xc]` with count in ESI (c/uv/q declaration order and q placement change nothing: all 823); w13a's `int k = 1` variable index at c[k]/uv[k] sites reaches 735 only in one particular mix (uniform at every lane-1 site 850, five sites 859: a numbering accident, not the re-read the diagnosis assumed); esc497 898 -> 885: convention now SAME (dir=EAX span=ECX uvs=EDX): PromptDrawA calls it through the esc44 forceinline wrapper PromptGradientQuads and the driver's CallGradient holds no CVec4; register params still differ (ours dir=EAX span=EDX corners=ECX, uvs on the stack; declaration/placement of c/uv/q, an index loop and c derived from uv changed nothing or cost); stack layout: game order low->high = hot set, 4-byte temps, the seven LerpAB result temps (0x2F0..0x35C), then cols/tex/pts contiguous at the top; our arrays always sit right above the hot set (0x80) whatever their scope, order or owner (inline helper); a struct { cols; tex; pts } lands after the 4-byte temps but still below the Lerp temps (901; reversed field order 838 by chance, not the game's layout); scratch build/agent_esc497/var1..6,13; esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
@@ -408,27 +414,27 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     } else {
                         cols[4] = s2;
                         cols[5] = s2;
-                        float g = (0.51f - t0) / (t1 - t0);
+                        float g = (g_k389DD0 - t0) / (t1 - t0);
                         pts[4] = CutPoint(c[0], c[2], g);
                         pts[5] = CutPoint(c[1], c[3], g);
                         tex[4] = CutPoint(uv[0], uv[2], g);
                         tex[5] = CutPoint(uv[1], uv[3], g);
-                        cols[6] = LerpAB(s2, s3, (t1 - 0.51f) * 2.0408163f);
+                        cols[6] = LerpAB(s2, s3, (t1 - g_k389DD0) * 2.0408163f);
                         cols[7] = cols[6];
                         n = 8;
                     }
                 }
-            } else if (t0 < 0.51f) {
+            } else if (t0 < g_k389DD0) {        // 0.51f; the const object, not the literal (m3b: 133 -> 73 at all seven)
                 cols[0] = LerpAB(s1, s2, (t0 - 0.48f) * 33.333332f);
                 cols[1] = cols[0];
-                if (t1 < 0.51f) {
+                if (t1 < g_k389DD0) {
                     cols[2] = LerpAB(s1, s2, (t1 - 0.48f) * 33.333332f);
                     cols[3] = cols[2];
                     n = 4;
                 } else {
+                    float f = (g_k389DD0 - t0) / (t1 - t0);
                     cols[2] = s2;
                     cols[3] = s2;
-                    float f = (0.51f - t0) / (t1 - t0);
                     pts[2] = CutPoint(c[0], c[2], f);
                     pts[3] = CutPoint(c[1], c[3], f);
                     tex[2] = CutPoint(uv[0], uv[2], f);
@@ -439,9 +445,9 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     n = 6;
                 }
             } else {
-                cols[0] = LerpAB(s2, s3, (t0 - 0.51f) * 2.0408163f);
+                cols[0] = LerpAB(s2, s3, (t0 - g_k389DD0) * 2.0408163f);
                 cols[1] = cols[0];
-                cols[2] = LerpAB(s2, s3, (t1 - 0.51f) * 2.0408163f);
+                cols[2] = LerpAB(s2, s3, (t1 - g_k389DD0) * 2.0408163f);
                 cols[3] = cols[2];
                 n = 4;
             }
@@ -670,7 +676,8 @@ static __forceinline void PromptAxes(const CVec4 &sc, float k, CVec2 &xAxis, CVe
     yAxis.y = sc.y;
 }
 
-// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING 79; i5p 113 -> 79 (stack offsets masked 38 -> 20), ~3,700 climbed forms: the half size as a const reference
+// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING 79; m5c unchanged, 58 forms 79-645: left are the operand orders of
+// `xAxis * h.x` (the game copies the axis, ours h.x) and `yAxis * offA.y` (the game copies y). i5p 113 -> 79 (stack offsets masked 38 -> 20), ~3,700 climbed forms: the half size as a const reference
 // swaps XMM3 / XMM4 of the rotated centre to the game's. i2d 132 -> 113: the edge factors (scale * 0.036, 0.036) in a vector put 0.036 in XMM3; no gain from 13 forms of the rotated centre. h18d 265 -> 132: offB scaled, copied and then sheared in place, `pos` holds the rotated half first (~300 forms). Left: XMM3 / XMM4 of the rotation. h15d 497 -> 265: a walking corner pointer next to the counter (the game's two
 // induction pointers, -51), the axes stored member by member by a helper that takes the sin / cos vector by reference (the
 // products then copy the axis, not the vertex: -147), the rotated centre and the sum as named vectors, dir before span. Frame
@@ -828,7 +835,9 @@ static __forceinline float HalfSum(float a, float b)
     return a;
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 291; l1s 415 -> 291: the ghost offset in three statements on one variable (its
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 281; m5c 291 -> 281: 2.5f is the const object at 0x3A2D50 (m3b). In the game `a`, the
+// five origins and `g` share one slot (raw 0x18), the products' temporaries sit at 0x20; one vector for all of them
+// 370-451, `const CVec2 &size` 410, inv written directly 295, exposed 492. History: l1s 415 -> 291: the ghost offset in three statements on one variable (its
 // slot group: -73), both cosine averages in a vector before the sway, p written through Set after both sums, uv from MulInv.
 // Left: `inv` copied through a temporary (written directly it goes into registers, 313-542; the game stores it directly and still
 // reads it from memory), 0.5 in XMM4 for the game's XMM3, the slot of `a` / o1..o4 below the product temporaries (~130 rows).
@@ -924,7 +933,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 CVec4 ang;
                 ang.x = PromptEase(view->m_0c) * 23.0f + uv.x * 1.5f;
                 ang.y = view->m_0c * 9.0f + uv.y * 4.0f;
-                ang.z = view->m_0c * 7.0f + uv.x * 2.5f;
+                ang.z = view->m_0c * 7.0f + uv.x * g_k3A2D50;      // 2.5f; the const object (m3b: 291 -> 281)
                 ang.w = PromptEase(view->m_0c) * 19.0f + uv.y;
                 ang = PromptCos4(ang);  // back into the angles, as in the game (0x5BC75..0x5BCF0)
                 CVec2 avg(HalfSum(ang.y, ang.x), HalfSum(ang.w, ang.z));

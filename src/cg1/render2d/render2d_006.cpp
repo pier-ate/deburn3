@@ -157,9 +157,13 @@ static __forceinline CVec2 MulXY(const CVec2 &a, const CVec2 &b)
 
 // A vector limited to (hx, hy). i5p: the assembler reads the two limits from their own parameter slots, so the same
 // 1.0f is stored twice as in the game (MinF copies the limit to one more slot).
-static __forceinline CVec2 MinXY(const CVec2 &src, float hx, float hy)
+// m5c: it also forms prod.y = a.y * b.y first: the game computes that product between the two limits (hx is set first,
+// so it is the last parameter) and the copy of src.
+static __forceinline CVec2 MinXYWithProductY(const CVec2 &src, float hy, float hx, CVec2 &prod, const CVec2 &a,
+                                             const CVec2 &b)
 {
     CONV_ALIGN16_OBJ();
+    prod.y = a.y * b.y;
     CVec2 v;
     v = CVec2(src.x, src.y);
 #if defined(_M_IX86)
@@ -182,7 +186,9 @@ static __forceinline CVec2 MinXY(const CVec2 &src, float hx, float hy)
 #endif
 }
 
-// FUNCTION: 0x001c59a0 (NONMATCHING 119; l2s 122 -> 119: vsize.y stored after uvs[0]. The game's `corners` is not
+// FUNCTION: 0x001c59a0 (m5c 119 -> MATCH: the product ratio * uvs[0] is a vector of its own, copied to a temporary in a block
+// before the sum (25; its y formed before the minimum), `corners` not aligned, col after the origin (18), the product's y
+// formed inside the minimum (4), hx last (2), equal arms on the pivot (0). History: l2s 122 -> 119: vsize.y stored after uvs[0]. The game's `corners` is not
 // 16-aligned: it lies at 0x38 and shares its slot with the minimum's copy of invSize, and the product ratio * uvs[0] has
 // a slot of its own (0x50) because its y is alive across the minimum; 24 forms (product or its y before the minimum, also
 // through volatile reads, corners as a struct or in other scopes): 133-254. k3c 126 -> 122: the second origin first and `corners` 16-aligned give the game's frame 0x74 (either alone: 133 / 126). Left: ratio.y times uvs[0].y is computed before the minimum in the game. i5p 147 -> 126 (stack offsets masked 45 -> 17), ~3,000 climbed forms: MinXY, products by value, vsize member by member. Left:
@@ -222,21 +228,26 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     SetTexelBiasInline(0.1f, 0.1f);
     SetState8FInline(true);
     if (ctx->backdrop) {
-        CVec2 off = MulXY(ctx->pivot, spr->size);
+        // Equal arms: they turn the operands of both products to the game's order.
+        CVec2 off = MulXY(ctx ? ctx->pivot : ctx->pivot, spr->size);
         SRectCorners rect;
         rect.lo = spr->pos - off;
         rect.hi = spr->size + spr->pos + off;
         CVec2 origin(0.0f, 0.0f);
         Draw2DFlatRects(&spr->colour, &origin, &rect.lo, 1);
     }
-    const C2DColour *col = (const C2DColour *)&spr->colour;
     CVec2 origin(0.0f, 0.0f);
+    const C2DColour *col = (const C2DColour *)&spr->colour;
     CVec2 ratio;
     ratio = spr->size / ctx->invSize;
-    __declspec(align(16)) CVec2 corners[2];     // k3c: gives the game's frame 0x74
-    CVec2 mn;
-    mn = MinXY(ctx->invSize, 1.0f, 1.0f);
-    corners[0] = spr->pos + MulXY(ratio, uvs[0]);
+    CVec2 corners[2];
+    CVec2 uvOff, mn;                    // uvOff = ratio * uvs[0]
+    mn = MinXYWithProductY(ctx->invSize, 1.0f, 1.0f, uvOff, ratio, uvs[0]);
+    uvOff.x = ratio.x * uvs[0].x;
+    {
+        CVec2 q = uvOff;
+        corners[0] = spr->pos + q;
+    }
     corners[1] = corners[0] + mn * ratio;
     uvs[1] = mn * vsize;
     const CVec2 *uvsP = uvs;            // i5p: 132 -> 126

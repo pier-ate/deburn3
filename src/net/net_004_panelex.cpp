@@ -50,7 +50,12 @@ static __forceinline float GX(const CVec2 &v) { return v.x; }
 static __forceinline float GY(const CVec2 &v) { return v.y; }
 static __forceinline void SetR(CVec2 &d, const float &x, const float &y) { d.x = x; d.y = y; }
 
-// FUNCTION: 0x000fae00 ?DrawFePanelEx@@ (NONMATCHING 54. i6s 1992 -> 210: UVs written field by field, the texture
+// FUNCTION: 0x000fae00 ?DrawFePanelEx@@ (NONMATCHING 54. m5c unchanged, 60 forms; NOT kept because it does not reach 0: 22 with
+//   CVec4 wideLo = *(ctxp ? &g_fePanelColourWide : &g_fePanelColourWide) * spr->colour;     (equal arms on the ADDRESS stop VC
+//   sharing the two equal products: 28) and
+//   q[0].Set(GX(edge) + GX(g_2dCorners[7]), GY(c[6]) - GY(edge));     in the top line (22).
+// Left is one pair, 0xFB30C: the game loads pos.x and adds size.x in c[7]'s sum, ours the reverse (8 source orders the same,
+// volatile 91-93). Start there. i6s 1992 -> 210: UVs written field by field, the texture
 // vectors in g_2dCorners[10..], colour choices as if / else with both stores in each arm, the real 2D draw bodies in the
 // harness. j1s 210 -> 54: every corner through Set(x, y) in plain order with by-value component reads, the whole corner
 // set in both arms of each flag test. Left: the game multiplies wide * colour twice in the same operand order before

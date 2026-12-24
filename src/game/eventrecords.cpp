@@ -397,7 +397,8 @@ picked:
     return *(const SCarId *)&result;
 }
 
-// FUNCTION: 0x0005f0a0 (NONMATCHING 58, m4c unchanged, 51 forms: closest `c.lo == *(volatile int *)&slot.lo && c.hi == slot.hi` with CONV_EXPOSE, same score but fewer edits, not kept; m1c unchanged, ~100 forms. Best structure (63, not kept): no CONV_EXPOSE, the car first as in the
+// FUNCTION: 0x0005f0a0 (NONMATCHING 59; 58 until include/game/input.h read g_k384148 / g_k384150 by name: either of the two alone gives
+// 59, both as literals 58 (m5c): an accident of numbering, not a cause to look for here. m4c unchanged, 51 forms: closest `c.lo == *(volatile int *)&slot.lo && c.hi == slot.hi` with CONV_EXPOSE, same score but fewer edits, not kept; m1c unchanged, ~100 forms. Best structure (63, not kept): no CONV_EXPOSE, the car first as in the
 // game, `const SCarId &c = request->m_cars[j]; if (c.lo == slot.lo && c.hi == (i ? slot.hi : slot.hi) && colours[j] == colour)`: every
 // slot, i / slot in EBP / EDI and the order of the tests are then the game's; left: the inner loop loads the slot's side into
 // ECX (game: the j side into EDX), and i is not spilled to [esp+0x20] (frame 0x18 for 0x1c). Without the equal arms the slot's lo is

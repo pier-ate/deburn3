@@ -134,7 +134,8 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
+// FUNCTION: 0x000759f0 (NONMATCHING m5c 27 unchanged, 37 forms: m3c's 35 form (all instructions, mode / session in each other's register) with
+// equal arms on mode, session or either call, second pointers, session set elsewhere: always 35. m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
 // swapped (35). The link's 41 is the same rows, plus the place of one cell store / constant load pair and the scratch rotation going on for
 // one more call: not a separate source problem. m1c 43 -> 27, ~105 forms: the score's first store volatile in place of CONV_EXPOSE(score), the name's
 // format read in the call. Left: the count in EAX (game ECX, one step of the scratch rotation from there to the first score call)
