@@ -351,7 +351,43 @@ static __forceinline void ListPromptRe(unsigned __int64 flags, int c)
     g_widgetMgr.m_w0D80.Func_D5DA0(flags, c);
 }
 
-// FUNCTION: 0x0009cb60 ?UpdateList@COnlineScreen3ABE7C@@QAE_NXZ (NONMATCHING i8o 705 -> 55: all callee stand-ins repaired together, full table paths, typed members (SJoinView), do-while colour loops. Left: the font-text sprite only. The game keeps the text in ESI and the sprite in EDI over SetupFontText (`mov esi,edi` before the call) and sets the zero register again after the block; ours keeps the zero in EDI, the sprite in ESI, the text in a slot. 0xA9D10 and 0xB4770 have the same difference. ~150 forms: null tests on either pointer, a second sprite local, SetupStyledTextB 0x1C4EE0 as an inline helper, the sprite re-read from the widget (that one puts the text in ESI but reloads the sprite after the call))
+// The caption arm of ShowTextPanel (frontend/textpanel.h: BuildText with SetupStyledTextB 0x1C4EE0 inside) as UpdateList
+// expands it; the copy is only here for the equal arms below.
+static __forceinline void ListCaptionText(CFeSpriteDef *sprite, float height, int style, const unsigned short *text,
+                                          const CVec2 &scale, const CVec2 *anchor, const CVec2 *pivot,
+                                          const CVec4 *colour, CFont *font)
+{
+    // m3p: the equal arms leave no instruction. The test is one more use of `sprite`, which then gets EDI for the whole
+    // block; without it the constant 0 keeps EDI and the sprite is spilled (score 106).
+    sprite->SetupFontText(height, sprite ? font : font, anchor, pivot, colour, text, g_2dTextDrawB[style]);
+    CVec2 ts(scale.x / sprite->size.x, scale.y / sprite->size.y);
+    sprite->textScale = *(CFeTextScale *)&ts;
+}
+// The widget's sprites are at +0x30 / +0x34.
+static __forceinline void ListCaption(C_vt_003AB550 *w, const CVec2 *textPos, const CVec2 *textPivot,
+                                      const unsigned short *text, float height)
+{
+    w->m_active = true;
+    w->m_0B = false;
+    int root = g_feTexDict.m_textureId;
+    *(CFeSpriteDef **)((char *)w + 0x30) = g_feTexDict.Alloc(root, w->m_layer + 1);
+    ListCaptionText(*(CFeSpriteDef **)((char *)w + 0x30), height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
+                    &g_feFade.colour, g_font);
+    *(void **)((char *)w + 0x34) = 0;
+}
+static __forceinline void ListCaptionPanel(C_vt_003AB550 *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
+                                           const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                                           const unsigned short *text, float height)
+{
+    int root = g_feTexDict.m_textureId;
+    ListCaption(w, textPos, textPivot, text, height);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, w->m_layer);
+    *(CFeSpriteSetup **)((char *)w + 0x34) = panel;
+    panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
+}
+
+// FUNCTION: 0x0009cb60 ?UpdateList@COnlineScreen3ABE7C@@QAE_NXZ
+// (m3p 55 -> MATCH: the "no games" text is ShowTextPanel's caption arm, with one equal-arm argument in ListCaptionText)
 // Per-frame refresh of the game list: once the lobby request has delivered its entries (the
 // callback 0x9C910 filled the first table), copies them to the second table, rebuilds the rows,
 // colours them by whether they can be joined, moves the selection highlight and the scroll
@@ -374,21 +410,8 @@ bool COnlineScreen3ABE7C::UpdateList()
             }
             if (g_widgetMgr.m_w6078.m_active)
                 g_widgetMgr.m_w6078.Release();
-            int texture = g_feTexDict.m_textureId;
-            const unsigned short *text = g_textBank->strings[0x1D0 / 4];
-            g_widgetMgr.m_w4A30.m_active = true;
-            g_widgetMgr.m_w4A30.m_0B = false;
-            // The widget's sprites are at +0x30 / +0x34. Written as casts: in a function of this size VC calls the
-            // member template Raw<T> instead of expanding it (i6o rule 8).
-            CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-            *(CFeSpriteDef **)((char *)&g_widgetMgr.m_w4A30 + 0x30) = box;
-            box->SetupFontText(32.0f, g_font, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
-            CVec2 scale(2.0f / box->size.x, 2.0f / box->size.y);
-            box->textScale = *(CFeTextScale *)&scale;
-            *(void **)((char *)&g_widgetMgr.m_w4A30 + 0x34) = 0;
-            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-            *(CFeSpriteSetup **)((char *)&g_widgetMgr.m_w4A30 + 0x34) = panel;
-            panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
+            ListCaptionPanel(&g_widgetMgr.m_w4A30, 3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor, &g_feJoinPivot,
+                             &g_feJoinSize, g_textBank->strings[0x1D0 / 4], 32.0f);
             if (g_widgetMgr.m_w0D80.m_active) {
                 CFeWidget *w = &g_widgetMgr.m_w0D80;
                 w->Release();

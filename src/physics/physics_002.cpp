@@ -3094,7 +3094,7 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 //     CVec4 tp = TransformPoint(B, mp);  SCarDamage *dmg = *(SCarDamage *MATCH_VOLATILE *)&fx->damage;  dir = Vec4Sub(dmg->.., tp);
 // (plain: the arms reuse dmg and fx moves to EDX, 491), so something in the original between the two reads counts as a store to fx.
 // With that form left: `addss sum,w` in the wheel loop adds in place, mp sits at 0x60 (game 0x110), the loop scalars below A.
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 337; i8p: four named vectors, 336 -> 372 in the harness but without the
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 334; m3p: one `pos` for both loops, 337 -> 334; c in its arm 337, mp for pos 349, equal-arm ternaries on damage / model / mp with a `moved` local 379-542. i8p: four named vectors, 336 -> 372 in the harness but without the
 // constructor-iterator call in the whole-program link; raw buffer, __m128, struct and CMatrix forms 375-384, scopes of the locals nothing. i7p: 508 in the whole-program link, which calls the
 // vector constructor iterator for `CVec4 axes[4]` (the game does not); four named vectors `ax, ay, az, ao` assigned from the constants
 // score 376 there but 372 here (a struct or a CMatrix 375, declaration order nothing): not applied. i4p 349 -> 336 (11 rows once stack offsets are
@@ -3113,6 +3113,7 @@ void __stdcall Func_12B390(void *record)
     float sum;
     CMatrix B;
     CVec4 mp, dir, c;                           // i2p: declared here, not in the loop (their slots follow it)
+    CVec4 pos;                                  // m3p: one position for both loops (337 -> 334)
     axisX = g_vecX;
     axisY = g_vecY;
     axisZ = g_vecZ;
@@ -3161,7 +3162,6 @@ void __stdcall Func_12B390(void *record)
             { CVec4 t = axisZ; t *= rest; B.row[2] += t; }
             { CVec4 t = axisO; t *= rest; B.row[3] += t; }
         }
-        CVec4 pos;
         pos.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
         fx->damage->partBase[i].row[3] = TransformPoint(A, pos);
         if (!mirror)
@@ -3223,7 +3223,6 @@ void __stdcall Func_12B390(void *record)
         A.row[1] = Vec4Add(A.row[1], axisY * rest);
         A.row[2] = Vec4Add(A.row[2], axisZ * rest);
         A.row[3] = Vec4Add(A.row[3], axisO * rest);
-        CVec4 pos;
         pos.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
         float oldY = fx->damage->body[k].row[3].y;
         fx->damage->body[k].row[3] = TransformPoint(A, pos);
