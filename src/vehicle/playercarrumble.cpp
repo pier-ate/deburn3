@@ -1131,9 +1131,10 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
 // Racer record fields read by AcquireTuning: the id at +0x1970.
 struct SRacerId { char pad000[0x1970]; CgsID m_id; };
 
-// m8v (18 unchanged, 25 forms): car read volatile in the loop and again in the new-slot arm 17 (id then in EBX as in the game, but car in
-// EAX for EDI and the walk pointer in EDI for EDX); not used.
-// FUNCTION: 0x0011a810 (NONMATCHING f7b: 18, no change: car as a one-pointer struct by value (RULES esc688; VC
+// m11v (18 kept, ~50 forms): `owner` = car read volatile once per path, and used once more BEHIND CopyTuning (`r = b->m_slots[i]; if ((int)owner >
+// (int)r) return r; return b->m_slots[i];`): 0 in the harness but 10 in the link, 7 with the id compare's sides swapped. A FALSE harness match: the
+// stand-in for CopyTuning is opaque, the real body keeps EAX. Judge it in the link. Left there: t in ECX (game EAX), the racer in EAX (ECX).
+// FUNCTION: 0x0011a810 (NONMATCHING f7b: 18, no change:car as a one-pointer struct by value (RULES esc688; VC
 // scalarises it, same code), do/while, a racer local (18), `break` with the new-slot arm after the loop (66), the
 // id compared as two halves (86); the game's car is two separate loads (EDI in the compare block, which dominates
 // the found arm, EBX in the new-slot arm): loads CSE'd along dominator paths, not one enregistered parameter, the
