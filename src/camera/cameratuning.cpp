@@ -233,7 +233,7 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
     return v;
 }
 
-// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 22; m8r unchanged, 43 forms of the last BlendKeys on top of the volatile g_camAimLimit (16): m_1C == 0 as a local or a ternary, equal arms on each argument 16-218, `m_1C ? m_18 : m_18` gives other registers but 35; m4c unchanged, 47 forms: 16 with g_camAimLimit read through volatile, not kept; k2p 103 -> 22: BlendKeys writes
+// FUNCTION: 0x0015f5e0?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING 22; m15r unchanged, 21 forms on top of the volatile g_camAimLimit: `m_1C == 0` in an int before `seg` gives the game's `sete al` and push order, but the seg / node reads go wrong (106); m8r unchanged, 43 forms of the last BlendKeys on top of the volatile g_camAimLimit (16): m_1C == 0 as a local or a ternary, equal arms on each argument 16-218, `m_1C ? m_18 : m_18` gives other registers but 35; m4c unchanged, 47 forms: 16 with g_camAimLimit read through volatile, not kept; k2p 103 -> 22: BlendKeys writes
 // its two points through a pointer (so the members are read again after it), `seg` read before the last BlendKeys with ShotLanePoint's arguments by
 // reference (46; either alone 183-224), the mode-0 tail in an `if (m_20 == 0)` block, which gives every stack slot of the game. Left: `sete al` (ours cl) and
 // the push order of the last BlendKeys, `lim`'s operand order (4 forms, no effect). i9p unchanged, 16 forms: references or

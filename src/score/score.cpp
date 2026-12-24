@@ -2586,20 +2586,29 @@ struct SNearVec2
     SNearVec2 operator*(const float &s) const { SNearVec2 r; r.x = x * s; r.y = y * s; return r; }
     SNearVec2 &operator*=(float s) { x *= s; y *= s; return *this; }
     float Dot(const SNearVec2 &o) const { return x * o.x + y * o.y; }
-    float DotYX(const SNearVec2 &o) const { return y * o.y + x * o.x; }     // the squared distances add y first
+    // The squared distances add y first; matching (m15r): y's product built in the accumulator, which loads x first.
+    float DotYX(const SNearVec2 &o) const { float r = y; r *= o.y; r = x * o.x + r; return r; }
 };
 
 // `c` in the frame of the axes a / b, moved to `at`.
 static __forceinline SNearVec2 PlaceNear(const SNearVec2 &c, const SNearVec2 &a, const SNearVec2 &b, const SNearVec2 &at)
 {
-    float ry = c.x * a.y + c.y * b.y + at.y;
-    float rx = a.x;                     // matching (m14r): the product built in the accumulator
+    float ay = a.y * c.x;
+    float ry = b.y * c.y;
+    ry += ay;
+    ry += at.y;
+    float rx = a.x;                    // matching (m14r): the product built in the accumulator
     rx *= c.x;
     rx = c.y * b.x + rx + at.x;
     return SNearVec2(rx, ry);
 }
 
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 159; m14r 246 -> 159, 47 forms: one product of each x sum built in its own accumulator (`rx = a.x; rx *= c.x; rx = c.y * b.x + rx + at.x;`: 181, the same for tw.x: 159; for the y sums 199-217). Left: the slots of centre / thalf / tcentre (game: centre and tcentre share [esp+0x18], thalf [esp+0x10]; one variable read through the reference gives that but 435), `at` read from memory (as two const float &: right, but the frame shrinks, 534), a.y copied in ry, v built before d is added (339-431). centre / tcentre in blocks 474-653, a block from centre, thalf, tcentre, tw or v to the end 159. m12r unchanged, 30 forms: `v = (C + D) - (A + B); v += d;` as initialiser gives the game's v / w slots but 291;m9r unchanged, 11 forms of PlaceNear: y before x and one shared c.y * one 246, `* one` on a.y, b.y or c.x 355-401; m8r 306 -> 246, ~65 forms: an extent vector of its own in a block for each car (296), C, D and thalf read through const references in the transform and the scales (263), the last test as `if (..) return true; return false;` (246). Left: PlaceNear's products (the game does y before x and spills B.x), centre at [esp+0x38] for [esp+0x18]; m4b 329 -> 306, 43 forms: centre passed through a const reference stays in memory, as in the game (at [esp+0x38], the game [esp+0x18]); tcentre too 536, own field by field 515-543;m2b 407 -> 329, 42 forms: one boxMin for both cars (rule 44: 358), C declared before D (335), A before B
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 147; m15r 159 -> 147, 56 forms: DotYX's y product and own.y in accumulators.
+// LEAD 294 with the GAME'S FRAME AND SLOTS (build/agent_m15r/n6.py r1): one `centre` for both cars, PlaceNear(c, a, b, const char *m) reads at.x / at.y as
+// m + 0x40 / + 0x48 and places the traffic car too (`tw = PlaceNear(cr, cx, dr, tc + 0x60)`), `C *= thalf.x; D *= thalf.y;` without `th`. Left there: own.y
+// before own.x with B.x spilled (a border between them 489, y written first 302), tw's C.x loaded last, `v = (C + D) - (A + B); v.x += d.x; v.y += d.y;`
+// gives the game's copies for v but joins the arms' tails (425).
+// m14r 246 -> 159, 47 forms:one product of each x sum built in its own accumulator (`rx = a.x; rx *= c.x; rx = c.y * b.x + rx + at.x;`: 181, the same for tw.x: 159; for the y sums 199-217). Left: the slots of centre / thalf / tcentre (game: centre and tcentre share [esp+0x18], thalf [esp+0x10]; one variable read through the reference gives that but 435), `at` read from memory (as two const float &: right, but the frame shrinks, 534), a.y copied in ry, v built before d is added (339-431). centre / tcentre in blocks 474-653, a block from centre, thalf, tcentre, tw or v to the end 159. m12r unchanged, 30 forms: `v = (C + D) - (A + B); v += d;` as initialiser gives the game's v / w slots but 291;m9r unchanged, 11 forms of PlaceNear: y before x and one shared c.y * one 246, `* one` on a.y, b.y or c.x 355-401; m8r 306 -> 246, ~65 forms: an extent vector of its own in a block for each car (296), C, D and thalf read through const references in the transform and the scales (263), the last test as `if (..) return true; return false;` (246). Left: PlaceNear's products (the game does y before x and spills B.x), centre at [esp+0x38] for [esp+0x18]; m4b 329 -> 306, 43 forms: centre passed through a const reference stays in memory, as in the game (at [esp+0x38], the game [esp+0x18]); tcentre too 536, own field by field 515-543;m2b 407 -> 329, 42 forms: one boxMin for both cars (rule 44: 358), C declared before D (335), A before B
 // (330), C scaled whole (329). No gain on top: one centre for both 399-411, an extent vector apart from half 358-405, boxMax locals
 // 347-370, tw through PlaceNear 426, own assigned field by field 519-546, volatile centre 381-415. i9a 489 -> 407, ~900 generated forms: operator- and the placing helper
 // build their result in the constructor, boxMin's fields assigned, B before A, thalf / tcentre assigned after their declaration, the
@@ -2929,7 +2938,8 @@ static __forceinline bool CarHitWithin(const char *prog, int off, float window)
     return true;
 }
 
-// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; m8r unchanged, ~58 forms: BLOCK_BORDER after the +0x56C copy 5 (the 0x57C load / store order wrong instead), volatile g_frameTime 11, `racers[p ? i : i]` 47; the [edi+ecx] order never turned; m4b unchanged, 50 forms: `if (numRacers > 0)` in front of the loop 65-69, volatile g_frameTime 11, ternaries on the index 47-216, a second pointer to p 8;m2b unchanged, 12 forms; m1b unchanged, 48 forms, a volatile g_frameTime 11; k1a unchanged, 11 forms of the grade sum: 8-55; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (MATCHING m15r, 8 -> 0, 58 forms: the grade sum's frame time and the +0x57C pointer read through
+// volatile, the old value through a reference, a block copy of `p` for the grade block (that alone turns `[edi+ecx]` in the loop). History: m8r unchanged, ~58 forms: BLOCK_BORDER after the +0x56C copy 5 (the 0x57C load / store order wrong instead), volatile g_frameTime 11, `racers[p ? i : i]` 47; the [edi+ecx] order never turned; m4b unchanged, 50 forms: `if (numRacers > 0)` in front of the loop 65-69, volatile g_frameTime 11, ternaries on the index 47-216, a second pointer to p 8;m2b unchanged, 12 forms; m1b unchanged, 48 forms, a volatile g_frameTime 11; k1a unchanged, 11 forms of the grade sum: 8-55; i3a unchanged, 168 generated forms; h4e no change, ~180 forms: the grade block as an inline of
 // ThresholdUpdate 0x192D20 and the tail as an inline reset 8-44, volatile g_frameTime 11 (fixes the sum, moves the EDX
 // load), a second name for `p` fixes `[edi+ecx]` but flips the timer sum (7, not applied); h3e 152 -> 8: (1) the racer slots read as a nested member of
 // g_world whose innermost offset equals the timers' (+0x528): the game's preheader and `[edi + ecx]` read (194 alone);
@@ -3009,11 +3019,15 @@ void DetectNonSlamTakedowns(char *p)
             *timer = 0.0f;
         }
     }
+    char *self = p;
     if (found) {
-        float g = g_frameTime + P_(float, 0x564);
-        P_(float, 0x56C) = P_(float, 0x564);
+        char *p = self;                 // matching (m15r): a copy for this block, it turns the loop's `[edi+ecx]` above
+        const float &old = P_(float, 0x564);
+        // volatile: the frame time is loaded first, and +0x57C only behind the sum
+        float g = *(MATCH_VOLATILE float *)&g_frameTime + old;
+        P_(float, 0x56C) = old;
         P_(float, 0x564) = g;
-        P_(int, 0x568) = *(int *)(P_(char *, 0x57C) + 0xC);
+        P_(int, 0x568) = *(int *)(*(char *MATCH_VOLATILE *)(p + 0x57C) + 0xC);
         signed char grade = (signed char)p[0x575];
         int n = (signed char)p[0x577];
         if (grade < n - 1 && n != 0) {
@@ -3028,7 +3042,7 @@ void DetectNonSlamTakedowns(char *p)
                 }
             }
         }
-        MvpInlineBoost(p, g_frameTime * g_score3F73F4);
+        MvpInlineBoost(p, *(MATCH_VOLATILE float *)&g_frameTime * g_score3F73F4);
         p[0x574] = 1;
         char *victim = ((char **)g_racerSlots73A1A8)[P_(int, 0x580)];
         if (*(int *)(victim + 0x1920) == 1)
@@ -3280,7 +3294,8 @@ static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool 
 }
 #undef RAWF
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 3; m8r unchanged, ~30 forms: dead vector and loop forms 3, equal arms 7-306; m4b unchanged, 19 forms: 3-78;m2b unchanged, 10 forms (3-9); i8a 41 -> 3, ~900 forms: a dead conditional keeps the test in EBX (so -1 is
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 3; m15r unchanged, 40 forms: 0x194A80's block copies of `p` in nine places, alone and in pairs, turn
+// the sums at +0x3F8 and +0x73E (9, 24) but never the lea; m8r unchanged, ~30 forms: dead vector and loop forms 3, equal arms 7-306; m4b unchanged, 19 forms: 3-78;m2b unchanged, 10 forms (3-9); i8a 41 -> 3, ~900 forms: a dead conditional keeps the test in EBX (so -1 is
 // not hoisted there), the ids are cleared as eight 0xFF bytes, i7a's dead test is gone. Left: `lea esi,[eax+edx]` in the
 // reset loop, ours [edx+eax] (~500 loop forms). i7a 92 -> 41: a dead test on the tailgated racer's pointer lets the reset block be plain stores; left: our -1 lives in EBX across the function, the game's in EAX for two stores; i3a 96 -> 92, ~480 climbed forms of the reset block: the three clears through a
 // stepped pointer, +0x5B4 read once; 90 with a volatile read of g_frameTime, not used. h15a 96 unchanged, ~70 forms of the reset block (the only part left): an 8-step byte loop
