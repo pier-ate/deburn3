@@ -1025,6 +1025,19 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
     return 1;
 }
 
+// WStrCpy with the source read through a reference. FeListScroll uses it once: it turns the base / index order of the
+// copy loop behind it to the game's (m4v 1 -> 0).
+static __forceinline void WStrCpyRef(UTF16 *dst, const UTF16 *src)
+{
+    const UTF16 *const &s = src;
+    *dst = *s;
+    while (*s != 0) {
+        src++;
+        dst++;
+        *dst = *s;
+    }
+}
+
 // Row k's 16-character text cell in the widget's buffer (m_cc). FeListScroll re-reads m_cc at every use
 // (`mov eax,[esi+0xcc]; add eax,off`): a hoisted buffer local took a register and pushed `this` to the stack.
 static __forceinline UTF16 *ListCell(C_vt_003AB520 *w, int k)
@@ -1045,7 +1058,7 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
     SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING i7x 4 -> 1: mode 0's records typed and indexed by k; left: base / index of mode 1's second copy loop; i6x 291 -> 4: anchor.y stored after the sprite,
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (MATCH m4v 1 -> 0: WStrCpyRef in mode 1. History: i7x 4 -> 1: mode 0's records typed and indexed by k; left: base / index of mode 1's second copy loop; i6x 291 -> 4: anchor.y stored after the sprite,
 // array declaration order cellA, cellB, carIdx, titles, frames, texts, mode 1's name read back from cellA[k], mode 0's loop
 // as do / while with k++ in front of the record step, `first = cur * 5` for modes 3 / 4. Left: the base / index order of two
 // [r+r] accesses in mode 1's inlined string loops and the place of mode 0's `add ebx,0x20`. Older: f43i 435 -> 396 (CONV_EXPOSE(cur): the game parks spills in cur's slot [ebp+8]); f42h 435 unchanged: tools/diffiv.py rates it SAME 2/2, both inlined WStrCmp loops already hang g_defaultRecordName off the row walker (`mov r,0x3C83D4; sub r,row`), nothing to share. The `cur` EBX homing comes from mode 0's `default: rec = (char *)cur`: with the arm deleted (rec unset) cur stays on the stack, k sits in [ebp+8] as in the game and the score is 394, but the game's `mov edi,[ebp+8]` at 0xEB30F (the default arm's load of cur into rec) is then missing, so the arm stays; `rec = *(char **)&cur` 435 (same code), the loop counter written as `cur` itself 450 (394 with rec unset); the game reads cur from memory at the `cmp eax,3` and again at the default arm, i.e. never enregisters it. w49w 437 -> 435: the mode 3/4 text ids through one `const int *ids = &g_modeTextIds3[cur * 5]` (cur read once); cur is still homed in EBX from entry (`mov ebx,[ebp+8]` at +0x11 and a reload after the free loop; the game keeps it on the stack: it reads [ebp+8] only at the mode 0 switch and the mode 3/4 tail and reuses the slot as a spill in modes 1/2) so the frame stays 0x94 vs 0xa4; FindTrackIndex / FindVehicleIndex conventions are SAME now and moved nothing. esc404: 417 -> 437 when Func_EBE20 got the game's convention (page=ECX, w on the stack): ours now homes `cur` in EBX from entry (frame 0x94 vs the game's 0xa4), the game reads it from [ebp+8] into EDX only in the mode 3/4 tail and reuses [ebp+8] as a spill slot in mode 0; the tail's text ids are indexed [cur*5*4 + table] in ours vs the game's lea eax,[cur+cur*4] + [eax*4+table] (a 2D g_modeTextIds3[4][5] was neutral); esc402 1190 -> 417, convention now the
@@ -1106,7 +1119,7 @@ void C_vt_003AB520::FeListScroll(int cur)
             carIdx[k] = (unsigned char)rows[k].car;
             frames[k] = (unsigned char)rows[k].colour;
             if (WStrCmpInline(g_defaultRecordName, cellA[k]) == 0) {
-                WStrCpy(ListCell(this, k), (const UTF16 *)L"$ -");
+                WStrCpyRef(ListCell(this, k), (const UTF16 *)L"$ -");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
                 frames[k] = -999;

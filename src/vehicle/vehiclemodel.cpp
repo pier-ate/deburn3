@@ -393,6 +393,22 @@ struct SStreamArena
         result = p;
         return (void *)p;
     }
+    // Alloc for byte arrays. Both arms of `align ? ..` are the same sum, so it decides nothing and leaves no instruction, but
+    // it keeps the sum a value of its own, which gives the game's `lea r,[p + n]` in both requests (m4v: 2 -> 0). `n` is
+    // widened after the align store: widened by the caller, its spill comes before that store.
+    void *AllocBytes(unsigned char size)
+    {
+        align = 1;
+        unsigned n = size;
+        unsigned p = (cur + align - 1) & ~(align - 1);
+        cur = align ? p + n : p + n;
+        if (cur > end) {
+            result = 0;
+            return 0;
+        }
+        result = p;
+        return (void *)p;
+    }
     void Release() { ((CFeStreamBuffer *)this)->Release(); }
     // What is left of an inlined Release() once buf is known to be 0 (the field resets are dead): the hook-table
     // owner guard. The game has one copy per late exit.
@@ -433,12 +449,10 @@ struct SStreamIndexView
 };
 extern CLock g_lockOwner2;              // 0x003FA4D4 (its +8 word is the block size)
 extern CLock g_lockOther;               // 0x003FA014
-// FUNCTION: 0x0018cbc0 (NONMATCHING best 2, h2c, was 181: only the base / index of two leas differs, the byte requests' `cur = p + nbytes`: game [p + nbytes], ours [nbytes + p])
+// FUNCTION: 0x0018cbc0
 // h2c levers: TryAcquire's result through one `held` local (self->base is then re-read after the join, 181 -> 160);
 // Alloc rounds with the member `align`, not its parameter (160 -> 35); size and Init before the index, count before
-// nbytes (35 -> 2). No effect on the leas: size + p, cur += size, char * members or p, int size, the argument order,
-// a named byte count (6), an AllocBytes helper (210), 12 forms of the lock / Init / failure tests. h3c, also 2: a char
-// *cur, cur = p then +=, an AlignUp helper, cur aligned in place; worse: unsigned short / int nbytes (39 / 256).
+// nbytes (35 -> 2). m4v: the byte requests' `lea [p + nbytes]` order from SStreamArena::AllocBytes (2 -> 0).
 // esc653: `and esp,-16` comes from the CVec4 row copies (CVec4::operator= temporaries); Alloc's early `result = 0;
 // return 0` gives jbe/xor where result stays live and sbb/not/and where it is dead; Release twice on the first three
 // failures, one inlined-Release guard per late exit (lists / lists[j][i] failures share the success tail); harness
@@ -476,14 +490,14 @@ bool Func_18CBC0(SStreamCopy *self)
         d->row[2] = s->row[2];
         d->row[3] = s->row[3];
     }
-    self->bytes = (unsigned char *)a.Alloc(nbytes, 1);
+    self->bytes = (unsigned char *)a.AllocBytes(nbytes);
     if (!self->bytes) { a.Release(); a.Release(); return true; }
     for (int i = 0; i < nbytes; i++)
         self->bytes[i] = idx->m_44[i];
     self->counts = (unsigned char **)a.Alloc(idx->m_54 * 4, 4);
     if (!self->counts) { a.Release(); a.Release(); return true; }
     for (int j = 0; j < idx->m_54; j++) {
-        self->counts[j] = (unsigned char *)a.Alloc(nbytes, 1);
+        self->counts[j] = (unsigned char *)a.AllocBytes(nbytes);
         if (!self->counts[j]) {
             a.ReleaseHooks();
             return true;
