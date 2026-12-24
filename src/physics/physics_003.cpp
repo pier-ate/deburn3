@@ -136,6 +136,8 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
     return v;
 }
 
+// m4p (59): the pose or single rows through a reference, a helper, a pointer or written out in full 59-398, the second loop's two
+// matrices as references, one owner local or equal arms 59-80; 21 forms.
 // FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 59; m1p 181 -> 59: the ticks' centre as one function-scope vector gives the
 // original's slots 0x20 / 0x30 for the ticks and the colours (rule 33), the second loop copies m.row[3] into p, and both shaft
 // ends are built in d in two steps. Left: &q in EDI across operator- in the first loop (ours keeps the owner), and

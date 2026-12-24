@@ -332,6 +332,8 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 // FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (i9o 93 -> 19: the "no games" box is
 // ShowTextPanel's caption arm (textpanel.h, the sprite re-read from its member), and the list set-up stand-in 0xE2880
 // uses the list first. Left: a scratch-register rotation from the colour loop on; 45 forms, none below 19.
+// m4p 19 -> 12: the old row's number in a local before the colour loop; the rotation behind it is gone. Left: the loop's set-up
+// is `lea eax,[edi+1]; imul` (game `mov edx,edi; imul`, displacement 0x4f0 for 0x360). 42 forms.
 // k2o (19, unchanged): 28 forms of the position clamp (an inline SetCount: 23 at best).
 // w55b 374 -> 93: (1) the five-row colour
 // loop is a do-while (VC 7.1 fully unrolled the `for (k < 5)` form, the game's loop is rolled: 374 -> 274);
@@ -418,9 +420,10 @@ bool COnlineScreen3ABE74::ShowResults()
         s = count - 1;
     m_sel = s;
     if (old != -1) {
+        int row = old + 1;                      // m4p: a local of its own, 19 -> 12
         int k = 0;
         do {
-            *(CVec4 *)Label((old + 1) * 5 + k).colour = g_feFade.colour;
+            *(CVec4 *)Label(row * 5 + k).colour = g_feFade.colour;
             *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
             k++;
         } while (k < 5);

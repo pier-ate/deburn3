@@ -383,6 +383,7 @@ static __forceinline void BoardNameText(const CUtf8Text &name, UTF16 *dst, const
     FormatWithText(name, dst, fmt);
 }
 
+// m4p (9): AssignRef on pos, pivot, the flags or root 9-64, eight places for BLOCK_BORDER 19-36.
 // FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ (NONMATCHING esc275: the prompt block is
 // C_vt_003AB550::BuildText's a10 arm (textpanel.h, same code, still 9; the link-only dead-arm callees are in
 // harness/.../C_vt_003ABF84.textpanel.cpp); tried esc275 (9 or worse): pos as two field stores, flags before

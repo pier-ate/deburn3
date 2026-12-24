@@ -44,6 +44,7 @@ static __forceinline void BrowseListGames(int first, void *screen)
     g_netSession.m_lobby.ListGamesRange(first, 9, 0x3C, (LobbyGameListCb)OnlineListGameCb, screen);
 }
 
+// m4p (10): AssignRef on the clears 10-26, hand-written copy loops 21-103; 17 forms.
 // FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING esc252 140 -> 10 (ddc's form): the title length as an index loop `while (title[len] != 0) len++;` before `text = g_feTextHeap; g_feTextHeap += len + 0x20;` (the heap load now follows the loop), strcpy to `(char *)this + off`, and the two tables as one list (b = list[n + 9], a = list[n] declared after b's stores); left: the strcpy intrinsic's address operand order ([eax+esi] vs [esi+eax]) and one push placement before the 0x243215 call (ddc 10 too; esc278: strcpy to &RawAt<char> or to a named dst local, `a` declared next to `b`, a named b.name local: all 10); esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
 // Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
@@ -199,6 +200,8 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
         FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 
+// m4p (16): AssignRef / volatile / equal arms on the pair 16, BLOCK_BORDER between or behind the stores 29-32; players, i and j all
+// read as volatile 15 (not kept).
 // FUNCTION: 0x0009c910 (NONMATCHING esc122 tried: int-array index `((int *)screen)[n * 18 (+1)]`, a 0x48-byte row struct (both 16), the index inline (23), CONV_STACK / CONV_STACK_ASM on i, j (16); only scheduling of the (i, j) pair stores and the players load (block B22): the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local, `*(SPair *)&i` struct copy (64); esc108: the shared `mov al,1; ret` tail is fixed by early returns (40 -> 16); a by-value CgsID or 8-byte struct parameter for (i, j) (header change) gives the game's [esi+edx*8] stores but hoists j instead of players (41), a local `SPair pr = {i, j}` copy 45, `list[..].m_08/m_0C` fields 27, `m_34 <= players` 19; best score 16)
 // k2o (16, unchanged): 28 more forms (the id pair or a CgsID by value as parameters 41, max helpers 16).
 // Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three

@@ -204,6 +204,7 @@ static __forceinline bool ShowPromptBox(C_vt_003AB550 *w, int flags, const CVec2
     return ok;
 }
 
+// m4p (16): the bar's stores through a range pointer 25, AssignRef 33, other orders 76-164, eight places for BLOCK_BORDER 62-95.
 // FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING i6o 918 -> 16, with one behaviour fix (the down
 // arrow's y): the set-up of the matched Setup 0xE2D80, block takes with the early return, the row sprite through a
 // pointer array, no Raw<T> calls, the box width by value, the reciprocals from the parameters; harness: the real

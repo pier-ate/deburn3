@@ -797,6 +797,7 @@ static __forceinline int SplitsAhead(int c, int idx)
     return idx - c;
 }
 
+// m4p (183): the points through references or stored one by one, the node by offset, the flags in another order 183-199; 12 forms.
 // FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING 183; l1w 211 -> 183: d shared by the triangles' edge and the
 // ribbon direction, e1 / e2 in the coloured arm (frame 0xa4 and all slots as in the game), both points read before the stores. Left:
 // the near triangle's corner a in XMM0 (ours XMM2), and in the loop hasB in a slot and nd * 10 in ESI: `&rs->m_track->m_nodes[nd]`
@@ -1314,6 +1315,7 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStream
 
 // l1w (110 holds, 43 forms): one more use of `index` gives the game's homes (stream EBP, index EDI, the counter EBX): Setup's mode
 // as `(flags & 1) != 0` has them all, but not the game's `movsx ecx,..; and ecx,1` (165).
+// m4p (110): index read later 126-133 or again 218, in second locals 110, material as int 242, the flag bits as int 110; 13 forms.
 // FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (NONMATCHING h18v 160 -> 110: one 16-bit material local, multiplied by 0x28 at each use instead of a byte offset local; 28 more forms did not move the homes. h13v 294 -> 160: full member paths in the block loops (INST_BLOCK), 189; the material index read first, `rotate` set before `spin`, 160; 148 forms tried. Left: stream in EBP, the counter in EBX, the index in EDI with a slot, `vis == 2` in a slot, frame 0x44. Before: register allocation and frame: the game keeps stream in EBP and g_streamIndex only in a stack slot (reloaded per type), the loop counter in EBX and the type index in ESI; ours takes EBX for g_streamIndex, EDI for stream, EBP for the counter and a 0x38 frame (game 0x44); control flow, callees and all stores match; tried: hoisted rec pointer vs re-read table pointer per use (re-read is closer), material offset int vs pointer)
 // Light chains, instanced scenery and crash props of the stream's second pass; see the notes above.
 void __stdcall RenderStreamDecals(CWorldStream *stream)
@@ -2429,15 +2431,34 @@ static __forceinline bool IsCrashSetup2P(CSnapSession *session)
     return session && (void *)session == (void *)&g_game.crashSetup2P;
 }
 
+// The world's per-view records as Prepare indexes them (m4p: indexed members at each use, see the note below).
+struct SPrepareView  { char pad00[0x44]; bool drawTraffic; char pad45[0x1CC - 0x45]; };
+struct SPrepareRacer { CVec4 pos; char pad10[0x27E0 - 0x10]; };
+struct SPrepareWorld
+{
+    char          pad000000[0x12ADC8];
+    SPrepareView  views[2];             // +0x12ADC8 (a CWorldStream each)
+    char          pad12B160[0x12B810 - 0x12ADC8 - 2 * 0x1CC];
+    SPrepareRacer racers[2];            // +0x12B810
+};
+typedef char CheckSize_SPrepareView[sizeof(SPrepareView) == 0x1CC ? 1 : -1];
+typedef char CheckSize_SPrepareRacer[sizeof(SPrepareRacer) == 0x27E0 ? 1 : -1];
+
+// m4p 89 -> 68, and every instruction is the game's (score 0) as soon as the function is entered from an UNALIGNED caller: the
+// stream and the traffic flag as world->views[flag].. and the cube's position as world->racers[flag].pos at each use, `racer`
+// as its own sum for the last test. What is left is only the missing `and esp,-8`. In the harness BeginFrame 0x1AE2A0 matches
+// only when its caller is aligned, and it then enters this function aligned too; with an unaligned driver call this function is 0 and
+// BeginFrame 15. Tried for both at once: a plain root before / after / in each stand-in file, BeginReplayFrame as the first
+// visitor, one shared inline call site, Prepare called from a plain root itself, 14 forms of BeginFrame's body.
 // i8v 120 -> 89, harness only (BlurSetup's stand-in takes player=EAX, p=EDI as in the game). All that is left follows from the
 // missing `and esp,-8`: the function is entered from an aligned caller here. 13 places for the aligned object do not change it.
-// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING 89, h13v 233 -> 130: the view base as its own pointer, the mode calls as CB3GameMode virtuals, the blur tail as one negated condition (no goto), and three callee stand-ins with the game's registers (RenderWater, UpdateLights this=ESI, DrawScreenBlur2 EDI). Left: the game has `and esp,-8`; reaching Prepare through an unknown-alignment call gives it (72-98) but costs 0x1AE2A0 its match. Before: p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
+// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING 68, h13v 233 -> 130: the view base as its own pointer, the mode calls as CB3GameMode virtuals, the blur tail as one negated condition (no goto), and three callee stand-ins with the game's registers (RenderWater, UpdateLights this=ESI, DrawScreenBlur2 EDI). Left: the game has `and esp,-8`; reaching Prepare through an unknown-alignment call gives it (72-98) but costs 0x1AE2A0 its match. Before: p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
 {
     char *base = (char *)mgr;
-    char *racer = base + flag * 0x27E0;
-    char *view = base + flag * 0x1CC;
-    CWorldStream *stream = (CWorldStream *)(view + 0x12ADC8);
+    SPrepareWorld *world = (SPrepareWorld *)mgr;
+    char *racer = (char *)world + flag * 0x27E0;
+    CWorldStream *stream = (CWorldStream *)&world->views[flag];
     char *gm = (char *)&g_graphicsManager;
 
     stream->Link();
@@ -2446,7 +2467,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
     // are set, and always ends by restoring the back buffer (MVP draft in render/water.cpp, round 26:
     // with only the restore the cube stayed black and the player car body read near-black).
-    RenderEnvCube(&g_graphicsManager, (const CVec4 *)(racer + 0x12B810), flag);
+    RenderEnvCube(&g_graphicsManager, &world->racers[flag].pos, flag);
     g_graphicsManager.RenderWater(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
     PrepareReflect(stream);
@@ -2467,7 +2488,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     PrepareDrawStreamLit(stream);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
-    if (Field<bool>(view, 0x12AE0C))
+    if (world->views[flag].drawTraffic)
         RenderTraffic((CB3TrafficSystem *)(base + 0x4DE0), flag);
     EntityMgr_RenderRaceCars(mgr, flag, flag);
     g_effectsManager.ClearLists();

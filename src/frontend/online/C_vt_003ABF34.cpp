@@ -1349,6 +1349,7 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
     return BuddyApiFind(client->m_ref, name);
 }
 
+// m4p (2): clamp helper and block pointer forms, 19, 2-12.
 // FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING i9o 10 -> 2, black by value (OnlineBlack); left: only the m_w49D0 block pointer in ECX, game EDX, 16 more forms neutral. Older: i2o 399 -> 10: SetRowStyle not `inline` (called at all four sites, as in the game), the player loop bottom-tested with its counter in memory, the slot search / count clamp / buddy cell / BuddyApiFind call in inline helpers (each arm then computes its own cell addresses), the found-slot arm first, the cursor sum in one local; left: `xor edx,edx` / `shl eax,4` order after OnlineNoBars, and ECX for EDX in the copy of g_widgetMgr.m_w49D0's block pointer; tried: 24 OnlineNoBars forms, 11 forms of the pager set-up)
 // Rebuilds every visible row of the lobby list from the session's players: label, value (ping),
 // vehicle icon, style, buddy-block icon and voice cell, then fixes the selection window and the
@@ -2746,6 +2747,7 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
     ShowRows();
 }
 
+// m4p (18): the first product by component 40-203 or with named references 18, both centres in two statements or with a named half 18-57.
 // FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING i4o 266 -> 18: `at` is the centre moved in
 // place (`at.x -= 9; at.x -= 1` / `at.x += 10`), not a second vector; the ic stores in the game's order; the second arrow's
 // vectors in blocks of their own. Left: the first arrow's x product loads out.pos first (its y the size first, as in

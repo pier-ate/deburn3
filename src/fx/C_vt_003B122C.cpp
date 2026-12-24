@@ -99,6 +99,8 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
 
 // h17c 98 -> 92: SphereBoxClass takes (sphere, box), the order this call sets them up in (0x17C2E8). 28 more forms of i, its
 // exposure, the flags, the matrix copy: no change.
+// m4p: 39 more forms of the entry test and the loop; the entry test stays `cmp ecx,eax`. i as the only loop variable gives the
+// game's `test`, but then `mov [i],0` (89) or a second increment at the end (15).
 // FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING l1t: 73 -> 3 found but not used (a volatile store, kept only for a match):
 // no CONV_EXPOSE(i); a second counter `cur` (0 at entry, `int i = cur;`) is what g_slotCars[] and the else arm use, everything else
 // reads i; loop end `cur = i + 1; int num = numRacers; *(MATCH_VOLATILE int *)&i = cur; if (cur >= num) break;`. The one row left is the

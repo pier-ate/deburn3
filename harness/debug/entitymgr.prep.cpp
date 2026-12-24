@@ -132,12 +132,15 @@ bool BlurSetup(int player, SBlurParams *p)
 {
     // i8v: player is read once, before the first call, so only p stays live over it: player=EAX, p=EDI as in the game
     // (0x1AE340 120 -> 89). With both live over the call it was player=ESI, p in EAX.
+    // m4p: v, live over the first call as well, takes ESI; without it p came in ECX.
     ALIGN_NEED();
+    int v = g_pC;
     g_pA = player;
     g_pFp();
     g_pB = (int)p;
+    g_pC = v;
     g_pFp();
-    g_pC = (int)p + 4;
+    g_pC = (int)p + 4 + v;
     return g_pC != 0;
 }
 // 0x461C0: params=EAX. 0x474D0: params=EDI.

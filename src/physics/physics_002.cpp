@@ -1091,6 +1091,7 @@ static __forceinline CVec4 ScaleVecSplatFirst(const CVec4 &a, float s)
     return r;
 }
 
+// m4p (2): 57 more forms of the products and the sum (copy then multiply, volatile factors, equal arms, both orders) 6-272.
 // FUNCTION: 0x0012a210 (NONMATCHING 2; m1p 6 -> 2: the first product with the splat first; left: the game multiplies into
 // the row's register (`mulps xmm3,xmm0`), ours into the splat's. 35 forms: volatile factor 18-22, copy then multiply 6,
 // accumulated sum 52-94, equal arms 2-141. Before: 6; h3e, 6 more forms of the last sum: CVec4 operators or keep0 assigned 6, the row
@@ -2252,6 +2253,8 @@ static __forceinline CVec4 SubDirect(const CVec4 &a, const CVec4 &b)
     return CVec4(_mm_sub_ps(a.v, b.v));
 }
 
+// m4p (22): 20 more forms of the width test (limit first, in a local, volatile, equal arms, helpers by value and by reference) 22-158;
+// a volatile read of the limit also costs 0x127340 its match.
 // FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 22; i1p
 // 80 -> 22: the corner heights through GetY() / SetY() (80 -> 32: the sums keep their written operand order), the dot arguments through
 // SubDirect (32 -> 22). Left: the 0.05 of the width tests is loaded into XMM1 before the first length ends, ours into XMM0 after it (37
@@ -2615,6 +2618,7 @@ static __forceinline float PartTimeScale(CPartDyn *dyn)
     return 0.3f;
 }
 
+// m4p (4): accessor helpers, index-first spellings and volatile reads, 19 forms, 4-47.
 // FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (NONMATCHING 4; m2p 10 -> 4: `const int &n = i` as the index of the wear store in BOTH arms that
 // write it (either arm alone: no change). Left: the four offsets read once per pass (0xFD8, 0xFA8, the model id, the kind byte) still come out [offset + pointer];
 // 57 forms: the reference on those reads (4-6) or on the first compare (9-14), typed arrays, equal-arm ternaries (4-326). Before: 10; f39f 34 -> 10: all 24 stack-slot rows gone with GetBoxFrom's Split min / max blocks each in its own scope with its own `pb = out; pa = &out->max` (pb first); the function-scope o1 / o2 + reassigned pa crossed the two pointer homes AND swapped the loop's matrix-offset / sign slots (+0x14 / +0x1C); other forms: one o and one pa assigned once = the game's slots but no re-store before the max block (38), one o assigned twice 61, `mov edi, out` directly 111-135, scoped pa-then-pb 22, min / max as inline helpers (collisionhull.h's Vec4Min / Vec4Max, or TU-local ones taking pointers, six identifier sets) 118: pointer and loop slots right but `pos = anchor` is merged away and +0x20 / +0x30 swap; the same scoped blocks outside `if (Split)` also 118. Left: the 10 `[ecx+esi-0x48]` rows below. f32a 443 -> 34,insns 405 of 405: (i) every pose access re-reads m_pose (POSE_F / POSE_STATE; no `char *pose` + float pointers): the game's reload of [this+0x14] per block, its re-read of the wear value at each compare and the +0xFD8 induction offset (443 -> 378); (ii) PartTimeScale re-reads the car member at each use (the game's second `test eax,eax; je` survives) and compares the model id as one unsigned __int64 (378 -> 307); (iii) the model search is a plain `for` with a found index, `idx = -1` before it and `idx >= 0` after (307 -> 172); (iv) PartSign(..) sits inside Func_129640's argument, no `float s` local: the game's 0xB4 frame (172 -> 34). Left, 34: 10 rows `[ecx+esi-0x48]` (game: pose pointer, offset) vs `[esi+ecx-0x48]`, NOT 0x123000's answer (r1: a source `off` inside the guard is 145-197 here, the other `K + i * 4` users get their own temps and the single-use load comes out pointer first; the game's offset is compiler-made). r1 reproduced the game's exact pattern in a toy only as the THIRD of three loops with this body in one function: the order of a compiler-made offset against a pointer follows the optimiser's history of earlier strength-reduced loops, not the statement (docs/research/batches/r1.md, build/agent_r1/lab8.cpp R5); the game also has `[edi+ecx+0xadc]` (i, load) where ours has (load, i), six spellings of the kind read: same; 24 slot rows: the matrix offset's stack home is +0x14 in the game and +0x1C in ours, the sign temporary the reverse, and the two Split pointer slots +0x14/+0x18 are crossed (PartSign as a pointer cast / copy: same 34; `unsigned u` result: 106). Earlier, w43d 1017 -> 443: (1) `this` was on the stack in ours: its caller Func_12E4D0 is an aligned body, so the call goes through a `static __forceinline MarkParts(this)` wrapper (esc105): this=EAX copied to EBX as the game; (2) the final box block is parts 0 and 1's GetBox expanded as in 0x12EBA0 (`GetBoxFrom<true>(dbg, k, anchors[g_partSlotTable[k]].b, &bk)`, the game's inlined CVec4 model-anchor maths and the Split min/max asm: the draft's hand-written loop was 117 instructions short), ratios read the pose value at each use; (3) f = PartTimeScale helper (early returns = the game's goto), the loop as `if (a > b) *f90 = 1000 else { if (v > fc0) {state 0/1 -> wear} else if (v > fa8 && state == 0) {..} }` (the game's arm order and branch directions), the axis pick as `switch (kind) {0, 1, default}`; left: (a) the game keeps a redundant `test eax,eax; je` of the car pointer after the kind test and lays the `lo == 0xA11A2000` arm inline (ours drops the test and moves the arm to the loop head: tried `car && ..` / `if (car)` forms, same); (b) the loop's induction pointer is &pose->fd8[i] (esi = 0xFD8) in the game, &f90[i] (0xF90) in ours whatever the first-read order (fd8 first, `lim = fd8 * f` first, swapped compare: no change), which moves the loop's register homes (i in EDI/ECX, pose in ECX/ESI) and 53 slot rows; earlier: re-enabled esc44 (no MATCH lost); first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
@@ -2807,6 +2811,7 @@ static __forceinline void PartSetIdentity(CMatrix *m)
     m->row[3].v = g_vecOrigin.v;
 }
 
+// m4p (6): slot reference 278, equal arms 6-447, byte offsets 6-156, `const int &` index 6; 21 forms.
 // FUNCTION: 0x0012fee0 (NONMATCHING f5a 22 -> 6: the four hits[i].dirTime stores through AssignRef (esc631: the inline's dead result tuple is still there when the block is scheduled) put `pop edi` / `pop esi` among the last hit's stores as in the game; on dirTime.w alone 14, on all seven or on pos only 15, CVec4 operator= for m_140 / m_150 22. Left, 6 register rows in the partBase copy of the third loop: the source address is model + (0xB60 - damage) + dst; the game adds the first two into ECX (model) and indexes with dst, ours adds delta + dst into EDI and indexes with model (the second loop's inputs() copy has ours' shape in the game too). 28 forms of the copy all 6: src / dst / both through pointer or reference locals, `*(partBase + i)`, row-by-row copies, a model local declared in the loop / at the top / assigned in the condition, the shared or an unsigned loop counter, (model + i * 64) + 0xD00. f6a, 17 more forms, all 6 with the same code (VC canonicalises the address before strength reduction, so the copy statement is not the lever): partBase as bodyRest[6 + i] / body[6 + i] on either or both sides, `*(i + partBase)`, a cast base `((const CMatrix *)((char *)model + 0xD00))[i]`, the same through `unsigned` arithmetic, the source from the destination's byte offset, a `const SCarPartModel *pm` local, __forceinline / inline copy helpers taking (def, i, out), (out&, def, i), (out, model, i), (model, out, i), (def, i, damage), base and element accessors; testing `def->model->partBase` instead of the model 30, row copies through a base pointer read before the test 123. The game's sum is (model + delta) + dst where ours is (delta + dst) + model; both sides are otherwise the same instructions, so what is left is the operand order VC gives the three addends. f14, 19 access-path forms (the lever that matched 0x19D100 / 0x1CCED0 / 0x6FDA0), none better: def or damage through the raw parameters in the third loop (damage 6, def 67: the model load is no longer shared with the loop test), block-scope `dmg` / `d` copies 6, a pointer to def->model 6, one function-scope `model` / `dstm` / `srcm` local assigned in the second and third loops or in one of them 6, the second loop through the raw parameters 67 / 6. Earlier, esc571 77 -> 22:the two wheel-timer float stores through named `float *` locals (esc569's punned-store form; one alone or the m_1010 store that way: 77); left: the tail's three pops are interleaved with the CVec4-row zero stores in the game (pop edi/esi early, ebx last) where ours pops after them, and the 64-byte copy loop's base register (ecx vs edi). Before: all stores, loops and constants agree in order; register homes differ: the game keeps damage in EBX and def in ESI (reloaded after the first loop) with zero in ECX/EDI per region, ours homes def in EDI and damage in EDX/ESI and one zero in EBX; the inner pair loop is rolled only with a char counter; tried: CONV_STACK pins, char j, separate-statement constants, local declaration order, k-loop form)
 // w49f: a function-scope counter `int i` for the first three loops as well (f35a lever) scores 27: not kept. What the 6
 // rows are: in the third loop the game's model pointer is the value the loop condition loaded (ECX, live-in at the
@@ -3094,7 +3099,9 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 //     CVec4 tp = TransformPoint(B, mp);  SCarDamage *dmg = *(SCarDamage *MATCH_VOLATILE *)&fx->damage;  dir = Vec4Sub(dmg->.., tp);
 // (plain: the arms reuse dmg and fx moves to EDX, 491), so something in the original between the two reads counts as a store to fx.
 // With that form left: `addss sum,w` in the wheel loop adds in place, mp sits at 0x60 (game 0x110), the loop scalars below A.
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 334; m3p: one `pos` for both loops, 337 -> 334; c in its arm 337, mp for pos 349, equal-arm ternaries on damage / model / mp with a `moved` local 379-542. i8p: four named vectors, 336 -> 372 in the harness but without the
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 306; m4p 334 -> 306: the part loop's A at function scope and the wheel loop's
+// sum started from the weight read again (`addss` into the loaded sum, as in the game). Left: 16 bytes of frame, the slot order that
+// follows from it, fx->damage loaded before the TransformPoint set-up (the point in a local first: 489). 25 forms. m3p: one `pos` for both loops, 337 -> 334; c in its arm 337, mp for pos 349, equal-arm ternaries on damage / model / mp with a `moved` local 379-542. i8p: four named vectors, 336 -> 372 in the harness but without the
 // constructor-iterator call in the whole-program link; raw buffer, __m128, struct and CMatrix forms 375-384, scopes of the locals nothing. i7p: 508 in the whole-program link, which calls the
 // vector constructor iterator for `CVec4 axes[4]` (the game does not); four named vectors `ax, ay, az, ao` assigned from the constants
 // score 376 there but 372 here (a struct or a CMatrix 375, declaration order nothing): not applied. i4p 349 -> 336 (11 rows once stack offsets are
@@ -3111,6 +3118,7 @@ void __stdcall Func_12B390(void *record)
         return;
     CVec4 axisX, axisY, axisZ, axisO;           // the rest basis; not an array: the whole-program link would construct it through the vector iterator
     float sum;
+    CMatrix A;                                  // m4p: here, not in the loop
     CMatrix B;
     CVec4 mp, dir, c;                           // i2p: declared here, not in the loop (their slots follow it)
     CVec4 pos;                                  // m3p: one position for both loops (337 -> 334)
@@ -3121,7 +3129,6 @@ void __stdcall Func_12B390(void *record)
     for (int i = 0; i < ((SCarPartModel *)fx->def->model)->numParts; i++) {   // w48a: the game re-reads def->model->numParts at the bottom
         if (fx->damage->partState[i] == 3)
             continue;
-        CMatrix A;
         bool mirror = false;
         A.row[0].v = _mm_setzero_ps();
         A.row[1].v = _mm_setzero_ps();
@@ -3212,7 +3219,7 @@ void __stdcall Func_12B390(void *record)
             float w = *wt;
             if (w == 0.0f)
                 break;
-            { float s = sum; s += w; sum = s; }
+            { float s = *wt; s += sum; sum = s; }   // m4p: the weight read again: the game's `addss` into the loaded sum
             int idx = *(unsigned char *)((char *)fx->model + 0xAEE + k * 2 + j);
             CMatrix R;
             R = fx->damage->partResult[idx];
@@ -3287,6 +3294,7 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
+// m4p (70): 19 more forms of the two random steps (step in a local, field read back, reference, volatile, AssignRef) 70-131.
 // FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 70; m1p 126 -> 70: RotateAbout's parameter order is (m, b, origin);
 // left: the first PartFxRand's `fild [ebx]`, `add ecx,eax` in the second step, three base / index orders; 23 forms. Before: 126; l3v 211 -> 126, frame and every named slot as in the game: the
 // two hinge boxes are locals of this function, the first one being box0 (HingeApply's own box was the 0x20 missing from the frame),

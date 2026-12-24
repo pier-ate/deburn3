@@ -200,6 +200,7 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
 }
 
 extern CVec4 g_feItemColour;  // 0x00557880
+// m4p (14): the texts / cells addresses as indexes, row arrays, through a reference or with equal arms 14 (equal arms on row 260); 16 forms.
 // FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING w54b: the whole diff is the order of the first two row-base spills (game cells 0x3B0 -> [esp+1c] then texts 0xB40 -> [esp+14]; ours texts then cells; the slots themselves agree); re-tried with variants.py: texts+cb at row scope before cells 60, icon at row scope first 24, cb before texts 23, all four at row scope in the game's order 34; esc385 105 -> 19: the rows are table rows 2..shown+2 of the screen's row tables (cells +0x40, texts +0xB10, callbacks +0xD38, icons +0xBA0, the first two rows are the header) in a `for (row = 2; row < shown + 2; row++, first++)` (first++ in the header, not the body: 75 -> 23), the fifth arm is `else if (col == 4)` (the game tests it), texts declared before cells (setup order). Left: only the end-of-row strength-reduced pointer increments: game cells, icons, texts, callbacks then first; ours texts, cells, icons, callbacks. Tried: esc387 explicit row pointers advanced in the for header in the game's order (213), cells hoisted to the row scope (23); icon pointer declared at the top (after cells 30, after cb 24), `first++, row++` (71: cells first but first++ moves in, esi reload at loop head); esc396 (score now 23 at HEAD): texts/cb hoisted to the row scope after cells (23), cells/icon/texts/cb all row scope in the game's order (24), cb declared before texts (23), texts/cb/icon as per-use expressions (58): ours always sets up texts (0xB40) before cells (0x3B0), whatever the declaration order; earlier: per-column callback address vs row base, bases at 0x3B0/0xB40/0xDC0 with negative offsets, a do-while over `left`)
 // k2o (23, unchanged): the row addresses at row / column / arm scope or written out, all 72 combinations; the list
 // position is stored in both cases as in the game (branch 0xB22D8 now lands on the store).
@@ -531,6 +532,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
     g_widgetMgr.m_w0E70.SetPromptTexts(0, promptText, button1Text, button2Text, 0xF, false);
 }
 
+// m4p (32): count with equal arms or through a reference at each use, a slot pointer, other declaration and loop heads 32-175; 17 forms.
 // FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
 // k2o (32, unchanged): 14 loop, name-list and wrapper forms.
 // i1o 137 -> 32: the real lobby / buddy bodies in the harness, the buddy arm tests its own result, page > 2 shows
