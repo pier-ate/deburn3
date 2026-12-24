@@ -1253,7 +1253,9 @@ bool C_vt_003A98A0::V01()
 // m8s (31 forms; 7 found, not used): `value = V62(); int laps = mode->GetLapCount(); int v = *(MATCH_VOLATILE int *)&value; BLOCK_BORDER(laps) if (v >=
 // laps)` splits the compare as in the game and fixes the loop-head pad. Left: the store of value comes two rows early. It looks like a
 // register variable the game spills: a separate `int ahead` takes EDI from the constant 0xB (72).
-// FUNCTION: 0x0002b690 (NONMATCHING h19c: 18 after 18 forms of the lap compare (arrays, references, inline tests). h16c: 18 after 12 forms that store or read `value` through aggregates, AssignRef and
+// m9s 18 -> MATCH (39 builds in both batches): m8s's form, the vtable read into a local in front of the store (8), and equal arms on
+// the snapshot count in state 6, which turn EAX / ECX there. The older notes below describe the way there.
+// FUNCTION: 0x0002b690 (older notes: h19c: 18 after 18 forms of the lap compare (arrays, references, inline tests). h16c: 18 after 12 forms that store or read `value` through aggregates, AssignRef and
 // reference helpers. h10c: 18 after 15 forms of the lap test as inlines / a 4-byte view of value; f5c 34 -> 18: the game's frame has ONE slot ([esp+0x10]) that holds both the
 // V62() result here and state 6's query result (whose address is taken: 0x2B910), so both are one function-scope
 // `int value`: memory-resident without volatile, with `mode` read first (ESI, before the V62 call) and the 0xB /
@@ -1301,8 +1303,20 @@ void C_vt_003A98A0::V02()
         if (m_state != 11) {
             m_121 = true;
             CLink *mode = g_game.current;
+            // m9s: the game reads the mode's vtable, stores the lap count reached, calls GetLapCount (slot 6) and
+            // reads the count back for the compare. Only this spelling gives that order; the #else is the meaning.
+#if defined(_M_IX86) && _MSC_VER < 1400
+            int reached = V62();
+            void **vt = *(void ***)mode;
+            value = reached;
+            int laps = ((int (__fastcall *)(CLink *))vt[6])(mode);
+            int stored = *(MATCH_VOLATILE int *)&value;
+            BLOCK_BORDER(laps_read)
+            if (stored >= laps) {
+#else
             value = V62();
             if (value >= mode->GetLapCount()) {
+#endif
                 m_state = 14;
             } else if (g_netSession.IsGameOwner()) {
                 int n = g_netSession.m_numPlayers;
@@ -1361,7 +1375,8 @@ void C_vt_003A98A0::V02()
             } else if (g_hudHidden) {
                 m_11d = true;
             }
-            bool snapshotDone = g_noFrontEndReturn && g_snapshot.f7c + 4 >= g_snapshot.f80;
+            // m9s: equal arms: no instruction, the count goes to EAX and the limit to ECX as in the game.
+            bool snapshotDone = g_noFrontEndReturn && (this ? g_snapshot.f7c : g_snapshot.f7c) + 4 >= g_snapshot.f80;
             if (!Func_2A5D0() && !snapshotDone) {
                 Func_2B2B0();
                 return;

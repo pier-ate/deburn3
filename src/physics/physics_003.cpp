@@ -138,7 +138,10 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
 
 // m4p (59): the pose or single rows through a reference, a helper, a pointer or written out in full 59-398, the second loop's two
 // matrices as references, one owner local or equal arms 59-80; 21 forms.
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 59; m1p 181 -> 59: the ticks' centre as one function-scope vector gives the
+// m11l 59 -> 42: owner in a local, the row accesses written out, the row 2 address for the use behind the call through memcpy. Left: [owner + offset] for
+// [offset + owner] in both loops and one EAX / ECX / EDX step from the second loop's second matrix address on, two counters' slots. The same memcpy
+// on that address gives the game's `lea ecx` but 51. Equal arms / named references / indexed matrices on either loop 42-274.
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 42; m1p 181 -> 59: the ticks' centre as one function-scope vector gives the
 // original's slots 0x20 / 0x30 for the ticks and the colours (rule 33), the second loop copies m.row[3] into p, and both shaft
 // ends are built in d in two steps. Left: &q in EDI across operator- in the first loop (ours keeps the owner), and
 // a one-step EAX / ECX / EDX rotation in the second loop from its first instruction. Before: 181; i5p 200 -> 181: the poses as an array of matrices, the first loop's barbs scaled in h1 / h2 themselves, the model read before the owner for the
@@ -177,14 +180,18 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     CVec4 centre;                           // the two suspension ticks' rect centre
     for (int i = 0; i < 8; i++) {
         float s = FloatAt(dbg->m_model, 0xa70 + i * 4);
-        const CVec4 &q = PartRows(dbg->m_owner)[i].row[2];
-        const CVec4 &r = PartRows(dbg->m_owner)[i].row[0];
-        p = PartRows(dbg->m_owner)[i].row[3];
-        d = q * s;
+        void *owner = dbg->m_owner;
+        p = PartRows(owner)[i].row[3];
+        d = PartRows(owner)[i].row[2] * s;
         d = Vec4Add(p, d);
-        h1 = Vec4Sub(r, q) * 0.2f * 0.3f;
+        h1 = Vec4Sub(PartRows(owner)[i].row[0], PartRows(owner)[i].row[2]) * 0.2f * 0.3f;
         h1 = Vec4Add(d, h1);
-        nr = -r;
+        // m11l: the row's address through memcpy, so that it stays in a register over the call of operator- below
+        const CVec4 *row = &PartRows(owner)[i].row[2];
+        const CVec4 *axis;
+        memcpy(&axis, &row, sizeof(axis));
+        const CVec4 &q = *axis;
+        nr = -PartRows(owner)[i].row[0];
         h2 = Vec4Sub(nr, q) * 0.2f * 0.3f;
         h2 = Vec4Add(d, h2);
         CDebugArrow *lines = &arrow;

@@ -66,7 +66,8 @@ static __forceinline void SkewX(float &x, float y, float bottom, float slant)
     x += (bottom - y) * slant;
 }
 
-// FUNCTION: 0x0004e960 (NONMATCHING h9d 140 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h, build/agent_h9d/
+// FUNCTION: 0x0004e960 (MATCH, m10r 8 -> 0: the reference to c[3].x is taken before c[0] = c[1], as in the twin 0x1C1CB0 (m10v). Older:
+// h9d 140 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h, build/agent_h9d/
 // verts_apply.py; with two arrays this body scores 173, VC then moves the UV copies over the corner stores): the write
 // pointers right after the first Find, the skew helper with x by reference and y by value, c[0] = c[1] after the second skew,
 // uv[0] = uv[1] after the fourth. Left: one tie, the game spills and advances c[3]'s pointer before c[1]'s, ours after (the
@@ -114,8 +115,9 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
             SetXY(uv[4], uv[2].x, uv[3].y);
             SkewX(c[1].x, c[1].y, bottom, slant);
             SkewX(c[2].x, c[2].y, bottom, slant);
+            float &x3 = c[3].x;             // named before the copy: orders the walk pointers of c[1] / c[3] (m10r)
             c[0] = c[1];
-            SkewX(c[3].x, c[3].y, bottom, slant);
+            SkewX(x3, c[3].y, bottom, slant);
             SkewX(c[4].x, c[4].y, bottom, slant);
             uv[0] = uv[1];
             c += 5;

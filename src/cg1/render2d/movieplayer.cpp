@@ -1,5 +1,6 @@
 // View camera update and its texture-projection matrix (config/tu_split.csv tu 551).
 #include "cg1/viewcamera.h"
+#include "core/conv.h"
 #include "core/rdataconst.h"
 
 // Row by row through CVec4::operator= (what CMatrix's implicit copy would do).
@@ -11,7 +12,11 @@ static inline void CopyMatrix(CMatrix &dst, const CMatrix &src)
     dst.row[3] = src.row[3];
 }
 
-// FUNCTION: 0x001c8870  (NONMATCHING 93; m5c unchanged, ~55 forms: only both -0.5f factors read from the pool through volatile give 90;
+// FUNCTION: 0x001c8870  (MATCH, m10v 93 -> 0, 194 forms. In the order they were found: the two uses of -0.5f through two symbols (93 -> 85); the
+// distance read first and `t = tx * one` behind it, in both columns (`addss tx,[slot]`, the instruction count is then right); offset copied
+// into a CVec2 of its own in front of the scales, ty computed only for the second column (-> 27); each column's two scalars in named
+// locals whose address _mm_load1_ps takes, the scale first (-> 19); kx set before tx and `(sx * one)` in tx (-> 2, only the constant's
+// address left); one product read through volatile, with a plain read the constant goes into a register (15). Older notes: 93; m5c unchanged, ~55 forms: only both -0.5f factors read from the pool through volatile give 90;
 // the offsets read early 101-116 (the game loads offset.x and offset.y one after the other, and the first product goes into
 // sx's register, ours into offset.x's), 0.5f from the pool 103-109, the sums in helpers or equal arms 103-151. i2p 116 -> 93: all four scale / offset factors first, then one vector `c` for both columns
 // with the look axis' product moved out of it, as in the matched twin 0x40310: row 2 is loaded again for the second column, as in
@@ -20,28 +25,44 @@ static inline void CopyMatrix(CMatrix &dst, const CMatrix &src)
 CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invWindow)
 {
     CMatrix r;
-    float sx = invWindow.x * -0.5f;
-    float sy = invWindow.y * -0.5f;
-    float tx = 0.5f - sx * offset.x;
-    float ty = offset.y * sy + 0.5f;
-    CVec4 c = cam.row[2] * tx;
-    CVec4 h0;
-    h0.v = c.v;
-    c = cam.row[0] * sx;
-    c = Vec4Add(c, h0);
+    float one = 1.0f;                       // matching: `v * one` gives v a new number, no instruction (rules 72 / 111)
+    CVec2 o(offset.x, offset.y);
+    float sx = invWindow.x * g_k3B16A4;     // -0.5f
+    // matching: the game reads the constant from memory for both products; without the volatile read it is kept in a register
+    float sy = *(const MATCH_VOLATILE float *)&invWindow.y * *(const MATCH_VOLATILE float *)&g_k3B16A4;
+    CVec4 c;
+    float kx = sx;
+    float tx = 0.5f - (sx * one) * o.x;
+    {
+        float kt = tx;
+        __m128 h = _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&kt));
+        c.v = _mm_mul_ps(cam.row[0].v, _mm_load1_ps(&kx));
+        c.v = _mm_add_ps(c.v, h);
+    }
     r.row[0].x = c.x;
     r.row[1].x = c.y;
     r.row[2].x = c.z;
-    r.row[3].x = 0.5f - (tx + cam.row[3].Dot(c));
-    c = cam.row[2] * ty;
-    CVec4 h1;
-    h1.v = c.v;
-    c = cam.row[1] * sy;
-    c = Vec4Add(c, h1);
+    {
+        float d = cam.row[3].Dot(c);
+        float t = tx * one;
+        r.row[3].x = 0.5f - (t + d);
+    }
+    float ty = o.y * sy + 0.5f;
+    {
+        float ky = sy;
+        float kt = ty;
+        __m128 h = _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&kt));
+        c.v = _mm_mul_ps(cam.row[1].v, _mm_load1_ps(&ky));
+        c.v = _mm_add_ps(c.v, h);
+    }
     r.row[0].y = c.x;
     r.row[1].y = c.y;
     r.row[2].y = c.z;
-    r.row[3].y = 0.5f - (ty + cam.row[3].Dot(c));
+    {
+        float d = cam.row[3].Dot(c);
+        float t = ty * one;
+        r.row[3].y = 0.5f - (t + d);
+    }
     r.row[0].z = cam.row[2].x;
     r.row[1].z = cam.row[2].y;
     r.row[2].z = cam.row[2].z;

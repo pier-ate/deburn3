@@ -826,7 +826,9 @@ void C_vt_003AD188::Update()
 
 // TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
 #define SFX_F(off) ((float *)((char *)this + (off)))
-// FUNCTION: 0x0013fe10 (NONMATCHING k1a 39 unchanged, 136 whole-function forms (a gain struct with inlined setters, arrays): 259+; i3a 72 -> 39: the real registry and a native g_valueDB in the harness (72 -> 66), then ~2,300
+// m9s 39 -> 37 (36 builds): the voice fields cleared in the game's order. Left: the element store before `mov [slot],edx`, and the
+// popup gain's store, which the game does last. Popup store written later 59-96; twelve named pointers in the game's order 250-381.
+// FUNCTION: 0x0013fe10 (NONMATCHING 37; k1a 39 unchanged, 136 whole-function forms (a gain struct with inlined setters, arrays): 259+; i3a 72 -> 39: the real registry and a native g_valueDB in the harness (72 -> 66), then ~2,300
 // generated forms: the position gain stored last, the crash bonus gain with the other array elements (66 -> 39); every gain as a
 // plain named pointer or through an inlined setter 111-260. h15a 84 -> 72 (~4200 climbed forms: which stores go through the array element and their order).
 // Lead: twelve plain named pointers and no array give the game's homes (popup / shunt / slam / position in ECX / ESI / EDI / EBP,
@@ -870,10 +872,10 @@ void CSfxPlayer::Init()
     *(int *)((char *)this + 0x14) = 0;
     *SFX_F(0x1C) = 1.0f;
     m_voice = 0;
-    m_busy = 0;
+    m_testVoiceA = 0;
     m_testVoiceB = 0;
     ((char *)this)[1] = 0;
-    m_testVoiceA = 0;
+    m_busy = 0;
     *SFX_F(0x24) = 0.8f;
     g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, popupVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, positionVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);

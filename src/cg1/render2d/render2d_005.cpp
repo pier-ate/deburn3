@@ -316,7 +316,9 @@ static __forceinline void SetXY(CVec2 &p, float x, float y)
     p.y = y;
 }
 
-// FUNCTION: 0x001c1cb0 (NONMATCHING 8; m9v unchanged, 16 forms: equal arms on c[1] / c[2] / c[3] at each use 8-335, u stepped before c 15, c[3] skewed first 58. h17d 8 unchanged, 20 forms (c[1] / c[3] through references, corner helpers, the step order). h9d 242 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h; 169 with two arrays):
+// FUNCTION: 0x001c1cb0 (MATCH, m10v 8 -> 0, 49 forms: the reference to c[3].x is taken before c[0] = c[1] and used behind it; in front of the
+// second skew or earlier it is 6-81. What showed it: with c[0] = c[1] behind the third skew (30) the two pointers already advance in the
+// game's order. Older notes: m9v unchanged, 16 forms: equal arms on c[1] / c[2] / c[3] at each use 8-335, u stepped before c 15, c[3] skewed first 58. h17d 8 unchanged, 20 forms (c[1] / c[3] through references, corner helpers, the step order). h9d 242 -> 8 once g_2dCorners / g_2dUVs are one object (cg1/twod.h; 169 with two arrays):
 // c, u and n set right after the first lookup, walking pointers, `bottom = size.y; bottom += pos.y`, the skew helper with x by
 // reference and y by value, c[0] = c[1] after the second skew. Left: the pointers of c[1] and c[3] are advanced in the other
 // order, as in 0x4E960. h8d 409 -> 242: the four skews through an inlined helper on `CVec2 &`, after all corners
@@ -363,8 +365,9 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
             SetXY(u[4], u[2].x, u[3].y);
             SkewX(c[1].x, c[1].y, bottom, slant);
             SkewX(c[2].x, c[2].y, bottom, slant);
+            float &x3 = c[3].x;             // named before the copy: orders the walk pointers of c[1] / c[3] (m10v)
             c[0] = c[1];
-            SkewX(c[3].x, c[3].y, bottom, slant);
+            SkewX(x3, c[3].y, bottom, slant);
             SkewX(c[4].x, c[4].y, bottom, slant);
             u[0] = u[1];
             c += 5;

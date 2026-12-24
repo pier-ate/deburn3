@@ -1001,8 +1001,8 @@ struct SPlannerRoad
 // segment whose node range is not clear ahead (or at the end of the track), hop to the first one whose lane check fails.
 static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoadSeg *s, unsigned short n, int link)
 {
-    int next = s->m_track->m_nodes[n].m_next[link];
     int slot = s->m_track->m_nodes[n].m_seg[link];
+    int next = s->m_track->m_nodes[n].m_next[link];
     while (SegNodeClearInline(slot, next)) {
         if (!RoadLaneCheck(pl, slot, next, next + 8)) {
             road.m_seg = &g_roadSegs[slot];
@@ -1018,6 +1018,11 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
     return false;
 }
 
+// Two equal arms: no instruction and no change of meaning, it only moves the EAX / ECX / EDX rotation at that place (m5s).
+#define EQ_ARMS(cond, value) ((cond) ? (value) : (value))
+
+// m9s 91 -> MATCH (about 95 builds more): m5s's five equal arms and `unsigned short dnode` (each still needed), HopAlongLink reads the slot
+// BEFORE the node index (plain C++, 13 -> 2), and slot1 gets an early dead assignment (2 -> 0). The notes below are older.
 // m5s: 16 reached (59 builds), not used because it needs equal-arm conditionals (`pl ? X : X`, no change of behaviour) and is
 // not 0. On top of the code below: `const CRoadNode &nd1 = (pl ? road.m_seg : road.m_seg)->m_track->m_nodes[0];` in the bit-4 arm;
 // `pl ? &road.m_290 : &road.m_290` as the third argument of the first two FindClosest calls (&carPos), of the bit-4 arm's last
@@ -1026,7 +1031,7 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
 // (game `lea edx,[eax+ecx]` for link 0, [ecx+eax] for link 1; equal arms on the slot or the next read 17, both 44).
 // m7s (45 more builds): 13 with `unsigned char z = ..m_seg[link]; int slot = z ? z : z;` in HopAlongLink on top (link 0's row then gets its
 // own register, ESI for EDX). slot0 / slot1 read in the order 0, 1 fixes the two stores but turns the two reloads behind each call (18).
-// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING 91; m5s 100 -> 91: the bit-8 arm's last position passed directly; k1a 117 -> 100 (~600 generated forms): one `next` variable for the links
+// FUNCTION: 0x00176290 UpdateCurrentSegment (older notes: m5s 100 -> 91: the bit-8 arm's last position passed directly; k1a 117 -> 100 (~600 generated forms): one `next` variable for the links
 // of both end-of-track arms, the segment stored before the node in both, slot1 read before slot0. Left: `xor ecx,ecx; mov cx` for the
 // driver's node (an unsigned short dnode gives it, but moves the code after it by three bytes: 110), the hop row's pointer
 // (`lea edx,[eax+ecx]`), the end-of-track slots, a register rotation at the last two FindClosest calls; `pos` in the bit-4
@@ -1060,14 +1065,15 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
         // The driver's segment/node are read again where the game reads them (no local copies).
         CRoadSeg *dseg = DriverRoadSeg(drv);
         if (dseg) {
-            int dnode = DriverRoadNode(drv);
+            unsigned short dnode = DriverRoadNode(drv);
             if (dseg->m_track->ClearAhead(dnode, 1)) {
                 road.m_seg = dseg;
                 road.m_node = DriverRoadNode(drv);
             } else {
                 const CRoadNode &nd = *DriverRoadSeg(drv)->Node(DriverRoadNode(drv));
-                unsigned char slot1 = nd.m_seg[1];
-                unsigned char slot0 = nd.m_seg[0];
+                unsigned char slot1 = 0;    // m9s: assigned here only to number it first: the game stores slot0 first
+                unsigned char slot0 = nd.m_seg[0];                      // and reloads slot1 last
+                slot1 = nd.m_seg[1];
                 unsigned short next0 = nd.m_next[0];
                 unsigned short next1 = nd.m_next[1];
                 bool clear0 = SegNodeClear(slot0, next0);
@@ -1096,11 +1102,11 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                         road.m_node = next1;
                     }
                 } else {
-                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_290, &carPos);
+                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, EQ_ARMS(pl, &road.m_290), &carPos);
                 }
             }
         } else {
-            FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_290, &carPos);
+            FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, EQ_ARMS(pl, &road.m_290), &carPos);
         }
     }
 
@@ -1143,7 +1149,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                     road.m_node = 0xFFFF;
                     const char *ent = *(const char *const *)(road.m_driver + 0x2440);
                     CVec4 pos = *(const CVec4 *)(*(const char *const *)(ent + 0x204) + 0x30);
-                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_290, &pos);
+                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, EQ_ARMS(pl, &road.m_290), &pos);
                 }
             }
             pl->ResetLanes();
@@ -1169,7 +1175,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                 hopped = true;
             }
             if (!hopped) {
-                const CRoadNode &nd1 = road.m_seg->m_track->m_nodes[0];
+                const CRoadNode &nd1 = EQ_ARMS(pl, road.m_seg)->m_track->m_nodes[0];
                 unsigned char slot1 = nd1.m_seg[1];
                 next = nd1.m_next[1];
                 if (RoadRangeClear(slot1, 1, next)) {
@@ -1178,7 +1184,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                 } else {
                     road.m_node = 0xFFFF;
                     // The returned position is passed directly, as in the game (m5s: a local `pos` 100, this 91).
-                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_290,
+                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, EQ_ARMS(pl, &road.m_290),
                                                       &(const CVec4 &)(*(CCarEntity *const *)(road.m_driver + 0x2440))->GetPosition());
                 }
             }

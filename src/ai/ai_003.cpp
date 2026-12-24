@@ -143,17 +143,17 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             float wait = WaitTime(b);
             if (KeepsTarget(b, wait))
                 goto waitAgain;
-            // BeginCoolDown with the end time built in a local (the game stores it once here, 0x1697EC, and twice in the
-            // other states; with the helper VC merges the copies early and lays the post-switch block out elsewhere).
+            // BeginCoolDown written out: the game reaches one shared store here (0x1697EC) and adds in the other order than
+            // in the other states; with the helper VC merges the copies early and lays the post-switch block out elsewhere.
             CAIUpdOwner *owner = (CAIUpdOwner *)b->m_owner;
             b->m_state = 5;
             b->m_startTime = g_worldTime;
-            float end = -1.0f;
             if (wait != -1.0f) {
-                end = b->m_startTime;
-                end += wait;
+                // m9s: the volatile read is the only form found that loads the start first and adds the wait to it here.
+                b->m_endTime = *(MATCH_VOLATILE float *)&b->m_startTime + wait;
+            } else {
+                b->m_endTime = -1.0f;
             }
-            b->m_endTime = end;
             ClearAttack(b, owner);
             return false;
         }
@@ -263,7 +263,8 @@ static __forceinline void SetRunning(CAIBehaviour *b, bool running)
     b->m_24 = false;
 }
 
-// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING 39; k1a unchanged, 25 more forms of case 2's end time (helpers returning it,
+// m9s 39 -> MATCH (22 builds): case 2's end time stored in both arms, the start read back through volatile. Either half alone 39 / 144.
+// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (older notes: k1a unchanged, 25 more forms of case 2's end time (helpers returning it,
 // by value / reference, start first, one variable, ternaries): 39 or 144-416; i9a 424 -> 39, block layout and instruction count as in the game: the switch is
 // an inlined bool function, m_23/m_24 set by an inlined SetRunning, the timer at +0x2C a sub-object with an inlined Set, the owner read
 // before the timer is set; left: one add in case 2's cool-down, `movss xmm1,[esi+0x30]; addss xmm1,xmm0` at 0x1697E3 (ours adds in xmm0

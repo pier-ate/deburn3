@@ -3104,7 +3104,9 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 //     CVec4 tp = TransformPoint(B, mp);  SCarDamage *dmg = *(SCarDamage *MATCH_VOLATILE *)&fx->damage;  dir = Vec4Sub(dmg->.., tp);
 // (plain: the arms reuse dmg and fx moves to EDX, 491), so something in the original between the two reads counts as a store to fx.
 // With that form left: `addss sum,w` in the wheel loop adds in place, mp sits at 0x60 (game 0x110), the loop scalars below A.
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 306; m4p 334 -> 306: the part loop's A at function scope and the wheel loop's
+// m11l 306 -> 269 (59 forms, 269-530): the mirrored point in a local before fx->damage is read, one `pos` per loop: the frame is the game's 0x294.
+// Left: dmg in ESI (game ECX, spilled, with fx->damage read again in both arms), the slot order: A / B sit above the call temporaries (game below).
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 269; m4p 334 -> 306: the part loop's A at function scope and the wheel loop's
 // sum started from the weight read again (`addss` into the loaded sum, as in the game). Left: 16 bytes of frame, the slot order that
 // follows from it, fx->damage loaded before the TransformPoint set-up (the point in a local first: 489). 25 forms. m3p: one `pos` for both loops, 337 -> 334; c in its arm 337, mp for pos 349, equal-arm ternaries on damage / model / mp with a `moved` local 379-542. i8p: four named vectors, 336 -> 372 in the harness but without the
 // constructor-iterator call in the whole-program link; raw buffer, __m128, struct and CMatrix forms 375-384, scopes of the locals nothing. i7p: 508 in the whole-program link, which calls the
@@ -3126,7 +3128,6 @@ void __stdcall Func_12B390(void *record)
     CMatrix A;                                  // m4p: here, not in the loop
     CMatrix B;
     CVec4 mp, dir, c;                           // i2p: declared here, not in the loop (their slots follow it)
-    CVec4 pos;                                  // m3p: one position for both loops (337 -> 334)
     axisX = g_vecX;
     axisY = g_vecY;
     axisZ = g_vecZ;
@@ -3174,6 +3175,7 @@ void __stdcall Func_12B390(void *record)
             { CVec4 t = axisZ; t *= rest; B.row[2] += t; }
             { CVec4 t = axisO; t *= rest; B.row[3] += t; }
         }
+        CVec4 pos;                              // m11l: one per loop again, now that the mirrored point is a local (283 -> 269)
         pos.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
         fx->damage->partBase[i].row[3] = TransformPoint(A, pos);
         if (!mirror)
@@ -3181,8 +3183,9 @@ void __stdcall Func_12B390(void *record)
         mp.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
         float mx = mp.x;
         mp.x = -mx;
+        CVec4 moved = TransformPoint(B, mp);  // m11l: first, as in the game (306 -> 283): fx->damage is loaded behind it and the frame is 0x294
         SCarDamage *dmg = fx->damage;         // h11a: the game keeps this one for the stores below, the calls re-read it
-        dir = Vec4Sub(dmg->partBase[i].row[3], TransformPoint(B, mp));
+        dir = Vec4Sub(dmg->partBase[i].row[3], moved);
         if (2.3283064e-10f > LengthSq(dir)) {
             dir.x = 1.0f;
             dir.y = 0.0f;
@@ -3235,6 +3238,7 @@ void __stdcall Func_12B390(void *record)
         A.row[1] = Vec4Add(A.row[1], axisY * rest);
         A.row[2] = Vec4Add(A.row[2], axisZ * rest);
         A.row[3] = Vec4Add(A.row[3], axisO * rest);
+        CVec4 pos;
         pos.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
         float oldY = fx->damage->body[k].row[3].y;
         fx->damage->body[k].row[3] = TransformPoint(A, pos);

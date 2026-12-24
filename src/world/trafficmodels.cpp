@@ -3017,8 +3017,10 @@ static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) 
 
 #define tw this
 // m8s (9 forms of the node clear loop, 5 holds): walked node, block borders, counted down, do-while 5; the +0x110 array through a pointer 34-71.
-// FUNCTION: 0x001a13f0 (NONMATCHING h16c: 5 after 55 forms: length, force, damping, height with a literal 5000.0f is 1 row
-// (not used, see f39d below), the same order with g_k3A3408 7; the m_110 clear as a pointer, a do loop or an inline 5-34.
+// FUNCTION: 0x001a13f0 (matched, m9s 5 -> 0, 61 builds: the springs stored length, force, damping, height with a literal 5000.0f (5 -> 1; any
+// read of g_k3A3408, also a dead one or in one half only, 6), and the node clear walks a pointer over m_110 with m_30 reached from it
+// (1 -> 0). The literal no longer moves AwardTotal 0x17DBE0: relink m9s_a, that function 0 rows, 0 lost, 0x1A13F0 and 0x1A6A30 gained.
+// Older: h16c: 5 after 55 forms; the m_110 clear as a pointer, a do loop or an inline 5-34.
 // h12c: 5 holds over a climb of SetDefaults' store orders and the callers' forms; h11c 716 -> 5: ids as whole CgsIDs, m_data read at every use, ClearAxle / ResetCarFields
 // / TrackIndexOf inlined, the unsigned 0xFF bytes of the junctions (one EBX constant), memset for the light queue, the lock
 // taken in both arms. Left: the spring block's base register is the length field in the game (edi-0x98), the damping
@@ -3073,14 +3075,14 @@ bool CB3TrafficSystem::UpdateLoad()
             s->m_cfg[0] = 0;
             // CVehicleSprings::SetDefaults in another order
             s->m_springs.mass = 1000.0f;
-            s->m_springs.frontSpringDamping = g_k3A3408;
-            s->m_springs.frontAttachHeight = 0.1f;
-            s->m_springs.frontSpringForce = 60000.0f;
             s->m_springs.frontSpringLength = 0.2f;
-            s->m_springs.rearSpringDamping = g_k3A3408;
-            s->m_springs.rearAttachHeight = 0.1f;
-            s->m_springs.rearSpringForce = 60000.0f;
+            s->m_springs.frontSpringForce = 60000.0f;
+            s->m_springs.frontSpringDamping = 5000.0f;      // m9s: the literal, not g_k3A3408 (6 rows with the object)
+            s->m_springs.frontAttachHeight = 0.1f;
             s->m_springs.rearSpringLength = 0.2f;
+            s->m_springs.rearSpringForce = 60000.0f;
+            s->m_springs.rearSpringDamping = 5000.0f;
+            s->m_springs.rearAttachHeight = 0.1f;
             TrafficLoad_RegisterStats(s, TW_AT(CgsID, 0x34390 + i * 8));
         }
         TW_AT(int, 0x374F8) = 4;
@@ -3124,11 +3126,12 @@ bool CB3TrafficSystem::UpdateLoad()
             TW_AT(unsigned char, 0x363BA) = (*(unsigned char *)((char *)tw->m_data + 0xB4) >> 1) & 1;
             if (*(unsigned char *)((char *)tw->m_data + 0xB4) & 4) {
                 TW_AT(unsigned char, 0x363B8) = 1;
-                for (int n = 0; n < 255; n++) {
-                    CRoadNode *node = (CRoadNode *)((char *)tw + 4 + n * 0x118);
+                // m9s: the walk goes over m_110 itself, m_30 behind it by 0xE0 (a CRoadNode pointer gives [edx+eax] or 67 rows)
+                unsigned char *flags = ((CRoadNode *)((char *)tw + 4))->m_110;
+                for (int n = 0; n < 255; n++, flags += 0x118) {
                     for (int k = 0; k < 4; k++) {
-                        node->m_110[k] = 0;
-                        node->m_30[k] = 0;
+                        flags[k] = 0;
+                        ((int *)(flags - 0xE0))[k] = 0;     // node->m_30[k]
                     }
                 }
             } else {
