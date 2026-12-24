@@ -461,7 +461,10 @@ static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
 // fade of states 0 and 5/6 is stored by a copy in each (the game's shared tail is a jump into the second one), state 2
 // computes its level step by step in `v`, every white is stored field by field, TurnBlend names `inv`; harness: FloorF
 // (0x1AF40) is a COMDAT. Left: the shared tail itself (0xC79C6), the text / scale slots, the scratch-register order.
-// FUNCTION: 0x000c6720 (NONMATCHING m5x 109 -> 87: TurnBlend's back arm multiplies the new region's share in place (no row
+// FUNCTION: 0x000c6720 (NONMATCHING m9w 87 -> 81, 55 builds: state 7 reads the sprite before it clears the timer. Not applied, 65 / 66: state 0
+// the same with a BLOCK_BORDER between its two stores and the position copy (-9), and case 3 with TurnBlend's head written out and a
+// BLOCK_BORDER after the first arm's `yaw = ..` (65; it keeps the forward arm's halves apart), or there `b *=` the old yaw read volatile
+// (66, 1240 instructions as the game). Left then: b multiplied in place by the memory operand, as in the back arm. m5x 109 -> 87: TurnBlend's back arm multiplies the new region's share in place (no row
 // left there), its forward arm reads the old yaw once, state 7 clears m_60 through a pointer. Left: VC joins `x * inv + b` of
 // the forward arm's two halves, the game does not. Older: m4x 395 -> 109 (m2p's parameter order included; 91 with pi / 180 multiplied before 720 in TurnBlend, not the game's order): the Lerp result stored without a name (the game's fifth vector, frame 0x54),
 // the position copied component by component in states 2, 3/4 and 5/6 (not in 0 and 7), the count texts in buffers under 8 bytes.
@@ -692,9 +695,11 @@ void CB3GlobeComponent::Slot0(int arg)
         yaw = kGlobeYaw[m_58];
         {
             float *timer = &m_60;           // m5x: through a pointer, or the store sinks below the position copy (109 -> 107)
+            CFeSpriteDef *sprite = m_sprite;    // m9w: read before the store, the game's order (87 -> 81)
             *timer = 0.0f;
+            SGlobeData *data = (SGlobeData *)((char *)sprite + 0x20);
+            data->pos = *(SGlobeVec3 *)&POS;
         }
-        COPY_POS();
         GS->Sp()->SetAngles(pitch, yaw);
         GS->b34 = 0;
         GS->b35 = 0xff;

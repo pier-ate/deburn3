@@ -1034,7 +1034,7 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
     spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, id, size, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING 14, h16w 16 -> 14: SetupIcon (feicons.h) takes (anchor, pivot, size, kind, id, colour, flag); left: `push 0` before the colour's lea, the id store two rows late. MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
+// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m9w 14 unchanged, 22 forms: a volatile store of the id after the height 12, not applied. 14, h16w 16 -> 14: SetupIcon (feicons.h) takes (anchor, pivot, size, kind, id, colour, flag); left: `push 0` before the colour's lea, the id store two rows late. MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
 // forceinline wrappers, SFeCarEntry view, count-down k loop, lock slot pointer with lock[-4] as the icon slot,
 // the locked tint by memcpy (a CVec4 assignment 142), the palette byte passed as is: 374 -> 56; left: ESI/EDI
 // swapped for the entry pointer / idx through the loop; esc340: only regalloc + 2 scheduling rows left (52);

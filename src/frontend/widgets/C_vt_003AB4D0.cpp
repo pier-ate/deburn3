@@ -805,7 +805,7 @@ static __forceinline void ReleaseEntrySlot(int &slot, int layer)
     }
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
+// FUNCTION: 0x000d6d20 (NONMATCHING m9w 2 unchanged, 9 forms of VehicleInDb's class loop: do / while / reference the same, a count local 8, swapped compares 6, a BLOCK_BORDER after the vehicle loop 231. k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
 // class loop; j1x 111 -> 8: the known-entry event arm sets `show`, then clears it for a zero text,
 // and stands in front of the vehicle arm. Left: two reloads one row early / late (profile, entryPtr). h18w 152 -> 111: the known-entry vehicle arm in front of the event arm; h14w 180 -> 158: VehicleInDb's inner loop as a guarded do-while (165), the entry index as an unsigned address difference; left: the colour's slot (game 0x60, ours 0x70), entryPtr reloaded after the arms, a register copy of the +0x8DC counter, the id / numClasses reload order; no change from the entry pointer's spelling, inlined status / icon helpers, the counter's forms and a 172-build climb; colour scopes 228-261; older: h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
 // frees after it, `show` set in each successful arm: that alone puts the frees' first part after the event loop and the
@@ -2735,7 +2735,7 @@ void CB3SatNavComponent::Func_E1F10(float dt)
     }
 }
 
-// FUNCTION: 0x000e0250 ?Func_E0250@CB3SatNavComponent@@QAEXM@Z (NONMATCHING h1i 30 -> 11: both blocks compute u in one expression and the second adds a named CVec2 shift to q. Left: the first block's `u * kPickScale` loads kPickScale first (the game u); 24 forms give 11 or 17. Before h1i: 30; w2b permuter: the second block's tail duplicated in an always-true `if (a) {T} else {T}` (a is &this->m_40) scores 11, NOT kept (not plausible source; the block layout it changes is the lead); left: the first block's `u * kPickScale` loads the constant first (game `movss xmm0,[u]` hoisted above the EventFirstId `test ecx,ecx`), kPickScale * u / ClampF()*k / split declarations all 11; esc236 101 -> 36: convention and frame are the game's now (this on the stack -> EBX, dt XMM0, ret 4, E0740 called with EBX direct): E0740 through the PickE0740 forwarder (R11 wrapper), E1F10's call through PickE0250, CONV_STACK_THIS, the slid value in a new local `e` (reassigning dt kept dt on the stack), `b` declared after the first block, `q = CVec2(q.x + w, q.y)` (the game's temporary copied back into q's slot), FeSlotSlideFrom __stdcall; left: two loads in the other operand order (`u * kPickScale`: game loads u first; `q.x + w`: game loads q.x into a new register); `*(MATCH_VOLATILE float *)&q.x + w` gives 17 but no MATCH (not kept); tried for u: `kPickScale * u`, `u *= k`, `ClampF() * k`, a reference, a volatile read (43); earlier esc198: CVec2 locals in helpers, driver helper drops)
+// FUNCTION: 0x000e0250 ?Func_E0250@CB3SatNavComponent@@QAEXM@Z (NONMATCHING m9w 11 unchanged, 14 forms: a multiply by one, equal arms on the clamp result, kPickScale or its address, volatile kPickScale, a BLOCK_BORDER all the same. h1i 30 -> 11: both blocks compute u in one expression and the second adds a named CVec2 shift to q. Left: the first block's `u * kPickScale` loads kPickScale first (the game u); 24 forms give 11 or 17. Before h1i: 30; w2b permuter: the second block's tail duplicated in an always-true `if (a) {T} else {T}` (a is &this->m_40) scores 11, NOT kept (not plausible source; the block layout it changes is the lead); left: the first block's `u * kPickScale` loads the constant first (game `movss xmm0,[u]` hoisted above the EventFirstId `test ecx,ecx`), kPickScale * u / ClampF()*k / split declarations all 11; esc236 101 -> 36: convention and frame are the game's now (this on the stack -> EBX, dt XMM0, ret 4, E0740 called with EBX direct): E0740 through the PickE0740 forwarder (R11 wrapper), E1F10's call through PickE0250, CONV_STACK_THIS, the slid value in a new local `e` (reassigning dt kept dt on the stack), `b` declared after the first block, `q = CVec2(q.x + w, q.y)` (the game's temporary copied back into q's slot), FeSlotSlideFrom __stdcall; left: two loads in the other operand order (`u * kPickScale`: game loads u first; `q.x + w`: game loads q.x into a new register); `*(MATCH_VOLATILE float *)&q.x + w` gives 17 but no MATCH (not kept); tried for u: `kPickScale * u`, `u *= k`, `ClampF() * k`, a reference, a volatile read (43); earlier esc198: CVec2 locals in helpers, driver helper drops)
 // f40b (30, no change; docs/research/batches/f40b.md): two basins only. 30: `w + q.x`, a `qx` local, the product in
 // a second local `c`/`u` (block 1 or both), a PickReveal(e) forceinline for both blocks, a named `s0` sprite
 // pointer, `CVec2 r(..); q = r`, kPickScale as an extern (escaped or not), start/timer declaration order. 36: w
@@ -3486,7 +3486,7 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
         : (sc = CVec2(1.0f, 1.0f)));
 }
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m6x 99 -> 95: the panel's two zero points in the
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
 // other order. A box of its own in SatNavArrive puts two other slots right but exchanges it with the quotient: 97; ten forms
 // of `x == g_fe57173C_4.x` never copy x. m5x 223 -> 99: both zoom chains are one long
 // expression handed to a helper that covers the rest (SatNavOutRest / SatNavInRest), and the out arm has a size of its own:
@@ -3881,7 +3881,7 @@ static __forceinline void SatNavCountText(const int *value, UTF16 *dst, const UT
     FormatInt(value, dst, fmt);
 }
 
-// FUNCTION: 0x000df960 ?Func_DF960@CB3SatNavComponent@@QAEXXZ (NONMATCHING i4w 8 -> 6: the reverse flag through a named pointer. i1w 114 -> 8: m_layer read at every sum, l13 after
+// FUNCTION: 0x000df960 ?Func_DF960@CB3SatNavComponent@@QAEXXZ (m9w 6 -> MATCH: the count text's address in equal arms on its format string (the string pushed first, then the address, as in the game). i4w 8 -> 6:the reverse flag through a named pointer. i1w 114 -> 8: m_layer read at every sum, l13 after
 // the root load; the kind test in the if itself, no pointer; the lock test unsigned (SatNavEventLocked), so the second -1
 // test stays; `zero` in a block that ends before the last slide and q one sum (q's temporaries take zero's slot, 36 -> 28);
 // the badge texture escaped in the driver (28 -> 8). Left: the SIB order of the two g_pickReverse byte loads and one
@@ -3955,7 +3955,11 @@ void CB3SatNavComponent::Func_DF960()
             Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x3B8 / 4];
         } else {
             Raw<bool>(0x8E9) = true;
-            SatNavCountText(value, (UTF16 *)((char *)this + 0x930), g_textBank->strings[0x3B4 / 4]);
+            // m9w: the equal arms change nothing at run time; they count one use of fmt more, and its push then stands
+            // behind the address of the buffer, as in the game (6 -> 0; without them, or on the string itself, 6 / 28).
+            const UTF16 *fmt = g_textBank->strings[0x3B4 / 4];
+            UTF16 *dst = fmt ? (UTF16 *)((char *)this + 0x930) : (UTF16 *)((char *)this + 0x930);
+            SatNavCountText(value, dst, fmt);
         }
     }
     {
@@ -4080,7 +4084,7 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
 // helper's `anchor - pivot` sum in its own pair ([esp+0x18], size at 0x10 sharing the dead parent slot,
 // pivot 0x20, anchor 0x28) where ours folds the sum into anchor's pair (0x28) and puts size at 0x18; tried:
 // `spr->pos = anchor - pivot` / named `CVec2 pos` local / size declared first (all 84 or 60, no slot change).
-// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING i3w 48 -> 2: each pair of sprites is a loop of two that
+// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m9w 2 unchanged, 10 forms. i3w 48 -> 2: each pair of sprites is a loop of two that
 // VC unrolls: all slots and SIB orders follow. Left: `parent` goes through ECX in the Alloc loop, the game's through EAX (20
 // forms of the loop, the locals' order and a wrapper: all 2; CFeTexDict::Alloc's parameter order is settled, esc621).
 // i1w 60 -> 48: the quad's four points built before
