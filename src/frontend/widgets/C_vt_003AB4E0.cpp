@@ -548,7 +548,9 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// FUNCTION: 0x000bdd90 (NONMATCHING m14w 33 unchanged, scratch 6 (60 builds, build/agent_m14w/s/e10.py "w"): all registers right, only `pop esi` stands one row early. Behind y:
+// FUNCTION: 0x000bdd90 (NONMATCHING m16w 33 unchanged, 30 builds on m14w's 6. The pops follow the LAST USE of index / pos: with an unused read of index inside
+// the arms (`if ((int)w > 0) { if (index > (int)w) s = V; else s = V; } else s = V;`) both pops are right, but `push edi` moves behind the first `jne` (10).
+// Reading pos there too (`index > pos`) puts the push back and exchanges ESI / EDI (13, whatever the number of uses of index). m14w 33 unchanged, scratch 6 (60 builds, build/agent_m14w/s/e10.py "w"): all registers right, only `pop esi` stands one row early. Behind y:
 // `if ((int)w > 0) s = V; else s = V;` with V = a volatile read of a static const 3.0f (raises s above t: XMM0 / XMM1), `float t = (s - time * 2) * time * time; s -= t * 2; s *= t;
 // s *= t;`, and `float one = 1.0f;` with `(s * one) * step` / `(s * one) * slide` in the four arms (x / slide / 2.0 in XMM4 / 6 / 5). A condition on `state` turns ECX / EDX (24);
 // the equal arms on `s -= t * 2` 28, on the last products 35-53. Any equal-arm form moves the pop. m12w 33 unchanged, 16 forms: 3.0 read volatile behind y still lands in XMM1 (33; 47 with a border), equal arms on the last products 33-57. m10w 33 unchanged, 22 forms: `* one` on any factor, 3.0 as 2.0 + 1.0 or in baseY's variable, the last sums as
@@ -1038,7 +1040,8 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
     spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, id, size, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m14w 14 unchanged, on m10w's 10: a dead first value of pal or id 10 (the slots stay exchanged), the flag as an exposed local 80. m12w 14 unchanged, 8 forms: volatile id store at each place 14-20, the flag in equal arms 14, SetupIcon through a helper 38. m10w 14 unchanged, not applied 10 (31 builds): no CONV_EXPOSE(id), the id read volatile in the
+// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m16w 14 unchanged, 48 builds, m10w's 10 stays the best: on it, id / pal in one struct 38, in other
+// scopes 10, extra uses of pal 10 or of id 37, id in the sprite's variable 28; CONV_EXPOSE(id) at seven other places 14. m14w 14 unchanged, on m10w's 10: a dead first value of pal or id 10 (the slots stay exchanged), the flag as an exposed local 80. m12w 14 unchanged, 8 forms: volatile id store at each place 14-20, the flag in equal arms 14, SetupIcon through a helper 38. m10w 14 unchanged, not applied 10 (31 builds): no CONV_EXPOSE(id), the id read volatile in the
 // SetVehicleIcon call: the store sits as in the game; left: id / pal in each other's slot and the `push 0`. m9w 14 unchanged, 22 forms: a volatile store of the id after the height 12, not applied. 14, h16w 16 -> 14: SetupIcon (feicons.h) takes (anchor, pivot, size, kind, id, colour, flag); left: `push 0` before the colour's lea, the id store two rows late. MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
 // forceinline wrappers, SFeCarEntry view, count-down k loop, lock slot pointer with lock[-4] as the icon slot,
 // the locked tint by memcpy (a CVec4 assignment 142), the palette byte passed as is: 374 -> 56; left: ESI/EDI

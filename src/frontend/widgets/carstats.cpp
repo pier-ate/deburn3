@@ -412,13 +412,12 @@ extern CVec4 g_fe_406B70;               // 0x00406B70
 extern CViewCamera g_viewCamera;        // 0x004D6200
 extern float g_invViewWidth;            // 0x004D6290
 
-// FUNCTION: 0x000c07e0 (NONMATCHING m12w 12 unchanged, 8 forms: equal arms on the product, the call or row 0's copy 12-100. m10w 12 unchanged, 8 forms (`k * one`, m_90 read volatile, equal arms, rows copied in another order 33). m8w 12 unchanged, 9 forms: the matrix copied row by row through a const reference 33 / 34, equal arms on the product or the side row 12. Older: two scheduling diffs: after CamLookAt the game reads rows 1,0 into xmm1,xmm0 (ours xmm0,xmm1; the -1.0 constant then lands in xmm1 vs xmm0) and loads &g_viewCamera/g_timeStep before the vptr (ours vptr first); rest incl. Rotation/GetQuat/CamLookAt conventions match with driver /d2:-inlT40; tried: inline_depth(0)+intrinsics, ref vs assign, comp/cam locals, step local, Slot4(g_timeStep) direct, g_viewCamera.Update() direct, separate CMatrix r for the CamLookAt result (assign: same; init: worse); esc222: `CVec4 off = m.row[0] * k` local (20), &g_viewCamera taken before the m_target store (20); suspect: XMM tie row0/row1 (R8 two-value tie) and vptr-load scheduling; esc297 20 -> 12: the +0x40 back-pointer stored through the reloaded `g_viewCamera.m_target` (not comp) keeps the vptr load after it, as in the game (likely an inline CViewCamera::SetTarget: m_target = t; m_target->cam = this); left: the XMM tie only (k outside the if 12, intrinsics or `t *= -1` 19, CMatrix r local 33); esc303: literal `* -1.0f`, `CVec4 d = row0 * k` local, `CVec4 &t = m.row[3]`, a `side = m.row[0]` copy: all 12, `side *= -1` 14; best score 12)
-// f7d (12, unchanged): only the XMM home tie is left (row 0 in XMM0, the row 1/2 copy temp and k in XMM1; ours the
-// reverse). Also 12: Vec4Sub(row3, row0 * k), _mm_sub_ps on the rows, `row3 -= (CVec4(row0.v) *= k)`, a `CVec4 *p =
-// &m.row[3]` for the -=, a `CVec4 d = m.row[0]` copy.
-// f38k (12, unchanged, 7 forms): k declared in front of the CamLookAt call, the result in a second matrix `look`,
-// `CVec4 &pos` + `const CVec4 &side` references, the side reference taken before the if, m_90 read into a bool
-// right after the call, `k = 1.0f` with `* -k`: all 12; `side = side * k` through a copy 19.
+// FUNCTION: 0x000c07e0
+// Matching notes. m16w 12 -> 0: only the XMM registers of row 0 (game XMM0) and of the row 1 / 2 copies (XMM1) were
+// exchanged. The product stands in equal arms, which counts row 0 twice and raises it; the splatted k is formed in front
+// of the arms (inside them its `lea` takes EAX in one arm and ECX in the other, and the arms are not joined: 21); only
+// the product is in the arms, not the subtraction (37). esc297: the +0x40 back-pointer is stored through the reloaded
+// `g_viewCamera.m_target` (keeps the vptr load behind it).
 // Turntable camera of the showroom (this=ESI, dt = float bits on the stack): spins the car
 // around the vertical axis, aims the view at the car and updates the shared view camera.
 void CB3CarViewComponent::Func_C07E0(int dt)
@@ -434,8 +433,15 @@ void CB3CarViewComponent::Func_C07E0(int dt)
     m.row[3].y = m_80;
     m = CamLookAt(&m, (const CVec4 *)m_70, &g_fe_406B70);
     if (m_90) {
+        // m.row[3] -= m.row[0] * k; the two arms are equal on purpose (matching notes)
         float k = -1.0f;
-        m.row[3] -= m.row[0] * k;
+        __m128 kk = _mm_load_ps1(&k);
+        CVec4 d;
+        if ((int)this > 0)
+            d.v = _mm_mul_ps(m.row[0].v, kk);
+        else
+            d.v = _mm_mul_ps(m.row[0].v, kk);
+        m.row[3] -= d;
     }
     ((CViewTarget *)&m_component)->m_placement.FromMatrix(m);
     C_vt_003A9AEC *comp = &m_component;
