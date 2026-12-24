@@ -1235,11 +1235,13 @@ static __forceinline bool WalkToDriverAgain(CAIPlanner *pl, int link, CRoadSeg *
 }
 
 // The same walk, given up at the first segment whose node reached is not clear ahead.
-static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
+// `next` is the caller's (m2s: 54 -> 42): one variable for both clear walks. With a local in each, its stack slot had
+// fewer references than dseg's and the two slots were exchanged. It must be 16 bits wide (int / unsigned: 79).
+static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end, unsigned short &next)
 {
     end = *(CRoadSeg **)((char *)pl + 0x1D4);
     unsigned char slot = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_seg[link];
-    unsigned next = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_next[link];
+    next = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_next[link];
     while (SegNodeClear(slot, next)) {
         end = &g_roadSegs[slot];
         if (end == dseg)
@@ -1252,12 +1254,12 @@ static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoad
 }
 
 // Its second try (link 1): one row pointer for the whole walk (k1a: 82 -> 54 together with slot1 before n1 below).
-static __forceinline bool WalkToDriverWhileClearAgain(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
+static __forceinline bool WalkToDriverWhileClearAgain(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end, unsigned short &next)
 {
     end = *(CRoadSeg **)((char *)pl + 0x1D4);
     const CRoadNode *nd = &end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)];
     unsigned char slot = nd->m_seg[link];
-    unsigned short next = nd->m_next[link];
+    next = nd->m_next[link];
     while (SegNodeClear(slot, next)) {
         end = &g_roadSegs[slot];
         if (end == dseg)
@@ -1275,7 +1277,9 @@ static __forceinline bool WithinRange(float x, float k)
     return k > x && x > -k;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 54; k2a unchanged (~255 forms): the node read once after ClearAhead's result
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 42; m2s 54 -> 42: the clear walks share one `next`, all slots
+// agree now. After it: the node read once after ClearAhead's result and passed to both first walks (it is then loaded in front of the
+// jne, as in the game) 47-180, the free walk's node as a plain read 179. k2a unchanged (~255 forms): the node read once after ClearAhead's result
 // and passed to the first walk 89-94, to both first walks 100-152; the first clear walk with one row pointer 142, with a 16-bit `next` 55;
 // a volatile +0x1D4 for the compare 91; k1a 82 -> 54 (~1,600 generated forms): the last walk keeps one row
 // pointer, slot1 is read before n1. Left: the slots of dseg and next are exchanged (12 rows), the planner's node is loaded in front
@@ -1325,13 +1329,14 @@ void CAIPlanner::UpdateTarget()
             self[0x290] = drv->m_lane;
         } else {
             unsigned short here = drv->m_node;
+            unsigned short next;                // [esp+0x10]: the node reached, one variable for both clear walks
             CRoadSeg *last;                     // ESI at 0x175C79: the last segment of the link-1 walk (set by it)
             // The driver's segment reached along a link: the planner keeps its own position.
             if (!dseg->m_track->ClearAhead(here, 1)) {
                 if (WalkToDriver(this, 0, dseg, last) || WalkToDriverAgain(this, 1, dseg, last))
                     goto located;
             } else {
-                if (WalkToDriverWhileClear(this, 0, dseg, last) || WalkToDriverWhileClearAgain(this, 1, dseg, last))
+                if (WalkToDriverWhileClear(this, 0, dseg, last, next) || WalkToDriverWhileClearAgain(this, 1, dseg, last, next))
                     goto located;
             }
             if (dseg->m_track->ClearAhead(here, 1)) {
