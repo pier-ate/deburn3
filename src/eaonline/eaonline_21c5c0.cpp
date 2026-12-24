@@ -30,7 +30,7 @@ static EaLockT g_EaPollLock;                // 0x41CF98 held while the callbacks
 static int g_iEaCallbacks;                  // 0x41CFC0
 static void *g_hEaThread;                   // 0x41CFC4
 extern int g_iEaThreadRun;                  // 0x3C5E24 (.data: -1 / 0 / 1)
-int g_iEaThreadRun;
+int g_iEaThreadRun = -1;
 
 #define EA_LOCK(p) ((p) ? (p) : &g_EaLock)
 

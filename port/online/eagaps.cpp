@@ -247,6 +247,8 @@ void Crt_2425D0(void *) {}
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
 // 0x1BA500: the 'SPAM' request's callback is the login callback
 #pragma comment(linker, "/alternatename:?LobbyStateCallback@@YAXHHHPAVCLobbyClient@@@Z=?LobbyLoginCallback@@YAXHHHPAVCLobbyClient@@@Z")
+// 0x8A2F0: C_vt_003ABF04's slot 3 (`this` unused), called directly by COnlineScreen3ABF84::Slot3 0x96B30
+#pragma comment(linker, "/alternatename:?ApplyIncrease@COnlineScreen3ABF84@@QAEXH@Z=?Slot3@C_vt_003ABF04@@UAEXH@Z")
 // the kernel imports above
 #pragma comment(linker, "/alternatename:__imp__RtlEnterCriticalSection@4=_PortImpRtlEnter")
 #pragma comment(linker, "/alternatename:__imp__RtlLeaveCriticalSection@4=_PortImpRtlLeave")

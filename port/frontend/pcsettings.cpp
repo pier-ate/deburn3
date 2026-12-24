@@ -188,6 +188,8 @@ public:
     void OpenPage(int page, bool accept);   // leaves with the code that opens `page` (remembering this page's row)
 
     CFeListPos m_list;                  // the cursor and row count (also the SMenuHeader the widget takes)
+    SMenuBody m_before;                 // always zero: the widget's first tick reads the row in front of the table
+                                        // (0xF0372 with selection -1) and recolours row 9 from its m_0e
     SMenuBody m_body[9];
     const UChar *m_table[9][1];         // T_CHOICE: the one text of each row's table (value 0)
     UChar m_value[9][64];
