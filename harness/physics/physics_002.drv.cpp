@@ -74,7 +74,7 @@ CMatrix g_p72m;
 static __declspec(noinline) void CallP72(CPartFx *fx, int part, CVec4 *dir, float t, CVec4 *bounds, CMatrix *ma, CMatrix *mb)
 {
     fx->MovePartClamped(part, dir, t, bounds);      // 0x12b07b: esi = part, edi = fx
-    g_p72m = RotateAbout(ma, dir, mb);              // 0x12db24
+    g_p72m = RotateAbout(ma, mb, dir);             // 0x12db24
 }
 
 CVec4 g_hullOut;

@@ -594,7 +594,7 @@ void CB3OnlineLobbyPage::PollPrompt()
     }
 }
 
-// FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@CB3OnlineLobbyPage@@ (NONMATCHING 2 regalloc: the else arm's 16-bit sum is `add ecx,edx` (sel's register) in the game, ours `add edx,ecx`; esc213: the 0x1282 count store after the if/else (hoisted back by c2) gave the game's `lea edx,[eax-1]` (7 -> 2); tried at 2: top+sel / ushort casts / sel += top / CFeListPos reference / count <= sum / ternary (12) / one local v (9-12) / m_top or At<>(4) re-read (6-14) / top declared first (4); esc576: `<` with the arms swapped (21), `sel + (unsigned short)top`, `s = sel; s += top`, count declared first, `&& this` (all 2), int sel (13), m_top direct (14), sel by reference (6), permuter 600 s mix (2); class: commutative-add destination tie; best score 2)
+// FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@CB3OnlineLobbyPage@@ (MATCH m1p 2 -> 0: the else arm's sum behind a ternary with equal arms (rule 24 of wave i). Before: the else arm's 16-bit sum is `add ecx,edx` (sel's register) in the game, ours `add edx,ecx`; esc213: the 0x1282 count store after the if/else (hoisted back by c2) gave the game's `lea edx,[eax-1]` (7 -> 2); tried at 2: top+sel / ushort casts / sel += top / CFeListPos reference / count <= sum / ternary (12) / one local v (9-12) / m_top or At<>(4) re-read (6-14) / top declared first (4); esc576: `<` with the arms swapped (21), `sel + (unsigned short)top`, `s = sel; s += top`, count declared first, `&& this` (all 2), int sel (13), m_top direct (14), sel by reference (6), permuter 600 s mix (2); class: commutative-add destination tie; best score 2)
 // k2o (2, unchanged): 14 forms with the position set through an inline member or helper.
 // w54a: also tried `short sel` (5: movsx), still 2.
 // f38t (2, unchanged): `sel = sel + top; m_1280 = sel` in the else arm, an `int pos = sel + top` local for the test
@@ -678,7 +678,9 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
     if (sel + top >= count)
         At<unsigned short>(0x1280) = (unsigned short)(count - 1);
     else
-        At<unsigned short>(0x1280) = (unsigned short)(sel + top);
+        // m1p: the ternary decides nothing (equal arms, no memory read) and leaves no instruction; it only makes the sum
+        // use sel's register as in the original.
+        At<unsigned short>(0x1280) = input ? (unsigned short)(sel + top) : (unsigned short)(sel + top);
     At<unsigned short>(0x1282) = (unsigned short)count;
 }
 

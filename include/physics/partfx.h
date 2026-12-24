@@ -166,7 +166,8 @@ CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds);
 
 // ---- added by p72_phys ----
 // 0x1295B0 (m=EAX, origin=ECX, slot and b on the stack, ret 8): (m with its translation moved by -origin) * b, translation + origin.
-CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatrix *b);
+// The parameter order is the original's: its callers push b between the set-up of origin and of m (0x12E07D, 0x12E0CB, 0x12E1C1).
+CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *origin);
 
 // ---- added by p165_phys: 0x128C30 ----
 struct SPartFxEnt { CVec4 a; CVec4 b; char pad20[0x20]; };           // 0x40 bytes

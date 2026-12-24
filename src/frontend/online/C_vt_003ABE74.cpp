@@ -200,8 +200,10 @@ union SOnlineTrackRef
     SOnlineTrackWords w;
 };
 
-// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCOnlineScreen3ABE74@@@Z NONMATCHING
-// NONMATCHING (i5o 217 -> 16): the parameters are the lobby client's fifteen scalars, not a struct by value;
+// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCOnlineScreen3ABE74@@@Z MATCH
+// MATCH (m1p 16 -> 0): the tenth entry's address behind a ternary with equal arms (16 -> 11), then the replaced entry
+// as two full member paths instead of a slot pointer (11 -> 0; without the ternary that form had not helped).
+// Before (i5o 217 -> 16): the parameters are the lobby client's fifteen scalars, not a struct by value;
 // `(kind >> 24) & 0xFF` on a signed word keeps the format's byte load separate from the group's dword load
 // (`kind >> 24` on an unsigned one shares it: 151); track id and m_28 are one 12-byte record copied whole.
 // Left: the replaced entry's address, game `lea eax,[edx+ebp]; cmp [eax+0x90],-1; lea edi,[eax+0x60]`, ours
@@ -285,11 +287,13 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
     e.distance = diff;
     e.m_44 = m_44;
     e.m_48 = (cls >> 8) & 0xFF;
-    if (screen->m_cur == 9 && CompareGameEntries(&e, &screen->m_entries[9]) >= 0)
+    // m1p: the ternary decides nothing (equal arms, an address only) and leaves no instruction; it turns the
+    // EAX / ECX / EDX rotation to the original's.
+    if (screen->m_cur == 9 &&
+        CompareGameEntries(&e, screen ? &screen->m_entries[9] : &screen->m_entries[9]) >= 0)
         return true;
-    SOnlineGameEntry *slot = &screen->m_entries[screen->m_cur];
-    bool free = slot->m_30 == -1;
-    *slot = e;
+    bool free = screen->m_entries[screen->m_cur].m_30 == -1;
+    screen->m_entries[screen->m_cur] = e;
     int row = screen->m_cur;
     if (free) {
         screen->m_count++;

@@ -1082,7 +1082,18 @@ static __forceinline bool TriangleAngles(float a, float b, float c, float *angA,
     return true;
 }
 
-// FUNCTION: 0x0012a210 (NONMATCHING 6; h3e, 6 more forms of the last sum: CVec4 operators or keep0 assigned 6, the row
+// ScaleVec with the splat as the first factor (m1p: puts keep0 in XMM2 and row 2 in XMM3 at the last sum below).
+static __forceinline CVec4 ScaleVecSplatFirst(const CVec4 &a, float s)
+{
+    float t = s;
+    CVec4 r;
+    r.v = _mm_mul_ps(_mm_load1_ps(&t), a.v);
+    return r;
+}
+
+// FUNCTION: 0x0012a210 (NONMATCHING 2; m1p 6 -> 2: the first product with the splat first; left: the game multiplies into
+// the row's register (`mulps xmm3,xmm0`), ours into the splat's. 35 forms: volatile factor 18-22, copy then multiply 6,
+// accumulated sum 52-94, equal arms 2-141. Before: 6; h3e, 6 more forms of the last sum: CVec4 operators or keep0 assigned 6, the row
 // re-read 28, a named upper matrix / an inline end helper 50, chained store 169; h2e 284 -> 6: rewritten with the indexed PF_DAMAGE / PF_MODEL arrays, and both
 // triangle solves as one inline helper with out pointers (239 -> 141: it keeps the angle products at their definition and
 // gives the frame and every slot), the pose span through a named pointer to its first end, `end` assigned.
@@ -1151,7 +1162,7 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
                        Func_129640(&PF_DAMAGE->partPairB[i * 2 + 1], clamped, &g_partAngleAxis, 0));
         PF_DAMAGE->partPairB[i * 2].row[3].v = keep0.v;
         CVec4 end;
-        end = Vec4Sub(Vec4Add(keep0, ScaleVec(PF_DAMAGE->partPairB[i * 2].row[2], r0)),
+        end = Vec4Sub(Vec4Add(keep0, ScaleVecSplatFirst(PF_DAMAGE->partPairB[i * 2].row[2], r0)),
                       ScaleVec(PF_DAMAGE->partPairB[i * 2 + 1].row[2], r1));
         PF_DAMAGE->partPairB[i * 2 + 1].row[3] = end;
     }
@@ -1606,7 +1617,7 @@ void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *
 
 // FUNCTION: 0x001295b0 RotateAbout
 // b applied to m about origin: the translation row is taken relative to origin first, then put back.
-CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatrix *b)
+CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *origin)
 {
     CMatrix a;
     a = *m;
@@ -3242,12 +3253,12 @@ static __forceinline void HingeApply(SCarPartFx *fx, int link, const CMatrix &ma
 {
     CPartFx *pf = (CPartFx *)fx;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
-    r = RotateAbout(&ma, &anchor, &rotFull);
+    r = RotateAbout(&ma, &rotFull, &anchor);
     r.row[3] = TransformDirection(rotHalf, r.row[3]);
     dbg->GetBox(fx->pairA, &boxA);
     r.row[3] = ClampToBounds(&r.row[3], &boxA.min);
     pf->SetPartMatrix(fx->pairA, &r);
-    r = RotateAbout(&mc, &anchor, &rotFull);
+    r = RotateAbout(&mc, &rotFull, &anchor);
     r.row[3] = TransformDirection(rotHalf, r.row[3]);
     dbg->GetBox(link, &boxLink);
     r.row[3] = ClampToBounds(&r.row[3], &boxLink.min);
@@ -3270,7 +3281,8 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 126; l3v 211 -> 126, frame and every named slot as in the game: the
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING 70; m1p 126 -> 70: RotateAbout's parameter order is (m, b, origin);
+// left: the first PartFxRand's `fild [ebx]`, `add ecx,eax` in the second step, three base / index orders; 23 forms. Before: 126; l3v 211 -> 126, frame and every named slot as in the game: the
 // two hinge boxes are locals of this function, the first one being box0 (HingeApply's own box was the 0x20 missing from the frame),
 // and the second unused PartMatrix(c) is assigned to posC0 like the first. Left, 38 rows: PartFxRand's `fild [ebx]` / `add ecx,eax`
 // (ours converts from a temp), and &rotHalf is pushed after the origin's address in the partInput / partBase calls (ours before:
@@ -3397,8 +3409,8 @@ void Func_12D640(SCarPartFx *fx)
     rotHalfC = CMatrix::Rotation(axis, half);
     HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung, box0, boxLink);
     // The hinge input rows follow with half the swing.
-    fx->damage->partInput[s] = RotateAbout(&fx->damage->partInput[s], &fx->damage->partInput[s].row[3], &rotHalf);
-    fx->damage->partInput[t] = RotateAbout(&fx->damage->partInput[t], &fx->damage->partInput[t].row[3], &rotHalf);
+    fx->damage->partInput[s] = RotateAbout(&fx->damage->partInput[s], &rotHalf, &fx->damage->partInput[s].row[3]);
+    fx->damage->partInput[t] = RotateAbout(&fx->damage->partInput[t], &rotHalf, &fx->damage->partInput[t].row[3]);
     // The linked part of the type (4 wide / 5 narrow) swings with it.
     int i;
     if (wide)
@@ -3406,7 +3418,7 @@ void Func_12D640(SCarPartFx *fx)
     else
         i = FindPartType(fx, 5);
     if (i >= 0 && fx->damage->partState[i] != 3 && fx->damage->partState[i] != 4) {
-        fx->damage->partBase[i] = RotateAbout(&fx->damage->partBase[i], &fx->damage->partBase[i].row[3], &rotHalf);
+        fx->damage->partBase[i] = RotateAbout(&fx->damage->partBase[i], &rotHalf, &fx->damage->partBase[i].row[3]);
         fx->damage->partBase[i].row[3] = TransformDirection(rotHalf, fx->damage->partBase[i].row[3]);
     }
     // The wheels on the swinging end: the front pair for the wide hinge, the rest for the narrow one.
@@ -3423,14 +3435,14 @@ void Func_12D640(SCarPartFx *fx)
     }
     for (int k = 0; k < count; k++, first++) {
         if (fx->damage->wheelState[first] == 0)
-            fx->damage->body[first] = RotateAbout(&fx->damage->body[first], &fx->damage->body[first].row[3], &rotFull);
+            fx->damage->body[first] = RotateAbout(&fx->damage->body[first], &rotFull, &fx->damage->body[first].row[3]);
     }
     if (wide) {
         int types[2] = {0, 1};
         for (int k = 0; k < 2; k++) {
             int j = FindListedPart(fx, types, k);
             if (j >= 0 && fx->damage->partState[j] != 3 && fx->damage->partState[j] != 4)
-                fx->damage->partBase[j] = RotateAbout(&fx->damage->partBase[j], &fx->damage->partBase[j].row[3], &rotHalfC);
+                fx->damage->partBase[j] = RotateAbout(&fx->damage->partBase[j], &rotHalfC, &fx->damage->partBase[j].row[3]);
         }
     }
 }
