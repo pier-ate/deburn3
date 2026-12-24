@@ -11,3 +11,15 @@ extern "C" int __cdecl _stricmp(const char *a, const char *b)
     g_c8iClob();
     return g_c8iRet;
 }
+
+// m28w: SetItem 0xEF600's last three undefined names, which all fell on the one unresolved address (score 4 with every
+// instruction right).
+struct CTextBank;
+CTextBank *g_textBank;                                          // 0x004D532C
+extern const unsigned short g_feEllipsis[2] = { 0x2026, 0 };    // 0x00398E18
+struct CFeSpriteDef;
+struct CFeTextCtx;
+void Draw2DTextB(CFeSpriteDef *, CFeTextCtx *)                  // 0x001C51A0
+{
+    g_c8iClob();
+}

@@ -1136,7 +1136,23 @@ static __forceinline bool KeyIs(const CFeIdPair &key, int row, int col)
     return key.type == row && key.index == col;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING m21w 212 unchanged, 5 builds: equal-arm int stores on two or three compares of key.index 212-238. m19w 212 unchanged, 32 builds: row / column stay in ECX / EDX whatever the declaration, dead assignments, a do-while or equal-arm uses do
+// m28w (rule 200): named constants, not literals: 13 or more names keep the tails of the four icon arms apart, as in the game.
+static const float kKbCapsOffset = 2.0f;            // column 1's gap before the loop
+static const float kKbKeySize = 29.0f;
+static const float kKbFieldHeight = 29.0f;          // the text field (0,1): row height and text size
+static const float kKbWideGap = 9.0f;               // below the field, beside the icons and the arrows
+static const float kKbGap = 4.0f;
+static const float kKbCapsWidth = 76.0f;            // column 1: Shift, Caps Lock, Symbols, Accents
+static const float kKbMiddle = 0.5f;
+static const float kKbTextSize = 25.0f;
+static const float kKbFieldWidth = 516.0f;
+static const float kKbFieldInset = 5.0f;
+static const float kKbSpaceWidth = 194.0f;          // key (4,2)
+static const float kKbDoneWidth = 128.0f;           // key (4,8)
+static const float kKbDeleteWidth = 95.0f;          // key (3,9)
+
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING m28w 212 -> 134, 49 builds: the named constants above and the header's two metric pointers first. Left: row / column
+// in ECX / EDX exchanged, the header's stores. In the whole-program link only 212 -> 203: the arms' tails are still joined there with 4 to 20 names. Not applied, 149: measure store through `row + key.index` + equal arms on the 25.0 with `i > (int)this` (address right, 457 without the arms). m21w 212 unchanged, 5 builds: equal-arm int stores on two or three compares of key.index 212-238. m19w 212 unchanged, 32 builds: row / column stay in ECX / EDX whatever the declaration, dead assignments, a do-while or equal-arm uses do
 // (212-240); one struct for row, column and cell base 361; the measure store per arm 468-495, through `row + key.index` with i raised now 239; a border in front of the icons' pivot store 249-515. m17w 212 unchanged, 26 builds: borders at the head or end of the icon arms 212, equal arms on their last stores 290-731, six spellings of
 // row / column 212-242, six header orders 212-268. m14w 225 -> 212, 57 builds: the header stores in the game's order (cells, maxSize, column 1's 2.0, rowv ..). The measure store
 // through `row + key.index` is right (`[row+col+0x1b]`) once i is raised by an equal-arm store of the 25.0 on `i > (int)this`, index in EBX (252). Left: row / column
@@ -1157,21 +1173,21 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
 {
     SFeKbGrid &g = Raw<SFeKbGrid>(0x28);
     g.cells = &Raw<SFeKbCell>(0x140);
+    g.rowv = &RowMetric(this, 0);               // m28w: both metric pointers in front of the sizes (143 -> 134)
+    g.colv = &ColMetric(this, 0);
     g.maxSize = CVec2(-1.0f, -1.0f);
-    ColMetric(this, 1).offset = 2.0f;           // m14w: up here, as the game stores it (225 -> 212)
-    g.rowv = &RowMetric(this, 0);
+    ColMetric(this, 1).offset = kKbCapsOffset;  // m14w: up here, as the game stores it (225 -> 212)
     g.rows = 5;
     g.cols = 15;
-    g.colv = &ColMetric(this, 0);
     g.arg = 0;
     // the metrics are addressed straight off `this` (a local base pointer made [eax + k] stores)
-    RowMetric(this, 0).offset = 0.0f; RowMetric(this, 0).extent = 29.0f; RowMetric(this, 0).flexible = false;
-    RowMetric(this, 1).offset = 9.0f; RowMetric(this, 1).extent = 29.0f; RowMetric(this, 1).flexible = false;
-    RowMetric(this, 2).offset = 4.0f; RowMetric(this, 2).extent = 29.0f; RowMetric(this, 2).flexible = false;
-    RowMetric(this, 3).offset = 4.0f; RowMetric(this, 3).extent = 29.0f; RowMetric(this, 3).flexible = false;
-    RowMetric(this, 4).offset = 4.0f; RowMetric(this, 4).extent = 29.0f; RowMetric(this, 4).flexible = false;
-    ColMetric(this, 0).offset = 0.0f; ColMetric(this, 0).extent = 29.0f; ColMetric(this, 0).flexible = false;
-    ColMetric(this, 1).extent = 76.0f; ColMetric(this, 1).flexible = false;
+    RowMetric(this, 0).offset = 0.0f; RowMetric(this, 0).extent = kKbFieldHeight; RowMetric(this, 0).flexible = false;
+    RowMetric(this, 1).offset = kKbWideGap; RowMetric(this, 1).extent = kKbKeySize; RowMetric(this, 1).flexible = false;
+    RowMetric(this, 2).offset = kKbGap; RowMetric(this, 2).extent = kKbKeySize; RowMetric(this, 2).flexible = false;
+    RowMetric(this, 3).offset = kKbGap; RowMetric(this, 3).extent = kKbKeySize; RowMetric(this, 3).flexible = false;
+    RowMetric(this, 4).offset = kKbGap; RowMetric(this, 4).extent = kKbKeySize; RowMetric(this, 4).flexible = false;
+    ColMetric(this, 0).offset = 0.0f; ColMetric(this, 0).extent = kKbKeySize; ColMetric(this, 0).flexible = false;
+    ColMetric(this, 1).extent = kKbCapsWidth; ColMetric(this, 1).flexible = false;
     // k1x: one {row, column} pair for both loops, as in Func_CF0D0 (type = row, index = column). VC does not strength-reduce
     // an index built from a struct member, so the column loop and the cell addresses are recomputed as in the game.
     int row = 0;            // k2x: declared and set before the loops (234 -> 230)
@@ -1179,10 +1195,10 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
     key.index = 2;
     do {
         if (key.index == 1 || key.index == 12)
-            ColMetric(this, key.index).offset = 9.0f;
+            ColMetric(this, key.index).offset = kKbWideGap;
         else
-            ColMetric(this, key.index).offset = 4.0f;
-        ColMetric(this, key.index).extent = 29.0f;
+            ColMetric(this, key.index).offset = kKbGap;
+        ColMetric(this, key.index).extent = kKbKeySize;
         ColMetric(this, key.index).flexible = false;
     } while (++key.index < 15);
     for (key.type = 0; key.type < 5; key.type++) {
@@ -1263,34 +1279,34 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
             KeyCell(this, i).offset = CVec2(0.0f, 0.0f);
             KeyCell(this, i).box.colour = g_fe_4A33A0;
             KeyCell(this, i).text.m_20 = g_feFade.colour;
-            *(CVec2 *)&KeyCell(this, i).text.m_30 = CVec2(0.5f, 0.5f);
-            *(float *)&KeyCell(this, i).text.m_40 = 25.0f;
+            *(CVec2 *)&KeyCell(this, i).text.m_30 = CVec2(kKbMiddle, kKbMiddle);
+            *(float *)&KeyCell(this, i).text.m_40 = kKbTextSize;
             KeyCell(this, i).text.m_44 = (int)g_fontSmall;
             KeyCell(this, i).text.m_4c = 0;
             KeyCell(this, i).text.m_text = (const char *)Raw<UTF16 *>(0x30DC + (row + key.index) * 4);
             if (key.index == 1) {
                 if (key.type == 0) {
                     // the text field (0,1)
-                    *(float *)&KeyCell(this, key.type * 15 + key.index).text.m_40 = 29.0f;
-                    *(CVec2 *)&KeyCell(this, key.type * 15 + key.index).text.m_30 = CVec2(0.0f, 0.5f);
-                    KeyCell(this, key.type * 15 + key.index).box.size = CVec2(516.0f, 29.0f);
+                    *(float *)&KeyCell(this, key.type * 15 + key.index).text.m_40 = kKbFieldHeight;
+                    *(CVec2 *)&KeyCell(this, key.type * 15 + key.index).text.m_30 = CVec2(0.0f, kKbMiddle);
+                    KeyCell(this, key.type * 15 + key.index).box.size = CVec2(kKbFieldWidth, kKbFieldHeight);
                     KeyCell(this, key.type * 15 + key.index).fixedSize = true;
-                    KeyCell(this, key.type * 15 + key.index).offset = CVec2(5.0f, -1.0f);
+                    KeyCell(this, key.type * 15 + key.index).offset = CVec2(kKbFieldInset, -1.0f);
                     KeyCell(this, key.type * 15 + key.index).text.m_text = (const char *)Raw<UTF16 *>(0x30D8);
                 } else {
-                    KeyCell(this, key.type * 15 + key.index).box.size = CVec2(76.0f, 29.0f);
+                    KeyCell(this, key.type * 15 + key.index).box.size = CVec2(kKbCapsWidth, kKbKeySize);
                 }
             } else if (KeyIs(key, 4, 2)) {
-                KeyCell(this, i).box.size = CVec2(194.0f, 29.0f);
+                KeyCell(this, i).box.size = CVec2(kKbSpaceWidth, kKbKeySize);
                 KeyCell(this, i).fixedSize = true;
             } else if (KeyIs(key, 4, 8)) {
-                KeyCell(this, i).box.size = CVec2(128.0f, 29.0f);
+                KeyCell(this, i).box.size = CVec2(kKbDoneWidth, kKbKeySize);
                 KeyCell(this, i).fixedSize = true;
             } else if (KeyIs(key, 3, 9)) {
-                KeyCell(this, i).box.size = CVec2(95.0f, 29.0f);
+                KeyCell(this, i).box.size = CVec2(kKbDeleteWidth, kKbKeySize);
                 KeyCell(this, i).fixedSize = true;
             } else {
-                KeyCell(this, i).box.size = CVec2(29.0f, 29.0f);
+                KeyCell(this, i).box.size = CVec2(kKbKeySize, kKbKeySize);
             }
         }
     }

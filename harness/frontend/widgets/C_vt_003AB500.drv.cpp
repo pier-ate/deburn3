@@ -26,6 +26,7 @@ extern const float g_k39697C = 44.0f;
 extern const float g_k399654 = 38.0f;
 extern const float g_k3A7964 = 30.0f;
 extern const float g_k3A69B4 = 0.2f;
+extern const float g_k3A69BC = 0.05f;       // m28w: as in the whole-program link (undefined it shifts 0xE8BC0's constant window by one)
 unsigned short *g_feTextHeap;
 int g_feScreenPhase;
 CFeWidget *g_feWidgets;

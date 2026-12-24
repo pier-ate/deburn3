@@ -3074,7 +3074,22 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
     w->SetItemsOfType(type, value, flag);
 }
 
-// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING m22w 18 unchanged, 46 builds: one or four never-run ClampF in front put 0.4's load before the reload, but 0.0's comes along (28). m18w 18 unchanged, 7 builds: volatile re-reads of the three floats after the calls 18-130. m15w 18 unchanged, 11 builds: 0.4 from the pool object g_k3B16E8 at any of the six sites 24-157. m13w 18 unchanged, 8 builds: clamp helpers with the zero as a local inside 20-53, MinF / MaxF 83. l3x 53 -> 18, also in the link (the links that looked worse exported four globals by mistake): loop 3's fade arm sets `fade` again, as the other two fade arms do (715 insns as the game); a helper that returns the test gives 25. Left: three reload ties after calls (the game restores the spilled fb / h / s1 between the 0.4 / 1.0 constants and the 0.0, ours fb before 0.4 and h / s1 after 0.0). No effect on them: one variable for any set of fb / b2 / h / s1 / f, a zero variable at eleven places, copies, references, declarations apart from the assignment; older: l2x 53 unchanged: loop 3's fade arms and the `f2 > 0` test behind them in one helper that returns the test (`if (f > 0 && f < 1) { fade[0] = f; return true; } fade[0] = -1; return f > 0;`) keep all the branches (715 insns as the game) and give 25 here, but 138 -> 162 in the whole-program link (0.4 in XMM3, not XMM2, through the function), not kept; older: i7x 53 unchanged: f28a's second `fade = g_feRowFadeA` (18 here) is also worse in the whole-program link, 138 -> 156; h18w 53 unchanged: loop 3's fade test named as a bool and tested negated gives 24 here (both stores kept, the -1 arm first) but 138 -> 160 in the whole-program link, not kept; h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
+// m28w (m20r's lead, rule 200): named constants, not literals: each name moves the pool constants' symbols and with them
+// the order of the reloads behind the calls. The number counts, 11 of them: in the whole-program link 11 to 14 names give 0,
+// 9 give 40 and 0 to 8 give 18; in the harness (with g_k3A69BC defined as in the link) 10 and 11 give 0, 9 give 40, 12 give 12.
+static const float kSummaryFirstRow = 0.4f;         // when the second row starts
+static const float kSummaryIdleHalf = 0.5f;         // the idle pulse of the type 11 rows
+static const float kSummaryDegrees = 360.0f;
+static const float kSummaryHalf = 0.5f;
+static const float kSummaryRowStep = 0.4f;          // from one row to the next
+static const float kSummaryPulseEnd = 2.0f;
+static const float kSummaryCueVolume = 0.6f;
+static const float kSummaryPulseCueEnd = 0.03f;
+static const float kSummaryPulseCuePitch = 1.5f;
+static const float kSummarySwapTime = 0.25f;        // the old car shrinks, the new one grows
+static const float kSummaryNoFade = -1.0f;
+
+// FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (MATCH m28w 18 -> 0: the named constants above. Older: m22w 18 unchanged, 46 builds: one or four never-run ClampF in front put 0.4's load before the reload, but 0.0's comes along (28). m18w 18 unchanged, 7 builds: volatile re-reads of the three floats after the calls 18-130. m15w 18 unchanged, 11 builds: 0.4 from the pool object g_k3B16E8 at any of the six sites 24-157. m13w 18 unchanged, 8 builds: clamp helpers with the zero as a local inside 20-53, MinF / MaxF 83. l3x 53 -> 18, also in the link (the links that looked worse exported four globals by mistake): loop 3's fade arm sets `fade` again, as the other two fade arms do (715 insns as the game); a helper that returns the test gives 25. Left: three reload ties after calls (the game restores the spilled fb / h / s1 between the 0.4 / 1.0 constants and the 0.0, ours fb before 0.4 and h / s1 after 0.0). No effect on them: one variable for any set of fb / b2 / h / s1 / f, a zero variable at eleven places, copies, references, declarations apart from the assignment; older: l2x 53 unchanged: loop 3's fade arms and the `f2 > 0` test behind them in one helper that returns the test (`if (f > 0 && f < 1) { fade[0] = f; return true; } fade[0] = -1; return f > 0;`) keep all the branches (715 insns as the game) and give 25 here, but 138 -> 162 in the whole-program link (0.4 in XMM3, not XMM2, through the function), not kept; older: i7x 53 unchanged: f28a's second `fade = g_feRowFadeA` (18 here) is also worse in the whole-program link, 138 -> 156; h18w 53 unchanged: loop 3's fade test named as a bool and tested negated gives 24 here (both stores kept, the -1 arm first) but 138 -> 160 in the whole-program link, not kept; h11w 53 unchanged: inner switch case 8 before 7/9/10/11, as the game's jump-table arms; older: h8w 53, no change: 137 forms of the fade arm (`f2 <= 0 || f2 >= 1`, nested ifs, fade[0], a bool, int copies, a switch), of h's scale and of the last cue block; only one row is missing (the second `jbe` of the fade arm), the other rows are its displacements; MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; f33a 53 unchanged, 27 more forms of loop 3's fade arm, none moves it: the else
 // value read back (`A[0] = A[1]` / through fade: 56), `(float)-1` / double literal, the loop-2 idiom (`if (in) { lit = A;
 // A[0] = f2; } if (!lit) A[0] = -1;` with a second pointer 53, with fade itself and no early assignment 63, [1] stored in
@@ -3143,10 +3158,10 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             *(MATCH_VOLATILE float *)&clock = t;
             clock = t - (float)(int)t;
             float arg2 = clock * g_fe_571998;
-            arg2 = arg2 * 3.6e+02f;
+            arg2 = arg2 * kSummaryDegrees;
             arg2 = arg2 * g_k3A1248;
             float c = Cos(arg2);
-            CallSetItemsOfType(this, 0xB, (1.0f - c) * 0.5f, 1);
+            CallSetItemsOfType(this, 0xB, (1.0f - c) * kSummaryIdleHalf, 1);
         }
         return;
     }
@@ -3162,7 +3177,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
     f = FeClamp04(clock) * g_fe_5719CC;
     float xB = (0.0f - g_fe_5719D4) * f + g_fe_5719D4;
     float xA = (0.0f - g_fe_57198C) * f + g_fe_57198C;
-    float cursor = 0.4f;
+    float cursor = kSummaryFirstRow;
     for (int i = 0; i < m_138; i++) {
         if (m_1c8[i] == 5 || m_1c8[i] == 10 || m_1c8[i] == 11) {
             Pair *pos = *(Pair **)&m_items[i].m_08;
@@ -3182,7 +3197,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             float b = FeClamp04(clock - cursor - dt);
             f = a * k;
             float fb = b * k;
-            cursor += 0.4f;
+            cursor += kSummaryRowStep;
             if (body) {
                 if (b == 0.0f && a > 0.0f)
                     PostEventSwooshCue();
@@ -3210,23 +3225,23 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                     if (f < 1.0f) {
                         fade = g_feRowFadeA;
                         g_feRowFadeA[0] = f;
-                        g_feRowFadeA[1] = -1.0f;
+                        g_feRowFadeA[1] = kSummaryNoFade;
                     }
                 }
                 if (!body) {
-                    float pulse = ClampF(clock - (cursor - 0.4f), 0.0f, g_fe_571A80) * g_fe_5719DC;
-                    if (pulse > 0.0f && pulse < 2.0f) {
+                    float pulse = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, g_fe_571A80) * g_fe_5719DC;
+                    if (pulse > 0.0f && pulse < kSummaryPulseEnd) {
                         if (!fade) {
                             fade = g_feRowFadeA;
-                            g_feRowFadeA[0] = -1.0f;
+                            g_feRowFadeA[0] = kSummaryNoFade;
                         }
                         // f6c: the degrees-to-radians multiply as its own statement (RULES f5): 405 -> 395,
                         // and 395 -> 387 with the same form at the g_feRowFadeB site below
-                        float angle = pulse * 360.0f;
+                        float angle = pulse * kSummaryDegrees;
                         angle *= g_k3A1248;
-                        fade[1] = (1.0f - Cos(angle)) * 0.5f;
+                        fade[1] = (1.0f - Cos(angle)) * kSummaryHalf;
                     }
-                    cursor += g_fe_571A80 - 0.4f;
+                    cursor += g_fe_571A80 - kSummaryRowStep;
                 }
                 *(float **)(*(char **)(prev + 0x14) + 0x2C) = fade;
             }
@@ -3236,7 +3251,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                 float c = FeClamp04(clock - cursor);
                 Func_E7A70(c * k, i);
                 FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
-                cursor += 0.4f;
+                cursor += kSummaryRowStep;
             }
             prev = (char *)slot - offsetof(CFeRowItem, m_08);
             prevType = m_1c8[i];
@@ -3247,7 +3262,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
 
     float e = FeClamp04(clock - cursor);
     f = e * k;
-    cursor += 0.4f;
+    cursor += kSummaryRowStep;
     CallSetItemsOfType(this, 9, 1.0f - f, 1);
     CallSetItemsOfType(this, 10, f, 1);
     for (int i = 0; i < m_138; i++) {
@@ -3257,27 +3272,27 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         CFeRowItem *item = &m_items[i];
         float a = FeClamp04(clock - cursor);
         f = a * k;
-        cursor += 0.4f;
+        cursor += kSummaryRowStep;
         Func_E7A70(f, i);
         FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
         if (f > 0.0f) {
             fade = g_feRowFadeA;
-            fade[1] = -1.0f;
+            fade[1] = kSummaryNoFade;
             float a2 = FeClamp04(clock - cursor);
             float b2 = FeClamp04(clock - cursor - dt);
             float f2 = a2 * k;
-            cursor += 0.4f;
+            cursor += kSummaryRowStep;
             if (f2 > 0.0f && f2 < 1.0f) {
                 fade = g_feRowFadeA;        // as in the other fade arms; no code, but the arm keeps both its branches
                 g_feRowFadeA[0] = f2;
             } else {
-                g_feRowFadeA[0] = -1.0f;
+                g_feRowFadeA[0] = kSummaryNoFade;
             }
             if (f2 > 0.0f && b2 == 0.0f) {
                 if (m_134 == 6)
                     SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
                 else
-                    SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
+                    SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, kSummaryCueVolume, 1.0f, true, 0.0f);
             }
         }
         *(float **)(*(char **)((char *)item + 0x14) + 0x2C) = fade;
@@ -3295,44 +3310,44 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         *(float *)(*(char **)(item + 0x1C) + 0x2C) = outA;
         *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = colour;
         float g = FeClamp04(clock - cursor) * k;
-        cursor += 0.4f;
+        cursor += kSummaryRowStep;
         if (g > 0.0f && g < 1.0f) {
             fade = g_feRowFadeB;
             g_feRowFadeB[0] = g;
-            g_feRowFadeB[1] = -1.0f;
+            g_feRowFadeB[1] = kSummaryNoFade;
         }
-        float h = ClampF(clock - (cursor - 0.4f), 0.0f, g_fe_571A80);
-        if (h > 0.0f && h <= 0.03f && !g_sfx.m_busy) {
-            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
+        float h = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, g_fe_571A80);
+        if (h > 0.0f && h <= kSummaryPulseCueEnd && !g_sfx.m_busy) {
+            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, kSummaryPulseCuePitch, false, g_k3A69B4);
             g_sfx.m_busy = 5;
         }
         h *= g_fe_5719DC;
         cursor += g_fe_571A80;
-        if (h > 0.0f && h < 2.0f) {
+        if (h > 0.0f && h < kSummaryPulseEnd) {
             fade = g_feRowFadeB;
-            g_feRowFadeB[0] = -1.0f;
-            float angle = h * 360.0f;
+            g_feRowFadeB[0] = kSummaryNoFade;
+            float angle = h * kSummaryDegrees;
             angle *= g_k3A1248;
-            g_feRowFadeB[1] = (1.0f - Cos(angle)) * 0.5f;
+            g_feRowFadeB[1] = (1.0f - Cos(angle)) * kSummaryHalf;
         }
         *(float **)(*(char **)(item + 0x14) + 0x2C) = fade;
-        float s1 = ClampF(clock - cursor, 0.0f, 0.25f);
-        float s2 = ClampF(clock - cursor - dt, 0.0f, 0.25f);
+        float s1 = ClampF(clock - cursor, 0.0f, kSummarySwapTime);
+        float s2 = ClampF(clock - cursor - dt, 0.0f, kSummarySwapTime);
         if (s1 > 0.0f && s2 == 0.0f)
             SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0x99F1D4EB504F0000ui64, 1.0f, 1.0f, false, 0.0f);
-        cursor += 0.25f;
+        cursor += kSummarySwapTime;
         float scale;
         if (cursor >= clock) {
             float s = 1.0f - s1 * g_fe_5719F0;
             scale = MaxF(g_k3A69BC, s);
         } else {
-            float s = ClampF(clock - cursor, 0.0f, 0.25f) * g_fe_5719F0;
+            float s = ClampF(clock - cursor, 0.0f, kSummarySwapTime) * g_fe_5719F0;
             scale = MaxF(g_k3A69BC, s);
             *(CVec4 *)(*(char **)(item + 0x10) + 0x10) = g_fe_4A3490;
             *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = g_fe_4A3490;
             *(CVec4 *)(*(char **)(item + 0x20) + 0x10) = g_feWhite;
         }
-        cursor += 0.25f;
+        cursor += kSummarySwapTime;
         CGt2dFrame *node = *(CGt2dFrame **)(item + 0xC);
         Pair sz = { scale, scale };
         *(Pair *)&node->size = sz;
