@@ -6445,3 +6445,12 @@ address,name,kind,convention,confidence,source,notes
 0x0057BD1E,g_fe_57BD1E,data,,low,h2l,bool tested once by Func_77DC0 (0x77F6F); both arms make the same Func_D4700 call; only reference in the XBE
 0x004D539C,g_textBankBuffer,data,,high,h17d,buffer for Data/Global??.bin (g_game+0x2E1FC); read by 0x774B0
 0x004D53A0,g_headBankBuffer,data,,high,h17d,buffer for Data/Head??.bin (g_game+0x2E200); read by 0x774B0
+0x002233D0,SslCaDecrypt,func,custom,high,l4t,EA online SDK ProtoSSL: decrypts a signature with an authority's key (static)
+0x00223440,SslAsnHead,func,custom,high,l4t,EA online SDK ProtoSSL: reads one ASN.1 tag and length (static)
+0x00219B40,RankQueryViewDone,func,cdecl,high,l4t,EA online SDK RankQuery: reply to the 'cate' request
+0x0021BA90,LobbyTrackerOnColumn,func,cdecl,high,l4t,EA online SDK LobbyTracker: reply to the 'sdta' request
+0x0021E590,BuddyClientFn21E590,func,cdecl,high,l4t,EA online SDK buddy client: Xbox friends hook (pending invite)
+0x00220830,BuddyClientFn220830,func,cdecl,high,l4t,EA online SDK buddy sockets: idle callback
+0x00220FC0,BuddyLookupResolve,func,cdecl,high,l4t,EA online SDK: polls a name lookup
+0x00220DF0,BuddySockControl,func,cdecl,high,l4t,EA online SDK buddy sockets: 'bind' / 'conn' / 'peer' / 'stat'
+0x00370DF0,g_aSslCa,data,,high,l4t,ProtoSSL's trusted certificate authorities (3 entries of 0x24 bytes + end)

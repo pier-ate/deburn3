@@ -23,7 +23,8 @@ int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);  // 0x2155A0
 int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21D780
 // the Xbox friends hook (BuddyXboxHookT)
 void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser);   // 0x21E590
-void BuddyLookupResolve(void *pLookup);                                    // 0x220FC0 (BuddyLookupT handler A)
+int BuddyLookupResolve(BuddyLookupT *pLookup);                             // 0x220FC0 (BuddyLookupT handler A)
+int __stdcall CrtWaitForSingleObject(int hObject, unsigned int uMs);        // 0x1D1608 (XAPI)
 int __stdcall XnetFn3398C9(void);                                            // 0x3398C9 (event create)
 int __stdcall XnetFn3392D6(const char *pName, int iEvent, void **ppHandle);  // 0x3392D6 (name lookup start)
 void BuddyClientFn220830(void *pArg);                               // 0x220830 (idle callback: EaCallbackAdd)
@@ -44,6 +45,9 @@ unsigned int NetConnElapsed(...);                                               
 int __stdcall XnetGetLastError(void);                                      // 0x3398C4
 int __stdcall XnetConnect(int iSock, const void *pAddr, int iLen);          // 0x339395
 int __stdcall XnetAccept(int iSock, void *pAddr, unsigned int *pLen);               // 0x3393A0
+int __stdcall XnetGetSockName(int iSock, void *pAddr, int *pLen);           // 0x339374
+int __stdcall XnetGetPeerName(int iSock, void *pAddr, int *pLen);           // 0x33937F
+int __stdcall XnetSelect(int iCount, void *pRead, void *pWrite, void *pExcept, const void *pTimeout);       // 0x3393AB
 int __stdcall XnetFn3392ED(void *pHandle);                                  // 0x3392ED
 int __stdcall XnetFn3398D6(int iTask);                                      // 0x3398D6
 
@@ -659,8 +663,9 @@ static const BuddySockAddrT *BuddyXmapAddr(const BuddySockAddrT *pAddr, BuddySoc
     return pAddr;
 }
 
-// FUNCTION: 0x002207E0 _BuddyXnetResult (static, register conv: eax = XNet result; < 0 -> the last error mapped to 0 / -2 / -5 / -6 / -7)
-static int BuddyXnetResult(int iResult)
+// an XNet result: < 0 -> the last error mapped to 0 / -2 / -5 / -6 / -7. (matching: expanded in BuddySockControl,
+// called out of line by the others)
+static __forceinline int BuddyXnetMapResult(int iResult)
 {
     int iError;
 
@@ -681,7 +686,66 @@ static int BuddyXnetResult(int iResult)
     {
         return -2;
     }
-    return (iError == 0x274D) ? -6 : -7;
+    if (iError == 0x274D)
+    {
+        return -6;
+    }
+    return -7;
+}
+
+// FUNCTION: 0x002207E0 _BuddyXnetResult (static, register conv: eax = XNet result)
+static int BuddyXnetResult(int iResult)
+{
+    return BuddyXnetMapResult(iResult);
+}
+
+// FUNCTION: 0x00220830 _BuddyClientFn220830 (the idle callback of the socket layer, argument = the head of the
+// socket list: every socket's own callback when its period has passed; then the closed sockets are freed)
+void BuddyClientFn220830(void *pArg)
+{
+    BuddySockT *pSock;
+    BuddySockT *pFree;
+    unsigned int uNow;
+
+    uNow = NetConnElapsed();
+    EaLock(0);
+    for (pSock = *(BuddySockT **)pArg; pSock != 0; pSock = pSock->pNext)
+    {
+        if (pSock->uPeriod != 0 && pSock->pIdle != 0 && pSock->iLastRun != -1 && uNow - pSock->iLastRun > pSock->uPeriod)
+        {
+            pSock->iLastRun = -1;
+            pSock->pIdle(pSock, 0, pSock->iIdleArg);
+            uNow = NetConnElapsed();
+            pSock->iLastRun = uNow;
+        }
+    }
+    while ((pFree = g_pBuddyFreeSocks) != 0)
+    {
+        g_pBuddyFreeSocks = pFree->pNextFree;
+        OnlineFree(pFree);
+    }
+    EaUnlock(0);
+}
+
+// FUNCTION: 0x0021E590 _BuddyClientFn21E590 (the hook of the Xbox friends list: a known user with iFlag set becomes
+// the pending game invite)
+void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser)
+{
+    BuddyClientT *pClient;
+    void *pNode;
+
+    if (iFlag != 0)
+    {
+        pClient = (BuddyClientT *)pUser;
+        if (pClient->pTable != 0 && pName != 0)
+        {
+            pNode = EaTableFind(pClient->pTable, pName);
+            if (pNode != 0 && LobbyListFn_21C180(pClient->pList, (void **)pNode) != 0)
+            {
+                strcpy(pClient->aInvite, pName);
+            }
+        }
+    }
 }
 
 // FUNCTION: 0x002208D0 _SocketCreate
@@ -958,6 +1022,128 @@ int BuddySockRecv(BuddySockT *pSock, void *pBuf, int iSize, unsigned int uFlags,
     return BuddyRecvNoBlock((iGot == 0) ? -1 : BuddyXnetResult(iGot), uFlags);
 }
 
+// a socket address as DirtySock's generic `struct sockaddr`: family + 14 signed data bytes
+typedef struct BuddySockaddrT
+{
+    short sa_family;
+    char sa_data[14];
+} BuddySockaddrT;
+
+// Winsock's fd_set, with at most the one socket in it
+typedef struct BuddyFdSetT
+{
+    unsigned int uCount;
+    int aSocket[64];
+} BuddyFdSetT;
+
+typedef struct BuddyTimevalT
+{
+    int iSec;
+    int iUsec;
+} BuddyTimevalT;
+
+// FUNCTION: 0x00220DF0 _BuddySockControl
+// (sock, selector, buffer, its length): 'bind' the local address, 'conn' / 'peer' the remote one, 'stat' the state
+// of the connection (1 connected, 0 not); -7 without a socket, -1 for another selector
+int BuddySockControl(BuddySockT *pSock, int iSelect, void *pBuf, int iLen)
+{
+    BuddyFdSetT except;
+    BuddyFdSetT write;
+    BuddyTimevalT timeout;
+    BuddySockaddrT peer;
+
+    if (pBuf != 0)
+    {
+        memset(pBuf, 0, iLen);
+    }
+    if (pSock->iSocket == -1)
+    {
+        return -7;
+    }
+    if (iSelect == 'conn')
+    {
+        XnetGetPeerName(pSock->iSocket, pBuf, &iLen);
+        return 0;
+    }
+    if (iSelect == 'bind')
+    {
+        XnetGetSockName(pSock->iSocket, pBuf, &iLen);
+        return 0;
+    }
+    if (iSelect == 'peer')
+    {
+        XnetGetPeerName(pSock->iSocket, pBuf, &iLen);
+        return 0;
+    }
+    if (iSelect == 'stat')
+    {
+        // a connect that has not finished yet: ready for writing means connected, an exception means it failed
+        if (pSock->cConnected == 0)
+        {
+            write.uCount = 1;
+            write.aSocket[0] = pSock->iSocket;
+            except.uCount = 1;
+            except.aSocket[0] = pSock->iSocket;
+            timeout.iUsec = 0;
+            timeout.iSec = 0;
+            if (XnetSelect(1, 0, &write, &except, &timeout) != 0)
+            {
+                if (except.uCount > 0)
+                {
+                    pSock->cConnected = -1;
+                }
+                if (write.uCount > 0)
+                {
+                    pSock->cConnected = 1;
+                }
+            }
+        }
+        // an open connection: does it still have a peer
+        if (pSock->cConnected > 0)
+        {
+            iLen = sizeof(peer);
+            if (BuddyXnetMapResult(XnetGetPeerName(pSock->iSocket, &peer, &iLen)) == -2)
+            {
+                pSock->cConnected = -1;
+            }
+        }
+        return pSock->cConnected > 0;
+    }
+    return -1;
+}
+
+// the result block of the XDK's name lookup (XNDNS)
+typedef struct BuddyDnsT
+{
+    int iStatus;                    // +0x00 0 done, 0x2734 still busy
+    unsigned int uCount;            // +0x04 addresses found
+    unsigned char aAddr[8][4];      // +0x08
+} BuddyDnsT;
+
+// FUNCTION: 0x00220FC0 _BuddyLookupResolve (the poll handler of a name lookup: 1 resolved, 0 busy, -1 failed)
+int BuddyLookupResolve(BuddyLookupT *pLookup)
+{
+    BuddyDnsT *pDns = (BuddyDnsT *)pLookup->pHandle;
+
+    if (CrtWaitForSingleObject(pLookup->iTask, 0) == 0)
+    {
+        if (pDns->iStatus == 0)
+        {
+            pLookup->iStatus = 1;
+            if (pDns->uCount > 0)
+            {
+                pLookup->uAddress = (((((unsigned int)pDns->aAddr[0][0] << 8) | pDns->aAddr[0][1]) << 8
+                                      | pDns->aAddr[0][2]) << 8) | pDns->aAddr[0][3];
+            }
+        }
+        else if (pDns->iStatus != 0x2734)
+        {
+            pLookup->iStatus = -1;
+        }
+    }
+    return pLookup->iStatus;
+}
+
 // FUNCTION: 0x00221020 _BuddyLookupFree (destructor of a name-lookup object: its XDK handles, then the block; stored at +0x0C by 0x221050)
 void BuddyLookupFree(BuddyLookupT *pLookup)
 {
@@ -1006,15 +1192,9 @@ typedef struct BuddyInetAddrT
     unsigned char aZero[8];
 } BuddyInetAddrT;
 
-// the same address as DirtySock's generic `struct sockaddr` (family + 14 signed data bytes) and its accessor macros
+// accessor macros of DirtySock's generic `struct sockaddr` (BuddySockaddrT above)
 // (ea21e: BuddyLocalIp 0x221290 matches only through these: the port's high byte stored explicitly after the memset,
 // the address bytes written last to first, and the bytes read back as `(unsigned char)sa_data[n]`)
-typedef struct BuddySockaddrT
-{
-    short sa_family;
-    char sa_data[14];
-} BuddySockaddrT;
-
 #define BUDDY_SOCKADDR_SET_PORT(pAddr, uPort) \
     ((pAddr)->sa_data[0] = (unsigned char)((uPort) >> 8), (pAddr)->sa_data[1] = (unsigned char)(uPort))
 #define BUDDY_SOCKADDR_SET_ADDR(pAddr, uAddr) \

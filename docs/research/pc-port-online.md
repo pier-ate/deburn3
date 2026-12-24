@@ -425,10 +425,10 @@ PortSettingsSave keeps sections it does not own (the `[online]` section survives
 - **XUIDs carry the address:** the local XUID is 0xDB30 << 48 | offset << 32 | IPv4 (host order). XOnlineLookup /
   XOnlineGetUserSession (0x31AB16) fill the result's XNADDR from the XUID, so a peer's address needs no directory
   service, and XNetXnAddrToInAddr returns the XNADDR's own IPv4.
-- eagaps.cpp: SDK functions not decompiled, written from the disassembly (port code): BuddySockControl 0x220DF0
-  ('bind' / 'peer' / 'stat' connect state), the socket list's idle callback 0x220830 (closed-socket nodes of
-  buddyclient.cpp's static free chain are not freed: 0x50 bytes each), BuddyLookupResolve 0x220FC0,
-  NetConnPlugStatus 0x20F9AE, a simplified LobbyTrackerOnColumn 0x21BA90 (the stats column reply ends as an error),
+- eagaps.cpp: NetConnPlugStatus 0x20F9AE (port code; BuddySockControl 0x220DF0, the sockets' idle callback 0x220830,
+  BuddyLookupResolve 0x220FC0 and LobbyTrackerOnColumn 0x21BA90 were here too until l4t matched them, 2026-12-24:
+  they are src/'s now, on XnetGetSockName / XnetGetPeerName / XnetSelect / CrtWaitForSingleObject in xonline.cpp;
+  SslCertVerify 0x223500 is real as well, so an SSL server without EA's certificate chain is refused),
   the CRT / kernel imports (Rtl*CriticalSection, KeWaitForSingleObject through `__imp_` aliases, thread calls,
   GetTickCount as 0x243210 / 0x1D2238), and linker aliases for the names src/ gives decompiled functions twice
   (LobbyApiSetPlayInfo = LobbyApiRoomDecode 0x216810, NetConnControl = BuddyXboxControl, the session's lobby

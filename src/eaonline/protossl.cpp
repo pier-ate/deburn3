@@ -286,6 +286,400 @@ void EaSha1Hash(const unsigned char *pData, int iLen, unsigned char *pOut)
     EaSha1Final(&Ctx, pOut, 20);
 }
 
+// a certificate authority SslCertVerify trusts (.rdata 0x370DF0): the issuer's names and its RSA key
+typedef struct SslCaT
+{
+    const char *pCountry;           // +0x00 (0 = end of the table)
+    const char *pState;             // +0x04
+    const char *pCity;              // +0x08
+    const char *pOrg;               // +0x0C
+    const char *pUnit;              // +0x10 (not compared)
+    const char *pCommon;            // +0x14
+    const unsigned char *pMod;      // +0x18
+    int iModLen;                    // +0x1C
+    unsigned char aExp[4];          // +0x20
+} SslCaT;                           // 0x24 bytes
+extern const SslCaT g_aSslCa[];                                       // 0x370DF0
+
+// FUNCTION: 0x002233D0 _SslCaDecrypt
+// decrypts the signature pSig with the authority's public key; pOut = the last iOutLen bytes of the block
+static void SslCaDecrypt(const SslCaT *pCa, const unsigned char *pSig, int iSigLen, unsigned char *pOut, int iOutLen)
+{
+    EaRsaT Rsa;
+
+    EaRsaSetKey(&Rsa, pCa->pMod, pCa->iModLen, pCa->aExp, 4);
+    EaMemCopy(&Rsa, pSig, iSigLen);
+    EaRsaPublic(&Rsa);
+    memcpy(pOut, Rsa.aBlock + (iSigLen & ~1) - iOutLen, iOutLen);
+}
+
+// FUNCTION: 0x00223440 _SslAsnHead
+// reads one ASN.1 tag and length; returns the place of the content, 0 at the end of the data.
+// __inline: VC expands only the call without pType (the version element), as in the game
+static __inline const unsigned char *SslAsnHead(const unsigned char *pData, const unsigned char *pLast, int *pType, int *pSize)
+{
+    unsigned int uSize;
+    int iCount;
+
+    if (pSize != 0)
+    {
+        *pSize = 0;
+    }
+    if (pType != 0)
+    {
+        *pType = 0;
+    }
+    if (pData == 0)             // matching: two returns (26 as one condition)
+    {
+        return 0;
+    }
+    if (pData == pLast)
+    {
+        return 0;
+    }
+    if (pType != 0)
+    {
+        *pType = *pData;
+    }
+    if (++pData == pLast)
+    {
+        return 0;
+    }
+    uSize = *pData++;
+    if (uSize > 0x7F)
+    {
+        iCount = uSize & 0x7F;
+        for (uSize = 0; iCount > 0; --iCount)
+        {
+            if (pData == pLast)
+            {
+                return 0;
+            }
+            uSize = (uSize << 8) | *pData++;
+        }
+    }
+    if (pSize != 0)
+    {
+        *pSize = uSize;
+    }
+    return pData;
+}
+
+// a name or date of iLen bytes into a buffer of iSize bytes, always terminated
+static __inline void SslCopyText(char *pDst, int iSize, const unsigned char *pSrc, int iLen)
+{
+    // matching: the outer test is known at every call; it turns the base / index order of two copies (2 without it)
+    if (iSize > 0)
+    {
+        while ((iLen > 0) && (iSize > 1))
+        {
+            *pDst++ = (char)*pSrc++;
+            --iSize;
+            --iLen;
+        }
+        if (iSize > 0)
+        {
+            *pDst = '\0';
+        }
+    }
+}
+
+// one name element (tags 0x13 / 0x14) of the kind iObj into its field
+#define SSL_NAME(Name)                                                      \
+    if (iObj == 1)                                                          \
+    {                                                                       \
+        SslCopyText((Name).aCountry, sizeof((Name).aCountry), pData, iLen);\
+    }                                                                       \
+    else if (iObj == 2)                                                     \
+    {                                                                       \
+        SslCopyText((Name).aState, sizeof((Name).aState), pData, iLen);    \
+    }                                                                       \
+    else if (iObj == 3)                                                     \
+    {                                                                       \
+        SslCopyText((Name).aCity, sizeof((Name).aCity), pData, iLen);      \
+    }                                                                       \
+    else if (iObj == 4)                                                     \
+    {                                                                       \
+        SslCopyText((Name).aOrg, sizeof((Name).aOrg), pData, iLen);        \
+    }                                                                       \
+    else if (iObj == 5)                                                     \
+    {                                                                       \
+        SslCopyText((Name).aUnit, sizeof((Name).aUnit), pData, iLen);      \
+    }                                                                       \
+    else if (iObj == 6)                                                     \
+    {                                                                       \
+        SslCopyText((Name).aCommon, sizeof((Name).aCommon), pData, iLen);  \
+    }
+
+// FUNCTION: 0x00223500 SslCertVerify
+// parses the X.509 certificate pData into pCert and checks it: the subject must be the host pSsl was connected to and
+// the issuer one of g_aSslCa, whose key must decrypt the signature to the hash of the certificate's body.
+// Returns 0, or -1 .. -27 for the step that failed
+int SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int iLen)
+{
+    const unsigned char *pLast;     // the end of the certificate
+    const unsigned char *pInfo;     // the signed part, with its header
+    const unsigned char *pInfoLast;
+    const unsigned char *pAlgLast;
+    const unsigned char *pNameLast;
+    const unsigned char *pEnd;
+    const SslCaT *pCa;
+    int iInfoLen;
+    int iType;
+    int iObj;
+    int iHashLen;
+    unsigned char aHash[20];
+    unsigned char aSign[20];
+
+    pLast = pData + iLen;
+    memset(pCert, 0, sizeof(*pCert));
+
+    // pData walks from here on, iLen is the content length of the element it stands on
+    pData = SslAsnHead(pData, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -1;
+    }
+    pInfo = pData;
+    pData = SslAsnHead(pData, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -2;
+    }
+    iInfoLen = iLen + 4;
+    pInfoLast = pData + iLen;
+    // the optional version element
+    if (*pData != 0x02)
+    {
+        pData = SslAsnHead(pData, pLast, 0, &iLen);
+        if (pData == 0)
+        {
+            return -3;
+        }
+        pData += iLen;
+    }
+    // serial number
+    pData = SslAsnHead(pData, pInfoLast, &iType, &iLen);
+    if ((pData == 0) || (iLen < 0) || (iLen > sizeof(pCert->aSerial)))
+    {
+        return -4;
+    }
+    pCert->iSerialLen = iLen;
+    memcpy(pCert->aSerial, pData, iLen);
+    pData += iLen;
+    // signature algorithm
+    pData = SslAsnHead(pData, pInfoLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -5;
+    }
+    pAlgLast = pData + iLen;
+    pData = SslAsnHead(pData, pInfoLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x06))
+    {
+        return -6;
+    }
+    pCert->iSigType = SslOidFind(pData, iLen);
+    if (pCert->iSigType == 0)
+    {
+        return -7;
+    }
+    // issuer
+    pData = SslAsnHead(pAlgLast, pInfoLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -8;
+    }
+    pEnd = pData + iLen;            // matching: not the subject's variable (5 with it)
+    iObj = 0;
+    while ((pData = SslAsnHead(pData, pEnd, &iType, &iLen)) != 0)
+    {
+        if ((iType == 0x30) || (iType == 0x31))
+        {
+            continue;       // step into the set / sequence
+        }
+        if (iType == 0x06)
+        {
+            iObj = SslOidFind(pData, iLen);
+        }
+        else if ((iType == 0x13) || (iType == 0x14))
+        {
+            SSL_NAME(pCert->Issuer)
+            iObj = 0;
+        }
+        pData += iLen;
+    }
+    // validity
+    pData = SslAsnHead(pEnd, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -9;
+    }
+    pData = SslAsnHead(pData, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x17))
+    {
+        return -10;
+    }
+    SslCopyText(pCert->aFrom, sizeof(pCert->aFrom), pData, iLen);
+    pData += iLen;
+    pData = SslAsnHead(pData, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x17))
+    {
+        return -11;
+    }
+    SslCopyText(pCert->aTill, sizeof(pCert->aTill), pData, iLen);
+    pData += iLen;
+    // subject
+    pData = SslAsnHead(pData, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -12;
+    }
+    pNameLast = pData + iLen;
+    iObj = 0;
+    while ((pData = SslAsnHead(pData, pNameLast, &iType, &iLen)) != 0)
+    {
+        if ((iType == 0x30) || (iType == 0x31))
+        {
+            continue;
+        }
+        if (iType == 0x06)
+        {
+            iObj = SslOidFind(pData, iLen);
+        }
+        else if ((iType == 0x13) || (iType == 0x14))
+        {
+            SSL_NAME(pCert->Subject)
+            iObj = 0;
+        }
+        pData += iLen;
+    }
+    // public key
+    pData = SslAsnHead(pNameLast, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -13;
+    }
+    pData = SslAsnHead(pData, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -14;
+    }
+    pEnd = pData + iLen;
+    pData = SslAsnHead(pData, pEnd, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x06))
+    {
+        return -15;
+    }
+    pCert->iKeyType = SslOidFind(pData, iLen);
+    pData = SslAsnHead(pEnd, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x03) || (iLen < 1) || (iLen > sizeof(pCert->aKey)))
+    {
+        return -16;
+    }
+    pCert->iKeyLen = iLen - 1;
+    memcpy(pCert->aKey, pData + 1, iLen - 1);
+    // the signature behind the signed part (the game ends this header at the signature algorithm's end)
+    pData = SslAsnHead(pInfoLast, pAlgLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x30))
+    {
+        return -18;
+    }
+    pEnd = pData + iLen;
+    pData = SslAsnHead(pData, pEnd, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x06))
+    {
+        return -19;
+    }
+    pCert->iSigType = SslOidFind(pData, iLen);
+    pData = SslAsnHead(pEnd, pLast, &iType, &iLen);
+    if ((pData == 0) || (iType != 0x03) || (iLen - 1 < 0) || (iLen - 1 > sizeof(pCert->aSig)))
+    {
+        return -20;
+    }
+    pCert->iSigLen = iLen - 1;
+    memcpy(pCert->aSig, pData + 1, iLen - 1);
+    // an RSA key: modulus and exponent
+    if (pCert->iKeyType == 7)
+    {
+        pData = SslAsnHead(pCert->aKey, pCert->aKey + pCert->iKeyLen, &iType, &iLen);
+        if ((pData == 0) || (iType != 0x30))
+        {
+            return -21;
+        }
+        pData = SslAsnHead(pData, pCert->aKey + pCert->iKeyLen, &iType, &iLen);
+        if ((pData == 0) || (iType != 0x02) || (iLen < 4) || (iLen > sizeof(pCert->aMod)))
+        {
+            return -22;
+        }
+        if (*pData == 0)
+        {
+            pCert->iModLen = iLen - 1;
+            memcpy(pCert->aMod, pData + 1, iLen - 1);
+        }
+        else
+        {
+            pCert->iModLen = iLen;
+            memcpy(pCert->aMod, pData, iLen);
+        }
+        pData += iLen;
+        pData = SslAsnHead(pData, pCert->aKey + pCert->iKeyLen, &iType, &iLen);
+        if ((pData == 0) || (iType != 0x02) || (iLen < 1) || (iLen > sizeof(pCert->aExp)))
+        {
+            return -23;
+        }
+        if (*pData == 0)
+        {
+            pCert->iExpLen = iLen - 1;
+            memcpy(pCert->aExp, pData + 1, iLen - 1);
+        }
+        else
+        {
+            pCert->iExpLen = iLen;
+            memcpy(pCert->aExp, pData, iLen);
+        }
+    }
+    // the certificate must be the host's
+    if (strcmp(pSsl->aName, pCert->Subject.aCommon) != 0)
+    {
+        return -24;
+    }
+    // the issuer must be known
+    for (pCa = g_aSslCa; pCa->pCountry != 0; ++pCa)
+    {
+        if ((strcmp(pCa->pCountry, pCert->Issuer.aCountry) == 0) && (strcmp(pCa->pState, pCert->Issuer.aState) == 0) &&
+            (strcmp(pCa->pCity, pCert->Issuer.aCity) == 0) && (strcmp(pCa->pOrg, pCert->Issuer.aOrg) == 0) &&
+            (strcmp(pCa->pCommon, pCert->Issuer.aCommon) == 0))
+        {
+            break;
+        }
+    }
+    if (pCa->pCountry == 0)
+    {
+        return -25;
+    }
+    if (pCa->iModLen != pCert->iSigLen)
+    {
+        return -26;
+    }
+    switch (pCert->iSigType)
+    {
+    case 8:
+        EaMd5Hash(pInfo, iInfoLen, (char *)aHash);
+        iHashLen = 16;
+        break;
+    case 9:
+        EaSha1Hash(pInfo, iInfoLen, aHash);
+        iHashLen = 20;
+        break;
+    default:                    // (the game's behaviour: an unknown signature kind compares no bytes and passes)
+        iHashLen = 0;
+        break;
+    }
+    SslCaDecrypt(pCa, pCert->aSig, pCert->iSigLen, aSign, iHashLen);
+    return (memcmp(aHash, aSign, iHashLen) == 0) ? 0 : -27;
+}
+
 // FUNCTION: 0x00224160 SslNew
 SslT *SslNew(void)
 {

@@ -681,6 +681,58 @@ int __stdcall XnetRecvFrom(int s, void *buf, int len, int flags, void *from, int
     return r;
 }
 
+// 0x339374 getsockname, 0x33937F getpeername, 0x3393AB select: BuddySockControl 0x220DF0 (src/eaonline/buddyclient.cpp)
+int __stdcall XnetGetSockName(int s, void *addr, int *len)
+{
+    socklen_type l = (socklen_type)*len;
+    int r = getsockname((uintptr_t)s, (sockaddr *)addr, &l);
+    *len = (int)l;
+    return r;
+}
+int __stdcall XnetGetPeerName(int s, void *addr, int *len)
+{
+    socklen_type l = (socklen_type)*len;
+    int r = getpeername((uintptr_t)s, (sockaddr *)addr, &l);
+    *len = (int)l;
+    return r;
+}
+// the sets are Winsock's (a count, then the sockets), the time-out two 32-bit words
+int __stdcall XnetSelect(int n, void *rd, void *wr, void *ex, const void *timeout)
+{
+#ifdef _WIN32
+    return select(n, (fd_set *)rd, (fd_set *)wr, (fd_set *)ex, (const timeval *)timeout);
+#else
+    int *in[3] = {(int *)rd, (int *)wr, (int *)ex};
+    fd_set host[3];
+    int top = -1;
+    for (int i = 0; i < 3; i++) {
+        FD_ZERO(&host[i]);
+        for (int k = 0; in[i] && k < in[i][0]; k++) {
+            FD_SET(in[i][1 + k], &host[i]);
+            top = in[i][1 + k] > top ? in[i][1 + k] : top;
+        }
+    }
+    timeval tv = {0, 0};
+    if (timeout) {
+        tv.tv_sec = ((const int *)timeout)[0];
+        tv.tv_usec = ((const int *)timeout)[1];
+    }
+    int r = select(top + 1, in[0] ? &host[0] : 0, in[1] ? &host[1] : 0, in[2] ? &host[2] : 0, timeout ? &tv : 0);
+    for (int i = 0; i < 3; i++) {
+        if (!in[i])
+            continue;
+        int kept = 0;
+        for (int k = 0; r > 0 && k < in[i][0]; k++)
+            if (FD_ISSET(in[i][1 + k], &host[i]))
+                in[i][1 + kept++] = in[i][1 + k];
+        in[i][0] = kept;
+    }
+    return r;
+#endif
+}
+// 0x1D1608 WaitForSingleObject, on the event of a name lookup (XnetFn3398C9 above): the lookups finish at once
+int __stdcall CrtWaitForSingleObject(int, unsigned int) { return 0; }
+
 // ---- the game's UDP socket (CXNetLink 0x1B5D90..): the port offset on the ports ----
 static unsigned short OffsetPort(unsigned short netPort, int sign)
 {

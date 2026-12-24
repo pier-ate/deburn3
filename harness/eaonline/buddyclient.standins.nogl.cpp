@@ -27,7 +27,7 @@ int ProtoAriesSend(void *pAries, int iKind, int iType, const void *pData, int iS
 void BuddyXboxSetCb(void *pXbox, void *pRec, int iMode) { g_eaSink += (int)(long)pXbox + (int)(long)pRec + iMode + 13; }   // 0x225BD0
 void BuddyXboxCommand(void *pXbox, int iMode, int iArg) { g_eaSink += (int)(long)pXbox + iMode + iArg + 14; }              // 0x225D20
 void BuddyXboxSetHook(void *pXbox, void (*pFn)(void), void *pArg) { g_eaSink += (int)(long)pXbox + (int)(long)pFn + (int)(long)pArg + 15; }   // 0x225FB0
-void BuddyClientFn21E590(void) { g_eaSink += 16; }
+int __stdcall CrtWaitForSingleObject(int hObject, unsigned int uMs) { g_eaSink += hObject + (int)uMs + 65; return g_eaSink; }   // 0x1D1608
 void *EaLookupCreate(int iA, int iB) { g_eaSink += iA + iB + 75; return &g_eaSink; }                           // 0x2262E0
 void BuddyXboxSetNotify(void *pX, void *pNotify, void *pUser) { g_eaSink += (int)(long)pX + (int)(long)pNotify + (int)(long)pUser + 76; }   // 0x225B00
 int BuddyXboxSetup(void *pX, int iUnused, void *pCallback, void *pUser) { g_eaSink += (int)(long)pX + iUnused + (int)(long)pCallback + (int)(long)pUser + 77; return g_eaSink; }   // 0x225A80
@@ -42,7 +42,6 @@ int LobbyListUpdate(LobbyListT *pList) { g_eaSink += (int)(long)pList + 85; retu
 int _stricmp(const char *pA, const char *pB) { g_eaSink += (int)(long)pA + (int)(long)pB + 86; return g_eaSink; }   // 0x244C51
 int TagFieldDelete(char *pRecord, const char *pName) { g_eaSink += (int)(long)pRecord + (int)(long)pName + 87; return g_eaSink; }   // 0x213580
 int TagFieldGetToken(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 88; return g_eaSink; }   // 0x213E80
-void BuddyClientFn220830(void) { g_eaSink += 18; }
 
 int __stdcall XnetSocket(int iFamily, int iType, int iProto) { g_eaSink += iFamily + iType + iProto + 19; return g_eaSink; }
 int __stdcall XnetIoctl(int iSock, unsigned int uCmd, int *pArg) { g_eaSink += iSock + (int)uCmd + (int)(long)pArg + 20; return g_eaSink; }
@@ -58,6 +57,13 @@ int __stdcall XnetCleanup(void) { g_eaSink += 24; return g_eaSink; }
 int __stdcall XnetGetLastError(void) { g_eaSink += 40; return g_eaSink; }
 int __stdcall XnetConnect(int iSock, const void *pAddr, int iLen) { g_eaSink += iSock + (int)(long)pAddr + iLen + 41; return g_eaSink; }
 int __stdcall XnetAccept(int iSock, void *pAddr, unsigned int *pLen) { g_eaSink += iSock + (int)(long)pAddr + (int)(long)pLen + 42; return g_eaSink; }
+int __stdcall XnetGetSockName(int iSock, void *pAddr, int *pLen) { g_eaSink += iSock + (int)(long)pAddr + (int)(long)pLen + 67; return g_eaSink; }   // 0x339374
+int __stdcall XnetGetPeerName(int iSock, void *pAddr, int *pLen) { g_eaSink += iSock + (int)(long)pAddr + (int)(long)pLen + 68; return g_eaSink; }   // 0x33937F
+int __stdcall XnetSelect(int iCount, void *pRead, void *pWrite, void *pExcept, const void *pTimeout)                 // 0x3393AB
+{
+    g_eaSink += iCount + (int)(long)pRead + (int)(long)pWrite + (int)(long)pExcept + (int)(long)pTimeout + 69;
+    return g_eaSink;
+}
 int __stdcall XnetSend(int iSock, const void *pBuf, int iLen, int iFlags) { g_eaSink += iSock + (int)(long)pBuf + iLen + iFlags + 43; return g_eaSink; }
 int __stdcall XnetSendTo(int iSock, const void *pBuf, int iLen, int iFlags, const void *pTo, int iToLen)
 {
@@ -121,7 +127,6 @@ int LobbyListSetMode(LobbyListT *pList, int bAdvance) { g_eaSink += (int)(long)p
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize) { g_eaSink += (int)uSelect + (int)(long)pBuf + iBufSize + 71; return g_eaSink; }   // 0x2155A0
 int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + iToken + 72; return g_eaSink; }   // 0x2138E0
 int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + (int)(long)pData + iDataLen + 73; return g_eaSink; }   // 0x213AB0
-void BuddyLookupResolve(void *pLookup) { g_eaSink += (int)(long)pLookup + 65; }                                  // 0x220FC0
 int __stdcall XnetFn3398C9(void) { g_eaSink += 66; return g_eaSink; }                                            // 0x3398C9
 int __stdcall XnetFn3392D6(const char *pName, int iEvent, void **ppHandle)                                       // 0x3392D6
 {

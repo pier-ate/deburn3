@@ -105,13 +105,15 @@ int BuddySockConnect(int iSock, const void *pAddr, int iAddrLen)                
     s_iSink += iSock + (int)pAddr + iAddrLen + 17;
     return s_iSink;
 }
-struct SslT;
-struct SslCertT;
-int SslCertVerify(struct SslT *pSsl, struct SslCertT *pCert, const unsigned char *pData, int iLen)   // 0x223500
+void EaMemCopy(void *pDst, const void *pSrc, int iLen)                               // 0x2276A0
 {
-    s_iSink += (int)pSsl + (int)pCert + (int)pData + iLen + 18;
-    return s_iSink;
+    s_iSink += (int)pDst + (int)pSrc + iLen + 18;
+    *(int *)pDst = 8;
 }
+struct SslCaT { const char *apName[6]; const unsigned char *pMod; int iModLen; unsigned char aExp[4]; };
+extern const SslCaT g_aSslCa[] = {                                                   // 0x370DF0
+    { { "US", "", "", "", "", "" }, (const unsigned char *)"", 1, { 0, 0, 0, 3 } },
+    { { 0, 0, 0, 0, 0, 0 }, 0, 0, { 0 } } };
 void EaRsaSetKey(EaRsaT *pRsa, const unsigned char *pMod, int iModLen, const unsigned char *pExp, int iExpLen) // 0x2275A0
 {
     s_iSink += (int)pRsa + (int)pMod + iModLen + (int)pExp + iExpLen + 19;

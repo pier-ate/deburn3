@@ -1,9 +1,7 @@
 // EA online SDK: ProtoSSL, the SSL-like secure socket layer of the DirtySock family (ea7b).
 // .text 0x222EB0-0x224CA0 (config/tu_split_eaonline.csv). Non-/GL C (tools/srcsets.py).
-// Done: the random byte source, the hash wrappers, the socket object create / destroy / reset / accept.
-// Written, not matching: 0x223070 (record build), 0x223240 (record read), 0x2234B0, 0x224400 (SslUpdate, ea19e),
-// 0x224AC0 (send). Not done: 0x223440 / 0x2233D0 (static helpers of 0x223500), 0x223500 (root certificate data +
-// verification).
+// All of it is written and matches in the harness: random byte source, hash wrappers, record build / read, the socket
+// object, SslUpdate (ea19e), and the server certificate 0x2233D0 / 0x223440 / 0x223500 (l4t).
 #ifndef EAONLINE_PROTOSSL_H
 #define EAONLINE_PROTOSSL_H
 
@@ -23,14 +21,38 @@ typedef struct SslObjT
     void (*pfnRelease)(struct SslObjT *pObj);   // +0x0C
 } SslObjT;
 
-// server certificate key, filled by 0x223500 from the SERVER-HELLO certificate (ea19e)
+// the names of a certificate's issuer / subject, one per OID id 1..6 (g_aSslOid 0x370B78)
+typedef struct SslNameT
+{
+    char aCountry[0x20];            // +0x00 id 1, 2.5.4.6
+    char aState[0x20];              // +0x20 id 2, 2.5.4.8
+    char aCity[0x20];               // +0x40 id 3, 2.5.4.7
+    char aOrg[0x20];                // +0x60 id 4, 2.5.4.10
+    char aUnit[0x20];               // +0x80 id 5, 2.5.4.11
+    char aCommon[0x20];             // +0xA0 id 6, 2.5.4.3
+} SslNameT;                         // 0xC0 bytes
+
+// server certificate, filled by 0x223500 from the SERVER-HELLO certificate (ea19e; l4t: the fields in front of the key)
 typedef struct SslCertT
 {
-    unsigned char aPad[0x3B8];      // +0x000 (not read by the written code)
+    int iPad0;                      // +0x000 not used by the written code
+    SslNameT Issuer;                // +0x004
+    SslNameT Subject;               // +0x0C4
+    char aFrom[0x20];               // +0x184 valid from (UTCTime)
+    char aTill[0x20];               // +0x1A4 valid till (UTCTime)
+    int iSerialLen;                 // +0x1C4
+    unsigned char aSerial[0x20];    // +0x1C8
+    int iSigType;                   // +0x1E8 OID id of the signature: 8 = MD5 with RSA, 9 = SHA-1 with RSA
+    int iSigLen;                    // +0x1EC
+    unsigned char aSig[0x80];       // +0x1F0
+    int iKeyType;                   // +0x270 OID id of the key: 7 = RSA
+    unsigned char aPad274[0x40];    // +0x274 not used by the written code
+    int iKeyLen;                    // +0x2B4
+    unsigned char aKey[0x100];      // +0x2B8 the encoded key: SEQUENCE { modulus, exponent }
     int iModLen;                    // +0x3B8 RSA modulus length in bytes
-    unsigned char aMod[0x84];       // +0x3BC
+    unsigned char aMod[0x81];       // +0x3BC (0x223500 bounds both by 0x81)
     int iExpLen;                    // +0x440 RSA exponent length in bytes
-    unsigned char aExp[0x84];       // +0x444
+    unsigned char aExp[0x81];       // +0x444
 } SslCertT;                         // 0x4C8 bytes
 
 typedef struct SslRecT
@@ -85,7 +107,7 @@ int  SslOidFind(const unsigned char *pData, int iLen);                       // 
 int  SslConnect(SslT *pSsl, int iSecure, const char *pHost, unsigned int iAddr, int iPort);   // 0x224240 (ea14a)
 int  SslDisconnect(SslT *pSsl);                                              // 0x2243E0 (ea14a)
 void SslUpdate(SslT *pSsl);                                                  // 0x224400 (ea19e: connect / handshake / record pump)
-int  SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int iLen);  // 0x223500 (not done; < 0 = rejected)
+int  SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int iLen);  // 0x223500 (l4t; < 0 = rejected)
 int  SslSend(SslT *pSsl, const char *pData, int iLen);                       // 0x224AC0 (ea14a)
 int  SslRecv(SslT *pSsl, char *pBuf, int iLen);                              // 0x224B40 (ea14a)
 int  SslControl(SslT *pSsl, int iSelect, void *pBuf, int iLen);              // 0x224C50 (ea14a; buffer before length: ea23e)

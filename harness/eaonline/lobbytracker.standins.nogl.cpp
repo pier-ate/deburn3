@@ -55,6 +55,4 @@ const char *LobbyApiGetRecord(void *pApi, int iTag)
     return "";
 }
 
-void LobbyTrackerOnColumn(void) { g_eaSink += 12; }
-
 }

@@ -11,7 +11,7 @@ extern "C" {
 void DirtyMemFree(void *pMem);                              // 0x1B9050
 void *DirtyMemAlloc(int iSize);                             // 0x1B9070
 // LobbyApi* come from eaonline/lobbyapi.h (ea10e); LobbyTrackerT::pApi is untyped
-void LobbyTrackerOnColumn(void);                                                        // 0x21BA90 (reply to the column request; not in this batch)
+void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView);     // 0x21BA90 (reply to the column request)
 
 // FUNCTION: 0x0021B830 _LobbyTrackerSetCells
 void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
@@ -117,6 +117,61 @@ void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView
     pView->uRows = (unsigned short)i;
     pView->iRowSize = 0;
     pView->uFlags |= 2;
+}
+
+// FUNCTION: 0x0021BA90 _LobbyTrackerOnColumn (the reply to LobbyTrackerSetColumn's 'sdta' request: one cell per row)
+void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView)
+{
+    LobbyTrackerColT *pCol;
+    const char *pStats;
+    char *pCell;
+    int iCol;
+    int i;
+
+    (void)pApi;
+    if (!(pView->iUnk08 & 2))
+    {
+        return;
+    }
+    pView->iUnk08 ^= 2;
+    switch (pMsg->iCode)
+    {
+    case 0:
+        break;
+    case 'iper':
+        pView->iRowSize = -3;
+        return;
+    case 'time':
+        pView->iRowSize = -7;
+        return;
+    case 'over':
+        pView->iRowSize = -1;
+        return;
+    // as in LobbyTrackerOnView: a fifth code below 'iper' with the default's action roots the compare tree at 'iper'
+    case 'busy':
+        pView->iRowSize = -1;
+        return;
+    default:
+        pView->iRowSize = -1;
+        return;
+    }
+    iCol = TagFieldGetNumber(TagFieldFind(pMsg->pText, "SLOT"), -1);
+    if (iCol != pView->uCol)
+    {
+        return;
+    }
+    pStats = TagFieldFind(pMsg->pText, "STATS");
+    pCol = &pView->pCols[iCol];
+    for (i = 0; i != pView->uRows; i++)
+    {
+        pCell = pCol->pData + i * 32;
+        if (TagFieldGetListItem(pStats, pCell, 0x20, "", i, ',') <= 0 || pCell[0] == 0)
+        {
+            break;
+        }
+    }
+    pCol->iWidth = 1;
+    pView->iRowSize = 0;
 }
 
 // FUNCTION: 0x0021BBA0 _LobbyTrackerCreate (two parameters: the lobby api (stored at +0) and the column count;

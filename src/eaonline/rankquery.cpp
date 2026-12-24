@@ -1,6 +1,7 @@
 // EA online SDK: RankQuery, leaderboard queries (.text 0x219F10-0x21AE50, config/tu_split_eaonline.csv ea7).
 // Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
 #include <string.h>
+#include <stdlib.h>   // atoi 0x243A41 (CRT)
 #include "eaonline/rankquery.h"
 #include "eaonline/lobbyapi.h"
 #include "eaonline/lobbylist.h"
@@ -391,7 +392,179 @@ RankQueryT *RankQueryCreate(void *pApi)
     return pQuery;
 }
 
-void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser);   // 0x219B40 (the request's callback; another module)
+// the tables of a finished view: groups -> subgroups -> entries (RankQueryT +0x20, one allocation)
+typedef struct RankNodeT
+{
+    char aName[0x20];
+    void *pChild;               // +0x20 the next level's table
+    int iCount;                 // +0x24 its length
+} RankNodeT;                    // 0x28 bytes
+
+typedef struct RankLeafT
+{
+    char aName[0x20];
+    int iValue;                 // +0x20
+    int aParam[8];              // +0x24
+    int iParams;                // +0x44
+} RankLeafT;                    // 0x48 bytes
+
+// FUNCTION: 0x00219B40 _RankQueryViewDone
+// the reply to RankQueryOpen's 'cate' request. "CC" / "IC" / "VC" are the numbers of groups, subgroups and entries,
+// "R" lists them depth first: name, count, then the children; an entry is name, value, count, parameters
+void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
+{
+    RankQueryT *pQuery = (RankQueryT *)pUser;
+    void *pBuf;
+    RankNodeT *pGroup;
+    RankNodeT *pSub;
+    RankLeafT *pLeaf;
+    const char *pList;
+    char aItem[0x40];
+    int iGroups;
+    int iSubs;
+    int iLeaves;
+    int iParam = 0;
+    int iItem;
+    int iField;
+    int bLast;
+
+    pQuery->pPending = 0;
+    if (pQuery->iState != 1)
+    {
+        return;
+    }
+    pQuery->iState = 0;
+    if (pEvent->iArg != 0)
+    {
+        switch (pEvent->iArg)
+        {
+        default:
+            pQuery->iStatus = -7;
+            break;
+        case 'uviw':
+            pQuery->iStatus = -4;
+            break;
+        case 'time':
+            pQuery->iStatus = -8;
+            break;
+        }
+        if (pQuery->pfNotify != 0)
+        {
+            pEvent->iArg = pQuery->iStatus;
+            pQuery->pfNotify(pQuery, (int *)pEvent, pQuery->pUser);
+        }
+        return;
+    }
+    iGroups = TagFieldGetNumber(TagFieldFind((const char *)pEvent->pData, "CC"), 1);
+    iSubs = TagFieldGetNumber(TagFieldFind((const char *)pEvent->pData, "IC"), 1);
+    iLeaves = TagFieldGetNumber(TagFieldFind((const char *)pEvent->pData, "VC"), 1);
+    pBuf = DirtyMemAlloc((iGroups + iSubs) * sizeof(RankNodeT) + iLeaves * sizeof(RankLeafT));
+    if (pBuf == 0)
+    {
+        pQuery->iStatus = -9;
+        if (pQuery->pfNotify != 0)
+        {
+            pEvent->iArg = pQuery->iStatus;
+            pQuery->pfNotify(pQuery, (int *)pEvent, pQuery->pUser);
+        }
+        return;
+    }
+    pQuery->iUnk2C = iGroups;
+    pQuery->pBuf = pBuf;
+    pGroup = (RankNodeT *)pBuf;     // matching: the walker is not the allocation's variable (103 with one)
+    pSub = pGroup + iGroups;
+    pLeaf = (RankLeafT *)(pSub + iSubs);
+    iField = 0;
+    pList = TagFieldFind((const char *)pEvent->pData, "R");
+    for (iItem = 0;; iItem++)
+    {
+        bLast = 0;
+        if (TagFieldGetListItem(pList, aItem, sizeof(aItem), g_lobbyRequestData, iItem, ',') <= 0 || aItem[0] == 0)
+        {
+            return;
+        }
+        switch (iField)
+        {
+        case 0:
+            strncpy(pGroup->aName, aItem, sizeof(pGroup->aName));
+            iField = 1;
+            break;
+        case 1:
+            iSubs = atoi(aItem);
+            pGroup->iCount = iSubs;
+            pGroup->pChild = pSub;
+            iField = 2;
+            break;
+        case 2:
+            strncpy(pSub->aName, aItem, sizeof(pSub->aName));
+            iField = 3;
+            break;
+        case 3:
+            iLeaves = atoi(aItem);
+            pSub->iCount = iLeaves;
+            pSub->pChild = pLeaf;
+            iField = 4;
+            break;
+        case 4:
+            strncpy(pLeaf->aName, aItem, sizeof(pLeaf->aName));
+            iField = 5;
+            break;
+        case 5:
+            pLeaf->iValue = atoi(aItem);
+            iField = 6;
+            break;
+        case 6:
+            pLeaf->iParams = atoi(aItem);
+            iParam = 0;
+            if (iParam == pLeaf->iParams)
+            {
+                bLast = 1;
+            }
+            iField = 7;
+            break;
+        case 7:
+            pLeaf->aParam[iParam] = atoi(aItem);
+            iParam++;
+            if (iParam == pLeaf->iParams)
+            {
+                bLast = 1;
+            }
+            iField = 7;
+            break;
+        }
+        // the entry is complete: the next one, or the next subgroup, or the next group
+        if (bLast)
+        {
+            pLeaf++;
+            if (--iLeaves != 0)
+            {
+                iField = 4;
+            }
+            else
+            {
+                pSub++;
+                if (--iSubs != 0)
+                {
+                    iField = 2;
+                }
+                else
+                {
+                    pGroup++;
+                    if (--iGroups == 0)
+                    {
+                        pQuery->uFlags |= 1;
+                        if (pQuery->pfNotify != 0)
+                        {
+                            pQuery->pfNotify(pQuery, (int *)pEvent, pQuery->pUser);
+                        }
+                        return;
+                    }
+                    iField = 0;
+                }
+            }
+        }
+    }
+}
 
 // FUNCTION: 0x0021A5D0 _RankQueryOpen
 // opens the view of a product (11 characters at most): 0, or -4 name too long, -10 request failed, -11 already opening
@@ -469,21 +642,6 @@ int RankQueryStatus(RankQueryT *pQuery, int iTag)
     }
     return -7;
 }
-
-// the tables of a finished view: groups -> subgroups -> entries (RankQueryT +0x20)
-typedef struct RankNodeT
-{
-    char aUnk00[0x20];
-    void *pChild;               // +0x20 the next level's table
-    int iCount;                 // +0x24 its length
-} RankNodeT;                    // 0x28 bytes
-
-typedef struct RankLeafT
-{
-    char aUnk00[0x20];
-    int iValue;                 // +0x20
-    char aUnk24[0x48 - 0x24];
-} RankLeafT;                    // 0x48 bytes
 
 // FUNCTION: 0x0021A770 _RankQuerySetRange
 // selects a group / subgroup / entry (-90 clears the selection): 0, or -1 / -2 / -3 for the level that did not resolve

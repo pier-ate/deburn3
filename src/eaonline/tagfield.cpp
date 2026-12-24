@@ -223,10 +223,16 @@ char g_cTagDelim = '\n';    // 0x3C5DA0: the character that ends a field in a re
 
 // FUNCTION: 0x00213280 _TagFieldSetRaw (NONMATCHING l2s, written afresh from the listing, 398 -> 214: p stays the field's
 // place up to iDelta and is then the end scan (pDst EBX, iNew EBP as in the game); pTail / pDst set in every arm; the
-// second delimiter append stored as p[0] / p[1], which keeps VC from merging it with the first; pB stepped before pA.
+// second delimiter append stored as p[0] / p[1], which keeps VC from merging it with the first.
+// l4t, 214 -> 212: the name compare is ONE loop whose condition reads both classes: VC copies the condition in front of
+// the loop after its common subexpressions are done, which gives the game's second read of the class of *p. Same with
+// walked pointers (283, pField gets a register) or a comma operator (227).
 // Left: the shared `pTail = pDst = p` block stands behind the first append in the game, behind the second in ours; the
-// second append is `*p++` in the game; the class of *p is read twice there (a volatile read of *p gives that: 220,
-// edit distance 41 against 43). ~65 forms; a volatile delimiter in the second append also stops the merge (294))
+// second append is `*p++` in the game and still not merged with the first, although both are the same instructions.
+// Ours merges them whenever p has the same register in both (386), also with own set statements per arm in any order,
+// a shared label in the first branch, a volatile store, an inlined append helper, a separate walker in the first
+// branch (334 when it gets another register: then the layout is the game's). iNew / pDst sit in EBX / EBP, game EBP /
+// EBX. ~160 forms in all; a volatile delimiter in the second append also stops the merge (280))
 // set the field pField ("NAME=value", at most one line) in pRecord: replaces the field of that name, else appends
 // it; a pField starting with '~' only appends the field separator. Returns the length written, or -1
 int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
@@ -236,8 +242,7 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
     char *pTail;        // the first byte behind the field that is replaced
     int iNew;
     int iDelta;
-    const char *pA;
-    const char *pB;
+    int i;
     unsigned char cNew;
     unsigned char cOld;
 
@@ -280,16 +285,9 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
                 pDst = p;
                 goto Replace;
             }
-            cOld = _TagField_aClass[(unsigned char)*p];
-            cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(*pField)];
-            pB = pField;
-            pA = p;
-            while ((cOld == cNew) && (cOld >= 2))
+            for (i = 0; ((cOld = _TagField_aClass[(unsigned char)p[i]]) ==
+                         (cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(pField[i])])) && (cOld >= 2); ++i)
             {
-                ++pB;
-                ++pA;
-                cOld = _TagField_aClass[(unsigned char)*pA];
-                cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(*pB)];
             }
             if (cNew + cOld == 2)
             {
@@ -947,7 +945,7 @@ static int TagFieldDecode7(unsigned char *pDst, int iCount, const unsigned char 
     return (int)(pOut - pDst);
 }
 
-// FUNCTION: 0x00213770 _TagFieldSetAddress (NONMATCHING k3s 73 -> 21: chained shifts TOGETHER WITH a digit variable of its own per byte (either alone: 84 / 118), *pOut++ for every character; left: the last byte uB0 is read into DL and copied to AL in the game (as uB1 is in ours), straight into AL in ours; tried on that: tests on the byte or the copy, the copy in each arm, one digit variable for all or some bytes, write-backs, declaration orders, inline helper (124+))
+// FUNCTION: 0x00213770 _TagFieldSetAddress (MATCH l4t 21 -> 0: the last byte is read, through volatile, before the third byte's last digit is stored; that keeps the digit in AL, so the byte goes to DL as in the game. k3s 73 -> 21: chained shifts TOGETHER WITH a digit variable of its own per byte (either alone: 84 / 118), *pOut++ for every character)
 // the field pName as the dotted decimal form of uAddr (most significant byte first)
 int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr)
 {
@@ -957,6 +955,7 @@ int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned i
     unsigned char uB1;
     unsigned char uB2;
     unsigned char uB3;
+    unsigned char uLast;
 
     pOut = TagFieldPutName(aField, pRecord, pName);
     uB0 = (unsigned char)uAddr;
@@ -966,8 +965,9 @@ int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned i
     uB2 = (unsigned char)uAddr;
     uAddr >>= 8;
     uB3 = (unsigned char)uAddr;
-#define TF_BYTE(b)                                      \
-    {                                                   \
+    // `early` runs before the byte's last digit is stored
+#define TF_BYTE(b, early)                               \
+    {                                                 \
         unsigned char uDig = (b);                       \
         if (uDig > 9)                                   \
         {                                               \
@@ -979,15 +979,16 @@ int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned i
             *pOut++ = (char)(uDig / 10 + '0');          \
             uDig = (unsigned char)(uDig % 10);          \
         }                                               \
+        early;                                          \
         *pOut++ = (char)(uDig + '0');                   \
     }
-    TF_BYTE(uB3)
+    TF_BYTE(uB3, (void)0)
     *pOut++ = '.';
-    TF_BYTE(uB2)
+    TF_BYTE(uB2, (void)0)
     *pOut++ = '.';
-    TF_BYTE(uB1)
+    TF_BYTE(uB1, uLast = *(volatile unsigned char *)&uB0)   // matching: the last byte is read ahead of that store (21 without volatile)
     *pOut++ = '.';
-    TF_BYTE(uB0)
+    TF_BYTE(uLast, (void)0)
 #undef TF_BYTE
     *pOut = '\0';
     return TagFieldSetRaw(pRecord, iLength, aField);

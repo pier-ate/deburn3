@@ -125,7 +125,11 @@ typedef struct BuddySockT
     char cConnected;                // +0x14
     char aUnk15[3];
     int iSocket;                    // +0x18
-    char aUnk1C[0x50 - 0x1C];
+    char aUnk1C[0x40 - 0x1C];
+    int iLastRun;                   // +0x40 time of the last pIdle call, -1 while it runs
+    unsigned int uPeriod;           // +0x44 ms between two calls (0 = never)
+    int iIdleArg;                   // +0x48
+    void (*pIdle)(struct BuddySockT *pSock, int iZero, int iArg);   // +0x4C called by the idle callback 0x220830
 } BuddySockT;
 
 // name-lookup object made by 0x221050 (0x5C bytes): handlers at +0x08 / +0x0C

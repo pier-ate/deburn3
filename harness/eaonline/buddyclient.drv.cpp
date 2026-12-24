@@ -22,6 +22,7 @@ int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);
 void SocketCreate(int iArg);
 BuddySockT *BuddySockCreate(int iFamily, int iType, int iProto);
 int BuddySockClose(BuddySockT *pSock);
+int BuddySockControl(BuddySockT *pSock, int iSelect, void *pBuf, int iLen);
 int BuddyXboxControl(int iTag, int iA, int iB);
 void BuddyLookupFree(BuddyLookupT *pLookup);
 int SocketDestroy(void);
@@ -77,6 +78,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddySockAccept(sock, g_eaText, (unsigned int *)&g_eaValue);
     BuddySockSend(sock, g_eaText, 8, 0, (const BuddySockAddrT *)g_eaText, 16);
     BuddySockRecv(sock, g_eaText, 0x20, 0x20, (unsigned char *)g_eaText, (int *)&g_eaValue);
+    BuddySockControl(sock, 'peer', g_eaText, 16);
     BuddySockClose(sock);
     BuddyXboxControl(1, 2, 3);
     BuddyLookupFree((BuddyLookupT *)&g_eaClient);
