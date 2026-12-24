@@ -86,7 +86,9 @@ void CFlowCamera::Update()
 }
 
 // m5s (15 forms, 27 holds): 23 with equal arms on the timer's address, not used; both that and the arms on Keys() 37.
-// FUNCTION: 0x00167150  (NONMATCHING: esc507 120 -> 70: Start's stand-in now clears `1ui64 << i170` (i170=ECX, conv SAME), the
+// FUNCTION: 0x00167150
+// Matches since m8s: mode, key table and index read into locals before the call, each volatile, plus `start ? start : start`.
+// The notes below are from before. (esc507 120 -> 70: Start's stand-in now clears `1ui64 << i170` (i170=ECX, conv SAME), the
 // game's early `return false` blocks, the type test and len re-indexed through Keys()[index] (separate access paths keep the
 // byte load / index re-read, esc505); esc663 70 -> 27: CFlowTimer::Start declared (i174, i180, i170, f168, mode), so the
 // right-to-left argument evaluation computes mode first, then len, then the type flag as the game does (also fixes the
@@ -114,7 +116,13 @@ bool CFlowCameraTrack::Advance()
         flow->m_ac4 = &Keys()[index + 1];
         flow->Func_167CE0(0xB);
         flow->m_c46 = false;
-        flow->m_timer.Start(0xC, ((unsigned char)Keys()[index].flags & 0xF0) != 0x10, 0xB, len, active ? 0 : 2);
+        // m8s: the three members read once each through volatile keep the game's load order (active, keys, index); all three
+        // are needed (8-21 with fewer). `start ? start : start` turns the timer's register to ECX (rule 76).
+        int mode = *(MATCH_VOLATILE bool *)&active ? 0 : 2;
+        const CCamKey *keys = *(CCamKey *MATCH_VOLATILE *)&target;
+        int i = *(MATCH_VOLATILE int *)&index;
+        int start = ((unsigned char)keys[i].flags & 0xF0) != 0x10;
+        flow->m_timer.Start(0xC, start ? start : start, 0xB, len, mode);
     }
     return true;
 }

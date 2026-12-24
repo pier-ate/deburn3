@@ -935,8 +935,6 @@ struct CKeyCtxY
 // moved Func_166C90's ctx from ESI to EDI and cost its callers 0x1655A0 / 0x165750 / 0x165840 / 0x165F30 their
 // full-link match.
 // h3g: the two points go through a CVec4 v[2], as in the matched BlendKeys (28 -> 18).
-template <class T> static __forceinline T FlowCopy(const T &v) { return v; }
-
 // i4v: the point table is read again for each point, the first point is stored through a reference.
 static __forceinline CVec4 FlowBlendKeys(float t, unsigned short idx, CFlowKeyTable2 *table, int base)
 {
@@ -957,7 +955,9 @@ static __forceinline bool FlowAboveKey(unsigned short idx, CKeyCtx *ctx, CFlowKe
     return ok;
 }
 
-// FUNCTION: 0x00166c90 (NONMATCHING 10; i4v 18 -> 10: the blended point is bound to a const reference, the point table read per point and v[0] stored through a reference: everything after the KeyLookup call agrees. Left: the driver's +0x18C4 is loaded into EAX and copied to EDX (game: into EDX), about 560 climbed forms of the call and the locals. Before: h18c: info / table / index in array elements, 9 forms, 18;h5a unchanged: KeyLookup without its unused first parameter, idx / table read again (24 forms, 18 or worse); h3g 28 -> 18: FlowBlendKeys' v[2] array puts the two points in the game's XMM
+// FUNCTION: 0x00166c90
+// Matches since m8s: the id passed plainly (without the FlowCopy helper) and the key index read back once, volatile, after
+// KeyLookup. The notes below are from before. (i4v 18 -> 10: the blended point is bound to a const reference, the point table read per point and v[0] stored through a reference: everything after the KeyLookup call agrees. Left: the driver's +0x18C4 is loaded into EAX and copied to EDX (game: into EDX), about 560 climbed forms of the call and the locals. Before: h18c: info / table / index in array elements, 9 forms, 18;h5a unchanged: KeyLookup without its unused first parameter, idx / table read again (24 forms, 18 or worse); h3g 28 -> 18: FlowBlendKeys' v[2] array puts the two points in the game's XMM
 // registers. Left: only the EAX/ECX/EDX step after KeyLookup (game table EDX, idx ECX, row EAX; ours ECX, EAX, EDX).
 // About 80 forms of it all 18: info / table / row / rows locals or none, idx copied first or last, the unused test as an
 // inline helper, the driver chain written twice, the KeyLookup call in a helper; an int copy of idx 43.
@@ -978,11 +978,14 @@ bool CFlowPartState::Func_166C90(CKeyCtx *ctx)
     CFlowDriver *d;
     d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
     unsigned short idx = d->m_18C8;
-    CFlowKeyInfo2 *info = (CFlowKeyInfo2 *)KeyLookup(idx, FlowCopy(d->m_18C4), &idx, ctx);
+    CFlowKeyInfo2 *info = (CFlowKeyInfo2 *)KeyLookup(idx, d->m_18C4, &idx, ctx);
     CFlowKeyTable2 *table = info->m_table;
-    if (table->m_rows[idx].m_04 == 0xFF || table->m_rows[idx].m_05 == 0xFF)
+    // m8s: read once and volatile: then ctx keeps ESI and the rows EDI. About 90 plain forms leave them exchanged (ctx in EDI
+    // also costs the callers their match) or copy the driver's +0x18C4 through EAX (10).
+    unsigned short key = *(MATCH_VOLATILE unsigned short *)&idx;
+    if (table->m_rows[key].m_04 == 0xFF || table->m_rows[key].m_05 == 0xFF)
         return false;
-    return FlowAboveKey(idx, ctx, table);
+    return FlowAboveKey(key, ctx, table);
 }
 
 // Views of record/driver fields that the shared header only declares as padding.

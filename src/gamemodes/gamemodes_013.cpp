@@ -776,6 +776,10 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
     return r;
 }
 
+// m8s (65 forms, 21 holds; 19 found, not used): `int count = g_netSession.m_numSlots; char *ref = (char *)g_localPeerRef;` in front of `prog` and the
+// search inlined over (*(int *)(ref + 8), count) gives every register of 0x2A817-0x2A855 (count EDX, ref ECX, index EAX); `int back =
+// prog->f98; AddScore(-(back ? back : back))` then keeps the code behind the first AddScore. Left: the id load sinks into the loop's guard, and
+// f98 is in EAX for EDX. Each way to hold the id load up (volatile, a border, equal arms) puts the count in ECX.
 // FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
 // h19c 40 -> 21 (about 480 forms of the score block): the two racers' scores in an array, the session read before the
 // slot store, the other racer's block found before the slot search. Left: the slot count / peer reference load order and
@@ -1246,6 +1250,9 @@ bool C_vt_003A98A0::V01()
     return true;
 }
 
+// m8s (31 forms; 7 found, not used): `value = V62(); int laps = mode->GetLapCount(); int v = *(MATCH_VOLATILE int *)&value; BLOCK_BORDER(laps) if (v >=
+// laps)` splits the compare as in the game and fixes the loop-head pad. Left: the store of value comes two rows early. It looks like a
+// register variable the game spills: a separate `int ahead` takes EDI from the constant 0xB (72).
 // FUNCTION: 0x0002b690 (NONMATCHING h19c: 18 after 18 forms of the lap compare (arrays, references, inline tests). h16c: 18 after 12 forms that store or read `value` through aggregates, AssignRef and
 // reference helpers. h10c: 18 after 15 forms of the lap test as inlines / a 4-byte view of value; f5c 34 -> 18: the game's frame has ONE slot ([esp+0x10]) that holds both the
 // V62() result here and state 6's query result (whose address is taken: 0x2B910), so both are one function-scope

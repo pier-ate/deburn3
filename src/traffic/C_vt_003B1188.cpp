@@ -567,7 +567,9 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 
 // m5s (7 forms, 11 holds): BLOCK_BORDER before the +0x1160 group, the record loop or the +0x1169 store, with the game's store order 36-44, with
 // this one 30: the three constants are then loaded after the zero stores.
-// FUNCTION: 0x00122500 (NONMATCHING 3 moved stores: `+0x1352 = 1` comes out first (game: just before +0x1160) and +0x1164 after the +0xCA0 records (game: before +0x1168); the +0xCA0 records as a 2-trip loop + the +0x1164 store after them keep the game's XMM numbers; writing +0x1352 first fixed the constant load order (15 -> 11); tried: +0x1352 at every tail position (before the loop 7, after it 18), +0x1164 at every position with +0x1352 first/after the call, zero in the record loop, float-array/struct views, flat stores; suspect: +0x1352/+0x1164 belong to a different store group (inline helper or other object view); esc156: a second driver site (the game's four all pass car = ESI, no constants): unchanged; esc278: +0x1352 just before +0x1160 (15) or before the record loop (13), plain source order with +0x1164 after +0xCB0 (34), chained `x1164 = xCB0 = xCA0 = 0.0f` (right-to-left gives the game's CA0, CB0, 1164 store order, but the zero's XMM0 is then reused for 0.2 and the three constants shift down: 34); the game keeps 0.2/60000/5000 in XMM1-3, loaded before the zero stores; best score 11)
+// FUNCTION: 0x00122500
+// Matches since m8s: the stores in the game's order with three BLOCK_BORDERs, the three constants read volatile (each border and
+// each volatile read is needed). The notes below are from before. (3 moved stores:`+0x1352 = 1` comes out first (game: just before +0x1160) and +0x1164 after the +0xCA0 records (game: before +0x1168); the +0xCA0 records as a 2-trip loop + the +0x1164 store after them keep the game's XMM numbers; writing +0x1352 first fixed the constant load order (15 -> 11); tried: +0x1352 at every tail position (before the loop 7, after it 18), +0x1164 at every position with +0x1352 first/after the call, zero in the record loop, float-array/struct views, flat stores; suspect: +0x1352/+0x1164 belong to a different store group (inline helper or other object view); esc156: a second driver site (the game's four all pass car = ESI, no constants): unchanged; esc278: +0x1352 just before +0x1160 (15) or before the record loop (13), plain source order with +0x1164 after +0xCB0 (34), chained `x1164 = xCB0 = xCA0 = 0.0f` (right-to-left gives the game's CA0, CB0, 1164 store order, but the zero's XMM0 is then reused for 0.2 and the three constants shift down: 34); the game keeps 0.2/60000/5000 in XMM1-3, loaded before the zero stores; best score 11)
 // First-time set-up of a car's physics body (car=ESI; boot, from Func_110280 / ResetNetState): the shared
 // rumble head at +0x200, the body reset, six default wheels and the inertia defaults.
 // esc326 class: store scheduling (+0x1352 and +0x1164 placement vs the hoisted XMM constant loads); not retried.
@@ -581,7 +583,6 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 void Func_122500(CVehicle *car)
 {
     char *c = (char *)car;
-    CarField<char>(c, 0x1352) = 1;
     CarField<char>(c, 0x215) = 0;
     CarField<int>(c, 0x204) = 0;
     CarField<CRumbleHead *>(c, 0x200) = &g_rumbleHead;
@@ -589,25 +590,44 @@ void Func_122500(CVehicle *car)
     g_rumbleHead.m_4 = g_rumblePoolA;
     g_rumbleHead.m_8 = g_rumblePoolB;
     Func_109270((CRumbleSlot *)car);
-    for (int i = 0; i < 6; i++) {
+    // The six wheels at +0x820 (0xC0 each) and their damage slots at +0xCC8. m8s: the first and the last wheel are written
+    // out, so the border (load of 29.0) and the constants of the +0xCA0 records can stand between their stores, as in the game.
+    CarField<float>(c, 0x88C) = 1.0f;
+    CarField<float>(c, 0x890) = 1.0f;
+    BLOCK_BORDER(wheel0)
+    CarField<float>(c, 0x870) = 29.0f;
+    CarField<int>(c, 0xCC8) = 0;
+    for (int i = 1; i < 5; i++) {
         char *w = c + 0x820 + i * 0xC0;
         CarField<float>(w, 0x6C) = 1.0f;
         CarField<float>(w, 0x70) = 1.0f;
         CarField<float>(w, 0x50) = 29.0f;
         CarField<int>(c, 0xCC8 + i * 4) = 0;
     }
+    CarField<float>(c, 0xC4C) = 1.0f;
+    CarField<float>(c, 0xC50) = 1.0f;
+    __m128 zero = _mm_setzero_ps();
+    BLOCK_BORDER(limits)
+    // Volatile reads: the loads stay where they are written (XMM2, XMM3, XMM1); as literals or plain reads they sink (12-14).
+    float limitB = *(const MATCH_VOLATILE float *)&g_k3B174C;       // 60000
+    float limitC = *(const MATCH_VOLATILE float *)&g_k3A3408;       // 5000
+    CarField<float>(c, 0xC30) = 29.0f;
+    float limitA = *(const MATCH_VOLATILE float *)&g_k3A69B4;       // 0.2
+    CarField<int>(c, 0xCDC) = 0;
     CarField<char>(c, 0x1169) = 0;
     CarField<char>(c, 0x116A) = 0;
-    CarField<float>(c, 0xCA0) = 0.0f;
-    CarField<float>(c, 0xCB0) = 0.0f;
+    _mm_store_ss(&CarField<float>(c, 0xCA0), zero);
+    _mm_store_ss(&CarField<float>(c, 0xCB0), zero);
+    _mm_store_ss(&CarField<float>(c, 0x1164), zero);
     CarField<char>(c, 0x1168) = 0;
-    for (int k = 0; k < 2; k++) {
-        char *e = c + 0xCA0 + k * 0x10;
-        CarField<float>(e, 0xC) = 0.2f;
-        CarField<float>(e, 0x8) = 60000.0f;
-        CarField<float>(e, 0x4) = 5000.0f;
-    }
-    CarField<float>(c, 0x1164) = 0.0f;
+    CarField<float>(c, 0xCAC) = limitA;
+    CarField<float>(c, 0xCA8) = limitB;
+    CarField<float>(c, 0xCA4) = limitC;
+    CarField<float>(c, 0xCBC) = limitA;
+    CarField<float>(c, 0xCB8) = limitB;
+    CarField<float>(c, 0xCB4) = limitC;
+    CarField<char>(c, 0x1352) = 1;
+    BLOCK_BORDER(state)
     CarField<char>(c, 0x1160) = 0;
     CarField<char>(c, 0x238) = 0;
     CarField<char>(c, 0x239) = 0;
@@ -666,25 +686,19 @@ static __forceinline void BindPartFx(char *dmg, const void *def)
     ((SCarPartFx *)(dmg + 0x300))->Func_1318F0((SCarDefinition *)def, (SCarDamage *)dmg);
 }
 
-// f5a: three floats cleared from one zeroed XMM value. As plain `= 0.0f` stores VC shares ONE zero register
-// between these and the 0.0f stores at the end of Func_122830, a web that spans the part loop's calls and so
-// is coloured after the short 9999.0f one (zero XMM1 / 9999 XMM0; the game XMM0 / XMM1, with the tail's xorps
-// at its first use). The game's two zeros are separate values.
-static __forceinline void ZeroVec3(float *v)
-{
-    __m128 zero = _mm_setzero_ps();
-    _mm_store_ss(&v[0], zero);
-    _mm_store_ss(&v[1], zero);
-    _mm_store_ss(&v[2], zero);
-}
-
+// f5a: Func_122830 clears three floats from one zeroed XMM value (_mm_store_ss; was the helper ZeroVec3). As plain `= 0.0f`
+// stores VC shares ONE zero register between these and the 0.0f stores at the end of Func_122830, a web that spans the part
+// loop's calls and so is coloured after the short 9999.0f one (zero XMM1 / 9999 XMM0; the game XMM0 / XMM1, with the tail's
+// xorps at its first use). The game's two zeros are separate values.
 // h3d (18 holds, 15 more forms): other spellings of the record / slot / basis addresses and of the +0x1CC load: 18;
 // the basis through the re-read +0xCC4 81, the wheel source pointer named after Reset 24, +0x20C after ZeroVec3 31.
 // m5s: 6 reached (58 builds), not used because it is not 0: `__m128 zero = _mm_setzero_ps(); BLOCK_BORDER(still)` in front of the
 // first +0x20C store, then the three _mm_store_ss written out, puts the `def` reload after the xorps as in the game. Left: in the wheel
 // loop's pre-header the game has lea edi between the two spill stores. As written it comes after both; with an `int *wp` walker
 // started at +0x890 inside `if (count > 0) { .. do {} while }` it comes before both (also 6).
-// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING 12; i4v 18 -> 12: the part record indexed at every use instead of a `rec` pointer; left: two loads / stores one step early (`[esp+0x18]` at +0x55, `[ebp+8]` at +0xFB). f5a 39 -> 18: ZeroVec3 for +0x1C0..+0x1C8 (above) fixes all 18
+// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@
+// Matches since m8s: m5s's zero in front of a BLOCK_BORDER (12 -> 6) + the wheel loop with walked health and wheel
+// pointers in a guarded do-while (6 -> 0). The notes below are from before. (i4v 18 -> 12:the part record indexed at every use instead of a `rec` pointer; left: two loads / stores one step early (`[esp+0x18]` at +0x55, `[ebp+8]` at +0xFB). f5a 39 -> 18: ZeroVec3 for +0x1C0..+0x1C8 (above) fixes all 18
 // register rows and the tail xorps position, and the +0x20C store no longer needs its slot; left, 6 moved rows:
 // `mov ecx,[ebp+8]` (def, for the +0x1CC store) sits before the xorps in ours, after it in the game, and in both
 // loop pre-headers the game's `lea edi,[..]` comes before the last spill store, ours after. Tried, all 18: the
@@ -716,21 +730,33 @@ bool CVehicle::Func_122830(const void *defp, const void *damagep)
     char *model = CarField<char *>(def, 0x40);
     CarField<char>(c, 0x1169) = model[0xD];
     int i = 0;
-    for (; i < CarField<char>(c, 0x1169); i++) {
-        char *src = dmg + i * 0x40;
-        char *w = c + 0x820 + i * 0xC0;
-        ((CWheelRec *)w)->Reset();
-        CarField<char *>(c, 0xCC8 + i * 4) = src;
-        int *wp = &CarField<int>(w, 0x70);      // esc622: the game's w+0x70 base (with the +0x20C slot: 73 -> 55)
-        wp[0] = CarField<int>(src, 0);
-        wp[-1] = CarField<int>(src, 0x14);      // +0x6C
-        CarField<int>(w, 0x50) = CarField<int>(dmg, 0x4D0 + i * 4);
+    // m8s: the health and wheel pointers are walked, the damage record and its slot indexed; a do-while behind the test,
+    // so the two pointers are set up behind the branch and the slot's address after them (the game's order)
+    if (i < CarField<char>(c, 0x1169)) {
+        int *health = (int *)(dmg + 0x4D0);
+        int *wp = (int *)(c + 0x890);           // the wheel record's +0x70
+        do {
+            char *src = dmg + i * 0x40;
+            ((CWheelRec *)(wp - 28))->Reset();
+            CarField<char *>(c, 0xCC8 + i * 4) = src;
+            wp[0] = CarField<int>(src, 0);
+            wp[-1] = CarField<int>(src, 0x14);  // +0x6C
+            wp[-8] = *health;                   // +0x50
+            i++;
+            health++;
+            wp += 48;                           // 0xC0
+        } while (i < CarField<char>(c, 0x1169));
     }
     for (; i < 6; i++)
         CarField<float>(c, 0x894 + i * 0xC0) = 0.0f;
     BindPartFx(CarField<char *>(c, 0xCC4), CarField<char *>(c, 0xCC0));
+    // the zero stands in front of the block border, so `def` is loaded after it (m5s: no C++ form found)
+    __m128 zero = _mm_setzero_ps();
+    BLOCK_BORDER(still)
     CarField<char>(c, 0x20C) = 2;
-    ZeroVec3(&CarField<float>(c, 0x1C0));
+    _mm_store_ss(&CarField<float>(c, 0x1C0), zero);
+    _mm_store_ss(&CarField<float>(c, 0x1C4), zero);
+    _mm_store_ss(&CarField<float>(c, 0x1C8), zero);
     CarField<int>(c, 0x1CC) = CarField<int>(CarField<char *>(def, 0x40), 0x14);
     const CVec4 *box = (const CVec4 *)(CarField<char *>(def, 0x40) + 0xE80);
     CarField<CVec4>(c, 0x1D0) = box[0];

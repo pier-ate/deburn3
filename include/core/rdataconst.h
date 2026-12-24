@@ -98,5 +98,6 @@ extern const float g_k3B1A48;   // 0x003B1A48  511.0f (LTCG pool; PackQuat 0x117
 extern const float g_k3B1A4C[]; // 0x003B1A4C  0.63661975f (2/pi; LTCG pool; PackQuat 0x117240 reads it twice: an incomplete array, every [0] a reload, esc259)
 extern const float g_k3B1EBC;   // 0x003B1EBC  1.5259022e-05f (1/65535; LTCG pool; DrawGlobe 0xF31E0 `x * 360 * k` unfolded, esc495)
 extern const float g_k389DD0;   // 0x00389DD0  0.51f (DrawGradientQuads 0x5CA10, m3b)
+extern const float g_k3B174C;   // 0x003B174C  60000.0f (LTCG pool; Func_122500 0x122500 loads it well in front of its stores, m8s)
 
 #endif

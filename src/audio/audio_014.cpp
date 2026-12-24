@@ -1552,6 +1552,7 @@ void CVehicleSoundBank::Update()
     r->m_38 = 0;
 }
 
+// m8s (23 forms, 6 holds): walked stream / filter pointers in a guarded do-while (0x122830's fix) 58-161, with a border behind them 27, border alone 12.
 // FUNCTION: 0x00149b30 (NONMATCHING 6; i3a 49 -> 6: the counter is passed by value to StartChannel's ignored third parameter (i1a / i2a:
 // the same 6 with the parameter on FindBankSound or StartVoice). Left: the order of the two entry stores [esp+0x10] / [esp+0x14]
 // (about 5,600 forms by i2a: 6 or worse). h15a 49 unchanged:22 forms with an exposed counter 151-175. h12a 52 -> 49: the entries are read through the set at each use and the volatile counter is gone. Left:

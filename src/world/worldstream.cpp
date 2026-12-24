@@ -639,6 +639,7 @@ struct SLightHit
     char                  pad68[8];
 };  // 0x70 bytes: SampleLight's frame ends right after it (hit at esp+0xB0, frame 0x118 + 2 saves)
 
+// m8s (29 forms, 26 holds): the loop written out by hand 154-160 (its schedule differs from the unrolled loop's), whatever the order in elements 3 to 6.
 // FUNCTION: 0x0019d400 ?SampleLight@CWorldStream@@ (NONMATCHING i1c 134 -> 26: the corners b and c turned into weighted offsets in place, one
 // operation per statement (this also uncrosses their slots). Left: five scheduling rows in elements 3 to 6. No gain from about 560 forms around
 // it (statement order, 3 x 3 or colour-struct loops, helpers, by-value parameters 167). Older: h12c: 134 holds, 930 climbed forms; h8p 168 -> 134: the blend as an inlined helper over

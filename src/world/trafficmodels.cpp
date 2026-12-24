@@ -2007,7 +2007,9 @@ void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
     }
 }
 
-// FUNCTION: 0x001a6a30 (NONMATCHING 6; h10c: 22 forms of the event reads as inlines or through sch->events[i]: 6 at best; f39c: the harness now links ParamAt 0x19E160's real read-only body (RunLink 0x1A6070 48 -> 17), and with it the old `((type != 4) - 1) & 0xB` mask expression is forwarded past the call (73: the game computes the mask before the pushes and keeps it in a slot), so the mask is an if/else on the second access path `sch->events[i].type` (6 again, the same events/off tie); with the real callee: ternary on ev->type 91, on c0 96, if/else on ev->type 97, on c0 40 (`cmp edi,4`, sch/i homes swapped), `mask = 0; if (..) mask = 11` 139, mask declared outside the loop 73; esc658 (all 6, identical code):`ev = sch->events; ev += i;`, `ev = ev + i`, the same through a `char *e` with `e += i * 32` / `i * sizeof(CLinkEvent)`, a `CLinkEvent *events = sch->events` local inside the loop, `sch->events - (-i)`, an `idx` copy of i: whichever way the sum is written the off IV is the add's destination (ESI) and events the EDX temp; the game keeps the off IV in EDX at both its reloads (here and at the loop bottom) and adds it into the events load. esc565 7 -> 6: a CRoadNode member with this on the stack (was a free (node, link) function) gives the m_110 store's `[eax+ecx+0x110]`; left only `mov edx,[off]; mov esi,[events]; add esi,edx` (ours loads events into EDX, off into ESI): `(char *)events + off` / `off + ..` / `i * 32` / `i << 5` / int-address forms, an explicit off IV, `CLinkEvent &`, unsigned i, `&& this` (31), a 600 s permuter: all 6, a canonical operand order no source form moves. Older: esc505 101 -> 7: the mask reads the type through a SECOND access path (`sch->events[i].type`, so VC does not CSE it with c0's load: the game's `cmp byte [esi+0x18],4` + `movzx edi,byte [esi+0x18]`), c0 = ev->type first, and the ParamAt stand-in clobbers EAX like the game's body; left: `events + off` operand order in the add (game edx=off, esi=events) and `[eax+ecx+0x110]` vs ours `[ecx+eax+0x110]`; tried esc505: `sch->events + i`, swapped access paths, mask statement first, for loop, a `done` pointer and a raw-address store for m_110 (all 7); esc515: `(link + node->m_110)[0]`, `link[node->m_110]`, an explicit byte-offset induction variable, a for loop, `i[sch->events]`: identical code, a compiler tie)
+// FUNCTION: 0x001a6a30
+// Matches since m8s: the event's byte offset in a local, BLOCK_BORDER, then events + offset; mask before c0. The notes below are
+// from before. (6; h10c: 22 forms of the event reads as inlines or through sch->events[i]: 6 at best; f39c: the harness now links ParamAt 0x19E160's real read-only body (RunLink 0x1A6070 48 -> 17), and with it the old `((type != 4) - 1) & 0xB` mask expression is forwarded past the call (73: the game computes the mask before the pushes and keeps it in a slot), so the mask is an if/else on the second access path `sch->events[i].type` (6 again, the same events/off tie); with the real callee: ternary on ev->type 91, on c0 96, if/else on ev->type 97, on c0 40 (`cmp edi,4`, sch/i homes swapped), `mask = 0; if (..) mask = 11` 139, mask declared outside the loop 73; esc658 (all 6, identical code):`ev = sch->events; ev += i;`, `ev = ev + i`, the same through a `char *e` with `e += i * 32` / `i * sizeof(CLinkEvent)`, a `CLinkEvent *events = sch->events` local inside the loop, `sch->events - (-i)`, an `idx` copy of i: whichever way the sum is written the off IV is the add's destination (ESI) and events the EDX temp; the game keeps the off IV in EDX at both its reloads (here and at the loop bottom) and adds it into the events load. esc565 7 -> 6: a CRoadNode member with this on the stack (was a free (node, link) function) gives the m_110 store's `[eax+ecx+0x110]`; left only `mov edx,[off]; mov esi,[events]; add esi,edx` (ours loads events into EDX, off into ESI): `(char *)events + off` / `off + ..` / `i * 32` / `i << 5` / int-address forms, an explicit off IV, `CLinkEvent &`, unsigned i, `&& this` (31), a 600 s permuter: all 6, a canonical operand order no source form moves. Older: esc505 101 -> 7: the mask reads the type through a SECOND access path (`sch->events[i].type`, so VC does not CSE it with c0's load: the game's `cmp byte [esi+0x18],4` + `movzx edi,byte [esi+0x18]`), c0 = ev->type first, and the ParamAt stand-in clobbers EAX like the game's body; left: `events + off` operand order in the add (game edx=off, esi=events) and `[eax+ecx+0x110]` vs ours `[ecx+eax+0x110]`; tried esc505: `sch->events + i`, swapped access paths, mask statement first, for loop, a `done` pointer and a raw-address store for m_110 (all 7); esc515: `(link + node->m_110)[0]`, `link[node->m_110]`, an explicit byte-offset induction variable, a for loop, `i[sch->events]`: identical code, a compiler tie)
 // f3a (8 forms, none kept): the function is very sensitive to how the type is read. No c0 local (`ev->type` at
 // each use, mask as a ternary or the expression) 124, mask before c0 97, an `unsigned char` type local 92, a bool
 // local for the test 118, `ev = sch->events` indexed `ev[i]` 103, no ev local 120-136.
@@ -2021,13 +2023,17 @@ void __stdcall CRoadNode::FlushLink(int link)
         if (sch->numAll > 0) {
             int i = 0;
             do {
-                CLinkEvent *ev = &sch->events[i];
-                int c0 = ev->type;
+                // m8s: the byte offset is loaded in front of a block border, so it stays in EDX and is added to the events pointer in
+                // ESI; the type is read a second time for the mask (volatile: a plain read shares c0's, 97), the mask comes first
+                int off = i * (int)sizeof(CLinkEvent);
+                BLOCK_BORDER(event)
+                CLinkEvent *ev = (CLinkEvent *)((char *)sch->events + off);
                 int mask;
-                if (sch->events[i].type == 4)
+                if (*(MATCH_VOLATILE unsigned char *)&ev->type == 4)
                     mask = 11;
                 else
                     mask = 0;
+                int c0 = ev->type;
                 g_trafficSystem.SpawnOnLink(c0, ev->key[0], ev->key[1], mask, ev->m_08, ev->m_0C, path,
                                             path->curve.ParamAt(ev->param), nodeValue, node->m_times[link][c0],
                                             ev->arg[0], ev->arg[1], ev->arg[2]);
@@ -3010,6 +3016,7 @@ static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks
 static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) { s->Register(id); }
 
 #define tw this
+// m8s (9 forms of the node clear loop, 5 holds): walked node, block borders, counted down, do-while 5; the +0x110 array through a pointer 34-71.
 // FUNCTION: 0x001a13f0 (NONMATCHING h16c: 5 after 55 forms: length, force, damping, height with a literal 5000.0f is 1 row
 // (not used, see f39d below), the same order with g_k3A3408 7; the m_110 clear as a pointer, a do loop or an inline 5-34.
 // h12c: 5 holds over a climb of SetDefaults' store orders and the callers' forms; h11c 716 -> 5: ids as whole CgsIDs, m_data read at every use, ClearAxle / ResetCarFields
@@ -3453,6 +3460,7 @@ static __forceinline float LodDist2(float lod)
 // equal arms, references, the counter outside, an inline, the counter shared).
 // m5s: 28 changes of blocks elsewhere on top of that form (a guard in front of each loop, bool locals, BLOCK_BORDER in eleven
 // places): the row never turns.
+// m8s: 11 more forms of the index read on top of it (pointer + k first, a typed record, the flag read first, volatile, borders): 1 or 73-129.
 // FUNCTION: 0x001a4710 (NONMATCHING k1v 5; older notes: j1v 149: the flow copy loop writes the lod first, 152 -> 149; left are stack slots; h17c 428 -> 396: DrawModelAtLod takes the lod last (403 -> 396); the wheel matrix a named local copied once after the
 // switch, for the pointer to a by-value result; a store in each arm 604-671. h12c 648 -> 428: the LOD distances through one inline (the globals load first), the box
 // point `lp` declared with the box and assigned (frame 0xE74, the game's), the flow copy loop reads the lod first, the
