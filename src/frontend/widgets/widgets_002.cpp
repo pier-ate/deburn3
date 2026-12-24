@@ -763,7 +763,7 @@ static __forceinline void ScaleRef(float &v, float s)
     v *= s;
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
+// FUNCTION: 0x000b6f90 (NONMATCHING m4x 199 -> 196: 2.5 read from g_k3A2D50. m2x 217 -> 199, ~135 builds: the first character read in each arm, the glyph scale as ts, product,
 // product * 0.7 component by component, `step + off`. Left: (1) slots: the game has `off` at [40] sharing with the head's `size * 0.5f`
 // temporary and ctr at [58], ours the other way round plus one slot more; its text buffer lies behind all 16-byte vectors; gl shares
 // sc's slot; (2) g_font is loaded only where it is used in the game, ours hoists the loads of the glyph loop and of the texture onto the
@@ -847,7 +847,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         off.y += (t2 * (0.3f - 1.3f) - 0.3f) * spr->size.y;     // folded 0xBF7FFFFF at 0x3B1FB0, not -1.0f
     }
     if ((bits & 0x20) && t < 0.4f) {
-        float t25 = t * 2.5f;
+        float t25 = t * g_k3A2D50;      // the game reads the shared constant (m3b, m4x 199 -> 196)
         float k = 4.0f - t25 * 3.0f;
         ringSz.x = ringSz.x * k;
         ringSz.y = ringSz.y * k;

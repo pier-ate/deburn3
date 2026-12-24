@@ -510,6 +510,8 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 }
 
 // FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
+// m4x: `WStrCmpInline(i ? m_nameB[row] : m_nameB[row], saved)` gives 2 (not applied: only m_scroll's register is left, game ESI,
+// ours EDX; 30 forms on top of it, none below 2).
 // esc579: 9 kept: no row local, row hoisted out of the if (88), bool result, `!Cmp`, `&& this` all 9; permuter 363
 // variants 9.
 // f15a: 9 kept, 12 more forms: the compare's parameters swapped in the signature (saved evaluated first), a copy of

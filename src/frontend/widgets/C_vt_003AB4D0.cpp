@@ -3189,7 +3189,42 @@ static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pi
                         &g_fe4080E8, &g_feCamera);
 }
 
-// FUNCTION: 0x000daed0?Func_DAED0@CB3SatNavComponent@@QAEXXZ (NONMATCHING score 70 with the real SUiPanel::Init in the driver (9 with the old stand-in was false); 1 once
+// Places and shows the vehicle's preview panel, still at size zero: the layout box's position plus the entry's offset over
+// the widget's scale. m4x: `box` is the call's result itself (a const reference parameter), so the temporary lives through the
+// whole helper and gets a slot of its own, which the panel's tint shares; the list panel needs its own helper for that.
+static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &box, int l8)
+{
+    CVec2 anchor2;
+    anchor2 = box;
+    CVec2 quot;
+    const CVec2 *unit = &g_fe4131C8[pl->m_04];
+    quot = CVec2(unit->x / w->Raw<float>(0x18), unit->y / w->Raw<float>(0x1C));
+    anchor2 += quot;
+    // The game copies both pairs as CVec2s (integer moves).
+    g_fe57173C_14 = anchor2;
+    g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
+    if (!g_fe4A1D58)
+        g_fe4A1D58 = g_feTexDict.Alloc(w->Raw<int>(0x228), l8);
+    CVec2 zero(0.0f, 0.0f);
+    CVec2 half(0.5f, 0.5f);
+    SatNavSetupScaled(&anchor2, &half, &zero);
+}
+
+// Starts the point list panel invisible (tint alpha 0) on the entry's list.
+static __forceinline void SatNavInitList(CB3SatNavComponent *w, SUiItemList *list)
+{
+    CVec4 tint;
+    tint.x = 1.0f;
+    tint.y = 1.0f;
+    tint.z = 1.0f;
+    tint.w = 0.0f;
+    CVec2 scale(0.0f, 0.0f);
+    CVec2 origin(0.0f, 0.0f);
+    w->Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
+}
+
+// FUNCTION: 0x000daed0?Func_DAED0@CB3SatNavComponent@@QAEXXZ (m4x 1 -> MATCH: SatNavShowPreview / SatNavInitList above.
+// History: score 70 with the real SUiPanel::Init in the driver (9 with the old stand-in was false); 1 once
 // Init in render2d_004.cpp takes the address of its `color` parameter (i4w merge item). Older: h15w 15 -> 9: GetTrackInfo takes (id, out); h13w 47 -> 15: FlashSpriteInit writes its fields through a pointer to the parameter block, in the order of the game's stores; h8w 51 -> 47: 0x571740 / 0x571750 declared as the CVec2s they are; f33a 84 -> 59, every slot but one is the game's: (1) the scaled panel's points (anchor2, quot, the two zero/half) in their own block up to SatNavSetupScaled, AND the tint declared outside the SUiPanel::Init block (scale/origin stay inside): either alone is worse (127 / 140), together 61; (2) ONE function-level `CVec2 pt` for the flash-sprite anchor and the event arm's unwritten position (the game reads the same slot [esp+0x30]; quot stays its own local: pt for quot as well 73): 59. Left 59: the second GetLayoutBoxPos result at [esp+0x48] (game 0x50, the tint's slot) with the copy's x store right after the load (the game: load x, load y, store y, x stored 12 rows later, before the sum), `push eax` one row late before GetTrackInfo, the expanded Init's m_35/m_28/m_24/m_36 stores after pos (before in the game: scheduling, the order of the stores in FlashSpriteInit does not move them and CFeFlashSprite::Init 0xD7610 only matches as 34,35,36,30,20,28,24). Tried on the 59 form, no gain: a reference / named box inside or outside the block with the copy after the quotient (105), early reference (70), `CVec2 anchor2 = ..` (191), x/y constructor copy (197), a forced-inline box helper (267), quot through operator/ (59), tint declared at the arm top (59), a `CTrackInfo *` local (64). Earlier: f32a 96 -> 84: the driver's SUiPanel::Init stand-in had this=EDI, list=ESI (the game: this=ESI, list=EDI; the conv line calls both SAME): fixed in the driver, the 10 ESI/EDI rows are gone (96 -> 86; 0xE1CA0 20 -> 12, 0xD8530 -7, 0xDB4E0 -5); both sums are CVec2::operator+= (`anchor += box`, `anchor2 += quot`: 86 -> 84, the AddInto helper is gone). Left: slots only in the vehicle arm (25 rows) + the second box copy's late x store, the inlined Init's byte-store position, `push eax` one row late. Slot map (true offsets): game 0x20 anchor2 | 0x30 anchor, quot AND the event arm's unwritten `base` | 0x38 every CVec2 constructor temporary + the first GetLayoutBoxPos result | 0x50 the second result + tint; ours 0x20 quot | 0x30 first temporary + anchor2 | 0x38 anchor + the other temporaries | 0x48 base | 0x50 both results. One function-scope `CVec2 pt` used as anchor, quot and base gives the game's slots for the whole first block and the event arm (pt 0x30, temporary 0x38) but anchor2 then shares 0x38 and the quotient temporary takes 0x20: 119, not kept; scope blocks, a named box, explicit x/y sums and const-reference results do not move the slots (docs/research/batches/f32a.md). f31a 241 -> 96, insns 341 of 341: (1) the blink-sprite arm is CFeFlashSprite::Init expanded (FlashSpriteInit with pivot (0.5,0.5) and size (0,0), b34 an int local: the game spills it as a dword), the row test reads `Raw<CVec2>(0x2D8 + i*8).x` directly (no CVec2 copy) and the two tail stores go through one `CFeFlashParams *` (`add eax,0x20`): 241 -> 200; (2) the point list is written through `this` with its address taken afterwards: 176; (3) tint/scale/origin and the SUiPanel::Init call in their own block (esc667 scope rule): the game's 0x54 frame, 104; (4) g_audioTime read into a local before the list stores: 96. Left: slot numbers of anchor / the CVec2 temporaries in the vehicle arm (22 rows), this/list in ESI/EDI swapped (10), the second box copy's store order and `quot.x + anchor2.x` operand order (ours loads anchor2.x first; q1-q7 forms in docs/research/batches/f31a.md all worse), the inlined Init's m_35/m_28/m_24/m_36 stores come after pos.x in ours (before in the game), `push eax` one row late. t9 266 -> 241: whole-CVec2 pos/size writes (now inside FlashSpriteInit); esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
 // f35a (59, no change; ~55 variants): the second box result stays at [esp+0x48] (zero's / scale's / track's slot) whatever is
 // tried. Not levers: tint at function scope or in its own block, tint stores after scale/origin or w first, 1-4 extra references
@@ -3246,24 +3281,8 @@ void CB3SatNavComponent::Func_DAED0()
             else
                 WidgetStreamPoll();
         }
-        // f33a: the scaled panel's points live in their own block (anchor2 in its own slot [esp+0x20], quot in
-        // pt's dead one), the tint below outside the Init block
-        {
-        CVec2 anchor2;
-        anchor2 = GetLayoutBoxPosAt(m_region, m_pos);
-        CVec2 quot;
-        const CVec2 *unit = &g_fe4131C8[pl->m_04];
-        quot = CVec2(unit->x / Raw<float>(0x18), unit->y / Raw<float>(0x1C));
-        anchor2 += quot;
-        // The game copies both pairs as CVec2s (integer moves).
-        g_fe57173C_14 = anchor2;
-        g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
-        if (!g_fe4A1D58)
-            g_fe4A1D58 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
-        CVec2 zero(0.0f, 0.0f);
-        CVec2 half(0.5f, 0.5f);
-        SatNavSetupScaled(&anchor2, &half, &zero);
-        }
+        // m4x: the layout box's position goes straight into the helper's reference parameter
+        SatNavShowPreview(this, pl, GetLayoutBoxPosAt(m_region, m_pos), l8);
         // The game writes the list through `this` (+0x298 / +0x29C / +0x2A0) and takes its address afterwards.
         float now = g_audioTime;            // read before the list stores in the game
         Raw<SUiItemList>(0x294).m_items = pl->items;
@@ -3274,16 +3293,7 @@ void CB3SatNavComponent::Func_DAED0()
         SUiItemList *list = &Raw<SUiItemList>(0x294);
         if (!Raw<SUiPanel *>(0x22C))
             Raw<SUiPanel *>(0x22C) = (SUiPanel *)g_feTexDict.Alloc(Raw<int>(0x228), l5);
-        CVec4 tint;
-        tint.x = 1.0f;
-        tint.y = 1.0f;
-        tint.z = 1.0f;
-        tint.w = 0.0f;
-        {
-            CVec2 scale(0.0f, 0.0f);
-            CVec2 origin(0.0f, 0.0f);
-            Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
-        }
+        SatNavInitList(this, list);
         return;
     }
     int ev = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
@@ -3401,7 +3411,36 @@ extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry
 extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING l1x 282 -> 237: EventFirstId written out with a
+// Steady state of a vehicle page: the preview panel zooms in at the entry's box (`at`, the layout call's own result: the
+// reference parameter keeps the temporary alive through the helper, as in SatNavShowPreview); sc = the panel's size.
+static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &at, CVec2 &sc, float &tt)
+{
+    CVec2 box;
+    box = at;
+    box += g_fe4131C8[pl->m_04] / w->Raw<CVec2>(0x18);
+    tt = g_audioTime - g_fe4A1D5C;
+    if (tt < 0.5f) {
+        sc = CVec2(0.0f, 0.0f);
+    } else if (tt >= 0.5f && tt < g_fe_5715DC) {
+        sc = Lerp(g_fe4080D0, g_fe4080D8, (tt - 0.5f) / (g_fe_5715DC - 0.5f));
+    } else if (tt >= 0.5f && tt < g_fe_5715D0) {
+        sc = g_fe4080D8;
+    } else if (tt >= 0.5f && tt < g_fe_571688) {
+        sc = Lerp(g_fe5715C8, g_fe4080E0, (tt - g_fe_5715D0) / (g_fe_571688 - g_fe_5715D0));
+    } else {
+        // the preview stays at full size: the game stores 1.0 (0x3B168C) here (0xDBC2E); an earlier draft had
+        // (0, 0), which made the preview vanish as soon as its zoom finished
+        sc = CVec2(1.0f, 1.0f);
+    }
+    sc = sc * g_fe4131C0;
+    sc = sc / w->Raw<CVec2>(0x18);
+    CVec2 half(0.5f, 0.5f);
+    SatNavSetupScaled(&box, &half, &sc);
+}
+
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m4x 237 -> 223: SatNavZoomIn above, the first box
+// position used without a name, one CVec4 per colour store. Left: 8 rows and the slots (frame 0x64, game 0x74): the Lerp results still
+// share one slot. Older: l1x 282 -> 237:EventFirstId written out with a
 // second id at all three places (-38), the list stores through the full path (-5), `tt` after the box sum (-2). Left: 12
 // unaligned rows and the slots: the game gives each by-value result a slot of its own (0x58, 0x30, 0x20, 0x60, 0x68, 0x70; true
 // offsets), ours one (0x58); 0xDAED0's last row is the same fault. No effect on that: block scopes, goto chain, `?:`, named /
@@ -3432,8 +3471,7 @@ void CB3SatNavComponent::Func_DB4E0()
         float x = (float)((short *)pl)[0];
         float y = (float)((short *)pl)[1];
         anchor = CVec2(x, y);
-        CVec2 boxPos = GetLayoutBoxPosAt(region, pos);      // i7w: a named result (363 -> 316: the low slots then agree)
-        anchor += boxPos;
+        anchor += GetLayoutBoxPosAt(region, pos);           // the game reads the result through EAX (0xDB5E4)
         int mode;
         if (!IsLocked(entry))
             mode = pl->m_08;
@@ -3442,7 +3480,6 @@ void CB3SatNavComponent::Func_DB4E0()
         if (!g_fe4A1D50)
             return;
         float tt;
-        CVec4 c;
         CVec2 box;
         bool same = (g_fe_4D4248 == 0x1A || g_fe_4D4248 == mode) && g_fe57173C_4.x == x && g_fe57173C_4.y == y;
         if (!same && !g_fe4A1D6C) {
@@ -3457,6 +3494,7 @@ void CB3SatNavComponent::Func_DB4E0()
             float T = g_fe_5715A4;
             if (Raw<SUiPanel *>(0x22C)) {
                 float k = MinF(tt / T, 1.0f);
+                CVec4 c;
                 c.x = 1.0f;
                 c.y = 1.0f;
                 c.z = 1.0f;
@@ -3489,11 +3527,14 @@ void CB3SatNavComponent::Func_DB4E0()
                     else
                         WidgetStreamPoll();
                 }
-                c.x = 1.0f;
-                c.y = 1.0f;
-                c.z = 1.0f;
-                c.w = 0.0f;
-                ((CFeFlashSprite *)g_fe4A1D50)->colour.v = c.v;
+                {
+                    CVec4 c;
+                    c.x = 1.0f;
+                    c.y = 1.0f;
+                    c.z = 1.0f;
+                    c.w = 0.0f;
+                    ((CFeFlashSprite *)g_fe4A1D50)->colour.v = c.v;
+                }
                 g_fe4A1D5C = g_audioTime;
                 g_fe4A1D64 = 0.0f;
                 g_fe4A1D6C = false;
@@ -3509,26 +3550,7 @@ void CB3SatNavComponent::Func_DB4E0()
         }
         // steady state: the panel zooms in at the entry
         if (g_fe_4D4244 == 0x17) {
-            box = GetLayoutBoxPosAt(region, pos);
-            box += g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18);
-            tt = g_audioTime - g_fe4A1D5C;
-            if (tt < 0.5f) {
-                sc = CVec2(0.0f, 0.0f);
-            } else if (tt >= 0.5f && tt < g_fe_5715DC) {
-                sc = Lerp(g_fe4080D0, g_fe4080D8, (tt - 0.5f) / (g_fe_5715DC - 0.5f));
-            } else if (tt >= 0.5f && tt < g_fe_5715D0) {
-                sc = g_fe4080D8;
-            } else if (tt >= 0.5f && tt < g_fe_571688) {
-                sc = Lerp(g_fe5715C8, g_fe4080E0, (tt - g_fe_5715D0) / (g_fe_571688 - g_fe_5715D0));
-            } else {
-                // the preview stays at full size: the game stores 1.0 (0x3B168C) here (0xDBC2E); an earlier draft had
-                // (0, 0), which made the preview vanish as soon as its zoom finished
-                sc = CVec2(1.0f, 1.0f);
-            }
-            sc = sc * g_fe4131C0;
-            sc = sc / Raw<CVec2>(0x18);
-            CVec2 half(0.5f, 0.5f);
-            SatNavSetupScaled(&box, &half, &sc);
+            SatNavZoomIn(this, pl, GetLayoutBoxPosAt(region, pos), sc, tt);
         } else {
             if (g_fe4A1D58) {
                 g_feTexDict.Free(l8, g_fe4A1D58);
@@ -3564,6 +3586,7 @@ void CB3SatNavComponent::Func_DB4E0()
             Raw<char>(0x290) = 0;
         }
         if (Raw<SUiPanel *>(0x22C)) {
+            CVec4 c;
             c.x = 1.0f;
             c.y = 1.0f;
             c.z = 1.0f;
