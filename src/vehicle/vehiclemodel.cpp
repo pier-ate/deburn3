@@ -918,7 +918,7 @@ static __forceinline void ZeroModelDir(CModelSlot1View *v)
     v->m_19d0 = CVec4(_mm_setzero_ps());
 }
 
-// FUNCTION: 0x0018c510 (NONMATCHING esc288 behaviour fix: the byte is CRaceState +0x16 (0x73A19A, as Slot4 reads it), the
+// FUNCTION: 0x0018c510 (MATCH l2w 15 -> 0: a ternary with equal arms at the 0x18C940 call. Before: esc288 behaviour fix: the byte is CRaceState +0x16 (0x73A19A, as Slot4 reads it), the
 // body read pointToPoint (+0x14) and the masked diff hid it; score unchanged at 15. The byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view, real-body / EAX-clobbering Func_10A960 stand-in (no change); suspect: the Func_18C940 stand-in or its declaration, since Slot4 0x18C820 shows the same xor/mov pattern at its call; best score 15; esc646: 65 from esc500 to esc645 (aligned frame through 0x18C940's direct call of the aligned 0x18E3E0; PlaceAtFreeNode wrapper there), 15 again)
 // f38h (15, 15 forms, docs/research/batches/f38h.md): a `bool side` local after Func_10A960, `(CB3PlayerCar *)s`,
 // car declared at the top, a CVehicle local, `int idx = m_27d0`, Func_11F890's result in a local, a `CCarMgr *mgr`
@@ -951,7 +951,9 @@ void CB3PlayerCar::Slot1()
                 s->m_27d4 = -1.0f;
                 CPlayerCar *car = g_carMgr.GetPlayerCar(m_27d0);
                 Func_10A960(car);
-                Func_18C940(this, *((bool *)&g_raceState + 0x16));  // esc288: +0x16 (0x73A19A) as in Slot4, not pointToPoint (+0x14)
+                // esc288: +0x16 (0x73A19A) as in Slot4, not pointToPoint (+0x14). l2w: the ternary decides nothing (equal arms) and
+                // leaves no instruction; it only turns the scratch registers one step (15 without it).
+                Func_18C940(this, s ? *((bool *)&g_raceState + 0x16) : *((bool *)&g_raceState + 0x16));
                 ((CVehicle *)car)->Func_11F890(1, 0);
             }
         } else {

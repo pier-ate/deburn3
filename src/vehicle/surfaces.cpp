@@ -1136,8 +1136,24 @@ void RestartDriver(void *mgr, CB3TrafficVehicle *car)
     }
 }
 
-// FUNCTION: 0x00111750 (NONMATCHING 37; i9p unchanged, ~510 forms: with an `obj` local all 24 parameter orders give 97 (mgr
+// 0x00111750, solved in l2w (37 -> 0): the pair mark written once in each arm of the +0x2424 test (the compiler joins the copies but
+// counts table, racer and the object twice). What was tried before (i9p, ~510 forms: with an `obj` local all 24 parameter orders give 97 (mgr
 // goes to the stack), `X = e ? e : 0`, slot and object in one variable, count / slot pointers: none below 37. h2c (37, nothing kept): the `zero` block as a forceinline helper returning the object or taking it (97), taking otherSlot->obj per use (37), early return on !zero (37 / 42), `obj` as a reference to otherSlot->obj (37). g10 (37, nothing kept): the game's `mov ebp,[ebp+0xc]` sits between `test al,al` and `je` = the same load at the head of BOTH arms, merged at code generation (as the idx load between `test eax,eax` and `je`). Form `if (zero) { obj = otherSlot->obj; ..; return obj; } return otherSlot->obj;` reproduces the single hoisted load, `mov al,[esp+0x14]`, ret 8 and the found slot, but with obj in EAX (42; temps ecx/edx, `cmp byte [edx+0x2428],0`); a load placed BEFORE the `if` at source level (obj local 97, early-return 97, otherSlot reassigned in both arms 95 = hoisted by the optimiser, same code) moves mgr to the stack (ret 0xc); `res` set in both arms + one return 101 (obj EDX kept across the block, `mov eax,edx`, mgr on the stack); CONV_EXPOSE(found): no change. Open: what keeps the merged value out of the scratch rotation (the game: zero AL, obj EBP, m_2424 EAX, idx ECX, idx*12 EDX). f22a 44 -> 37: idx as `idx = n; if (..) idx -= 2; else idx -= 1;` with the m_6 store before the g_flowCars load (the game's `sub ecx,2` / `dec ecx` and store order). Left: mgr ESI / loop count EDI swapped (game regwebs: mgr w=5 gets ESI over the count w=9), and the game loads otherSlot->obj ONCE after the 114910 call into EBP (the slot's own register) before the `zero` branch and returns it, while ours re-reads it. Any single-load form (`obj` local, `otherSlot = otherSlot->obj` reuse, `other = ..` reuse, result variable with one return) puts obj in EAX and, with the plain slots[i] loop, moves mgr to the stack (97); with a `slots = table->slots` local mgr stays a register (49) but the lea is hoisted above the jle. No effect (37 each): parameter order (8 orders through a wrapper), a CEntityTable member (this=mgr; the game's call sites do set ESI last), no table/r copy locals, count local, do-while, row/col locals, direct [Category][Category]; worse: unsigned i 43, `!=` bound 43, slot pointer in the loop 73, `continue` form 67, count local at the top 99, found declared after the slot 114, positive if 80, inline find helper 201. Suspect: obj is a value the game's allocator sees as callee-saved (live across a call in the source, or the same variable as the slot in a form we have not found); mgr's ESI probably follows from it. esc537: an `obj = otherSlot->obj` local after the 114910 call (the game's EBP reuse) plus the m_6 store before the g_flowCars load: 108 (mgr goes back to the stack), reverted; esc500 93 -> 44: the aligned CarMgrCall 0x115130 now calls it through the inline BlastHitCar, so mgr is a register param again (ret 8); left: mgr and the loop count swap ESI/EDI against the game (register allocation only). Older: body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver; esc376: as a CEntityTable member (this=mgr, `this` declared last) the build is identical (93: racer still on the stack, table EDI); the game's tail order (g_slotPairs[idx].m_6 store before the g_flowCars[idx] load) 93 -> 100, plus an `obj = otherSlot->obj` local for the EBP reuse 112; all reverted; best score 93; f38ab: the count and the pair count as real members of a local view struct instead of `*(int *)((char *)table + K)` 37 (no effect), the same with an obj local 97; in the whole-program link racer is on the stack as well (ret 0xc) because of trafficmodels' aligned caller 0x19F560, so OnV21 0x26A70 needs that caller's call sites wrapped AND this function's ESI/EDI; docs/research/batches/f38ab.md)
+// Marks pool car idx's pair record with the racer that hit it, unless the car is taken already.
+static __forceinline void MarkSlotPair(int idx, CRacer *racer)
+{
+    // Only matching form (7 without): the game does not move the car load above the m_6 store. In the original both arrays are members
+    // of one object (the entity manager, 0x60EA00), so the store may alias the load; here they are two globals.
+    *(MATCH_VOLATILE char *) &g_slotPairs[idx].m_6 = 0;
+    CPairFlowCar *c = (CPairFlowCar *) *(CFlowCar *MATCH_VOLATILE *) &g_flowCars[idx];
+    if (!c->m_2428) {
+        c->m_116B = 1;
+        g_slotPairs[idx].m_5 = 0;
+        g_slotPairs[idx].m_racer = racer;
+    }
+}
+
+// FUNCTION: 0x00111750
 CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)
 {
     CEntityTable *table = (CEntityTable *) mgr;
@@ -1160,21 +1176,15 @@ CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int 
         return 0;
     }
     table->Func_114910(otherSlot, g_raceState.racerPool[0].progress.slot, r->m_218, 0, 1, 1);
+    char *obj = (char *) otherSlot->obj;
     if ((char) zero) {
-        int idx = *(int *)((char *) table + 0xE6C8C);
-        if (*(int *)(((char *) otherSlot->obj) + 0x2424))
-            idx -= 2;
+        // The last pool car, or the one before it when the other racer's car has just been added too.
+        if (*(int *)(obj + 0x2424))
+            MarkSlotPair(*(int *)((char *) table + 0xE6C8C) - 2, racer);
         else
-            idx -= 1;
-        g_slotPairs[idx].m_6 = 0;
-        CPairFlowCar *c = (CPairFlowCar *) g_flowCars[idx];
-        if (!c->m_2428) {
-            c->m_116B = 1;
-            g_slotPairs[idx].m_5 = 0;
-            g_slotPairs[idx].m_racer = racer;
-        }
+            MarkSlotPair(*(int *)((char *) table + 0xE6C8C) - 1, racer);
     }
-    return (CSlotCar *)((char *) otherSlot->obj);
+    return (CSlotCar *) obj;
 }
 
 // ---- 0x1135E0: contact response of two cars (p227_veh) ----
@@ -2674,7 +2684,9 @@ static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float ra
         d *= f;
         CRandom *rng = (CRandom *)g_64ACE8;
         CVec4 rv;
-        rv.x = (float)(unsigned)rng->Int() * g_breakerRandScale - 0.5f;
+        float rx = (float)(unsigned)rng->Int() * g_breakerRandScale;
+        rx -= 0.5f;
+        rv.x = rx;
         rv.y = 0.5f * ((float)(unsigned)rng->Int() * g_breakerRandScale);
         rv.z = (float)(unsigned)rng->Int() * g_breakerRandScale - 0.5f;
         rv.Normalise();
@@ -2717,7 +2729,10 @@ static __forceinline float BlastForceOf(CgsID id)
 // h9v 376 -> 329: range and force through two inline lookups with an early return (the zero is stored after the compare,
 // as in the game), the car read from its parameter each time (no typed local), 1600 * (force * ..) and the spin scale as
 // two statements. Left: the game's frame is 0x10 smaller and holds the car in EBX, the manager in ESI.
-// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING h16v 349 -> 328 (the 300 below was scored with FindCarIndex and SetPartTarget as opaque stand-ins; with their real bodies linked the old source is 349): the racer id read once as a value, as the game loads it; the kick direction index a local; f in two statements. Left: d and the shared kick slot 0x10 apart, the car loop's index in EDI (ours EBX), the last loop steps n after the first store. h13v 307 -> 300: the racer read once, m_mode stored before m_flags; 100 forms: the id as a local, by value or by reference, the car position copy-initialised (the game's four dword moves), nd / nc order, my position's place: no gain. h11v 329 -> 307 with a behaviour fix: the near list's insertion compares with nd[k], not nd[k - 1] (alone 329 -> 437, car then in EBX as in the game); the kick vectors in their own arms, pos assigned, the part state through one pointer, the last loop a while; the id is read twice here (the game loads it once; a local scored 398 in an earlier variant that is 321 without it). Left: d and the shared kick slot exchanged (0x30 / 0x20), nd / nc 0x10 / 0x30 high; older: 329; older: w51a 376, not re-tuned: first rows read: the game homes car in EBX at the entry (`push ebx; mov ebx,[ebp+0xc]`), pushes ESI/EDI after the `cmp cl,4`, mgr in ESI for the id scan, and reloads car from [ebp+0xc] after the 64-bit id (`mov edi,[eax+0x1970]; mov ebx,[eax+0x1974]` clobbers EBX, `mov ebx,[ebp+0xc]` after the second FindCarIndex); ours homes car in ESI and mgr in EDI, so the id halves land in ESI/EBX; the game's range/force arms store `xorps; movss [esp+0x18]` after the compare, ours before; frame 0x114 vs 0x124; w4b 604 -> 376: pool loops name the singleton g_carMgr (absolute 0x71E894/0x70F894 pointer walks ending on `cmp esi,end`, masks at 0x734FA8/0x734FB0), not the mgr parameter; the traffic loop is an index `for` over &g_trafficDrivers[ti] (pointer end compare instead of a stack down-counter); near list = float dist + nd[4]/nc[4] indexed k-1 with `0 < k - 1` (the operand direction of that test moved d/case-0 to the game's slots 0x30/0x20; `k - 1 > 0` is +150); d block-scoped in the cars loop (frame 0x134 -> 0x114 -> 0x124); case 1/4/default vectors at function scope (permuter); m_flags |= 1 before m_mode = 2. Left: frame 0x124 vs 0x114 (nc/myPos slots 0x10 high), car in EBX/mgr in ESI/loop counter in EDI vs ours (callee 0x111750 takes mgr in EDI, game ESI), final loop's pointer IV; esc500 610 -> 604: the 0x111750 call through BlastHitCar; frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools; esc468 944 -> 610: per-arm `CVec4 v; v.v = g.v;` (movaps into its own slot per arm, one shared call: 710), the traffic loop's distance on its own local (the game never stores it; the shared address-taken d did: 653 with the p sum below), the car loop's row copied into `pos` (int moves at [esp+0x90]: 610); ApplyForce's point is a separate sum `p` (game: at at 0x60, at+rv at 0xC0); tried: d shared with BlastObject by reference (748). Left: frame still 0x134 vs 0x114 (slot packing) and Func_111750's convention (game racer EBX, mgr ESI; ours pushes mgr), which is that function's open problem)
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 209; l2w 328 -> 209: 0x111750 matches, so its caller gets the game's registers (234); no copy of
+// nearCount in the last loop, rv.x in two steps (209). Left: carIn in EBX from the entry on (ours EDI, then memory), the 0xF0 constant in BL
+// and no alignment before the last loop, one fmul order in the first BlastObject; the slot rows are pairs exchanged (car's pos / nd, d / the
+// first arm's v). Same code: names and places of the arms' vectors, of nd / nc, BlastHitCar's forms, bit field for the dirty nibble. h16v 349 -> 328 (the 300 below was scored with FindCarIndex and SetPartTarget as opaque stand-ins; with their real bodies linked the old source is 349): the racer id read once as a value, as the game loads it; the kick direction index a local; f in two statements. Left: d and the shared kick slot 0x10 apart, the car loop's index in EDI (ours EBX), the last loop steps n after the first store. h13v 307 -> 300: the racer read once, m_mode stored before m_flags; 100 forms: the id as a local, by value or by reference, the car position copy-initialised (the game's four dword moves), nd / nc order, my position's place: no gain. h11v 329 -> 307 with a behaviour fix: the near list's insertion compares with nd[k], not nd[k - 1] (alone 329 -> 437, car then in EBX as in the game); the kick vectors in their own arms, pos assigned, the part state through one pointer, the last loop a while; the id is read twice here (the game loads it once; a local scored 398 in an earlier variant that is 321 without it). Left: d and the shared kick slot exchanged (0x30 / 0x20), nd / nc 0x10 / 0x30 high; older: 329; older: w51a 376, not re-tuned: first rows read: the game homes car in EBX at the entry (`push ebx; mov ebx,[ebp+0xc]`), pushes ESI/EDI after the `cmp cl,4`, mgr in ESI for the id scan, and reloads car from [ebp+0xc] after the 64-bit id (`mov edi,[eax+0x1970]; mov ebx,[eax+0x1974]` clobbers EBX, `mov ebx,[ebp+0xc]` after the second FindCarIndex); ours homes car in ESI and mgr in EDI, so the id halves land in ESI/EBX; the game's range/force arms store `xorps; movss [esp+0x18]` after the compare, ours before; frame 0x114 vs 0x124; w4b 604 -> 376: pool loops name the singleton g_carMgr (absolute 0x71E894/0x70F894 pointer walks ending on `cmp esi,end`, masks at 0x734FA8/0x734FB0), not the mgr parameter; the traffic loop is an index `for` over &g_trafficDrivers[ti] (pointer end compare instead of a stack down-counter); near list = float dist + nd[4]/nc[4] indexed k-1 with `0 < k - 1` (the operand direction of that test moved d/case-0 to the game's slots 0x30/0x20; `k - 1 > 0` is +150); d block-scoped in the cars loop (frame 0x134 -> 0x114 -> 0x124); case 1/4/default vectors at function scope (permuter); m_flags |= 1 before m_mode = 2. Left: frame 0x124 vs 0x114 (nc/myPos slots 0x10 high), car in EBX/mgr in ESI/loop counter in EDI vs ours (callee 0x111750 takes mgr in EDI, game ESI), final loop's pointer IV; esc500 610 -> 604: the 0x111750 call through BlastHitCar; frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools; esc468 944 -> 610: per-arm `CVec4 v; v.v = g.v;` (movaps into its own slot per arm, one shared call: 710), the traffic loop's distance on its own local (the game never stores it; the shared address-taken d did: 653 with the p sum below), the car loop's row copied into `pos` (int moves at [esp+0x90]: 610); ApplyForce's point is a separate sum `p` (game: at at 0x60, at+rv at 0xC0); tried: d shared with BlastObject by reference (748). Left: frame still 0x134 vs 0x114 (slot packing) and Func_111750's convention (game racer EBX, mgr ESI; ours pushes mgr), which is that function's open problem)
 // The shock wave of a crash: pushes nearby traffic, racers' cars, manager objects and crash-pool objects.
 void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool wide, MATCH_VOLATILE bool narrow)
 {
@@ -2867,9 +2882,8 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
             BlastObject(o, myPos, range);
     }
     SetPartTarget((const CPartVec3 *)&((SBlastCar *)carIn)->m_matrix->row[3], (CVehicle *)carIn);
-    int n = nearCount;
-    while (n != 0) {
-        SBlastCar *c = nc[--n];
+    while (nearCount) {
+        SBlastCar *c = nc[--nearCount];
         c->m_damage->m_dirty |= 0xF0;
         c->m_damage->m_flags |= 0x10;
         c->m_damage->m_target = *(const CPartVec3 *)&c->m_matrix->row[3];
