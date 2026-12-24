@@ -479,23 +479,13 @@ struct CTrafficWorldView;
 void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 extern bool g_752D80;                   // 0x00752D80
 
-// h3d (44 holds, 10 forms): case-5 spellings, `m_section && edgebits`, `(int)stage`, a negated case 7: 44; `m_stage++`
-// in case 1 46; `unsigned char &stage` 103.
-// h16c (44, 14 forms): the section and record lookups as inlines, named locals or scaled adds 44-47, pointers to them 134+.
-// FUNCTION: 0x001a3ae0 (NONMATCHING h19c: 44 after 40 forms of section / stage in small arrays and inline getters. near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI), stage declared before section (78), no section local (60), int section / stage after rec / unsigned section (all 58 tie), CLoadData local (build error); suspect: StepLaneSpan convention (its src body puts span in ECX, game EAX; StepLaneSpan itself 670) + regalloc tie of the section/stage bytes; best score 58)
-// f39c (44 today, conventions of all four callees agree; 8 more forms, none better): the compare operands swapped
-// 48, stage read before rec 66, `int stage` 100; a `sections` local, `switch (world->m_stage)`, `sections + n`,
-// `++stage` in case 1, pre-increment in case 7: all the same 44.
-// f9a (50 holds): the rows left are the section/stage byte homes (game section=DL, sections=ECX, stage=CL; ours
-// CL/EDX/DL) and case 7's `cmp ecx,[data+0x50]`, which ours loads into EDX first. Tried: a section byte local used
-// in case 0 only 51, in case 7 (`++section` stored back) 88, in both 116, with a data local 116, no stage local
-// (`world->m_stage++` in case 1) 52, the case 7 tests negated 50.
-// f39f (44 holds, 8 more forms): a section byte / int local used for rec only, rec in two statements
-// (`rec = sections; rec += m_section`), declarations split from their assignments, stage declared first,
-// `m_section = m_section + 1` in case 7, `++stage` in case 1: all 44; `int stage` 100. The game's homes are
-// data EAX, section EDX, stage ECX (ours section ECX, stage EDX): one mirrored choice, the other rows follow.
+// FUNCTION: 0x001a3ae0
+// The two things that fixed the registers (l1w, 44 -> 0): case 1 steps the stage in both arms of its section test (the
+// compiler joins the two stores but counts their uses first, which decides section DL / stage CL), and cases 4 and 5
+// share one `i` (the base / index order of case 5's table read; one `i` for all cases scores 2).
 void __stdcall StepSectionLoad(CLoadWorld *world, float t)
 {
+    int i;
     CLoadSection *rec = &world->m_data->sections[world->m_section];
     unsigned char stage = world->m_stage;
     switch (stage) {
@@ -524,8 +514,10 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
                 return;
             }
             world->m_sub = 0;
+            world->m_stage = stage + 1;
+        } else {
+            world->m_stage = stage + 1;
         }
-        world->m_stage = stage + 1;
     case 2 :
         for (int i = 0; i < rec->numValues; i++) {
             world->m_nodes[rec->valueNode[i]].m_00[rec->valueLink[i]] = (int) & rec->nodeValues[i];
@@ -543,7 +535,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
         world->m_stage++;
         return;
     case 4 :
-        for (int i = 0; i < rec->numTables; i++) {
+        for (i = 0; i < rec->numTables; i++) {
             CRoadNode *node = &world->m_nodes[rec->tableNode[i]];
             node->m_tables[rec->tableGroup[i]] = &rec->tables[i];
             if (world->m_section) {
@@ -553,7 +545,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
         world->m_stage++;
         return;
     case 5 :
-        for (int i = 0; i < rec->numLaneInfos; i++) {
+        for (i = 0; i < rec->numLaneInfos; i++) {
             world->m_laneEntries[rec->laneIndex[i]].m_00 = (int)(rec->laneInfos + i * 0x48);
         }
         world->m_stage++;
@@ -682,7 +674,9 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
 // h16c (29, 25 forms): the model searches as an inline helper 73 (second) / 339 (first), nine orders of the m_0C sum 29-67.
-// FUNCTION: 0x001a2b20 (NONMATCHING j1v 29 -> 27: the trailer's m_0C sum with m_138 as the outer term; only the first model
+// FUNCTION: 0x001a2b20 (NONMATCHING l1w 27 -> 6: both model searches written alike, and the first AddCrashedCar call once per arm.
+// Left: `mov ecx,d; mov esi,table` of that call come in the other order; 25 forms of the two arms, helpers, table / car locals: 6.
+// The rest of the function is equal. Older notes: j1v 29 -> 27:the trailer's m_0C sum with m_138 as the outer term; only the first model
 // search is left. h13c 29 holds, 44 forms. The first search's shape is the second one's: with its count
 // read through g_trafficSystem instead of `this` everything but that address and the last m_0C sum is equal (4; not kept,
 // the game reads [esi+0x34450]). So only the number of `this` uses is wrong: read through `this`, ESI goes to another value
@@ -719,9 +713,9 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
         FreeRoute(route);
         return 0;
     }
-    const char *models = (const char *)this + 0x34390;      // keys, bodies +0x60, count +0xC0
-    for (int i = 0; i < *(const signed char *)(models + 0xC0); i++) {
-        const int *keys = (const int *)models + i * 2;
+    // The model table: keys at +0x34390, bodies at +0x343F0, count at +0x34450.
+    for (int i = 0; i < *((signed char *)this + 0x34450); i++) {
+        const int *keys = (const int *)((char *)this + 0x34390) + i * 2;
         if (key0 == keys[0] && key1 == keys[1]) {
             d->m_body = *(CTrafficBody **)((char *)this + 0x343F0 + i * 4);
             d->m_176 = (unsigned char)i;
@@ -755,7 +749,10 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     ((CTrafficCar *)d->m_route)->UpdateFrame();
     d->m_matrix = ((CTrafficFrame *)((char *)this + 0x2F430))[((CTrafficCar *)d->m_route)->m_49].m;
     d->m_matrix.row[3] += d->m_matrix.row[1] * d->m_120;
-    if (!(d->m_174 & 4) || type == 8)
+    // matching: the call stands in both arms (l1w): the compiler joins the copies but counts the vehicle's uses twice.
+    if (!(d->m_174 & 4))
+        ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
+    else if (type == 8)
         ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
     d->m_171 = 0;
     d->m_c9 = a0;

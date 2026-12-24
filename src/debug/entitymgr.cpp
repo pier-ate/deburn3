@@ -703,13 +703,13 @@ static __forceinline float ClampFi(float x, float lo, float hi) { return ClampF(
 // One near-wall triangle: a, b, c, then the normal (c - a) x (b - a). The first quad calls Vec4Cross, the loop's
 // expand it (C).
 template <class C>
-static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, const CVec4 &b, const CVec4 &c)
-{
+static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, const CVec4 &b, const CVec4 &c, CVec4 &da)
+{   // da: the caller's work vector (one stack slot with the ribbon direction, as in the game)
     __m128 va = a.v, vb = b.v, vc = c.v;
     w->quad[w->quadCount].p0.v = va;
     w->quad[w->quadCount].p1.v = vb;
     w->quad[w->quadCount].p2.v = vc;
-    CVec4 db, da;
+    CVec4 db;
     db.v = _mm_sub_ps(vc, va);
     da.v = _mm_sub_ps(vb, va);
     C::Do(w->quad[w->quadCount].n, db, da);
@@ -719,30 +719,33 @@ static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, con
 
 // One quad of the walls ahead of the player (node `nd` of segment `rs`): the node's two road points dropped 5 and
 // raised 20; if the player is near, two wall triangles; then one coloured debug quad, faded outwards (along the
-// edge, at most 15 long) on whichever sides continue the road. d, e1, e2 are the caller's work vectors. Returns the node.
+// edge, at most 15 long) on whichever sides continue the road. d is the caller's work vector. Returns the node.
 template <class C>
 static __forceinline const CRoadNode *GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, unsigned short nd, const CVec4 &wall,
-                                     const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d, CVec4 &e1,
-                                     CVec4 &e2)
+                                     const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d)
 {
     const unsigned short *pr = &((const unsigned short *)rs->m_track->m_points)[nd * 2];
     unsigned short a = pr[0], b = pr[1];
     if (b == a)
         return &rs->m_track->m_nodes[nd];
-    q0.v = ((const CVec4 *)g_pickupState[4])[a].v;
-    q1.v = ((const CVec4 *)g_pickupState[4])[b].v;
-    q2.v = q0.v;
-    q3.v = q1.v;
+    CVec4 p0, p1;
+    p0.v = ((const CVec4 *)g_pickupState[4])[a].v;
+    p1.v = ((const CVec4 *)g_pickupState[4])[b].v;
+    q0.v = p0.v;
+    q1.v = p1.v;
+    q2.v = p0.v;
+    q3.v = p1.v;
     q0.y -= 5.0f;
     q1.y -= 5.0f;
     q2.y += 20.0f;
     q3.y += 20.0f;
     if (w->nearPlayer) {
-        AddNearTri(how, w, q0, q1, q2);
-        AddNearTri(how, w, q2, q1, q3);
+        AddNearTri(how, w, q0, q1, q2, d);
+        AddNearTri(how, w, q2, q1, q3, d);
     }
     const CRoadNode *gn = &rs->m_track->m_nodes[nd];
     if ((gn->m_flags & 7) == 5) {
+        CVec4 e1, e2;
         bool hasA = false, hasB = false;
         if (gn->m_seg[0] != 0xFF)
             hasA = true;
@@ -794,7 +797,11 @@ static __forceinline int SplitsAhead(int c, int idx)
     return idx - c;
 }
 
-// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING 211; i6v 278 -> 211: the clamp arm's count through a 16-bit local (one more scratch register, which turns the rotation of the
+// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING 183; l1w 211 -> 183: d shared by the triangles' edge and the
+// ribbon direction, e1 / e2 in the coloured arm (frame 0xa4 and all slots as in the game), both points read before the stores. Left:
+// the near triangle's corner a in XMM0 (ours XMM2), and in the loop hasB in a slot and nd * 10 in ESI: `&rs->m_track->m_nodes[nd]`
+// returned from each exit gives both and the game's code behind the loop's quad, but scores 244 as EAX/ECX/EDX rotate from
+// 0x1ABD74 on; about 95 forms. i6v 278 -> 211: the clamp arm's count through a 16-bit local (one more scratch register, which turns the rotation of the
 // first quad), both point indices read into locals before the compare, the node returned by GatherQuad, SplitsAhead without a difference local, `goto ahead`
 // (about 700 climbed and 130 listed forms). Left: the second point is stored before the first is loaded, the near triangle's first corner in XMM0 (ours XMM2),
 // hasB in a slot in the loop's quad, nd * 10 in ESI, frame 0xb4 / 0xa4. i2v 1266 -> 278: rewritten from the game's code at normal inline depth (only Clamp, Normalise and the first quad's Vec4Cross in depth(0) helpers), the near normal's operands the other way round (the draft had it negated), the three vertices read before the stores, pr[] read again for the points, `dist` through two gotos, this pinned to ECX in the driver. Left: frame 0xc4 vs 0xa4: rs is spilled and hasB sits in BL where the game keeps rs in EBX, hasB at [esp+0x13] and nd * 10 in ESI. When the loop's quad returns &rs->m_track->m_nodes[nd] from each exit, frame (0xb4), rs, hasB and ESI are as in the game, but the scratch registers from the clamp on (game `movzx edx,[ecx+0xc]`, ours ecx) keep the early exit apart: 336-392. History: h12v 1374 -> 1266: the two constructors and the fade's clamp expanded, fade first. Older: whole body differs (766 of ~770 lines): this arrives in EAX (game ECX), frame 0x104 vs 0xa4, the SWallColour/CVec4 constructors and the AddDebugQuad calls stay out of line under inline_depth(0) (the game inlines the colour set-up as four movss stores and keeps the 0x754B30 guard bit); control flow written from the disassembly, not yet aligned; tried: 2 compiles (forceinline colour ctor: no change))
@@ -810,7 +817,7 @@ void SDebugWallBuffer::GatherWalls(int player)
     SWallColour fade(0.5f, 0.0f, 0.0f, 0.0f);
     static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
     struct { CVec4 p0, p1, p2, p3; } q;
-    CVec4 d, e1, e2;
+    CVec4 d;
     quadCount = 0;
     vertCount = 0;
     SRacerRoadView *rec = (SRacerRoadView *)((char *)&g_raceState.racerPool[0] + player * 0x27E0);
@@ -909,14 +916,14 @@ measured:
         x = WallClampCall(x, 0, count - 1);
     }
     nd = (unsigned short)x;
-    GatherQuad(SCrossCall(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
+    GatherQuad(SCrossCall(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d);
     rn = &rs->m_track->m_nodes[nd];
     s = rn->m_seg[1];
     n = rn->m_next[1];
     while (s != 0xFF) {
         rs = &g_roadSegs[s];
         nd = n;
-        const CRoadNode *walked = GatherQuad(SCrossInline(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
+        const CRoadNode *walked = GatherQuad(SCrossInline(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d);
         s = walked->m_seg[1];
         n = walked->m_next[1];
     }
@@ -1305,6 +1312,8 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStream
     }
 }
 
+// l1w (110 holds, 43 forms): one more use of `index` gives the game's homes (stream EBP, index EDI, the counter EBX): Setup's mode
+// as `(flags & 1) != 0` has them all, but not the game's `movsx ecx,..; and ecx,1` (165).
 // FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (NONMATCHING h18v 160 -> 110: one 16-bit material local, multiplied by 0x28 at each use instead of a byte offset local; 28 more forms did not move the homes. h13v 294 -> 160: full member paths in the block loops (INST_BLOCK), 189; the material index read first, `rotate` set before `spin`, 160; 148 forms tried. Left: stream in EBP, the counter in EBX, the index in EDI with a slot, `vis == 2` in a slot, frame 0x44. Before: register allocation and frame: the game keeps stream in EBP and g_streamIndex only in a stack slot (reloaded per type), the loop counter in EBX and the type index in ESI; ours takes EBX for g_streamIndex, EDI for stream, EBP for the counter and a 0x38 frame (game 0x44); control flow, callees and all stores match; tried: hoisted rec pointer vs re-read table pointer per use (re-read is closer), material offset int vs pointer)
 // Light chains, instanced scenery and crash props of the stream's second pass; see the notes above.
 void __stdcall RenderStreamDecals(CWorldStream *stream)
