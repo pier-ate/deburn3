@@ -4,6 +4,7 @@
 
 #include <port/xbedata.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -205,10 +206,20 @@ extern "C" void WINAPI D3DDevice_SetPixelShader(DWORD h)
     g_xd3d.pixelShader = h;
     // D3DRS_PSTEXTUREMODES follows the shader (RenderWare's cache reads it back: port/rw/driver/xbox/xbrendst.cpp)
     DWORD i = h >> 1;
-    if (h && i < g_xd3d.pixelShaders.size())
-        D3D__RenderState[0x88] = g_xd3d.pixelShaders[i].def.PSTextureModes;
-    else
+    if (h && i < g_xd3d.pixelShaders.size()) {
+        // Every call loads the definition's constants into the combiners (0x34E8CA: PSConstant0 / 1, 0x34E8F7: the
+        // final combiner's). Nothing an earlier SetPixelShaderConstant wrote survives: the car glass 0x3E8378 maps
+        // register 5 but the game never sets it there, so its tint is the definition's 0x4DE5B2E5. Until 2026-12-24
+        // the port kept the registers and the glass took RenderBloom's c5, whose w the game leaves unset.
+        const D3DPIXELSHADERDEF &d = g_xd3d.pixelShaders[i].def;
+        D3D__RenderState[0x88] = d.PSTextureModes;
+        memcpy(g_xd3d.psC0, d.PSConstant0, sizeof g_xd3d.psC0);
+        memcpy(g_xd3d.psC1, d.PSConstant1, sizeof g_xd3d.psC1);
+        g_xd3d.psFinalC[0] = d.PSFinalCombinerConstant0;
+        g_xd3d.psFinalC[1] = d.PSFinalCombinerConstant1;
+    } else {
         D3D__RenderState[0x88] = 0;
+    }
 }
 
 // ---- constants ----
@@ -242,9 +253,29 @@ void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int dword
 }
 extern "C" void WINAPI D3DDevice_SetPixelShaderConstant(DWORD reg, CONST void *data, DWORD count)
 {
-    if (reg + count <= 16) {
-        memcpy(g_xd3d.psConstants[reg], data, count * 16);
-        for (DWORD i = 0; i < count; i++)
-            g_xd3d.psConstantSet |= 1u << (reg + i);
+    // 0x34E9A0: each register becomes an ARGB colour (clamped to 0..1, x 255, rounded to nearest; a NaN gives 1, as
+    // minps does) and goes to every stage of the current shader whose mapping nibble equals the register (0xF too).
+    DWORD s = g_xd3d.pixelShader >> 1;
+    if (!g_xd3d.pixelShader || s >= g_xd3d.pixelShaders.size())
+        return;
+    const D3DPIXELSHADERDEF &d = g_xd3d.pixelShaders[s].def;
+    const float *f = (const float *)data;
+    for (DWORD r = reg; r < reg + count && r < 16; r++, f += 4) {
+        DWORD b[4];
+        for (int k = 0; k < 4; k++) {
+            float v = f[k] < 1.0f ? f[k] : 1.0f;
+            b[k] = (DWORD)lrintf((v > 0.0f ? v : 0.0f) * 255.0f);
+        }
+        DWORD argb = b[3] << 24 | b[0] << 16 | b[1] << 8 | b[2];
+        for (int st = 0; st < 8; st++) {
+            if ((d.PSC0Mapping >> (4 * st) & 0xF) == r)
+                g_xd3d.psC0[st] = argb;
+            if ((d.PSC1Mapping >> (4 * st) & 0xF) == r)
+                g_xd3d.psC1[st] = argb;
+        }
+        if ((d.PSFinalCombinerConstants & 0xF) == r)
+            g_xd3d.psFinalC[0] = argb;
+        if ((d.PSFinalCombinerConstants >> 4 & 0xF) == r)
+            g_xd3d.psFinalC[1] = argb;
     }
 }

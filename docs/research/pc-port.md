@@ -3585,3 +3585,20 @@ evaluates them at start-up from the `default.xbe` bytes xbedata.cpp already load
   parity, 15.7 s). Browser link (`--browser --link --site build/web_xcu1/site`) boots in headless Chrome (tools/webbrowser_test.py, 30 s)
   and presents frames at 60 fps with `.CRT$XCU ... 13950 evaluated, 0 unknown`. batches/xcu1.md.
 
+## Pixel shader constants belong to the shader: the mirror windscreens (2026-12-25)
+
+- **Symptom.** From c4fb5e284 on 26 test shots failed: the cars had no window glass and no lamp covers. Before that commit the
+  glass was a nearly opaque mirror, which the port's own baseline had recorded as right. Both were wrong.
+- **Cause.** port/xd3d kept the registers of `SetPixelShaderConstant` across `SetPixelShader`. The car glass (definition
+  0x3E8378, bound by DrawPart 0x31AB0) maps combiner stage 0 to register 5, which the game never sets for it. The register
+  still held RenderBloom's c5 (0x3E520: x = y = z = 0.18, w never written), so the glass alpha was RenderBloom's stack
+  leftover: 0.992 by luck, 2.6e-38 once a caller's frame grew by 4 bytes.
+- **The original.** `D3DDevice_SetPixelShader` 0x34E790 pushes the definition's PSConstant0 / 1 and the final combiner's constants
+  on every call; the glass gets its own 0x4DE5B2E5 (alpha 0.30). `D3DDevice_SetPixelShaderConstant` 0x34E9A0 clamps to 0..1, rounds
+  to an 8-bit colour and writes the stages of the CURRENT shader whose mapping nibble equals the register, 8..15 too (the car body
+  uses 0xD, 0xE, 0xF; the port ignored those). port/xd3d/state.cpp does the same now.
+- **Result.** `porttest run --full --against both`: 0 FAIL against the original, 18 of 62 shots closer (mean mad 8.30 -> 7.91), one
+  0.15 further. The port's baseline had to be recorded again.
+- **How it was found.** Zero-filling locals per file pointed at nothing; `B3_DRAWLOG=<frame>` of a good and a bad build side by side
+  did it in one step (`porttest --env B3_DRAWLOG=9877`; the caller's own B3_ variables are dropped by porttest).
+

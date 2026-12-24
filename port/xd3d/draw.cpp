@@ -809,27 +809,13 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         }
         ck.alphaFunc = pk.alphaFunc;
         ps.ps = XCombinerPixelShader(ck);
-        // stage constants: the definition's, unless SetPixelShaderConstant set the register a stage maps to
-        // (PSC0Mapping / PSC1Mapping: a nibble per stage, 0xF = none)
-        const D3DPIXELSHADERDEF &d = combiner->def;
+        // stage constants, as SetPixelShader / SetPixelShaderConstant left them in the combiners (state.cpp)
         for (int st = 0; st < 8; st++) {
-            DWORD m0 = (d.PSC0Mapping >> (4 * st)) & 0xF, m1 = (d.PSC1Mapping >> (4 * st)) & 0xF;
-            if (m0 < 8 && g_xd3d.psConstantSet & (1u << m0))
-                memcpy(pc.c0[st], g_xd3d.psConstants[m0], 16);
-            else
-                ColorToFloat(d.PSConstant0[st], pc.c0[st]);
-            if (m1 < 8 && g_xd3d.psConstantSet & (1u << m1))
-                memcpy(pc.c1[st], g_xd3d.psConstants[m1], 16);
-            else
-                ColorToFloat(d.PSConstant1[st], pc.c1[st]);
+            ColorToFloat(g_xd3d.psC0[st], pc.c0[st]);
+            ColorToFloat(g_xd3d.psC1[st], pc.c1[st]);
         }
-        ColorToFloat(d.PSFinalCombinerConstant0, pc.fc0);
-        ColorToFloat(d.PSFinalCombinerConstant1, pc.fc1);
-        DWORD fm0 = d.PSFinalCombinerConstants & 0xF, fm1 = (d.PSFinalCombinerConstants >> 4) & 0xF;
-        if (fm0 < 8 && g_xd3d.psConstantSet & (1u << fm0))
-            memcpy(pc.fc0, g_xd3d.psConstants[fm0], 16);
-        if (fm1 < 8 && g_xd3d.psConstantSet & (1u << fm1))
-            memcpy(pc.fc1, g_xd3d.psConstants[fm1], 16);
+        ColorToFloat(g_xd3d.psFinalC[0], pc.fc0);
+        ColorToFloat(g_xd3d.psFinalC[1], pc.fc1);
     } else {
         ps.ps = XFFPixelShader(pk);
     }

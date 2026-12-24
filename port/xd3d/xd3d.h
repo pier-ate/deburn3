@@ -94,8 +94,9 @@ struct XD3DState {
     D3DVertexBuffer *streams[16];
     UINT streamStrides[16];
     float vsConstants[192][4];
-    float psConstants[16][4];
-    DWORD psConstantSet;                 // registers SetPixelShaderConstant has written (bit per register)
+    // The combiners' constant colours (ARGB), as the hardware holds them: SetPixelShader loads the definition's,
+    // SetPixelShaderConstant writes the stages of the current shader whose mapping names the register (state.cpp).
+    DWORD psC0[8], psC1[8], psFinalC[2];
     D3DMATRIX transforms[16];
     D3DVIEWPORT8 viewport;
     D3DGAMMARAMP gamma;
