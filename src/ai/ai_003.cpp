@@ -418,7 +418,8 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
     return true;
 }
 
-// FUNCTION: 0x00169e80 (NONMATCHING 29, i3a unchanged, 1,655 generated forms; i1a unchanged: 462 climbed forms (inlined helpers for the cool-down, wait and timer,
+// FUNCTION: 0x00169e80
+// (history: m7s 29 -> MATCH, the clearing in both end-time arms (rule 2) with a BLOCK_BORDER. Before: 29, i3a unchanged, 1,655 generated forms; i1a unchanged: 462 climbed forms (inlined helpers for the cool-down, wait and timer,
 // car / target / owner by expression or local, arm orders); h1a unchanged: `t` instead of b->m_target in the wait test 44, the aim rows through b->m_target 44, car re-read at its use 98, t exposed 56; f38z 31 -> 29: the offset through the by-value Vec4Sub (also as one expression `Vec4Sub(..).Dot(..)`) loads t+0x40, o+0x40, then the Dot operand o+0x10 as the game; an _mm_sub_ps into `d.v` loads o+0x10 before o+0x40. Left: only the car EBX / target EDI / zero EDX homes (ours car EDI, zero EBX, target EDX) and the late `push edi` that follows from them. f38z same code (29): t / car / dur declared first, between or after the others (8 orders), a slot local; worse: Dot with the operands swapped 49 / 32, a copy of o+0x10 102; a reference local for o+0x10 or t+0x40: no change. Older: regalloc only after esc345 (71 -> 31: both unit signs through ONE MATCH_VOLATILE union, the game's shared [esp+8] slot): the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX; ours car EDI, zero EBX, target EDX (a colouring tie: the zero needs a byte register), plus o+0x40/o+0x10 load order swapped; tried: != arm order, dur assigned per arm, dur loaded at top, dead arg = owner or 0 (same), non-volatile shared union (75), target position in a local (same); f9b: `b->m_target` re-read instead of t for the m_1920 test (same code); AIBehaviour_CanOvertake takes b in EDX, so EDX must be free at the end: the game's zero dies before that block, our target is still read in it; best score 31)
 // The attack's steering decision (this=ESI, no result; caller 0x1699BF): flips to the cool-down state 6
 // when flagged, otherwise chases (aim vector) / backs off (state 2) / ends the task (state 5).
@@ -482,21 +483,16 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     }
     b->m_state = 5;
     b->m_startTime = g_worldTime;
+    // matching (m7s): the clearing stands behind both end times: the compiler joins the copies but counts the zero's uses twice, which
+    // gives it EDX. The border keeps the first of the joined stores from moving above the branch (swapped stores: 6).
     if (dur != -1.0f) {
         b->m_endTime = dur + b->m_startTime;
-    } else {
-        b->m_endTime = -1.0f;
+        BLOCK_BORDER(cleared)
+        ClearAttack(b, (CAIUpdOwner *)o);
+        return;
     }
-    b->m_20 = false;
-    o->m_1bf1 = 0;
-    b->m_21 = false;
-    b->m_22 = false;
-    b->m_target = 0;
-    b->m_38 = 0.0f;
-    b->m_3c = 0.0f;
-    b->m_40 = false;
-    b->m_41 = false;
-    b->m_42 = false;
+    b->m_endTime = -1.0f;
+    ClearAttack(b, (CAIUpdOwner *)o);
 }
 
 // FUNCTION: 0x0016a0a0

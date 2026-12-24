@@ -674,9 +674,10 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
 // h16c (29, 25 forms): the model searches as an inline helper 73 (second) / 339 (first), nine orders of the m_0C sum 29-67.
-// FUNCTION: 0x001a2b20 (NONMATCHING l1w 27 -> 6: both model searches written alike, and the first AddCrashedCar call once per arm.
-// Left: `mov ecx,d; mov esi,table` of that call come in the other order; 25 forms of the two arms, helpers, table / car locals: 6.
-// The rest of the function is equal. Older notes: j1v 29 -> 27:the trailer's m_0C sum with m_138 as the outer term; only the first model
+// FUNCTION: 0x001a2b20
+// (history: m7s 6 -> MATCH: the first AddCrashedCar is one call behind `||`, and the m_route store in two equal arms gives the vehicle its
+// second-most uses instead; a condition on type / mask / a0 in its place leaves a load or a compare (4 / 12). l1w 27 -> 6: both model
+// searches written alike, and the first AddCrashedCar call once per arm. Older notes: j1v 29 -> 27:the trailer's m_0C sum with m_138 as the outer term; only the first model
 // search is left. h13c 29 holds, 44 forms. The first search's shape is the second one's: with its count
 // read through g_trafficSystem instead of `this` everything but that address and the last m_0C sum is equal (4; not kept,
 // the game reads [esi+0x34450]). So only the number of `this` uses is wrong: read through `this`, ESI goes to another value
@@ -735,7 +736,12 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
         FreeRoute(route);
         return 0;
     }
-    d->m_route = (CTrafficRoute *)route;
+    // matching: the equal arms emit no instruction (the compare of two registers is dropped) but count one more use of `d`,
+    // which decides who gets EBX (m7s). The two objects are never the same.
+    if ((void *)route == (void *)d)
+        d->m_route = (CTrafficRoute *)route;
+    else
+        d->m_route = (CTrafficRoute *)route;
     d->m_speed = route->m_2C;
     route->m_4A = d->m_index;
     route->m_4D = (unsigned char)type;
@@ -749,10 +755,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     ((CTrafficCar *)d->m_route)->UpdateFrame();
     d->m_matrix = ((CTrafficFrame *)((char *)this + 0x2F430))[((CTrafficCar *)d->m_route)->m_49].m;
     d->m_matrix.row[3] += d->m_matrix.row[1] * d->m_120;
-    // matching: the call stands in both arms (l1w): the compiler joins the copies but counts the vehicle's uses twice.
-    if (!(d->m_174 & 4))
-        ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
-    else if (type == 8)
+    if (!(d->m_174 & 4) || type == 8)
         ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
     d->m_171 = 0;
     d->m_c9 = a0;
@@ -1636,6 +1639,11 @@ static __forceinline void BrakeForRacer(CRacer *racer, CB3TrafficVehicle *by) { 
 // half reading its own copies of the frame and driver pointers (the game loads the frame into ESI there: 0x19FA1D, 0x19FB63) and a
 // counter per loop. With `frame` indexed again and the driver copy started at the owner block: 336, but 105 rows with stack slots
 // masked (189 here). A shared inline for both per-car tests: 479-520. Left: drv in EBX (ours EDX; fr takes EBX), 0.0f kept in XMM3.
+// m7s (60 builds, scratch 146, not used: equal arms, not 0; the plain part alone is 419): one driver variable for the whole function
+// (no `lead`), numFlow reused for the racer count, and the driver's use count raised in the first loop (`(int)drv > 0` around the
+// d.v statement and around c->body): drv then sits in EBX with the game's frame. With the BrakeForRacer call in equal arms on
+// `(int)c > 0` as well, every other row of both loops and of the owner block is right (178, 36 rows without slots; that test stays).
+// So c needs one more use there. Left besides: 0.0f lives in XMM3 across the second half (0x19FA25, 0x19FB60); ours loads it at each use.
 // FUNCTION: 0x0019f560 (NONMATCHING i9v 320; h17c 379 -> 357 (link 462 -> 448): h16c's climbed body with both Func_111750 calls in
 // BrakeForRacer, now that the parameters are (mgr, other, racer, zero) as at 0x19F824 / 0x19F9EB; frame and homes of drv and c
 // as the game's. Left: the game keeps fr ([esp+0x14]) and both loop counters ([esp+0x24], [esp+0x1c]) in memory only; a

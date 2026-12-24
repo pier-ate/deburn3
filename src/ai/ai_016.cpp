@@ -318,6 +318,8 @@ CVec4Raw CAIPathState::GetDirection()
 
 struct CRoadDist { float m_d; float m_pad; };       // 8-byte entries at CRoadTrack+0x04
 
+// m7s (45 builds), not used: `if (next > 5) ++from; else ++from;` 9 (m5b's form 11). Left there: the loop head's `lea ecx,[ecx]` pad and
+// [edx+esi] for [esi+edx]; a loop with the return inside gives [esi+edx] but is rotated (74).
 // FUNCTION: 0x00175190 (NONMATCHING 17; i2a: 17 is the floor of about 10,000 forms in a micro harness
 // (build/agent_i2a/m175.py). h5a 17 unchanged, 21 more forms. h2a 17 unchanged: SegNodeClearInline as the whole test 85 (4 loop forms). h1a 17 unchanged: next = EDI / count = ESI (game the reverse); AILaneLength's recipe (id/next at the latch, dead asm in the body) 33-64, ClearAheadInline 85, `from` before `count` 21, `n = &nodes[next]` 17; the permuter's 9 only adds a dead second use of `next`, which shows its use count decides the register; w21b (twin 0x1750C0 FollowLink, MATCH): its `while (seg)` outer loop with a pre-loop id check and the bottom reload of id/next through g_roadSegs[id].m_track->m_nodes[next] = 85 here (worse than the done-flag loop); a static inline recursive walk helper under `#pragma inline_recursion(on)` + inline_depth(2) (pragmas also around RoadStepFind) stays an out-of-line call = 214, so the recursion hypothesis cannot be tested with source-level inlining; the twin's inner ClearAhead loop is the same count/from form as ours; esc259: 91 -> 17 with ddc's body (n = &nodes[nd] row pointer, ClearAhead written out as a count/from loop with a CRoadSeg *c0 copy); left: next ESI vs count EDI swapped and a 3-byte loop-head pad before the unrotated walk (tried: from before count 21, int count 27, next loaded first 81, no n 60, do-while 17; esc291: goto top / for(;;) / goto in the if arm 74 (rotated); a tail-recursive static helper walk(n, nodes, nd, link, outSeg, outNode) stays out of line but gets the game's next=ESI/count=EDI and no outer pad: the game's outer loop may be a tail call turned jump; a __forceinline helper holding the loop did not build in tryfn --variants); earlier: original reloads g_roadSegs[id].m_track in the ClearAhead loop (keeps id*8 in EDX) and keeps next in ESI, ours keeps the track in EBP and spills id; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params; r3b: no tn local (g_roadSegs[id].m_track-> at each use) and a CRoadSeg *s local: 66/67 diff lines vs 58 now; esc171: the outer walk as a done-flag loop is unrotated like the game, 123 -> 91 (esc164 do-while same 91; ClearAhead as a call 140; failure as done=true 91; tn local 93; no CONV_STACK 93-103); esc580: a recursive walk helper (forceinline or inline) 110, a goto loop 74, count/next declared at function scope 17, `unsigned count` 27, from before count 21, permuter 600 s 17)
 // Follows `link` from `node` of `seg` through successive segments while the node reached is
@@ -1020,6 +1022,8 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
 // one and of the bit-8 arm's last one; `unsigned short dnode` for `int dnode` (61 -> 24 on top of the arms, by itself worse).
 // Left at 16: the two bool stores at 0x176361 / 0x176365 exchanged (arms on either SegNodeClear call: no change), HopAlongLink's row address
 // (game `lea edx,[eax+ecx]` for link 0, [ecx+eax] for link 1; equal arms on the slot or the next read 17, both 44).
+// m7s (45 more builds): 13 with `unsigned char z = ..m_seg[link]; int slot = z ? z : z;` in HopAlongLink on top (link 0's row then gets its
+// own register, ESI for EDX). slot0 / slot1 read in the order 0, 1 fixes the two stores but turns the two reloads behind each call (18).
 // FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING 91; m5s 100 -> 91: the bit-8 arm's last position passed directly; k1a 117 -> 100 (~600 generated forms): one `next` variable for the links
 // of both end-of-track arms, the segment stored before the node in both, slot1 read before slot0. Left: `xor ecx,ecx; mov cx` for the
 // driver's node (an unsigned short dnode gives it, but moves the code after it by three bytes: 110), the hop row's pointer
@@ -1600,7 +1604,11 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
 // m5s: 61 reached (60 builds), not used: `int d = (s ? a : a) - (s ? b : b);` in SegIsBefore gives the game's separate word load
 // (`mov cx,[+0x216]; movzx ebx,cx`); it needs the equal arms on both operands. Left there: +0x1D8 loaded before the segment,
 // `mov eax,ebp` moved above a je, one `push 0`.
-// FUNCTION: 0x00176af0 (NONMATCHING 74; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
+// m7s (57 builds): the result block is equal now, its source order read off the registers (74 -> 68). With m5s's equal arms 55, plus a
+// `CRoadSeg *sg = seg;` local for the first test 49, plus volatile reads of m_node / seg into locals in front of the half-way stores 44;
+// not used, not 0. Left at 44: +0x1D8 before the segment at 0x176B40, EAX / EDX of the half-way track, the load of +0x216 at 0x176E12
+// (AX in the game; ours takes CX, so `mov eax,ebp` is common to both arms and moves above the je) and one `push 0`.
+// FUNCTION: 0x00176af0 (NONMATCHING 68; m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
 // result block): m_node218 stored before m_216; exits through one inline setter that also applies the choice 76-79 (212-239 with
 // UpdateRoadDistanceInl); k1a 97 -> 76 (~1,570 generated forms): LaneEdgeSetup takes the side and the first node as parameters
 // (the game tests and passes its own copies after the lane step), m_214 stored after the three floats, the last lane choice and the
@@ -1743,16 +1751,17 @@ void CAIPlanner::CalculateNextTargetPosition()
                             state = 2;
                             chosen = c;
                         }
+                        // m7s: the order of the loads' registers in the game (DX, AX, ECX, EDX, AL, CL), not of its stores
+                        m_216 = b;
+                        m_node218 = c;
                         m_1f4 = g;
-                        AssignRef(m_node218, c);        // k2a: both through a reference, +0x218 first (76 -> 74; one plain store 76-85)
-                        AssignRef(m_216, b);
                         *(float *)(base + 0x298) = d;
                         *(float *)(base + 0x29C) = e;
                         *(float *)(base + 0x2A0) = f;
-                        m_214 = first;
                         m_1fc = h;
                         *(char *)(base + 0x213) = i;
                         m_1f3 = j;
+                        m_214 = first;
                         m_260[0] = -1;
                         m_264[0] = -1;
                         m_260[1] = -1;
