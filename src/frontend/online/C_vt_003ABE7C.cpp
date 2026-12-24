@@ -200,6 +200,7 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
 }
 
 // FUNCTION: 0x0009c910 (NONMATCHING esc122 tried: int-array index `((int *)screen)[n * 18 (+1)]`, a 0x48-byte row struct (both 16), the index inline (23), CONV_STACK / CONV_STACK_ASM on i, j (16); only scheduling of the (i, j) pair stores and the players load (block B22): the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local, `*(SPair *)&i` struct copy (64); esc108: the shared `mov al,1; ret` tail is fixed by early returns (40 -> 16); a by-value CgsID or 8-byte struct parameter for (i, j) (header change) gives the game's [esi+edx*8] stores but hoists j instead of players (41), a local `SPair pr = {i, j}` copy 45, `list[..].m_08/m_0C` fields 27, `m_34 <= players` 19; best score 16)
+// k2o (16, unchanged): 28 more forms (the id pair or a CgsID by value as parameters 41, max helpers 16).
 // Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
 // bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable
 // (valid) unless its value is too far from the lobby's "fles" value for the difficulty class (g & 0xFF:
@@ -868,7 +869,9 @@ static __forceinline void JoinFormatWithText(const UTF16 *const *text, const UTF
 }
 
 // FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING i8a / i8o 109 -> 8: `fmt` as `X ? X : 0`. Left: the string table in EAX (game ECX); request.b one row early (40 store orders, none better). History: best score 109 (95 with the old opaque 0x1B81B0 stand-in); esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
-// esc410 (140 -> 109): the GetPads loops as `bool pressed = false; if (p) pressed = .. != 0; if (pressed)` (the
+// k2o 8 -> 2 (the harness's Join stand-in reads the request instead of keeping it). Left: 0x62B00's parameter order,
+// (dst, fmt, text) in the game: 0 in the harness and in the link with build/agent_k2o/merge_62b00.py, as for 0x9E880.
+// esc410 (140 -> 109): the GetPads loops as`bool pressed = false; if (p) pressed = .. != 0; if (pressed)` (the
 // game's setne/test, as C_vt_003ABE14), 140 -> 97; the help text as one SetText call per arm (the game's three
 // arms load into EAX/ECX/EDX and share the push tail), 97 -> 95; 0x1B81B0's stand-in a pinned (this=ECX) leaf that
 // keeps ECX (the game's `mov edi,ecx` after the call) plus JoinEntry's request store order a,b,c,name,password.

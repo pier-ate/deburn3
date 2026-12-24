@@ -201,6 +201,8 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
 
 extern CVec4 g_feItemColour;  // 0x00557880
 // FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING w54b: the whole diff is the order of the first two row-base spills (game cells 0x3B0 -> [esp+1c] then texts 0xB40 -> [esp+14]; ours texts then cells; the slots themselves agree); re-tried with variants.py: texts+cb at row scope before cells 60, icon at row scope first 24, cb before texts 23, all four at row scope in the game's order 34; esc385 105 -> 19: the rows are table rows 2..shown+2 of the screen's row tables (cells +0x40, texts +0xB10, callbacks +0xD38, icons +0xBA0, the first two rows are the header) in a `for (row = 2; row < shown + 2; row++, first++)` (first++ in the header, not the body: 75 -> 23), the fifth arm is `else if (col == 4)` (the game tests it), texts declared before cells (setup order). Left: only the end-of-row strength-reduced pointer increments: game cells, icons, texts, callbacks then first; ours texts, cells, icons, callbacks. Tried: esc387 explicit row pointers advanced in the for header in the game's order (213), cells hoisted to the row scope (23); icon pointer declared at the top (after cells 30, after cb 24), `first++, row++` (71: cells first but first++ moves in, esi reload at loop head); esc396 (score now 23 at HEAD): texts/cb hoisted to the row scope after cells (23), cells/icon/texts/cb all row scope in the game's order (24), cb declared before texts (23), texts/cb/icon as per-use expressions (58): ours always sets up texts (0xB40) before cells (0x3B0), whatever the declaration order; earlier: per-column callback address vs row base, bases at 0x3B0/0xB40/0xDC0 with negative offsets, a do-while over `left`)
+// k2o (23, unchanged): the row addresses at row / column / arm scope or written out, all 72 combinations; the list
+// position is stored in both cases as in the game (branch 0xB22D8 now lands on the store).
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
 // prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
@@ -295,9 +297,11 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
     }
     g_widgetMgr.m_w49D0.Func_ED6C0();
     CFeListPos *view = (CFeListPos *)(self + 0xEDC);
+    unsigned short pos = view->pos;
     view->count = shown;
-    if (view->pos >= shown)
-        view->pos--;
+    if (pos >= shown)
+        pos = view->pos - 1;            // re-read: `pos--` gives `add eax,0xffff`, the game has `dec eax` (k2o)
+    view->pos = pos;                    // stored in both cases, as in the game
     if (g_widgetMgr.m_w4A10.m_active) {
         void *block = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
         g_widgetMgr.m_w4A10.m_active = false;
@@ -526,6 +530,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
 }
 
 // FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
+// k2o (32, unchanged): 14 loop, name-list and wrapper forms.
 // i1o 137 -> 32: the real lobby / buddy bodies in the harness, the buddy arm tests its own result, page > 2 shows
 // the prompt too (the old source returned there). Left: count is EDI and the names cursor EBX in ours, the game has
 // them the other way round (`mov edi, ebx` before the request). No effect on that: 8 forms of the loop body, a
@@ -897,7 +902,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);               
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 extern CFont *g_fontSmall;              // 0x004D6188
 
-// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (NONMATCHING i4o 224 -> 7, instruction count equal: SSettingsCell lacked 8 bytes (behaviour bug: text size, font and text were stored 8 bytes too low), the row vectors are CVec2 temporaries in the loop, the second nest names `first = i * 5` after j, the head's store order from an order search. Left: three head stores (+0xC90, +0xC98, colsB[4].flag) in rotated places. Older: w55c 408 -> 224: the first nest writes `cells[i * 5 + j].f` directly (the game keeps no `cell` pointer / `idx` local there: every store recomputes `lea edx,[esi+ecx]; lea edx,[edx+edx*4]; shl edx,4`; a named `cell`/`idx` made VC keep a pointer register and fold differently) and tests j == 1 before j == 4 (game order); the SECOND nest stays on a named `idx` (direct expressions there: 238, hoisted-store order draw,drawText,data / j == 4 first: 226-229). Left (224): the head stores of the column tables are a permutation (game groups colsB/colsA by hoisted XMM0-4 and keeps i spilled at [esp+0x10] from the zero register EDI), the second nest hoists `draw = 0` above the j == 4 test and folds idx once (game: per-arm, j=4 folded: `lea edx,[ecx+ecx*2+0x35a]`); older: frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
+// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (k2o 7 -> MATCH: the head's stores in plain order, sizes and pointers first, then x, y, flag column by column. History: i4o 224 -> 7,instruction count equal: SSettingsCell lacked 8 bytes (behaviour bug: text size, font and text were stored 8 bytes too low), the row vectors are CVec2 temporaries in the loop, the second nest names `first = i * 5` after j, the head's store order from an order search. Left: three head stores (+0xC90, +0xC98, colsB[4].flag) in rotated places. Older: w55c 408 -> 224: the first nest writes `cells[i * 5 + j].f` directly (the game keeps no `cell` pointer / `idx` local there: every store recomputes `lea edx,[esi+ecx]; lea edx,[edx+edx*4]; shl edx,4`; a named `cell`/`idx` made VC keep a pointer register and fold differently) and tests j == 1 before j == 4 (game order); the SECOND nest stays on a named `idx` (direct expressions there: 238, hoisted-store order draw,drawText,data / j == 4 first: 226-229). Left (224): the head stores of the column tables are a permutation (game groups colsB/colsA by hoisted XMM0-4 and keeps i spilled at [esp+0x10] from the zero register EDI), the second nest hoists `draw = 0` above the j == 4 test and folds idx once (game: per-arm, j=4 folded: `lea edx,[ecx+ecx*2+0x35a]`); older: frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
 // Builds the settings table: column widths and offsets, the colour / text / font of every cell (row 1
 // holds the captions) and the draw callbacks of every cell record.
 void COnlineScreen3ABF9C::Func_B1660()
@@ -909,49 +914,48 @@ void COnlineScreen3ABF9C::Func_B1660()
 #define colsA ((SSettingsColumn *)(s + 0xCA8))
 #define colsB ((SSettingsColumn *)(s + 0xCFC))
 #define draws ((SSettingsDraw *)(s + 0xD38))
-    CVec2 start(-1.0f, -1.0f);
+    *(int *)(s + 0xC90) = 7;                            // rows
+    *(int *)(s + 0xC94) = 5;                            // columns
     *(SSettingsColumn **)(s + 0xC98) = colsA;
-    colsB[0].x = 12.0f;
+    *(SSettingsColumn **)(s + 0xC9C) = colsB;
     *(SSettingsDraw **)(s + 0xCA0) = draws;
-    colsB[0].y = 55.0f;
     *(int *)(s + 0xCA4) = *(int *)(s + 0xC80);
+    *(CVec2 *)(s + 0xC88) = CVec2(-1.0f, -1.0f);
+    colsB[0].x = 12.0f;
+    colsB[0].y = 55.0f;
+    colsB[0].flag = false;
     colsB[1].x = 5.0f;
     colsB[1].y = 140.0f;
-    colsB[3].x = 5.0f;
-    *(int *)(s + 0xC94) = 5;
-    colsB[2].x = 20.0f;
-    colsB[4].x = 5.0f;
-    *(SSettingsColumn **)(s + 0xC9C) = colsB;
-    colsB[4].flag = false;
-    *(CVec2 *)(s + 0xC88) = start;
-    colsB[0].flag = false;
     colsB[1].flag = false;
+    colsB[2].x = 20.0f;
+    colsB[2].y = 149.0f;
     colsB[2].flag = false;
+    colsB[3].x = 5.0f;
+    colsB[3].y = 80.0f;
     colsB[3].flag = false;
+    colsB[4].x = 5.0f;
+    colsB[4].y = 64.0f;
+    colsB[4].flag = false;
+    colsA[0].x = 0.0f;
+    colsA[0].y = 26.0f;
+    colsA[0].flag = false;
     colsA[1].x = 18.0f;
     colsA[1].y = 32.0f;
-    colsA[2].y = 32.0f;
-    colsA[3].y = 32.0f;
-    colsA[4].y = 32.0f;
-    colsA[5].y = 32.0f;
-    colsA[6].y = 32.0f;
-    colsB[4].y = 64.0f;
-    *(int *)(s + 0xC90) = 7;
-    colsB[2].y = 149.0f;
-    colsA[0].x = 0.0f;
-    colsB[3].y = 80.0f;
-    colsA[2].x = 2.0f;
-    colsA[0].y = 26.0f;
-    colsA[3].x = 8.0f;
-    colsA[4].x = 8.0f;
-    colsA[5].x = 8.0f;
-    colsA[6].x = 8.0f;
-    colsA[0].flag = false;
     colsA[1].flag = true;
+    colsA[2].x = 2.0f;
+    colsA[2].y = 32.0f;
     colsA[2].flag = false;
+    colsA[3].x = 8.0f;
+    colsA[3].y = 32.0f;
     colsA[3].flag = false;
+    colsA[4].x = 8.0f;
+    colsA[4].y = 32.0f;
     colsA[4].flag = false;
+    colsA[5].x = 8.0f;
+    colsA[5].y = 32.0f;
     colsA[5].flag = false;
+    colsA[6].x = 8.0f;
+    colsA[6].y = 32.0f;
     colsA[6].flag = false;
     int i;
     for (i = 0; i < 7; i++) {

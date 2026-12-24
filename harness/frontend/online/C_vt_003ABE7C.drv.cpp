@@ -99,11 +99,12 @@ void *volatile g_escapeJoin[] = { &g_fe_4D617E /* i8o: the game reads it again a
 // 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
-// 0x1BAD70: this=ECX (lobby client), request on the stack, ret 4; the request escapes.
-static void *volatile g_onlReqEsc;
+// 0x1BAD70: this=ECX (lobby client), request on the stack, ret 4. The game's body only reads the request (k2o:
+// a stand-in that keeps the pointer puts Slot0's store of request.b one row early).
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
-    g_onlReqEsc = (void *)request;
+    g_onlSink[30] = request->a + request->b + request->c + request->slot + (int)request->name + (int)request->password +
+                    (int)request->callbackA + (int)request->userA + (int)request->callbackB + (int)request->userB;
     g_onlClob();
     return m_error;
 }

@@ -136,7 +136,7 @@ void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 {
     CONV_STACK(dst);
     CONV_STACK(fmt);
-    g_p5Sink[0] = 1 << (int)&name;
+    g_p5Sink[0] = 1 << (int)name.text;      // k2o: the text, not &name, which let the caller's name escape (0x932B0 6 -> 0)
     g_p5Esc[0] = dst;
     g_p5Esc[1] = fmt;
     g_p5Clob();

@@ -205,7 +205,7 @@ union SOnlineTrackRef
 // (`kind >> 24` on an unsigned one shares it: 151); track id and m_28 are one 12-byte record copied whole.
 // Left: the replaced entry's address, game `lea eax,[edx+ebp]; cmp [eax+0x90],-1; lea edi,[eax+0x60]`, ours
 // folds both offsets, and the register rotation in front of it. Tried: 16 entry forms (pointer, reference,
-// helper, cast base + 0x50 * n), 5 compare forms.
+// helper, cast base + 0x50 * n), 5 compare forms; k2o: 31 pairs of a slot form and a compare form, none below 16.
 // Callback of the game-list query: filters one found session (video format, distance class, full, flags,
 // the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
 // Returns false once the join progress is shown (stop listing), true to continue.
@@ -327,6 +327,7 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 // FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (i9o 93 -> 19: the "no games" box is
 // ShowTextPanel's caption arm (textpanel.h, the sprite re-read from its member), and the list set-up stand-in 0xE2880
 // uses the list first. Left: a scratch-register rotation from the colour loop on; 45 forms, none below 19.
+// k2o (19, unchanged): 28 forms of the position clamp (an inline SetCount: 23 at best).
 // w55b 374 -> 93: (1) the five-row colour
 // loop is a do-while (VC 7.1 fully unrolled the `for (k < 5)` form, the game's loop is rolled: 374 -> 274);
 // (2) harness stand-ins in C_vt_003ABE74.results.cpp now have the game's conventions: SetupFontText 0x1C1B20

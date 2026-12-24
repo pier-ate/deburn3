@@ -603,6 +603,7 @@ void CB3OnlineLobbyPage::PollPrompt()
 }
 
 // FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@CB3OnlineLobbyPage@@ (NONMATCHING 2 regalloc: the else arm's 16-bit sum is `add ecx,edx` (sel's register) in the game, ours `add edx,ecx`; esc213: the 0x1282 count store after the if/else (hoisted back by c2) gave the game's `lea edx,[eax-1]` (7 -> 2); tried at 2: top+sel / ushort casts / sel += top / CFeListPos reference / count <= sum / ternary (12) / one local v (9-12) / m_top or At<>(4) re-read (6-14) / top declared first (4); esc576: `<` with the arms swapped (21), `sel + (unsigned short)top`, `s = sel; s += top`, count declared first, `&& this` (all 2), int sel (13), m_top direct (14), sel by reference (6), permuter 600 s mix (2); class: commutative-add destination tie; best score 2)
+// k2o (2, unchanged): 14 forms with the position set through an inline member or helper.
 // w54a: also tried `short sel` (5: movsx), still 2.
 // f38t (2, unchanged): `sel = sel + top; m_1280 = sel` in the else arm, an `int pos = sel + top` local for the test
 // with `top + sel` stored: both 2. Both arms store DX in ours (one value web for the two stores); the game's else arm
@@ -1776,6 +1777,7 @@ static __forceinline void LobbyStartForward(int result, bool flag)
 // addss/store; ours has the cmp first. The timer update is written in both arms (state 0x10 and the rest,
 // the compiler hoists the shared add/store before the branch), which got 3 lines down to 2.
 // Tried: += g directly, dt local first, state in a bool / byte local (worse), update once before the test.
+// k2o (6, unchanged): the timer update through four inline helpers, the state test in five forms (19 builds).
 // f38t (6, unchanged): `float timer = g_timeStep + At<float>(0xC)` before the test with `At<float>(0xC) = timer` in
 // both arms: the same two rows (the cmp is still emitted before the load).
 // Per-frame update of the lobby screen (CB3OnlineLobbyPage): follows the lobby request status

@@ -286,6 +286,18 @@ static __forceinline void AddItemInline(COnlineScreen3AC0F0 *s, int value, bool 
     s->m_numItems++;
 }
 
+// The same for an entry whose flag is the negated argument. The negation belongs in here: written at the call,
+// next to the test of the same flag, the compiler folds it to a constant; the game computes it (0xABFDE).
+static __forceinline void AddItemWhenOffline(COnlineScreen3AC0F0 *s, int value, bool online, int textId)
+{
+    CMenuItem *item = &s->m_items[s->m_numItems];
+    item->text = g_textBank->strings[textId];
+    item->enabled = !online;
+    item->highlight = false;
+    s->m_values[s->m_numItems] = value;
+    s->m_numItems++;
+}
+
 // The menu widget's backing panel, made on first use (the layer is read before the test, so it is an argument).
 static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
 {
@@ -294,11 +306,8 @@ static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
     return g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
 }
 
-// FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@ (NONMATCHING i7o 73 -> 22: the panel helper takes the layer; the list
-// record set through a pointer, count first; item 2's flag `online != true` survives folding (the game: `cmp cl,bl; sete`, ours
-// `cmp cl,1; setne`). Left: that compare and the two `!m_connected` exits of items 0/1 (the game jumps past item 2; 6-byte jumps,
-// so every later displacement differs). `online == (this == 0)` gives the game's compare (16) but is no source form. 60 forms.
-// Older notes: i1o 73 unchanged: 16 forms of item 2's enabled flag (best 72, not applied); the game reuses the flags of `cmp cl, bl` for `sete cl`. Older: prologue, widget closes, the four roster flags, the AddItem/inline sites 0-1 and the branch layout match (one shared copy of the blocked item); left: item 2 (game loads m_connected into CL once and reuses its cmp for `enabled = !connected` after the text store; ours folds it to a constant false or re-reads memory) and the g_textBank load register order in the inline sites; tried: separate item-1 copies, shared copy, !connected re-read, online local; esc345: an `offline = !online` local before the test (folded, 73), `offline = !m_connected` before a test that reads the global again (134))
+// FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@
+// (k2o 22 -> MATCH: item 2's flag is negated inside the inlined helper, and its test reads the global itself, not a local)
 // Closes the widgets and builds the persona menu from what the buddy list reports (pending, invited,
 // blocked, flagged), then lays it out with the vertical menu widget and a backing panel.
 void COnlineScreen3AC0F0::BuildMenu()
@@ -328,9 +337,8 @@ void COnlineScreen3AC0F0::BuildMenu()
     } else if (blocked && g_buddyClient.m_connected) {
         AddItemInline(this, 1, false, 0x25);
     }
-    bool online = g_buddyClient.m_connected;
-    if (online && pending)
-        AddItemInline(this, 2, online != true, 0x1c);   // always false here; `!online` folds, the game compares again
+    if (g_buddyClient.m_connected && pending)
+        AddItemWhenOffline(this, 2, g_buddyClient.m_connected, 0x1c);   // always disabled here
     AddItemInline(this, 3, false, 0x4f);
     if (!flagged && g_buddyClient.m_connected)
         AddItemInline(this, 4, false, 0x1f);
