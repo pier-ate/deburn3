@@ -823,7 +823,7 @@ void C_vt_003AD188::Update()
 
 // TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
 #define SFX_F(off) ((float *)((char *)this + (off)))
-// FUNCTION: 0x0013fe10 (NONMATCHING i3a 72 -> 39: the real registry and a native g_valueDB in the harness (72 -> 66), then ~2,300
+// FUNCTION: 0x0013fe10 (NONMATCHING k1a 39 unchanged, 136 whole-function forms (a gain struct with inlined setters, arrays): 259+; i3a 72 -> 39: the real registry and a native g_valueDB in the harness (72 -> 66), then ~2,300
 // generated forms: the position gain stored last, the crash bonus gain with the other array elements (66 -> 39); every gain as a
 // plain named pointer or through an inlined setter 111-260. h15a 84 -> 72 (~4200 climbed forms: which stores go through the array element and their order).
 // Lead: twelve plain named pointers and no array give the game's homes (popup / shunt / slam / position in ECX / ESI / EDI / EBP,

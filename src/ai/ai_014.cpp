@@ -75,7 +75,7 @@ static __forceinline CVec4 CarPosition(CCarEntity *car)
 // p432: replacing the inline GetFreeSpace/GetCoverValue uses after the min scan with the out-of-line
 // FreeSpaceAt/CoverValueAt (18 call sites like the game) made the harness score worse (909 -> 1087:
 // frame 0x48 vs the game's 0x68, game spills more); reverted.
-// FUNCTION: 0x0016c4b0 (NONMATCHING 52; i4a 166 -> 52 (about 2,950 climbed forms): the car's position as a by-value
+// FUNCTION: 0x0016c4b0 (NONMATCHING 52; k1a unchanged, 141 generated forms of the side sums and the inverse length (52 or 56+); i4a 166 -> 52 (about 2,950 climbed forms): the car's position as a by-value
 // helper, the clear-road arm keeps &m_owner->m_car (set after GetSpeed in each arm, the owner behind it) and reads the
 // car through it once more after operator*, no `thr` / `lo` locals, `b` before `a`, and the two averages written as
 // divisions by n (VC makes the shared reciprocal; an `inv` local gave the wrong XMM order). Left: the reciprocal copied
@@ -501,23 +501,28 @@ static __forceinline int SweepFind(CRoadSeg *from, unsigned short start, const C
     return 0;
 }
 
-// Steps the pair along the road by `side` metres, at most 0x10 nodes, unless the node itself is not clear.
-static __forceinline void SweepStep(CRoadSeg **outSeg, unsigned short *outNode, float side)
+// Steps the pair along the road by `side` metres, at most 0x10 nodes, unless the node itself is not clear. k1a: `side` is the
+// caller's own parameter (the game counts it down in its stack slot), the subtraction is written in each arm, the count is a local.
+static __forceinline void SweepStep(CRoadSeg **outSeg, unsigned short *outNode, float &side)
 {
+#define DIST(n) (((const SSweepDist *)seg->m_track->m_04)[n].m_d)
     CRoadSeg *seg = *outSeg;
     unsigned short node = *outNode;
     if (!seg->m_track->ClearAhead(node, 1)) {
         for (int n = 0; n < 0x10; n++) {
             if (side < 0.0f)
                 break;
-            const SSweepDist *tab = (const SSweepDist *)seg->m_track->m_04;
-            side -= node > 0 ? tab[node].m_d - tab[node - 1].m_d : tab[node].m_d;
+            if (node > 0)
+                side -= DIST(node) - DIST(node - 1);
+            else
+                side -= DIST(node);
             node++;
-            if (node >= seg->m_track->m_count) {
+            unsigned short count = seg->m_track->m_count;
+            if (node >= count) {
                 if (seg->m_track->m_loops) {
-                    node -= seg->m_track->m_count;
+                    node -= count;
                 } else {
-                    node = seg->m_track->m_count - 1;
+                    node = count - 1;
                     unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
                     unsigned short nx = seg->m_track->m_nodes[node].m_next[0];
                     if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(nx, 1)) {
@@ -534,6 +539,7 @@ static __forceinline void SweepStep(CRoadSeg **outSeg, unsigned short *outNode, 
     }
     *outSeg = seg;
     *outNode = node;
+#undef DIST
 }
 
 // CVec4::Normalise and CVec4::Dot on a value held in a register (the game keeps the normalised b and c of
@@ -579,7 +585,10 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING 640; i7a 817 -> 640: SweepKey's walk as a `for` with the flags call in the increment, m_racer re-read as in the game, `map` read from its parameter slot at A and B; a flags call per arm (the game's shape) 1023+; i6a 960 -> 817, link 1014 -> 894 at the 825 form (about 1,100 generated forms): the walk, the two lane searches and the step loop as
+// FUNCTION: 0x0016d420 (NONMATCHING 484; k1a 640 -> 484 (~600 generated forms): SweepStep works on the caller's `side`, one subtraction per arm
+// through the full member path, the node count in a local; B summed in three statements. Left: the five vectors of each half are
+// d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60 in the game (ours permuted, ~93 slot rows), and the walk calls KeyNodeFlags at the loop head
+// and again in the arms 4 and 8 (copying that shape scores worse with the registers as they are); i7a 817 -> 640: SweepKey's walk as a `for` with the flags call in the increment, m_racer re-read as in the game, `map` read from its parameter slot at A and B; a flags call per arm (the game's shape) 1023+; i6a 960 -> 817, link 1014 -> 894 at the 825 form (about 1,100 generated forms): the walk, the two lane searches and the step loop as
 // inlined helpers on their own copies of (segment, node), handed out through pointers (rule in ltcg-matching.md: KeyLookup's shape); if / else
 // halves with their own vectors, short scopes for b and c, whose slots the square-root scratch then shares. The rows now align from end to end
 // (28 missing, 16 extra of 1174); most of the score is one displacement: frame 0x74 for 0x64, because ours needs a sixth scalar slot. Left: the
@@ -691,7 +700,9 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             t1 = 0.0f;
         else
             t1 = (s / lenL) * lenR;
-        B = (acc + t1) - (*(CB3AIAvoidanceMap *MATCH_VOLATILE *)&map)->m_44c;
+        B = acc;                            // k1a: summed in steps (0x16DB47)
+        B += t1;
+        B = B - (*(CB3AIAvoidanceMap *MATCH_VOLATILE *)&map)->m_44c;
         {
             float ax = Abs(DotV(bn, *at1));
             float az = Abs(DotV(cn, *at1));
@@ -1344,7 +1355,7 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
 // h2a (about 600 forms on the last block): all of it now runs in the game's order; what is left is one XMM rotation (game: cover XMM3, dt XMM4,
 // rows 0-1 XMM5 / XMM6, v0 XMM7; ours rows 4 / 5, cover 6, dt 7, v0 3), rows 2 / 3 loaded in the other order, and the head's racer load one
 // row early. `m1.row[i].v = cm->row[i].v; m2.row[i].v = m1.row[i].v` gives the game's XMM homes, but stores m1's rows 0-1 at once.
-// FUNCTION: 0x0016ec70 (NONMATCHING h15a, link score 179: ai_016's real bodies called from AIAddSweptBox 0x16D420 (0x173C60, 0x174050,
+// FUNCTION: 0x0016ec70 (NONMATCHING k1a 34 unchanged, 1,290 generated forms of the matrix block, `rel` and `cover`. h15a, link score 179: ai_016's real bodies called from AIAddSweptBox 0x16D420 (0x173C60, 0x174050,
 // 0x1742F0, ..) let LTCG see that the row pointers do not escape, which moves the racer position's read (TU alone in the link: 81);
 // it hangs on 0x16D420's body. h5a 34 unchanged: hill climb over statement orders and the forms of the last block. h2a 122 -> 34: the racer car's position through FlowCarPosition (116), the time step read from the tuning at
 // each use (106), then both steps and the racer position computed before the first row 3 add, and row 3 read before the m1.row[2] store (34).

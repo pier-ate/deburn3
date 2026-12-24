@@ -263,7 +263,8 @@ static __forceinline void SetRunning(CAIBehaviour *b, bool running)
     b->m_24 = false;
 }
 
-// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING 39; i9a 424 -> 39, block layout and instruction count as in the game: the switch is
+// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING 39; k1a unchanged, 25 more forms of case 2's end time (helpers returning it,
+// by value / reference, start first, one variable, ternaries): 39 or 144-416; i9a 424 -> 39, block layout and instruction count as in the game: the switch is
 // an inlined bool function, m_23/m_24 set by an inlined SetRunning, the timer at +0x2C a sub-object with an inlined Set, the owner read
 // before the timer is set; left: one add in case 2's cool-down, `movss xmm1,[esi+0x30]; addss xmm1,xmm0` at 0x1697E3 (ours adds in xmm0
 // and copies; the other rows are the jumps this shifts); operand order, timer forms and duration variables do not move it. Older: 424; i1a unchanged: the state switch in an inlined member that
