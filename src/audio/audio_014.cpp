@@ -1710,7 +1710,8 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
     d.NormaliseFast();
     float dp = Abs(AmbDot(a, d));
     t = dp * dp;
-    float k = AMB_F(0x164) * t;
+    float k = AMB_F(0x164);
+    k *= t;
     velocity->NormaliseFast();
     v->pos = Vec4Add(*matCol30, *velocity * v->pitchRate);
     d = Vec4Sub(*(CVec4 *)pos, v->pos);         // v->pos reloaded after the store, as in the game
@@ -1730,12 +1731,17 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
     v->pitch = (AMB_F(0x14C) - AMB_F(0x148)) * c + AMB_F(0x148);
     float newPitch = ((float)(g_random40FBB8.Int() % 2000) * 0.0001f - 0.1f + v->pitch) * lerpA;
     v->pitch = newPitch;
-    v->prevClosing = v->closing;
     v->pitchRate = -(AMB_F(0x150) / newPitch * AMB_DIST) - AMB_F(0x154) * 0.5f;
+    v->prevClosing = v->closing;
     v->closing = AmbDot(d, *velocity);
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// l1a 69 -> 64 (36 forms), CONV_EXPOSE(t) and CONV_EXPOSE(base) are gone: with `k *= t` / `base *= t` as statements of their own and
+// prevClosing set after pitchRate every instruction agrees, and the "dead" lerp store at [esp+0x14] is `base`, kept because the
+// compiler sees a path that still reads it: the kind test repeated on the else arm. The game folds that second test, ours
+// emits its cmp / je / cmp / jne (4 rows). A bool flag, __assume(0), a goto, a dead conditional fold it but lose the store (92).
+// Left besides: slots only. In the game t ranks behind the vector a and shares its slot, so d2 gets 0x50 and d 0x30.
 // k2a 69 unchanged (~100 forms). In the game t is an ordinary float spilled into a's slot (a's last use is the Dot in front of it), which
 // pushes the second `d` into the owner's direction's slot; ours needs t exposed to keep its store (not exposed 111), so it cannot share.
 // i1a 69 unchanged (17 forms): the raw offset first and its normalised copy second 68; the owner's direction in a vector of
@@ -1778,9 +1784,6 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
     SAmbVoice *v = (SAmbVoice *)voice;
     CVec4 *velocity = (CVec4 *)vel;
     float t, ratio, base;
-    // The game keeps both in memory: base at [esp+0x14] (stored in the measuring block, stored again per kind), t at [esp+0x20].
-    CONV_EXPOSE(base);
-    CONV_EXPOSE(t);
     if (v->kind == 7)
         return;
     if (0.09f > param)
@@ -1824,10 +1827,12 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
     char name[12];
     if (v->kind != 2 && v->kind != 1) {
         sprintf(name, "bstpsl0%i", rand() % 4 + 1);
-        base = AMB_F(0x170) * t;
-    } else {
+        base = AMB_F(0x170);
+        base *= t;
+    } else if (v->kind == 2 || v->kind == 1) {      // l1a: the second test keeps the measuring block's store to `base`
         sprintf(name, "bstpss0%i", rand() % 4 + 1);
-        base = AMB_F(0x174) * t;
+        base = AMB_F(0x174);
+        base *= t;
     }
     CgsSoundParams params;
     CgsID id = CgsIDFromString(name);

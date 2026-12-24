@@ -465,95 +465,114 @@ extern const char *g_cfg3EC32C;         // 0x003EC32C (.data pointer to the Soun
 extern float g_audio3EC418;             // 0x003EC418 (.data float, placeholder name)
 extern float g_audio3EC41C;             // 0x003EC41C (.data float 2.0, placeholder name)
 
-// FUNCTION: 0x0014a710 (NONMATCHING 96; i1a unchanged: about 1,000 store orders climbed in a cut-down file from ascending offsets
+// FUNCTION: 0x0014a710 (MATCH l1a 96 -> 0 in 12 builds: the source order read off the game's register chains. The allocator met the
+// stores in source order and gave each constant the lowest free XMM register; the scheduler interleaved the chains afterwards. So the
+// constants that pass through one register stand in that order in the source, and the group order follows from which registers were
+// busy (0x5AC .. 0x5E4 around the first 1.0 / 0.8 / 0.5 / 1.2, 0x610 before 0x5F8, 0x680 before 0x684). i1a unchanged: about 1,000 store orders climbed in a cut-down file from ascending offsets
 // end level with this order and with other registers; h11a no change, 9 forms (member / array / setter stores: only the statement order counts); h6a unchanged: the stores written in the game's exact order 196, with literals or with named constants
 // alike. f42n 185 -> 96 (stmtsweep x3, 667 = 667 insns, all eight pooled constants now hoisted to the entry like the game's): stores 0x5AC/0x5E4/0x5A8/0x610 moved after 0x1B8, then 0x600 after 0x598, 0x628 after 0x618; the emitted store order is the scheduler's value grouping, in neither form the game's; 185;w49af re-read, no change: the cause is the scheduler grouping same-value stores (ours emits [esi+0x5ac] and [esi+0x5e4] back to back from one XMM0 load, the game keeps source order and CSEs each constant across the stores in between, rotating XMM4/5/1/7), not the source statement order; f23a: what differs is the XMM home of each constant, not the code: the heavy constants agree (1.0 XMM0, 0.8 XMM1, 1.2 XMM2, 0.5 then 1000 XMM3, 1.1 then 500 XMM4, 0.0 XMM5, 0.7 XMM6, 0.75 XMM7 = most uses first, lowest free register), but the game gives the one- to three-use constants of the first 24 stores rotating registers (4,5,4,7,0,7,4,5,0,6,7,4,5,0,2,6,7,4,5) and reloads 100 / 1.3 / 0.2 / 800 / 0.3 per use, where ours puts them all in XMM0 and shares 100 and 99; with every constant in XMM0 our scheduler then groups the stores by value, the game's stay in source order; tried f23a (build/agent_f23a): AssignRef on all 133 float stores (stores in source order, loads still XMM0: 199), a void reference setter (185), docs/research/batches/f23a.md; all stores, the 8 RegisterFloat calls and their arguments are in the original order, but the game hoists eight pooled constants (0.4 0.6 0.8 100 0.015 1.3 0.02 0.5) into XMM4/5/1/7/0/6/2/3 up front and reuses registers, ours reloads XMM0 per store and numbers the registers differently; tried: straight store list, eight named const-float locals (identical output))
 // Loads the track-audio block's tuning defaults (cue distances, volumes, pitch windows) and registers
 // the Max/Min Impulse and Volume values of eight cue groups with the value database (this=EAX).
 void CAudioGame1150::Func_14A710()
 {
-    Fld<float>(this, 0x614) = 1e+02f;
-    Fld<float>(this, 0x6AC) = 0.6f;
+    // cue group 0x598
+    Fld<float>(this, 0x5AC) = 0.4f;
+    Fld<float>(this, 0x5A8) = 0.6f;
     Fld<float>(this, 0x5A4) = 0.015f;
-    Fld<float>(this, 0x618) = 0.12f;
-    Fld<float>(this, 0x628) = 99.0f;
-    Fld<float>(this, 0x61C) = 0.12f;
-    Fld<float>(this, 0x62C) = 1e+02f;
-    Fld<float>(this, 0x6E8) = 2.0f;
     Fld<float>(this, 0x598) = 0.01f;
-    Fld<float>(this, 0x600) = 0.6f;
-    Fld<float>(this, 0x5D8) = 1.3f;
-    Fld<float>(this, 0x5F8) = 0.05f;
-    Fld<float>(this, 0x6A0) = 6.0f;
-    Fld<float>(this, 0x6EC) = 1e+01f;
     Fld<float>(this, 0x59C) = 0.04f;
-    Fld<float>(this, 0x5A0) = 0.02f;
-    Fld<float>(this, 0x5E0) = 0.035f;
-    Fld<float>(this, 0x5FC) = 0.3f;
-    Fld<float>(this, 0x6A4) = 22.0f;
-    Fld<float>(this, 0x6F8) = 0.9f;
     Fld<float>(this, 0x5BC) = 0.8f;
     Fld<float>(this, 0x5B0) = 0.5f;
     Fld<float>(this, 0x5C0) = 1.0f;
     Fld<float>(this, 0x5B4) = 0.8f;
     Fld<float>(this, 0x5C4) = 1.0f;
     Fld<float>(this, 0x5B8) = 0.8f;
+    Fld<float>(this, 0x5A0) = 0.02f;
     Fld<float>(this, 0x5D4) = 1.2f;
     Fld<float>(this, 0x5C8) = 0.8f;
     Fld<float>(this, 0x5CC) = 0.8f;
+    // 0x5D8
+    Fld<float>(this, 0x5D8) = 1.3f;
+    Fld<float>(this, 0x5E0) = 0.035f;
+    Fld<float>(this, 0x5E4) = 0.4f;
     Fld<float>(this, 0x5DC) = 1.2f;
     Fld<float>(this, 0x5D0) = 0.8f;
     Fld<float>(this, 0x5F0) = 0.7f;
     Fld<float>(this, 0x5F4) = 1.2f;
     Fld<float>(this, 0x5E8) = 0.8f;
     Fld<float>(this, 0x5EC) = 1.0f;
+    // 0x610
+    Fld<float>(this, 0x610) = 99.0f;
+    Fld<float>(this, 0x614) = 1e+02f;
+    Fld<float>(this, 0x618) = 0.12f;
+    Fld<float>(this, 0x61C) = 0.12f;
     Fld<float>(this, 0x620) = 0.8f;
     Fld<float>(this, 0x624) = 1.2f;
+    // 0x5F8
+    Fld<float>(this, 0x5F8) = 0.05f;
+    Fld<float>(this, 0x5FC) = 0.3f;
+    Fld<float>(this, 0x600) = 0.6f;
     Fld<float>(this, 0x608) = 0.8f;
     Fld<float>(this, 0x60C) = 1.2f;
     Fld<float>(this, 0x604) = 1.0f;
+    // 0x628
+    Fld<float>(this, 0x628) = 99.0f;
+    Fld<float>(this, 0x62C) = 1e+02f;
     Fld<float>(this, 0x638) = 0.8f;
     Fld<float>(this, 0x63C) = 1.2f;
     Fld<float>(this, 0x630) = 0.5f;
     Fld<float>(this, 0x634) = 0.5f;
+    // 0x6A0
+    Fld<float>(this, 0x6A0) = 6.0f;
+    Fld<float>(this, 0x6A4) = 22.0f;
     Fld<float>(this, 0x6B0) = 0.8f;
     Fld<float>(this, 0x6B4) = 1.1f;
     Fld<float>(this, 0x6A8) = 0.2f;
+    Fld<float>(this, 0x6AC) = 0.6f;
+    // 0x6E8
+    Fld<float>(this, 0x6E8) = 2.0f;
+    Fld<float>(this, 0x6EC) = 1e+01f;
+    Fld<float>(this, 0x6F8) = 0.9f;
     Fld<float>(this, 0x6FC) = 1.3f;
+    Fld<float>(this, 0x6F0) = 0.8f;
+    Fld<float>(this, 0x6F4) = 1.0f;
+    // 0x6D0
     Fld<float>(this, 0x6D0) = 7e+02f;
     Fld<float>(this, 0x6D4) = 4e+03f;
     Fld<float>(this, 0x6D8) = 0.25f;
+    Fld<float>(this, 0x6E4) = 1.1f;
+    Fld<float>(this, 0x6E0) = 0.7f;
+    Fld<float>(this, 0x6DC) = 0.8f;
+    // 0x700
     Fld<float>(this, 0x700) = 1e+02f;
     Fld<float>(this, 0x704) = 5e+03f;
     Fld<float>(this, 0x714) = 1.05f;
     Fld<float>(this, 0x708) = 0.3f;
-    Fld<float>(this, 0x7B8) = 0.67f;
-    Fld<float>(this, 0x7C0) = 0.55f;
-    Fld<float>(this, 0x640) = 8e+02f;
-    Fld<float>(this, 0x6E4) = 1.1f;
-    Fld<float>(this, 0x654) = 1.1f;
-    Fld<float>(this, 0x648) = 0.2f;
-    Fld<float>(this, 0x644) = 1.5e+03f;
-    Fld<float>(this, 0x674) = 1.1f;
-    Fld<float>(this, 0x65C) = 0.5f;
-    Fld<float>(this, 0x668) = 0.2f;
-    Fld<float>(this, 0x660) = 8e+02f;
-    Fld<float>(this, 0x664) = 5e+03f;
-    Fld<float>(this, 0x67C) = 0.5f;
-    Fld<float>(this, 0x684) = 2.5e+03f;
-    Fld<float>(this, 0x6F0) = 0.8f;
-    Fld<float>(this, 0x6F4) = 1.0f;
-    Fld<float>(this, 0x6E0) = 0.7f;
-    Fld<float>(this, 0x6DC) = 0.8f;
     Fld<float>(this, 0x710) = 0.75f;
     Fld<float>(this, 0x70C) = 1.0f;
+    Fld<float>(this, 0x7B8) = 0.67f;
+    Fld<float>(this, 0x7C0) = 0.55f;
+    // 0x640
+    Fld<float>(this, 0x640) = 8e+02f;
+    Fld<float>(this, 0x644) = 1.5e+03f;
+    Fld<float>(this, 0x654) = 1.1f;
+    Fld<float>(this, 0x648) = 0.2f;
     Fld<float>(this, 0x650) = 0.8f;
     Fld<float>(this, 0x64C) = 1.0f;
     Fld<float>(this, 0x658) = 0.7f;
+    // 0x65C
+    Fld<float>(this, 0x65C) = 0.5f;
+    Fld<float>(this, 0x660) = 8e+02f;
+    Fld<float>(this, 0x664) = 5e+03f;
+    Fld<float>(this, 0x674) = 1.1f;
+    Fld<float>(this, 0x668) = 0.2f;
     Fld<float>(this, 0x670) = 0.8f;
     Fld<float>(this, 0x66C) = 1.0f;
     Fld<float>(this, 0x678) = 0.7f;
+    // 0x67C
+    Fld<float>(this, 0x67C) = 0.5f;
     Fld<float>(this, 0x680) = 1e+03f;
+    Fld<float>(this, 0x684) = 2.5e+03f;
     Fld<float>(this, 0x688) = 0.7f;
     Fld<float>(this, 0x68C) = 1.0f;
     Fld<float>(this, 0x690) = 0.8f;
@@ -563,10 +582,6 @@ void CAudioGame1150::Func_14A710()
     Fld<float>(this, 0x1B0) = 5e+02f;
     Fld<float>(this, 0x1B4) = 1e+03f;
     Fld<float>(this, 0x1B8) = 0.0f;
-    Fld<float>(this, 0x5AC) = 0.4f;
-    Fld<float>(this, 0x5E4) = 0.4f;
-    Fld<float>(this, 0x5A8) = 0.6f;
-    Fld<float>(this, 0x610) = 99.0f;
     Fld<float>(this, 0x1BC) = 0.75f;
     Fld<unsigned>(this, 0x1a8) = 0x65F9FEE6u;
     Fld<unsigned>(this, 0x1ac) = 0xBEADD709u;

@@ -182,11 +182,11 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
     RwDspPushParam(handle, p);
 }
 
-// FUNCTION: 0x00152cc0 (NONMATCHING 4; k1a unchanged, 81 forms; i3a unchanged, 1,002 generated forms; h4h 63 -> 4: the remainder in an `unsigned` local before the test, and the param block set up in the order data,
-// mode, size with the kind re-read from the member. Left: in the pushes of 0x20 and 0x2C the game loads the value before the handle, in
-// the other four the handle first, as ours in all six. About 1700 generated forms (build/agent_h4h/g2c.py .. g2f.py: push helpers by
-// value / reference, getters, value and handle locals, id first, the two groups of three as helpers, each kind its own arm) leave it;
-// a volatile read of both values fixes 0x20 only.)
+// FUNCTION: 0x00152cc0 (MATCH l1a 4 -> 0: in the pushes of 0x20 and 0x2C the game loads the value before the handle, in the other
+// four the handle first. MATCH_VOLATILE reads of both values, and of the handle in 0x2C, are the only form found in about 2,800
+// (push helpers by value / reference, getters, value and handle locals, id first, groups of three); the two values alone fix 0x20 only.
+// h4h 63 -> 4: the remainder in an `unsigned` local before the test, and the param block set up in the order data, mode, size with the
+// kind re-read from the member.)
 // Pushes the filter parameters to the DSP every m_5c-th call (this=ESI). Fields past +0x50 are
 // reached through a local view (CDspFilter is padded to 0x54 in SDspFilterSlot).
 void CDspFilter::Commit()
@@ -209,7 +209,7 @@ void CDspFilter::Commit()
     b.p.size = 4;
     unsigned phase = v->count % v->period;
     if (phase == 0) {
-        b.value = m_param[4];
+        b.value = *(MATCH_VOLATILE int *)&m_param[4];   // MATCH_VOLATILE: value read before the handle, see above
         b.p.id = 0x20;
         RwDspPushParam(v->handle, &b.p);
         b.value = m_gainA;
@@ -218,9 +218,9 @@ void CDspFilter::Commit()
         b.value = m_gainB;
         b.p.id = 0x28;
         RwDspPushParam(v->handle, &b.p);
-        b.value = m_param[0];
+        b.value = *(MATCH_VOLATILE int *)&m_param[0];   // MATCH_VOLATILE: value, then handle, as in the game
         b.p.id = 0x2C;
-        RwDspPushParam(v->handle, &b.p);
+        RwDspPushParam(*(MATCH_VOLATILE int *)&v->handle, &b.p);
         b.value = *(int *)((char *)this + 0x44);
         b.p.id = 0x34;
         RwDspPushParam(v->handle, &b.p);

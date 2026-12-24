@@ -371,7 +371,7 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
 static __forceinline float Check169D70Dot(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
 #pragma inline_depth()
 
-// FUNCTION: 0x00169d70(NONMATCHING h5a 10 unchanged: target / owner / slot read twice or through locals (13 forms, 10 or 12). Regalloc only: the original keeps the slot-car pointer in EAX (ours ECX), the owner in ECX (ours EDX) and the second speed's scaled index in EDX; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form, target copy local vs none, one reused car local, dv folded into the flag compare; fixed: negative arm written `0.0f - gap < m_2448 * 0.5f` (19 -> 10); suspect: the hand-asm AbsInt's EAX/EDX use or the real field types of m_owner/m_target; esc241's ddc rewrite dropped the AbsInt flag (10 -> 70), esc345 restored the score-10 body; esc345 also tried the literal 2.2369363f, an (int) slot cast, an early owner local (all 10); esc548: out of the function-wide inline_depth(0) (Dot wrapper, maths.h AbsInt instead of the hand-asm copy): identical code, 10; esc574: permuter 600 s mix 10 (the game re-uses the index register for the car load, `mov eax,[eax+g_slotCars+0xC]`, ours takes ECX: a scratch-register tie); esc664: now that the function is out of inline_depth(0), forceinline helpers were tried for both speeds or one (SpeedMph(racer), CarOfSlot(int), CarOfRacer(racer), SpeedOfCar(CarOfRacer(..))), plus an `ov` float local and an owner-slot int local: all 10, identical code. The game's two blocks differ from each other (target: slot, index and car all in EAX; owner: ECX, EAX, EDX, EAX), ours are alike (EAX, EAX, ECX), so the two speeds are probably not the same source expression; best score 10)
+// FUNCTION: 0x00169d70 (MATCH l1a 10 -> 0: the first speed's car behind a ternary with equal arms. Before: h5a 10 unchanged: target / owner / slot read twice or through locals (13 forms, 10 or 12). Regalloc only: the original keeps the slot-car pointer in EAX (ours ECX), the owner in ECX (ours EDX) and the second speed's scaled index in EDX; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form, target copy local vs none, one reused car local, dv folded into the flag compare; fixed: negative arm written `0.0f - gap < m_2448 * 0.5f` (19 -> 10); suspect: the hand-asm AbsInt's EAX/EDX use or the real field types of m_owner/m_target; esc241's ddc rewrite dropped the AbsInt flag (10 -> 70), esc345 restored the score-10 body; esc345 also tried the literal 2.2369363f, an (int) slot cast, an early owner local (all 10); esc548: out of the function-wide inline_depth(0) (Dot wrapper, maths.h AbsInt instead of the hand-asm copy): identical code, 10; esc574: permuter 600 s mix 10 (the game re-uses the index register for the car load, `mov eax,[eax+g_slotCars+0xC]`, ours takes ECX: a scratch-register tie); esc664: now that the function is out of inline_depth(0), forceinline helpers were tried for both speeds or one (SpeedMph(racer), CarOfSlot(int), CarOfRacer(racer), SpeedOfCar(CarOfRacer(..))), plus an `ov` float local and an owner-slot int local: all 10, identical code. The game's two blocks differ from each other (target: slot, index and car all in EAX; owner: ECX, EAX, EDX, EAX), ours are alike (EAX, EAX, ECX), so the two speeds are probably not the same source expression; best score 10)
 // f7a: five more forms, all 10 with identical code: owner view + car locals for the second speed, a `const CVec4 *`
 // to the target car's velocity, a pointer to the g_slotCars entry for the owner or for both, the slot index scaled
 // by hand (`slot *= 3`).
@@ -388,7 +388,10 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
 {
     if (!b->m_target)
         return false;
-    float tv = g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * g_k38994C;
+    // l1a: the ternary decides nothing (equal arms, m_target is not null here) and leaves no instruction; it only turns the
+    // compiler's EAX / ECX / EDX rotation, which gives both speeds the game's registers.
+    float tv = (b->m_target ? g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car
+                            : g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car)->velocity.w * g_k38994C;
     if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tv)
         return false;
     // The game takes AbsInt (core/maths.h) of the 0/1 speed-difference flag; esc241's plain `if (diff > max)`
@@ -622,13 +625,15 @@ static __forceinline bool JustBehind(CAIBehaviour *b)
     if (OWNER->m_2448 + 0.0001f > d)
         return false;
     if (!(d > OWNER->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters))
-        return OWNER->m_18c4->m_array->m_recs[OWNER->m_18c8].m_2 == 0xFF;
+        // MATCH_VOLATILE: only form found that scales the index before the segment is loaded, as in the game (9 -> 0)
+        return OWNER->m_18c4->m_array->m_recs[*(MATCH_VOLATILE unsigned short *)&OWNER->m_18c8].m_2 == 0xFF;
     return false;
 }
 #undef OWNER
 
-// FUNCTION: 0x0016a3e0 (NONMATCHING i1a 73 -> 9: the speed as an inline taking the car POINTER (61), no owner local after the speed
-// test and the rest in an inlined helper (41), the last test nested (9). Left: the game multiplies the node index (`lea edx,[eax+eax*4]`)
+// FUNCTION: 0x0016a3e0 (MATCH l1a 9 -> 0: a MATCH_VOLATILE read of the node index in JustBehind, the only form found.
+// i1a 73 -> 9: the speed as an inline taking the car POINTER (61), no owner local after the speed
+// test and the rest in an inlined helper (41), the last test nested (9). It left: the game multiplies the node index (`lea edx,[eax+eax*4]`)
 // before it loads the segment into EAX, ours after two loads (the segment in EDX); ~60 forms of that access (helpers, index
 // locals, record pointer, byte arithmetic) all give 9, and no other function of the game has that order. Older, all from the
 // form with owner / target locals: h8a unchanged: 57 forms (speed / progress inlines, pointers re-read after Abs) 101-109;
