@@ -781,6 +781,7 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 // prog->f98; AddScore(-(back ? back : back))` then keeps the code behind the first AddScore. Left: the id load sinks into the loop's guard, and
 // f98 is in EAX for EDX. Each way to hold the id load up (volatile, a border, equal arms) puts the count in ECX.
 // FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
+// m13s 21 unchanged, scratch 19 (47 builds): equal arms on the slot index with a volatile id 29; the id load stays late or the registers turn (68-90).
 // h19c 40 -> 21 (about 480 forms of the score block): the two racers' scores in an array, the session read before the
 // slot store, the other racer's block found before the slot search. Left: the slot count / peer reference load order and
 // the racer index in ECX for EAX (0x2A817-0x2A83A). With FindSlotAmong(ref->id, numSlots) after `prog` those rows agree but for

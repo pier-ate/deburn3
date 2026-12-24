@@ -1637,24 +1637,13 @@ static __forceinline void BrakeForRacer(CRacer *racer, CB3TrafficVehicle *by) { 
 
 // i9v 357 -> 320: `fr` is computed after the early return as in the game (0x19F5F0), which only pays (alone: 419) with the second
 // half reading its own copies of the frame and driver pointers (the game loads the frame into ESI there: 0x19FA1D, 0x19FB63) and a
-// counter per loop. With `frame` indexed again and the driver copy started at the owner block: 336, but 105 rows with stack slots
-// masked (189 here). A shared inline for both per-car tests: 479-520. Left: drv in EBX (ours EDX; fr takes EBX), 0.0f kept in XMM3.
-// m7s (60 builds, scratch 146, not used: equal arms, not 0; the plain part alone is 419): one driver variable for the whole function
-// (no `lead`), numFlow reused for the racer count, and the driver's use count raised in the first loop (`(int)drv > 0` around the
-// d.v statement and around c->body): drv then sits in EBX with the game's frame. With the BrakeForRacer call in equal arms on
-// `(int)c > 0` as well, every other row of both loops and of the owner block is right (178, 36 rows without slots; that test stays).
-// So c needs one more use there. Left besides: 0.0f lives in XMM3 across the second half (0x19FA25, 0x19FB60); ours loads it at each use.
+// counter per loop.
+// m7s: one driver variable for the whole function and numFlow reused for the racer count.
 // m11s 320 -> 249: TrafficCarGap is a plain function again (as an inline copy it clobbers every XMM register, so no zero could live in
-// XMM3 across its calls), and the driver escapes g_trafficFrozen (the game reads it after the m_18 store, 0x19FDEB). Scratch 33 (not
-// used: equal arms, not 0; build/agent_m11s/a19f8.py `gap`): m7s's plain part, equal arms on c->body for the half length, and nested
-// equal arms on `drv > 0` / `c > 0` around `mode = 4` in the first loop. All that is left there: the first loop's head loads the frame
-// into EAX before the index (the game the index first, 0x19F680), the two lea after it one register on, and a jmp + 6-byte pad for the
-// game's 7-byte pad at 0x19F85C. 25 more forms (index forms, do-while 383, other nestings 53-195): 33 or worse.
-// m12s (40 builds), scratch 25: equal arms on `(int)c > 0` around `m_1C = TrafficCarJitter(this)` give the index-first head AND the long
-// jbe at 0x19F78D (4 bytes: that was the pad). The whole first loop is then right; only EAX/ECX/EDX stand one step back from 0x19F820
-// on. c->body must be read plainly for that step (the arms on it take it out of the rotation), but then drv needs its weight from
-// elsewhere: three compares around `mode = 4` give the step and undo the head (56). Untried: build/agent_m12s/next19f.py.
-// FUNCTION: 0x0019f560 (NONMATCHING m11s 249; i9v 320; h17c 379 -> 357 (link 462 -> 448): h16c's climbed body with both Func_111750 calls in
+// XMM3 across its calls), and the driver escapes g_trafficFrozen (the game reads it after the m_18 store, 0x19FDEB).
+// m12s / m13s 249 -> 0: equal arms on c around the m_1C store and on drv around `mode = 4` and `lat`. The weight for drv must not sit on
+// a vector value: around the d.v statement it exchanges XMM0 and XMM1 (26-100).
+// FUNCTION: 0x0019f560 (MATCH m13s. History: m11s 249; i9v 320; h17c 379 -> 357 (link 462 -> 448): h16c's climbed body with both Func_111750 calls in
 // BrakeForRacer, now that the parameters are (mgr, other, racer, zero) as at 0x19F824 / 0x19F9EB; frame and homes of drv and c
 // as the game's. Left: the game keeps fr ([esp+0x14]) and both loop counters ([esp+0x24], [esp+0x1c]) in memory only; a
 // counter per loop 368, fr after the early return 419, references / struct members for them fold. In the link `this` is
@@ -1699,10 +1688,22 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                 gap = MaxF(gap, 0.0f);
                 if (m_2C > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
                     if (!(skipA || skipB)) {
-                        mode = 4;
-                        m_1C = TrafficCarJitter(this);
+                        // Equal arms, here and at `lat`: no instruction and no effect, but each compare counts as one more use of
+                        // drv (EBX) or c (ESI), which gives them the game's registers (m13s).
+                        if ((int)drv > 0)
+                            mode = 4;
+                        else
+                            mode = 4;
+                        if ((int)c > 0)
+                            m_1C = TrafficCarJitter(this);
+                        else
+                            m_1C = TrafficCarJitter(this);
                     }
-                    float lat = DotCall(d, fr->m.row[0]);
+                    float lat;
+                    if ((int)drv > 0)
+                        lat = DotCall(d, fr->m.row[0]);
+                    else
+                        lat = DotCall(d, fr->m.row[0]);
                     if (lat > -latLimit && lat < latLimit && Abs(d.y) < 2.0f && m_2C > 10.0f) {
                         BrakeForRacer((CRacer *)c, drv);
                         break;
@@ -1711,8 +1712,8 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             }
         }
         if (!(drv->m_174 & 2)) {
-            int numRacers = g_raceState.numRacers;
-            for (int i = 0; i < numRacers; i++) {
+            numFlow = g_raceState.numRacers;    // the parameter again, as in the game
+            for (int i = 0; i < numFlow; i++) {
                 SRacerView *r = (SRacerView *)g_raceState.racers[i];
                 if (r && r->active) {
                     d.v = _mm_sub_ps(r->pos.v, fr->m.row[3].v);
@@ -1737,8 +1738,8 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             }
         }
     }
-    CTrafficFrame *frame = fr;              // i9v: the second half's own copies of the frame and driver pointers
-    CB3TrafficVehicle *lead = &g_trafficDrivers[m_4A];
+    CTrafficFrame *frame = fr;              // i9v: the second half's own copy of the frame pointer
+    CB3TrafficVehicle *&lead = drv;         // one driver variable for the whole function (m7s); from here on the car ahead
     if (behind != TRAFFICCAR_NONE && !(lead->m_174 & 4)) {
         CTrafficCar *k = &g_trafficCars[behind];
         d.v = _mm_sub_ps(g_trafficFrames[behind].m.row[3].v, frame->m.row[3].v);
@@ -3948,6 +3949,11 @@ struct __declspec(align(16)) CRacerViewRec
 // h3d 0x1A20F0, 159 -> 148: progress[0] stored before leadLap, +0x363A0 read at both uses, the inactive racer's flags
 // stored after its position. About 270 forms: `pos` as a CVec4 local or a pointer 193-268 (it is an __m128), the
 // lane-car loop with its own count local, for loops or a bitmap pointer (all 148-160).
+// m13s (60 builds, scratch 29 with volatile reads and one equal arm, build/agent_m13s/h9.py `y1`): in the game nothing keeps EDI over the
+// racer loop. Our counter, then the entity cursor, then the racer count each took it as soon as the one before was in memory. All three
+// read back through volatile, a second counter `j` for view[] / the cursor, and the latch's cursor held in `ent`: the loop is right but
+// for the latch's cursor (game EDI, ours ECX) and the last arm's vtable load. Else left: leadProgress shares its slot with the cursor
+// (game: with the counter) and progress[0] is stored before it. A border behind leadProgress moves the whole frame (182).
 // FUNCTION: 0x001a20f0 (NONMATCHING m1w 49 -> 34: CTrafficCar::Advance takes a bool, not an int (`xor edx,edx; mov dl`). Left: with m_69
 // stored first and x read before z the active arm is the game's exactly, but the entity pointer then stays in EDX (game EDI) and `i`
 // takes EDI (143; about 25 forms that keep the pointer live or read it per arm: 143-274); the vtable load for Velocity one store

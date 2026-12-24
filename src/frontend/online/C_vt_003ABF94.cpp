@@ -39,8 +39,8 @@ inline void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
     m_numEntries++;
 }
 
-// The list's scroll bar height (a dynamically initialised value, 0x56E4C0).
-static float s_scrollHeight = (float)kScreenWidth * 0.0f;
+// The list's scroll bar height. g2: was 0 here; the game's initialiser 0x295D60 loads .rdata 0x3B2070.
+static float s_scrollHeight = 272.0f;   // 0x0056E4C0
 
 // FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::EnterBrowse()
@@ -1114,13 +1114,7 @@ void LobbyPromptCb5(bool ok, void *user)
     }
 }
 
-// m4p (39): the bank in a local, one prompt call with a ?:, the arms the other way round, the 0xB27 block behind the end 39-145; 11 forms.
-// m14l (39): the 0xB27 block and the shared prompt tail move together in every form: guard gotos 237-241, one text local with a
-// shared show label 59 / 239, the prompt in the first arm 59-350, `alt ? B28 : B27` as the argument 108-181; 31 forms.
-// m10l (39): a full copy of the prompt code in both arms 69, others 39-108; 9 forms.
-// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (NONMATCHING i1o 117 -> 39: one whole FeSetPrompt call per region text, the start sound's first arm returns itself, the timer read into a local before the stores; left: the 0xB27 load stands at the function's end in the game, ours after the userId block, and EAX/ECX/EDX one step off from the first bank load; block at the end / inline test / early exits: 39 to 399; esc421 202 -> 117: the region test is ONE shared block reached from both alt arms (`if (alt) { if (pal) goto regionOk; } else if (!pal) goto regionOk;` then CCC90 + `text = alt ? B28 : B27`): the game re-tests alt (bl) after CCC90, so alt is not constant in that block, and alt is computed into EBX at entry again; tried `alt ? !pal : pal` (172, sete), `(alt && !pal) || (!alt && pal)` and goto-into-else-if (225), the block written per arm with an inline text helper (229: alt folds per arm), FeSetPrompt called in the region block (165); left: the game's region block also carries the prompt tail's first loads (strings, button id, two zero registers) and jumps into the shared tail after them (cross-jump), the B27 load at the function end; earlier: the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; hk2_04: alt as bool/unsigned char/int (int 223 worse, bool 202), alt declared inside the userId arm, text=0 init, int 0 stores for the bool fields: all 202; suspect: the game keeps flags (alt) in EBX from entry and uses immediate zeros, ours CSEs a zero into EBX and sinks alt into the userId arm; best score 202)
-// m13l (39, unchanged): `if (userId == 0) goto session;` puts the 0xB27 block at the function's end as in the game, but the
-// shared prompt tail then stays there too (237); the error prompt first 290-295; nested / joined returns 39.
+// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (MATCH m13s, 39 -> 0: `if (!ok) {..} if (ok) {..}` instead of a goto to the prompt, plus `goto session`; each alone 39 / 237. History, i1o 117 -> 39: one whole FeSetPrompt call per region text, the start sound's first arm returns itself, the timer read into a local before the stores; left: the 0xB27 load stands at the function's end in the game, ours after the userId block, and EAX/ECX/EDX one step off from the first bank load; block at the end / inline test / early exits: 39 to 399; esc421 202 -> 117: the region test is ONE shared block reached from both alt arms (`if (alt) { if (pal) goto regionOk; } else if (!pal) goto regionOk;` then CCC90 + `text = alt ? B28 : B27`): the game re-tests alt (bl) after CCC90, so alt is not constant in that block, and alt is computed into EBX at entry again; tried `alt ? !pal : pal` (172, sete), `(alt && !pal) || (!alt && pal)` and goto-into-else-if (225), the block written per arm with an inline text helper (229: alt folds per arm), FeSetPrompt called in the region block (165); left: the game's region block also carries the prompt tail's first loads (strings, button id, two zero registers) and jumps into the shared tail after them (cross-jump), the B27 load at the function end; earlier: the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; hk2_04: alt as bool/unsigned char/int (int 223 worse, bool 202), alt declared inside the userId arm, text=0 init, int 0 stores for the bool fields: all 202; suspect: the game keeps flags (alt) in EBX from entry and uses immediate zeros, ours CSEs a zero into EBX and sinks alt into the userId arm; best score 202)
 // The lobby's answer for a game lookup: shows an error prompt, or stores the host and session ids in
 // the screen and moves it to its next state.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
@@ -1131,9 +1125,10 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_aborted = true;
-        goto errorPrompt;
     }
-    if (userId != 0) {
+    if (ok) {                                   // not an `else`: the second test puts the error prompt in front (m13s)
+        if (userId == 0)
+            goto session;
         if (alt) {
             if (g_graphicsManager.m_pal50)
                 goto regionOk;
@@ -1176,27 +1171,27 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             panel.SetText(g_textBank->strings[0x9AA], true);
             return true;
         }
-    }
-    if (sessionId > 0) {
-        strncpy(screen->m_hostName, g_lobbyRequestData, 0x20);
-        float timer = g_fe_557838;
-        screen->m_sessionId = sessionId;
-        screen->m_34 = false;
-        g_fe_557A68 = 0x1F;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = timer;
-        g_feScreenPhase = 3;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled) {
-                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
-                return true;
+    session:
+        if (sessionId > 0) {
+            strncpy(screen->m_hostName, g_lobbyRequestData, 0x20);
+            float timer = g_fe_557838;
+            screen->m_sessionId = sessionId;
+            screen->m_34 = false;
+            g_fe_557A68 = 0x1F;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = timer;
+            g_feScreenPhase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled) {
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    return true;
+                }
+                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
             }
-            g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            return true;
         }
-        return true;
     }
-errorPrompt:
     g_widgetMgr.m_w0E70.Func_CCC90();
     FeSetPrompt(2, g_textBank->strings[0x2B], 0, false);
     return true;

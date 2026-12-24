@@ -1595,6 +1595,9 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
 // `CRoadSeg *sg = seg;` local for the first test 49, plus volatile reads of m_node / seg into locals in front of the half-way stores 44;
 // not used, not 0. Left at 44: +0x1D8 before the segment at 0x176B40, EAX / EDX of the half-way track, the load of +0x216 at 0x176E12
 // (AX in the game; ours takes CX, so `mov eax,ebp` is common to both arms and moves above the je) and one `push 0`.
+// m13s 68 unchanged (41 builds), scratch 24: the half-way node and segment read through volatile locals and a BLOCK_BORDER in front of
+// `chosen = m_216`. Left there: +0x1D8 loaded before the segment, EDX for EAX at 0x176C2B, AX for CX at 0x176E12, one push 0, one `mov eax,ebp`.
+// Equal arms on m_216 give AX but cost the result block (184).
 // FUNCTION: 0x00176af0 (NONMATCHING 68; m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
 // result block): m_node218 stored before m_216; exits through one inline setter that also applies the choice 76-79 (212-239 with
 // UpdateRoadDistanceInl); k1a 97 -> 76 (~1,570 generated forms): LaneEdgeSetup takes the side and the first node as parameters

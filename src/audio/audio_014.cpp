@@ -1743,6 +1743,8 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// m13s 64 unchanged (10 builds): the second kind test replaced by an edge that folds late (`v == v`, `arg == arg`, a known state) 79:
+// it folds too early and the store to `base` is lost; a flag 104.
 // l1a 69 -> 64 (36 forms), CONV_EXPOSE(t) and CONV_EXPOSE(base) are gone: with `k *= t` / `base *= t` as statements of their own and
 // prevClosing set after pitchRate every instruction agrees, and the "dead" lerp store at [esp+0x14] is `base`, kept because the
 // compiler sees a path that still reads it: the kind test repeated on the else arm. The game folds that second test, ours
