@@ -32,7 +32,7 @@ extern float g_fe_5718C8;               // 0x005718C8
 extern CVec2 g_fe_4A2ED0;               // 0x004A2ED0 (0, 0)
 
 // The text box and the panel behind it (.data constants at 0x404D30..0x404D4C).
-static CVec2 s_boxPos   = CVec2(0.0f, 120.0f);          // 0x404D30
+static CVec2 s_boxPos   = CVec2(320.0f, 120.0f);        // 0x404D30 (x: initialiser 0x295780)
 static CVec2 s_boxPivot = CVec2(0.5f, 0.0f);            // 0x404D38
 static CVec2 s_anchor   = CVec2(64.0f, 112.0f);         // 0x404D40
 static CVec2 s_size     = CVec2(512.0f, 64.0f);         // 0x404D48

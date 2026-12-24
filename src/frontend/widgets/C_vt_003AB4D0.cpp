@@ -1145,7 +1145,7 @@ static float kPickUvRight  = 0.625f;            // 0x571788
 static float kPickUvBottom = 0.8125f;           // 0x571720
 static CVec2 kArrowDownPos(112.0f, 333.0f);     // 0x571728
 static CVec2 kArrowPivot(0.5f, 0.5f);           // 0x408170
-static CVec2 kArrowUpPos(0.0f, 123.0f);         // 0x408178
+static CVec2 kArrowUpPos(112.0f, 123.0f);       // 0x408178 (x: initialiser 0x2AF880)
 static CVec2 kArrowSize(24.0f, 12.0f);          // 0x408180
 static CVec2 kArrowDownUv1(0.3125f, 0.0f);      // 0x408188
 static CVec2 kArrowDownUv0(0.0f, 0.34375f);     // 0x408190

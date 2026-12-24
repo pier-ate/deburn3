@@ -16,11 +16,11 @@ extern float g_fe_5712a0;               // 0x005712a0
 extern float g_fe_571268;               // 0x00571268
 extern float g_fe_571288;               // 0x00571288
 extern float g_fe_5712c4;               // 0x005712c4
-float g_fe_5712dc;
-float g_fe_5712a0;
-float g_fe_571268;
-float g_fe_571288;
-float g_fe_5712c4;
+float g_fe_5712dc = 96.0f;              // 0x005712dc (initialiser 0x2AD120)
+float g_fe_5712a0 = 96.0f;              // 0x005712a0 (initialiser 0x2AD100)
+float g_fe_571268 = 640.0f;             // 0x00571268 (initialiser 0x2ACD80)
+float g_fe_571288 = 512.0f;             // 0x00571288 (initialiser 0x2AD0E0)
+float g_fe_5712c4 = 480.0f;             // 0x005712c4 (initialiser 0x2ACDA0)
 
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);
 
@@ -205,13 +205,13 @@ void CB3PromptsComponent::Init()
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern float g_fe_57132c;
-float g_fe_57132c;                                       // 0x0057132c
+float g_fe_57132c = 640.0f;                              // 0x0057132c (initialiser 0x2AD360)
 extern float g_fe_571394;
-float g_fe_571394;                                       // 0x00571394
+float g_fe_571394 = -61.5f;                              // 0x00571394 (initialiser 0x2AD800)
 extern float g_fe_571318;
-float g_fe_571318;                                       // 0x00571318
+float g_fe_571318 = 386.75f;                             // 0x00571318 (initialiser 0x2AD7C0)
 extern float g_fe_571348;
-float g_fe_571348;                                       // 0x00571348
+float g_fe_571348 = 45.0f;                               // 0x00571348 (initialiser 0x2AD730)
 extern float g_fe_571368;
-float g_fe_571368;                                       // 0x00571368
+float g_fe_571368 = 595.0f;                              // 0x00571368 (initialiser 0x2AD760)
 // ==== end datadefs ====

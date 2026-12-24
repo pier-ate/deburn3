@@ -303,9 +303,9 @@ void COnlineScreen3AC08C::RefreshCounts()
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern float g_fe_56ED58;
-float g_fe_56ED58;                                       // 0x0056ed58
+float g_fe_56ED58 = 224.0f;                              // 0x0056ed58 (initialiser 0x29A000)
 extern float g_fe_56ECCC;
-float g_fe_56ECCC;                                       // 0x0056eccc
+float g_fe_56ECCC = 496.0f;                              // 0x0056eccc (initialiser 0x299FA0)
 extern CVec2 g_fe_56ECD8;
-CVec2 g_fe_56ECD8;                                       // 0x0056ecd8
+CVec2 g_fe_56ECD8(600.0f, 96.0f);                        // 0x0056ecd8 (initialiser 0x299FC0)
 // ==== end datadefs ====

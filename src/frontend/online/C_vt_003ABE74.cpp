@@ -55,10 +55,10 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen);      // 0xAAD00 (defined belo
 extern CVec2 g_fe_4A3050;              // 0x004A3050 (0, 0)
 extern float g_fe_56F024;               // 0x0056F024 the text box height
 
-static CVec2 s_joinBoxPos    = CVec2(0.0f, 168.0f);        // 0x405930
+static CVec2 s_joinBoxPos    = CVec2(320.0f, 168.0f);      // 0x405930 (x: initialiser 0x29B820)
 static CVec2 s_joinBoxPivot  = CVec2(0.5f, 0.5f);          // 0x405938
-static CVec2 s_joinPanelSize = CVec2(64.0f, 112.0f);       // 0x405940
-static CVec2 s_joinPanelAnchor = CVec2(513.0f, 113.0f);    // 0x405948
+static CVec2 s_joinPanelAnchor = CVec2(64.0f, 112.0f);     // 0x405940 (g2: the two names were exchanged; SetupPanelEx takes the anchor in ESI)
+static CVec2 s_joinPanelSize = CVec2(513.0f, 113.0f);      // 0x405948
 
 // Opens the online "join game" screen: allocates row text buffers from the frontend text heap,
 // sets up widgets and help text, clears the game entry list and starts listing lobby games.

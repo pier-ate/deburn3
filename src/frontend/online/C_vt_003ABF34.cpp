@@ -2357,9 +2357,9 @@ void CB3OnlineLobbyPage::Func_A2DC0()
     }
 }
 
-// Placeholder layout of the buddy pop-up's panel (0x4054E0 size, 0x4054E8 anchor, 0x4A2FD8 pivot).
-static CVec2 s_popupSize = CVec2(48.0f, 192.0f);       // 0x4054E0
-static CVec2 s_popupAnchor = CVec2(544.0f, 176.0f);    // 0x4054E8
+// The buddy pop-up's panel (pivot 0x4A2FD8). g2: the two names were exchanged; SetupPanelEx 0xFAD30 takes the anchor in ESI, the size in ECX.
+static CVec2 s_popupAnchor = CVec2(48.0f, 192.0f);     // 0x4054E0
+static CVec2 s_popupSize = CVec2(544.0f, 176.0f);      // 0x4054E8
 extern CVec2 g_fe_4A2FD8;                              // 0x004A2FD8 (0, 0)
 extern float g_fe_56EB58, g_fe_56EB20, g_fe_56EBB8;    // 0x0056EB58 / 0x0056EB20 / 0x0056EBB8 (the pop-up menu's width, y, x)
 

@@ -83,7 +83,7 @@ extern inline __declspec(noinline) CVec2 Lerp(const CVec2 &a, const CVec2 &b, fl
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern float g_hudGridRight;
-float g_hudGridRight;                                    // 0x0054f374
+float g_hudGridRight = 0.9375f;                          // 0x0054f374 (initialiser 0x264710)
 extern float g_hudGridLeft;
-float g_hudGridLeft;                                     // 0x0054f394
+float g_hudGridLeft = 0.03125f;                          // 0x0054f394 (initialiser 0x2646F0)
 // ==== end datadefs ====

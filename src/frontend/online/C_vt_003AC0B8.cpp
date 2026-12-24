@@ -13,12 +13,11 @@
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
-// The text ids of the three rows' choices (.rdata 0x3942A4 / 0x3942BC / 0x3942CC) and the values
-// the third row stands for (0x3942F8).
-static const int kRowChoices0[6] = { 0x2C5, 0x2C8, 0x2CA, 0x2C6, 0x2C9, 0xC4F };
-static const int kRowChoices1[4] = { 0xC4F, 0x3C1, 0x3C2, 0x3C3 };
-static const int kRowChoices2[11] = { 0xC4F, 0x3EF, 0x3F3, 0x3F1, 0x3F0, 0x3F6, 0x3F2, 0x3F4, 0x3F5, 0x3EE, 0x3F7 };
-static const int kRowValues2[11] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 };
+// The text ids of the three rows' choices and the values the third row stands for.
+static const int kRowChoices0[6] = { 0x2C5, 0x2C8, 0x2CA, 0x2C6, 0x2C9, 0xC4F };                                        // 0x003942A4
+static const int kRowChoices1[4] = { 0xC4F, 0x3C1, 0x3C2, 0x3C3 };                                                      // 0x003942BC
+static const int kRowChoices2[11] = { 0xC4F, 0x3EF, 0x3F3, 0x3F1, 0x3F0, 0x3F6, 0x3F2, 0x3F4, 0x3F5, 0x3EE, 0x3F7 };    // 0x003942CC
+static const int kRowValues2[11] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 };                                               // 0x003942F8
 
 // FUNCTION: 0x000ab320 ?Func_AB320@C_vt_003AC0B8@@QAE_NPBUSLobbyFilter@@@Z
 // Opens the screen with the three rows set to the values of `filter`.

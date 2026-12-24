@@ -523,7 +523,7 @@ void EaCacheUpdate(EaCacheT *pCache)
         if ((pEntry->uFlags & 0x8000) && (uSent < uDue))
         {
             aText[0] = 0;
-            TagFieldSetNumber(aText, 0x80, "NAME", i);      // the entry's index: the answer comes back with it
+            TagFieldSetNumber(aText, 0x80, "ID", i);     // the entry's index: the answer comes back with it
             TagFieldSetString(aText, 0x80, "ADDR", (const char *)&pEntry->key);
             EaDnsQuery(pCache->pHandle, (const char *)&pEntry->key, aText, -1);
             pEntry->uFlags = (pEntry->uFlags & 0xFFF) | 0x4000;
@@ -549,7 +549,7 @@ void EaCacheUpdate(EaCacheT *pCache)
         }
         else
         {
-            int iIndex = TagFieldGetNumber(TagFieldFind(aText, "NAME"), 0);
+            int iIndex = TagFieldGetNumber(TagFieldFind(aText, "ID"), 0);
             EaCacheEntryT *pEntry;
 
             if (iIndex >= 0 && iIndex < (int)pCache->uUsed

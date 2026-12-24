@@ -452,14 +452,14 @@ void COnlineScreen3ABE34::Func_B3340()
 extern float g_fe_56F598;               // 0x0056F598 (height of the wait text box)
 extern CVec2 g_fe_4A30F8;               // 0x004A30F8 (0, 0)
 extern CVec2 g_fe_4A30F0;               // 0x004A30F0 (0, 0)
-static CVec2 s_errPos     = CVec2(0.0f, 168.0f);        // 0x405E90 error text box position
+static CVec2 s_errPos     = CVec2(320.0f, 168.0f);      // 0x405E90 error text box position (x: initialiser 0x29E6E0)
 static CVec2 s_errPivot   = CVec2(0.5f, 0.5f);          // 0x405E98
-static CVec2 s_errSize    = CVec2(64.0f, 112.0f);       // 0x405EA0 panel size
-static CVec2 s_errAnchor  = CVec2(513.0f, 225.0f);      // 0x405EA8 panel anchor
-static CVec2 s_waitPos   = CVec2(0.0f, 168.0f);        // 0x405EB0 text box position
+static CVec2 s_errAnchor  = CVec2(64.0f, 112.0f);       // 0x405EA0 panel anchor (g2: anchor and size were exchanged; SetupPanelEx: ESI anchor)
+static CVec2 s_errSize    = CVec2(513.0f, 225.0f);      // 0x405EA8 panel size
+static CVec2 s_waitPos    = CVec2(320.0f, 168.0f);      // 0x405EB0 text box position (x: initialiser 0x29E700)
 static CVec2 s_waitPivot  = CVec2(0.5f, 0.5f);          // 0x405EB8
-static CVec2 s_waitSize   = CVec2(64.0f, 112.0f);       // 0x405EC0 panel size
-static CVec2 s_waitAnchor = CVec2(513.0f, 113.0f);      // 0x405EC8 panel anchor
+static CVec2 s_waitAnchor = CVec2(64.0f, 112.0f);       // 0x405EC0 panel anchor
+static CVec2 s_waitSize   = CVec2(513.0f, 113.0f);      // 0x405EC8 panel size
 
 // esc602: the CVec2 temporary in a call-free inline helper (as ClearTextBoxOffset below, R11). Written in
 // OnlineEnterWait's body it made OnlineEnterWait an aligned-class caller of Func_D4700, and AddHint 0xD3F30 /

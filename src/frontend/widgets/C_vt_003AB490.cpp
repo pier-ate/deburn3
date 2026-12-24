@@ -35,18 +35,18 @@ extern bool   g_fe_5A3759;              // 0x005A3759 (app/racetask.h)
 extern float g_fe_570710;               // 0x00570710
 extern float g_fe_5707f4;               // 0x005707f4
 extern float g_fe_570774;               // 0x00570774
-float g_fe_570710;
-float g_fe_5707f4;
-float g_fe_570774;
-float g_fe_570704;
-float g_fe_57072C;
-float g_fe_570730;
-float g_fe_570744;
-float g_fe_570750;
-float g_fe_570754;
-float g_fe_570758;
-float g_fe_570760;
-float g_fe_5707C0;
+float g_fe_570710 = 610.0f;             // 0x00570710 (initialiser 0x2A7900)
+float g_fe_5707f4 = 640.0f;             // 0x005707F4 (initialiser 0x2A78C0)
+float g_fe_570774 = 480.0f;             // 0x00570774 (initialiser 0x2A78E0)
+float g_fe_570704 = 128.0f;             // 0x00570704 (initialiser 0x2A77B0)
+float g_fe_57072C = 597.400024f;        // 0x0057072C (initialiser 0x2A77D0)
+float g_fe_570730 = 640.0f;             // 0x00570730 (initialiser 0x2A7790)
+float g_fe_570744 = 176.0f;             // 0x00570744 (initialiser 0x2A7A20)
+float g_fe_570750 = 640.0f;             // 0x00570750 (initialiser 0x2A73F0)
+float g_fe_570754 = 12.0f;              // 0x00570754 (initialiser 0x2A7A40)
+float g_fe_570758 = 48.0f;              // 0x00570758 (initialiser 0x2A77F0)
+float g_fe_570760 = 450.0f;             // 0x00570760 (initialiser 0x2A7920)
+float g_fe_5707C0 = 22.0f;              // 0x005707C0 (initialiser 0x2A79C0)
 
 // 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h (an 8-aligned frame).
 extern float g_fe_5707B0;               // 0x005707B0
@@ -966,9 +966,9 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern float g_fe_57087C;
-float g_fe_57087C;                                       // 0x0057087c
+float g_fe_57087C = 608.0f;                              // 0x0057087c (initialiser 0x2A8020)
 extern float g_fe_570848;
-float g_fe_570848;                                       // 0x00570848
+float g_fe_570848 = 400.0f;                              // 0x00570848 (initialiser 0x2A8000)
 extern float g_fe_570868;
-float g_fe_570868;                                       // 0x00570868
+float g_fe_570868 = 320.0f;                              // 0x00570868 (initialiser 0x2A7FE0)
 // ==== end datadefs ====

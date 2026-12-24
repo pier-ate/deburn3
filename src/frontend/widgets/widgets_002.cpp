@@ -1366,5 +1366,5 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern float g_fe_56FD58;
-float g_fe_56FD58;                                       // 0x0056fd58
+float g_fe_56FD58 = 640.0f;                              // 0x0056fd58 (initialiser 0x2A2340)
 // ==== end datadefs ====

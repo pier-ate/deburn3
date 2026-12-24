@@ -45,9 +45,11 @@ static CVec2 kIcon2Pos(255.0f, 343.0f);     // 0x407150
 static CVec2 kIcon2Sz(32.0f, 32.0f);        // 0x407158
 static CVec2 kPivotRight(1.0f, 0.6f);                       // 0x407188
 static CVec2 kPivotLeft(0.0f, 0.4f);                        // 0x407190
-static CFeUVRect kUvSel[3] = { { CVec2(0.5f, 0.0f), CVec2(1.0f, 0.5f) },     // 0x407160
-                               { CVec2(0.0f, 0.0f), CVec2(0.5f, 0.5f) },     // 0x4A32F0 / 0x407170
-                               { CVec2(0.0f, 0.5f), CVec2(0.5f, 1.0f) } };   // 0x407178
+// The region icon's three uv rectangles. Loose vectors in the game, not one array: rect 0 = 0x407160, 0x407168; rect 1 = 0x4A32F0,
+// 0x407170; rect 2 = 0x407178, 0x407180. No address on the definition's own lines: the PC port turned the array into a view of 0x407178 (g2).
+static CFeUVRect kUvSel[3] = { { CVec2(0.5f, 0.0f), CVec2(1.0f, 0.5f) },
+                               { CVec2(0.0f, 0.0f), CVec2(0.5f, 0.5f) },
+                               { CVec2(0.0f, 0.5f), CVec2(0.5f, 1.0f) } };
 static CFeUVRect kUvHalf  = { CVec2(0.5f, 0.5f), CVec2(1.0f, 1.0f) };        // 0x407100
 
 #define FLD(T, off) (*(T *)((char *)this + (off)))

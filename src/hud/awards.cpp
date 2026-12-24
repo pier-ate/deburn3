@@ -11,6 +11,8 @@
 #include "core/rdataconst.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 
+static float kCountHeight = 56.0f;      // 0x0054FD08 (initialiser 0x268360): height of the takedown count's text
+
 // FUNCTION: 0x00059d20  (k1p 18 -> MATCH: `pool + 1` in a local of its own, set next to `pool` (0x4F020); in the link too once g_hudWideBar escapes, config/data_cppescape.csv, else 8. Older: esc616 87 -> 49: bar u/v through `float *uv = &bar->u` (hud_007's esc107 form);
 // left: player EDI/view EBX swapped (17 regalloc rows), the label pivot/pos stores (the game stores pivot.y before the
 // pushes and pos.y last; esc590's split member order gives other rows, 49). Older: player/pool web EDI vs view EBX swapped, ours EBX/EDI; bar u store scheduled late and v store after size; tried: Place helper for the bar, u before size, u/v after Place, pool/view order swap, m_progress first, bar pivot local, v before u, view decl after m_progress (98), icons-first (110); suspect: the game computes m_progress (imul edi,player*0x27e0) before the view lea (ebx), but moving the view decl after m_progress scores worse; the old score-56 build used separate g_hudBarColour/g_hudWhite globals, retired (esc130), so it no longer reproduces; compare look-alike hud_010 0x53ED0; best score 73 with the old shared SetText stand-in (this=EBX, ret 0x1c: unfaithful); esc457: score 115 with esc425's faithful SetText (this + 7 on the stack, ret 0x20), the same source; the frame is then 0x28 where the game has 0x18 (16 bytes more locals), the lead to follow; esc507 115 -> 87: the bar's locals and SetText's pivot/pos each in a `{ }` block share the game's slots (frame 0x18); left: player EDI/view EBX swapped, bar u/v stores scheduled after pos/size, view-after-m_progress 112;
@@ -118,7 +120,7 @@ void CB3HUDTakedowns::Refresh()
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
         CVec2 pivot(0.0f, g_hudFont->baseline);
         CVec2 pos(lw + lx + 8.0f, 47.0f);
-        m_count->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, kHudTextHeight, 1.5f, m_countText, 1, FLT_MAX);
+        m_count->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, kCountHeight, 1.5f, m_countText, 1, FLT_MAX);
     }
     if (!m_icons)
         return;

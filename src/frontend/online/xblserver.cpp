@@ -21,7 +21,7 @@
 // The layout of the connect screen's panel and text box (.data constants at 0x404EA0).
 extern float g_fe_56E574;               // 0x0056E574 text box height
 extern CVec2 g_fe_4A2F00;               // 0x004A2F00 (0, 0)
-static CVec2 s_boxPos    = CVec2(0.0f, 168.0f);         // 0x404EA0
+static CVec2 s_boxPos    = CVec2(320.0f, 168.0f);       // 0x404EA0 (x: initialiser 0x296320)
 static CVec2 s_boxPivot  = CVec2(0.5f, 0.5f);           // 0x404EA8
 static CVec2 s_panelPos  = CVec2(64.0f, 112.0f);        // 0x404EB0
 static CVec2 s_panelSize = CVec2(513.0f, 113.0f);       // 0x404EB8

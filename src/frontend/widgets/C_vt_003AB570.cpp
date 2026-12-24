@@ -109,7 +109,7 @@ void C_vt_003AB570::Release()
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern float g_feBlendScale;
-float g_feBlendScale;                                    // 0x00571718
+float g_feBlendScale = 3.33333325f;                      // 0x00571718 (initialiser 0x2AF590)
 // ==== end datadefs ====
 
 extern float g_fe_571538, g_fe_571518, g_fe_5714dc, g_fe_5714b4;    // 0x00571538.. (layout anchors)

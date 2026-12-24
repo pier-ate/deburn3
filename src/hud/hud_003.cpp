@@ -24,14 +24,13 @@ static CVec2 s_boostUV[7] =             // 0x0054F680
     CVec2(kBoostU1, kBoostV1), CVec2(kBoostU0, kBoostV1), CVec2(kBoostU1, kBoostV1),
 };
 
-// The icon's vertices as fractions of the sprite size (0x003FCF38) and its polygons
-// (0x00388928: vertex count, then up to four vertex indices).
-static float s_boostVerts[7][2] =
+// The icon's vertices as fractions of the sprite size, and its polygons (vertex count, then up to four vertex indices).
+static float s_boostVerts[7][2] =       // 0x003FCF38
 {
     { 0.0f, 0.0f }, { 0.5f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 0.45f },
     { 0.0f, 1.0f }, { 0.5f, 1.0f }, { 1.0f, 1.0f },
 };
-static const unsigned char s_boostPolys[4][5] =
+static const unsigned char s_boostPolys[4][5] =     // 0x00388928
 {
     { 4, 0, 1, 3, 2 }, { 4, 4, 5, 3, 6 }, { 3, 0, 3, 4, 7 }, { 3, 2, 3, 6, 7 },
 };

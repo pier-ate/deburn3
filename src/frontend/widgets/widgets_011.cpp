@@ -17,17 +17,18 @@
 
 extern float g_fe_571E20;               // 0x00571E20 (right edge the hint text may reach)
 
-// The panel's layout table (.data 0x4087B0-0x40882F, file-static in the original): pairs of floats.
+// The panel's layout table (.data, file-static in the original): pairs of floats. g2: four x values were 0 here; the game's
+// initialisers set them (they are 0 in the image).
 struct SPair { float x, y; };
-static SPair s_layout[16] = {
+static SPair s_layout[16] = {           // 0x004087B0
     { 556.0f, 107.0f },                 // 0x4087B0 header text position
-    { 0.0f, 107.0f },                   // 0x4087B8 header image / cap position
+    { 140.0f, 107.0f },                 // 0x4087B8 header image / cap position
     { 120.0f, 140.0f },                 // 0x4087C0 text row origin
     { -30.0f, 33.0f },                  // 0x4087C8 text row step
-    { 0.0f, 140.0f },                   // 0x4087D0 image row origin
+    { 140.0f, 140.0f },                 // 0x4087D0 image row origin
     { 0.0f, 33.0f },                    // 0x4087D8 image row step
-    { 0.0f, 360.0f },                   // 0x4087E0 (unused here)
-    { 0.0f, 360.0f },                   // 0x4087E8 (unused here)
+    { 570.0f, 360.0f },                 // 0x4087E0 (unused here)
+    { 640.0f, 360.0f },                 // 0x4087E8 (unused here)
     { 0.0f, 0.1640625f },               // 0x4087F0 header image uv0
     { 0.6484375f, 0.3984375f },         // 0x4087F8 header image uv1
     { 0.0f, 0.4296875f },               // 0x408800 row 0 bar uv0

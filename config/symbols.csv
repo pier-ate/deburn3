@@ -4241,6 +4241,10 @@ address,name,kind,convention,confidence,source,notes
 0x00405880,s_listPivot,data,,medium,p221_fe,CVec2 (0.5 0)
 0x00557980,g_feListColour,data,,low,p221_fe,CVec4 colour passed to SetupAnchoredRect in 0xA8330
 0x0056EEF0,g_feScrollAnchor,data,,low,p221_fe,CVec2 anchor of the scroll widget Init
+0x0056EEFC,kMenuWidth,data,float,high,g2,192: width of the online lobby menu (0xA7FF0 and 0xA8679); initialiser 0x29B1C0
+0x0054FD08,kCountHeight,data,float,high,g2,56: height of the takedown count text (0x5A010); initialiser 0x268360
+0x0056E4C0,s_scrollHeight,data,float,high,g2,272: scroll bar height of the online list (C_vt_003ABF94); initialiser 0x295D60
+0x004087B0,s_layout,data,,high,g2,16 pairs of floats: layout table of 0xEDDC0 (widgets_011)
 0x0056EF10,g_feScrollHeight,data,,low,p221_fe,float height of the scroll widget Init
 0x00100CD0,CNetPlayer::RegisterMessages,function,custom(this=EAX),medium,p223_net,installs message slots
 0x000FF650,MatrixAxisAngle,function,custom(axis=EAX pos=EDI m=ESI angle stack),medium,p223_net,matrix to axis/angle/translation
@@ -4363,7 +4367,7 @@ address,name,kind,convention,confidence,source,notes
 0x000B69E0,C_vt_003AB488::FreeRows,func,this=eax,likely,p243_fe,"frees the two rows of five sprites (FreeInline x10, layer from this+8)"
 0x00096120,COnlineScreen3ABE44::Activate2,func,this=ebx,guess,p243_fe,"makes the screen current; title text, panel and text box; calls StartConnect"
 0x000CD5E0,C_vt_003AB580::LayoutTexts,func,this on stack ret 4,guess,p243_fe,"two columns of tally text: IntToWStr + SetupFontText for name and number"
-0x00404EA0,g_fe_404EA0,data,,guess,p243_fe,"CVec2 (0,168) text box position of the XBL server screen"
+0x00404EA0,g_fe_404EA0,data,,guess,p243_fe,"CVec2 (320,168) text box position of the XBL server screen"
 0x00404EA8,g_fe_404EA8,data,,guess,p243_fe,"CVec2 (0.5,0.5) pivot"
 0x00404EB0,g_fe_404EB0,data,,guess,p243_fe,"CVec2 (64,112) panel anchor"
 0x00404EB8,g_fe_404EB8,data,,guess,p243_fe,"CVec2 (513,113) panel size"
@@ -4541,10 +4545,10 @@ address,name,kind,convention,confidence,source,notes
 0x003F7B08,g_plusSign,data,,likely,p276_fron,"L""+"""
 0x004A3050,g_fe_4A3050,data,,likely,p276_fron,"CVec2 (0,0) pivot"
 0x0056F024,g_fe_56F024,data,,likely,p276_fron,"float text box height (dynamic init, 0)"
-0x00405930,s_joinBoxPos,data,,likely,p276_fron,"CVec2(0,168)"
+0x00405930,s_joinBoxPos,data,,likely,p276_fron,"CVec2(320,168) (x: initialiser 0x29B820)"
 0x00405938,s_joinBoxPivot,data,,likely,p276_fron,"CVec2(0.5,0.5)"
-0x00405940,s_joinPanelSize,data,,likely,p276_fron,"CVec2(64,112)"
-0x00405948,s_joinPanelAnchor,data,,likely,p276_fron,"CVec2(513,113)"
+0x00405940,s_joinPanelAnchor,data,,likely,p276_fron,"CVec2(64,112) (g2: anchor / size names were exchanged)"
+0x00405948,s_joinPanelSize,data,,likely,p276_fron,"CVec2(513,113)"
 0x00120BA0,InitCrashRecord,function,custom(eax=car) stdcall ret 8,low,p277_vehi,sets a crash record up from the replaced car (traffic_001.cpp, not decompiled)
 0x003EC258,g_hudCfg,data,,medium,p278_audi,const char * "../export/ValueDB/Sound/HUD.cfg"
 0x003EC25C,g_hudGroupAggr,data,,medium,p278_audi,const char * "Sound/Hud/Aggressive Driving"
@@ -4920,8 +4924,8 @@ address,name,kind,convention,confidence,source,notes
 0x004A30F8,g_fe_4A30F8,data,CVec2,low,p359_fron,(0,0) pivot used by the wait panel
 0x00405EB0,s_waitPos,data,CVec2,medium,p359_fron,static (0,168) in C_vt_003ABE34 TU
 0x00405EB8,s_waitPivot,data,CVec2,medium,p359_fron,static (0.5,0.5)
-0x00405EC0,s_waitSize,data,CVec2,medium,p359_fron,static (64,112)
-0x00405EC8,s_waitAnchor,data,CVec2,medium,p359_fron,static (513,113)
+0x00405EC0,s_waitAnchor,data,CVec2,medium,p359_fron,static (64,112) (g2: anchor / size names were exchanged)
+0x00405EC8,s_waitSize,data,CVec2,medium,p359_fron,static (513,113)
 0x000A86D0,Func_A86D0,func,custom(eax),low,p360_fron,COnlineScreen3ABDF4 helper called by Open (this=EAX; and esp -16 frame); not decompiled
 0x000C1970,Func_C1970,func,custom(eax)+stack,low,p360_fron,CB3ChatDisplayComponent set-up (this=EAX; mode on the stack; tail-jumps into 0xC1BD0); not decompiled
 0x000CB5F0,Func_CB5F0,func,custom(ebx)+stack,low,p360_fron,C_vt_003AB5C0 (g_widgetMgr+0xF08) set-up; this=EBX; ret 4; not decompiled
@@ -4977,7 +4981,7 @@ address,name,kind,convention,confidence,source,notes
 0x00571A14,g_fe_571A14,data,float,medium,p368_fron,default row centre x (SetRowType)
 0x005719C8,g_fe_5719C8,data,float,medium,p368_fron,row width for kind 4
 0x004083F0,g_feRowColourDim2,data,CVec4,medium,p368_fron,second sprite colour at rest (g_feRowColourDim+0x10)
-0x00405E90,s_errPos,data,-,medium,p369_fron,CVec2(0,168) Func_B3E70 text box position (pivot 0x405E98, size 0x405EA0, anchor 0x405EA8)
+0x00405E90,s_errPos,data,-,medium,p369_fron,CVec2(320,168) Func_B3E70 text box position (pivot 0x405E98, panel anchor 0x405EA0, size 0x405EA8)
 0x004A30F0,g_fe_4A30F0,data,-,medium,p369_fron,CVec2 (0,0) pivot used by Func_B3E70 SetupPanelEx
 0x0056BD78,g_fe_56BD78,data,-,medium,p369_fron,float text scale of the goal list cells (Func_82010)
 0x000DF6E0,CB3SatNavComponent::Func_DF6E0,function,thiscall(this=ECX),medium,p370_fron,frees the picker sprite blocks and parks it at the layout point
@@ -5175,8 +5179,8 @@ address,name,kind,convention,confidence,source,notes
 0x0056EB58,g_fe_56EB58,data,,likely,p410_fron,float runtime-set: pop-up menu width (A01F0)
 0x0056EB20,g_fe_56EB20,data,,likely,p410_fron,float runtime-set: pop-up menu y (A01F0)
 0x0056EBB8,g_fe_56EBB8,data,,likely,p410_fron,float runtime-set: pop-up menu x (A01F0)
-0x004054E0,s_popupSize,data,,likely,p410_fron,CVec2 (48,192) pop-up panel size
-0x004054E8,s_popupAnchor,data,,likely,p410_fron,CVec2 (544,176) pop-up panel anchor
+0x004054E0,s_popupAnchor,data,,likely,p410_fron,CVec2 (48,192) pop-up panel anchor (g2: anchor / size names were exchanged)
+0x004054E8,s_popupSize,data,,likely,p410_fron,CVec2 (544,176) pop-up panel size
 0x004A2FD8,g_fe_4A2FD8,data,,likely,p410_fron,CVec2 (0,0) pivot
 0x0008DCA0,EaFormShow,func,stdcall,medium,p412_fron,second terms/account form screen entry (screen on stack + flag; ret 8); called from 0x6CC60
 0x0008F080,EaDobShow,func,stdcall,medium,p412_fron,date-of-birth screen entry (screen on stack; ret 4); called from 0x6CC60
@@ -5498,8 +5502,8 @@ address,name,kind,convention,confidence,source,notes
 0x000ECE60,Func_ECE60,function,thiscall-stack-this+eax-list,low,p441_fe,CB3TableComponent text box over a string list; this + 5 stack args, list=EAX, ret 0x18
 0x000A9A90,OnlineAddGame,function,cdecl,medium,p442_fe,game-list callback: fourteen scalars + screen (CLobbyClient::ListCallback; i5o)
 0x00405E98,s_errPivot,data,,medium,p442_fe,CVec2(0.5;0.5)
-0x00405EA0,s_errSize,data,,medium,p442_fe,CVec2(64;112) panel size
-0x00405EA8,s_errAnchor,data,,medium,p442_fe,CVec2(513;225) panel anchor
+0x00405EA0,s_errAnchor,data,,medium,p442_fe,CVec2(64;112) panel anchor (g2: anchor / size names were exchanged)
+0x00405EA8,s_errSize,data,,medium,p442_fe,CVec2(513;225) panel size
 0x0008C670,BoardIconStrip,function,cdecl,medium,p443_fe,results board icon-strip draw callback (origin; scale; unused; tint; ctx)
 0x0056FB90,g_fe_56FB90,data,,low,p443_fe,float squash strength in DrawTallySprite (initialiser-set)
 0x0056FC3C,g_fe_56FC3C,data,,low,p443_fe,float shadow offset scale in DrawTallySprite (initialiser-set)
@@ -5722,7 +5726,7 @@ address,name,kind,convention,confidence,source,notes
 0x000F5D50,DrawGlobeBackdrop,function,cdecl-where-EDI,low,p513_fe,textured backdrop quads of the globe (where=EDI colour angle on stack); called from DrawGlobe 0xF58EC
 0x00090FC0,COnlineScreen3ABFAC::Activate,function,thiscall-EBX-ret8,medium,p513_fe,online account screen activate (rooms list + text box)
 0x0056E3E8,g_fe_56E3E8,data,float,medium,p513_fe,list width base (menu width 0 in .data)
-0x00404D30,s_boxPos_ABFAC,data,CVec2,medium,p513_fe,(0,120) text box pos (file static of C_vt_003ABFAC)
+0x00404D30,s_boxPos_ABFAC,data,CVec2,medium,p513_fe,(320,120) text box pos (file static of C_vt_003ABFAC)
 0x004A2ED0,g_fe_4A2ED0,data,CVec2,medium,p513_fe,(0,0) panel pivot
 0x003FCAB0,g_boostFlameTint,data,CVec4,medium,p514_mix,colour factor multiplied into the flame strip colour (1 1 1 1)
 0x0054F408,g_bfEdge408,data,float,low,p514_mix,boost flame edge sag factor

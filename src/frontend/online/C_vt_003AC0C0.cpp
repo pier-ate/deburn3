@@ -15,7 +15,7 @@ extern CFeHelpText g_fe_46889C;                 // 0x0046889C (screens_C_vt_003A
 char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesim.h)
 
 // Initialised data at 0x405630-0x405660 (the terms text box and its prompt panel).
-static CVec2   s_boxPos      = CVec2(0.0f, 168.0f);        // 0x405630 text box position
+static CVec2   s_boxPos      = CVec2(320.0f, 168.0f);      // 0x405630 text box position (x: initialiser 0x299F80)
 static CVec2   s_boxPivot    = CVec2(0.5f, 0.5f);          // 0x405638
 static CVec2   s_panelAnchor = CVec2(64.0f, 112.0f);       // 0x405640
 static CVec2   s_panelSize   = CVec2(513.0f, 113.0f);      // 0x405648

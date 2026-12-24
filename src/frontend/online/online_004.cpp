@@ -23,6 +23,8 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 
+static float kMenuWidth = 192.0f;       // 0x0056EEFC (initialiser 0x29B1C0): width of the lobby's menu
+
 // The lobby's name callback, in a helper of its own as in C_vt_003ABF34.cpp: Open has an aligned entry, and with the address
 // taken in Open itself OnPlayerName 0x9F790 pads its frame by 4 in the whole-program link.
 static __forceinline void SetNameCallback(void *screen)
@@ -166,7 +168,7 @@ void COnlineScreen3ABDF4::ResetMenu()
     menuList->pos = 0;
     menuList->count = 4;
     CloseMenuWidget();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, kMenuWidth, false);
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     if (g_fe_57BD1C) {
@@ -989,7 +991,7 @@ void COnlineScreen3ABDF4::Func_A84A0()
     }
     menuList->pos = 0;
     CloseMenuWidget();
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_items, false, kMenuWidth, false);
     m_state = STATE_3;
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);

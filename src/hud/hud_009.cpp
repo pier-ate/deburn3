@@ -512,7 +512,7 @@ void CB3HUD::SetRoot(CVec2 *pos, CVec2 *size)
 float g_hudSafeBottom = 458.0f;                          // 0x0054fa94 (XCU sets 458.0; mvploop62)
 extern CB3HUDManager g_hudManager;
 CB3HUDManager g_hudManager;                                              // 0x0054f900
-float g_hudSafeRight;                                    // 0x0054fa98
+float g_hudSafeRight = 610.0f;                           // 0x0054fa98 (initialiser 0x266D80)
 // ==== end datadefs ====
 
 // CB3HUDManager::Setup 0x52AB0: promoted out of B3_MVP by esc75. Two alignment causes cost its neighbours when it was

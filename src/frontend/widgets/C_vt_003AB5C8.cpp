@@ -21,7 +21,7 @@ static float kPanelWidth  = 368.0f;     // 0x571154
 static float kPanelHeight = 240.0f;     // 0x571130
 static float kPanelX      = 240.0f;     // 0x57119C
 static float kPanelY      = 96.0f;      // 0x571170
-static CVec2 s_titlePos(0.0f, 76.0f);   // 0x407D60
+static CVec2 s_titlePos(610.0f, 76.0f); // 0x407D60 (x: initialiser 0x2ACB40)
 
 extern struct CTexture *g_feSettingsTexture;    // 0x00464600
 

@@ -1645,6 +1645,6 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
 
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-float g_feTextLimit;                                     // 0x00571bc8
-float g_feTextLimitNarrow;                               // 0x00571b6c
+float g_feTextLimit = 111.200005f;                       // 0x00571bc8 (initialiser 0x2B1720)
+float g_feTextLimitNarrow = 111.200005f;                 // 0x00571b6c (initialiser 0x2B1760)
 // ==== end datadefs ====

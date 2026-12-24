@@ -15,7 +15,7 @@
 #include "net/fesprites.h"
 #include "core/textbank.h"
 
-static CVec2 s_textAnchor = CVec2(0.0f, 168.0f);        // 0x4060F0
+static CVec2 s_textAnchor = CVec2(320.0f, 168.0f);      // 0x4060F0 (x: initialiser 0x29F860)
 static CVec2 s_textPivot  = CVec2(0.5f, 0.5f);          // 0x4060F8
 static CVec2 s_panelAnchor = CVec2(64.0f, 112.0f);      // 0x406100
 static CVec2 s_panelSize  = CVec2(513.0f, 113.0f);      // 0x406108
