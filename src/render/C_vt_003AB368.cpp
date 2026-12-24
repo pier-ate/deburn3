@@ -210,7 +210,7 @@ static __forceinline void BoostMessageCue(float volume)
 {
     g_sfx.Play(g_sfx.m_channelA, 0x79477E7C94566800ui64, volume, 1.0f, false, 0.0f);
 }
-// FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING 16; m8r unchanged, 35 forms: equal arms on the message's stores 16, on low / base / rate or the volume 80-155, base before low 18, dead CVec2 / zero variable 16-59; m4b unchanged, 39 forms: 16-146;m2b unchanged, 12 aggregate-count forms (16-264); esc582: 16, the four reloads after Play come
+// FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING 16; m18r unchanged, 44 forms: the game reloads 1.0, dt, base, low, ours exactly the reverse; a volatile read of low in the loop step gives the two slots (62) but not the order; m8r unchanged, 35 forms: equal arms on the message's stores 16, on low / base / rate or the volume 80-155, base before low 18, dead CVec2 / zero variable 16-59; m4b unchanged, 39 forms: 16-146;m2b unchanged, 12 aggregate-count forms (16-264); esc582: 16, the four reloads after Play come
 // out in exactly the reverse order (game: 1.0, dt, base, low); prev declared before the Play block 25, Play args
 // inline 16, colour declared late 16, int created 64, alpha before the m_08 update 22, base -= 26 before low 18
 // (fixes the loop-end homes, breaks the entry ones), permuter 600 s; esc667: the Play block's shape does not move

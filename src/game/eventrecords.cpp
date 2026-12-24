@@ -397,7 +397,9 @@ picked:
     return *(const SCarId *)&result;
 }
 
-// FUNCTION: 0x0005f0a0 (NONMATCHING 59; m16r unchanged, 60 forms: 24 in scratch with the game's 257 instructions and frame: the car
+// FUNCTION: 0x0005f0a0 (NONMATCHING 59; m18r unchanged, 32 forms on m16r's 24: the slots of colour / uses turn right with one reference more
+// to colour (volatile read in `best = colour`, 38) or one less to uses (one `uses++` behind both arms, 82: the arms then stay); equal arms
+// elsewhere, swapped or volatile halves 24-172; m16r unchanged, 60 forms: 24 in scratch with the game's 257 instructions and frame: the car
 // tested first (lo, hi, then the colour), that test in equal arms on `i`, `const SCarId &c = request->m_cars[j]`, no CONV_EXPOSE(colour), a
 // volatile read of i in front of `uses < bestUses`. Left: EAX / ECX exchanged in the j loop, the lo compare's sides, slots of uses / colour. 58 until include/game/input.h read g_k384148 / g_k384150 by name: either of the two alone gives
 // 59, both as literals 58 (m5c): an accident of numbering, not a cause to look for here. m9h unchanged, 69 forms: closest 55, not kept (volatile + equal

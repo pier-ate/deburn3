@@ -338,7 +338,7 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
     return a + (b - a) * f;
 }
 
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 73; m10h unchanged, 33 forms: `* one` inside axis * inv 73, the loop's dot product 136-189, the third band's cut 153-239, the axis from scalars or helpers 73-271; m8h unchanged, 29 forms: axis, inv or the dot products through `* one` / `+ zero` 73-523; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 61; m18r 73 -> 61: `inv` holds the cross term, the determinant and the reciprocal, first set before axis.y = d.x (0x5DD40's match): the 15 rows in front of the loop agree. Left: the loop's first dot product (game copies axis.y and multiplies by c[0].y in memory, y term as the sum's target, both sums), one CutPoint in the third band; m10h unchanged, 33 forms: `* one` inside axis * inv 73, the loop's dot product 136-189, the third band's cut 153-239, the axis from scalars or helpers 73-271; m8h unchanged, 29 forms: axis, inv or the dot products through `* one` / `+ zero` 73-523; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two
 // stops are copied; 0.51f is the const object at 0x389DD0 (m3b), all seven reads or it costs. Left, 14 rows besides slots:
 // `axis.y *= inv` in place in XMM3 (equal arms on it 138), the y term as the sum's left operand in the loop (its operand
 // orders 73, equal arms 609-643), one load and one copy in the third band. History: 136; i9p unchanged, ~1,000 forms: 134 at best, but 0x5C380 then
@@ -355,10 +355,10 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
     const CVec2 &d = *dir;
     CVec2 axis;
     axis.x = 0.0f - d.y;
+    float inv = s.x * d.y;      // m18r: as in DrawFadeQuads: cross term, determinant, reciprocal in one variable
     axis.y = d.x;
-    float det = s.y * axis.y;
-    det -= s.x * d.y;
-    float inv = 1.0f / det;
+    inv = s.y * d.x - inv;
+    inv = 1.0f / inv;
     axis.x *= inv;
     axis.y *= inv;
     // The four colour stops (A at 0, B at 0.48, C at 0.51, D at 1). Any other style leaves them unset.
@@ -469,7 +469,7 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
     }
 }
 
-// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@00PBUCVec2@@11H11M@Z (NONMATCHING m15r 31 unchanged, 14 forms: the determinant, inv or axis.y in accumulators, fade read through volatile 37-131. m10h 31 unchanged, 33 forms: `* one` in the determinant, the scaling or the dot product 31-60, equal arms on inv, dot or the products 32-102; left: the game scales axis.y in place, ours a copy of inv. m9h 31 unchanged, 10 forms: axis.y scaled first 42; equal arms on the y product put dx / det in the game's registers but leave their compare and jump behind (108). m8h 31 unchanged, 37 forms: axis or inv through `* one` / `+ zero`, equal arms 31-134. k3c 40 -> 31: the axis is the turned direction (-d.y, d.x), scaled in place by 1 / det. Left: the game's second scale is `mulss d.x, inv` in place, ours goes through inv. h18d 40 unchanged, ~220 forms incl. DrawGradientQuads' axis scaled in place. h15d 40 unchanged, 137 hand forms of det / inv / axis + 239 climbed: dx stays in XMM1 (game XMM2) and the game stores axis.y first. h13d 52 -> 40: the two products and
+// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@00PBUCVec2@@11H11M@Z (m18r 31 -> MATCH, 52 forms, plain C++: `inv` holds the cross term, then the determinant, then the reciprocal, first set BEFORE axis.y = d.x, and the determinant reads d.x, not axis.y. History: m15r 31 unchanged, 14 forms: the determinant, inv or axis.y in accumulators, fade read through volatile 37-131. m10h 31 unchanged, 33 forms: `* one` in the determinant, the scaling or the dot product 31-60, equal arms on inv, dot or the products 32-102; left: the game scales axis.y in place, ours a copy of inv. m9h 31 unchanged, 10 forms: axis.y scaled first 42; equal arms on the y product put dx / det in the game's registers but leave their compare and jump behind (108). m8h 31 unchanged, 37 forms: axis or inv through `* one` / `+ zero`, equal arms 31-134. k3c 40 -> 31: the axis is the turned direction (-d.y, d.x), scaled in place by 1 / det. Left: the game's second scale is `mulss d.x, inv` in place, ours goes through inv. h18d 40 unchanged, ~220 forms incl. DrawGradientQuads' axis scaled in place. h15d 40 unchanged, 137 hand forms of det / inv / axis + 239 climbed: dx stays in XMM1 (game XMM2) and the game stores axis.y first. h13d 52 -> 40: the two products and
 // axis.y as locals, both colours declared before they are assigned (~300 forms climbed). h10d 99 -> 52: counted loop as in
 // 0x5CA10 (-> 66) and span / dir declared between count and fade (count stays on the stack). Left: XMM order of the axis. h5h: 99 holds for all 89 positions of span / dir in
 // this function's own parameter list and every callee's orders. Older: h2k 120 -> 99: `axis.x * mid.x + axis.y * mid.y` (107 -> 102 with this order) and `colour` declared, then assigned (-3): the loop now equals the game's apart from axis.x's register and the quad-colour slots agree; left, all before the loop: dx in XMM2 (ours XMM1), span->x loaded before dir->y, count loaded before base (count EDX, base EBX; ours the reverse), fade loaded after axis.y; no gain: about 130 forms of det/inv/axis (a Cross2 helper, named det, axis.y first 124-131, inlined InvAxis), tint/count/base copies or pins, for loops; w49ag 199 -> 120: the uvs walker is a LOCAL copy (`const CVec2 *uv = uvs; ... uv += 6`), not the parameter modified in place: the game keeps it in a stack slot [esp+0x1c] (`mov eax,[ebp+0x1c]; mov [esp+0x1c],eax` before the loop), ours incremented the parameter home [ebp+0x1c]; that moves the frame from 0x94 to the game's 0xA4 and the loop's slots/stores back. Left: the game loads `count` (EDX) before `base` (EBX) and ours the reverse; `span->x * dir->y` operand order (ours loads dir->y first); the game's axis.y = dx * inv is computed and stored before axis.x from xmm2 while ours schedules both from xmm3/xmm0 (separate `axis.y = ..; axis.x = ..` statements: 124, insns 149 = game); fade is loaded late (xmm2 at +55) in the game; the quad-colour slots [esp+0x20]/[esp+0x30] are swapped. esc420 196 -> 194: dir->x in a local `dx` (the game loads it first and keeps it in XMM2 for axis.y; ours re-read [eax]); still left: the game loads span->x before dir->y (`span->x * dir->y` vs `dir->y * span->x`: same), stores axis.y before axis.x, frame 0xA4 vs 0x94.right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
@@ -485,10 +485,12 @@ void DrawFadeQuads(const CVec4 *base, const CVec4 *from, const CVec4 *to, const 
     const CVec2 &side = *span;
     CVec2 axis;
     axis.x = 0.0f - d.y;
+    // m18r: one variable for the cross term, the determinant and its reciprocal, first set before d.x is read again:
+    // the compiler numbers it below axis.y and scales axis.y in place, as the game does.
+    float inv = side.x * d.y;
     axis.y = d.x;
-    float dot = side.y * axis.y;
-    float cross = side.x * d.y;
-    float inv = 1.0f / (dot - cross);
+    inv = side.y * d.x - inv;
+    inv = 1.0f / inv;
     axis.x *= inv;
     axis.y *= inv;
     float f = fade;
