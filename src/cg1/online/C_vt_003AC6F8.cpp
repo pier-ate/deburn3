@@ -1708,7 +1708,8 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
     return GetRequestStatus();
 }
 
-// FUNCTION: 0x001bb6b0 (NONMATCHING 49; m10h unchanged, 10 forms: an inlined `row or null` accessor 98-137, id read through its own accessor 76-136; m9h unchanged, 60 forms 69-175: typed rows in both loops (74) make the second loop exact and give the first the
+// FUNCTION: 0x001bb6b0 (NONMATCHING 49; m16v unchanged, 45 forms: a shared inline report body 49-134, record views 49-94, `id` in a local, volatile,
+// borders or equal arms on the typed form 71-175; m10h unchanged, 10 forms: an inlined `row or null` accessor 98-137, id read through its own accessor 76-136; m9h unchanged, 60 forms 69-175: typed rows in both loops (74) make the second loop exact and give the first the
 // second's shape (lea, then test [esi+0x1c0]); the game's first loop tests [ecx+edx+0x1c0] and forms the row after it, which only came out in the
 // second loop when that one alone was typed (94). `last` read as (i + 1) * 0x64 off the game pointer 69-99. m8h unchanged, 83 forms: typed rows in both loops 74, in one loop 94 (gives the other loop's shape), memcpy
 // copies no effect, a volatile test with the border 47; m7c unchanged, 44 forms: a BLOCK_BORDER between `player` and its test in both loops 31 (the offset then

@@ -29,7 +29,7 @@ C_vt_003B11EC g_vt11EC;
 // The engine step is reached from unaligned callers (0x11BE50, 0x11ECF0): no aligned frame in HarnessEntry (R7d).
 static __declspec(noinline) void CallStep(CCarView *car, CCarView *other, int arg, float rpm)
 {
-    g_fsink = ((CGearbox *)((char *)car + 0x1448))->Step(arg & 4, rpm, other->m_speed, arg == 0);   // 0x11F3D2: this=ESI, boost=EDI
+    g_fsink = ((CGearbox *)((char *)car + 0x1448))->Step(rpm, other->m_speed, arg & 4, arg == 0);   // 0x11F3D2: this=ESI, boost=EDI
 }
 
 static __declspec(noinline) void AlignedPart(CCarView *car, CCarView *other, int arg, float rpm);

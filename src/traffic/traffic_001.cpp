@@ -380,7 +380,7 @@ template <class T> static inline T &At(void *p, int off) { return *(T *)((char *
 // tried: driver call from a noinline helper outside the aligned frame, shiftUp hoisted, m_5C branch order as the game,
 // rng re-derived per use (a CRandom& local took EDI), rng as a reference local.
 // Engine/gearbox step: gear changes, engine speed and the drive force (returned in ST0). this=ESI, boost=EDI.
-float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
+float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)     // m16v: parameter order, see carview.h
 {
     float &revCur = At<float>(this, 0x40);      // m_40 / m_38 hold floats here (rev limit current / base)
     const float &revMax = At<float>(this, 0x38);

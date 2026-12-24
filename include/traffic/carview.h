@@ -179,7 +179,8 @@ struct CGearbox
     // 0x001214A0 (this=EAX, one stack argument, ret 4): reset and count the gear ratios.
     bool Init(CCarView *owner);
     // 0x00121560 (this=ESI, boost=EDI, three stack dwords, ret 0xC; result in ST0): the drive force.
-    float Step(int boost, float pedal, float wheel, int autoBox);
+    // m16v: boost stands behind wheel (0x11F38C / 0x11F3B4 evaluate autoBox, boost, wheel in that order).
+    float Step(float pedal, float wheel, int boost, int autoBox);
     void ClearState()
     {
         m_result = 0.0f;

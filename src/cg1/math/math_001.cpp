@@ -178,7 +178,7 @@ int CCollMesh::Query(const void *a, void *b)
     return result;
 }
 
-// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING 10; m9v unchanged, 22 forms: blocks, declarations, equal arms and a box reference 10, `end` as a reference 12, `to` in equal arms 40-102. m6v unchanged, 24 forms: own locals, by-value structs, references and equal arms for one box value of the
+// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING 10; m16v: 10 parameter orders of SlabClip change nothing here or in 0x1AF980; m9v unchanged, 22 forms: blocks, declarations, equal arms and a box reference 10, `end` as a reference 12, `to` in equal arms 40-102. m6v unchanged, 24 forms: own locals, by-value structs, references and equal arms for one box value of the
 // first or third ClipAxis 10-148. h15a 30 -> 10: CastSegmentFloatMesh takes (seg, mesh, cb, user) like
 // CastSegmentMesh (30 -> 12), `to` read into a local in ClipAxis (12 -> 10). h9a 68 -> 30: the changes of Query
 // 0x1AF980 above; left: the copy order of the first and third ClipAxis. h8a 220 -> 68: the changes of Query 0x1AF980

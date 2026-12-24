@@ -3419,7 +3419,9 @@ static __forceinline int AutoBox(const char *racer) { return FAT(int, racer, 0x1
 static __forceinline float FieldValue(const float &v) { return v; }
 
 // m12v (23 unchanged, 8 builds): the +0x152A flag stored in equal arms 23-69.
-// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 23; m9v unchanged, 63 forms: equal arms on single values 23-131, the box forms 96-191; `setne` stays in AL (game DL). m5v unchanged, 37 forms: the +0x152A flag in other
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 2; m16v 23 -> 2, plain C++: CGearbox::Step takes (pedal, wheel, boost, autoBox), so
+// boost is evaluated in front of wheel (16), and `gearbox` is named right in front of the two Step calls (2). Left: `setne dl` for the +0x152A flag, ours AL.
+// The game takes one more single-use scratch value in front of the setne and none behind it: 43 forms of the flag and of the tests above it, 2-127. m9v unchanged, 63 forms: equal arms on single values 23-131, the box forms 96-191; `setne` stays in AL (game DL). m5v unchanged, 37 forms: the +0x152A flag in other
 // spellings 23-154, the gear compare through helpers 23-101, gearbox named in each Step arm 30. m2v 39 -> 23: GapShare called in each arm of the
 // choice of record, which places the gap read and `cc - a` in front of it. Left: `setne dl` (ours al) and the EAX / ECX / EDX turn after it. k1p 46 -> 39: gearbox named at the top; i6v 123 -> 46: the +0x152A flag stored as `a && b` inside the test of a (the second test costs no
 // code but takes one scratch register, which turns the whole EAX / ECX / EDX rotation back), x in two steps, +0x13C4 read by value. Left: the gap read before
@@ -3453,7 +3455,6 @@ static __forceinline float FieldValue(const float &v) { return v; }
 void CCarSlot9Base::Slot9()
 {
     char *c = (char *)this;
-    CGearbox *gearbox = (CGearbox *)(c + 0x1448);   // k1p: named here, not at the Step calls (46 -> 39)
     float mph = FAT(float, c, 0xBC) * 2.2374146f;
     float a = FAT(float, c, 0x13E0);
     float b = FAT(float, c, 0x13E8);
@@ -3611,12 +3612,13 @@ haveLock:
     float turn = FAT(float, c, 0x1408);
     turn *= lock;
     FAT(float, c, 0x1164) = 0.0f - turn;
+    CGearbox *gearbox = (CGearbox *)(c + 0x1448);   // m16v: named here, not at the top (16 -> 2 with Step's new parameter order)
     if (FAT(float, c, 0x9FC) > FAT(float, c, 0xABC))
-        FAT(float, c, 0x1520) = gearbox->Step(c[0x13FC] & 4, FAT(float, c, 0x1400) - FAT(float, c, 0x1404),
-                                              FAT(float, c, 0x9FC), AutoBox(FAT(char *, c, 0x13F4)));
+        FAT(float, c, 0x1520) = gearbox->Step(FAT(float, c, 0x1400) - FAT(float, c, 0x1404), FAT(float, c, 0x9FC),
+                                              c[0x13FC] & 4, AutoBox(FAT(char *, c, 0x13F4)));
     else
-        FAT(float, c, 0x1520) = gearbox->Step(c[0x13FC] & 4, FAT(float, c, 0x1400) - FAT(float, c, 0x1404),
-                                              FAT(float, c, 0xABC), AutoBox(FAT(char *, c, 0x13F4)));
+        FAT(float, c, 0x1520) = gearbox->Step(FAT(float, c, 0x1400) - FAT(float, c, 0x1404), FAT(float, c, 0xABC),
+                                              c[0x13FC] & 4, AutoBox(FAT(char *, c, 0x13F4)));
     if (c[0x13FC] & 4)
         c[0x1444] = 1;
     else
@@ -4336,7 +4338,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
             CarAt<int>(this, 0x14A4) = 1;
             CarAt<float>(this, 0x14A0) = g_k39B2B0;
         }
-        ((CGearbox *)((char *)this + 0x1448))->Step(0, 0.0f, 0.0f, 0);
+        ((CGearbox *)((char *)this + 0x1448))->Step(0.0f, 0.0f, 0, 0);     // m16v: parameter order
         if (CarAt<int>(CarAt<char *>(this, 0x13F4), 0x1920) == 0)
             UpdatePlayerControls((CCtlCarView *)this);
         car->CrashStep(dt);

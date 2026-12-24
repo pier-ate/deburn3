@@ -6,7 +6,7 @@ static void (*volatile g_fp517)();
 static volatile int g_s517a, g_s517b, g_s517c, g_s517d;
 
 // 0x121560: this=ESI, boost=EDI, pedal/wheel/autoBox on the stack, ret 0xC, result in ST0.
-float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
+float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)     // m16v: parameter order, see carview.h
 {
     CONV_STACK(pedal);
     CONV_STACK(wheel);

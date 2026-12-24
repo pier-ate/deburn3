@@ -1718,6 +1718,8 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 // numbering); left there: the first jle, the second key loop's sum, the +0x64a pair. Second group loop as while / do-while 23, its counter read
 // volatile or named 45-203, equal arms on neutral stores 23, a border anywhere in the second loop 148-272.
 // FUNCTION: 0x0001c340 (NONMATCHING 23, m8v)
+// m16v (23 unchanged, 26 forms): a memset zero shared by both loop counters, `g = zero` and the test puts the first jle in its place, but
+// `g` then sits in EDX behind a copy (49); a bool local or `n > g` 144-170; the second loop with `n > g` 27.
 // m9v (23 unchanged, 19 forms): the volatile `g` store in both arms or before the test 57-162, the second loop's bound in equal arms
 // 151-279, a second UnlockByKeys copy 23-372.
 // i9v (289 -> 189): g / c / i / group / cls / e once for both loops 282 (stack slots); a counter cleared between the memsets 261
