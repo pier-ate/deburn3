@@ -15,7 +15,7 @@ static void (*volatile g_tpFp)();
 static volatile int g_tpSink;
 static volatile float g_tpSinkF;
 float g_breakerRandScale = (float)g_tpSink;   // 0x0054F46C: dynamic initialiser so it is not folded
-void *volatile harness_escape_fx17[] = {&g_breakerRandScale};
+// m22p: not escaped (the image never takes its address: 128 fmul, 1 store): 0x183140 6 -> 0, 0x184BE0 6 -> 0.
 
 // 0x48760: this=EAX, result on x87.
 extern inline __declspec(noinline) float CRandom::Float()

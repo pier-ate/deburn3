@@ -18,7 +18,8 @@ char g_fxShapeParticles[0x1000];            // 0x00549FE0
 SFxParticle g_fxListParticles[0x400];       // 0x0045D4C0
 int g_fxListNext;                           // 0x004A1D14
 // esc567 (tools/escprune.py): &g_fxListNext no longer escaped: 0x17E8A0 102 -> 99, no MATCH lost.
-void *volatile g_p357_escape[] = { &g_trailMemoryUsed, &g_trailRng, g_fxSparkDefs, g_fxPoolStarts, g_fxShapeParticles, g_fxListParticles };
+// m22p: nor &g_trailMemoryUsed (its address is never taken in the image; row in config/data_noescape.csv): 0x17E8A0 8 -> 0.
+void *volatile g_p357_escape[] = { &g_trailRng, g_fxSparkDefs, g_fxPoolStarts, g_fxShapeParticles, g_fxListParticles };
 
 // 0x380D0 (cdecl, no arguments).
 void AllocTrailMemory() { g_p1 = 1; g_fp357(); g_p2 = g_trailMemoryUsed; }

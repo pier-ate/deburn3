@@ -3117,7 +3117,7 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 // r.row[3].v copies: every slot from 0x80 up is the game's except c / the Normalise temporary (0x170 / 0x180). Scratch 98 (14 rows with
 // slots masked, 57 builds): the same with `CVec4 pm[2]` for dm and m12l's pb read through volatile. Left there: the order of the scalar
 // slots 0x2c to 0x7c, `mov eax,[fx->damage]; lea esi,[eax+edx]` (ours add esi,edx), model / weight pointer ESI / EDI in the wheel loop.
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 210; m4p 334 -> 306: the part loop's A at function scope and the wheel loop's
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING 194; m22p 210 -> 194: one part pointer per arm; m4p 334 -> 306: the part loop's A at function scope and the wheel loop's
 // sum started from the weight read again (`addss` into the loaded sum, as in the game). Left: 16 bytes of frame, the slot order that
 // follows from it, fx->damage loaded before the TransformPoint set-up (the point in a local first: 489). 25 forms. m3p: one `pos` for both loops, 337 -> 334; c in its arm 337, mp for pos 349, equal-arm ternaries on damage / model / mp with a `moved` local 379-542. i8p: four named vectors, 336 -> 372 in the harness but without the
 // constructor-iterator call in the whole-program link; raw buffer, __m128, struct and CMatrix forms 375-384, scopes of the locals nothing. i7p: 508 in the whole-program link, which calls the
@@ -3205,8 +3205,9 @@ void __stdcall Func_12B390(void *record)
         if (*(int *)((char *)fx->model + 0xAC4 + i * 4) == 6) {          // w48a: the game re-reads the type here
             if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 0)
                 continue;
-            CMatrix r = MakeBasisCall(dm.d, fx->damage->partBase[i].row[1]);
-            r.row[3].v = fx->damage->partBase[i].row[3].v;
+            const CMatrix *part = &fx->damage->partBase[i];     // m22p: one pointer per arm for both reads (210 -> 194)
+            CMatrix r = MakeBasisCall(dm.d, part->row[1]);
+            r.row[3].v = part->row[3].v;
             CMatrix rc = r;            // game: rep movsd copy-construct, then 4 movaps (esc452)
             dmg->partBase[i] = rc;
         } else {
@@ -3214,8 +3215,9 @@ void __stdcall Func_12B390(void *record)
                 continue;
             CVec4 c = Vec4Cross(dm.d, dmg->partBase[i].row[1]);
             c.Normalise();
-            CMatrix r = LookBasisCall(c, fx->damage->partBase[i].row[1]);
-            r.row[3].v = fx->damage->partBase[i].row[3].v;
+            const CMatrix *part = &fx->damage->partBase[i];
+            CMatrix r = LookBasisCall(c, part->row[1]);
+            r.row[3].v = part->row[3].v;
             CMatrix rc = r;
             dmg->partBase[i] = rc;
         }
