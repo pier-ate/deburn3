@@ -5,7 +5,6 @@
 #include "core/vec4.h"
 
 // Small SSE helpers kept out of line in this TU.
-CVec4 DivideInPlace(CVec4 &v, float s);     // 0x458C0 (v in ECX, s in XMM0, result slot EAX)
 CVec4 CosV(const CVec4 &a);                 // 0x45910 (a in ECX, result slot EAX)
 
 // The game's inline-asm cosine (one `fld/fcos/fstp` per call, separate output slot).
