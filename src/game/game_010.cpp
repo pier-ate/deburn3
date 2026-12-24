@@ -811,6 +811,15 @@ static __forceinline void PromptFixStripJoins(int count)
     }
 }
 
+// A corner over the text size (its texture coordinate); y is read from `inv` first, as in the game (0x5BB16).
+static __forceinline CVec2 MulInv(const CVec2 &p, const CVec2 &inv)
+{
+    CVec2 r;
+    r.x = p.x * inv.x;
+    r.y = Get(inv.y) * p.y;
+    return r;
+}
+
 // Half of a plus half of b, one product each: written as one expression VC factors the 0.5 out.
 static __forceinline float HalfSum(float a, float b)
 {
@@ -819,7 +828,11 @@ static __forceinline float HalfSum(float a, float b)
     return a;
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 415; i9p 420 -> 415, ~3,700 annealed forms: one corner counter j for both
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 291; l1s 415 -> 291: the ghost offset in three statements on one variable (its
+// slot group: -73), both cosine averages in a vector before the sway, p written through Set after both sums, uv from MulInv.
+// Left: `inv` copied through a temporary (written directly it goes into registers, 313-542; the game stores it directly and still
+// reads it from memory), 0.5 in XMM4 for the game's XMM3, the slot of `a` / o1..o4 below the product temporaries (~130 rows).
+// i9p 420 -> 415, ~3,700 annealed forms: one corner counter j for both
 // loops, passed to PromptFixStripJoins (the game reads the slot set to 4, 0x5BD36 and 0x5C24E: `count` was wrong).
 // Left: ~200 of the 415 are stack-slot rows; the products of the wobble and lens blocks in the other operand order.
 // i5p 437 -> 420, ~1,800 climbed forms: the edge factors in a vector, inv before wh, products and sums by value.
@@ -907,16 +920,16 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                     s = wh * f;
                     *p = CVec2(s.x * nx, s.y * ny) + c;
                 }
-                CVec2 uv = *p * inv;
+                CVec2 uv = MulInv(*p, inv);
                 CVec4 ang;
                 ang.x = PromptEase(view->m_0c) * 23.0f + uv.x * 1.5f;
                 ang.y = view->m_0c * 9.0f + uv.y * 4.0f;
                 ang.z = view->m_0c * 7.0f + uv.x * 2.5f;
                 ang.w = PromptEase(view->m_0c) * 19.0f + uv.y;
                 ang = PromptCos4(ang);  // back into the angles, as in the game (0x5BC75..0x5BCF0)
-                CVec2 wobble(HalfSum(ang.y, ang.x) * a.x, HalfSum(ang.w, ang.z) * a.y);
-                p->x += wobble.x;
-                p->y += wobble.y;
+                CVec2 avg(HalfSum(ang.y, ang.x), HalfSum(ang.w, ang.z));
+                CVec2 wobble(Get(a.x) * avg.x, Get(a.y) * avg.y);
+                p->Set(Get(p->x) + wobble.x, Get(wobble.y) + p->y);
                 p++;
             }
             p += 2;
@@ -957,9 +970,10 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         Draw2DTexturedStrip(&spr->colour, &spr->pos, g_2dCorners, count, g_2dUVs);
     }
     // the ghost: scaled by 1 + t about the (grown) text centre
+    CVec2 g = spr->size * grow;
+    g = g * 0.5f;
     float k = view->m_0c + 1.0f;
-    CVec2 g = spr->size * grow * 0.5f;
-    g = ScaleXY(g, 1.0f - k);
+    g = g * (1.0f - k);
     p = g_2dCorners;
     for (int q = 0; q < count; q += 6) {
         for (j = 0; j < 4; j++) {

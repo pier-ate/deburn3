@@ -506,6 +506,7 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 }
 
 // FUNCTION: 0x0005f4a0
+// l1s: the word-by-word copy of SetupOnlineRace 0x5FD30 keeps the match here but leaves the 2 in the whole-program link.
 // h14c: in the whole-program link the two loads of data->track at 0x5F712 / 0x5F718 are exchanged (2). The harness shows
 // the same with the real PickEventCar 0x5EC40 and a stand-in CgsIDFromString; with that one's real body too it matches.
 // ~40 forms of the track copies, the finder and PickEventCar's helpers leave the 2.
@@ -742,9 +743,9 @@ static __forceinline void SetupOnlineRaceMode(SRaceSetupData *data, CEventReques
     }
 }
 
-// FUNCTION: 0x0005fd30  (NONMATCHING k1p 18 -> 2: the mode switch in an inlined helper that case 0 leaves by `return`. Left: the two
-// words of data->track in front of the track search load high first (game low first), the load-order tie of
-// SetupMultiRace 0x5F4A0. Older: h19c: 18 after 31 forms with an empty trace helper in the arms. only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; esc580: one/both arms written out, different-but-equal arm expressions (`-1 + n`, an `int n` block), goto into case 0's tail, an `if (0) { case 0: }` fall-through, case orders 1,0,4,3,2 (all 16; non-adjacent 0/1 orders 55-96: VC merges adjacent identical cases before layout), mode stored after the arm (74); best score 16)
+// FUNCTION: 0x0005fd30  (l1s 2 -> MATCH: the track id copied word by word, low word first, into a local before the search; VC loads
+// the two words of a CgsID argument high first. k1p 18 -> 2: the mode switch in an inlined helper that case 0 leaves by
+// `return`. Older: h19c: 18 after 31 forms with an empty trace helper in the arms. only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; esc580: one/both arms written out, different-but-equal arm expressions (`-1 + n`, an `int n` block), goto into case 0's tail, an `if (0) { case 0: }` fall-through, case orders 1,0,4,3,2 (all 16; non-adjacent 0/1 orders 55-96: VC merges adjacent identical cases before layout), mode stored after the arm (74); best score 16)
 // f38h (16, 19 more forms, docs/research/batches/f38h.md): the game merges its 3 / 2 arms as ours (case 3 jumps
 // forward into case 2's copy); only the 0 / 1 pair keeps the earlier copy. The mode as a helper parameter (pointer
 // or bool), `default:` first, `switch (int)`, and one arm written out with a different IL type (unsigned
@@ -777,7 +778,10 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
         request->m_177 = false;
         g_onlineSetup.m_mode->V51();
     }
-    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
+    SCarId track;                       // word by word: the game loads the low word first
+    track.lo = ID_WORDS(data->track).lo;
+    track.hi = ID_WORDS(data->track).hi;
+    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(*(CgsID *)&track)]);
     strcat(data->trackPath, g_gameDataFile);
     return &g_onlineSetup;
 }
