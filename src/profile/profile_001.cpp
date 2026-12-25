@@ -1652,172 +1652,131 @@ static inline int VehicleSlot(CgsID id)
             return i;
     return -1;
 }
-// An unlock entry's vehicle info (its ids).
-static __forceinline const SUnlockInfo *EntryInfo(const SUnlockEntry *e)
-{
-    return (const SUnlockInfo *)e->info;
-}
-static inline bool UnlockPlayed(char level, unsigned flags)
-{
-    return (flags & 4) ? level == 3 : level > 0;
-}
-// Flag 8: the entries named by the keys played (all of them, or any with flag 0x10).
-// `any` belongs to the caller: one variable for both expansions, as the game's single stack slot.
-static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e, unsigned &any)
-{
-    unsigned flags = e->flags;
-    bool result = true;
-    any = flags & 0x10;
-    if (any)
-        result = false;
-    int k = -1;                         // matching: counted up in the test, so `continue` goes through it
-    while (++k < 4) {
-        const int &n = k;               // matching: the order of the pointer sum in the loop test
-        if (e->keys[n] == 0xFF)
-            continue;
-        bool played = false;
-        CgsID id = FindVehicleIdByKey(e->keys[n]);
-        if (id == 0) {
-            if (!any)
-                continue;
-        found:
-            result = true;
-            break;
-        }
-        int level = 0;
-        int ev = FindEvent(id);
-        if (ev == -1) {
-            int v = VehicleSlot(id);
-            if (v != -1)
-                level = r->vehicleLevel[v];
-        } else {
-            level = r->eventLevel[ev];
-        }
-        if (flags & 4) {
-            if (level == 3)
-                played = true;
-        } else if (level > 0) {
-            played = true;
-        }
-        if (any) {
-            if (played)
-                goto found;
-        } else if (!played) {
-            result = false;
-            break;
-        }
-    }
-    return result;
-}
-
-// m8v (189 -> 23, plain C++, 98 builds; every stack slot and the count of 485 instructions are the game's): `level = 0` behind the id test (v in EBP)
-// with the key loop as `while (++k < 4)` (the game reloads the key pointer at the loop entry, which fixes all slots) 155; keys[] indexed
-// through a `const int &` (9 less, measured on a 64 form); both counters cleared behind the two memsets with the first group loop as `if (n > 0) { g = 0; do .. while }`
-// 23. Left (10 rows): the first g is stored in front of the `jle` in the game (a volatile read of g_vehicleDb in the test gives it, but
-// moves three slots of the vehicle loop: 43; g = 0 in both arms or before the test 23 / 170), the pointer sum in the SECOND key loop
-// (`add edx,eax` against `add eax,edx`; its own copy of the helper in six forms: same), and two loads exchanged at the end of
-// the vehicle loop (+0x64a) and of its flag 0x20 test (+0x55b; volatile counter stores turn that pair back: 21).
-// m7s: `any` volatile and equal arms on UnlockByKeys' r argument: 213.
-// m12v (23 kept, 39 forms): BLOCK_BORDER behind the first `g = 0` gives 21 (the +0x55b pair turns as a side effect, so that pair is only
-// numbering); left there: the first jle, the second key loop's sum, the +0x64a pair. Second group loop as while / do-while 23, its counter read
-// volatile or named 45-203, equal arms on neutral stores 23, a border anywhere in the second loop 148-272.
-// m51x (23 kept, 34 builds): `g = 0;` in front of the guard and g_vehicleDb read volatile there gives the game's whole first loop (43); the second
-// loop then has one reference less in slot 0x20 and turns its slots 0x2c / 0x30 / 0x34 and two sums. The same without volatile 170.
-// FUNCTION: 0x0001c340 (NONMATCHING 23, m8v)
-// m16v (23 unchanged, 26 forms): a memset zero shared by both loop counters, `g = zero` and the test puts the first jle in its place, but
-// `g` then sits in EDX behind a copy (49); a bool local or `n > g` 144-170; the second loop with `n > g` 27.
-// m9v (23 unchanged, 19 forms): the volatile `g` store in both arms or before the test 57-162, the second loop's bound in equal arms
-// 151-279, a second UnlockByKeys copy 23-372.
-// i9v (289 -> 189): g / c / i / group / cls / e once for both loops 282 (stack slots); a counter cleared between the memsets 261
-// (VC still stores it after the second one, as the game does); `any` one variable for both UnlockByKeys expansions 226;
-// `level` cleared before FindVehicleIdByKey 189: `any` then stays in its slot (the game's) instead of EBP. Left: that
-// `xor ebp,ebp` one call later in the game, `v` in EBP (ours EDI: it meets `level`), the head's zero in EAX for the counters too.
-// i1c (289 holds, about 500 climbed forms of UnlockByKeys, the loop heads and the 0x20 test together): 287 at best, with shared g / c / i.
-// h18c (289 holds, 17 forms of the head): both counters cleared before the second memset 271 (not kept, h9c's reason), through
-// references / pointers / a chained zero 289-297, one g / c / i for both loops 287, `g` as the zero 332.
-// h16c (301 -> 289, about 45 forms): UnlockByKeys sets `result` before it reads flag 0x10 (the game stores the byte first:
-// 0x1C474 / 0x1C479, 0x1C7A3 / 0x1C7A8), e->flags read again for the 0x20 test (-2). Not better: one counter shared by both
-// loops 295, each loop in an inline helper 291, no `cls` / `group` pointer 340 / 313, `any` as int / after the test 291.
-// h9c (301, no change): g_44D15C cleared before the second memset 283, with e->flags re-read in the vehicle loop 281; not kept,
-// the game clears both counters after the two memsets.
-// h8p (301, no change): 516 climbed forms (g / c / i shared or per loop, UnlockByKeys with a bool / unsigned / re-read
-// `any`, a level-of-id helper, the played test as `?:` or gotos) reach 274 at best without the game's frame; not kept.
-// w51i (308 -> 301, harness only): g_44D15C / g_44D160 are escaped in harness/profile/profile_001.drv.cpp (harness_escape_w51i):
-// the game stores them BEFORE `cmp [ecx+8],eax` (an escaped global may alias the vehicle db, so the compare is not hoisted above
-// the stores); ours loaded numGroups first. Still left: `mov esi,[ecx+8]; xor edx,edx` (the game compares the memory operand
-// against the zero register EAX and stores that EAX to the g slot). Function-scope g / c / i shared by both loops (the game's
-// g, c, i slots are shared: 0x28 / 0x24 / 0x18 in both loops) scored 312 (worse), escaping g_eventUnlocked changed nothing.
-// w49k (308, unchanged; analysed): skeleton diff is 16 mnemonic rows, i.e. structure agrees. Remaining: (1) the game stores
-// g_44D15C/g_44D160 first and compares `cmp [ecx+8],eax` (the zero register, numGroups not hoisted), ours loads numGroups
-// into ESI before the stores and keeps g in EDX with a spill; (2) loop-head padding (`jmp` over `lea esp,[esp]; mov edi,edi`
-// in ours, none in the game at +0x41: follows the code size in front of the loop); (3) the flags & 0x10 value is kept in EBP
-// by ours, in a slot by the game; (4) slots: game g 0x28 / c 0x24 / offset 0x38, ours 0x34 / 0x30 / 0x20.
+// n13x: what this function computes is part of ONE object in the original: 0x44CFC8, 0x278 bytes (0x1B5C0 copies it whole; the PS2 build
+// names it gCalculatedData). With the flags and the counts as places in that object a flag store may change a count, and the plain loops
+// below are the game's; as four globals of their own 161. Other compilers keep the globals, which the other files name.
+// (A real VC link needs `bool g_carUnlocked[0x278]` in core/zerodata.cpp: the counts lie behind its 0x162 bytes. And the files that read
+// the two counts must name them the same way: else LTCG keeps 0x61FC0's first sum over the call that changes them.)
+#if defined(_M_IX86) && _MSC_VER < 1400
+#define g_eventUnlocked IN_OBJECT(g_carUnlocked, 0x57, char (*)[kNumEvents])       // 0x0044D01F
+#define g_unlocked IN_OBJECT(g_carUnlocked, 0xa0, char (*)[kNumUnlockables])       // 0x0044D068
+#define g_44D15C IN_OBJECT(g_carUnlocked, 0x194, int *)  // 0x0044D15C
+#define g_44D160 IN_OBJECT(g_carUnlocked, 0x198, int *)  // 0x0044D160
+#endif
+// FUNCTION: 0x0001c340 (MATCH; n13x 23 -> 0, plain C++, 7 builds: no helpers, the arrays cleared by loops, one set of locals for both passes, one data object)
 // Which events (g_eventUnlocked) and vehicles (g_unlocked) a record has unlocked, from the
 // unlock rules of the vehicle database's entries.
 void __stdcall Profile_1C340(SProfileRecord *record)
 {
     SSelectView *r = (SSelectView *)record;
+    unsigned flags;
+    bool result;
     unsigned any;
+    bool played;
+    CgsID id;
+    int level;
     int g, i, c;
     CVehicleGroup *group;
     CVehicleClass *cls;
     SUnlockEntry *e;
-    memset(g_eventUnlocked, 0, kNumEvents);
-    memset(g_unlocked, 0, kNumUnlockables);
+    for (i = 0; i < kNumEvents; i++)
+        g_eventUnlocked[i] = 0;
+    for (i = 0; i < kNumUnlockables; i++)
+        g_unlocked[i] = 0;
     g_44D15C = 0;
     g_44D160 = 0;
-    // matching: the test in front, `g = 0` behind it: counters, test and g then share the memset's zero register
-    if (g_vehicleDb->numGroups > 0) {
-        g = 0;
-        do {
-            group = &g_vehicleDb->groups[g];
-            for (c = 0; c < group->numClasses; c++) {
-                cls = &group->classes[c];
-                for (i = 0; i < cls->numVehicles; i++) {
-                    e = &((SUnlockEntry *)cls->vehicles)[i];
-                    int ev = FindEvent(e->info->id);
-                    if (ev == -1)
-                        continue;
-                    if (e->flags & 0x1C00)
-                        r->eventLevel[ev] = 3;
-                    if (e->flags == 0)
-                        g_eventUnlocked[ev] = 1;
-                    if (e->flags & 1) {
-                        if (ev != 0) {
-                            if (r->eventLevel[ev - 1] > 0)
-                                g_eventUnlocked[ev] = 1;
-                        } else
-                            g_eventUnlocked[0] = 1;
-                    }
-                    if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
-                        g_eventUnlocked[ev] = 1;
-                    if (e->flags & 8)
-                        g_eventUnlocked[ev] = UnlockByKeys(r, e, any);
-                    if (e->flags & 0x20) {
-                        unsigned flags = e->flags;
-                        bool result = true;
-                        for (int j = 0; j < i; j++) {
-                            int ev2 = FindEvent(((SUnlockEntry *)cls->vehicles)[j].info->id);
-                            if (ev2 == -1)
-                                continue;
-                            int level = r->eventLevel[ev2];
-                            if (flags & 4) {
-                                if (level != 3) {
+    for (g = 0; g < g_vehicleDb->numGroups; g++) {
+        group = &g_vehicleDb->groups[g];
+        for (c = 0; c < group->numClasses; c++) {
+            cls = &group->classes[c];
+            for (i = 0; i < cls->numVehicles; i++) {
+                e = &((SUnlockEntry *)cls->vehicles)[i];
+                int ev = FindEvent(e->info->id);
+                if (ev == -1)
+                    continue;
+                if (e->flags & 0x1C00)
+                    r->eventLevel[ev] = 3;
+                if (e->flags == 0)
+                    g_eventUnlocked[ev] = 1;
+                if (e->flags & 1) {
+                    if (ev != 0) {
+                        if (r->eventLevel[ev - 1] > 0)
+                            g_eventUnlocked[ev] = 1;
+                    } else
+                        g_eventUnlocked[0] = 1;
+                }
+                if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
+                    g_eventUnlocked[ev] = 1;
+                // the entries its keys name have been played: all of them, or any one with flag 0x10
+                if (e->flags & 8) {
+                    flags = e->flags;
+                    result = true;
+                    any = flags & 0x10;
+                    if (any)
+                        result = false;
+                    for (int k = 0; k < 4; k++) {
+                        if (e->keys[k] != 0xFF) {
+                            played = false;
+                            id = FindVehicleIdByKey(e->keys[k]);
+                            if (id == 0) {
+                                if (any) {
+                                    result = true;
+                                    break;
+                                }
+                            } else {
+                                level = 0;
+                                int ev2 = FindEvent(id);
+                                if (ev2 == -1) {
+                                    int v2 = VehicleSlot(id);
+                                    if (v2 != -1)
+                                        level = r->vehicleLevel[v2];
+                                } else {
+                                    level = r->eventLevel[ev2];
+                                }
+                                if (flags & 4) {
+                                    if (level == 3)
+                                        played = true;
+                                } else if (level > 0) {
+                                    played = true;
+                                }
+                                if (any) {
+                                    if (played) {
+                                        result = true;
+                                        break;
+                                    }
+                                } else if (!played) {
                                     result = false;
                                     break;
                                 }
-                            } else if (level > 0) {
+                            }
+                        }
+                    }
+                    g_eventUnlocked[ev] = result;
+                }
+                if (e->flags & 0x20) {
+                    flags = e->flags;
+                    result = true;
+                    for (int j = 0; j < i; j++) {
+                        int ev2 = FindEvent(((SUnlockEntry *)cls->vehicles)[j].info->id);
+                        if (ev2 == -1)
+                            continue;
+                        level = r->eventLevel[ev2];
+                        if (flags & 4) {
+                            if (level != 3) {
                                 result = false;
                                 break;
                             }
+                        } else if (level > 0) {
+                            result = false;
+                            break;
                         }
-                        g_eventUnlocked[ev] = result;
                     }
-                    if (g_eventUnlocked[ev])
-                        g_44D15C++;
+                    g_eventUnlocked[ev] = result;
                 }
+                if (g_eventUnlocked[ev])
+                    g_44D15C++;
             }
-        } while (++g < g_vehicleDb->numGroups);
+        }
     }
     for (g = 0; g < g_vehicleDb->numGroups; g++) {
         group = &g_vehicleDb->groups[g];
@@ -1841,16 +1800,59 @@ void __stdcall Profile_1C340(SProfileRecord *record)
                 }
                 if ((e->flags & 2) && *(unsigned *)((char *)record + 0x40) >= e->need)
                     g_unlocked[v] = 1;
-                if (e->flags & 8)
-                    g_unlocked[v] = UnlockByKeys(r, e, any);
+                if (e->flags & 8) {
+                    flags = e->flags;
+                    result = true;
+                    any = flags & 0x10;
+                    if (any)
+                        result = false;
+                    for (int k = 0; k < 4; k++) {
+                        if (e->keys[k] != 0xFF) {
+                            played = false;
+                            id = FindVehicleIdByKey(e->keys[k]);
+                            if (id == 0) {
+                                if (any) {
+                                    result = true;
+                                    break;
+                                }
+                            } else {
+                                level = 0;
+                                int ev2 = FindEvent(id);
+                                if (ev2 == -1) {
+                                    int v2 = VehicleSlot(id);
+                                    if (v2 != -1)
+                                        level = r->vehicleLevel[v2];
+                                } else {
+                                    level = r->eventLevel[ev2];
+                                }
+                                if (flags & 4) {
+                                    if (level == 3)
+                                        played = true;
+                                } else if (level > 0) {
+                                    played = true;
+                                }
+                                if (any) {
+                                    if (played) {
+                                        result = true;
+                                        break;
+                                    }
+                                } else if (!played) {
+                                    result = false;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    g_unlocked[v] = result;
+                }
                 if (e->flags & 0x20) {
-                    unsigned flags = e->flags;
-                    bool result = true;
+                    flags = e->flags;
+                    result = true;
                     for (int j = 0; j < i; j++) {
                         int v2 = VehicleSlot(((SUnlockEntry *)cls->vehicles)[j].info->id);
                         if (v2 == -1)
                             continue;
-                        int level = r->vehicleLevel[v2];
+                        level = r->vehicleLevel[v2];
                         if (flags & 4) {
                             if (level != 3) {
                                 result = false;
@@ -1869,6 +1871,12 @@ void __stdcall Profile_1C340(SProfileRecord *record)
         }
     }
 }
+#if defined(_M_IX86) && _MSC_VER < 1400
+#undef g_eventUnlocked
+#undef g_unlocked
+#undef g_44D15C
+#undef g_44D160
+#endif
 
 // The region of a track variant from its id's first letter: U 0, E 1, A 2, else 3. GetTrackRegion
 // (0x1586A0) inlined: the game reads g_trackVariants[variant] at the call. It is TrackRegionAt in

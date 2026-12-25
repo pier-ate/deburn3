@@ -156,7 +156,14 @@ void C_vt_003ABEB4::Slot0()
 #include "game/savegame.h"
 // Goal list value sources (profile block 0x44CB20 and its derived counters; placeholder names).
 extern int    g_44D14C;                 // 0x0044D14C (profile_001.cpp)
-extern int    g_profileScore, g_44D15C, g_44D160, g_44D168, g_profileCompletion, g_44D1BC, g_44D1C0;
+extern int    g_profileScore, g_44D168, g_profileCompletion, g_44D1BC, g_44D1C0;
+#if defined(_M_IX86) && _MSC_VER < 1400     // n13x: places in the one object at 0x44CFC8, as in Profile_1C340 (profile_001.cpp)
+extern bool g_carUnlocked[];            // 0x0044CFC8
+#define g_44D15C IN_OBJECT(g_carUnlocked, 0x194, int *)  // 0x0044D15C events unlocked
+#define g_44D160 IN_OBJECT(g_carUnlocked, 0x198, int *)  // 0x0044D160 vehicles unlocked
+#else
+extern int    g_44D15C, g_44D160;       // 0x0044D15C events, 0x0044D160 vehicles unlocked
+#endif
 extern float  g_44D134, g_44D13C;       // best distances (metres)
 extern int    g_numCarsUnlocked;        // 0x0044D154
 extern int    g_numGoalsDone;           // 0x0044D158

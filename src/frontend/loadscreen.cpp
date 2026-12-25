@@ -2005,8 +2005,13 @@ void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsI
 void AddClamped(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
+#if defined(_M_IX86) && _MSC_VER < 1400     // n13x: places in the one object at 0x44CFC8, as in Profile_1C340 (profile_001.cpp)
+#define g_44D15C IN_OBJECT(g_carUnlocked, 0x194, int *)  // 0x0044D15C events unlocked
+#define g_44D160 IN_OBJECT(g_carUnlocked, 0x198, int *)  // 0x0044D160 vehicles unlocked
+#else
 extern int g_44D15C;                    // 0x0044D15C events unlocked
 extern int g_44D160;                    // 0x0044D160 vehicles unlocked
+#endif
 #define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)  // 0x004D4CF4 (g_game+0x2DB54)
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C (g_game+0x2DBAC)
 #define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC (g_game+0x2DC5C)

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 231 sections, 685 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 233 sections, 690 KB
 
 | # | Section | File |
 |---|---|---|
@@ -652,11 +652,13 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
-| 638 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
-| 639 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 640 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
-| 641 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
+| 637 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
+| 638 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
+| 639 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 640 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 641 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 642 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
+| 643 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and register keys from block counts (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7805,6 +7807,19 @@ docs/research/batches/m64x.md.
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
 
+## n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26)
+
+0xEFF90 1 -> MATCH, 0x1C340 23 -> MATCH, plain C++, both also in a relink. Evidence in batches/n13x.md.
+1. **`cmp [a],reg(b)` against `cmp reg(a),[b]` with both variables spilled**: an operand with a reload in front of it in the SAME block keeps a register piece; one without, and dead behind the compare,
+   becomes a memory operand at once, and the other one is loaded. So the left operand must have no reload in the compare's own block. In 0xEFF90 the early `return` of an inlined helper in front of the
+   compare put the reload there; as a nested `if`, together with `i != keep`, 0. 330 spellings of the compare itself could not do it. Try both forms of every early return in the inlined helpers.
+2. N in the key of a value = the values REFERENCED in the block, constants included (regorder.py's text says "alive in the block").
+3. **A function that fills a table and counts in it** (0x1C340): flags, arrays and counts are places in one data object (161 as four globals); no helpers; the arrays cleared by plain `for` loops, which
+   give memset's code with other symbol numbers; nested `if`s instead of `continue`.
+4. **When a writer names a global as a place in a bigger object, every function that reads that global before and after a call into the writer must name it the same way.** Else LTCG keeps the old value over the
+   call: 0x61FC0 lost its match in the relink and would show the wrong number. No harness shows it.
+5. 0x44CFC8..0x44D240 (0x278 bytes, `gCalculatedData` in the PS2 map) is one object in the game; about 24 of its parts are still globals of their own (list in batches/n13x.md).
+
 ## n8x: a large gap solved from the game's stack order, without a link (2026-12-26)
 
 0x4A740 BoostFlameDrawA 329 -> MATCH, plain C++, also in a relink. 0xB0AC0 (32) open. Evidence in batches/n8x.md.
@@ -7897,4 +7912,23 @@ Both functions are in src/game/game_010.cpp: 0x5B670 PromptDrawB 239 -> 222, 0x5
    in front of it, although the finished code puts it in the same place in both. 0x1BB6B0 in the plain compile: 74 against 18; linked 0. With the entry in a second variable (`if (entry && ..) { game = entry; break; }`) 55.
 6. **Open: a tie on the symbol pad.** The order of the two reloads behind 0x5F0A0's search (uses, colour) follows the number of symbols in front of the file modulo 64: 0 at pads 14 to 36 of tools/padscan.py, 2 at the others and in the
    whole-program link. Same file, same kind of tie as 0x5F4A0 (0 at pads 1 to 14, 26 to 36, 55, 56) and 0x5FD30 (0 to 10, 46 to 49, 55 to 63). Five other forms (declaration order, where `uses` is declared, a slot variable) keep it. 0x1BB6B0 is 0 at all pads tried.
+
+## n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and register keys from block counts (2026-12-26)
+
+0x16D420 AIAddSweptBox: 0 in the harness, 141 in the whole-program link -> 0 in both (the link with one line in audio_014.cpp; relink n11x_a: gained 1, lost 0). 0x4A470 BoostFlameSide3 stays at 106; what its
+registers need is computed (4). Evidence in batches/n11x.md, tools in build/agent_n11x/.
+1. **Wrong only in the link and no object is guilty: the inliner's thresholds.** Exchanging stand-ins for real bodies led nowhere: the score followed the AMOUNT of code (ai_014 + ai_016 alone 4, 141 from the 94th object
+   on; 8,000 synthetic loop functions do it as well, 128,000 data symbols or 8,000 empty functions do not). The thresholds fall with the size of the program (esc27), and this driver had no `/d2` line. First test for such a
+   function: one harness build with `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"`. If it shows the link's score, keep the line and repair the source against it.
+2. **A call whose result nobody uses leaves its code only where it is expanded.** The game computes a length at 0x16DEEE..0x16DF26 and drops it. With `float len2 = right.Length(); (void)len2;` the call stays a call at the
+   game's thresholds and is then deleted as unused: 13 instructions missing. `static __forceinline float LengthV(const CVec4 &a) { return a.Length(); }` keeps them (141 -> 0). `right.Length();` 143, dividing by it or
+   multiplying with it 141.
+3. **The order of two neighbouring reloads can hang on a literal in another file** (0x16D7EE, 2 in the link only). A float value has one home in the program, given by the first function compiled that needs it in memory:
+   a named constant or a literal `__real@..`. SoundCurveSetDefaults in audio_014.cpp wrote 500.0f, the game reads the named 0x3A2808 there. The literal is one symbol more in front, 0.015258789's component moved from
+   #3f to #40, its live-range number changed and the reloads changed places. fl.py lists the game's readers of a value with the address each one uses, homes.py the function that gives a value its home in a link.
+4. **Register keys solved from block counts (0x4A470, open).** With w16a's key (sum over the blocks of N * raw saving, minus N for a block only passed through; N = values referenced in the block) and the raw savings read
+   from a trace, the wanted order of registers turns into inequalities for N. Here x > u > zero >= yT > c gives N = (k + 1, 3, k, k + 3) with k at most 9 for head, short arm, long arm and tail; ours is (14, 3, 12, 13).
+   So the source has to lose references, not to change their order: 29,480 forms with other orders never gave the registers. Check of the reading: values made volatile are not counted; with fade, uScale, two more in
+   the head and one more in the long arm taken out, (10, 3, 9, 12), a plain compile gives exactly the game's registers. Which plain C++ does that is not known. Searches and traces of this kind need no link: about 2,000
+   forms of a 150-instruction function in 13 s and 100 MB (cc11.py, shp.py, tr11.py, lst11.py; n9x's method).
 

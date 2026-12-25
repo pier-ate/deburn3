@@ -37,7 +37,7 @@ struct SBlurTune { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; 
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-bool g_carUnlocked[0x162];                               // 0x0044CFC8
+bool g_carUnlocked[0x278];                               // 0x0044CFC8 (one object up to 0x44D240: 0x1B5C0 copies 0x278 bytes; n13x)
 CgsID g_44D678;                                          // 0x0044D678
 CgsID g_45B9B0;                                          // 0x0045B9B0
 D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
