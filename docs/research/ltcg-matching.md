@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 212 sections, 636 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 212 sections, 638 KB
 
 | # | Section | File |
 |---|---|---|
@@ -7479,9 +7479,19 @@ velocity +0xB0 is loaded at 0x11D290, in front of the wheel's cross product. In 
 
 ## m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25)
 
-Ten open functions sorted with a scan of all operand order decisions (`python tools/opsort.py TU SYM --scan --va 0x..`). Two went home: 0x1A7910 (39 -> 0) and 0x131F60
-(42 -> 0), both harness MATCHes. Sort result (score, decisions, best forced score): 0xEFF90 5, 21, 3; 0x1C340 23, 58, 14; no decision helps in 0xF59B0 (31), 0x1C8510 (11),
-0x1BB6B0 (31), 0x195DD0 (147, 66 of 116 tried); 0x105BD0 (51) and 0xB0AC0 (32) have none. For these something else is missing.
+Ten open functions sorted with a scan of all operand order decisions (`python tools/opsort.py TU SYM --scan --va 0x..`). Three went home: 0x1A7910 (39 -> 0), 0x131F60
+(42 -> 0) and 0x1C8510 (11 -> 0), harness MATCHes that also match in the whole-program link. Sort result (score, decisions, best forced score): 0xEFF90 5, 21, 3; 0x1C340 23, 58,
+14; no decision helps in 0xF59B0 (31), 0x1C8510 (11), 0x1BB6B0 (31), 0x195DD0 (147, 66 of 116 tried); 0x105BD0 (51) and 0xB0AC0 (32) have none. There something else is missing.
+
+Reads of globals (0x1C8510 Set2DScissor)
+0a. **`mov r2,r1` right in front of `cmp x,r2; cmovcc r1,x` = the source reads the same global a second time there** (`bottom = vp.Height; .. if (y1 <= vp.Height) bottom = y1;`).
+   The second read is joined with the first one but stays a value of its own. A named copy, a reference, a helper's parameter or a cast never gave it (about 150 builds).
+0b. **An asm label counts as a write to every global.** Behind `BLOCK_BORDER` (and any `__asm`) a second read of a global is a new load (`cmp ebp,[..]`), so the copy of 0a cannot
+   appear in a form that has one. Same for the joined reads of members through a pointer.
+0c. Values on the stack while callee-saved registers are free = there are more values than the source seems to have: here the viewport read again in every test, clamp and sum.
+   The form at 11 had made the game's three slots with a memset zero, three escapes, a volatile read, equal arms and a border. All of it is gone in the MATCH, which is
+   plain C++. **When a form needs several such tricks and one row stays open, go back to the plain form and vary which reads are named and which are repeated**
+   (9 forms: 92 with one read per value, 26-28 with the reads repeated in the tests, 0 with `bottom, right, left, top` as the order of the edges).
 
 Operand orders
 1. **The form with the best score need not be the nearest one.** Scan several PLAIN forms (`--obj FORM.obj`) and take the one with the best FORCED score. 0x1A7910 stood at 39
@@ -7504,6 +7514,13 @@ Frames
    scratch point and the direction are variables of the caller that all expansions share; of 19,200 ways exactly one gave the game's frame (29 s, no build). One more reference
    on a hoisted splat fitted too and was a false lead.
 9. Equal arms on an arithmetic product are merged before slots are counted; only a call in two arms counts twice (0x131F60).
+
+Leads
+- 0xF59B0 (31): with the scale passed by reference (`Scale(CVec2 &v, const float &s) { v.x *= s; v.y *= s; }`, `Scale(size, where->z)`) `where->z` is read twice as in the game; the form
+  scores 69, and 15 with ONE turn (x's product: z in front of size.x, y's stays). The 15 left are the two register pairs of strips 1 and 2 (t8x's and m47x's key ties).
+- 0xB0AC0 (32): the count has key 31, the names pointer 28; the game colours the pointer first. One more value REFERENCED in the block of the list store (N 3 -> 4: 39 against 40)
+  or two fewer in the call's block turns it. Equal arms on constants, variables and the store are folded before the count, on strncpy they leave their test (102-209).
+- 0x1C340 (23): every plain `g = 0` in front of the first test gives 170; a volatile guard read 43 with the game's whole first loop.
 
 ## m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25)
 

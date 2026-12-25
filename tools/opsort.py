@@ -1,7 +1,8 @@
 """opsort.py TU SYM [--dir D] [--all]                 the operand order decisions of one function that hang on symbol NUMBERS (m53x)
 opsort.py TU SYM --force LINE:OP:N[,..] --va 0x..   proof: these decisions the other way round, everything else untouched, then the score
+opsort.py TU SYM --scan --va 0x.. [--only 0-9,14] [--time 200] [--obj FORM.obj]   (m58x) every decision turned alone, one link each, then all that help together
 
-TU = path under src/ without .cpp, SYM = part of the mangled name, D = a harness folder with case.obj .. and support.lib (default build/harness/src__<tu>).
+TU = path under src/ without .cpp, SYM = part of the mangled name, D = a harness folder with case.obj .. and support.lib (default: the TU's last harness build).
 VC 7.1 sorts the operands of sums (op 278) and products (op 27a) by key, larger first (ltcg-matching.md "t1x", "m45x", "m53x"):
   named value or component v#N: N * 20h;  temporary t#N: N * 40h;  both mod 10000h
   load through a temporary t#N: (N mod 4) * 4000h + 8;  through a named pointer v#N: (N mod 8) * 2000h + 8 + displacement
@@ -9,15 +10,19 @@ So a load against a named component turns when the POINTER's number changes by 1
 List: line (from the function's first line), op, winner first, with key and class. --all: every pass, not only the last sort of each pair.
 --force raises the key of the operand with symbol number N (hex) in every sort at LINE (hex) and OP (hex), as another number would. Score 0 = all statements are
 right and only these numbers are left (0x5CA10: 60 -> 0 with two decisions). A measuring tool: it changes no file and gives no source form.
+--scan answers "which decisions does the game have the other way round". --obj puts the object of another form of the TU in the place of the harness's: run it on
+several PLAIN forms and choose the form by its best forced score, not by its score (0x1A7910: 39 with no useful turn, a plain form at 109 with one turn to 0).
 Links under the debugger with tools/c2dbg.py, 5 to 30 s a run; needs 1.8 GB free. Tests: tools/test_opsort.py."""
 import argparse
 import os
 import struct
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 START, DONE, SORT, SORTED = 0x107765BC, 0x107855AF, 0x1076A2F3, 0x1075CD0C
+CURSYM = 0x108819BC                     # C2 data: the symbol of the function that START begins (m58x)
 
 
 def ptr(a):
@@ -71,6 +76,89 @@ def by_number(ev):
     return a[0] >> 16 == b[0] >> 16 and bool(a[2]) and bool(b[2])
 
 
+def pairs(events):
+    """neighbours of a sorted list that hang on numbers -> [(line, op, number behind, number in front)]"""
+    r = []
+    for line, op, q in last_sorts(events):
+        for x, y in zip(q, q[1:]):
+            if by_number((line, op, [x, y])) and x[2][0] != y[2][0] and (line, op, y[2][0], x[2][0]) not in r:
+                r.append((line, op, y[2][0], x[2][0]))
+    return r
+
+
+def turned(q, turns, line, op):
+    """sorted operands [(key, text, numbers)] -> their order (indices) with (line, op, A, B) = A in front of B, None when no turn applies"""
+    ix, ch = list(range(len(q))), False
+    for tl, to, a, b in turns:
+        i = next((k for k in ix if a in q[k][2]), None)
+        j = next((k for k in ix if b in q[k][2] and k != i), None)
+        if (tl, to) == (line, op) and i is not None and j is not None and ix.index(i) > ix.index(j):
+            ix.insert(ix.index(j), ix.pop(ix.index(i)))
+            ch = True
+    return ix if ch else None
+
+
+def indices(s, n):
+    """'0-3,7' -> [0, 1, 2, 3, 7]; '' -> all n"""
+    r = []
+    for x in filter(None, s.split(",")):
+        a, _, b = x.partition("-")
+        r += range(int(a), int(b or a) + 1)
+    return [i for i in r if i < n] if s else list(range(n))
+
+
+def scan(a, objs, sup, lf, out, tuscore):
+    """--scan: a link of one function costs its normal time, because the sorts of the others are not watched"""
+    va, t0 = int(a.va, 16), time.time()
+
+    def run(turns, ev=None):
+        st = {}
+
+        def start(D, x):
+            s = D.g32(CURSYM)
+            if st.get("on"):
+                done(D, x)
+            elif not st and ptr(s) and a.sym in D.cstr(D.u32(s + 4), 200):
+                st["on"] = True
+                D.addbp(DONE, done)
+                if ev is None:
+                    D.addbp(SORT, turn)
+                else:
+                    D.addbp(SORTED, lambda D, x: ev.append((words(D, x.Edi, 6)[5] & 0xFFFF, words(D, x.Edi, 6)[1],
+                                                            [operand(D, o) for o in chain(D, words(D, x.Edi, 11)[10])])))
+
+        def done(D, x):
+            if st.get("on"):
+                st["on"] = False
+                for p in (DONE, SORT, SORTED, START):
+                    D.delbp(p)
+
+        def turn(D, x):
+            if not ptr(x.Edi) or not ptr(x.Eax):
+                return
+            w = words(D, x.Edi, 6)
+            L = sorted(((operand(D, o), o) for o in chain(D, x.Eax)), key=lambda t: -t[0][0])
+            ix = turned([q for q, _ in L], turns, w[5] & 0xFFFF, w[1])
+            for n, i in enumerate(ix or []):
+                D.wr(L[i][1] + 0x10, struct.pack("<I", max(q[0] for q, _ in L) & 0xFFFF0000 | 0xFFFF - n))
+        link(objs, sup, lf, out, {START: start})
+        if not st:
+            raise SystemExit("no function with %r in its name" % a.sym)
+        return dict((v, s) for v, s, _ in tuscore.scores(a.tu, out))[va]
+    ev = []
+    base, P, good = run([], ev), pairs(ev), []
+    print("base %s, %d decisions" % (base, len(P)))
+    for i in indices(a.only, len(P)):
+        if time.time() - t0 > a.time:
+            print("time: go on with --only %d-%d" % (i, len(P) - 1))
+            break
+        s = run([P[i]])
+        good += [i] if s < base else []
+        print("%3d  l%x:%x  %x in front of %x -> %s" % (i, *P[i], s), flush=True)
+    if len(good) > 1:
+        print("together", good, "->", run([P[i] for i in good]))
+
+
 def link(objs, sup, lf, out, bps):
     import c2dbg
     import xdk
@@ -91,13 +179,21 @@ def main():
     p.add_argument("--va")
     p.add_argument("--force", default="")
     p.add_argument("--all", action="store_true")
+    p.add_argument("--scan", action="store_true")
+    p.add_argument("--only", default="")
+    p.add_argument("--time", type=float, default=200)
+    p.add_argument("--obj")
     a = p.parse_args()
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace("\\", "/")
     os.chdir(root)
-    d = a.dir or "build/harness/src__" + a.tu.replace("/", "__")
+    d = (a.dir or tuscore.default_dir(a.tu)).replace("\\", "/")
     objs = [x for x in [d + "/case.obj"] + ["%s/case%d.obj" % (d, i) for i in range(1, 40)] if os.path.exists(x)]
+    if a.obj:                               # the TU is the second file of a driver-first build
+        objs[1 if "/harness__" in d else 0] = a.obj
     lf = harness.link_flags(tsweep.tu_cases("src/%s.cpp" % a.tu)[1])
     out = "build/opsort"
+    if a.scan:
+        return scan(a, objs, d + "/support.lib", lf, out, tuscore)
     ev, starts, hit = [], [-1], {}
 
     def start(D, x):

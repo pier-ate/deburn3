@@ -583,7 +583,12 @@ static __forceinline void DriveAxleAt(CB3TrafficVehicle *d)
 // but the arm's operand order (game: k times [g_frameTime]) and fwd / splat in XMM0 / XMM1 (keys tie at 72, fwd is defined first; arms 57-185).
 // m47x (19 builds, 39 holds): the splat in two / three / nested equal arms or as an intrinsic inside the sum 53, in a helper 95; g_frameTime through a pointer in
 // equal arms 113-184; k inside the block, or multiplied by the constant first 41-55.
-// FUNCTION: 0x001a7910 ?Drive@CB3TrafficVehicle@@QAEXXZ (NONMATCHING 39, h2d 171 -> 90: `const float &speed = m_speed` (VC then loads the member first in each product), one `dt` local, the whole `delta = Vec4Add(..)` written in both arms (the game stores the splat scale separately in each), and the two DriveAxle offsets splatted from named floats. Left: the game multiplies step by dt in place and frees XMM2, then re-reads g_frameTime in the 2250 arm; ours loads dt first, keeps `old` in XMM7 and step in XMM6. Tried about 450 forms and combinations of parenthesised terms (Sqrt(1 - (s * s)) helps only with the global written in the arm: 106; `dt` in the arm: 90); w49aa 237 -> 171: the second DriveAxleAt is split: `DriveAxleDir(this); float rd = row[2].Dot(row[0]); row[3] = ax[0].pos - row[2] * m_150;` (the game computes rd BETWEEN the new row 2 and the row-3 store of the second axle step; the one-helper form put the Dot after both: 237 -> 171, 29 `moved` rows gone). Left (all one cascade): the game's step lives in XMM7 (`movss xmm7,[m_speed]; addss xmm7,xmm2; movss xmm2,[g_frameTime]; mulss xmm7,xmm2`, g_frameTime then destroyed in place by `* 225` and re-read for the 2250 arm), ours puts g_frameTime in XMM7 and step in XMM2 (spilled to [esp+0xc], so every later step use reads the slot). Tried this round, all worse: `float spd = m_speed` local (194), `g_frameTime * (m_speed + g)` (189), `step = m_speed + g; step *= g_frameTime` (189), `ft` local for step and the 225 test (178). w3c 255 -> 237: `step = ((m_speed + g) * g_frameTime)` (parenthesised, m_speed first as the game's movss xmm7,[m_speed]; addss xmm7,xmm2); parenthesising the 225/2250/10 expressions lost it again (255), `ft` local 244/260; left: ours keeps g_frameTime in XMM7 (game XMM7 = step, ft in XMM2 then reloaded from memory for the 2250 arm); esc435: the m_bc sway `x*-0.05f + m_bc` compiled to subss of +0.05; a named product `sway` keeps the game's mulss [-0.05] + addss (0x1A80DB): 289 -> 255; esc429 BEHAVIOUR FIX: the k test is `g_frameTime * 225 > m_speed * step` (the game multiplies XMM2 = g_frameTime by 225.0 at 0x1A7AE7), not `g * 225`; score 276 -> 289 with the fix (the game re-reads g_frameTime for the k arm, ours keeps it in XMM7; tried a `ft` local for step and the test, 297; `(m_speed + g) * g_frameTime`, 289). Older note: frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
+// m58x 39 -> MATCH (47 builds, plain C++): (1) g_frameTime at each use, no local. The 2250 arm then multiplies g_frameTime by k, the game k by g_frameTime:
+// VC puts the operand with the larger symbol number first, and k's number was 16h against 21h of the global. With ten or more named values in front of k (any ten:
+// 10 to 24 dead locals also give 0) k is numbered in the next chunk (C0h). The names route .. dodge below are those ten; `lateral` + `right` and `slow` + `push` go
+// together (each pair moves the later pointers' numbers by two, one pair alone gives 43). (2) Axle 0's stores through `this`, not `ax`: then row 2 can be read behind them
+// in the source and the scheduler lifts the load over them, as in the game (0x1A7D6D).
+// FUNCTION: 0x001a7910 ?Drive@CB3TrafficVehicle@@QAEXXZ (m58x MATCH; history: h2d 171 -> 90: `const float &speed = m_speed` (VC then loads the member first in each product), one `dt` local, the whole `delta = Vec4Add(..)` written in both arms (the game stores the splat scale separately in each), and the two DriveAxle offsets splatted from named floats. Left: the game multiplies step by dt in place and frees XMM2, then re-reads g_frameTime in the 2250 arm; ours loads dt first, keeps `old` in XMM7 and step in XMM6. Tried about 450 forms and combinations of parenthesised terms (Sqrt(1 - (s * s)) helps only with the global written in the arm: 106; `dt` in the arm: 90); w49aa 237 -> 171: the second DriveAxleAt is split: `DriveAxleDir(this); float rd = row[2].Dot(row[0]); row[3] = ax[0].pos - row[2] * m_150;` (the game computes rd BETWEEN the new row 2 and the row-3 store of the second axle step; the one-helper form put the Dot after both: 237 -> 171, 29 `moved` rows gone). Left (all one cascade): the game's step lives in XMM7 (`movss xmm7,[m_speed]; addss xmm7,xmm2; movss xmm2,[g_frameTime]; mulss xmm7,xmm2`, g_frameTime then destroyed in place by `* 225` and re-read for the 2250 arm), ours puts g_frameTime in XMM7 and step in XMM2 (spilled to [esp+0xc], so every later step use reads the slot). Tried this round, all worse: `float spd = m_speed` local (194), `g_frameTime * (m_speed + g)` (189), `step = m_speed + g; step *= g_frameTime` (189), `ft` local for step and the 225 test (178). w3c 255 -> 237: `step = ((m_speed + g) * g_frameTime)` (parenthesised, m_speed first as the game's movss xmm7,[m_speed]; addss xmm7,xmm2); parenthesising the 225/2250/10 expressions lost it again (255), `ft` local 244/260; left: ours keeps g_frameTime in XMM7 (game XMM7 = step, ft in XMM2 then reloaded from memory for the 2250 arm); esc435: the m_bc sway `x*-0.05f + m_bc` compiled to subss of +0.05; a named product `sway` keeps the game's mulss [-0.05] + addss (0x1A80DB): 289 -> 255; esc429 BEHAVIOUR FIX: the k test is `g_frameTime * 225 > m_speed * step` (the game multiplies XMM2 = g_frameTime by 225.0 at 0x1A7AE7), not `g * 225`; score 276 -> 289 with the fix (the game re-reads g_frameTime for the k arm, ours keeps it in XMM7; tried a `ft` local for step and the test, 297; `(m_speed + g) * g_frameTime`, 289). Older note: frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
 // One driving step along the lane frame (this=EDI): moves axle 0 toward the lane's target, then rebuilds
 // the vehicle basis from the two axles and eases the steering/lean values.
 void CB3TrafficVehicle::Drive()
@@ -592,32 +597,43 @@ void CB3TrafficVehicle::Drive()
     CVec4 old;
     const CVec4 &from = ax[0].m_pos;
     old = from;
-    CTrafficFrame *fr = &g_trafficFrames[m_route->m_49];
+    // m58x: the named values from here to `dodge` are counted, see the note above
+    CTrafficRoute *route = m_route;
+    int frame = route->m_49;
+    CTrafficFrame *fr = &g_trafficFrames[frame];
     m_60 = fr->m_40;
-    m_60 = Vec4Add(m_60, m_matrix.row[1] * m_120);
-    float dt = g_frameTime;             // read here, not at its first use: gives the game's homes for step / dt (i1v)
+    float height = m_120;
+    m_60 = Vec4Add(m_60, m_matrix.row[1] * height);
     CVec4 d0 = Vec4Sub(m_60, old);
     float dist = d0.Length();
-    float side = m_route->m_lateral * d0.Dot(fr->m.row[0]);
+    float lateral = m_route->m_lateral;
+    float right = d0.Dot(fr->m.row[0]);
+    float side = lateral * right;
     float f = d0.Dot(fr->m.row[2]);
     float g;
     if (0.0f > f) {
         d0 = fr->m.row[2] * (0.0f - f);
-        g = (f - 1.0f) * 0.1f + f * 2.0f;
+        float over = f - 1.0f;
+        float slow = over * 0.1f;
+        float push = f * 2.0f;
+        g = slow + push;
     } else {
-        g = (f - 1.0f) * 0.1f;
+        float over = f - 1.0f;
+        g = over * 0.1f;
     }
     const float &speed = m_speed;       // loaded first in each product, as the game does
-    float step = (speed + g) * dt;
+    float pace = speed + g;
+    float step = pace * g_frameTime;
     if (step > dist)
         step = dist;
     if (0.0f > step)
         step = 0.0f;
-    float k = side > 0.0f ? 2.0f : 1.0f / (m_dodgeTime * 2.0f);
+    float dodge = m_dodgeTime * 2.0f;
+    float k = side > 0.0f ? 2.0f : 1.0f / dodge;
     {
     CVec4 delta;
-    if (dt * 225.0f > speed * step)
-        delta = Vec4Add(d0, fr->m.row[2] * (k * dt * 2250.0f));
+    if (g_frameTime * 225.0f > speed * step)
+        delta = Vec4Add(d0, fr->m.row[2] * (k * g_frameTime * 2250.0f));
     else
         delta = Vec4Add(d0, fr->m.row[2] * (speed * k * step * 10.0f));
     if (IsNearZero(delta) || delta.NormaliseLength() == 0.0f)
@@ -646,9 +662,11 @@ void CB3TrafficVehicle::Drive()
     delta.z = m_matrix.row[2].x * s + c * m_matrix.row[2].z;
     float back = m_14c;
     delta = Vec4Add(old, delta * step);
-    __m128 fwd = m_matrix.row[2].v;     // read before the axle's stores, as in the game (m7s)
-    ax[0].m_pos.x = delta.x; ax[0].m_pos.y = delta.y; ax[0].m_pos.z = delta.z;
-    delta = Vec4Add(m_matrix.row[3], CVec4(_mm_mul_ps(_mm_load1_ps(&back), fwd)));
+    // m58x: axle 0 through `this`, not `ax`: the compiler then knows that these stores leave row 2 alone
+    ((CTrafficAxle *)this)->m_pos.x = delta.x;
+    ((CTrafficAxle *)this)->m_pos.y = delta.y;
+    ((CTrafficAxle *)this)->m_pos.z = delta.z;
+    delta = Vec4Add(m_matrix.row[3], CVec4(_mm_mul_ps(m_matrix.row[2].v, _mm_load1_ps(&back))));
     ax[1].m_pos.x = delta.x; ax[1].m_pos.y = delta.y; ax[1].m_pos.z = delta.z;
     }
     if (m_type == 8 || m_type == 9) {

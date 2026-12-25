@@ -40,6 +40,22 @@ class T(unittest.TestCase):
         m.update({q + 4: 0x252, q + 16: 0x1C008, q + 48: 0xFFFFFFFC, q + 52: n})
         self.assertEqual(opsort.operand(Mem(m), q), (0x1C008, "[t#785-4]", [0x785]))
 
+    def test_pairs(self):
+        a, b, c = (0x1C008, "[t#7+0]", [7]), (0x14008, "[t#5+0]", [5]), (0x4, "imm 1", [])
+        ev = [(3, 0x278, [a, b, c]), (3, 0x278, [a, b, c]), (4, 0x27A, [a, a])]
+        self.assertEqual(opsort.pairs(ev), [(3, 0x278, 5, 7)])      # the constant and a value against itself are no decisions
+
+    def test_turned(self):
+        q = [(0x1C008, "", [7]), (0x18008, "", [6]), (0x14008, "", [5])]
+        self.assertEqual(opsort.turned(q, [(3, 0x278, 5, 7)], 3, 0x278), [2, 0, 1])
+        self.assertIsNone(opsort.turned(q, [(3, 0x278, 7, 5)], 3, 0x278))      # stands so already
+        self.assertIsNone(opsort.turned(q, [(4, 0x278, 5, 7)], 3, 0x278))      # another line
+        self.assertIsNone(opsort.turned(q, [(3, 0x278, 9, 7)], 3, 0x278))      # not in this list
+
+    def test_indices(self):
+        self.assertEqual(opsort.indices("0-2,5,9", 6), [0, 1, 2, 5])
+        self.assertEqual(opsort.indices("", 3), [0, 1, 2])
+
     def test_chain_is_bounded(self):
         self.assertEqual(len(opsort.chain(Mem({0x60000000: 0x60000000}), 0x60000000)), 8)
         self.assertEqual(opsort.chain(Mem({}), 0), [])

@@ -1284,30 +1284,12 @@ void Draw2DTriangles(const CVec4 *colour, int tris, const CVec2 *origin, const C
 
 // Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
 // off-screen rectangle disables drawing (mode 2). hi=EAX, lo=ECX.
-static __forceinline int MinIR(const int &a, const int &b)
-{
-    return a > b ? b : a;
-}
-
-// m8v (71 unchanged, 9 forms): a MaxIR(const int &, const int &) helper for left / top (against `left` / `top`) 71-74, against 0 107, returning
-// a reference 123.
-// m14v (71 unchanged, 56 builds; 35 in scratch, 97 of 98 instructions, not kept). START HERE: no CONV_ALIGN_NEED; a memset `zero` declared
-// first, CONV_EXPOSE of y1, y0 and zero, then right, bottom, top; `if (x0 < right) { BLOCK_BORDER; if (x1 > 0 && ..) {..} }`; left = x0, then
-// `if (x0 < 0) left = zero`; top from ONE volatile read of y0. Then y0, y1 and zero live in the game's slots and left takes its cmovl. Left there:
-// x1 in ECX and the width in EDX (game the reverse), and a copy of bottom in front of its clamp (it is the shape of a repeated global read).
-// m15v (71 unchanged, 56 builds; 18 in scratch, not kept): on top of that, `r.x1 = left + x` in equal arms on `right > 0` gives x1 EDX and the
-// width ECX; the clamp in equal arms on `lim > 0` around it gives the copy (98 of 98 instructions, 19). Left: X in EDX, left + X in EAX (game the reverse).
-// m21s (13 forms on m15v's, 18 holds): references to the viewport's X / Height or to bottom, X read at each use, x += right 18-20: a reference to a
-// global's member folds like a plain read.
-// t7x (71 unchanged, 30 builds; 11 in scratch, 97 of 98 instructions, not kept). COMPUTED with regorder.py: x (viewport X) gets EAX only if `right`
-// is coloured first and Y starts behind the last use of `right`. So on m21s's 18: r.x2 = x + right BEFORE `int y = ..Y`, and r.x1 = left + x in equal arms
-// on `x > 0`. Only `mov eax,esi` (a copy of bottom that the clamp compares with) is left. A copy that lives past the clamp (used in later equal
-// arms) appears, but the compare still reads bottom itself, and bottom's key (24) then rises above x1's (21) and turns the registers (66-92).
-// t8x (71 -> 11, t7x's form, now in src; 28 builds on the copy): Height read again at the clamp is not joined with bottom (it is unsigned): `cmp ebp,[..]` 13-23;
-// lim by memcpy, as unsigned, in equal arms, at the top beside bottom: all folded (11); const-reference Min helpers 57-153; clamp in equal arms 87-92.
-// m47x (25 builds, 11 holds): a copy of bottom that is used once more behind the clamp lives (98 of 98 instructions, in EAX), but the clamp still compares
-// bottom itself, whose key then passes x1's (24 to 21): 65. Height read again 28, plain y0 read 74.
-// FUNCTION: 0x001c8510 (NONMATCHING 11; older notes start at 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
+// m58x 11 -> MATCH (27 builds), plain C++. The 11 form (m14v, m15v, t7x, t8x) made the game's stack slots with a memset zero, escapes, a volatile
+// read, equal arms and BLOCK_BORDER; only `mov eax,esi` in front of the bottom clamp was missing. That copy is a second read of the viewport's
+// Height, joined with the first one, and it could not appear there: an asm label counts as a write to every global, so the read behind it stayed
+// `cmp ebp,[..]` (13-28). Without the label the copy came at once (49, all tricks still in place), and with the viewport read at every test, clamp
+// and sum no trick is needed: edges in the order right, bottom, top, left 26, bottom, right, left, top 0. One read per value in the tests: 92.
+// FUNCTION: 0x001c8510 (m58x MATCH; history: 11; older notes start at 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
 // left's zero volatile fields of one struct, Height read (volatile) between the two stores, y1 re-read into a local in the test, D3DRECT
 // declared first, CONV_ALIGN_NEED dropped. Left there: x1 in ECX (game EDX), left's cmovl (a branch), a copy of Height before bottom's cmovle. m3c 71 unchanged, 34 forms: edges as struct / array / constructor 72-132; `left = x0; if (x0 < 0) left = 0` with volatile y0 / y1 66 at 98/98 instructions. m1c 71 unchanged, 20 forms: y0 / y1 written by volatile stores with the clamps in the game's order (left, right, top, bottom) 56, both spilled as in the game; left's zero in memory too gives 62 and 8 more frame bytes; not kept, volatile without a match. h15d 78 -> 71: the clamps against `top` / `left`, the bottom through MinIR, x1 before y is read
 // (~300 forms climbed). Left: eight values live, the game spills y0, y1 and left's zero. h13d 88 -> 78: the order of the edges and clamps climbed, ~470 forms (the mode store stays after
@@ -1321,39 +1303,28 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
     int x1 = (int)(hi->x - 0.5f);
     int y0 = (int)(lo->y + 0.5f);
     int y1 = (int)(hi->y - 0.5f);
-    int zero;                           // (t8x) y0, y1 and left's zero live on the stack in the game
-    memset(&zero, 0, sizeof(zero));
-    CONV_EXPOSE(y1);
-    CONV_EXPOSE(y0);
-    CONV_EXPOSE(zero);
-    // The clipped edges start as the viewport's (0, 0, width, height) and take the corner where it lies inside.
-    int right = g_2dViewport.Width;
+    // The clipped edges start as the viewport's (0, 0, width, height) and take the corner where it lies inside. (m58x) The
+    // tests, clamps and sums read the viewport itself, not the edges: those reads are values of their own, which push y0, y1
+    // and left's zero out of the registers as in the game.
     int bottom = g_2dViewport.Height;
+    int right = g_2dViewport.Width;
+    int left = 0;
     int top = 0;
-    if (x0 < right) {
-    BLOCK_BORDER(edges)
-    if (x1 > 0 && y0 < bottom && y1 > 0) {
-        int left = x0;
-        if (x0 < 0)
-            left = zero;
-        if (x1 <= right)
+    if (x0 < (int)g_2dViewport.Width && x1 > 0 && y0 < (int)g_2dViewport.Height && y1 > 0) {
+        if (x0 >= 0)
+            left = x0;
+        if (x1 <= (int)g_2dViewport.Width)
             right = x1;
-        int t = *(MATCH_VOLATILE int *)&y0;     // one read of y0 for the test and the clamp, as in the game
-        if (t >= 0)
-            top = t;
-        if (y1 <= bottom)
+        if (y0 >= 0)
+            top = y0;
+        if (y1 <= (int)g_2dViewport.Height)
             bottom = y1;
         if (left != right && top != bottom) {
             D3DRECT r;
-            int x = g_2dViewport.X;
-            if (x > 0)                  // equal arms (t7x): x gets the game's EAX
-                r.x1 = left + x;
-            else
-                r.x1 = left + x;
-            r.x2 = x + right;
-            int y = g_2dViewport.Y;
-            r.y1 = top + y;
-            r.y2 = bottom + y;
+            r.x1 = g_2dViewport.X + left;
+            r.x2 = g_2dViewport.X + right;
+            r.y1 = g_2dViewport.Y + top;
+            r.y2 = g_2dViewport.Y + bottom;
             D3DDevice_SetScissors(1, FALSE, &r);
             g_2dModeB = 1;
             return;
@@ -1361,7 +1332,6 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
         g_2dModeB = 2;
         D3DDevice_SetScissors(0, FALSE, NULL);
         return;
-    }
     }
     D3DDevice_SetScissors(0, FALSE, NULL);
     g_2dModeB = 2;
