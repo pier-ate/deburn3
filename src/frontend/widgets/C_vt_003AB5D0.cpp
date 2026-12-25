@@ -320,6 +320,15 @@ static __forceinline CFeSpriteDef *SlotText(CB3PromptsComponent *w, int slot)
 {
     return w->Raw<CFeSpritePtr>(0x1C + slot * 4);
 }
+// m59x: room from the slot's text to the next hint's button (Func_D4C80), less the 5 pixel margin. The null test comes after the read, as a
+// late check would; it costs no code. It makes `room` a value with two uses, so the button's x is read before the text pointer (0xD50A5).
+static __forceinline float RoomBefore(CB3PromptsComponent *w, const CFeSpriteDef *next, int slot)
+{
+    float room = next->pos.x;
+    if (!next)
+        return room;
+    return room - SlotText(w, slot)->pos.x - 5.0f;
+}
 // Room between two text sprites (Func_D4C80), less the 5 pixel margin: right edge to right edge.
 static __forceinline float RightEdge(const CFeSpriteDef *s)
 {
@@ -334,7 +343,11 @@ static __forceinline float RightEdgeGap(const CFeSpriteDef *text, const CFeSprit
     return RightEdge(text) - RightEdge(other) - 5.0f;
 }
 
-// FUNCTION: 0x000d4c80 (NONMATCHING m55x 85 -> 19, 63 builds: a plain loop over kHintOrder[i]. The game's three loop values (i - 1, 10 - i,
+// FUNCTION: 0x000d4c80 (NONMATCHING m59x 19 -> 12, 56 builds: the last button's x is read before the text pointer through RoomBefore. Left are 8 rows:
+// at the 0x9C test (+1C8) ours loads the text pointer first (same registers); at the 0xA0 test (+3BC) the text sprite is in ESI and the other one in
+// EDI in the game, ours the other way round (register keys 40 and 46). Tried: the limit once behind the choice of the sprite (120), the 0x9C / 0xA0
+// sprites in variables (25-141: 0x9C in a variable gives the game's order there, but the two sums change places), edges behind a test of j (12-296).
+// m55x 85 -> 19, 63 builds: a plain loop over kHintOrder[i]. The game's three loop values (i - 1, 10 - i,
 // &kHintOrder[i]) are made by the compiler's strength reducer, and that skips a loop of more than 100 basic blocks (C2.Dll 0x1079A52A, limit
 // 0x108A91C4): 111 with the searches in helpers (each `return 0;` is a block of its own in all 12 unrolled steps), 99 written out with
 // `continue`. j, e and limit, unset, read the slot that holds 10, as in the game. Left are 11 rows, registers and load order only: the text sprite is in
@@ -407,7 +420,7 @@ void CB3PromptsComponent::Func_D4C80()
                     if (Raw<CFeSpritePtr>(0x48 + e * 4) && 416.0f > Raw<CFeSpritePtr>(0x1C + e * 4)->pos.y)
                         continue;
                     if (Raw<CFeSpritePtr>(0x48 + e * 4)) {
-                        limit = Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x - SlotText(this, slot)->pos.x - 5.0f;
+                        limit = RoomBefore(this, Raw<CFeSpritePtr>(0x48 + e * 4), slot);
                         break;
                     }
                 }

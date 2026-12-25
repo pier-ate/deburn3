@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 214 sections, 642 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 215 sections, 645 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,23 +623,24 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
-| 609 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
-| 610 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
-| 611 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
-| 612 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 613 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 614 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 615 | m45x: the operand key of a load (2026-12-25) | this file |
-| 616 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 617 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 618 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 619 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 620 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 621 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
-| 622 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
-| 623 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
-| 624 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
+| 608 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
+| 609 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
+| 610 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
+| 611 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
+| 612 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 613 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 614 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 615 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 616 | m45x: the operand key of a load (2026-12-25) | this file |
+| 617 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 618 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 619 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 620 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 621 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 622 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 623 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
+| 624 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
+| 625 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7227,6 +7228,28 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25)
+
+0x8BFF0 30 -> MATCH, 0xD4C80 19 -> 12, 0x32020 80 -> 40 (32 in a relink), all plain C++. Evidence in batches/m59x.md.
+1. **A short common tail written once behind an if/else is COPIED into both arms.** Signs: two arms end in the same instructions, not merged, in the same statement order; a spilled pointer is
+   reloaded once behind a call and stays in its register to the join. Written out in each arm the pointer is loaded twice and the scratch registers turn (0x8BFF0 30 -> 7).
+2. The order of two pointer steps at a loop's end names the array the last statement touches (7 -> 0; rule 285).
+3. A local with ONE use in its block is forwarded to the use; with TWO uses at that time, even if one vanishes later with a folded branch, it stays a statement (0xD50A5).
+   A null test AFTER a dereference of the same pointer is folded and leaves no block; before it, on a pointer read again in another block, it is not.
+4. Block prices at the strength reducer's limit of 100 per loop: equal-arm ternary on a value +3, equal-arm if/else statement into an existing join +2, equal-arm ternary as a condition +6,
+   an inlined bool helper as an `if` condition 2.
+5. Register keys: a block's share = weight x N x raw (N = values referenced there, raw = 2 per use + 2 per definition), minus weight x N where the value only passes. Equal keys: larger
+   position first. TEST / CMP on an integer is deleted when equal arms merge, a COMISS stays.
+6. Frames above 0x80 bytes are quicksorted by count * 1000 / size. For a given count vector that is ONE permutation: undo it for the game's slot order and keep the count vectors whose
+   list fits the code order.
+7. **A variable set in both arms and spilled gets a store in EACH arm, merged behind the join.** So "a single store behind the join" is the PLAIN form; no `k2 = k * one` copies.
+8. **One variable with two meanings** (0x32020 71 -> 40): `subss xmm0,xmm3` early and `movaps xmm2,xmm0` later, into the register of a value that has just died, is a variable that is UPDATED
+   (`vRange -= vLo`) behind the last use of the other value. Proof by operand order: products sort by the number of first appearance, highest first.
+9. A named value worked out one store too early conflicts with the value that store uses and pushes a chain of others one register up. In the trace: a `cost xmmN:+1` on a value that should
+   take XMMN; look for the neighbour with that wish.
+10. cosf / sinf written out at each use give a temporary stored and loaded again inside the inner loop; a NAMED cosine is kept in a register over it.
+11. The reload order at a loop's back edge follows the numbers of the split webs, not the source; the link can have the game's order when the harness does not. Judge such rows on a relink.
 
 ## m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25)
 
