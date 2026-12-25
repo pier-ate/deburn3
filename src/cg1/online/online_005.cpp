@@ -95,3 +95,8 @@ int CLobbyClient::MoveToLobby()
 unsigned g_rankWhen;                                     // 0x0049f674
 int g_rankNumPlayers;                                    // 0x0049f70c
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+char g_rankAuth[148];                                    // 0x0049F678
+SRankPlayer g_rankPlayers[7];                            // 0x0049F714
+// ==== end of data ====

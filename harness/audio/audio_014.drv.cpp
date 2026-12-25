@@ -2,13 +2,13 @@
 #include "audio/audio014.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
-extern const float g_k3A2808 = 500.0f;  // 0x003A2808 (rdataconst.h)
+extern const float g_k3A2808;  // 0x003A2808 (rdataconst.h)
 extern const float g_k3A69B4 = 0.2f;    // 0x003A69B4 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 extern const float g_k3A69BC = 0.05f;   // 0x003A69BC (rdataconst.h)
 extern const float g_k39CC00 = 0.85f;   // 0x0039CC00
 extern const float g_k39B2B0 = 0.35f;   // 0x0039B2B0
-extern const float g_k39C514 = 1360.0f; // 0x0039C514
+extern const float g_k39C514; // 0x0039C514
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "physics/corona.h"
@@ -22,22 +22,22 @@ extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 
-CEngineDsp g_engineDsp;
+extern CEngineDsp g_engineDsp;
 void *volatile harness_escape_dsp[] = {&g_engineDsp};
 static int (*volatile g_abPick)();
 float *volatile g_updVol;
 volatile float g_curveB;
 CIdList g_vehicleList;
-const char *g_modelSuffixLow, *g_modelSuffixHigh;
+extern const char *g_modelSuffixLow;  extern const char *g_modelSuffixHigh;
 void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_modelSuffixHigh};
 
 // Virtual slots of CVehicleSoundSlot other than Release (0x14A3E0 is in the source under test).
 static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
 extern const CgsID kFallbackSound;
-const CgsID kFallbackSound = 0xBF2D5701878A8000ui64;
+extern const CgsID kFallbackSound;
 bool g_752D80;
-int g_activeAmbientSlots;
+extern int g_activeAmbientSlots;
 CVoiceRec g_voiceRecords[158];
 unsigned char g_freeVoiceList[256];
 unsigned int g_numFreeVoices;
@@ -47,7 +47,7 @@ static CVehicleSoundBank *volatile g_bankObj;
 CRacerSlotRec g_slotCars[16];
 float g_trafficRacerDist[6][254];
 int g_frameCount;
-float g_frameTime, g_breakerRandScale, g_voiceJitterAmp, g_voiceJitterPeriod, g_voiceJitterBase;
+float g_frameTime, g_breakerRandScale;  extern float g_voiceJitterPeriod;  extern float g_voiceJitterBase;  extern float g_voiceJitterAmp;
 CRandom g_rand4A1BE0;
 CRandom g_random40FBB8;
 // 0x148EE0 CVehicleSoundSet::Load's data.
@@ -57,25 +57,20 @@ char *g_racerModels73A1A8[8];
 void *volatile harness_escape_load[] = { g_racerModels73A1A8 };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
 void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars, &g_trafficRacerDist};
-const char *g_esmCfgPath = "../export/ValueDB/Sound/Esm.cfg", *g_esmGroup = "Sound/Esm";
-int g_esmId1 = -1, g_esmId2 = -1;
-bool g_esmRegistered;
-float g_esmAirSatTime, g_esmAirSatScalar, g_esmLandModTime, g_esmOffroadPeriod;
+extern const char *g_esmGroup;  extern const char *g_esmCfgPath;
+extern int g_esmId2;  extern int g_esmId1;
+extern bool g_esmRegistered;
+extern float g_esmOffroadPeriod;  extern float g_esmLandModTime;  extern float g_esmAirSatTime;  extern float g_esmAirSatScalar;
 void *volatile harness_escape_esm[] = {&g_esmCfgPath, &g_esmGroup, &g_esmRegistered, &g_esmAirSatTime, &g_esmAirSatScalar, &g_esmLandModTime, &g_esmOffroadPeriod};
-float g_slotStepScale = 2.0f, g_slotStepGain = 250.0f, g_slotStepLoFrac = 0.3f, g_slotStepHiFrac = 0.8f,
-      g_slotStepBlend = 0.5f, g_slotStepPeriodMin = 10.0f, g_slotStepPeriodMax = 40.0f;
+extern float g_slotStepScale;  extern float g_slotStepPeriodMin;  extern float g_slotStepPeriodMax;  extern float g_slotStepLoFrac;  extern float g_slotStepHiFrac;  extern float g_slotStepGain;  extern float g_slotStepBlend;
 void *volatile harness_escape_step[] = {&g_slotStepScale, &g_slotStepGain, &g_slotStepLoFrac, &g_slotStepHiFrac, &g_slotStepBlend, &g_slotStepPeriodMin, &g_slotStepPeriodMax};
-float g_ambMaxPitchGain, g_ambMinPitchGain, g_ambPitchGainStep, g_ambSqueakBaseVolume, g_ambSqueakVolumeRange,
-      g_ambRailsVolume, g_ambMaxDistance, g_ambMinDistance, g_ambSqueakBasePitch, g_ambSqueakPitchRange;
-int g_ambSqueakLength, g_ambSqueakGap, g_ambSqueakLengthVar, g_ambSqueakGapVar;
-const char *g_ambGroup = "Sound/L Train/", *g_ambCfgPath = "../export/ValueDB/Sound/LTrain.cfg";
-bool g_ambTuningRegistered;
+extern float g_ambSqueakVolumeRange;  extern float g_ambSqueakPitchRange;  extern float g_ambSqueakBaseVolume;  extern float g_ambSqueakBasePitch;  extern float g_ambRailsVolume;  extern float g_ambPitchGainStep;  extern float g_ambMinPitchGain;  extern float g_ambMinDistance;  extern float g_ambMaxPitchGain;  extern float g_ambMaxDistance;
+extern int g_ambSqueakLengthVar;  extern int g_ambSqueakLength;  extern int g_ambSqueakGapVar;  extern int g_ambSqueakGap;
+extern const char *g_ambGroup;  extern const char *g_ambCfgPath;
+extern bool g_ambTuningRegistered;
 // 0x1434E0 CAudioGame1A90::Init: Sound/Traffic.cfg group and path strings (.data pointers, never written).
-const char *g_trafficCfgPath = "../export/ValueDB/Sound/Traffic.cfg", *g_trafficGroup = "Sound/Traffic",
-           *g_trafficGroupLarge = "Sound/CrashingTraffic/Skids/Large", *g_trafficGroupSmall = "Sound/CrashingTraffic/Skids/Small",
-           *g_boostCfgPath = "../export/ValueDB/Sound/Boost.cfg", *g_boostGroup = "Sound/Boost",
-           *g_pitchCurveGroup = "Sound/Doppler";
-int g_trafficInit290 = -1;
+extern const char *g_trafficGroupSmall;  extern const char *g_trafficGroupLarge;  extern const char *g_trafficGroup;  extern const char *g_trafficCfgPath;  extern const char *g_pitchCurveGroup;  extern const char *g_boostGroup;  extern const char *g_boostCfgPath;
+extern int g_trafficInit290;
 void *volatile harness_escape_amb[] = {&g_ambMaxPitchGain, &g_ambMinPitchGain, &g_ambPitchGainStep, &g_ambSqueakBaseVolume,
     &g_ambSqueakVolumeRange, &g_ambRailsVolume, &g_ambMaxDistance, &g_ambMinDistance, &g_ambSqueakBasePitch,
     &g_ambSqueakPitchRange, &g_ambSqueakLength, &g_ambSqueakGap, &g_ambSqueakLengthVar, &g_ambSqueakGapVar,

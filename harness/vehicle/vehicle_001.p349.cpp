@@ -9,9 +9,9 @@
 
 static void (*volatile g_clob349)();
 static int g_s349;
-float g_41A4AC;                         // 0x0041A4AC (.data, 0.5)
-float g_5A39EC;                         // 0x005A39EC (.data, 0.0)
-float g_5A3A10;                         // 0x005A3A10 (.data, 0.0)
+extern float g_41A4AC;                         // 0x0041A4AC (.data, 0.5)
+extern float g_5A39EC;                         // 0x005A39EC (.data, 0.0)
+extern float g_5A3A10;                         // 0x005A3A10 (.data, 0.0)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_5A3A10, g_5A39EC
 void *volatile harness_escape_p349[] = { 0  };
 

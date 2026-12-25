@@ -124,3 +124,11 @@ void C_vt_003AB598::Release()
         m_barB = 0;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_571450 = StartValue(480.0f);                  // 0x00571450
+float g_fe_571408 = StartValue(46.0f);                   // 0x00571408
+float g_fe_571464 = StartValue(38.0f);                   // 0x00571464
+float g_fe_571474 = StartValue(640.0f);                  // 0x00571474
+// ==== end of data ====

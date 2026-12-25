@@ -1981,3 +1981,18 @@ done:
         m_58 = -1.0f;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k3A795C = 25.0f;                    // 0x003A795C
+extern const float g_k3A7F34 = 10.0f;                    // 0x003A7F34
+extern const float g_k3B03EC = 1.8f;                     // 0x003B03EC
+float g_camFramesPerSec = 60.0f;                         // 0x003F720C
+float g_camMountFovHigh = 110.0f;                        // 0x003F7210
+float g_camMountFov = 90.0f;                             // 0x003F7214
+float g_camMountPull = 2.3f;                             // 0x003F7218
+float g_camMountSpeedMax = 50.0f;                        // 0x003F721C
+float g_fovMax = 60.0f;                                  // 0x003F7224
+float g_camAimLimit = 0.2f;                              // 0x003F7228
+float g_camAimStep = 0.3f;                               // 0x003F722C
+float g_hermiteK = 2.0f;                                 // 0x00414B00
+// ==== end of data ====

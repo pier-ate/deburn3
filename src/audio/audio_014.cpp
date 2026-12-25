@@ -2794,3 +2794,68 @@ bool CVehicleSoundSet::Play(char kind, CgsID id, int c)
     int st = *(int *)(s + 0x38);
     return st == 4 || st == 5;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k39C514 = 1360.0f;                  // 0x0039C514
+extern const unsigned char g_ambHornTable[160] = {       // 0x0039C780
+    6, 2, 8, 3, 8, 2, 43, 30, 6, 2, 8, 3, 8, 2, 43, 30, 6, 2, 16, 2, 28, 1, 0, 1, 6, 2, 16, 2, 28, 1, 0, 1, 6, 2, 8, 2,
+    20, 3, 46, 20, 6, 2, 8, 2, 20, 3, 46, 20, 9, 5, 11, 2, 8, 16, 45, 28, 9, 5, 11, 2, 8, 16, 45, 28, 16, 3, 7, 5, 70,
+    30, 30, 30, 16, 3, 7, 5, 70, 30, 30, 30, 7, 2, 7, 3, 26, 4, 9, 1, 27, 4, 8, 3, 27, 90, 10, 10, 16, 8, 12, 127, 0, 0,
+    0, 0, 0, 0, 0, 5, 70, 30, 30, 30, 7, 2, 18, 127, 6, 0, 0, 0, 0, 0, 0, 3, 27, 90, 10, 10, 12, 6, 16, 127, 0, 0, 0, 0,
+    0, 0, 0, 5, 70, 30, 30, 30, 8, 4, 12, 127, 6, 0, 0, 0, 0, 0, 0, 3, 27, 90, 10, 10,
+};
+extern const CgsID kFallbackSound = 0xBF2D5701878A8000ui64; // 0x0039C8E8
+extern const float g_k3A2808 = 500.0f;                   // 0x003A2808
+const char *g_menuBankPath = "sound\\generic.awd";       // 0x003EC270
+const char *g_trafficCfgPath = "../export/ValueDB/Sound/Traffic.cfg"; // 0x003EC274
+const char *g_trafficGroup = "Sound/Traffic";            // 0x003EC278
+const char *g_trafficGroupLarge = "Sound/CrashingTraffic/Skids/Large"; // 0x003EC27C
+const char *g_trafficGroupSmall = "Sound/CrashingTraffic/Skids/Small"; // 0x003EC280
+const char *g_boostCfgPath = "../export/ValueDB/Sound/Boost.cfg"; // 0x003EC284
+const char *g_boostGroup = "Sound/Boost";                // 0x003EC288
+const char *g_pitchCurveGroup = "Sound/Doppler";         // 0x003EC28C
+int g_trafficInit290 = -1;                               // 0x003EC290
+float g_ambMaxPitchGain = 1.05f;                         // 0x003EC294
+float g_ambMinPitchGain = 0.95f;                         // 0x003EC298
+float g_ambPitchGainStep = 0.01f;                        // 0x003EC29C
+int g_ambSqueakLength = 45;                              // 0x003EC2A0
+int g_ambSqueakGap = 120;                                // 0x003EC2A4
+float g_ambSqueakBaseVolume = 0.9f;                      // 0x003EC2A8
+float g_ambSqueakVolumeRange = 0.1f;                     // 0x003EC2AC
+float g_ambRailsVolume = 1.0f;                           // 0x003EC2B0
+float g_ambMaxDistance = 100.0f;                         // 0x003EC2B4
+float g_ambMinDistance = 70.0f;                          // 0x003EC2B8
+int g_ambSqueakLengthVar = 30;                           // 0x003EC2BC
+int g_ambSqueakGapVar = 30;                              // 0x003EC2C0
+float g_ambSqueakBasePitch = 0.9f;                       // 0x003EC2C4
+float g_ambSqueakPitchRange = 0.2f;                      // 0x003EC2C8
+const char *g_ambGroup = "Sound/L Train/";               // 0x003EC2CC
+const char *g_ambCfgPath = "../export/ValueDB/Sound/LTrain.cfg"; // 0x003EC2D0
+const char *g_modelSuffixLow = ".l";                     // 0x003EC2D4
+const char *g_modelSuffixHigh = ".h";                    // 0x003EC2D8
+const char *g_esmCfgPath = "../export/ValueDB/Sound/Esm.cfg"; // 0x003EC2DC
+const char *g_esmGroup = "Sound/Esm";                    // 0x003EC2E0
+int g_esmId1 = -1;                                       // 0x003EC2E4
+int g_esmId2 = -1;                                       // 0x003EC2E8
+float g_voiceJitterAmp = 250.0f;                         // 0x003EC2EC
+float g_voiceJitterPeriod = 1.2f;                        // 0x003EC2F0
+float g_voiceJitterBase = 0.5f;                          // 0x003EC2F4
+float g_esmAirSatTime = 0.5f;                            // 0x003EC2FC
+float g_esmAirSatScalar = 1.08f;                         // 0x003EC300
+float g_esmLandModTime = 1.0f;                           // 0x003EC304
+float g_slotStepScale = 2.0f;                            // 0x003EC308
+float g_esmOffroadPeriod = 1.2f;                         // 0x003EC30C
+float g_slotStepGain = 250.0f;                           // 0x003EC310
+float g_slotStepLoFrac = 0.3f;                           // 0x003EC314
+float g_slotStepHiFrac = 0.8f;                           // 0x003EC318
+float g_slotStepBlend = 0.5f;                            // 0x003EC31C
+float g_slotStepPeriodMin = 10.0f;                       // 0x003EC320
+float g_slotStepPeriodMax = 40.0f;                       // 0x003EC324
+CEngineDsp g_engineDsp;                                  // 0x00411C20
+float g_pitchCurveGainA[4];                              // 0x0047A034
+float g_pitchCurveGainB[4];                              // 0x0047A044
+float g_pitchCurveSpeed[4];                              // 0x0047A054
+int g_activeAmbientSlots;                                // 0x004A1DC8
+bool g_ambTuningRegistered;                              // 0x004A1DCC
+bool g_esmRegistered;                                    // 0x004A1DCD
+// ==== end of data ====

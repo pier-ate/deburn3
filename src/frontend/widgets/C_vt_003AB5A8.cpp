@@ -980,9 +980,14 @@ struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);
 
 extern CVec4 g_feColourSelected;                // 0x00557890 (g_feFade+0x10)
-extern CVec4 g_feKeyHighlight;                  // 0x00407930 (the selected key's background: 100,18,26)
-extern CVec4 g_feKbIconColour;                  // 0x00407950 (white)
-extern CVec2 g_feKbIconSize[4];                 // 0x00407A40 (21x23.8, 21x23.8, 21x21, 21x21)
+#include "core/vec4init.h"
+extern SVec4Init g_feKeyHighlightData;  // 0x00407930 (the selected key's background: 100,18,26)
+#define g_feKeyHighlight ((CVec4 &)g_feKeyHighlightData)
+extern SVec4Init g_feKbIconColourData;  // 0x00407950 (white)
+#define g_feKbIconColour ((CVec4 &)g_feKbIconColourData)
+#include "core/vec2init.h"
+extern SVec2Init g_feKbIconSizeData[];  // 0x00407A40 (21x23.8, 21x23.8, 21x21, 21x21)
+#define g_feKbIconSize ((CVec2 *)g_feKbIconSizeData)
 extern const char g_feKbCursor[];               // 0x003AC6C8 "|"
 extern CTexDict *g_hudTextures;                 // 0x004D1FE0 (hud/hudwidget.h)
 
@@ -1318,3 +1323,19 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
     KeyCell(this, 62).text.m_text = (const char *)g_textBank->strings[0x9EC / 4];    // Space
     KeyCell(this, 68).text.m_text = (const char *)g_textBank->strings[0x9F4 / 4];    // Done
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+#include "core/vec4init.h"
+extern const CFeIdPair g_fePageIds[5] = {                // 0x003973C4
+    { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 3, 9 },
+};
+extern const char g_feKbCursor[2] = { 124, 0 };          // 0x003AC6C8
+SVec4Init g_feKeyHighlightData = { 0.39215687f, 0.07058824f, 0.101960786f, 1.0f }; // 0x00407930
+SVec4Init g_feKbIconColourData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x00407950
+SVec2Init g_feKbIconSizeData[4] = { { 21.0f, 23.8f }, { 21.0f, 23.8f }, { 21.0f, 21.0f }, { 21.0f, 21.0f } }; // 0x00407A40
+bool g_fe_411C18;                                        // 0x00411C18
+CVec4 g_fe_4A33A0;                                       // 0x004A33A0
+float g_feTextRightEdge = StartValue(502.0f);            // 0x00570E18
+// ==== end of data ====

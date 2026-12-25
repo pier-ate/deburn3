@@ -29,10 +29,15 @@ extern const char g_lobbyRequestData[];        // 0x003830E0 ""
 
 extern char g_fe_559F8C[];                      // 0x00559F8C
 extern CFeHelpText g_fe_46889C;                 // 0x0046889C the single help entry
-extern CVec2 g_feJoinTextPos;                   // 0x004053B0 {0, 168}
-extern CVec2 g_feJoinTextPivot;                 // 0x004053B8 {0.5, 0.5}
-extern CVec2 g_feJoinAnchor;                    // 0x004053C0 {64, 112}
-extern CVec2 g_feJoinSize;                      // 0x004053C8
+#include "core/vec2init.h"
+extern SVec2Init g_feJoinTextPosData;  // 0x004053B0 {0, 168}
+#define g_feJoinTextPos ((CVec2 &)g_feJoinTextPosData)
+extern SVec2Init g_feJoinTextPivotData;  // 0x004053B8 {0.5, 0.5}
+#define g_feJoinTextPivot ((CVec2 &)g_feJoinTextPivotData)
+extern SVec2Init g_feJoinAnchorData;  // 0x004053C0 {64, 112}
+#define g_feJoinAnchor ((CVec2 &)g_feJoinAnchorData)
+extern SVec2Init g_feJoinSizeData;  // 0x004053C8
+#define g_feJoinSize ((CVec2 &)g_feJoinSizeData)
 extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
 extern float g_feJoinUnused;                    // 0x0056EA84
 
@@ -334,7 +339,8 @@ int COnlineScreen3ABE7C::IsEntryJoinable(int index)
 extern float g_fe_56EA80, g_fe_56EA4C, g_fe_56EAB4, g_fe_56EB0C;    // 0x56EA80, 0x56EA4C, 0x56EAB4, 0x56EB0C
 extern CVec2 g_fe_56EA90;                       // 0x0056EA90
 extern float g_fe_56EACC;                       // 0x0056EACC
-extern CVec2 g_feJoinListPivot;                 // 0x004053D0 {0.5, ...}
+extern SVec2Init g_feJoinListPivotData;  // 0x004053D0 {0.5, ...}
+#define g_feJoinListPivot ((CVec2 &)g_feJoinListPivotData)
 extern CVec4 g_feColourHighlight;               // 0x005578A0
 extern CVec4 g_feColourSelected;                // 0x00557890
 
@@ -1323,3 +1329,23 @@ void COnlineScreen3ABE7C::Slot0()
     }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+extern const int g_onlineRowTexts2[11] = { 914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x003938C4
+extern const int g_onlineColCaptions[5] = { 3984, 907, 908, 910, 911 }; // 0x003938F0
+SVec2Init g_feJoinTextPivotData = { 0.5f, 0.5f };        // 0x004053B8
+SVec2Init g_feJoinAnchorData = { 64.0f, 112.0f };        // 0x004053C0
+SVec2Init g_feJoinSizeData = { 513.0f, 113.0f };         // 0x004053C8
+SVec2Init g_feJoinListPivotData = { 0.5f, 0.0f };        // 0x004053D0
+CVec2 g_feJoinPivot;                                     // 0x004A2FB0
+float g_fe_56EAB4 = StartValue(48.0f);                   // 0x0056EAB4
+float g_fe_56EB0C = StartValue(112.0f);                  // 0x0056EB0C
+float g_fe_56EA80 = StartValue(544.0f);                  // 0x0056EA80
+float g_fe_56EA4C = StartValue(256.0f);                  // 0x0056EA4C
+SVec2Init g_feJoinTextPosData = { StartValue(320.0f), 168.0f }; // 0x004053B0
+float g_feJoinUnused = StartValue(496.0f);               // 0x0056EA84
+CVec2 g_fe_56EA90(g_fe_56EA80 + g_fe_56EAB4 + 8.0f, g_fe_56EB0C); // 0x0056EA90
+float g_fe_56EACC = g_fe_56EA4C;                         // 0x0056EACC
+// ==== end of data ====

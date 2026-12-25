@@ -574,6 +574,24 @@ def cpp_escape_rows():
     return rows | {int(v, 16) for v in os.environ.get("DATADEFS_CPP_ESCAPE_EXTRA", "").split(",") if v.strip()}
 
 
+def block_unexported():
+    """(b5x) addresses of the objects defined in tools/defdata.py's blocks that no header declares and config/data_cppescape.csv
+    does not list, and of the const ones: ltcgfull.export_data leaves them out, as standin() left their stand-ins out."""
+    allow, out, decls = cpp_escape_rows(), set(), declarations()
+    for p in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
+        text = "\n".join(_lines(p))
+        i = text.find("// ==== data this file owns (b5x")
+        if i < 0:
+            continue
+        for line in text[i:].split("\n"):
+            m = re.match(r"((?:extern\s+)?)[A-Za-z_].*?\b(\w+)\s*(?:\[[^\]]*\]\s*)*(?:=|;|\().*//\s*0x([0-9A-Fa-f]{8})", line)
+            if not m or int(m.group(3), 16) in allow:
+                continue
+            if m.group(1) or not any(d["file"].startswith("include/") for d in decls.get(m.group(2), [])):
+                out.add(int(m.group(3), 16))
+    return out
+
+
 def native_rows():
     """(t5) config/data_native.csv (name,address,note): globals that ltcgfull defines in a NATIVE (non-/GL) object
     instead of a /GL stand-in. `name` is the plain identifier or the decorated name (`?g_x@@3PAUT@@A`); the address

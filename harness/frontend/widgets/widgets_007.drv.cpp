@@ -26,7 +26,7 @@ C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
 // Globals of 0xEA220 C_vt_003AB520::Slot0 (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"
 float g_fe_557A60;
-float g_fe_571B78, g_fe_571B7C, g_fe_571B00, g_fe_571B20, g_fe_571ADC, g_fe_571B60, g_fe_571BAC;
+extern float g_fe_571BAC;  extern float g_fe_571B7C;  extern float g_fe_571B78;  extern float g_fe_571B60;  extern float g_fe_571B20;  extern float g_fe_571B00;  extern float g_fe_571ADC;
 #include "gamemodes/racestats.h"
 #include "frontend/fetitle.h"
 bool g_savedGoalMet[kNumGoals];
@@ -49,8 +49,8 @@ PIN_METHOD(CB3TableComponent, Func_ED140, PFN_ED140);
 // Stand-ins for the callees of 0xEAA10 C_vt_003AB520::Select (now defined in src).
 char g_feCameraTarget[16];
 CVec4 g_fe_5578B0, g_feColourSelected;
-float g_fe_571AD4, g_fe_571B44, g_fe_571AEC;
-CVec2 g_fe_571BD0;                      // 0x00571BD0 (f42i: one CVec2, was two floats)
+extern float g_fe_571B44;  extern float g_fe_571AEC;  extern float g_fe_571AD4;
+extern CVec2 g_fe_571BD0;                      // 0x00571BD0 (f42i: one CVec2, was two floats)
 CVec2 g_fe_4084B0(256.0f, 40.0f);       // 0x004084B0 (f42i: the .data pair, was one float)
 void *volatile g_selEscape[] = { g_feCameraTarget, &g_fe_5578B0, &g_feColourSelected };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
@@ -65,10 +65,10 @@ SGameProgress g_progress;
 extern const UTF16 g_defaultRecordName[5];
 extern const int g_modeTextIds3[20];
 const UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 };
-UTF16 g_feRowNames[5][9];
-const int g_modeTextIds3[20] = { 0xB3D, 0xB3E, 0xB3F, 0xB40, 0xB41, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+extern UTF16 g_feRowNames[][9];
+extern const int g_modeTextIds3[];
 CVec4 g_fePanelColourA, g_fePanelColourB;
-float g_fe_571BE4;
+extern float g_fe_571BE4;
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571BE4
@@ -151,8 +151,8 @@ static __declspec(noinline) void CallIconBox()
 }
 
 // 0xECB60 (p449_mix): callers hold CVec2 locals (aligned frame); a=EAX (0: no arrows), size=ECX.
-int g_feArrowsEnabled;                                    // 0x4A1D70
-CVec2 g_fe_4A34C0, g_fe_4A34C8, g_fe_4085A0, g_fe_4085A8, g_fe_4085B0, g_fe_4085B8, g_fe_4085C0;
+extern int g_feArrowsEnabled;                                    // 0x4A1D70
+CVec2 g_fe_4085A0, g_fe_4085A8, g_fe_4085B0, g_fe_4085B8, g_fe_4085C0;  extern CVec2 g_fe_4A34C8;  extern CVec2 g_fe_4A34C0;
 // j1x: g_feArrowsEnabled is not escaped (nor is it in the link): with the real render2d bodies 0xECB60 matches without it.
 void *volatile g_ecbEscape[] = { &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
                                  &g_fe_4085B0, &g_fe_4085B8, &g_fe_4085C0 };
@@ -176,14 +176,14 @@ __declspec(noinline) void EcbCaller2(int a, int flag)
 }
 
 // Globals of 0xEBE20 (the goal-selector row builder).
-float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;
+extern float g_fe_571BEC;  extern float g_fe_571BA4;  extern float g_fe_571B2C;  extern float g_fe_571B24;
 CVec2 g_fe_4084C0, g_fe_4084C8;
 // w49ad: the pitch 0x571BA4 is escaped: the game reads it from memory in 0xEBE20's loop (`mulss xmm0,[0x571ba4]`)
 // while `left` (0x571B24, a local declared in the loop body) stays hoisted in XMM7; escaping 0x571B24 instead
 // (esc404) reversed the two (224 -> 141 with the in-loop locals).
 // i7t: not escaped any more: with the loop as it is written now 0xEBE20 is 45 with the escape and 31 without it, which
 // is its score in the whole-program link too.
-float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;     // 0xEB5E0
+extern float g_fe_571B94;  extern float g_fe_571B64;  extern float g_fe_571AD0;  extern float g_fe_571AA8;     // 0xEB5E0
 CVec4 g_fe_4084F0;
 CFont *g_fontSmall;
 static const unsigned short *g_ebeTexts[5];

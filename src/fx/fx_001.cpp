@@ -723,3 +723,7 @@ void Func_17AF50(char *fx)
     }
     FxRawAt<CVec4>(fx, 0x140) = o->m_car->m_vecs->v30;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const int g_fxMsgTable[7] = { 31, 23, 19, 21, 20, 22, 22 }; // 0x003B03C0
+// ==== end of data ====

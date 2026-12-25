@@ -1573,3 +1573,9 @@ bool __stdcall Func_109270(CRumbleSlot *slot)
     g_rumbleHead.m_8 = g_rumblePoolB;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+char g_contactLock;                                      // 0x00478A30
+CRumbleHead g_rumbleHead;                                // 0x005A3AA0
+char g_rumblePoolA[6144];                                // 0x005A3AB0
+// ==== end of data ====

@@ -194,3 +194,17 @@ void C_vt_003AB4B0::Release()
         m_spriteB = 0;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+CVec4 g_fe_4A32C0;                                       // 0x004A32C0
+float g_fe_570510 = StartValue(320.0f);                  // 0x00570510
+float g_fe_5704D8 = StartValue(5.0f);                    // 0x005704D8
+float g_fe_5704E4 = StartValue(2.0f);                    // 0x005704E4
+float g_fe_5704B8 = StartValue(5.0f);                    // 0x005704B8
+float g_fe_57049C = StartValue(0.2f);                    // 0x0057049C
+float g_fe_570540 = g_fe_57049C + 0.5f;                  // 0x00570540
+float g_fe_570524 = StartValue(0.9f);                    // 0x00570524
+float g_fe_5704C0 = StartValue(1.1f);                    // 0x005704C0
+float g_fe_5704D4 = g_fe_5704C0;                         // 0x005704D4
+// ==== end of data ====

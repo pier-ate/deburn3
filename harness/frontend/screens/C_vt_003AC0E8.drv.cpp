@@ -31,7 +31,7 @@ int CSaveDevice::CountSaves(const char *root)
 void StopSaveFlow() { g_ssClob(); g_ssSink[21] = 1; }
 // 0x189C0: no arguments.
 void ResetSaveFlows() { g_ssClob(); g_ssSink[22] = 1; g_ssClob(); }
-int g_saveSpaceNeeded;          // 0x44CB14
+extern int g_saveSpaceNeeded;          // 0x44CB14
 int g_saveSpaceFree;            // 0x44CB18
 void *volatile g_escapeS[] = { &g_saveSpaceNeeded, &g_saveSpaceFree };
 COnlinePlayerInput g_onlinePlayers[4];

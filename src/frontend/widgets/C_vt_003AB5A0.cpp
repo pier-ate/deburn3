@@ -674,3 +674,9 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
         return (&g_promptButtons[mode].first)[Raw<unsigned short>(0x0C)];
     return Raw<unsigned short>(0x0C) + 6;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+CTexture *g_promptIconTex[5];                            // 0x004645EC
+float g_promptBoxTextH = StartValue(481.0f);             // 0x00570C64
+// ==== end of data ====

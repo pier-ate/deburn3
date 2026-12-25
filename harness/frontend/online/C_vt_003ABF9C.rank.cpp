@@ -8,7 +8,7 @@
 
 static volatile int g_rkSink[16];
 static void (*volatile g_rkClob)();
-int g_rankBoardIds[16];                 // 0x003EB0A8
+extern int g_rankBoardIds[];                 // 0x003EB0A8
 CgsID g_rkIds[8];
 
 int FindTrackIndex(CgsID id)

@@ -29,19 +29,19 @@ __declspec(align(16)) char g_netSessionStorage[0x40000];
 extern CStateMachine g_menuFlowSM;      // 0x567170
 
 #include "frontend/toursetup.h"
-STourSetup g_tourSetup;                 // read by C_vt_003A93E8::V38 (0x15650)
+extern STourSetup g_tourSetup;                 // read by C_vt_003A93E8::V38 (0x15650)
 
 STORAGE(CMenuFlow, g_menuFlow, 0x100)
 STORAGE(CGraphicsManager, g_graphicsManager, 0x1000)
 __declspec(align(16)) char g_vehicleAudioMgrStorage[0x2000];
 #pragma comment(linker, "/ALTERNATENAME:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
 int g_audioLockState;
-void *g_audioBufA, *g_audioBufB, *g_audioBufC;
+extern void *g_audioBufC;  extern void *g_audioBufB;  extern void *g_audioBufA;
 int g_musicBufferClaimed;
 float g_frameTime;
 unsigned g_sfxMixFlagsA;
 bool g_752D30, g_752D31;
-CAppState g_app;
+extern CAppState g_app;
 extern "C" const void *const vtbl_3A9044[] = { (void *)0x3A9044 };
 extern "C" const void *const vtbl_3A9048[] = { (void *)0x3A9048 };
 extern "C" const void *const vtbl_3A9154[] = { (void *)0x3A9154 };
@@ -106,15 +106,15 @@ void CLink::V05() { pad004[5] = 5; }
 int  CLink::GetLapCount() { return pad004[6]; }
 
 float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_timeStep;
-int   g_audio4D53AC;
-bool  g_pal50Hz;
-int   g_language;
-UTF16 g_thousandSep, g_decimalPoint;
+extern int g_audio4D53AC;
+extern bool g_pal50Hz;
+extern int g_language;
+extern UTF16 g_thousandSep;  extern UTF16 g_decimalPoint;
 CVec2 g_screenOffset, g_screenLast;
 float g_screenAccumX, g_screenAccumY;
 char  g_taskFlag649B9B;
 bool  g_feFlag_55927D;
-int   g_netClock, g_frameCount;
+extern int g_netClock;  extern int g_frameCount;
 CFeObject g_feObject;
 STORAGE(CB3World, g_world, 0x140000)   // StartRace reaches the slot arrays inside it
 // esc482: g_raceClock IS the clock at the start of g_world (0x60EA00 for both: 0x165F0 passes it to

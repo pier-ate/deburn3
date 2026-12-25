@@ -1175,3 +1175,8 @@ tail:
     if (CrashAt<int>(racer, 0x1920) == 0)
         ((IMvpCrashFlow *)&g_playerFlows[CrashAt<int>(racer, 0x27D0)])->Slot3(0x13, rec);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+const char *g_cadCfgPath = "../Export/ValueDB/Physics/cad.cfg"; // 0x003EBDC8
+float g_flowTune[4] = { 40.0f, 1.0f, 0.5f, 10.0f };      // 0x0041A4B0
+// ==== end of data ====

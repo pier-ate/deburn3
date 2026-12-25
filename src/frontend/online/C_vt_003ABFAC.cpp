@@ -522,3 +522,9 @@ void COnlineScreen3ABFAC::ConfirmName()
     m_state = 2;
     FeSetPrompt(0, g_textBank->strings[0xA2], 0xF, false);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+CVec2 g_fe_4A2ED0;                                       // 0x004A2ED0
+float g_fe_56E3E8 = StartValue(610.0f);                  // 0x0056E3E8
+// ==== end of data ====

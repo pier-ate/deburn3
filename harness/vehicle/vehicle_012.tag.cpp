@@ -16,8 +16,8 @@ static volatile int g_tagSink;
 static void TagClob() { g_tagSink++; }
 static void (*volatile g_tagFp)() = TagClob;
 
-float g_tagRangeA = 300.0f;             // 0x0060E540
-float g_tagRangeB = 300.0f;             // 0x0060E560
+extern float g_tagRangeA;             // 0x0060E540
+extern float g_tagRangeB;             // 0x0060E560
 bool  g_fe_5A3759;                      // 0x005A3759
 CB3HUDManager g_hudManager;
 CFont *g_font;                          // 0x004D6180

@@ -20,7 +20,7 @@ extern int            g_localOwnerId;
 extern int            g_rasterExtOffset;
 extern D3DGAMMARAMP   g_gammaRamp;
 SResourceImage g_resourceImages[3];
-CLock          g_resourceLock;
+extern CLock g_resourceLock;
 int            g_localOwnerId;
 int            g_rasterExtOffset;
 D3DGAMMARAMP   g_gammaRamp;

@@ -356,3 +356,12 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
         spr.draw((CFeSprite *)&out, (char *)&spr + 0x20);
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_56E008 = StartValue(180.0f);                  // 0x0056E008
+float g_fe_56DFA0 = StartValue(95.0f);                   // 0x0056DFA0
+float g_fe_56DDE4 = StartValue(430.0f);                  // 0x0056DDE4
+float g_fe_56E000 = StartValue(305.0f);                  // 0x0056E000
+float g_fe_56DF94 = StartValue(32.5f);                   // 0x0056DF94
+// ==== end of data ====

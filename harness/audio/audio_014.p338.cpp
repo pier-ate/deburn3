@@ -8,7 +8,7 @@
 static void (*volatile g_p338Fp)();
 static volatile int g_p338Sink;
 
-extern const unsigned char g_ambHornTable[0x40] = {1, 2, 3};
+extern const unsigned char g_ambHornTable[];
 void *volatile harness_escape_p338[] = {(void *)g_ambHornTable};
 
 // 0x15510 (matched in src/game/gameobj.cpp): this=EAX. h1h: a COMDAT here (extern inline), so its callers treat it as

@@ -24,7 +24,7 @@ bool CB3BackgroundComponent::Open(int mode)
 }
 
 char g_fe_559F8C[8];
-char g_fe_3EAFD8[0x40];
+extern char g_fe_3EAFD8[];
 signed char g_onlineActivePlayer;
 float g_fe_572104[16];
 

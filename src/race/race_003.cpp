@@ -973,3 +973,20 @@ bool EntityMgr_ResetPlayerFlow(void *flowp)
         flow->m_camera.Start();
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CStateEntry g_flowStateTable[12] = {        // 0x003A1C68
+    { 0xBA38E6DC828A38A1ui64, 256 }, { 0xBA38E6DCF8C737FFui64, 288 }, { 0xBA38E8350DC6A797ui64, 312 },
+    { 0xBA38E6DCA6D42A7Fui64, 344 }, { 0xBA38E7C8878337FFui64, 400 }, { 0xBA38E61539F397FFui64, 424 },
+    { 0xBA38E5FB73BFF1FFui64, 456 }, { 0xBA38E82B9CC11F7Fui64, 480 }, { 0xBA38E5FB73BF9888ui64, 512 },
+    { 0xBA38E63A96099FBFui64, 536 }, { 0xBA38E7E5A4EF2BBFui64, 568 }, { 0x0000000000000000ui64, 0 },
+};
+CKfsLoad g_raceKfsLoad;                                  // 0x0047A0D0
+bool g_flow47A105;                                       // 0x0047A105
+int g_47A110;                                            // 0x0047A110
+int g_raceCamStep;                                       // 0x0047A12C
+bool g_raceAfterClip;                                    // 0x0047A130
+bool g_raceCam47A131;                                    // 0x0047A131
+bool g_replayCamera;                                     // 0x0047A132
+int g_replayCameraBase;                                  // 0x0047A134
+// ==== end of data ====

@@ -28,8 +28,11 @@ extern CVec4 g_feListColour;        // 0x00557980
 extern CVec4 g_fePanelColourA;          // 0x005579A0
 extern CVec4 g_fePanelColourB;          // 0x005579B0
 extern float g_feBevelSize;             // 0x005726C8 (0.0 in the image)
-extern CVec4 g_feBoxShades[4];          // 0x004094A0 (per-corner alpha of the fill: .5 .96 .57 1)
-extern CVec4 g_feBoxShadow;             // 0x004094E0 (0 0 0 .35)
+#include "core/vec4init.h"
+extern SVec4Init g_feBoxShadesData[];  // 0x004094A0 (per-corner alpha of the fill: .5 .96 .57 1)
+#define g_feBoxShades ((CVec4 *)g_feBoxShadesData)
+extern SVec4Init g_feBoxShadowData;  // 0x004094E0 (0 0 0 .35)
+#define g_feBoxShadow ((CVec4 &)g_feBoxShadowData)
 
 // The 2D library's scratch arrays, as this callback lays them out.
 extern CVec4 g_feBoxColours[8];         // 0x0049FAD0 (= g_2dCorners)
@@ -161,3 +164,12 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
     }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec4init.h"
+SVec4Init g_feBoxShadesData[4] = {                       // 0x004094A0
+    { 1.0f, 1.0f, 1.0f, 0.49803922f }, { 1.0f, 1.0f, 1.0f, 0.9607843f }, { 1.0f, 1.0f, 1.0f, 0.5686275f },
+    { 1.0f, 1.0f, 1.0f, 1.0f },
+};
+SVec4Init g_feBoxShadowData = { 0.0f, 0.0f, 0.0f, 0.35f }; // 0x004094E0
+// ==== end of data ====

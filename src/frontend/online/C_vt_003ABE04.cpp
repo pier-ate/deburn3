@@ -231,3 +231,9 @@ void OnlineFormatPair(const unsigned short *const *a, unsigned short *dst, const
     COnlineTextArg argB(*b);
     WStrFormat(dst, fmt, argA.Get(), argB.Get(), 0, 0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_56E78C = StartValue(179.2f);                  // 0x0056E78C
+float g_fe_56E788 = StartValue(256.0f);                  // 0x0056E788
+// ==== end of data ====

@@ -29,16 +29,16 @@ COnlinePlayerInput g_onlinePlayers[8];
 int            g_fe_4D4244;
 int            g_fe_4D4248;
 unsigned short *g_feTextHeap;
-float          g_feMovieFadeA, g_feMovieFadeB, g_feMovieFadeC, g_feMovieFadeD;
+float g_feMovieFadeA, g_feMovieFadeB;  extern float g_feMovieFadeD;  extern float g_feMovieFadeC;
 // Text id tables shared with other modules (rdata in the game); only their loads matter here. The movie screen's own
 // tables are defined in src. (extern first: const has internal linkage.)
 extern const int kPlayText1[6], g_messageTextIds[6], g_modeTextIdsOn0[10], g_modeTextIdsOn1[6], kPlayText5b[10];
 extern const unsigned g_milestoneNeed[10];
-const int kPlayText1[6] = { 0x6DA, 0x6DB, 0x6DC, 0x6DD, 0xB3D, 0xB3E };
+extern const int kPlayText1[];
 const int g_messageTextIds[6] = { 0x697, 0x699, 0x69B, 0x69D, 0x69F, 0x6A1 };
-const int g_modeTextIdsOn0[10] = { 0x6BF, 0x6C0, 0x6C1, 0x6C2, 0x6C3, 0x6C4, 0x6C5, 0x6C6, 0x6C7, 0x6C8 };
+extern const int g_modeTextIdsOn0[];
 const int g_modeTextIdsOn1[6] = { 0x6ED, 0x6E4, 0x6EB, 0x6E5, 0x6E8, 0x6E7 };
-const int kPlayText5b[10] = { 0x4DD, 0x4DE, 0x4DF, 0x4E0, 0x4E1, 0x4E2, 0x4E3, 0x4E4, 0x4E5, 0x4E6 };
+extern const int kPlayText5b[];
 const unsigned g_milestoneNeed[10] = { 0xDBBA0, 0x9EB10, 0x927C0, 0xC3500, 0xDBBA0, 0xB71B0, 1, 2, 3, 4 };
 // esc312: re-escaped g_fe_4D4244, g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_78160Escape[] = { g_netSessionStorage, /* esc284: g_promptButtons unescaped (game W0 A0) */ g_onlinePlayers, &g_textBank,

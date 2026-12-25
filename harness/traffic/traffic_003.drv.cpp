@@ -78,7 +78,7 @@ void CB3TrafficSystem::FreeRoute(CTrafficCar *route) { g_sink = ((CTrafficRoute 
 CTrafficFrame g_trafficFrames[64];                      // 0x00642C10
 extern const float g_trafficTypeLean[16];
 extern const int g_trafficModelTab[0x2C * 4];
-const float g_trafficTypeLean[16] = { 0.2f };           // 0x003A5E74
+extern const float g_trafficTypeLean[];           // 0x003A5E74
 const int g_trafficModelTab[0x2C * 4] = { 0 };          // 0x004795E8
 unsigned char g_trafficScriptLock;                      // 0x00649B99
 CB3TrafficVehicle *g_trafficScriptDriver;                  // 0x00739C68

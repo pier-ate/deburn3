@@ -34,7 +34,7 @@ CTextBank *g_textBank;
 SProfileRecord *g_profile;
 CPad *g_racePad;
 CPad *g_racePad2;
-int g_gameMode;
+extern int g_gameMode;
 signed char g_onlineActivePlayer;
 CNetComms g_netComms;
 void *volatile g_escB40[] = { &g_racePad, &g_racePad2, &g_gameMode, &g_onlineActivePlayer, &g_profile, &g_textBank, &g_netComms };

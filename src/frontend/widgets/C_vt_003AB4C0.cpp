@@ -869,3 +869,10 @@ void CB3HelpBarComponent::Slot0(int arg)
         HelpScrollText(this, *(float *)&arg);
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_570820 = StartValue(610.0f);                  // 0x00570820
+float g_fe_5708C4 = StartValue(0.6f);                    // 0x005708C4
+float g_fe_570814 = StartValue(0.4f);                    // 0x00570814
+// ==== end of data ====

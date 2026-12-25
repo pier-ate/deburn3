@@ -26,7 +26,7 @@ PIN_FUNC(DrawSinkTake);
 // The real DrawScrapes body is compiled from src/render/sparks.cpp (f22a, guard dropped 2026-11-21: ltcgfull
 // +0x44E70); its data and the non-LTCG draw call:
 struct SScrapeVertex { float x, y, z; unsigned int colour; float u, v; };
-SScrapeVertex g_scrapeVerts[64];            // 0x00754820
+extern SScrapeVertex g_scrapeVerts[];            // 0x00754820
 CTexture *g_2dBoundTexture;                 // 0x0075DB70
 void *volatile g_scrapeEsc[] = { g_scrapeVerts, &g_2dBoundTexture };
 

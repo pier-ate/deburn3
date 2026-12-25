@@ -149,3 +149,7 @@ bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int text
     Raw<void *>(0x34) = 0;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CFeTextBoxParams g_feTextBoxParams;                      // 0x00571DA0
+// ==== end of data ====

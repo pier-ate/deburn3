@@ -99,3 +99,9 @@ void CMenuInput::Update(CPad *pad, float dt)
     rep[23].UpdateBody(y, dt, false);
     rep[24].UpdateBody(0.0f - y, dt, false);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const int g_menuButtons[31] = {                   // 0x00384168
+    2, 3, 0, 1, 16, 16, 13, 18, 21, 12, 19, 19, 22, 23, 20, 21, 22, 23, 18, 18, 18, 19, 18, 0, 1, 2, 3, 22, 23, 18, 19,
+};
+// ==== end of data ====

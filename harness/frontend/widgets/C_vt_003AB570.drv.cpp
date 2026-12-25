@@ -11,9 +11,9 @@ C_vt_003AB570 g_widget;
 extern const int g_modeTextIdsOn0[], g_modeTextIdsOn1[], g_modeTextIdsOff1[], g_modeTextIdsOff2[], g_modeTextIds3[], g_messageTextIds[];
 CTextBank *g_textBank;                              // 0x004D532C
 const int g_modeTextIdsOn0[16] = { 1, 2 };
-const int g_modeTextIdsOn1[16] = { 3, 4 };
-const int g_modeTextIdsOff1[16] = { 5, 6 };
-const int g_modeTextIdsOff2[16] = { 7, 8 };
+extern const int g_modeTextIdsOn1[];
+extern const int g_modeTextIdsOff1[];
+extern const int g_modeTextIdsOff2[];
 const int g_modeTextIds3[16] = { 9, 10 };
 const int g_messageTextIds[16] = { 11, 12 };
 unsigned short *g_feTextHeap;

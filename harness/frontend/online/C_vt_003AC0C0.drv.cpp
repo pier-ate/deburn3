@@ -111,7 +111,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 }
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_56ED58, g_fe_56ECCC;
-CVec2 g_fe_56ECD8, g_fe_4A3000;
+CVec2 g_fe_56ECD8;  extern CVec2 g_fe_4A3000;
 // g_fe_56ECCC (the box height ShowTextPanel gets by value) is not escaped (match_m21/m24).
 void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, &g_fe_56ED58, &g_fe_56ECD8, &g_fe_4A3000, &g_feTexDict.m_textureId, &g_font };
 extern const char g_lobbyRequestData[];

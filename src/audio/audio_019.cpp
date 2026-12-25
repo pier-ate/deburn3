@@ -232,3 +232,9 @@ void CDspFilter::Commit()
     }
     v->count++;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_dspJitterBase = 15;                                // 0x003EC430
+int g_soundEngineTable2[5];                              // 0x0047A064
+CRandom g_rand47A078;                                    // 0x0047A078
+// ==== end of data ====

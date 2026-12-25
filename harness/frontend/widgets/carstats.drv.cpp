@@ -107,7 +107,7 @@ const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                      // 0x004A1F70
-float g_fe_3EB140[3] = { 145.0f, 185.0f, 145.0f };          // 0x003EB140
+extern float g_fe_3EB140[];          // 0x003EB140
 extern const CVec4 g_fe_406BA0 = CVec4(_mm_set_ps(0, 0, 0, 12.0f));   // 0x00406BA0
 extern const CVec4 g_fe_406BB0 = CVec4(_mm_set_ps(0, 0, 0, 8.0f));    // 0x00406BB0
 // The real 0x340E0 is the out-of-line COMDAT copy of the Lerp asm (vec4.h's LerpCall since esc383; asm
@@ -169,7 +169,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
 
 // ---- 0xBFCB0 (Func_BFCB0) callees ----
 static volatile int g_bfSink[8];
-CVec2 g_fe_406B50, g_fe_406B58, g_fe_406B90, g_fe_4A3250, g_fe_4A3258;
+CVec2 g_fe_406B50, g_fe_406B58, g_fe_406B90;  extern CVec2 g_fe_4A3258;  extern CVec2 g_fe_4A3250;
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 CTexDict *g_feTextures;
 CB3FrontEnd g_frontEnd;

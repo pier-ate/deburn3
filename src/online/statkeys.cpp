@@ -140,3 +140,7 @@ void C_vt_003ABE64::Func_B4B10()
     if (record)
         g_onlineFree(record);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CgsID g_fe_463B78;                                       // 0x00463B78
+// ==== end of data ====

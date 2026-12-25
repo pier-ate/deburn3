@@ -23,8 +23,8 @@ CVec4 g_feColourHighlight;
 
 // The colours sit inside the front-end object at 0x557880, whose address escapes (recipe 7).
 void *volatile g_escapeColours[] = { &g_feFade, &g_feColourHighlight };
-extern const int g_onlineRowTexts2[]; const int g_onlineRowTexts2[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-extern const int g_onlineColCaptions[]; const int g_onlineColCaptions[5] = { 0xF90, 0x38B, 0x38C, 0x38E, 0x38F };
+extern const int g_onlineRowTexts2[]; extern const int g_onlineRowTexts2[];
+extern const int g_onlineColCaptions[]; extern const int g_onlineColCaptions[];
 static void *volatile g_crtEsc[8];
 extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)
 {
@@ -42,9 +42,9 @@ PIN_FUNC(Utf8Sink);
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink + g_onlClob)
 // Layout constants UpdateList (0x9CB60) reads from .data (dynamic initialisers so LTCG cannot fold them).
 static volatile int g_ulDyn = 1;
-float g_fe_56EA80 = (float)g_ulDyn, g_fe_56EA4C = (float)g_ulDyn + 1.0f, g_fe_56EAB4 = (float)g_ulDyn + 2.0f, g_fe_56EB0C = (float)g_ulDyn + 3.0f;
-CVec2 g_fe_56EA90(g_ulDyn + 4.0f, g_ulDyn + 5.0f);
-float g_fe_56EACC = (float)g_ulDyn + 6.0f;
+extern float g_fe_56EB0C;  extern float g_fe_56EAB4;  extern float g_fe_56EA80;  extern float g_fe_56EA4C;
+extern CVec2 g_fe_56EA90;
+extern float g_fe_56EACC;
 CVec2 g_feJoinListPivot(0.5f, g_ulDyn + 7.0f);
 // 0x1B35F0 LobbyRequestGetId: DirtySock code, built without /GL: see C_vt_003ABE7C.sprintf.nogl.cpp (i8o).
 void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
@@ -142,8 +142,8 @@ void CNetSession::Func_FDAC0()
 }
 
 // ---- 0x9E880's callees ----
-CVec2 g_feJoinTextPos, g_feJoinTextPivot, g_feJoinAnchor, g_feJoinSize, g_feJoinPivot;
-float g_feJoinUnused;
+CVec2 g_feJoinTextPos, g_feJoinTextPivot, g_feJoinAnchor, g_feJoinSize;  extern CVec2 g_feJoinPivot;
+extern float g_feJoinUnused;
 void *volatile g_escapeJoinVecs[] = { &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
                                       &g_feJoinSize, &g_feJoinPivot, &g_feJoinUnused };
 // 0x1B2B90 UnicodeToUtf8: src=EAX, dst=ECX, size on the stack.

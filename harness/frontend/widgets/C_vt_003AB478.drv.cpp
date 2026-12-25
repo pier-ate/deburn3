@@ -10,14 +10,14 @@
 int g_fe_4D4244;
 
 // Data read by 0xB8BC0 (the function itself is real source now).
-extern const int g_fe395710[8][2] = { { 1, 2 }, { 3, 4 }, { 5, 6 }, { 7, 8 }, { 9, 10 }, { 11, 12 }, { 13, 14 }, { 15, 16 } };
-extern const int g_fe395728[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+extern const int g_fe395710[][2];
+extern const int g_fe395728[];
 extern const int g_carTextIds[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
 CVec2 g_fe4065A0[5];
 CTextBank *g_textBank;
 CFont *g_font;
 CVec4 g_feTextColour, g_feTextColour2;
-float g_fe_56FCA4;
+extern float g_fe_56FCA4;
 #include "render/trails.h"
 CTrailDef g_trailDefs[7];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FCA4

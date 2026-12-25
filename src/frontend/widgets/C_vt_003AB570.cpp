@@ -188,3 +188,21 @@ half:
     }
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+extern const int g_modeTextIdsOff1[10] = { 1818, 1820, 1821, 1822, 2460, 2461, 1824, 1825, 1819, 1827 }; // 0x0039E8D0
+extern const int g_modeTextIdsOn1[10] = { 1773, 1764, 1771, 1765, 1768, 1767, 2464, 2465, 1770, 2467 }; // 0x0039E8F8
+extern const int g_modeTextIdsOff2[20] = {               // 0x0039E9C8
+    1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785, 1786, 1787, 1788, 1789, 1790, 1791, 1792, 1793, 1794, 1795, 1796,
+    1797,
+};
+CVec2 g_fe57173C_4;                                      // 0x00571740
+CVec2 g_fe57173C_14;                                     // 0x00571750
+float g_fe_5714dc = StartValue(320.0f);                  // 0x005714DC
+float g_fe_5714b4 = StartValue(225.0f);                  // 0x005714B4
+float g_fe_571538 = StartValue(416.0f);                  // 0x00571538
+float g_fe_571518 = StartValue(235.0f);                  // 0x00571518
+float g_fe_5714a0 = StartValue(430.0f);                  // 0x005714A0
+float g_fe_5714c0 = StartValue(378.0f);                  // 0x005714C0
+// ==== end of data ====

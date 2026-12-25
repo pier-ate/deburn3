@@ -2714,3 +2714,29 @@ void LinkOnly_MusicStreamUpdate(CMusicStream *stream)
     stream->Update();
 }
 #endif
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k3A5FF0 = 1800.0f;                  // 0x003A5FF0
+extern const float g_k3A5FF4 = 2400.0f;                  // 0x003A5FF4
+CLock g_raceCamLock;                                     // 0x003F9D14
+CLock g_snapBufferLock;                                  // 0x003F9D24
+CLock g_lockOther;                                       // 0x003FA014
+char g_45BC18[2688];                                     // 0x0045BC18
+char g_45C698[2688];                                     // 0x0045C698
+int g_45D120;                                            // 0x0045D120
+int g_45D124;                                            // 0x0045D124
+int g_cullTotals[2][6];                                  // 0x00479530
+D3DVertexBuffer *g_effectVB;                             // 0x004A1CF8
+int g_effectDrawArg;                                     // 0x004A1CFC
+int g_effectDrawArg2;                                    // 0x004A1D00
+D3DSurface *g_effectTarget;                              // 0x004A1D04
+CB3World g_world;                                        // 0x0060EA00
+bool g_752D30;                                           // 0x00752D30
+bool g_752D31;                                           // 0x00752D31
+bool g_raceOver;                                         // 0x00752D32
+bool g_noFrontEndReturn;                                 // 0x00752D33
+CVec4 g_netWorldMin;                                     // 0x00752D60
+CVec4 g_netWorldMax;                                     // 0x00752D70
+bool g_752D80;                                           // 0x00752D80
+bool g_752D81;                                           // 0x00752D81
+// ==== end of data ====

@@ -28,10 +28,10 @@ volatile int g_drvSink;
 
 C_vt_003ABED4 g_screen;
 extern const int g_soundtrackModeTextIds[2];
-const int g_soundtrackModeTextIds[2] = { 0x2800010a, 0x3000010a };
+extern const int g_soundtrackModeTextIds[];
 extern const int g_songChoiceTextIds[4];
-const int g_songChoiceTextIds[4] = { 0x1c1, 0x1c2, 0x1c3, 0x1c4 };
-UTF16 g_lineBreak[2] = { 10, 0 };
+extern const int g_songChoiceTextIds[];
+extern UTF16 g_lineBreak[];
 bool g_sfxAltMixer;
 void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_sfxAltMixer unescaped (game W0 A0) */ &g_feCurrentScreen, &g_feScreenPhase,
                               &g_feFlag_55927F, &g_feScreenTimer,

@@ -25,8 +25,8 @@ void (*g_flushHook)();
 // (0x1C7430: corners in EAX, colour in ECX passed straight on to PackColour, the rest on the stack).
 struct C2DVertex { float x, y, z; unsigned colour; float u, v; };
 C2DVertex g_2dVerts[256];               // 0x00752F78
-int       g_2dModeB;                    // 0x004A1B60
-int       g_2dPrim;                     // 0x004A1AD0
+extern int g_2dModeB;                    // 0x004A1B60
+extern int g_2dPrim;                     // 0x004A1AD0
 float     g_colourScale = 255.0f;
 
 unsigned PackColour(const C2DColour *c)                 // 0x1C6920 (colour in ECX)

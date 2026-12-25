@@ -2889,3 +2889,35 @@ wait_stream:
     Fld<int>(this, 0) = 0x17;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CgsID kTrkAlarmId39CB30 = 0xA3A389300F680000ui64; // 0x0039CB30
+extern const CgsID kTrkSoundId39CB40 = 0x506B883E31600000ui64; // 0x0039CB40
+extern const CgsID kTrkSoundId39CB48 = 0x5BBD7A38F6600000ui64; // 0x0039CB48
+extern const CgsID kTrkSoundId39CB50 = 0x6BF0BC91E1000000ui64; // 0x0039CB50
+extern const CgsID kTrkSoundId39CB60 = 0x76F072305A000000ui64; // 0x0039CB60
+extern const CgsID kTrkLoopId39CB80 = 0x72231F8981A32F40ui64; // 0x0039CB80
+extern const float g_k39CC00 = 0.85f;                    // 0x0039CC00
+const char *g_cfg3EC32C = "../export/ValueDB/Sound/Payload.cfg"; // 0x003EC32C
+const char *g_trkPropGroup3EC388 = "Sound/Prop/Cone/";   // 0x003EC388
+const char *g_trkPropGroup3EC38C = "Sound/Prop/Card Box/"; // 0x003EC38C
+const char *g_trkPropGroup3EC390 = "Sound/Prop/Metal Box/"; // 0x003EC390
+const char *g_trkPropGroup3EC394 = "Sound/Prop/Woodbox/"; // 0x003EC394
+const char *g_trkPropGroup3EC398 = "Sound/Prop/Signpost/"; // 0x003EC398
+const char *g_trkPropGroup3EC39C = "Sound/Prop/Barrier/"; // 0x003EC39C
+const char *g_trkPropGroup3EC3A0 = "Sound/Prop/Metal Barrier/"; // 0x003EC3A0
+const char *g_trkGroup3EC3A4 = "Sound/Prop/Barrel/";     // 0x003EC3A4
+const char *g_trkGroup3EC3A8 = "Sound/Prop/Crate/";      // 0x003EC3A8
+const char *g_trkGroup3EC3AC = "Sound/Prop/Boat/";       // 0x003EC3AC
+const char *g_trkGroup3EC3B0 = "Sound/Prop/Hay Bale/";   // 0x003EC3B0
+const char *g_trkGroup3EC3B4 = "Sound/Prop/Hay Drum/";   // 0x003EC3B4
+const char *g_trkGroup3EC3B8 = "Sound/Prop/Cable Drum/"; // 0x003EC3B8
+const char *g_trkGroup3EC3BC = "Sound/Prop/Container/";  // 0x003EC3BC
+const char *g_trkGroup3EC3C0 = "Sound/Prop/Log/";        // 0x003EC3C0
+const char *g_trkStreamName3EC3C8 = "crash3.rws";        // 0x003EC3C8
+float g_audio3EC408 = 0.48f;                             // 0x003EC408
+float g_trackAudioConeCos = 0.17364818f;                 // 0x003EC414
+float g_audio3EC418 = 0.7f;                              // 0x003EC418
+float g_audio3EC41C = 2.0f;                              // 0x003EC41C
+int g_audio3EC42C = -1;                                  // 0x003EC42C
+// ==== end of data ====

@@ -80,3 +80,7 @@ void LinkOnly_RecordGoalsPin(void (CB3GameMode::**record)(const CRaceEvent *, CR
     *record = &CB3GameMode::RecordGoals;
 }
 #endif
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CRaceStats g_raceStats;                                  // 0x0044D620
+// ==== end of data ====

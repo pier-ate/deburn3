@@ -1495,3 +1495,66 @@ void C_vt_003A98A0::V59(int value) { m_70 += value; }
 
 // FUNCTION: 0x00015740 ?V61@C_vt_003A98A0@@UAE_NXZ
 bool C_vt_003A98A0::V61() { return m_11e; }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CStateEntry g_menuStateTable[59] = {        // 0x0038A8F0
+    { 0x94413FA737AAA797ui64, 24 }, { 0x94413EDB6B01A028ui64, 48 }, { 0x94413EE6EE66CE78ui64, 144 },
+    { 0x94413F33F6D41B00ui64, 168 }, { 0x94413FC035B0F871ui64, 192 }, { 0x94413CAD86353F29ui64, 224 },
+    { 0x94413CD3ABD53F29ui64, 256 }, { 0x9441407ECBC88C0Fui64, 288 }, { 0x94413FD6EF6E02D9ui64, 312 },
+    { 0x94414032DE75847Dui64, 344 }, { 0x943D84EEB02101E9ui64, 376 }, { 0x94413E52C3BF9CAAui64, 424 },
+    { 0x94413E497BA7576Bui64, 456 }, { 0x94413E532FEFE99Eui64, 480 }, { 0x94413EA2F74259FFui64, 504 },
+    { 0x94413EA3518C496Cui64, 528 }, { 0x94414082ECC11C0Aui64, 552 }, { 0x944140403E74F2B0ui64, 576 },
+    { 0x94413E0BA2B41647ui64, 608 }, { 0x94413FC112F8BDA7ui64, 656 }, { 0x94413FEB5B627369ui64, 688 },
+    { 0x94413FC15F5A6380ui64, 712 }, { 0x94413FC1552CB98Fui64, 744 }, { 0x94413FC15558865Fui64, 768 },
+    { 0x94413FC15F6D9400ui64, 792 }, { 0x94413FC1552CB1E0ui64, 824 }, { 0x94413FC155240E48ui64, 848 },
+    { 0x94413FC1552437EAui64, 872 }, { 0x94413FC155243242ui64, 896 }, { 0x94413FC15523D68Aui64, 920 },
+    { 0x94413FC109F9B21Bui64, 944 }, { 0x94413FC165859B62ui64, 968 }, { 0x94413FC165853C68ui64, 992 },
+    { 0x94413FC165857D40ui64, 1024 }, { 0x94413E09C8DC7ACAui64, 1120 }, { 0x94413FC16D891965ui64, 1144 },
+    { 0x94413FC178615E97ui64, 1168 }, { 0x94414036C5AD5E97ui64, 1208 }, { 0x94413E09C8514CA1ui64, 1240 },
+    { 0x94413E2ECD875C80ui64, 1264 }, { 0x94413FA75E03E9D1ui64, 1288 }, { 0x60D6B07214065F27ui64, 1320 },
+    { 0x94413E2EC6D1AFF5ui64, 1352 }, { 0x944140D320FEDE85ui64, 1384 }, { 0x94414018F8506AFEui64, 1424 },
+    { 0x94414018F8512871ui64, 1456 }, { 0x94414018F847A2EAui64, 1552 }, { 0x94414018F84B7CB7ui64, 1488 },
+    { 0x94414018F84E7822ui64, 1520 }, { 0x94414018F847A2EAui64, 1552 }, { 0x94414018F8506BD2ui64, 1584 },
+    { 0x94413FEA821D8028ui64, 1728 }, { 0x9441407F0FDC9797ui64, 1752 }, { 0x94413E2F8A91F137ui64, 1784 },
+    { 0x9441401B116D104Fui64, 2056 }, { 0x94413E52D9756028ui64, 2096 }, { 0x94414018F8535FC2ui64, 2344 },
+    { 0x94413E70BF8E74AFui64, 2376 }, { 0x0000000000000000ui64, 0 },
+};
+UTF16 g_thousandSep = ',';                               // 0x003F7B00
+UTF16 g_decimalPoint = '.';                              // 0x003F7B04
+bool g_flag3F7B14 = true;                                // 0x003F7B14
+void *g_audioBufA;                                       // 0x003FA6AC
+void *g_audioBufB;                                       // 0x003FA6B0
+void *g_audioBufC;                                       // 0x003FA6B4
+int g_idBlock[32];                                       // 0x00420BE0
+char g_profileBuf44CB20[1180];                           // 0x0044CB20
+SProfileRecord *g_profile;                               // 0x0044CFBC
+int g_profileResets;                                     // 0x0044CFC0
+int g_language;                                          // 0x0045B9BC
+bool g_pal50Hz;                                          // 0x0045B9C0
+char g_eaTraxMem[240];                                   // 0x0045B9E0
+CB3EATraxDisplay g_eaTraxDisplay;                        // 0x0045BAD0
+STourSetup g_tourSetup;                                  // 0x00463B10
+CCarSlots g_carSlots;                                    // 0x00464018
+int g_499E48;                                            // 0x00499E48
+int g_frameInterval;                                     // 0x0049C11C
+float g_frameStep;                                       // 0x0049C120
+SThreadHandle g_threads[4];                              // 0x0049FA54
+int g_netClock;                                          // 0x004A1D84
+CValueDB *g_valueDB;                                     // 0x004A1E94
+int g_frameCount;                                        // 0x004A1EB4
+int g_frameCountNext;                                    // 0x004A1EB8
+CAppState g_app;                                         // 0x004A4B90
+CTextBank *g_textBank2;                                  // 0x004D5330
+int g_fe_4D537C;                                         // 0x004D537C
+bool g_4D538C;                                           // 0x004D538C
+bool g_race2E1ED;                                        // 0x004D538D
+bool g_race2E1EE;                                        // 0x004D538E
+int g_race2E1F0;                                         // 0x004D5390
+void *g_textBankBuffer;                                  // 0x004D539C
+void *g_headBankBuffer;                                  // 0x004D53A0
+int g_audio4D53AC;                                       // 0x004D53AC
+float g_raceFrameTime;                                   // 0x004D53B0
+char g_4D53BC;                                           // 0x004D53BC
+bool g_camFlag1;                                         // 0x004D53BD
+bool g_camFlag2;                                         // 0x004D53BE
+// ==== end of data ====

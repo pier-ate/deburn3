@@ -119,3 +119,7 @@ bool C_vt_003AC0D0::Func_82FC0(bool x)
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+char g_fe_3EAFD8[8] = { -84, 0, 0, 0, -83, 0, 0, 0 };    // 0x003EAFD8
+// ==== end of data ====

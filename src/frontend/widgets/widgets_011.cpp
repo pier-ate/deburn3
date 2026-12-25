@@ -155,3 +155,8 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
                      &PAIR(s_capUv0), &PAIR(s_capUv1), 0);
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_571E20 = StartValue(610.0f);                  // 0x00571E20
+// ==== end of data ====

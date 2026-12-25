@@ -11,14 +11,14 @@
 #include "frontend/screenmgr.h"
 #define FE_WIDGETMGR_STORAGE
 
-bool g_fe_411C18;
+extern bool g_fe_411C18;
 void *volatile g_escape5A8 = &g_fe_411C18;
 CB3OnScreenKeyboardComponent g_w5A8;
 
 // 0x3973C4: the page ids (read-only data of another TU).
 // Dynamically initialised so that LTCG cannot fold the values into the callers.
 static volatile int g_pageSeed = 1;
-const CFeIdPair g_fePageIds[] = { {g_pageSeed, 1}, {2 * g_pageSeed, 1}, {3 * g_pageSeed, 1}, {4 * g_pageSeed, 1}, {3, 9}, {4 * g_pageSeed, 2}, {4 * g_pageSeed, 8} };
+extern const CFeIdPair g_fePageIds[];
 
 // p389_fron: 0xCED80 is decompiled (src); the text bank it reads.
 #include "core/textbank.h"
@@ -37,7 +37,7 @@ void *volatile g_escapeCF0D0[] = { &g_feFade, &g_feColourSelected };   // esc284
 #include "render/eatrax.h"
 #include "net/netsession_min.h"
 CFont *g_fontSmall;
-float g_feTextRightEdge;
+extern float g_feTextRightEdge;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow: m_current 0x567174, m_context 0x567178 (0xCFA90)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
@@ -146,12 +146,12 @@ void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const C
 // esc100: the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
 int g_flatColourShift;
 // esc676: Draw2DStrip = the real render2d_006.cpp body (r2d6 case file).
-CVec4 g_fe_4A33A0;
+extern CVec4 g_fe_4A33A0;
 void *volatile g_escape4A33 = &g_fe_4A33A0;
 #include "frontend/fetextrecord.h"
 struct CFeStyledCell;
 extern const char g_feKbCursor[];
-extern const char g_feKbCursor[] = "|";         // 0x003AC6C8
+extern const char g_feKbCursor[];         // 0x003AC6C8
 void FeKeyCellMeasure(CVec2 *out, int arg, void *data);
 void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *data);
 // 0x1C3750 DrawFeCellFitB: cdecl, five stack args; realigns to 16.

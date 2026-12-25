@@ -1003,9 +1003,13 @@ void COnlineScreen3ABDF4::Func_A84A0()
 }
 
 extern CVec2 g_fe_406C60;               // 0x00406C60 (placeholder names: the help box layout, 0xA80F0)
-extern CVec2 g_fe_406C68;               // 0x00406C68
-extern CVec2 g_fe_406C70;               // 0x00406C70
-extern CVec2 g_fe_406C78;               // 0x00406C78
+#include "core/vec2init.h"
+extern SVec2Init g_fe_406C68Data;  // 0x00406C68
+#define g_fe_406C68 ((CVec2 &)g_fe_406C68Data)
+extern SVec2Init g_fe_406C70Data;  // 0x00406C70
+#define g_fe_406C70 ((CVec2 &)g_fe_406C70Data)
+extern SVec2Init g_fe_406C78Data;  // 0x00406C78
+#define g_fe_406C78 ((CVec2 &)g_fe_406C78Data)
 
 // The menu's row table: 9 cell styles of 0x50 bytes from +0x160 (colour at +0x20), a table of 9
 // {fit, text, style} callbacks at +0xF0 and two column tables ({a, b, flag}) at +0x78 and +0xE4.
@@ -1100,3 +1104,13 @@ void COnlineScreen3ABDF4::Func_A80F0()
                                               &w.Raw<CVec2>(0x850), 0x1D, 0);
     w.Func_C21F0(9);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+SVec2Init g_fe_406C68Data = { 0.0f, 1.0f };              // 0x00406C68
+SVec2Init g_fe_406C70Data = { 560.0f, 96.0f };           // 0x00406C70
+SVec2Init g_fe_406C78Data = { 560.0f, 240.0f };          // 0x00406C78
+CVec2 g_feScrollAnchor(281.0f, 128.0f);                  // 0x0056EEF0
+float g_feScrollHeight = StartValue(240.0f);             // 0x0056EF10
+// ==== end of data ====

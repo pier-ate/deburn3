@@ -2182,3 +2182,10 @@ int LobbyTranslateError(int code)
     const int &result = status;
     return result;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+char g_lobbyMessages[8][0x80];                           // 0x0049F148
+char *g_lobbyRecord;                                     // 0x0049F548
+char g_lobbyPlayInfo[292];                               // 0x0049F550
+int g_lobbyMsgCount;                                     // 0x0049FA30
+// ==== end of data ====

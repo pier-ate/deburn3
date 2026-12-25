@@ -13,8 +13,8 @@ volatile int g_sink;
 void *volatile g_escape;
 
 // Globals owned by other TUs; the game writes them elsewhere.
-int   g_musicBufferClaimed, g_musicBufferOwner, g_musicBufferSize, g_localOwnerId;
-BYTE *g_musicBuffer;
+int g_localOwnerId;  extern int g_musicBufferSize;  extern int g_musicBufferOwner;  extern int g_musicBufferClaimed;
+extern BYTE *g_musicBuffer;
 // g_musicRandom: defined in src/audio/audio_021.cpp (tools/datadefs.py)
 float g_musicVolumeScale;
 CFileDevice *g_fileDevice;

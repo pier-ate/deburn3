@@ -25,3 +25,7 @@ void CSfxVoiceOwner::PlayStart()
             voice->flags37 |= 0x10;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CgsID kStartSound = 0xB9268EAB22FDC000ui64; // 0x0039C330
+// ==== end of data ====

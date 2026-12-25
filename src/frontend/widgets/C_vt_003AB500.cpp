@@ -142,15 +142,22 @@ void CB3PostEventComponent::Init()
 extern struct CTexture *g_feTexture464634;      // 0x00464634
 extern struct CTexture *g_feTexture464650;      // 0x00464650
 
-extern CFeTextScale g_feRowTextScale;   // 0x004083D0 (1.2, 1.2)
-extern CVec2 g_feRowEndPad;      // 0x004083D8 (40, ?) how far the end sprites of a row stick out
+#include "core/vec2init.h"
+extern SVec2Init g_feRowTextScaleData;  // 0x004083D0 (1.2, 1.2)
+#define g_feRowTextScale ((CFeTextScale &)g_feRowTextScaleData)
+extern SVec2Init g_feRowEndPadData;  // 0x004083D8 (40, ?) how far the end sprites of a row stick out
+#define g_feRowEndPad ((CVec2 &)g_feRowEndPadData)
 extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
 extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
-extern CVec4 g_feRowColourDim;          // 0x004083E0 (0.8, 0.8, 0.8, 1)
-extern CVec4 g_feRowColourHot;          // 0x00408400 (1, 1, 0.3, 1)
+#include "core/vec4init.h"
+extern SVec4Init g_feRowColourDimData;  // 0x004083E0 (0.8, 0.8, 0.8, 1)
+#define g_feRowColourDim ((CVec4 &)g_feRowColourDimData)
+extern SVec4Init g_feRowColourHotData;  // 0x00408400 (1, 1, 0.3, 1)
+#define g_feRowColourHot ((CVec4 &)g_feRowColourHotData)
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback)
 
-extern CVec4 g_feRowColourDim2;         // 0x004083F0 (the item's second sprite at rest)
+extern SVec4Init g_feRowColourDim2Data;  // 0x004083F0 (the item's second sprite at rest)
+#define g_feRowColourDim2 ((CVec4 &)g_feRowColourDim2Data)
 extern float g_hudGridRight;            // 0x0054F374
 extern float g_hudGridLeft;             // 0x0054F394
 extern float g_fe_571A14;               // 0x00571A14 (the default centre x of a row)
@@ -3393,3 +3400,39 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
     if (Raw<bool>(0x204))
         clock = 0.0f;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+#include "core/vec4init.h"
+extern const float g_k38875C = 330.0f;                   // 0x0038875C
+extern const float g_k395BF0 = 232.0f;                   // 0x00395BF0
+extern const float g_k39697C = 44.0f;                    // 0x0039697C
+extern const float g_k398378 = 340.0f;                   // 0x00398378
+extern const float g_k3983BC = 294.0f;                   // 0x003983BC
+extern const float g_k399654 = 38.0f;                    // 0x00399654
+extern const float g_k3A7964 = 30.0f;                    // 0x003A7964
+UTF16 g_plusSign = '+';                                  // 0x003F7B08
+SVec2Init g_feRowTextScaleData = { 1.2f, 1.2f };         // 0x004083D0
+SVec2Init g_feRowEndPadData = { 40.0f, 0.0f };           // 0x004083D8
+SVec4Init g_feRowColourDimData = { 0.8f, 0.8f, 0.8f, 1.0f }; // 0x004083E0
+SVec4Init g_feRowColourDim2Data = { 0.0f, 0.0f, 0.0f, 0.4f }; // 0x004083F0
+SVec4Init g_feRowColourHotData = { 1.0f, 1.0f, 0.3f, 1.0f }; // 0x00408400
+CTexture *g_feTexture464634;                             // 0x00464634
+CTexture *g_feTexture464650;                             // 0x00464650
+CTexture *g_feIconSlotTextures[8];                       // 0x004646D4
+int g_feIconFlags[8];                                    // 0x004646F4
+CVec4 g_fe_4A3490;                                       // 0x004A3490
+float g_fe_571A14 = StartValue(600.0f);                  // 0x00571A14
+float g_fe_5719C8 = StartValue(560.0f);                  // 0x005719C8
+float g_fe_5719CC = StartValue(2.5f);                    // 0x005719CC
+float g_fe_5719BC = StartValue(4.0f);                    // 0x005719BC
+float g_fe_571A08 = StartValue(5.0f);                    // 0x00571A08
+float g_fe_571A0C = StartValue(0.25f);                   // 0x00571A0C
+float g_fe_571AA4 = StartValue(3.7699115f);              // 0x00571AA4
+float g_fe_571990 = StartValue(1.0f);                    // 0x00571990
+float g_fe_571A7C = StartValue(2.0f);                    // 0x00571A7C
+float g_fe_571A50 = StartValue(1.0f);                    // 0x00571A50
+float g_fe_571A38 = StartValue(4.0f);                    // 0x00571A38
+float g_fe_571A24 = StartValue(80.0f);                   // 0x00571A24
+// ==== end of data ====

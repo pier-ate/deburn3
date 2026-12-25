@@ -377,3 +377,8 @@ void CGraphicsManager::Construct()
     D3DDevice_SetGammaRamp(D3DSGR_NO_CALIBRATION, &g_gammaRamp);
     Reset2DRenderState();
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const int g_blurTextureSizes[4] = { 256, 128, 64, 32 }; // 0x003876C4
+CLock g_resourceLock;                                    // 0x003FA64C
+// ==== end of data ====

@@ -24,8 +24,8 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
-CgsID g_tourEvent, g_tourTrack;
-int   g_fe_463B00;
+extern CgsID g_tourTrack;  extern CgsID g_tourEvent;
+extern int g_fe_463B00;
 // 0x463B70/0x463B74 are one pair in the game's .data (HandleResult 0x6DAC0 indexes (&g_fe_463B70)[slot * 2 + 1]
 // as 0x463B74 + slot * 8): keep them adjacent here (grouped sections sort by the $ suffix).
 // esc88: 0x463B0C (g_fe_463B0C) .. 0x463BCF is one block in the game (src SLobbyRaceBlock view): lay the
@@ -34,17 +34,17 @@ int   g_fe_463B00;
 #pragma data_seg(".hpair$a")
 int   g_fe_463B08_pad = 1;
 #pragma data_seg(".hpair$a1")
-int   g_fe_463B0C = 1;
+extern int g_fe_463B0C;
 #pragma data_seg(".hpair$b")
 int   g_fe_463B10_pad[24] = { 1 };
 #pragma data_seg(".hpair$c")
 int   g_fe_463B70 = 1;
 #pragma data_seg(".hpair$d")
-int   g_fe_463B74 = 1;
+extern int g_fe_463B74;
 #pragma data_seg(".hpair$e")
 int   g_fe_463B78_pad[14] = { 1 };
 #pragma data_seg(".hpair$f")
-int   g_tourRaceArgs[8] = { 1 };
+extern int g_tourRaceArgs[];
 #pragma data_seg()
 
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object in the original.
@@ -118,7 +118,7 @@ bool g_fe_5A3759, g_fe_5A375A;
 #include "gamemodes/modec.h"
 CPlayerKey g_localPlayerKey;            // 0x57C398 (+0x32 m_32 was g_fe_57C3CA, esc132)
 STourSetup g_tourSetup;
-extern const int g_fe_38DF64[8]; const int g_fe_38DF64[8] = { 0 };
+extern const int g_fe_38DF64[8]; extern const int g_fe_38DF64[];
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 CIdList g_vehicleList;
@@ -228,7 +228,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
 #include "frontend/flow_p15.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
 int g_fe_463AF0;
-bool g_fe_463C67;
+extern bool g_fe_463C67;
 // 0xFE4D0: this=EAX, full on the stack (ret 4).
 void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_sink[2] = (int)this; g_clob(); g_sink[3] = full; }
 // 0x5E8C0: this=EAX.

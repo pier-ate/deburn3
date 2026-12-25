@@ -70,9 +70,9 @@ void CB3AICar::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 #include "app/racetask.h"
 #include "gamemodes/carparts.h"
 struct CSlotState16 { int m_state; char pad[12]; };
-CSlotState16 g_slotStateA[8];           // 0x003FA5A4
-CSlotState16 g_slotStateB[8];           // 0x003FA0E4
-CSlotState16 g_slotStateC[8];           // 0x003F9DC4
+extern CSlotState16 g_slotStateA[];           // 0x003FA5A4
+extern CSlotState16 g_slotStateB[];           // 0x003FA0E4
+extern CSlotState16 g_slotStateC[];           // 0x003F9DC4
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));

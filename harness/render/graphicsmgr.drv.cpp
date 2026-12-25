@@ -15,7 +15,7 @@ void __stdcall CreateBlurTargets(CGraphicsManager *gm);
 CGraphicsManager g_graphicsManager;
 bool g_pal50Hz;                 // 0x0045B9C0
 char g_45B9B8;                  // 0x0045B9B8
-extern const int g_blurTextureSizes[4] = {256, 128, 64, 32};
+extern const int g_blurTextureSizes[];
 D3DSurface g_blurSurfaces[4];
 
 extern "C" __declspec(dllexport) void HarnessEntry()

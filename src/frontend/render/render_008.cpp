@@ -75,16 +75,24 @@ extern CVec4 g_fePanelColourWide;       // 0x005579D0 (net_004.cpp: g_fePanelCol
 extern CVec4 g_fePanelColourA;          // 0x005579A0 (net_004.cpp: g_fePanelColourA)
 extern CVec2 g_feTabOrigin;             // 0x004A35E0 (0, 0)
 extern CVec2 g_feTabCapTL;              // 0x004A35E8 (0, 0)
-extern CVec2 g_feTabCapBR;              // 0x00409308 (0, 1)
-extern CVec2 g_feTabMidB;               // 0x00409310 (0, 1)
+#include "core/vec2init.h"
+extern SVec2Init g_feTabCapBRData;  // 0x00409308 (0, 1)
+#define g_feTabCapBR ((CVec2 &)g_feTabCapBRData)
+extern SVec2Init g_feTabMidBData;  // 0x00409310 (0, 1)
+#define g_feTabMidB ((CVec2 &)g_feTabMidBData)
 extern CVec2 g_feTabMidT;               // 0x004A35F0 (0, 0)
-extern CVec2 g_feTabEndB;               // 0x00409318 (1, 1)
+extern SVec2Init g_feTabEndBData;  // 0x00409318 (1, 1)
+#define g_feTabEndB ((CVec2 &)g_feTabEndBData)
 extern CVec2 g_feTabEndT;               // 0x004A35F8 (0, 0)
-extern CVec2 g_feTabCapTLL;             // 0x00409328 (22/128, 0)
-extern CVec2 g_feTabCapBRL;             // 0x00409330 (0, 1)
-extern CVec2 g_feTabMidBL;              // 0x00409338 (0, 1)
+extern SVec2Init g_feTabCapTLLData;  // 0x00409328 (22/128, 0)
+#define g_feTabCapTLL ((CVec2 &)g_feTabCapTLLData)
+extern SVec2Init g_feTabCapBRLData;  // 0x00409330 (0, 1)
+#define g_feTabCapBRL ((CVec2 &)g_feTabCapBRLData)
+extern SVec2Init g_feTabMidBLData;  // 0x00409338 (0, 1)
+#define g_feTabMidBL ((CVec2 &)g_feTabMidBLData)
 extern CVec2 g_feTabMidTL;              // 0x004A3600 (0, 0)
-extern CVec2 g_feTabEndBL;              // 0x00409340 (106/128, 1)
+extern SVec2Init g_feTabEndBLData;  // 0x00409340 (106/128, 1)
+#define g_feTabEndBL ((CVec2 &)g_feTabEndBLData)
 extern CVec2 g_feTabEndTL;              // 0x004A3608 (0, 0)
 
 // The uvs of the ten strip vertices (bottom, top per column): left cap, the two middle columns with one
@@ -192,3 +200,23 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
         Set2DTexture(g_feTabTexSmall);
     Draw2DColouredVerts(&g_feTabOrigin, pts, 10, uvs, colours);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+SVec2Init g_feTabEndBData = { 1.0f, 1.0f };              // 0x00409318
+SVec2Init g_feTabCapTLLData = { 0.171875f, 0.0f };       // 0x00409328
+SVec2Init g_feTabEndBLData = { 0.828125f, 1.0f };        // 0x00409340
+C2DTexture *g_feTabTexLarge;                             // 0x004645CC
+C2DTexture *g_feTabTexSmall;                             // 0x004646C4
+CVec2 g_feTabOrigin;                                     // 0x004A35E0
+CVec2 g_feTabCapTL;                                      // 0x004A35E8
+SVec2Init g_feTabCapBRData = { StartValue(0.59375f), 1.0f }; // 0x00409308
+CVec2 g_feTabMidT(0.59375f, 0.0f);                       // 0x004A35F0
+SVec2Init g_feTabMidBData = { StartValue(0.71875f), 1.0f }; // 0x00409310
+CVec2 g_feTabEndT(0.734375f, 0.0f);                      // 0x004A35F8
+SVec2Init g_feTabCapBRLData = { StartValue(0.5546875f), 1.0f }; // 0x00409330
+CVec2 g_feTabMidTL(0.5546875f, 0.0f);                    // 0x004A3600
+SVec2Init g_feTabMidBLData = { StartValue(0.65625f), 1.0f }; // 0x00409338
+CVec2 g_feTabEndTL(0.65625f, 0.0f);                      // 0x004A3608
+// ==== end of data ====

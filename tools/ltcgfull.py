@@ -462,6 +462,9 @@ def export_data():
         if m and m.group(2) in amap:
             syms[m.group(1)] = amap[m.group(2)]
     taken = datadefs.address_taken_data(set(syms.values()))
+    # (b5x) an object defined in a tools/defdata.py block whose only declarations are in .cpp files was a stand-in that is not
+    # exported (esc491 / esc641: exporting those loses matches); its definition in src/ keeps that decision
+    taken -= datadefs.block_unexported()
     return sorted(f"{s},DATA" for s, va in syms.items() if va in taken)
 
 

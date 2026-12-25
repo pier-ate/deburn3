@@ -1604,3 +1604,7 @@ int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit
     }
     return any;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CVec4 g_zeroVec4;                                        // 0x004A4240
+// ==== end of data ====

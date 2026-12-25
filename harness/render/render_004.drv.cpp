@@ -5,7 +5,7 @@
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
 
-D3DSurface *g_effectTarget, *g_effectSavedTarget, *g_effectSavedDepth;
+D3DSurface *g_effectTarget;  extern D3DSurface *g_effectSavedTarget;  extern D3DSurface *g_effectSavedDepth;
 D3DVertexBuffer *g_effectVB;            // 0x004A1CF8
 int g_effectDrawArg;                    // 0x004A1CFC
 int g_sunTexA, g_sunTexC, g_sunTexB;
@@ -23,7 +23,7 @@ void PushEffectTarget();
 void (*g_drawHook)(int);
 struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };
 SDomeVert g_domeVerts[33 * 8];
-float g_domeLoA, g_domeLoB, g_domeHiA, g_domeHiB, g_domeStepT = 0.1f, g_domeStepA = 0.2f;
+extern float g_domeStepT;  extern float g_domeStepA;  extern float g_domeLoB;  extern float g_domeLoA;  extern float g_domeHiB;  extern float g_domeHiA;
 int g_effectDrawArg2;
 void BuildEffectDome(int pass);
 void *volatile g_domeEscape[] = { g_domeVerts,&g_domeLoA, &g_domeLoB, &g_domeHiA, &g_domeHiB, &g_domeStepT, &g_domeStepA, &g_effectDrawArg2 };

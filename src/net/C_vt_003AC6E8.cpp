@@ -629,7 +629,8 @@ void SSampleRing::Add(unsigned short now, unsigned short last)
 }
 
 // 0x0040A210: the margin (0.01) added to the bounds below.
-extern CVec4 g_boundsMargin;
+extern SVec4Init g_boundsMarginData;  // 0x0040A210
+#define g_boundsMargin ((CVec4 &)g_boundsMarginData)
 extern CVec4 g_boundsMin0, g_boundsMin1, g_boundsMax1, g_boundsMax0;    // 0x5A38E0, 0x5A3910, 0x5A3920, 0x5A3940
 extern int g_420C18;            // 0x00420C18 (-1 = unset)
 
@@ -2898,3 +2899,17 @@ void CNetPlayer::Func_1020A0()
     Func_1B73F0(8, len);
 }
 #pragma inline_depth()
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+extern const float g_k39A34C = 10240.0f;                 // 0x0039A34C
+extern const float g_k39BF24 = 3.1415927f;               // 0x0039BF24
+int g_sampleRingSize = 30;                               // 0x003EBDB4
+int g_netStampLead = 4;                                  // 0x003EBDB8
+SVec4Init g_boundsMarginData = { 0.01f, 0.01f, 0.01f, 0.0f }; // 0x0040A210
+int g_420C18;                                            // 0x00420C18
+CVec4 g_vecOrigin;                                       // 0x004A1F70
+float g_netAngleToByte = StartValue(40.58451f);          // 0x005A3900
+float g_netAngleScale = 1.0f / g_netAngleToByte;         // 0x005A3964
+// ==== end of data ====

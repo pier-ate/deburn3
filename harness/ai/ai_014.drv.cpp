@@ -23,7 +23,7 @@ static volatile int g_s;
 int g_x, g_sh;
 
 CRaceState      g_raceState;            // 0x0073A184
-CAITuning       g_aiTuning;             // 0x0047A140
+extern CAITuning g_aiTuning;             // 0x0047A140
 CRacerSlotRec   g_slotCars[8];          // 0x0064B380
 CB3TrafficVehicle  g_trafficDrivers[64];   // 0x00625FB0
 CTrafficFrame   g_trafficFrames[64];    // 0x00642C10
@@ -39,7 +39,7 @@ void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 // esc690 (tools/escadd.py --each): g_aiTuning escapes as in the whole-program link (AddBox 0x16E5E0 96 -> 80,
 // nothing else moves); g_k3A2808 and g_ai3F72D4 must stay unescaped (each loses a MATCH: 0x16D200, 0x1705F0).
 void *volatile g_escAi690[] = { &g_aiTuning };
-int g_ai3F72C4 = -1, g_ai3F72C8 = -1, g_ai3F72CC = -1, g_ai3F72D0 = -1, g_ai3F72D4 = -1;
+extern int g_ai3F72D4;  extern int g_ai3F72D0;  extern int g_ai3F72CC;  extern int g_ai3F72C8;  extern int g_ai3F72C4;
 
 // 0x59840 (hud_013, matching): leaf, this=EAX, result XMM0.
 extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const { return speed; }

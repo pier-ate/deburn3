@@ -17,3 +17,7 @@ void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style,
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].second]];
     SetPromptTexts(prompt, text, button1, button2, style, flag);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_buttonTextIds[10] = { 425, 426, 429, 286, 427, 428, 3984, 3984, 3984, 3984 }; // 0x003EBC5C
+// ==== end of data ====

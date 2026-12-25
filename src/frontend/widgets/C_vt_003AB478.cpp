@@ -75,7 +75,9 @@ extern float g_hudPromptTable[];        // 0x0054FE20 (placeholder)
 extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
 void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
-extern CVec2 g_fe4065A0[5];             // 0x4065A0 (320,180) (320,220) (0,26) (0,330) (0,380): prompt anchors
+#include "core/vec2init.h"
+extern SVec2Init g_fe4065A0Data[];  // 0x004065A0
+#define g_fe4065A0 ((CVec2 *)g_fe4065A0Data)
 
 // CHudSprite::SetPromptText (0x5AA60, src/game/game_010.cpp) as the game inlines it here (same copy as
 // C_vt_003AB500.cpp's FeInlinePromptText).
@@ -433,3 +435,16 @@ void C_vt_003AB478::Layout()
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+extern const int g_fe395710[2][2] = { { 2871, 2872 }, { 2873, 2874 } }; // 0x00395710
+extern const int g_fe395728[3] = { 3126, 3127, 3984 };   // 0x00395728
+SVec2Init g_fe4065A0Data[5] = {                          // 0x004065A0
+    { 320.0f, 180.0f }, { 320.0f, 220.0f }, { 0.0f, 26.0f }, { StartValue(594.0f), 330.0f },
+    { StartValue(594.0f), 380.0f },
+};
+float g_fe_56FCA0 = StartValue(3.7699115f);              // 0x0056FCA0
+float g_fe_56FCA4 = StartValue(9.0f);                    // 0x0056FCA4
+// ==== end of data ====

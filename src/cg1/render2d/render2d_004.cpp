@@ -248,3 +248,7 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
         Draw2DStrip((const CVec4 *)sub, &zero, corners, 4);
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CRaceClock g_uiClock;                                    // 0x0049FA98
+// ==== end of data ====

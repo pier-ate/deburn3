@@ -95,7 +95,7 @@ extern "C" __declspec(dllexport) void HarnessEndView(int a, const CFeBounds *b)
 // Panel draw callback dependencies.
 static void *volatile g_esc2;
 CVec4 g_feListColour, g_fePanelColourA, g_fePanelColourB;
-CVec2 g_fePanelUV[2];
+extern CVec2 g_fePanelUV[];
 CFeUVRect g_feIconUVs[16];
 C2DTexture *g_feIconTextures[256];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]

@@ -26,8 +26,11 @@ extern CVec2 g_fe_406C60[4];            // 0x00406C60 help box layout (style 0)
 extern CVec2 g_fe_406C80;               // 0x00406C80 pos (style 1)
 extern CVec2 g_fe_4A3270;               // 0x004A3270 pivot (style 1, runtime-initialised)
 extern CVec2 g_fe_406C88;               // 0x00406C88 size (style 1)
-extern CVec2 g_fe_406C90[4];            // 0x00406C90 layout (style 2)
-extern CVec2 g_fe_406CB0[4];            // 0x00406CB0 layout (style 3)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_406C90Data[];  // 0x00406C90 layout (style 2)
+#define g_fe_406C90 ((CVec2 *)g_fe_406C90Data)
+extern SVec2Init g_fe_406CB0Data[];  // 0x00406CB0 layout (style 3)
+#define g_fe_406CB0 ((CVec2 *)g_fe_406CB0Data)
 extern float g_fe_5701F0;               // 0x005701F0 (runtime-initialised)
 extern float g_fe_5701FC;               // 0x005701FC (runtime-initialised)
 extern CVec4 g_feListColour;            // 0x00557980
@@ -439,3 +442,17 @@ void CB3ChatDisplayComponent::Func_C21F0(int rows)
         row--;
     } while (n > 0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+SVec2Init g_fe_406C90Data[4] = {                         // 0x00406C90
+    { 0.0f, 158.0f }, { 0.0f, 1.0f }, { StartValue(640.0f), 80.0f }, { StartValue(528.0f), 240.0f },
+};
+SVec2Init g_fe_406CB0Data[4] = {                         // 0x00406CB0
+    { 0.0f, 174.0f }, { 0.0f, 1.0f }, { StartValue(640.0f), 96.0f }, { StartValue(528.0f), 240.0f },
+};
+CVec2 g_fe_4A3270;                                       // 0x004A3270
+float g_fe_5701F0 = StartValue(80.0f);                   // 0x005701F0
+float g_fe_5701FC = StartValue(80.0f);                   // 0x005701FC
+// ==== end of data ====

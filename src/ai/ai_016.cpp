@@ -4404,3 +4404,11 @@ float AIAcosf(float x)
 {
     return (float)acos(x);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+extern const float g_k3A2AB4 = 1.45f;                    // 0x003A2AB4
+extern const float g_k3A7ED8 = 0.01f;                    // 0x003A7ED8
+CAITuning g_aiTuning;                                    // 0x0047A140
+float g_aiNoRaceSpeed = StartValue(22.352f);             // 0x005A9770
+// ==== end of data ====

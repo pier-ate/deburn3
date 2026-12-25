@@ -178,3 +178,11 @@ int GetCourseStatus(int region, int course, SProfileRecord *profile)
     }
     return status;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CgsID g_courseIds[10] = {                   // 0x0039DD38
+    0xC4BD58A3E8C00000ui64, 0xC4BD58579D800000ui64, 0xC4BD587DC3200000ui64, 0x67E5FE341D800000ui64,
+    0x67E5FE5A43200000ui64, 0x67E5FE8068C00000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64,
+    0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
+};
+// ==== end of data ====

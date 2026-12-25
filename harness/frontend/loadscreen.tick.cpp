@@ -12,7 +12,7 @@ int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTo
 int g_fe_4D4244, g_fe_4D537C;
 char g_fe_559F8C[16];
 float g_timeStep;
-float g_fe_557854, g_fe_557868;
+extern float g_fe_557868;  extern float g_fe_557854;
 CAppState g_app;
 CInput g_input;
 extern "C" char g_widgetMgrStorage[0x8000];

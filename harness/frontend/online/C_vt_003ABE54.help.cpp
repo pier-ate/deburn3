@@ -88,7 +88,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_hlSink[13] = b;
 }
 
-CVec2 g_fe_4A2F50;
+extern CVec2 g_fe_4A2F50;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 void *volatile g_hlEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F50, &g_font,

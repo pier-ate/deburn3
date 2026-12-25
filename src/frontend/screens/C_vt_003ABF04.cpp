@@ -784,3 +784,13 @@ void COnlineScreen3ABF84::Func_8AC70(const COnlinePlayerInput *player)
         PlayFeStartSound();
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k3A1234 = 115.0f;                   // 0x003A1234
+char g_fe_467738[16];                                    // 0x00467738
+SFeStep g_fe_467760[9][5];                               // 0x00467760
+char g_fe_468678[72];                                    // 0x00468678
+CFeTextRecord g_fe_56D250;                               // 0x0056D250
+SBoardStyle g_fe_56D6B0[5];                              // 0x0056D6B0
+CFeTextRecord g_fe_56D850;                               // 0x0056D850
+// ==== end of data ====

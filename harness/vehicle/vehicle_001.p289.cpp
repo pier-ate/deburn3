@@ -10,8 +10,8 @@ struct CNearResult { float a; float b; bool x; bool y; bool z; };
 static volatile int g_p289;
 static void (*volatile g_p289fp)();
 // 0x105FC0 is real (src/vehicle/vehicle_001.cpp); its .data ranges and RacerAhead live here.
-float g_nearRangeBehindA = 19600.0f;    // 0x005A39E0
-float g_nearRangeBehindB = 15625.0f;    // 0x005A39FC
+extern float g_nearRangeBehindA;    // 0x005A39E0
+extern float g_nearRangeBehindB;    // 0x005A39FC
 // 0x1942F0 (score.cpp): x=EDI, y=ESI. The game's body (a leaf using EAX/ECX/EDX and XMM0 only) with raw offsets:
 // the caller keeps the distance in XMM1 across it, so the stand-in must not call out.
 static int g_raSplits;

@@ -149,7 +149,9 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 
 // FeTextDrawA (0xF7C20) and its strip builder (0xF7710): the italic front-end text. The glyphs go into the 2D
 // library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
-extern CVec2 g_feGlowOffsets[8];        // 0x00408FE0 (unit offsets of the glow passes)
+#include "core/vec2init.h"
+extern SVec2Init g_feGlowOffsetsData[];  // 0x00408FE0 (unit offsets of the glow passes)
+#define g_feGlowOffsets ((CVec2 *)g_feGlowOffsetsData)
 
 // w33c: CFont::Find with the character as an int (the game's first lookup zero-extends it with movzx; esc546, render2d_005).
 static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
@@ -550,3 +552,10 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
     }
 }
 
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec2init.h"
+SVec2Init g_feGlowOffsetsData[8] = {                     // 0x00408FE0
+    { 0.0f, -1.0f }, { 0.8f, -0.8f }, { 1.0f, 0.0f }, { 0.8f, 0.8f }, { 0.0f, 1.0f }, { -0.8f, 0.8f }, { -1.0f, 0.0f },
+    { -0.8f, 0.8f },
+};
+// ==== end of data ====

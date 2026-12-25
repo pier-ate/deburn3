@@ -1073,3 +1073,20 @@ void __stdcall NetPollLobbyPeer(CNetSession *sess)
             p->m_4F0 = 4;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+char g_netBufA468928[0x8000];                            // 0x00468928
+char g_netBufB470928[0x8000];                            // 0x00470928
+CNetSession g_netSession;                                // 0x00572980
+char g_5A3180[640];                                      // 0x005A3180
+int g_5A3400;                                            // 0x005A3400
+float g_5A3718;                                          // 0x005A3718
+int g_fe_5A3740;                                         // 0x005A3740
+bool g_fe_5A3749;                                        // 0x005A3749
+bool g_fe_5A3759;                                        // 0x005A3759
+bool g_fe_5A375A;                                        // 0x005A375A
+int g_netClockBase;                                      // 0x005A3760
+float g_5A3764;                                          // 0x005A3764
+int g_5A3768;                                            // 0x005A3768
+bool g_5A376C;                                           // 0x005A376C
+// ==== end of data ====

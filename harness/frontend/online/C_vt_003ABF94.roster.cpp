@@ -18,7 +18,7 @@ static const void *volatile g_rsEsc[4];
 
 CTexture *g_feArrowTexture[32];         // 0x00464654
 CVec4 g_feColourHighlight;              // 0x005578A0
-float g_fe_56E49C;                      // 0x0056E49C
+extern float g_fe_56E49C;                      // 0x0056E49C
 float g_fe_571968;                      // 0x00571968
 float g_fe_571920;                      // 0x00571920
 float g_fe_5718A4;                      // 0x005718A4
@@ -67,7 +67,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_rsEsc[0] = spr; g_rsEsc[1
 void *volatile g_rsPinDraw = (void *)&Draw2DImage;
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_rsEsc[2] = spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

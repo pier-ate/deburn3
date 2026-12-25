@@ -102,6 +102,8 @@ def z_deco(s):
     t = m.group(1) if m else ""
     if t == "USVec4Init@@":                                 # include/core/vec4init.h
         return 16
+    if t == "USVec2Init@@":                                 # include/core/vec2init.h
+        return 8
     return {"M": 4, "H": 4, "I": 4, "K": 4, "J": 4, "N": 8, "F": 2, "G": 2, "D": 1, "C": 1, "E": 1, "_N": 1, "_J": 8, "_K": 8, "_W": 2}.get(
         t, 4 if t[:2] in ("PA", "PB", "P6", "QA", "QB") else 0)
 

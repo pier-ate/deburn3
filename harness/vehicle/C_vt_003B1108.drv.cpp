@@ -13,7 +13,7 @@ extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
 #include "vehicle/playercar.h"
 #include "traffic/carview.h"
 
-char g_contactLock;                         // 0x00478A30
+extern char g_contactLock;                         // 0x00478A30
 CWorldStream g_worldStreams[2];             // 0x007397C8
 CSnapSession *g_session;                    // 0x004D5370
 CB3Game g_game;
@@ -73,8 +73,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m
 struct CRumbleSlotB;
 void Func_1068A0(CRumbleSlotB *s);
 struct CRumbleHead { int m_0; char *m_4; char *m_8; };
-CRumbleHead g_rumbleHead;               // 0x005A3AA0
-char g_rumblePoolA[0x1800];             // 0x005A3AB0
+extern CRumbleHead g_rumbleHead;               // 0x005A3AA0
+extern char g_rumblePoolA[];             // 0x005A3AB0
 char g_rumblePoolB[0x10];               // 0x005A52B0
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120

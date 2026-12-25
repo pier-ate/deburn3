@@ -18,7 +18,7 @@ SFxContactRec g_fxContactTable[64];     // 0x00731FC0; g_fxContacts (0x731FC4) i
 int g_fxContactCount;                   // 0x00734FA0
 float g_debugPlaneY;
 void DrawEntityBoxes();
-int g_numEntities, g_hudCarCount, g_maxEntities, g_maxContacts, g_maxSlotsC, g_maxMaskA, g_maxMaskB;
+int g_numEntities, g_hudCarCount;  extern int g_maxSlotsC;  extern int g_maxMaskB;  extern int g_maxMaskA;  extern int g_maxEntities;  extern int g_maxContacts;
 unsigned __int64 g_maskA, g_maskB;
 CEntitySlot g_entitySlots[64];
 void UpdateDebugMaxima();
@@ -48,10 +48,10 @@ void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVe
 CRaceState g_raceState;
 CWorldStream g_worldStreams[8];
 CGraphicsManager g_graphicsManager;
-CRandom g_random478A38;
-int g_debugVertCount, g_debugVertCountB;
+extern CRandom g_random478A38;
+extern int g_debugVertCountB;  extern int g_debugVertCount;
 char g_debugVerts[0x400];
-float g_debugColour[4];                 // 0x5A7F90
+extern float g_debugColour[];                 // 0x5A7F90
 float g_breakerRandScale = 1.0f;        // 0x54F46C
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x116520 went 88 -> 123 without them).
 void *volatile g_streamDbgEscape[] = { &g_raceState, g_worldStreams, &g_graphicsManager, &g_random478A38,

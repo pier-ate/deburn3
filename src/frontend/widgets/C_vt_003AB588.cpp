@@ -31,8 +31,11 @@ extern float g_fe_571888;               // 0x00571888 flash scale
 extern float g_fe_5718AC;              // 0x005718AC the row pitch
 extern float g_fe_5718C4;               // 0x005718C4 the default label height
 extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
-extern CVec4 g_fe_408310;               // 0x00408310 colour scale of rows two away
-extern CVec4 g_fe_408320;               // 0x00408320 colour scale of rows three away
+#include "core/vec4init.h"
+extern SVec4Init g_fe_408310Data;  // 0x00408310 colour scale of rows two away
+#define g_fe_408310 ((CVec4 &)g_fe_408310Data)
+extern SVec4Init g_fe_408320Data;  // 0x00408320 colour scale of rows three away
+#define g_fe_408320 ((CVec4 &)g_fe_408320Data)
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
 // FUNCTION: 0x000e2d30 ?Init@CB3ScrollVSelectComponent@@QAEXXZ
@@ -450,3 +453,26 @@ void CB3ScrollVSelectComponent::Func_E3980()
     g_feTexDict.FreeInline(bar, layer);
     bar = 0;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+SVec4Init g_fe_408310Data = { 1.0f, 1.0f, 1.0f, 0.6666667f }; // 0x00408310
+SVec4Init g_fe_408320Data = { 1.0f, 1.0f, 1.0f, 0.33333334f }; // 0x00408320
+float g_fe_5718C8 = StartValue(640.0f);                  // 0x005718C8
+float g_fe_571890 = StartValue(610.0f);                  // 0x00571890
+float g_fe_5718C0 = StartValue(0.4f);                    // 0x005718C0
+float g_fe_571888 = StartValue(2.5f);                    // 0x00571888
+float g_fe_5718C4 = StartValue(30.0f);                   // 0x005718C4
+float g_fe_571950 = StartValue(14.8f);                   // 0x00571950
+float g_fe_571940 = StartValue(0.100000024f);            // 0x00571940
+float g_fe_5718B4 = 1.0f / g_fe_571940;                  // 0x005718B4
+float g_fe_5718E0 = StartValue(112.0f);                  // 0x005718E0
+float g_fe_57191C = StartValue(64.0f);                   // 0x0057191C
+float g_fe_571970 = StartValue(240.0f);                  // 0x00571970
+float g_fe_571968 = g_fe_5718C8 * 0.5f;                  // 0x00571968
+float g_fe_571920 = g_fe_5718C8 * 0.5f;                  // 0x00571920
+float g_fe_5718A4 = StartValue(288.0f);                  // 0x005718A4
+float g_fe_5718AC = StartValue(32.0f);                   // 0x005718AC
+float g_fe_57190C = StartValue(32.0f);                   // 0x0057190C
+// ==== end of data ====

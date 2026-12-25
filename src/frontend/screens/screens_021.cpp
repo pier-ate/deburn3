@@ -704,3 +704,12 @@ bool C_vt_003AC004::AllGoalsMet()
 {
     return GroupGoalsMet(*(int *)&m_data[0]);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+int g_goalNameIds[30] = {                                // 0x003EAF58
+    1239, 1200, 1201, 1202, 1204, 1205, 1206, 1209, 1210, 1211, 1212, 1213, 1214, 1215, 1216, 1217, 1218, 1219, 1220,
+    1221, 1222, 1223, 1224, 1226, 1227, 1228, 1229, 1231, 1233, 1237,
+};
+float g_fe_56BD78 = StartValue(24.0f);                   // 0x0056BD78
+// ==== end of data ====

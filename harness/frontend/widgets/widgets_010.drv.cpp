@@ -50,7 +50,7 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[3]
 int g_feScreenPhase;
 CFeFade g_feFade;
 CTextBank *g_textBank;
-CFeTextBoxParams g_feTextBoxParams;
+extern CFeTextBoxParams g_feTextBoxParams;
 char g_feCameraTarget[16];
 // g_font is g_graphicsManager+0x10 (address-taken in the game): escaped, so the a10 arm's m_30 store stays
 // above the g_font load as in 0xEDAF0 (m24).

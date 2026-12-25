@@ -3875,3 +3875,43 @@ void LinkOnly_FxMemberPins(void (SFxCrashCarEx::**fire)(CB3EffectsManager *, flo
     *exhaust = &CB3EffectsManager::Func_1871E0;
 }
 #endif
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k3A5600 = 0.8f;                     // 0x003A5600
+extern const float g_k3A69B8 = 0.95f;                    // 0x003A69B8
+int g_trailMemoryUsed = -1;                              // 0x003F7318
+int g_fxMemOff[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; // 0x003F731C
+int g_fxSparkKinds[3] = { 20, 21, 22 };                  // 0x0041A514
+float g_fxScrapeSparkScale = 0.15f;                      // 0x0041A520
+float g_fxRumbleRoll = 20.0f;                            // 0x0041A524
+float g_fxSkidStep = 1.0f;                               // 0x0041A528
+float g_fxGlassAcc = 0.9999f;                            // 0x0041A52C
+float g_fxSparkAcc = 0.999f;                             // 0x0041A530
+float g_fxImpactAcc = 0.9999f;                           // 0x0041A534
+float g_fxSparkRange[4] = { 0.5f, 0.75f, 0.1f, 0.9f };   // 0x0041A538
+float g_fxPtsScaleB = 1.0f;                              // 0x0041A548
+float g_fxPtsScaleC = 1.0f;                              // 0x0041A54C
+float g_fxPtsScaleD = 1.0f;                              // 0x0041A550
+float g_fxPtsOffB = 0.1f;                                // 0x0041A554
+float g_fxPtsScaleA = 1.0f;                              // 0x0041A558
+CRandom g_trailRng;                                      // 0x0045D1A0
+SFxParticle g_fxListParticles[270];                      // 0x0045D4C0
+int g_fxListNext;                                        // 0x004A1D14
+CB3EffectsManager g_effectsManager;                      // 0x005A9A00
+int g_5B93A4;                                            // 0x005B93A4
+int g_5C74F4;                                            // 0x005C74F4
+int g_5D5644;                                            // 0x005D5644
+int g_5E3794;                                            // 0x005E3794
+int g_5E38BC;                                            // 0x005E38BC
+int g_5E39AC;                                            // 0x005E39AC
+int g_5E3A9C;                                            // 0x005E3A9C
+int g_5E3B8C;                                            // 0x005E3B8C
+int g_5E3C7C;                                            // 0x005E3C7C
+int g_5E3D6C;                                            // 0x005E3D6C
+float g_fxEpoch;                                         // 0x0060DF78
+char g_fxSparkFlags[3];                                  // 0x007547CC
+float g_fxEmitFracA;                                     // 0x007547D0
+float g_fxEmitFracB;                                     // 0x007547D4
+float g_fx7547D8;                                        // 0x007547D8
+float g_fxPtsOffA;                                       // 0x007547DC
+// ==== end of data ====

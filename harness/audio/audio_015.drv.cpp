@@ -46,7 +46,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 #include <stdio.h>
 
 // .rdata const objects at their original addresses (core/rdataconst.h)
-extern const float g_k39CC00 = 0.85f;
+extern const float g_k39CC00;
 extern const float g_k3A2D50 = 2.5f;
 extern const float g_k3A69C4 = 0.1f;
 extern const float g_k3A69B4 = 0.2f;
@@ -57,22 +57,22 @@ float g_breakerRandScale;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
 void *volatile harness_escape_ta[] = {&g_trackAudio};
 
-int g_audio3EC42C = -1;
+extern int g_audio3EC42C;
 // g_valueDB, g_ambientFlag4A1DD0: audio_015.vdbptr.nogl.cpp
-const char *g_cfg3EC32C = "../export/ValueDB/Sound/Tracks/%s.cfg";
-float g_audio3EC418, g_audio3EC41C = 2.0f;
-const char *g_trkGroup3EC3A4 = "grpA4";
-const char *g_trkGroup3EC3A8 = "grpA8";
-const char *g_trkGroup3EC3AC = "grpAC";
-const char *g_trkGroup3EC3B0 = "grpB0";
-const char *g_trkGroup3EC3B4 = "grpB4";
-const char *g_trkGroup3EC3B8 = "grpB8";
-const char *g_trkGroup3EC3BC = "grpBC";
-const char *g_trkGroup3EC3C0 = "grpC0";
+extern const char *g_cfg3EC32C;
+extern float g_audio3EC41C;  extern float g_audio3EC418;
+extern const char *g_trkGroup3EC3A4;
+extern const char *g_trkGroup3EC3A8;
+extern const char *g_trkGroup3EC3AC;
+extern const char *g_trkGroup3EC3B0;
+extern const char *g_trkGroup3EC3B4;
+extern const char *g_trkGroup3EC3B8;
+extern const char *g_trkGroup3EC3BC;
+extern const char *g_trkGroup3EC3C0;
 void *volatile harness_escape_vdb[] = { 0 };
 // 0x3EC414 is only ever read in the game (initialised data): not escaped, so LTCG knows no call writes it and
 // callers keep it in a register across calls (EBP in 0x14D5F0/0x14D8A0) (esc32).
-float g_trackAudioConeCos = 0.17364818f;
+extern float g_trackAudioConeCos;
 int g_numLocalRacers;
 bool g_hudHidden;
 float g_engineDuckTime;
@@ -152,7 +152,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
 // HARNESS-LINK: /d2:"-inlT70 -inlfcsw20"
 // HARNESS-LINK: /FORCE:UNRESOLVED
 unsigned g_audio3EC404 = 12;
-float g_audio3EC408;
+extern float g_audio3EC408;
 void *volatile harness_escape_ta2[] = {&g_audio3EC404};
 
 // MakeSoundPath 0x1CC260: the original passes the name in ESI and dir/ext/out/p4 on the stack: it forwards

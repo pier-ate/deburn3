@@ -315,3 +315,12 @@ void AppCallback14470(const char *text, float a, float b, float c, bool flag)
     APP_DEBUG_Y += 16.0f;
 }
 #pragma inline_depth()
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+bool g_reqPauseOn;                                       // 0x004A1C74
+bool g_reqPause;                                         // 0x004A1C75
+bool g_reqPauseHold;                                     // 0x004A1C76
+bool g_reqPauseState;                                    // 0x004A1C77
+bool g_reqPauseOff;                                      // 0x004A1C78
+bool g_reqShow;                                          // 0x004A1C79
+// ==== end of data ====

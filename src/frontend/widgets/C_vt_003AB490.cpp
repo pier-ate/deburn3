@@ -209,8 +209,12 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
 extern CVec4     g_feListColour;    // 0x00557980
 extern CVec4     g_fePanelColourA;      // 0x005579A0
 extern CVec4     g_fePanelColourB;      // 0x005579B0
-extern CVec4     g_fe_407250;           // 0x00407250 (banner tint, times the sprite colour)
-extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the arc texture, in pixels)
+#include "core/vec4init.h"
+extern SVec4Init g_fe_407250Data;  // 0x00407250 (banner tint, times the sprite colour)
+#define g_fe_407250 ((CVec4 &)g_fe_407250Data)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_407240Data;  // 0x00407240 (size of one half of the arc texture, in pixels)
+#define g_fe_407240 ((CVec2 &)g_fe_407240Data)
 
 // The dark banner strip and the two lines along its top and bottom edges.
 static __forceinline void DrawTitleBanner(CFeSpriteDef *spr, const CVec2 &s, const CVec4 &tint)
@@ -972,3 +976,25 @@ float g_fe_570848 = 400.0f;                              // 0x00570848 (initiali
 extern float g_fe_570868;
 float g_fe_570868 = 320.0f;                              // 0x00570868 (initialiser 0x2A7FE0)
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+#include "core/vec4init.h"
+signed char g_feTitleIconIdx[10] = { 0, 0, 47, 14, 11, 2, 14, 22, 20, 21 }; // 0x003EBC52
+SVec2Init g_fe_407240Data = { 136.0f, 176.0f };          // 0x00407240
+SVec4Init g_fe_407250Data = { 1.0f, 1.0f, 1.0f, 0.5f };  // 0x00407250
+CTexture *g_feArrowTexture[32];                          // 0x00464654
+float g_fe_57070C = StartValue(2.5f);                    // 0x0057070C
+float g_fe_5707EC = StartValue(-176.0f);                 // 0x005707EC
+float g_fe_5707B0 = StartValue(176.0f);                  // 0x005707B0
+float g_fe_570748 = StartValue(0.0f);                    // 0x00570748
+float g_fe_570798 = StartValue(-152.0f);                 // 0x00570798
+float g_fe_5707A8 = StartValue(-158.0f);                 // 0x005707A8
+float g_fe_5707F0 = StartValue(1.1459155f);              // 0x005707F0
+float g_fe_5707CC = StartValue(510.0f);                  // 0x005707CC
+float g_fe_5707A4 = StartValue(30.0f);                   // 0x005707A4
+float g_fe_570808 = g_fe_5707A4 - g_fe_5707CC;           // 0x00570808
+float g_fe_5707FC = StartValue(22.0f);                   // 0x005707FC
+float g_fe_5707BC = StartValue(30.0f);                   // 0x005707BC
+// ==== end of data ====

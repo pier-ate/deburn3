@@ -4258,3 +4258,133 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
     }
 }
 #undef RAWF
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k38994C = 2.2369363f;               // 0x0038994C
+extern const unsigned g_flashPatterns[16] = {            // 0x003A2638
+    0x1d4e8e27, 0xf680bd1d, 0xa0e08104, 0xfe78fe7d, 0x8d275659, 0xaa48e76f, 0x968cd67, 0xa2a80144, 0xf079ceff,
+    0xa6024301, 0xd3b84fbb, 0xa35973df, 0xace24141, 0x12094208, 0xff387e00, 0xa5434220,
+};
+extern const unsigned char g_comboEventMsg[6] = { 55, 56, 57, 58, 59, 60 }; // 0x003A4B04
+extern const unsigned char g_slamMsgOwn[16] = {          // 0x003A4B18
+    69, 70, 71, 72, 85, 86, 87, 88, 93, 94, 95, 96, 77, 78, 79, 80,
+};
+extern const unsigned char g_slamMsgVictim[16] = {       // 0x003A4B28
+    73, 74, 75, 76, 89, 90, 91, 92, 97, 98, 99, 100, 81, 82, 83, 84,
+};
+extern const unsigned char g_slamMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
+extern const STakedownZone g_takedownZones[67] = {       // 0x003A4BC0
+    { 0xC4BD58A3C4BD4000ui64, 177, 0, 4, { 0 } }, { 0xC4BD58A3C4BD4000ui64, 178, 5, 18, { 0 } },
+    { 0xC4BD58A3C4BD4000ui64, 177, 19, 255, { 0 } }, { 0xC4BD58A3C4E45000ui64, 177, 0, 24, { 0 } },
+    { 0xC4BD58A3C4E45000ui64, 178, 25, 34, { 0 } }, { 0xC4BD58A3C4E45000ui64, 177, 35, 255, { 0 } },
+    { 0xC4BD58C9EA5D4000ui64, 175, 0, 255, { 0 } }, { 0xC4BD58C9EA845000ui64, 175, 0, 255, { 0 } },
+    { 0xC4BD9418691D4000ui64, 175, 0, 255, { 0 } }, { 0xC4BD941869445000ui64, 175, 0, 255, { 0 } },
+    { 0xC4BDA5FA0C1D4000ui64, 177, 0, 59, { 0 } }, { 0xC4BDA5FA0C1D4000ui64, 175, 60, 255, { 0 } },
+    { 0xC4BDA5FA0C445000ui64, 175, 0, 59, { 0 } }, { 0xC4BDA5FA0C445000ui64, 177, 60, 255, { 0 } },
+    { 0xC4BDA62031BD4000ui64, 177, 0, 82, { 0 } }, { 0xC4BDA62031BD4000ui64, 178, 83, 255, { 0 } },
+    { 0xC4BDA62031E45000ui64, 178, 0, 13, { 0 } }, { 0xC4BDA62031E45000ui64, 177, 14, 255, { 0 } },
+    { 0x67E5FE8044BD4000ui64, 184, 0, 59, { 0 } }, { 0x67E5FE8044BD4000ui64, 183, 60, 255, { 0 } },
+    { 0x67E5FE8044E45000ui64, 183, 0, 24, { 0 } }, { 0x67E5FE8044E45000ui64, 184, 25, 255, { 0 } },
+    { 0x67E5FEA66A5D4000ui64, 186, 0, 9, { 0 } }, { 0x67E5FEA66A5D4000ui64, 185, 10, 29, { 0 } },
+    { 0x67E5FEA66A5D4000ui64, 186, 30, 255, { 0 } }, { 0x67E5FEA66A845000ui64, 185, 0, 19, { 0 } },
+    { 0x67E5FEA66A845000ui64, 186, 20, 255, { 0 } }, { 0x67E5FECC8FFD4000ui64, 187, 0, 255, { 0 } },
+    { 0x67E5FECC90245000ui64, 187, 0, 255, { 0 } }, { 0x67E639F4E91D4000ui64, 184, 0, 69, { 0 } },
+    { 0x67E639F4E91D4000ui64, 183, 70, 255, { 0 } }, { 0x67E639F4E9445000ui64, 183, 0, 59, { 0 } },
+    { 0x67E639F4E9445000ui64, 184, 60, 255, { 0 } }, { 0x67E63A1B0EBD4000ui64, 186, 0, 9, { 0 } },
+    { 0x67E63A1B0EBD4000ui64, 185, 10, 49, { 0 } }, { 0x67E63A1B0EBD4000ui64, 187, 50, 89, { 0 } },
+    { 0x67E63A1B0EBD4000ui64, 186, 90, 255, { 0 } }, { 0x67E63A1B0EE45000ui64, 186, 0, 9, { 0 } },
+    { 0x67E63A1B0EE45000ui64, 187, 10, 89, { 0 } }, { 0x67E63A1B0EE45000ui64, 185, 90, 119, { 0 } },
+    { 0x67E63A1B0EE45000ui64, 186, 120, 255, { 0 } }, { 0x67E64BD68C1D4000ui64, 186, 0, 14, { 0 } },
+    { 0x67E64BD68C1D4000ui64, 185, 15, 29, { 0 } }, { 0x67E64BD68C1D4000ui64, 184, 30, 54, { 0 } },
+    { 0x67E64BD68C1D4000ui64, 183, 55, 255, { 0 } }, { 0x67E64BD68C445000ui64, 183, 0, 69, { 0 } },
+    { 0x67E64BD68C445000ui64, 184, 70, 89, { 0 } }, { 0x67E64BD68C445000ui64, 185, 90, 109, { 0 } },
+    { 0x67E64BD68C445000ui64, 186, 110, 255, { 0 } }, { 0x67E64BFCB1BD4000ui64, 187, 0, 255, { 0 } },
+    { 0x67E64BFCB1E45000ui64, 187, 0, 255, { 0 } }, { 0x505305F59F1D4000ui64, 189, 0, 255, { 0 } },
+    { 0x505305F59F445000ui64, 189, 0, 255, { 0 } }, { 0x5053061BC4BD4000ui64, 191, 0, 7, { 0 } },
+    { 0x5053061BC4BD4000ui64, 192, 8, 255, { 0 } }, { 0x5053061BC4E45000ui64, 192, 0, 34, { 0 } },
+    { 0x5053061BC4E45000ui64, 191, 35, 255, { 0 } }, { 0x50530641EA5D4000ui64, 193, 0, 29, { 0 } },
+    { 0x50530641EA5D4000ui64, 194, 30, 35, { 0 } }, { 0x50530641EA5D4000ui64, 193, 36, 255, { 0 } },
+    { 0x50530641EA845000ui64, 193, 0, 14, { 0 } }, { 0x50530641EA845000ui64, 194, 15, 19, { 0 } },
+    { 0x50530641EA845000ui64, 193, 21, 255, { 0 } }, { 0x50534190691D4000ui64, 193, 0, 129, { 0 } },
+    { 0x50534190691D4000ui64, 189, 130, 255, { 0 } }, { 0x5053419069445000ui64, 189, 0, 39, { 0 } },
+    { 0x5053419069445000ui64, 193, 40, 255, { 0 } },
+};
+extern const STakedownCar g_takedownCars[8] = {          // 0x003A4FF0
+    { 0, -1, 0xBEE0FDB3A1396000ui64, 179, 0 }, { 0, 2, 0x77042838671C1400ui64, 180, 0 },
+    { 0, -1, 0x7704283867403600ui64, 176, 0 }, { 1, -1, 0xBEE0FDB3A1396000ui64, 181, 0 },
+    { 1, -1, 0x77042838673E4200ui64, 182, 0 }, { 1, -1, 0x7704283867413000ui64, 188, 0 },
+    { 2, -1, 0x5B55839B95F5FE00ui64, 190, 0 }, { 2, -1, 0x7704283867163800ui64, 194, 0 },
+};
+float g_score3F73A0 = 5.0f;                              // 0x003F73A0
+float g_score3F73A4 = 2.0f;                              // 0x003F73A4
+float g_oncomingMinSpeed = 30.0f;                        // 0x003F73A8
+float g_oncomingMinTime = 10.0f;                         // 0x003F73AC
+float g_oncomingBoostRate = 0.3f;                        // 0x003F73B0
+float g_driftMinSpeed = 30.0f;                           // 0x003F73B4
+float g_driftMinTime = 10.0f;                            // 0x003F73B8
+float g_driftBoostRate = 1.0f;                           // 0x003F73BC
+float g_nearTrafficMargin = 2.0f;                        // 0x003F73C0
+float g_score3F73C4 = 30.0f;                             // 0x003F73C4
+float g_score3F73C8 = 30.0f;                             // 0x003F73C8
+float g_score3F73CC = 60.0f;                             // 0x003F73CC
+float g_boostMsgRange = 5.0f;                            // 0x003F73D0
+float g_score3F73D4 = 8.0f;                              // 0x003F73D4
+float g_score3F73D8 = 1.0f;                              // 0x003F73D8
+float g_score3F73DC = 3.0f;                              // 0x003F73DC
+float g_score3F73E0 = 70.0f;                             // 0x003F73E0
+float g_score3F73E4 = 120.0f;                            // 0x003F73E4
+float g_score3F73E8 = 0.5f;                              // 0x003F73E8
+float g_slamBoostSeconds = 360.0f;                       // 0x003F73EC
+float g_score3F73F0 = 0.3f;                              // 0x003F73F0
+float g_score3F73F4 = 15.0f;                             // 0x003F73F4
+float g_shuntBoost = 50.0f;                              // 0x003F73F8
+float g_boostEarnBase = 720.0f;                          // 0x003F73FC
+float g_takedownWindow = 1.0f;                           // 0x003F7400
+float g_scoreWindow = 1.0f;                              // 0x003F7404
+float g_score3F7408 = 0.5f;                              // 0x003F7408
+float g_takedownContactMin = 0.5f;                       // 0x003F740C
+float g_takedownChainWindowA = 1.0f;                     // 0x003F7410
+float g_takedownChainWindowB = 30.0f;                    // 0x003F7414
+float g_score3F7418 = 60.0f;                             // 0x003F7418
+float g_score3F741C = 2.0f;                              // 0x003F741C
+float g_takedownBoost = 3.0f;                            // 0x003F7420
+float g_lapAwardBoostA = 120.0f;                         // 0x003F7424
+float g_lapAwardBoostB = 240.0f;                         // 0x003F7428
+float g_tradeBoost = 3.0f;                               // 0x003F742C
+int g_takedownPointMul = 10;                             // 0x003F7430
+int g_score3F7434 = 5;                                   // 0x003F7434
+int g_tradePoints = 25;                                  // 0x003F7438
+int g_shuntPoints = 50;                                  // 0x003F743C
+int g_score3F7440 = 100;                                 // 0x003F7440
+int g_tradePointsBonus = 15;                             // 0x003F7444
+int g_slamPoints[4] = { 20, 20, 20, 20 };                // 0x003F7448
+int g_slamPointsWeak[4] = { 30, 30, 30, 30 };            // 0x003F7458
+int g_lapAwardPointsA = 500;                             // 0x003F7468
+int g_takedownPoints = 1000;                             // 0x003F746C
+int g_revengePoints = 350;                               // 0x003F7470
+int g_aftertouchPoints = 150;                            // 0x003F7474
+int g_takedownSlamPoints = 250;                          // 0x003F7478
+int g_lapAwardPointsB = 1000;                            // 0x003F747C
+int g_score3F7480 = 20;                                  // 0x003F7480
+int g_lapLeadPoints = 250;                               // 0x003F7484
+int g_awardValueC = 15;                                  // 0x003F7488
+int g_awardValueB = 10;                                  // 0x003F748C
+int g_score3F7490[4] = { 100, 250, 500, 1000 };          // 0x003F7490
+int g_oncomingAwards[4] = { 100, 250, 500, 1000 };       // 0x003F74A0
+int g_driftAwards[4] = { 100, 250, 500, 1000 };          // 0x003F74B0
+int g_tailgatePoints[3] = { 5, 10, 15 };                 // 0x003F74C0
+int g_score3F74CC[3] = { 5, 10, 15 };                    // 0x003F74CC
+int g_comboValues[3] = { 5, 10, 15 };                    // 0x003F74D8
+int g_score3F74E4[4] = { 5, 10, 15, 25 };                // 0x003F74E4
+int g_3F7530[8] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000 }; // 0x003F7530
+float g_score3F75B4 = 15.0f;                             // 0x003F75B4
+float g_score3F75B8 = 7.0f;                              // 0x003F75B8
+float g_score3F75BC = 15.0f;                             // 0x003F75BC
+float g_score3F75C0 = 15.0f;                             // 0x003F75C0
+float g_score3F75C4 = 0.5f;                              // 0x003F75C4
+float g_score3F75C8 = 3.0f;                              // 0x003F75C8
+float g_comboBoostRate = 15.0f;                          // 0x003F75CC
+float g_score3F75D0 = 4.0f;                              // 0x003F75D0
+float g_parallelAngle = 25.0f;                           // 0x0041A798
+int g_score4A1E2C;                                       // 0x004A1E2C
+// ==== end of data ====

@@ -225,6 +225,7 @@ def _top_level_statements(text):
     i, n, depth = 0, len(text), 0
     stmt = None
     paren = 0
+    branches = []                       # (depth, paren) at each open #if
     at_line_start = True
     while i < n:
         c = text[i]
@@ -240,7 +241,18 @@ def _top_level_statements(text):
             at_line_start = True
             i += 1
             continue
-        if at_line_start and c == "#" and stmt is None:
+        if at_line_start and c == "#":
+            # The branches of an #if inside a function may each open the same block (`#if A / if (x) { / #else / {`): every
+            # branch starts at the depth of the #if, else the braces run on and no later statement is at depth 0 (b5x,
+            # gamemodes_013.cpp).
+            directive = re.match(r"#\s*(\w+)", text[i:i + 24])
+            name = directive.group(1) if directive else ""
+            if name in ("if", "ifdef", "ifndef"):
+                branches.append((depth, paren))
+            elif name in ("else", "elif") and branches:
+                depth, paren = branches[-1]
+            elif name == "endif" and branches:
+                branches.pop()
             # preprocessor line (with continuations)
             while i < n:
                 j = text.find("\n", i)
@@ -396,8 +408,8 @@ def addressed_globals(text, rel=None):
         ident, spec, dims = hm.group("ident"), hm.group("spec").strip(), hm.group("dims").replace(" ", "")
         depth = 0
         commas = 0
-        for ch in rest:
-            depth += {"(": 1, "{": 1, "[": 1, ")": -1, "}": -1, "]": -1}.get(ch, 0)
+        for ch in re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"", "0", rest):     # not the comma in `= ',';`
+            depth +={"(": 1, "{": 1, "[": 1, ")": -1, "}": -1, "]": -1}.get(ch, 0)
             commas += ch == "," and depth == 0
         if commas or ("," in spec and "<" not in spec):
             skipped.append((ident, addr, line_no, "several declarators"))

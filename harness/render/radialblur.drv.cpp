@@ -20,7 +20,7 @@ extern const float g_k39B2B0 = 0.35f;
 
 typedef void (SBlurSet::*PFN_Reloc)();
 PIN_METHOD(SBlurSet, Relocate, PFN_Reloc);
-CGraphicsManager g_graphicsManager;
+extern CGraphicsManager g_graphicsManager;
 float g_audioTime;
 int g_blurSlotValue[16], g_blurSlotQueued[16], g_blurSlotCount[4], g_blurSlotList[64];
 extern CTexDict *g_hudTextures;
@@ -34,9 +34,9 @@ void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (v
 // 0x2F260 callees: CTexDict::Find is the real one (radialblur.texdict.cpp).
 
 char g_blurSlotTable[0x80];
-int g_blurTabA, g_blurTabB;
-float g_blurLevelLo[8], g_blurLevelMid[8], g_blurLevelHi[8];
-float g_blurTabC, g_blurTabD;
+extern int g_blurTabB;  extern int g_blurTabA;
+extern float g_blurLevelMid[];  extern float g_blurLevelLo[];  extern float g_blurLevelHi[];
+extern float g_blurTabD;  extern float g_blurTabC;
 void *volatile g_pinTab[] = { &g_blurTabA, &g_blurTabB, g_blurLevelLo, g_blurLevelMid, g_blurLevelHi, &g_blurTabC, &g_blurTabD };
 extern "C" {
 float D_003B18E8; float D_003B18E4; float D_003B18E0; float D_003B18DC; float D_003B18D8;
@@ -53,7 +53,7 @@ extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_sinkEndP = camera; 
 
 // 0x31920: view matrix in EAX, leaf-ish constant set-up.
 // SetBlurConstants (0x31920) is the real function now (p205).
-void *g_blurStageTex;
+extern void *g_blurStageTex;
 
 // 0x31AB0 DrawPart is the real function now (src/render/radialblur.cpp); its callees:
 C2DTexture *g_2dBoundTexture;
@@ -145,8 +145,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
 // 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
 #include "app/racetask.h"
 float g_worldTime;                      // 0x0060EA20
-CViewCamera *g_currentView;             // 0x004D6520
-void *g_currentView2;                   // 0x004D6524
+extern CViewCamera *g_currentView;             // 0x004D6520
+extern void *g_currentView2;                   // 0x004D6524
 struct CModelBlurState;
 void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod);
 char g_modelBlurStateStorage[0x400];    // 0x004D6C90

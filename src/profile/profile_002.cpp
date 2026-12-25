@@ -597,3 +597,9 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
     }
     return false;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_44D670;                                            // 0x0044D670
+int g_44D67C;                                            // 0x0044D67C
+int g_45B9B4;                                            // 0x0045B9B4
+// ==== end of data ====

@@ -795,3 +795,9 @@ void CB3GlobeComponent::Release()
         m_blk[8] = 0;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CTexture *g_feTexture464504;                             // 0x00464504
+CTexture *g_feTexture4645C8;                             // 0x004645C8
+CGlobeMesh *g_globeMesh;                                 // 0x004A1D80
+// ==== end of data ====

@@ -164,3 +164,7 @@ void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
     }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+bool g_tourPairs;                                        // 0x00463C64
+// ==== end of data ====

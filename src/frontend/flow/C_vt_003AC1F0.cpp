@@ -136,3 +136,9 @@ void C_vt_003AC1F0::Finish()
     else
         g_screenMgr.m_s2340.Start(g_gameSubMode);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_gameSubMode;                                       // 0x00463AF8
+int g_fe_463B08;                                         // 0x00463B08
+int g_fe_463C3C;                                         // 0x00463C3C
+// ==== end of data ====

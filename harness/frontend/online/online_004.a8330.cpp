@@ -9,8 +9,8 @@
 #include "audio/sfxplayer.h"
 
 CVec4 g_feListColour;
-CVec2 g_feScrollAnchor;
-float g_feScrollHeight;
+extern CVec2 g_feScrollAnchor;
+extern float g_feScrollHeight;
 void *volatile g_onl8330Escape[] = { &g_feListColour, &g_feScrollAnchor, &g_feTexDict.m_textureId };
 static void (*volatile g_onl8330Clob)();
 static volatile int g_onl8330Sink[8];

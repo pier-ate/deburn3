@@ -14,8 +14,8 @@ volatile CgsID g_mpTrack;
 
 CAudioStreamPool g_audioStreamPool;
 CRandom g_rand4A1BE0;
-const char *g_bankDjWww, *g_bankDjGen, *g_bankDjRace;
-const char *g_bankDir, *g_bankExt, *g_bankRegion[3], *g_bankLanguage[9];
+extern const char *g_bankDjWww;  extern const char *g_bankDjRace;  extern const char *g_bankDjGen;
+extern const char *g_bankRegion[];  extern const char *g_bankLanguage[];  extern const char *g_bankExt;  extern const char *g_bankDir;
 int g_language;
 void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_rand4A1BE0};
 
@@ -44,8 +44,8 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 // 0x155BB0: this=EAX. 0x153230: this=EAX.
 void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
 
-const char *g_awdDir, *g_awdName;
-const CgsID kMusicCueSoundId = 0x36000000;
+extern const char *g_awdName;  extern const char *g_awdDir;
+extern const CgsID kMusicCueSoundId;
 void *volatile harness_escape_awd[] = { 0 };
 
 // 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
@@ -149,8 +149,8 @@ CgsID CB3SatNavComponent::CurrentTrack() { g_mpSink = m_isVehicle; g_mpFp(); ret
 // 0x155D60: this=ESI, song=EAX.
 void CMusicStream::OpenSong(int song) { g_mpSink = song; g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
 
-const char *g_eaTraxMatch;
-const char *g_eaTraxDir, *g_eaTraxSuffix, *g_eaTraxLow, *g_eaTraxHigh, *g_eaTraxExt;
+extern const char *g_eaTraxMatch;
+extern const char *g_eaTraxSuffix;  extern const char *g_eaTraxLow;  extern const char *g_eaTraxHigh;  extern const char *g_eaTraxExt;  extern const char *g_eaTraxDir;
 signed char g_audioVolumeA;
 void *volatile harness_escape_ea[] = {&g_audioVolumeA};
 
@@ -165,7 +165,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_mpFp();
     g_mpSink = size;
 }
-float g_sfxScaleA, g_sfxScaleB, g_sfxScaleC, g_sfxScaleD, g_sfxScaleDefaults[11];
+extern float g_sfxScaleDefaults[];  extern float g_sfxScaleD;  extern float g_sfxScaleC;  extern float g_sfxScaleB;  extern float g_sfxScaleA;
 // g_sfxScaleC/D are not escaped: the game never takes their address, so LTCG schedules their loads
 // across pointer stores (SetMode's fade in 0x153F80, match_m18)
 void *volatile harness_escape_sfx[] = {&g_sfxScaleA, &g_sfxScaleB};   // esc284: g_sfxScaleDefaults unescaped (game W0 A0)

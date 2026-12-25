@@ -14,18 +14,18 @@ void (*volatile g_fpCredit)();
 CWorldStream g_worldStreams[2];
 CB3TrafficSystem g_trafficSystem;
 CB3TrafficVehicle g_trafficDrivers[2];
-int   g_takedownPoints = 1000;
-int   g_revengePoints = 350;
-int   g_aftertouchPoints = 150;
-int   g_takedownSlamPoints = 250;
-float g_takedownChainWindowA = 1.0f;
-float g_takedownChainWindowB = 30.0f;
+extern int g_takedownPoints;
+extern int g_revengePoints;
+extern int g_aftertouchPoints;
+extern int g_takedownSlamPoints;
+extern float g_takedownChainWindowA;
+extern float g_takedownChainWindowB;
 int   g_takedownChainPoints[8] = { 300, 500, 750, 1000, 1500, 2000, 2500, 3000 };
-extern const unsigned char g_slamMessages[5] = { 0xAA, 0xAB, 0xAC, 0xAD, 0xAE };
+extern const unsigned char g_slamMessages[];
 struct STakedownZone { int trackA, trackB; unsigned char msg, sectionMin, sectionMax, pad[5]; };
-extern const STakedownZone g_takedownZones[67] = { { 1, 2, 0xB1, 0, 4 } };
+extern const STakedownZone g_takedownZones[];
 struct STakedownCar { int region, variant, idA, idB, msg, pad; };
-extern const STakedownCar g_takedownCars[8] = { { 1, -1, 2, 3, 0xB3, 0 } };
+extern const STakedownCar g_takedownCars[];
 
 // 0x19CEE0 (this=ECX, slot=ESI)
 int CWorldStream::SectionOfB(int slot)

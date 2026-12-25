@@ -131,7 +131,9 @@ extern UTF16  g_playerNames[][18];      // 0x004CFAD4 (g_game+0x28934), 0x24 byt
 // walker starts at m_sprites instead).
 extern CVec4  g_feColourSelected;       // 0x00557890
 extern CVec4  g_feCaptionColour;        // 0x00557A00 (g_feFade+0x180)
-extern CVec2  g_fe_407880;              // 0x00407880 (1.2, 1.2)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_407880Data;  // 0x00407880 (1.2, 1.2)
+#define g_fe_407880 ((CVec2 &)g_fe_407880Data)
 static const float s_columns[2] = { 0.55f, 0.83f };     // 0x397278
 
 // esc510 (esc501): the call goes through a forwarding forceinline helper so IntToWStr keeps dst=EAX, value=ECX.
@@ -165,3 +167,8 @@ void C_vt_003AB580::LayoutTexts()
         num->textScale = *(CFeTextScale *)&tsB;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec2init.h"
+SVec2Init g_fe_407880Data = { 1.2f, 1.2f };              // 0x00407880
+// ==== end of data ====

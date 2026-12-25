@@ -23,7 +23,7 @@ CRaceState g_raceState;                 // 0x0073A184
 CB3GameMode  g_teamRules2, g_modeNoGoalsB, g_teamRules3;
 SProfileRecord *g_profile;              // 0x44CFBC
 bool       g_savedGoalMet[kNumGoals];
-CRaceStats g_raceStats;
+extern CRaceStats g_raceStats;
 void *volatile harness_escape[] = { &g_profile, &g_raceStats, &g_raceState };
 
 // 0x1B4A0 stand-in, shaped like the original: this=EAX, event=EDX, flag in BL (the remaining byte

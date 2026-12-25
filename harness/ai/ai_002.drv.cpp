@@ -7,7 +7,7 @@
 // VC reloads m_startTime after the m_aggressionStartDelay load.
 float     g_worldTime;                  // 0x0060EA20
 CAITuning g_aiTuning;                   // 0x0047A140
-CRandom   g_aiRandom;                   // 0x0047A138
+extern CRandom g_aiRandom;                   // 0x0047A138
 void *volatile g_pins[] = { &g_worldTime, &g_aiRandom, &g_aiTuning };
 
 struct CAITask

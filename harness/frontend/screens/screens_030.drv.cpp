@@ -21,7 +21,7 @@ CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56C850[9];
 char g_fe_56C880[0x1000], g_fe_56C884[0x1000], g_fe_56C898[0x1000];
 const char *g_fe_56C988, *g_fe_56C9D8;
-float g_fe_56E008, g_fe_56DFA0, g_fe_56DDE4, g_fe_56E000;
+extern float g_fe_56E008;  extern float g_fe_56E000;  extern float g_fe_56DFA0;  extern float g_fe_56DDE4;
 void *volatile g_p30Escape[] = { g_fe_56D810, g_fe_467980, g_fe_467760, &g_fe_56D850, g_fe_56C850, &g_raceState,
                                  &g_textBank };
 

@@ -3,7 +3,7 @@
 #include "frontend/widgetmgr.h"
 #include "core/rdataconst.h"
 extern const float g_k3A7964 = 30.0f;
-extern const float g_k398B94 = 21.0f;
+extern const float g_k398B94;
 #include "frontend/screenmgr.h"
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
@@ -36,8 +36,8 @@ int        g_feNextLayer;
 CFeWidget *g_feWidgets;
 // h14w: storage of their own (undefined globals share one address): 0xEFF90 88 -> 78, 0xEF600 341 -> 339, the link's
 // scores. Not escaped: escaping them gives 144.
-float g_fe_5720A4, g_fe_5720D0, g_fe_5720FC, g_fe_572060, g_fe_572090, g_fe_557A60;
-float g_fe_408A30[2], g_fe_408A38[2];       // 0xEF600 339 -> 335
+float g_fe_557A60;  extern float g_fe_5720FC;  extern float g_fe_5720D0;  extern float g_fe_5720A4;  extern float g_fe_572090;  extern float g_fe_572060;
+extern float g_fe_408A38[];  extern float g_fe_408A30[];       // 0xEF600 339 -> 335
 CTexDict *g_hudTextures;                    // 0xEF600 335 -> 333
 void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCameraTarget, &g_feFade,
                               &g_feNextLayer, &g_feWidgets, &g_font, &g_fontSmall, &g_fe_408A28 };
@@ -78,7 +78,7 @@ CVec2 g_fe_408A28(256.0f, 24.0f);
 void CSfxPlayer::Func_141400() { g_sink[13] = (int)this; g_clob(); }
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (int)spr; }
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
@@ -124,7 +124,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 }
 CTexture *g_feArrowTexture[32];
 unsigned short *g_feTextHeap;
-float g_fe_5720F0;
+extern float g_fe_5720F0;
 int g_fe_572044;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5720F0, g_fe_572044
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

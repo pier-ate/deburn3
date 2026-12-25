@@ -25,9 +25,9 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 }
 
 C2DTexture *g_feIconTextures[16];
-float g_fe_5712F4 = 2.5f;
+extern float g_fe_5712F4;
 // h3s: undefined, these two shared address 0x10000000 as well
-float g_fe_571364 = 442.5f;
+extern float g_fe_571364;
 CVec2 g_feUnitUV5576B0[2];
 
 // 0x1C1930 Draw2DSprite (address only) and 0x1C19A0 CFeSprite::SetImage (the real body).

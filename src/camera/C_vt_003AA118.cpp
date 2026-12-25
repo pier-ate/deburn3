@@ -173,3 +173,13 @@ float BlendWaveValue(const CBlendWave *wave, float t)
 float g_blendFrom1 = 0.25f;                              // 0x003f7174
 float g_blendFrom3 = 1.0f;                               // 0x003f71d4
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CBlendWave g_blendWaves[8] = {                           // 0x003F7140
+    { 0.0f, 0.5f, 7.0f, 6.0f, 17.0f, 1.0f }, { 0.1f, 0.4f, 12.0f, 3.0f, 17.0f, 1.0f }, { 0.0f, 0.25f, 60.0f, 8.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.25f, 57.0f, 23.0f, 0.0f }, { 0.0f, 0.0f, 0.01f, 23.0f, 27.0f, 0.0f },
+    { 0.0f, 0.0f, 0.01f, 7.0f, 23.0f, 0.0f }, { 0.0f, 1.0f, -1.0f, 1.0f, 0.0f, 3.0f }, { 0.0f, 1.0f, 1.0f, 53.0f, 27.0f, 1.0f },
+};
+float g_blendFrom0 = 0.5f;                               // 0x003F7200
+CBlendWave g_blendWavesB[3];                             // 0x004A1DDC
+// ==== end of data ====

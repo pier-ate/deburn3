@@ -56,7 +56,7 @@ __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return 
 
 CVec4 g_hullBoundsInitMax = CVec4(_mm_set1_ps(-1000.0f));    // 0x0040A740
 CVec4 g_hullBoundsInitMin = CVec4(_mm_set1_ps(1000.0f));     // 0x0040A750
-CVec4 g_clipBuf[2][0x78];               // 0x005A53C0
+extern CVec4 g_clipBuf[][0x78];               // 0x005A53C0
 void *volatile harness_escape_p170[] = { g_clipBuf };
 
 extern "C" __declspec(dllexport) void HarnessEntry(const CVec4 *pts, int n, CVec4 *out, CVec4 *mn, CVec4 *mx,

@@ -18,7 +18,7 @@
 #include "core/textbank.h"
 
 CFeHelpText g_fe_46889C;
-extern const unsigned short g_feBlankText[] = { L' ', 0 };     // 0x38F358
+extern const unsigned short g_feBlankText[];     // 0x38F358
 void *volatile g_74750Escape[] = { &g_fe_46889C };
 
 // 0xE2840 IsSelectedLocked (this=ECX).

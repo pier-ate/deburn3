@@ -9,8 +9,7 @@
 
 extern const float g_k39BF24 = 3.1415927f;      // 0x0039BF24 (rdataconst.h)
 CTrackAudio g_trackAudio;                       // 0x0040F270
-SFxFlameTune g_fxFlameTune = { 0x16, 0x10, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f,
-                               0.06f, 0.0f, 1.0f, true, {0, 0, 0}, 1 };   // 0x0041A570
+extern SFxFlameTune g_fxFlameTune;   // 0x0041A570
 SFxCarVec30 g_carVecs;                          // car+0x204 target (0x30 basis bytes + position)
 // g_fxFireSys (0x60E200) is the effects object whose generator sits at +0xF0: raw storage.
 extern "C" { char g_fxFireSysStorage[0x200]; }

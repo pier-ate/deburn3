@@ -2,12 +2,12 @@
 #include "fx/fxtypes.h"
 #include "net/netsession_min.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
-extern const float g_k3A3360 = 3.2f;    // 0x003A3360
-extern const float g_k3A3364 = 2.55f;   // 0x003A3364
+extern const float g_k3A3360;    // 0x003A3360
+extern const float g_k3A3364;   // 0x003A3364
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928
-extern const float g_k3A3408 = 5000.0f;   // 0x003A3408
-extern const float g_k3A340C = 10000.0f;  // 0x003A340C
-extern const float g_k3A35E4 = 20000.0f;  // 0x003A35E4
+extern const float g_k3A3408;   // 0x003A3408
+extern const float g_k3A340C;  // 0x003A340C
+extern const float g_k3A35E4;  // 0x003A35E4
 #include "common/pin.h"
 #include "game/raceobj.h"
 #include "game/racers.h"

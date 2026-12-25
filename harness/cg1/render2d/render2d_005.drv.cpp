@@ -31,7 +31,7 @@ C2DTexture *g_2dTexture;
 C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
-CVec2 g_2dZero;                         // 0x004A42C0
+extern CVec2 g_2dZero;                         // 0x004A42C0
 // esc675: Flush2D / Draw2DRects / Draw2DTexturedStrip are the real bodies now (render2d_005.r2d6.cpp)
 // 0x1C28E0: scale2=EAX, font=ECX, size=XMM0, scale=XMM3, four on the stack (caller-pop); 8-aligned frame.
 const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f };

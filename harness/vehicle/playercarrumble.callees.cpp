@@ -117,6 +117,7 @@ void CPartDyn::Func_12C670(float a)
 // instructions but one. Including all of physics_002.cpp gives 475 too, but costs 0x109EA0, 0x11A330 and 0x11A490 their MATCH.
 __declspec(noinline) bool CPartDyn::Func_129770()
 {
+    CLOB_EDX();                         // m43x: the real one writes EDX, so 0x12E450 keeps `this` in ESI (0x123FD0 82 -> 31)
     CMatrix pose = *(const CMatrix *)((char *)m_pose + 64 * 35);
     CVec4 position;
     position = pose.row[3];

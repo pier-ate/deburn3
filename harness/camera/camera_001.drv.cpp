@@ -3,10 +3,10 @@
 #include "camera/tracktables.h"
 
 // g_bonusEvents: the real table, defined in camera_001.cpp (g2).
-const CEventText g_eventTexts[4] = { { -1, 0xABF, 0xF7 }, { 0xC0C, 0xC01, 0xC25 } };
+extern const CEventText g_eventTexts[];
 const CgsID      g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };
 const CgsID      g_trackVariants[NUM_TRACKS] = { 3, 4 };
-const int        g_trackNameIds[NUM_TRACKS] = { 0x4EB, 0x4EB, 0x4EC };
+extern const int g_trackNameIds[];
 const CTrackInfo g_trackInfo[NUM_TRACKS] = { { 1 } };
 const float      g_trackValues[NUM_TRACKS] = { 0.0f, 0.0f, 75.0f };
 const CVec2      g_trackPoints[NUM_TRACKS] = { CVec2(1.0f, 2.0f) };

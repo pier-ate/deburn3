@@ -1,8 +1,8 @@
 // Harness driver for src/frontend/render/fe3d.cpp.
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
-extern const float g_k3A69D0 = 65535.0f;
-extern const float g_k39922C = 0.875f;      // 0x0039922C (rdataconst.h)
+extern const float g_k3A69D0;
+extern const float g_k39922C;      // 0x0039922C (rdataconst.h)
 #include "frontend/feicons.h"
 #include <xtl.h>
 #include "render/graphicsmgr.h"
@@ -41,8 +41,8 @@ RwUInt32 g_rwXbRenderStateDirty[168];   // 0x0075DB80
 RwUInt32 g_rwXbRenderStateList[168];    // 0x0075DE20
 RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 }
-void *g_fe_4645B0, *g_fe_4645B4, *g_fe_4645BC, *g_fe_4645C0;
-unsigned char g_fe_4A1D2B, g_fe_4A1D2C;
+extern void *g_fe_4645C0;  extern void *g_fe_4645BC;  extern void *g_fe_4645B4;  extern void *g_fe_4645B0;
+extern unsigned char g_fe_4A1D2C;  extern unsigned char g_fe_4A1D2B;
 unsigned g_rsDefault93;                 // 0x004D6B34
 float g_debugQuadAlpha;                 // 0x004A1D34
 CVec4 g_feColourSelected;               // 0x00557890
@@ -99,7 +99,7 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 PIN_FUNC(RwXbDrawWithState);
 static CVec4 *volatile g_quadArg;
 static __declspec(noinline) void CallQuads() { DrawGlobeQuads(g_quadArg); }
-void *g_fe_4645C4;                      // 0x004645C4
+extern void *g_fe_4645C4;                      // 0x004645C4
 // DrawGlobeBackdrop (0xF5D50) has one call site, in DrawGlobe (0xF58EC: where=EDI, colour and angle pushed):
 // the driver doesn't call it, so the linker specialises it for that call.
 

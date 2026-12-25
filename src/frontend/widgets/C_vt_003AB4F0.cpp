@@ -41,8 +41,11 @@ void CB3BackgroundComponent::Update()
     spr->SetImage(&pos, &pivot, &size, &g_fe557970, g_fe464660, &uv0, &uv1, 0);
 }
 
-extern CVec4 g_fe_406670;               // 0x00406670 (.data constant, 1 1 1 0.5)
-extern CVec4 g_fe_406680;               // 0x00406680 (.data constant, 1 1 1 1)
+#include "core/vec4init.h"
+extern SVec4Init g_fe_406670Data;  // 0x00406670 (.data constant, 1 1 1 0.5)
+#define g_fe_406670 ((CVec4 &)g_fe_406670Data)
+extern SVec4Init g_fe_406680Data;  // 0x00406680 (.data constant, 1 1 1 1)
+#define g_fe_406680 ((CVec4 &)g_fe_406680Data)
 extern float g_fe_56FD48;               // 0x0056FD48
 extern float g_fe_56FDE4;               // 0x0056FDE4
 extern float g_fe_56FDE8;               // 0x0056FDE8
@@ -610,3 +613,33 @@ void CB3BackgroundComponent::Close()
         slotBuf++;
     } while (--remaining);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+SVec4Init g_fe_406670Data = { 1.0f, 1.0f, 1.0f, 0.5f };  // 0x00406670
+SVec4Init g_fe_406680Data = { 1.0f, 1.0f, 1.0f, 1.0f };  // 0x00406680
+CTexture *g_feTexture464718;                             // 0x00464718
+float g_fe_56FDE8 = StartValue(480.0f);                  // 0x0056FDE8
+float g_fe_56FD78 = StartValue(656.0f);                  // 0x0056FD78
+float g_fe_56FDEC = StartValue(496.0f);                  // 0x0056FDEC
+float g_fe_56FDD8 = g_fe_56FD78 * 0.0625f;               // 0x0056FDD8
+float g_fe_56FDFC = g_fe_56FDEC * 0.0625f;               // 0x0056FDFC
+float g_fe_56FD1C = StartValue(0.0625f);                 // 0x0056FD1C
+float g_fe_56FDE4 = g_fe_56FD58 * 0.0625f * 0.015625f;   // 0x0056FDE4
+float g_fe_56FD48 = g_fe_56FDE8 * 0.0625f * 0.03125f;    // 0x0056FD48
+float g_fe_56FD20 = StartValue(64.0f);                   // 0x0056FD20
+float g_fe_56FD64 = StartValue(32.0f);                   // 0x0056FD64
+float g_fe_56FE18 = g_fe_56FD20;                         // 0x0056FE18
+float g_fe_56FDC4 = g_fe_56FDE8 - g_fe_56FD20;           // 0x0056FDC4
+float g_fe_56FDA8 = g_fe_56FDC4 - g_fe_56FD64;           // 0x0056FDA8
+CVec2 g_uvTopLeft(0.0f, 0.0f);                           // 0x0056FD98
+CVec2 g_uvBottomRight(0.625f, 0.125f);                   // 0x0056FDA0
+float g_fe56FDB0[4] = { StartValue(0.0f), StartValue(0.8125f), StartValue(0.625f), StartValue(0.9375f) }; // 0x0056FDB0
+float g_fe56FE08[4] = { StartValue(0.0f), StartValue(0.75f), StartValue(0.625f), StartValue(0.8125f) }; // 0x0056FE08
+CVec2 g_fe_56FD68(0.0f, 0.1875f);                        // 0x0056FD68
+CVec2 g_fe_56FD70(0.625f, 0.75f);                        // 0x0056FD70
+float g_fe_56FD0C = g_fe_56FD64 + g_fe_56FD20;           // 0x0056FD0C
+float g_fe_56FD54 = g_fe_56FDE8 - g_fe_56FD0C * 2.0f;    // 0x0056FD54
+float g_fe_56FDCC = StartValue(2.5f);                    // 0x0056FDCC
+// ==== end of data ====

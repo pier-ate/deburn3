@@ -31,3 +31,7 @@ void CShapeParticlePool::CreateShape(int shape)
         radius = MaxF(radius, RwV3dLength(v));
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+char g_fxShapeParticles[16384];                          // 0x00549FE0
+// ==== end of data ====

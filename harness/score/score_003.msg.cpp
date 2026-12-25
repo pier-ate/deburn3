@@ -7,7 +7,7 @@
 
 CTextBank *g_textBank;
 int g_language;
-extern const CScoreMessageType g_scoreMessageTypes[16] = { { 0x729 } };
+extern const CScoreMessageType g_scoreMessageTypes[];
 void *volatile harness_escape_score003[] = {&g_language};
 static void (*volatile g_msgFp)();
 volatile int g_msgSink;

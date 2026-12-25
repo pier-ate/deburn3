@@ -16,7 +16,7 @@ volatile int g_sink;
 
 CStreamPool   g_streamPool;
 SStreamIndex *g_streamIndex;
-int           g_streamOwner;
+extern int g_streamOwner;
 // In the game both lie inside the world object (0x60EA00+...), whose address escapes: take theirs.
 SStreamIndex **volatile g_streamIndexAddr = &g_streamIndex;
 CWorldStream  g_streams[4];

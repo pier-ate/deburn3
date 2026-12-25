@@ -19,7 +19,7 @@ CTextBank *g_textBank;
 #include "online_standins.h"
 
 extern const unsigned g_eaMonthDays[13];
-const unsigned g_eaMonthDays[13] = { 118, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+extern const unsigned g_eaMonthDays[];
 void *g_fe_57C1C4;
 ProtoHttpRefT *g_fe_57C1B8;
 void *(*g_onlineAlloc)(int size, int flags);

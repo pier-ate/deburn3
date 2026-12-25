@@ -16,8 +16,8 @@ static CVec4 *volatile g_rowsAligned16;
 #define ROWS_ALIGNED_FRAME() CVec2 rows_v(1.0f, 2.0f); g_rowsAligned = &rows_v
 
 // The .data constants ShowRows passes by address (48.0 / 544.0 / 0.5 pairs) and the pop-up's metrics.
-CVec2 g_fe_405480, g_fe_4A2FD0, g_fe_405488, g_fe_405490, g_fe_405498, g_fe_4054A0, g_fe_56EB68;
-float g_fe_56EB54;
+CVec2 g_fe_405480, g_fe_405488, g_fe_405490, g_fe_405498, g_fe_4054A0;  extern CVec2 g_fe_56EB68;  extern CVec2 g_fe_4A2FD0;
+extern float g_fe_56EB54;
 
 // 0xECA20 CB3TableComponent::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
 bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, const void *d)

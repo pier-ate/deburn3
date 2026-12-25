@@ -22,9 +22,9 @@ void *volatile harness_escape_vctor[] = { (void *)&VctorPinAB368 };
 // 0x49E40 callees (2D library): Flush2D, SetPalette (non-LTCG, callee-pop), Draw2DRects (corners=EAX, colour=ECX).
 CVec4 g_boostSpriteTint;
 C2DTexture *g_boostSpriteTex;
-float g_spriteTuneA, g_spriteTuneB, g_spriteTuneC;
+extern float g_spriteTuneC;  extern float g_spriteTuneB;  extern float g_spriteTuneA;
 C2DTexture *g_2dTexture, *g_2dBoundTexture;
-unsigned int g_2dBatchCount;
+extern unsigned int g_2dBatchCount;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostSpriteTex, g_2dTexture, g_spriteTuneC, g_spriteTuneA, g_spriteTuneB, g_2dBatchCount, g_2dBoundTexture
 void *volatile g_boostSpriteEsc[] = { (void *)&D3DDevice_SetPalette };
 // esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
@@ -37,7 +37,7 @@ unsigned char g_boostShade;
 float g_boostAlpha;
 
 // 0x4D130 reads these tuning floats.
-float g_boostMsgX, g_boostMsgSlide, g_boostMsgRise, g_boostMsgDrop, g_boostMsgRange = 5.0f;
+float g_boostMsgRange = 5.0f;  extern float g_boostMsgX;  extern float g_boostMsgSlide;  extern float g_boostMsgRise;  extern float g_boostMsgDrop;
 // &g_boostMsgX stays unescaped: the game loads it ahead of the m->next/m_msgList stores (address never taken).
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostMsgDrop
 void *volatile g_boostMsgEsc[] = { &g_boostMsgSlide, &g_boostMsgRise, &g_boostMsgRange };
@@ -120,7 +120,7 @@ static __declspec(noinline) void GlowHelper()
 
 // .rdata float objects the src reads (core/rdataconst.h convention).
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4
-extern const float g_k384A80 = 0.15f;   // 0x00384A80
+extern const float g_k384A80;   // 0x00384A80
 extern const float g_k387C04 = 0.06f;   // 0x00387C04
 
 extern "C" __declspec(dllexport) void HarnessEntry()
@@ -143,10 +143,10 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     InitHelper();
 }
 // DrawBoostGlow's inputs (values come from the game's data; addresses in the comments).
-float g_bf3F8 = 0.5f;
-float g_bf3FC = 0.5f;
-float g_bf3BC = 1.0f;
-float g_bf454 = 1.0f;
+extern float g_bf3F8;
+extern float g_bf3FC;
+extern float g_bf3BC;
+extern float g_bf454;
 C2DTexture *g_boostPipTex;
 #include "hud/signstyle.h"
 SHudSignStyle g_signStyle[3];           // 0x0054F510

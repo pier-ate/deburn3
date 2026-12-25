@@ -27,7 +27,7 @@ static volatile float g_skf, g_skf2;
 
 CVec4 g_feWhite, g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
-struct CTexture *g_feSettingsTexture;
+extern struct CTexture *g_feSettingsTexture;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C6850: the real body; this=ECX, layer=EAX, parent on the stack (ret 4).
@@ -53,8 +53,8 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 }
 
 // 0xD3060 is the real body in the source now (p472_fe). Its callees:
-float g_fe_571174, g_fe_571164;                 // 0x571174, 0x571164
-CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarCentreB, g_feBarOuterB;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+extern float g_fe_571174;  extern float g_fe_571164;                 // 0x571174, 0x571164
+CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarOuterB;  extern CVec4 g_feBarCentreB;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
 CFont *g_font;                                  // 0x4D6180
 HudDrawFn g_hudFontTextDraw;                    // 0x3A7B88
 CFeFade g_feFade;                               // 0x557880
@@ -69,8 +69,8 @@ void C_vt_003AB5C8::Slot0(int arg) {}
 struct SRegionCount { int byLevel[4]; int total; };
 SRegionCount g_regionCounts[4];
 SRegionCount g_regionSplit[6];
-float g_meterPosY[3];
-float g_meterPosX[3];
+extern float g_meterPosY[];
+extern float g_meterPosX[];
 unsigned short *g_feTextHeap;
 unsigned short g_minusSign = '-';
 void *volatile harness_escape_tables[] = { g_regionCounts, g_regionSplit,&g_feTextHeap, &g_feTexDict.m_textureId,
@@ -92,8 +92,8 @@ static __declspec(noinline) void CallSetValueAligned()
 // 0xD3079: Layout (real source, reached from Open) is LayoutMeters' only caller, as in the game.
 
 // Layout's per-row origins (zero in the image, set by the TU's initialisers).
-float g_settingsRowX[3];                    // 0x571214
-float g_settingsRowY[3];                    // 0x571220
+extern float g_settingsRowX[];                    // 0x571214
+extern float g_settingsRowY[];                    // 0x571220
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int v)
 {

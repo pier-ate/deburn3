@@ -1627,3 +1627,55 @@ void __stdcall PrepareTrafficView(char *view, char *flags)
     view[0x5B] = vis;
     flags[0x1022] = any;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const DWORD g_blurVSDecl[7] = {                   // 0x00387CD4
+    0x20000000, 0x40320000, 0x50010000, 0x40220009, 0x40440003, 0x50010000, 0xffffffff,
+};
+const char *g_globalFontName = "GlobalFont";             // 0x003C84C8
+const char *g_headFontName = "HeadFont";                 // 0x003C84CC
+int g_blurTabA;                                          // 0x0045BB20
+int g_blurTabB;                                          // 0x0045BB24
+float g_blurLevelLo[8];                                  // 0x0045BB28
+float g_blurLevelMid[8];                                 // 0x0045BB48
+float g_blurLevelHi[8];                                  // 0x0045BB68
+float g_blurTabC;                                        // 0x0045BB88
+float g_blurTabD;                                        // 0x0045BB8C
+DWORD g_debugVertexShader;                               // 0x00460764
+bool g_blurEffectsOn;                                    // 0x004A1D28
+CGraphicsManager g_graphicsManager;                      // 0x004D6170
+bool g_fe_4D617E;                                        // 0x004D617E
+bool g_hudWideBar;                                       // 0x004D617F
+CFont *g_font;                                           // 0x004D6180
+CFont *g_fontTitle;                                      // 0x004D6184
+CFont *g_fontSmall;                                      // 0x004D6188
+float g_screenAccumX;                                    // 0x004D618C
+float g_screenAccumY;                                    // 0x004D6190
+CVec2 g_screenOffset;                                    // 0x004D6198
+float g_screenOffsetY;                                   // 0x004D619C
+CVec2 g_screenLast;                                      // 0x004D61A0
+unsigned char g_trafficDrawOn;                           // 0x004D61CD
+bool g_feViewPasses;                                     // 0x004D61D2
+unsigned char g_4D61D4;                                  // 0x004D61D4
+float g_trafficLodFar;                                   // 0x004D61E4
+float g_trafficLodNear;                                  // 0x004D61E8
+float g_invViewWidth;                                    // 0x004D6290
+float g_invViewWidth2;                                   // 0x004D6330
+int g_gm4D64D8;                                          // 0x004D64D8
+CViewCamera *g_currentView;                              // 0x004D6520
+void *g_currentView2;                                    // 0x004D6524
+int g_screenWidth;                                       // 0x004D652C
+int g_screenHeight;                                      // 0x004D6530
+RwUInt32 g_shapeParticleVS;                              // 0x004D65E0
+int g_texAnimPhase;                                      // 0x004D6660
+int g_texAnimTick;                                       // 0x004D6664
+float g_shadowMatrix[16];                                // 0x004D66F0
+float g_shadowConst[4];                                  // 0x004D6730
+char g_viewFrustum[816];                                 // 0x004D67F0
+int g_safeAreaLeft;                                      // 0x004D6B20
+int g_safeAreaRight;                                     // 0x004D6B24
+int g_safeAreaTop;                                       // 0x004D6B28
+int g_netClock32;                                        // 0x004D6B2C
+bool g_feClearedFlag;                                    // 0x004D6B30
+void *g_blurStageTex;                                    // 0x004D6C00
+// ==== end of data ====

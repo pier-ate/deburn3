@@ -230,3 +230,7 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
 }
 #undef ER_
 #undef SCR_
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_seriesTable[5];                                    // 0x00463C1C
+// ==== end of data ====

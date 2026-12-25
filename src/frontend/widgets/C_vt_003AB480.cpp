@@ -61,7 +61,9 @@ static float kRowX2 = kRowX1;
 static float kTextX = kRowX2 + 80.0f;
 
 extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
-extern CVec2 g_fe_407010;               // 0x00407010 (.data (1.2, 1.2): the row texts' scale numerator)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_407010Data;  // 0x00407010 (.data (1.2, 1.2): the row texts' scale numerator)
+#define g_fe_407010 ((CVec2 &)g_fe_407010Data)
 static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
 static const int kRowString[6] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c, 0xc1d, 0xc1e };   // 0x396674 (the last three: Show's row values, 0x396680)
@@ -676,3 +678,8 @@ void FeFormatByteText(const unsigned char *value, unsigned short *dst, const uns
         arg = t.wide;
     WStrFormat(dst, fmt, arg, 0, 0, 0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec2init.h"
+SVec2Init g_fe_407010Data = { 1.2f, 1.2f };              // 0x00407010
+// ==== end of data ====

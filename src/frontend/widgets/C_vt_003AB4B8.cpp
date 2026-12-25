@@ -89,7 +89,9 @@ void C_vt_003AB4B8::Reset()
 
 extern float g_fe_570394;               // 0x00570394 (anchor of the player badges)
 // One 8-byte pair (h7w): declared as two floats and read as a CVec2, its y fell on whichever global the link put next.
-extern CVec2 g_fe_406E10;               // 0x00406E10 badge frame padding (6, 6)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_406E10Data;  // 0x00406E10 badge frame padding (6, 6)
+#define g_fe_406E10 ((CVec2 &)g_fe_406E10Data)
 
 // esc44 wrapper (esc73): CreateEntry's own CVec2/CVec4 locals took WStrFormat 0x1B2FF0's EBX param (arg4) away
 // in the whole program through its direct call of FormatInt 0x589E0.
@@ -186,3 +188,10 @@ void C_vt_003AB4B8::MakeBackdrop()
     black.w = 0.5f;
     s->Place(CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(640.0f, 480.0f), black, Draw2DSprite);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+SVec2Init g_fe_406E10Data = { 6.0f, 6.0f };              // 0x00406E10
+float g_fe_570394 = StartValue(580.0f);                  // 0x00570394
+// ==== end of data ====

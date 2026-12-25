@@ -17,13 +17,13 @@ extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const C
 }
 
 float g_frameTime = 0.016f;             // 0x0060EA1C
-float g_crashWheelLever = 0.1f;         // 0x003EBF84
-float g_crashPartBounce = 0.7f;         // 0x003EBF6C
-float g_crashPartDrag = 3.0f;           // 0x003EBF70
-float g_crashPartVelDamp = 40.0f;       // 0x003EBF74
-float g_crashPartSpinKeep = 0.98f;      // 0x003EBF78
-float g_crashPartSwing = 0.05f;         // 0x003EBF7C
-float g_crashPartKnockOff = 300.0f;     // 0x003EBF80
+extern float g_crashWheelLever;         // 0x003EBF84
+extern float g_crashPartBounce;         // 0x003EBF6C
+extern float g_crashPartDrag;           // 0x003EBF70
+extern float g_crashPartVelDamp;       // 0x003EBF74
+extern float g_crashPartSpinKeep;      // 0x003EBF78
+extern float g_crashPartSwing;         // 0x003EBF7C
+extern float g_crashPartKnockOff;     // 0x003EBF80
 
 // 0x1066A0: this=ECX, return slot=EAX, p on the stack, ret 4; the real body (src/vehicle/C_vt_003B1108.cpp).
 // h3d: a stand-in with CONV_STACK(p) made the caller's point escape (as in traffic_001.tow.cpp, 0x120F30).

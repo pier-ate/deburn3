@@ -872,3 +872,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+UTF16 g_barTitleBuf[80];                                 // 0x00463A50
+// ==== end of data ====

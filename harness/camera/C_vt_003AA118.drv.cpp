@@ -7,7 +7,7 @@ extern const float g_k39BF24 = 3.1415927f;  // 0x0039BF24 (rdataconst.h)
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-float g_blendFrom0;  // g_blendFrom1: defined in src/camera/C_vt_003AA118.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/C_vt_003AA118.cpp (tools/datadefs.py)
+extern float g_blendFrom0;  // g_blendFrom1: defined in src/camera/C_vt_003AA118.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/C_vt_003AA118.cpp (tools/datadefs.py)
 
 void CFlowBlend::Reset() {}
 void CFlowBlend::V01() {}
@@ -40,8 +40,8 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 CBlendWave g_waves[3];
-CBlendWave g_blendWaves[8];
-CBlendWave g_blendWavesB[3];
+extern CBlendWave g_blendWaves[];
+extern CBlendWave g_blendWavesB[];
 int g_audio4D53AC;
 float g_timeStep;
 const CVec4 g_vecX, g_vecY, g_vecZ;

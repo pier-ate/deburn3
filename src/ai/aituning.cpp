@@ -185,3 +185,7 @@ void CAITuning::Init()
     g_valueDB->m_registry.RegisterFloat("How soon after starting to slam is the AI car committed and can't stop", g_aiTuningGroups[8], &m_soonAfterStartingSlamAICar, g_aiTuningCfg, 0.0f, 1.0f, 0, 2);
     g_valueDB->m_registry.RegisterFloat("How long a rubbed AI car goes blind for (seconds)", g_aiTuningGroups[9], &m_longRubbedAICarGoesBlind, g_aiTuningCfg, 0.0f, 0.0f, 0, 0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k3A292C = 200.0f;                   // 0x003A292C
+// ==== end of data ====

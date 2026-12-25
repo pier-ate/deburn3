@@ -47,18 +47,18 @@ int FindCarIndex(CgsID id)
     return -1;
 }
 extern const int g_carTextIds[NUM_CARS] = { 0x611, 0x612 };   // sized as camera/cartables.h declares it
-float g_fe_570014, g_fe_57005C, g_fe_56FFD8, g_fe_56FFCC;
-float g_fe_56FFC4, g_fe_57004C;
+extern float g_fe_57005C;  extern float g_fe_570014;  extern float g_fe_56FFD8;  extern float g_fe_56FFCC;
+extern float g_fe_57004C;  extern float g_fe_56FFC4;
 CVec2 g_fe_406938(12.0f, 24.0f), g_fe_406940(0.3125f, 0.0f), g_fe_406948(0.5f, 0.0f);
 CVec2 g_fe_406950(0.3125f, 0.65625f), g_fe_406958(0.5f, 0.65625f);
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
-float g_fe_570064;
+extern float g_fe_570064;
 CVec2 g_fe_406900(0.5f, 0.5f), g_fe_406908(96.0f, 0.0f), g_fe_406910(96.0f, 0.0f), g_fe_406918(24.0f, 24.0f);
-CVec2 g_fe_406920(0.3125f, 0.0f), g_fe_406928(0.0f, 0.0f), g_fe_406930(0.3125f, 0.65625f), g_fe_4A3210(0.0f, 0.0f);
+CVec2 g_fe_406920(0.3125f, 0.0f), g_fe_406928(0.0f, 0.0f), g_fe_406930(0.3125f, 0.65625f);  extern CVec2 g_fe_4A3210;
 char g_feCameraTarget[16];
 CTexDict *g_feTextures;
 // esc690: _stricmp is in C_vt_003AB4E0.stricmp.nogl.cpp (was a naked /GL leaf here; neutral for this TU's scores).

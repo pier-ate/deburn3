@@ -706,3 +706,11 @@ bool CScreenView2A08::Func_78DD0(int value)
     return true;
 #undef F
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k398CC0 = 240.0f;                   // 0x00398CC0
+extern const int g_optionTextIds[36] = {                 // 0x0039ED70
+    1316, 1317, 1318, 1319, 1314, 1315, 1324, 1325, 1320, 1321, 1322, 1323, 1326, 1327, 1328, 1329, 1332, 1333, 1330,
+    1331, 1338, 1339, 1340, 1341, 1334, 1335, 1336, 1337, 1346, 1347, 1344, 1345, 1342, 1343, 1348, 1349,
+};
+// ==== end of data ====

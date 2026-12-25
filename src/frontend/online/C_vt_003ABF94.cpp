@@ -1769,3 +1769,8 @@ void COnlineScreen3ABF94::PollDialog10()
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_56E49C = StartValue(610.0f);                  // 0x0056E49C
+// ==== end of data ====

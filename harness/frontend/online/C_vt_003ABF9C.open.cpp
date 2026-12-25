@@ -12,7 +12,7 @@ static volatile int g_opSink[16];
 static CVec4 *volatile g_opAligned16;
 
 unsigned short *g_feTextHeap;
-int g_fe_3EB098;
+extern int g_fe_3EB098;
 void *volatile g_opEscape[] = { &g_feTextHeap, &g_fe_3EB098 };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.

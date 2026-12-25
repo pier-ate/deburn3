@@ -107,11 +107,11 @@ PIN_FUNC(RwXbDrawWithState);
 PIN_FUNC(D3DResource_Release);
 extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b) { g_sink = (int)out + (int)a + (int)b; g_fp(); }
 PIN_FUNC(RwMatrixMul);
-D3DSurface *g_effectTarget;
+extern D3DSurface *g_effectTarget;
 D3DSurface *g_effectSavedTarget;
 unsigned char g_fe_4A1D2B;
 int g_unk3F9D24;
-int g_cullTotals[2][6];
+extern int g_cullTotals[][6];
 unsigned char g_texturedFlag;
 int g_blendMode;
 float g_shadowMatrix[16], g_shadowConst[4];

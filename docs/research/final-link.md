@@ -2449,4 +2449,27 @@ Batch report: docs/research/batches/m9l.md. New baseline build/ltcgfull_i17: 406
 - **`cmp reg, imm32` against a data address** is the loop end of the object in FRONT: 0x3EB058 (0x979AE) and 0x3F7368 (0x18BB07) are not
   second names of what starts there. addrcheck.py knows this now.
 
+## b5x: the globals src/ used but never defined (2026-12-25)
+
+- **The list.** `python tools/undefdata.py build/ltcgfull_i23` classes every name the link had to invent: a library, b zero, s written at
+  start-up, c scalar, d table, e pointers, f part of / second name of another object, g left on purpose, n no address. 2402 were ours to
+  define. `python tools/defdata.py DIR --apply` writes them in ONE block at the END of the owner file (the code above keeps its order),
+  with the value from the XBE, and turns the harness's own definition into `extern`. 1480 are written; 0 harness matches lost.
+- **Evidence.** A whole-program link of a scratch tree with 1542 of them: 4197 of 4257 (i23: 4192; other agents' new matches are in it).
+  tools/initcheck.py on it: 1426 objects hold the game's value (225 before), 335 stand-ins left (1159 before).
+- **A linker alias is no way to define an object.** `/alternatename:?g_x@@..=?g_xData@@..` leaves g_x defined by no object file; LTCG then
+  takes its loads out of the memory order and keeps them across stores. 195 vectors done that way cost about ten functions (0xBC4F0,
+  0xC1630, 0xD2020, 0x103150, 0x12C860 ..). One-object link of 0x103150: alias 51, alias with /EXPORT of either name 51, the macro form
+  `((CVec4 &)g_xData)` 4. So: SVec2Init / SVec4Init behind a macro (include/core/vec2init.h, vec4init.h).
+- **Start-up values.** About 400 floats in .bss are written by .CRT$XCU code: `StartValue(1.5f)` (include/core/startvalue.h) or the sum over other
+  globals, in the order of the game's table. Some .data objects get only ONE field written: `{ StartValue(320.0f), 168.0f }` (0x4053B0).
+  Such a sum must not name a global that is itself still undefined, nor one another file sets at start-up: it reads zero.
+- **Bounds.** The next known name is not the end of a table: in .rdata each file's header constants (2.2369363, 0.44704, pi/180 ..) follow its
+  tables, and other ints or texts follow without a name. config/undefdata_hints.csv holds the counts found by reading the bytes. The
+  harness's address map catches a bound that is too long (`new X <- orig A and B`).
+- **Names one entry in front of their table**: g_positionPoints 0x3F74F0 (table 0x3F74F4), g_awardRows 0x38915C, g_comboRepeatMsg / Points and
+  their Slam twins (five entries in front). Defining them would overlap the object before; they need a new index first.
+- **Escapes.** ltcgfull.export_data must treat a new definition as it treated the stand-in: datadefs.block_unexported() leaves out the objects
+  only .cpp files declare.
+
 

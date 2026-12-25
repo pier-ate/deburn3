@@ -293,3 +293,13 @@ void C_vt_003ABFBC::Slot0()
         break;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+extern const int g_goalTextIds[20] = {                   // 0x0039EA18
+    1688, 1690, 1692, 1694, 1696, 1698, 1700, 1702, 1704, 1706, 1708, 1710, 1712, 1714, 1716, 1718, 1720, 1722, 1724,
+    1726,
+};
+unsigned g_dnasError;                                    // 0x004A1D88
+float g_fe_56B3D8 = StartValue(640.0f);                  // 0x0056B3D8
+// ==== end of data ====

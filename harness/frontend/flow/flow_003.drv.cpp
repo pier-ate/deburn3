@@ -15,7 +15,7 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 
-bool g_fe_463D48, g_fe_463D4B;
+extern bool g_fe_463D4B;  extern bool g_fe_463D48;
 bool g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
 void *volatile g_escape[] = { &g_fe_463D48, &g_fe_463D4B };
 
@@ -24,7 +24,7 @@ void *volatile g_escape[] = { &g_fe_463D48, &g_fe_463D4B };
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "core/vec4.h"
 #include "common/align.h"
-bool g_fe_463CE5, g_fe_463D50, g_fe_463CE9, g_fe_463CE8, g_fe_464015, g_fe_4A1D44;
+bool g_fe_463CE5, g_fe_463D50, g_fe_464015;  extern bool g_fe_4A1D44;  extern bool g_fe_463CE9;  extern bool g_fe_463CE8;
 int g_fe_463C98;
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 bool g_profileCopyB[0x58 * 4 + 2];
@@ -43,7 +43,7 @@ void CEventRequest::Start() { g_sinkStart = this; g_clob(); }
 // 0x64BD0 FlowStepA: the real body is in src/frontend/flow/flow_003.cpp (p568).
 C_vt_003AC15C g_state260;
 C_vt_003AC10C g_state4D8;
-bool g_fe_463CE6, g_fe_4D423D;
+bool g_fe_4D423D;  extern bool g_fe_463CE6;
 int g_gameMode;
 extern "C" char g_saveFlowStorage[0x40];
 extern "C" char g_saveFlowMasterStorage[0x40];

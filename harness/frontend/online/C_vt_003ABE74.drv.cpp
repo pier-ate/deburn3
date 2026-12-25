@@ -4,7 +4,7 @@
 #include "../fe_standins.h"
 #include "cg1/wstring.h"
 CTextBank *g_textBank;
-extern const int g_onlineRowTexts[]; const int g_onlineRowTexts[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+extern const int g_onlineRowTexts[]; extern const int g_onlineRowTexts[];
 #define ONL_WIDGETMGR
 #define ONL_LOBBY
 #define ONL_FEFREE

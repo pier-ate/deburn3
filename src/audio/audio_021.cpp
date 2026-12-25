@@ -331,3 +331,10 @@ void CMusicStream::SetVolume(float gain)
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 CRandom g_musicRandom;                                   // 0x0047a080
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_musicBufferClaimed;                                // 0x003FA68C
+int g_musicBufferOwner;                                  // 0x003FA690
+int g_musicBufferSize;                                   // 0x003FA694
+BYTE *g_musicBuffer;                                     // 0x003FA698
+// ==== end of data ====

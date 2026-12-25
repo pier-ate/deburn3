@@ -9,13 +9,13 @@ struct CTextSprite;
 
 static void (*volatile g_c8f10Clob)();
 static volatile int g_c8f10Sink[8];
-float g_fe_5707B0, g_fe_5707EC, g_fe_570748, g_fe_570798, g_fe_5707A8, g_fe_5707BC, g_fe_5707FC;
-signed char g_feTitleIconIdx[16];
+extern float g_fe_5707FC;  extern float g_fe_5707EC;  extern float g_fe_5707BC;  extern float g_fe_5707B0;  extern float g_fe_5707A8;  extern float g_fe_570798;  extern float g_fe_570748;
+extern signed char g_feTitleIconIdx[];
 CTextBank *g_textBank2;
-struct CTexture *g_feArrowTexture[32];
+extern struct CTexture *g_feArrowTexture[];
 CFeUVRect g_feIconUVs[2];
 int g_feScreenPhase;
-float g_fe_557A60, g_fe_57070C, g_fe_570808, g_fe_5707F0, g_fe_5707CC, g_fe_5707A4;
+float g_fe_557A60;  extern float g_fe_570808;  extern float g_fe_5707F0;  extern float g_fe_5707CC;  extern float g_fe_5707A4;  extern float g_fe_57070C;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5707A8, g_fe_5707BC, g_fe_5707EC, g_fe_5707F0, g_fe_570748, g_fe_57070C, g_fe_5707CC, g_fe_5707FC, g_fe_570808, g_fe_570798, g_fe_5707B0, g_fe_5707A4
 // esc312: re-escaped g_fe_557A60 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_c8f10Esc[] = { &g_textBank2, g_feArrowTexture, g_feIconUVs,

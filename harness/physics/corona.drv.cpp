@@ -23,7 +23,7 @@
 
 static void (*volatile g_fp)();
 CViewCamera *g_currentView;                 // 0x004D6520
-CB3EffectsManager g_effectsManager;                             // 0x005A9A00
+extern CB3EffectsManager g_effectsManager;                             // 0x005A9A00
 CGraphicsManager g_graphicsManager;         // 0x004D6170
 bool g_hudHidden;                           // 0x0073BACA
 void *volatile harness_escape[] = {&g_effectsManager, &g_currentView, &g_graphicsManager, &g_hudHidden};
@@ -167,14 +167,14 @@ static __declspec(noinline) void XmmBusy8()
     __asm xor ecx, ecx
 }
 // 0x180650: src=EAX, out=ECX.
-float g_fxPtsOffA = 0.0f, g_fxPtsScaleB = 1.0f, g_fxPtsScaleC = 1.0f, g_fxPtsScaleD = 1.0f, g_fxPtsOffB = 0.1f, g_fxPtsScaleA = 1.0f;
+extern float g_fxPtsScaleD;  extern float g_fxPtsScaleC;  extern float g_fxPtsScaleB;  extern float g_fxPtsScaleA;  extern float g_fxPtsOffB;  extern float g_fxPtsOffA;
 // esc35: 0x41A548-0x41A558 are only ever read in the game (initialised .data, tools/standinaudit.py): not escaped.
 void *volatile harness_escape_pts[] = {&g_fxPtsOffA};
 // FxSub17FB10 (0x17FB10) and FxSub17FFF0 (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
 // FxSub17FFF0 (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
 // 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.
 CVec4 g_vecZero4A3830;                      // 0x004A3830
-float g_fx7547D8;                           // 0x007547D8
+extern float g_fx7547D8;                           // 0x007547D8
 void *volatile harness_escape_steam[] = {&g_vecZero4A3830, &g_fx7547D8};
 // FxSpawnSteam (0x1820D0) / FxSpawnGlass (0x1824C0) are the real bodies in src/physics/corona.cpp; callees in corona.streak.cpp.
 SFxSteamKind g_fxSteamKinds[16];                // 0x003A3648
@@ -188,13 +188,12 @@ void *volatile harness_escape_fire[] = {&g_fxFireSys};
 // 0x184BE0 is the real body in src/physics/corona.cpp (p379_phys).
 typedef void (SFxCrashCarEx::*PFN_184BE0)(CB3EffectsManager *, SFxPoints);
 PIN_METHOD(SFxCrashCarEx, DoVehicleSub184BE0, PFN_184BE0);   // 0x184BE0: this=ECX
-float g_fxEmitFracA;                        // 0x007547D0
-float g_fxEmitFracB;                        // 0x007547D4
+extern float g_fxEmitFracA;                        // 0x007547D0
+extern float g_fxEmitFracB;                        // 0x007547D4
 void *volatile harness_escape_emit[] = {&g_fxEmitFracA, &g_fxEmitFracB};
 // SFxFireSys::Func18AB50 (0x18AB50) is the real body in src/physics/corona.cpp (mvploop92); its .data inputs:
-SFxFlameTune g_fxFlameTune = { 0x16, 0x10, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f,
-                               0.06f, 0.0f, 1.0f, true, {0, 0, 0}, 1 };   // 0x0041A570
-float g_fxEpoch = 0.0f;                     // 0x0060DF78
+extern SFxFlameTune g_fxFlameTune;   // 0x0041A570
+extern float g_fxEpoch;                     // 0x0060DF78
 // FxGlassSpray183140 (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
 // 0x14D2C0: this=ECX, car=EAX (used before the call, so it stays in the caller-saved register).
 void CTrackAudio::Func_14D2C0(CCarEntity *car)
@@ -269,10 +268,10 @@ static __declspec(noinline) void CallImpact(SFxImpCar *car, int kind, void *arg,
 {
     FxImpact(car, arg, car2, pos, kind);        // 0x183cea
 }
-int g_fxSparkKinds[3] = { 0x14, 0x15, 0x16 };     // 0x0041A514
-char g_fxSparkFlags[3];                           // 0x007547CC
+extern int g_fxSparkKinds[];     // 0x0041A514
+extern char g_fxSparkFlags[];                           // 0x007547CC
 // 0x181A80 SpawnSparksAlongLine: the real body is in src/physics/corona.cpp (p363_phys).
-float g_fxSparkRange[4] = { 0.5f, 0.75f, 0.1f, 0.9f };   // 0x0041A538
+extern float g_fxSparkRange[];   // 0x0041A538
 static __declspec(noinline) void CallCrashSparks(SFxFlashCar *car, CB3EffectsManager *fx, const CVec2 *uv)
 {
     FxCrashSparks(car, fx, uv);                 // 0x181a37: push edi; push ebx; mov eax,esi
@@ -361,10 +360,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
 }
 
 // ---- p345_phys: 0x17EE00 ----
-int g_fxMemOff[10];                         // 0x003F731C
+extern int g_fxMemOff[];                         // 0x003F731C
 #include "render/trailcamhist.h"
 STrailCamHist g_trailCamHist[2][18];        // 0x005492B0
-CRandom g_fxRng;                            // 0x0060E2F0
+extern CRandom g_fxRng;                            // 0x0060E2F0
 CEnvironment g_environment;                 // 0x0060E040
 CTexDict *g_hudTextures;                    // 0x004D1FE0
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack, ret 4.
@@ -412,10 +411,10 @@ static __declspec(noinline) void CallConstruct() { g_effectsManager.Construct();
 static __declspec(noinline) void CallInit17EE00() { FxInit17EE00(&g_effectsManager); }   // 0x1aa5cb: push 0x5a9a00
 
 // ---- p345_phys: 0x182CB0 ----
-float g_fxSparkAcc;                         // 0x0041A530
-float g_fxImpactAcc;                        // 0x0041A534
-float g_fxScrapeSparkScale = 0.15f;         // 0x0041A520
-float g_fxGlassAcc;                         // 0x0041A52C
+extern float g_fxSparkAcc;                         // 0x0041A530
+extern float g_fxImpactAcc;                        // 0x0041A534
+extern float g_fxScrapeSparkScale;         // 0x0041A520
+extern float g_fxGlassAcc;                         // 0x0041A52C
 SFxGlassKind g_fxGlassKinds[4];             // 0x0060DFE0
 volatile float g_sparkF;
 // 0x43FC0 CSparkPool::Add: the real body, corona.sparkadd.cpp (i7b).

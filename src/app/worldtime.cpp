@@ -571,3 +571,8 @@ void DrawRaceMessages(CRacer *racer)
     tmp.size.y = tmp.size.y * scale.y;
     spr.draw((CHudSprite *)&tmp, &spr.u);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_localOwnerId;                                      // 0x003FA644
+int g_raceStartDelay;                                    // 0x003FA648
+// ==== end of data ====

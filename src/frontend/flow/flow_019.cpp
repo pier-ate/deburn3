@@ -646,3 +646,14 @@ void CLobbyFlowState::JoinResult(int result)
     }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const int g_fe_38DF64[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64
+int g_fe_463B00;                                         // 0x00463B00
+int g_fe_463B0C;                                         // 0x00463B0C
+int g_fe_463B74;                                         // 0x00463B74
+int g_tourRaceArgs[10];                                  // 0x00463BB0
+CgsID g_tourTrack;                                       // 0x00463BD8
+CgsID g_tourEvent;                                       // 0x00463C30
+bool g_fe_463C67;                                        // 0x00463C67
+// ==== end of data ====

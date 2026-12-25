@@ -21,7 +21,7 @@ CFont     *g_font;
 CFeFade    g_feFade;
 char       g_feCameraTarget[16];
 CB3Game   g_game;
-CTexture  *g_promptIconTex[4];
+extern CTexture *g_promptIconTex[];
 static volatile float g_fsink[8];
 void *volatile g_esc5A0[] = { &g_feFade, g_feCameraTarget, &g_game, g_promptIconTex };
 
@@ -63,7 +63,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 void *volatile g_escPhase[] = { &g_feScreenPhase, &g_feTexDict.m_textureId };
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 #include "../../common/xmmparam.h"
-float g_promptBoxTextH;
+extern float g_promptBoxTextH;
 static volatile float g_tbF, g_tbF2;
 static const void *volatile g_tbArgs[8];
 static void (*volatile g_tbLib)(int);
@@ -137,7 +137,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 }
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body.
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

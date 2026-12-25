@@ -96,9 +96,13 @@ void CB3CarViewComponent::Init()
     m_slotB = -1;
 }
 
-extern CVec2 g_fe_406B50;               // 0x00406B50 (0, 64) image anchor
-extern CVec2 g_fe_406B58;               // 0x00406B58 (640, 352) image size
-extern CVec2 g_fe_406B90;               // 0x00406B90 (1, 1)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_406B50Data;  // 0x00406B50 (0, 64) image anchor
+#define g_fe_406B50 ((CVec2 &)g_fe_406B50Data)
+extern SVec2Init g_fe_406B58Data;  // 0x00406B58 (640, 352) image size
+#define g_fe_406B58 ((CVec2 &)g_fe_406B58Data)
+extern SVec2Init g_fe_406B90Data;  // 0x00406B90 (1, 1)
+#define g_fe_406B90 ((CVec2 &)g_fe_406B90Data)
 extern CVec2 g_fe_4A3250;               // 0x004A3250 pivot (0, 0)
 extern CVec2 g_fe_4A3258;               // 0x004A3258 uv0 (0, 0)
 extern const int g_vehicleCategory[];
@@ -408,7 +412,9 @@ void CB3CarViewComponent::Func_C0230()
 }
 
 // The turntable's axis and up vector (0.0, 1.0, 0.0, 0.0).
-extern CVec4 g_fe_406B70;               // 0x00406B70
+#include "core/vec4init.h"
+extern SVec4Init g_fe_406B70Data;  // 0x00406B70
+#define g_fe_406B70 ((CVec4 &)g_fe_406B70Data)
 extern CViewCamera g_viewCamera;        // 0x004D6200
 extern float g_invViewWidth;            // 0x004D6290
 
@@ -455,7 +461,10 @@ void CB3CarViewComponent::Func_C07E0(int dt)
 }
 
 extern float g_fe_3EB140[3];            // 0x003EB140: 145, 185, 145 (camera swing angles)
-extern const CVec4 g_fe_406BA0, g_fe_406BB0;   // 0x00406BA0, 0x00406BB0 (shot-in start and end offsets)
+extern SVec4Init g_fe_406BB0Data;  // 0x00406BB0
+#define g_fe_406BB0 ((const CVec4 &)g_fe_406BB0Data)
+extern SVec4Init g_fe_406BA0Data;  // 0x00406BA0
+#define g_fe_406BA0 ((const CVec4 &)g_fe_406BA0Data)
 
 // FUNCTION: 0x000c0960
 // Camera of the showroom's intro (this=ESI, dt = float bits on the stack): m_e8 is the shot
@@ -726,3 +735,17 @@ void CB3CarViewComponent::Release()
     }
     ReleaseVoice(g_sfx.m_voice);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec2init.h"
+#include "core/vec4init.h"
+float g_fe_3EB140[3] = { 145.0f, 185.0f, 145.0f };       // 0x003EB140
+SVec2Init g_fe_406B50Data = { 0.0f, 64.0f };             // 0x00406B50
+SVec2Init g_fe_406B58Data = { 640.0f, 352.0f };          // 0x00406B58
+SVec4Init g_fe_406B70Data = { 0.0f, 1.0f, 0.0f, 0.0f };  // 0x00406B70
+SVec2Init g_fe_406B90Data = { 1.0f, 1.0f };              // 0x00406B90
+SVec4Init g_fe_406BA0Data = { 12.0f, 1.0f, 6.0f, 0.0f }; // 0x00406BA0
+SVec4Init g_fe_406BB0Data = { 8.0f, 1.0f, 6.0f, 0.0f };  // 0x00406BB0
+CVec2 g_fe_4A3250;                                       // 0x004A3250
+CVec2 g_fe_4A3258;                                       // 0x004A3258
+// ==== end of data ====

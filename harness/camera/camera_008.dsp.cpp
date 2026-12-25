@@ -4,7 +4,7 @@
 // audio_019.cpp also defines 0x1528E0 (p77_aud), which uses these; camera_008 never calls it.
 #include "camera/enginedsp.h"
 #include "audio/soundmgr.h"
-int g_soundEngineTable2[4];
+extern int g_soundEngineTable2[];
 static void (*volatile g_c8dspfp)();
 // SDspFilterSlot::Create 0x152800 is now built from audio_019.cpp everywhere (esc469); its RenderWare
 // callees stay unresolved here (camera_008 never calls it).
@@ -34,8 +34,8 @@ CRacerSlotRec g_slotCars[8];
 #include "core/random.h"
 static void (*volatile g_commitFp)();
 static volatile int g_commitSink;
-int g_dspJitterBase = 0xF;
+extern int g_dspJitterBase;
 unsigned g_dspJitterRange = 0xA;
-CRandom g_rand47A078;
+extern CRandom g_rand47A078;
 void RwDspPushParam(int handle, SDspParam *param) { g_commitSink = handle; g_commitSink = (int)param; g_commitSink = *(int *)param->data; g_commitFp(); }
 PIN_FUNC(RwDspPushParam);

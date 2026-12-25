@@ -69,8 +69,8 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_actSink[13] = b;
 }
 
-CVec2 g_fe_4A2F00;
-float g_fe_56E574;
+extern CVec2 g_fe_4A2F00;
+extern float g_fe_56E574;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 unsigned short *g_feTextHeap;

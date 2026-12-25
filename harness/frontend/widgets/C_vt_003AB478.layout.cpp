@@ -9,7 +9,7 @@ static void (*volatile g_lyClob)();
 static volatile int g_lySink[8];
 
 CSfxPlayer g_sfx;
-float g_fe_56FCA0;
+extern float g_fe_56FCA0;
 char g_feCameraTarget[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FCA0
 void *volatile g_lyEsc[] = { &g_sfx, g_feCameraTarget };

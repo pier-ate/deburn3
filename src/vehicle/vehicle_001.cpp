@@ -1242,3 +1242,19 @@ void CPlayerCar::Func_106150()
     r->m_19C0.v = z;
     r->m_19D0.v = z;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_41A4AC = 0.5f;                                   // 0x0041A4AC
+float g_slotValue[7];                                    // 0x00478934
+CSlotRecord g_slotRec[6];                                // 0x00478950
+int g_slotFlagA[6];                                      // 0x004789F8
+CRandom g_slotRand;                                      // 0x00478A10
+int g_slotFlagB[6];                                      // 0x00478A18
+float g_5A39D8 = StartValue(22.352f);                    // 0x005A39D8
+float g_5A39EC = StartValue(13.4112f);                   // 0x005A39EC
+float g_5A3A20 = StartValue(2.2352f);                    // 0x005A3A20
+float g_5A3A10 = StartValue(13.4112f);                   // 0x005A3A10
+float g_nearRangeBehindA = StartValue(19600.0f);         // 0x005A39E0
+float g_nearRangeBehindB = StartValue(15625.0f);         // 0x005A39FC
+// ==== end of data ====

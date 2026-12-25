@@ -61,7 +61,7 @@ void CB3ScrollVSelectComponent::Func_E3140(int row)
     // across the row loop (the opaque g_ssClob() clobbered all eight).
     SbClobE3140();
 }
-float g_fe_56A8CC, g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C, g_fe_571950, g_fe_5718C8, g_fe_5718AC;
+float g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C, g_fe_571950, g_fe_5718C8, g_fe_5718AC;  extern float g_fe_56A8CC;
 char      g_feCameraTarget[16];         // 0x00557990
 float     g_barHeight;                  // 0x00409884
 CVec4     g_feColourHighlight;          // 0x005578A0

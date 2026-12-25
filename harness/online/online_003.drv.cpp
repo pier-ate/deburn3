@@ -16,7 +16,7 @@
 bool __stdcall FeStatsScreenStart(void *screen);
 
 CFont *g_font;
-CVec2 g_fe_4A3140;
+extern CVec2 g_fe_4A3140;
 // g_menuFlow as raw storage: defining a CMenuFlow would need its constructor and every flow vtable
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];

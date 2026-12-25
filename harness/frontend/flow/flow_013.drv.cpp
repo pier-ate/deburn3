@@ -17,7 +17,7 @@ char g_screenMgrStorage[0xDD70];
 
 extern "C" int __cdecl _purecall() { return 0; }
 
-CFlowMessage g_flowMessage;
+extern CFlowMessage g_flowMessage;
 int          g_language;
 void        *g_currentScreen;           // 0x557A70
 

@@ -18,3 +18,7 @@ bool C_vt_003AC064::Show(int index)
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const int g_feStepTextIds[4] = { 3250, 3251, 3252, 3253 }; // 0x0038E9BC
+// ==== end of data ====

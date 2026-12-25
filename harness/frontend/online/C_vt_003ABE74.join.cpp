@@ -73,8 +73,8 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_jnSink[7] = b;
 }
 
-CVec2 g_fe_4A3050;
-float g_fe_56F024;
+extern CVec2 g_fe_4A3050;
+extern float g_fe_56F024;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F024

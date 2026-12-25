@@ -81,3 +81,7 @@ void CGameOptions::ApplySound()
     for (int i = 0; n; n--, i++)
         g_game.input.rumbleOn[i] = rumble[i] != 0;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+char g_45B9B8;                                           // 0x0045B9B8
+// ==== end of data ====

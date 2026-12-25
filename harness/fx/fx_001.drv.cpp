@@ -17,7 +17,7 @@ static volatile int g_sink;
 void Func_17ACE0(void *effect);
 void Func_17AF50(char *fx);             // 0x17AF50 (fx=EDI)
 
-const int g_fxMsgTable[0x40] = { 1 };
+extern const int g_fxMsgTable[];
 
 // 0x17FF160 stand-in: a=EAX, b=ECX, result in XMM0.
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:

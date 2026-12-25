@@ -11,4 +11,4 @@
 
 #include "../../../src/track/track_006.cpp"
 
-float g_fe_408A40[2] = { 48.0f, 24.0f };    // 0x00408A40 the on/off value box (was unresolved)
+extern float g_fe_408A40[];    // 0x00408A40 the on/off value box (was unresolved)

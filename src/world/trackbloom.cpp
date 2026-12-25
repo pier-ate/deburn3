@@ -118,3 +118,11 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
     }
     return false;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
+CLock g_3F9E34;                                          // 0x003F9E34
+CLock g_3FA154;                                          // 0x003FA154
+CLock g_3FA5F4;                                          // 0x003FA5F4
+char g_cfgPath[100];                                     // 0x004A1E30
+// ==== end of data ====

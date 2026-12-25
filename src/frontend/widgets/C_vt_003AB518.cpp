@@ -429,3 +429,11 @@ void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
     a->pos = CVec2(half - 16.0f - a->size.x, a->pos.y);
     b->pos = CVec2(half + 16.0f, b->pos.y);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+CVec2f g_fe_406EC0;                                      // 0x00406EC0
+float g_fe_570418 = StartValue(640.0f);                  // 0x00570418
+float g_fe_570410 = StartValue(640.0f);                  // 0x00570410
+float g_fe_570414 = StartValue(416.0f);                  // 0x00570414
+// ==== end of data ====

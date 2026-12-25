@@ -123,3 +123,8 @@ void CB3HUDLapTimer::Refresh()
     m_sprites[CURRENT]->pos = m_sprites[CURRENT]->pos - m_sprites[CURRENT]->size * s;
     m_sprites[CURRENT]->size = m_sprites[CURRENT]->size * (s + 1.0f);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k389CB4 = 56.0f;                    // 0x00389CB4
+extern const float g_k389CB8 = 47.0f;                    // 0x00389CB8
+// ==== end of data ====

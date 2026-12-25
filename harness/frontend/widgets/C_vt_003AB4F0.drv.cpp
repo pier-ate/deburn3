@@ -15,8 +15,8 @@ CB3FrontEnd g_frontEnd;
 int g_fe_4D4244;
 bool g_feFlag_55927D;
 CFeCamera g_feCamera;
-float g_fe_56FD0C, g_fe_56FD20, g_fe_56FD54, g_fe_56FD64, g_fe_56FDA8, g_fe_56FDC4, g_fe_56FE18, g_fe_56FDCC;
-CVec2 g_fe_56FD68, g_fe_56FD70;
+extern float g_fe_56FE18;  extern float g_fe_56FDCC;  extern float g_fe_56FDC4;  extern float g_fe_56FDA8;  extern float g_fe_56FD64;  extern float g_fe_56FD54;  extern float g_fe_56FD20;  extern float g_fe_56FD0C;
+extern CVec2 g_fe_56FD70;  extern CVec2 g_fe_56FD68;
 int g_fe_56FD98[4], g_fe_56FDB0[4], g_fe_56FD30[4], g_fe_56FE08[4];
 // g_fe_56FD64 is NOT escaped: with FadeTo reading it between the first icon's two uv pair copies,
 // the free load lands between the uv[2] load and store as in the game (MATCH). Escaped, it stayed
@@ -48,11 +48,11 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     out->colour = *colour;
     out->draw = DrawFeCameraSprite;
 }
-float g_fe_56FD1C, g_fe_56FD78, g_fe_56FDD8, g_fe_56FDEC, g_fe_56FDFC;
+extern float g_fe_56FDFC;  extern float g_fe_56FDEC;  extern float g_fe_56FDD8;  extern float g_fe_56FD78;  extern float g_fe_56FD1C;
 CTexture *g_feArrowTexture[32];
 CVec4 g_fe557970;
 CVec4 g_fe_406670, g_fe_406680;
-float g_fe_56FD48, g_fe_56FDE4, g_fe_56FDE8, g_fe_56FD58;
+float g_fe_56FD58;  extern float g_fe_56FDE8;  extern float g_fe_56FDE4;  extern float g_fe_56FD48;
 char g_feCameraTarget[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDEC, g_fe_56FD78, g_fe_56FD1C, g_fe_56FDFC, g_fe_56FDD8, g_fe_56FDE8
 void *volatile g_escape4F0[] = { &g_fe464660, &g_fe557970, &g_feTexDict.m_textureId, &g_fe_406680, &g_fe_56FD48, &g_fe_56FDE4, &g_feTexture464658, &g_feCameraTarget };

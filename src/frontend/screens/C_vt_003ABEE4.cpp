@@ -181,9 +181,15 @@ extern int g_profileScore, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D16
                                         // 0x44D150, 0x44D14C, 0x44D154, 0x44D148, 0x44D168, 0x44D1C0, 0x44D23C
 extern CVec4 g_fe_557990;               // 0x00557990 icon colour
 extern CVec4 g_fe_4A2C70;               // 0x004A2C70 shadow colour
-extern CVec2 g_fe_403698;               // 0x00403698 list size
-extern CVec2 g_fe_4036A0;               // 0x004036A0 icon size
-extern CVec2 g_fe_4036A8[5], g_fe_4036D0[5];    // 0x004036A8, 0x004036D0 icon uv per row
+#include "core/vec2init.h"
+extern SVec2Init g_fe_403698Data;  // 0x00403698 list size
+#define g_fe_403698 ((CVec2 &)g_fe_403698Data)
+extern SVec2Init g_fe_4036A0Data;  // 0x004036A0 icon size
+#define g_fe_4036A0 ((CVec2 &)g_fe_4036A0Data)
+extern SVec2Init g_fe_4036D0Data[];  // 0x004036D0
+#define g_fe_4036D0 ((CVec2 *)g_fe_4036D0Data)
+extern SVec2Init g_fe_4036A8Data[];  // 0x004036A8
+#define g_fe_4036A8 ((CVec2 *)g_fe_4036A8Data)
 extern CTexture *g_feTexture464634;           // 0x00464634
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -428,3 +434,22 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
     Utf8ToUnicode(text, b.buf, 30);
     WStrFormat(out, format, a.text ? a.text : a.buf, b.text ? b.text : b.buf, 0, 0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec2init.h"
+float g_fe_403660[2] = { 450.0f, 215.0f };               // 0x00403660
+float g_fe_403668[2] = { 0.5f, 0.5f };                   // 0x00403668
+float g_fe_403670[4] = { 240.0f, 272.0f, 0.0f, 0.0f };   // 0x00403670
+float g_fe_403680[4] = { 1.0f, 1.0f, 1.0f, 1.0f };       // 0x00403680
+float g_fe_403690[2] = { 1.0f, 1.0f };                   // 0x00403690
+SVec2Init g_fe_403698Data = { 336.0f, 272.0f };          // 0x00403698
+SVec2Init g_fe_4036A0Data = { 48.0f, 60.8f };            // 0x004036A0
+SVec2Init g_fe_4036A8Data[5] = {                         // 0x004036A8
+    { 0.0f, 0.0f }, { 0.25f, 0.5f }, { 0.25f, 0.0f }, { 0.0f, 0.5f }, { 0.5f, 0.0f },
+};
+SVec2Init g_fe_4036D0Data[5] = {                         // 0x004036D0
+    { 0.25f, 0.5f }, { 0.5f, 1.0f }, { 0.5f, 0.5f }, { 0.25f, 1.0f }, { 0.75f, 0.5f },
+};
+float g_fe_4A2C60[4];                                    // 0x004A2C60
+CVec4 g_fe_4A2C70;                                       // 0x004A2C70
+// ==== end of data ====

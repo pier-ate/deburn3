@@ -182,3 +182,7 @@ bool WaitDiscReady(CB3Game *race)
     *(int *)(p + 0x2E1E8) = 0x17;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+char *g_411DC0;                                          // 0x00411DC0
+// ==== end of data ====

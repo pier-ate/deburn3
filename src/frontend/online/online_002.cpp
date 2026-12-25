@@ -29,10 +29,15 @@ extern char g_fe_559F8C[];                      // 0x00559F8C
 extern CFeHelpText g_fe_46889C;                 // 0x0046889C the single help entry
 // esc309: this screen's own copies; the g_feJoin* names belong to 0x4053B0.. (C_vt_003ABE7C.cpp, 0x9C360), and sharing
 // them made both functions read one set of globals in a full link.
-extern CVec2 g_feOpenTextPos;                   // 0x00405230 {0, 168}
-extern CVec2 g_feOpenTextPivot;                 // 0x00405238 {0.5, 0.5}
-extern CVec2 g_feOpenAnchor;                    // 0x00405240 {64, 112}
-extern CVec2 g_feOpenSize;                      // 0x00405248
+#include "core/vec2init.h"
+extern SVec2Init g_feOpenTextPosData;  // 0x00405230 {0, 168}
+#define g_feOpenTextPos ((CVec2 &)g_feOpenTextPosData)
+extern SVec2Init g_feOpenTextPivotData;  // 0x00405238 {0.5, 0.5}
+#define g_feOpenTextPivot ((CVec2 &)g_feOpenTextPivotData)
+extern SVec2Init g_feOpenAnchorData;  // 0x00405240 {64, 112}
+#define g_feOpenAnchor ((CVec2 &)g_feOpenAnchorData)
+extern SVec2Init g_feOpenSizeData;  // 0x00405248
+#define g_feOpenSize ((CVec2 &)g_feOpenSizeData)
 extern CVec2 g_feOpenPivot;                     // 0x004A2F70
 extern float g_feOpenUnused;                    // 0x0056E914
 
@@ -125,3 +130,14 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *MATCH_VOLATILE request)
     return true;
 #undef params
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+SVec2Init g_feOpenTextPosData = { 72.0f, 168.0f };       // 0x00405230
+SVec2Init g_feOpenTextPivotData = { 0.0f, 0.5f };        // 0x00405238
+SVec2Init g_feOpenAnchorData = { 64.0f, 112.0f };        // 0x00405240
+SVec2Init g_feOpenSizeData = { 513.0f, 113.0f };         // 0x00405248
+CVec2 g_feOpenPivot;                                     // 0x004A2F70
+float g_feOpenUnused = StartValue(496.0f);               // 0x0056E914
+// ==== end of data ====

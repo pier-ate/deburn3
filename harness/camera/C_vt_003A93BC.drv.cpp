@@ -9,9 +9,9 @@ static void (*volatile g_fp)();
 volatile int g_sink, g_sink2;
 volatile float g_fsink, g_fsink2;
 void *volatile g_escape;
-float g_camScanSpeed0 = 30.0f;
-float g_camScanSpeedMid = 12.0f;
-float g_camScanSpeedHigh = 7.5f;
+extern float g_camScanSpeed0;
+extern float g_camScanSpeedMid;
+extern float g_camScanSpeedHigh;
 CVec4 g_camUp;
 int g_replayCameraBase;
 

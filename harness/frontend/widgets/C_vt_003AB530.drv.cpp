@@ -11,7 +11,7 @@ static volatile int g_sk[8];
 
 CFeTexDict    g_feTexDict;
 CLock         g_scratchLock;
-CGlobeMesh   *g_globeMesh;
+extern CGlobeMesh *g_globeMesh;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_globeMesh
 void *volatile g_escape530[] = { &g_feTexDict.m_textureId, &g_scratchLock, &g_feTexDict.m_layers };
 

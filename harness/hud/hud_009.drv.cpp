@@ -31,7 +31,7 @@ int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
 // g_hudManager.white: defined in src/hud/hud_009.cpp (tools/datadefs.py)
 CVec2          g_hudAnchors[9];
-const int      g_hudStateMasks[7] = { 0, 1, 2, 4, 8, 15, 0 };
+extern const int g_hudStateMasks[];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 CTexDict      *g_hudTextures;
@@ -62,7 +62,7 @@ CB3HUDTakedowns    g_awardsWidget0, g_awardsWidget1;  // 0x003FDE70, 0x003FEEE8
 CBlankWidget     g_blankWidget;                     // 0x003FE460
 CTimeWidget      g_timeWidget;                      // 0x003FDD98
 struct SHud3FE250 { char m_00; char pad01[3]; int m_04; int m_08; };
-SHud3FE250       g_hud3FE250;                       // 0x003FE250
+extern SHud3FE250 g_hud3FE250;                       // 0x003FE250
 float            g_hudViewWidth, g_hudViewHeight;   // 0x0054FA88, 0x0054F8F0
 bool             g_hudWideBar;                      // 0x004D617F
 bool *volatile   g_escapeWideBar = &g_hudWideBar;

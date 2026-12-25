@@ -715,3 +715,9 @@ void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen)
     ((CMusicPlayerImpl *)screen->m_9B8)->m_548 = mode;
     ((CMusicPlayerImpl *)screen->m_9B8)->Func_1539B0(*(int *)((char *)screen + 0x938));
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const int g_songChoiceTextIds[4] = { 449, 450, 451, 452 }; // 0x00391840
+extern const int g_soundtrackModeTextIds[2] = { 671088906, 805306634 }; // 0x00391850
+UTF16 g_lineBreak[2] = { 0xa, 0 };                       // 0x003EAFE0
+// ==== end of data ====

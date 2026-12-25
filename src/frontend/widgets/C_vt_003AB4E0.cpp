@@ -1034,8 +1034,11 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
 #endif
 
 #ifndef HARNESS_STANDIN_BCBA0          // harness only: the C_vt_003AC03C case stands this function in
-extern const CVec4 g_fe_406960;        // 0x00406960 (0, 0, 0, 0.65) a locked car's tint
-extern const CVec4 g_fe_406970;         // 0x00406970 the lock glyph's colour
+#include "core/vec4init.h"
+extern SVec4Init g_fe_406960Data;  // 0x00406960 (0, 0, 0, 0.65) a locked car's tint
+#define g_fe_406960 ((const CVec4 &)g_fe_406960Data)
+extern SVec4Init g_fe_406970Data;  // 0x00406970 the lock glyph's colour
+#define g_fe_406970 ((const CVec4 &)g_fe_406970Data)
 extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 
 // esc43/esc44 (ported from ddc by esc265): Func_BCBA0 holds 16-aligned colours; calling these through
@@ -1144,3 +1147,19 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
     }
 }
 #endif
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+extern const unsigned short g_feLockGlyph[2] = { 63, 0 }; // 0x00395C34
+SVec4Init g_fe_406960Data = { 0.0f, 0.0f, 0.0f, 0.65f }; // 0x00406960
+SVec4Init g_fe_406970Data = { 0.65f, 0.65f, 0.65f, 1.0f }; // 0x00406970
+CVec2 g_fe_4A3210;                                       // 0x004A3210
+float g_fe_570064 = StartValue(280.0f);                  // 0x00570064
+float g_fe_56FFD8 = StartValue(128.0f);                  // 0x0056FFD8
+float g_fe_56FFCC = StartValue(96.0f);                   // 0x0056FFCC
+float g_fe_56FFC4 = StartValue(594.0f);                  // 0x0056FFC4
+float g_fe_57004C = StartValue(89.0f);                   // 0x0057004C
+float g_fe_57005C = StartValue(594.0f);                  // 0x0057005C
+float g_fe_570014 = StartValue(26.0f);                   // 0x00570014
+// ==== end of data ====

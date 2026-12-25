@@ -742,3 +742,15 @@ void DrawGlobeQuads(const CVec4 *where)
 SVec4Init g_unitXData = { 1.0f, 0.0f, 0.0f, 0.0f };      // 0x00408F10
 SVec4Init g_unitYData = { 0.0f, 1.0f, 0.0f, 0.0f };      // 0x00408F20
 SVec4Init g_unitZData = { 0.0f, 0.0f, 1.0f, 0.0f };      // 0x00408F30
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k39922C = 0.875f;                   // 0x0039922C
+extern const float g_k3A69D0 = 65535.0f;                 // 0x003A69D0
+void *g_fe_4645B0;                                       // 0x004645B0
+void *g_fe_4645B4;                                       // 0x004645B4
+void *g_fe_4645BC;                                       // 0x004645BC
+void *g_fe_4645C0;                                       // 0x004645C0
+void *g_fe_4645C4;                                       // 0x004645C4
+unsigned char g_fe_4A1D2B;                               // 0x004A1D2B
+unsigned char g_fe_4A1D2C;                               // 0x004A1D2C
+// ==== end of data ====

@@ -289,3 +289,12 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     m_0d = false;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+extern const int g_modeTextIdsOn0[10] = { 1727, 1728, 1729, 1730, 1731, 1732, 1733, 1734, 1736, 1735 }; // 0x0039DDF0
+extern const int kPlayText5b[10] = { 1245, 1246, 1247, 1248, 1249, 1250, 1251, 1252, 1254, 1253 }; // 0x0039DE18
+extern const int kPlayText1[4] = { 1754, 1755, 1756, 1757 }; // 0x0039FB50
+float g_feMovieFadeD = StartValue(8.4751425f);           // 0x0056B0A8
+float g_feMovieFadeC = StartValue(12.0120125f);          // 0x0056B0E0
+// ==== end of data ====

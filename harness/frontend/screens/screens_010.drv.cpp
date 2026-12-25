@@ -9,7 +9,7 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (rdataconst.h)
 #include "../fe_standins.h"
 
 volatile float g_timeNow;
-bool g_debugSwitch_4A1D47, g_debugSwitch_4A1D48, g_debugSwitch_4A1D49;
+extern bool g_debugSwitch_4A1D49;  extern bool g_debugSwitch_4A1D48;  extern bool g_debugSwitch_4A1D47;
 char g_mode_4D4C28[0x50];
 bool g_mode_4D4C74;
 int  g_73B2A8;

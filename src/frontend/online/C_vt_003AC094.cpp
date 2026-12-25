@@ -585,3 +585,11 @@ void COnlineScreen3AC094::UpdateList()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_fe_56F230 = 0.233333334f;                        // 0x0056f230 (initialiser 0x29C9C0)
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_56F20C = StartValue(640.0f);                  // 0x0056F20C
+float g_fe_56F208 = StartValue(112.0f);                  // 0x0056F208
+float g_fe_56F1F4 = g_fe_56F208 * 0.5f;                  // 0x0056F1F4
+float g_fe_56F228 = StartValue(24.0f);                   // 0x0056F228
+// ==== end of data ====

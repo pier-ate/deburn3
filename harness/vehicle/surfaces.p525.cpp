@@ -19,13 +19,13 @@ static float RtF(float x) { return x + (float)g_p525rt; }
 static int RtI(int x) { return x + g_p525rt; }
 
 // Tuning values the game reads from .data (dynamic initialisers so LTCG cannot fold them).
-float g_blastRangeB = RtF(20.0f);           // 0x003EBE84
-float g_blastRangeA = RtF(30.0f);           // 0x003EBE88
-float g_blastForceB = RtF(2.0f);            // 0x003EBE8C
-float g_blastForceA = RtF(3.0f);            // 0x003EBE90
-int   g_blastDirs = RtI(6);                 // 0x003EBE94
-float g_blastDebrisScale = RtF(35.0f);      // 0x003EBE98
-float g_blastSpinScale = RtF(0.35f);        // 0x003EBE9C
+extern float g_blastRangeB;           // 0x003EBE84
+extern float g_blastRangeA;           // 0x003EBE88
+extern float g_blastForceB;            // 0x003EBE8C
+extern float g_blastForceA;            // 0x003EBE90
+extern int g_blastDirs;                 // 0x003EBE94
+extern float g_blastDebrisScale;      // 0x003EBE98
+extern float g_blastSpinScale;        // 0x003EBE9C
 struct SBlastTune { float force; float range; };
 SBlastTune g_blastTable[8];                 // 0x005A8D18
 CVec4 g_40ADE0;                             // 0x0040ADE0

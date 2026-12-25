@@ -389,3 +389,11 @@ void C_vt_003ABFC4::Slot2(int arg)
     }
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_56AA74 = StartValue(520.0f);                  // 0x0056AA74
+float g_fe_56AA6C = StartValue(305.0f);                  // 0x0056AA6C
+float g_fe_56AA20 = StartValue(60.0f);                   // 0x0056AA20
+float g_fe_56AA44 = StartValue(95.0f);                   // 0x0056AA44
+// ==== end of data ====

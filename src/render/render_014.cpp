@@ -11,7 +11,9 @@
 #include "core/maths.h"
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 
-extern CVec4 g_shapeGravity4;                   // 0x003FBED0 (0, -9.8, 0, 0 style gravity vector)
+#include "core/vec4init.h"
+extern SVec4Init g_shapeGravity4Data;  // 0x003FBED0 (0, -9.8, 0, 0 style gravity vector)
+#define g_shapeGravity4 ((CVec4 &)g_shapeGravity4Data)
 extern "C" void RwXbDrawPrim(int type, int start, int count);   // 0x001D7D30 (RW draw, cdecl)
 
 extern RwUInt32 g_shapeParticleVS;              // 0x004D65E0 (vertex shader handle)
@@ -98,3 +100,8 @@ void EndShapeParticleDraw()
     RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
     RwXbSetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec4init.h"
+SVec4Init g_shapeGravity4Data = { 0.0f, -4.9f, 0.0f, -4.9f }; // 0x003FBED0
+// ==== end of data ====

@@ -16,11 +16,11 @@ extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 static void (*volatile g_fp)();
 volatile float g_fsink;
 volatile int g_sink;
-float g_camSlopeMin = 25.0f;
-float g_camSlopeMax = 90.0f;
-float g_camLimitA = 0.3f, g_camStepA = 0.1f, g_camScanSpeedA = 15.0f;       // 0x3F7110..18
-float g_camLimitB = 0.1f, g_camStepB = 0.1f, g_camScanSpeedB = 40.0f;       // 0x3F711C..24
-float g_camSlopeBlend = 0.2f;                                               // 0x3F7130
+extern float g_camSlopeMin;
+extern float g_camSlopeMax;
+extern float g_camStepA;  extern float g_camScanSpeedA;  extern float g_camLimitA;       // 0x3F7110..18
+extern float g_camStepB;  extern float g_camScanSpeedB;  extern float g_camLimitB;       // 0x3F711C..24
+extern float g_camSlopeBlend;                                               // 0x3F7130
 
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
 void *volatile g_escape;
@@ -35,8 +35,8 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
     out->x = g_fsink; out->y = g_fsink; out->z = g_fsink;
 }
 CgsID g_tourEvent;                      // 0x00463C30
-float g_camDropMax = 25.0f;             // 0x003F7134
-float g_camDropMaxTour = 45.0f;         // 0x003F7138
+extern float g_camDropMax;             // 0x003F7134
+extern float g_camDropMaxTour;         // 0x003F7138
 // esc372: the matched read-only loop (src/assets/assets_008.cpp) was neutral for 0x15A790 (12); kept this form.
 int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }   // 0x157720 (cdecl)
 
@@ -108,7 +108,7 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
 }
 void C_vt_003A93D0::V01() { g_sink = 1; }
 void C_vt_003A93D0::V03() { g_sink = 3; }
-float g_camDampTime = 1.0f;
+extern float g_camDampTime;
 C_vt_003A93D0 g_vt;
 // The vtable 0x3A93BC is kept alive by an instance (a pointer to a virtual is a thunk); the other slots are stubs.
 void C_vt_003A93BC::V00() { g_sink = 10; }

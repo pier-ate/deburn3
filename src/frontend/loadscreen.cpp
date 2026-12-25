@@ -1700,7 +1700,9 @@ void Func_611F0(CLoadScreenBlock *block)
 #include "frontend/widgetmgr.h"
 
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
-extern CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
+#include "core/vec4init.h"
+extern SVec4Init g_feColourScale3FFE70Data;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
+#define g_feColourScale3FFE70 ((CVec4 &)g_feColourScale3FFE70Data)
 extern int g_fe559668;                         // 0x00559668
 extern int g_fe55966C;                         // 0x0055966C
 // Links a widget into the front-end widget list and gives it `layers` sprite layers (the inline CFeWidget::Register,
@@ -1889,7 +1891,8 @@ void Func_60570(CWidgetMgr *mgr)
 #include "frontend/feicons.h"
 #include "frontend/widgetmgr.h"
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
-extern CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
+extern SVec4Init g_feColourScale3FFE70Data;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
+#define g_feColourScale3FFE70 ((CVec4 &)g_feColourScale3FFE70Data)
 extern int g_fe559668;                         // 0x00559668
 extern int g_fe55966C;                         // 0x0055966C
 void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (MVP draft above, unresolved in the harness)
@@ -2154,3 +2157,80 @@ void __stdcall Func_61FC0(const void *request)
     if ((!c[0xD1] || !c[0xD2]) && n > 0)
         blk->m_24 &= ~6;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+extern const char *const g_feSlotTexNames[kNumFeSlotTextures] = { // 0x0038A280
+    "alpine-st1", "alpine-st2", "dockside-st1", "dockside-st2", "downtown-st1", "downtown-st2", "goldencity-st1",
+    "goldencity-st2", "islandparadise-st1", "islandparadise-st2", "riviera-st1", "riviera-st2", "silverlake-ST1",
+    "silverlake-ST2", "vineyard-st1", "vineyard-st2", "waterfront-st1", "waterfront-st2", "wintercity-st1",
+    "wintercity-st2", "shadow", "HDWaterfront", "HDDowntown", "HDSilverLake", "HDWinterCity", "HDAlpine", "HDRiviera",
+    "HDVineyard", "HDGoldenCity", "HDDockside", "HDIslandParadise", "SilverCup", "easy", "advanced", "expert",
+    "champion", "driving-skills", "PCWinterCity", "PCAlpine", "PCVineyard", "PCDockside", "PCIslandParadise",
+    "PCGoldenCity", "PCus-p2p2a", "PCeu-p2p2", "PCSilverLake", "PCSpecialGP1", "RaceIcon", "RacePulse", "RaceHollow",
+    "CrashIcon", "CrashPulse", "CrashHollow", "GPIcon", "GPPulse", "StartFlag", "Tick_MedalEmpty", "Tick_MedalB",
+    "Tick_MedalS", "Tick_MedalG", "Car_Medalgold", "Car_MedalEmpty", "Padlock", "WinCar_icon", "Traffic_Cam",
+    "Takedown", "USA1", "US_LSat", "SatMapU_L1", "SatMapU_L2", "SatMapU_L3", "SatMapU_L4", "SatMapU1_1", "SatMapU2_1",
+    "SatMapU3_1", "SatMapU1_2", "SatMapU2_2", "SatMapU3_2", "Europe1", "EU_LSat", "SatMapE_L1", "SatMapE_L2",
+    "SatMapE_L3", "SatMapE_L4", "SatMapE1_1", "SatMapE2_1", "SatMapE3_1", "SatMapE1_2", "SatMapE2_2", "SatMapE3_2",
+    "ASIA1", "AU_LSat", "SatMapA_L1", "SatMapA_L2", "SatMapA_L3", "SatMapA_L4", "SatMapA1_1", "SatMapA2_1",
+    "SatMapA3_1", "SatMapA1_2", "SatMapA2_2", "SatMapA3_2", "World_Map", "USA", "Alaska", "FarEast", "Europe", "Halo",
+    "Completion_icons", "FE_element03", "titlescreen_logo", "Circuit_glow", "Circuit_line", "GB", "Dutch", "Spanish",
+    "Swedish", "France", "Germany", "Italian", "Japanese", "ProgDots", "ProgMap", "CarArrow", "Blocked",
+    "Gotfriendrequest", "Invitation", "Mail", "Sentfriendrequest", "Voiceenabled", "Friendonline", "GotInvitation",
+    "Memory_Card", "Toolbox", "TrainingCar", "DD_Icons", "Globe", "Trophy", "Car", "Polariods", "Letter", "Newspaper",
+    "points_globe",
+};
+extern const char *const g_hudSlotTexNames[kNumHudSlotTextures] = { // 0x0038A4C0
+    "FE", "BG", "b3logo", "grid", "small_curve", "big_curve", "box_curve", "16_curve", "box_curveb", "16_curveb",
+    "circle", "shutter", "buttons", "dpad", "MedalGold", "MedalSilver", "MedalBronze", "Tick", "lobby",
+    "hud_sign_exclam", "HUD_Sign_Flame", "HUD_Signs_TD", "HUD_Sign_Crash", "sign_tip", "cross", "cup", "LOADCAR2",
+    "LOADCAR1", "FE_Element01", "Arrow",
+};
+CLock g_lsTexLocks[9];                                   // 0x003F9D34
+SVec4Init g_feColourScale3FFE70Data = { 0.003921569f, 0.003921569f, 0.003921569f, 1.0f }; // 0x003FFE70
+bool g_44D5E0[10];                                       // 0x0044D5E0
+bool g_44D5EA[10];                                       // 0x0044D5EA
+bool g_44D5F4[20];                                       // 0x0044D5F4
+bool g_44D608[10];                                       // 0x0044D608
+bool g_44D612[5];                                        // 0x0044D612
+bool g_44D617[3];                                        // 0x0044D617
+char g_feViewMem464730[12288];                           // 0x00464730
+CFeFade g_feFade;                                        // 0x00557880
+CVec4 g_feColourSelected;                                // 0x00557890
+CVec4 g_feColourHighlight;                               // 0x005578A0
+CVec4 g_fe_5578B0;                                       // 0x005578B0
+CVec4 g_feTextColour;                                    // 0x005578C0
+CVec4 g_feTextColour2;                                   // 0x005578D0
+CVec4 g_feFadeColour1;                                   // 0x00557940
+CVec4 g_feFadeColour2;                                   // 0x00557950
+CVec4 g_feFadeColour3;                                   // 0x00557960
+CVec4 g_fe557970;                                        // 0x00557970
+CVec4 g_feListColour;                                    // 0x00557980
+char g_feCameraTarget[16];                               // 0x00557990
+CVec4 g_fePanelColourA;                                  // 0x005579A0
+CVec4 g_fePanelColourB;                                  // 0x005579B0
+CVec4 g_fePanelColourWide;                               // 0x005579D0
+CFeTexDict g_feTexDict;                                  // 0x00557A20
+void *g_feSprites557A50;                                 // 0x00557A50
+int g_feNextLayer;                                       // 0x00557A54
+CFeWidget *g_feWidgets;                                  // 0x00557A58
+float g_feScreenTimer;                                   // 0x00557A5C
+float g_fe_557A60;                                       // 0x00557A60
+int g_feScreenPhase;                                     // 0x00557A64
+int g_fe_557A68;                                         // 0x00557A68
+int g_fe_557A6C;                                         // 0x00557A6C
+void *g_feCurrentScreen;                                 // 0x00557A70
+CFeStringPool g_feStrings;                               // 0x00557A78
+unsigned short *g_feTextHeap;                            // 0x00559278
+float g_fe_557870 = StartValue(640.0f);                  // 0x00557870
+float g_fe_5592C8 = StartValue(480.0f);                  // 0x005592C8
+bool g_feFlag_55927C;                                    // 0x0055927C
+bool g_feFlag_55927D;                                    // 0x0055927D
+bool g_feFlag_55927E;                                    // 0x0055927E
+bool g_feFlag_55927F;                                    // 0x0055927F
+float g_fe_557838 = StartValue(0.4f);                    // 0x00557838
+float g_fe_557868 = 1.0f / g_fe_557838;                  // 0x00557868
+float g_fe_557854 = StartValue(2.5f);                    // 0x00557854
+// ==== end of data ====

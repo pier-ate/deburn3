@@ -107,7 +107,7 @@ void CSoundBankList::Unload(void *bank)
 }
 
 
-const char *g_menuBankPath = "sound\menu.awd";
+extern const char *g_menuBankPath;
 // m30: g_menuBankPath (0x3EC270) is never written by the game, so it is not escaped (standinaudit)
 
 // 0x1CCDA0: this=ESI (used twice after a call).

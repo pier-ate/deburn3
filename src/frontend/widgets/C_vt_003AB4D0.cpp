@@ -55,9 +55,12 @@ static __forceinline void WidgetStreamPoll()
 #include "score/scoremessage.h"     // FormatInt (Func_DF960)
 #include <stdio.h>                  // sprintf (Func_DF960)
 
-extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
-extern CVec4 g_feColourOn;              // 0x004081A0 (1, 1, 1, 1)
-extern CVec4 g_feColourOff;             // 0x004081B0
+extern SVec4Init g_feColourFadeData;  // 0x00408100 (1, 1, 1, 0.35)
+#define g_feColourFade ((CVec4 &)g_feColourFadeData)
+extern SVec4Init g_feColourOnData;  // 0x004081A0 (1, 1, 1, 1)
+#define g_feColourOn ((CVec4 &)g_feColourOnData)
+extern SVec4Init g_feColourOffData;  // 0x004081B0
+#define g_feColourOff ((CVec4 &)g_feColourOffData)
 extern float g_feBlendScale;            // 0x00571718
 int GetCourseStatus(int region, int course, SProfileRecord *profile);   // 0x00157B40 (profile EBX)
 void FeDrawFlash(CFeFlashSprite *spr, void *ctx);                 // 0x000D77A0
@@ -1481,7 +1484,9 @@ extern float g_fe_57164C, g_fe_57177C;          // 0x0057164C / 0x0057177C
 extern bool  g_fe4A1D54;                        // 0x004A1D54
 extern bool  g_fe4A1D6C;                        // 0x004A1D6C
 extern float g_fe4A1D64;                        // 0x004A1D64
-extern CVec2 g_fe4080E8;                        // 0x004080E8
+#include "core/vec2init.h"
+extern SVec2Init g_fe4080E8Data;  // 0x004080E8
+#define g_fe4080E8 ((CVec2 &)g_fe4080E8Data)
 extern int   g_fe_4D4248;                       // 0x004D4248
 int GetCourse(int region, int entry);           // 0x00157A60 (assets_010: region=EAX, entry=ECX)
 bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile_001)
@@ -2109,7 +2114,8 @@ void CB3SatNavComponent::Func_E1AF0(float t)
     Func_DA910(t);
 }
 
-extern CVec2 g_fe408128;                // 0x00408128 (40, 40): the entry sprites' size
+extern SVec2Init g_fe408128Data;  // 0x00408128 (40, 40): the entry sprites' size
+#define g_fe408128 ((CVec2 &)g_fe408128Data)
 
 // FUNCTION: 0x000da910 ?Func_DA910@CB3SatNavComponent@@QAEXM@Z
 // f15a 13 -> MATCH: the layout point is this TU's LayoutPointOff (the byte-offset form `shl ecx,2; [ecx+0x39F860]`
@@ -2496,7 +2502,8 @@ extern float g_fe_5715FC, g_fe_57176C, g_fe_5717C4, g_fe_571798;    // 0x005715F
 extern float g_fe_571620, g_fe_571794, g_fe_571748, g_fe_5717B8;    // 0x00571620 / 00571794 / 00571748 / 005717B8: phase rate scales
 extern float g_fe_571630;               // 0x00571630 (slide-out rate)
 extern float g_fe_57164C, g_fe_57177C;  // 0x0057164C, 0x0057177C (dynamic initialisers: the end corner at the start of the slide-in)
-extern const CVec4 g_fe408150;          // 0x00408150 (.data: the reveal colour)
+extern SVec4Init g_fe408150Data;  // 0x00408150 (.data: the reveal colour)
+#define g_fe408150 ((const CVec4 &)g_fe408150Data)
 
 // UpdateBars (this=EBX) reached through a wrapper with no aligned object (esc44): called directly
 // from the 16-aligned Func_E12D0 it costs UpdateBars 0xDD740 its MATCH.
@@ -3185,8 +3192,10 @@ void CB3SatNavComponent::Func_E0E80()
 extern CVec2 g_fe57173C_4, g_fe57173C_14;   // 0x00571740 / 0x00571750
 extern float g_fe4A1D5C;                // 0x004A1D5C (placeholder: the audio clock when the picker panel opened)
 extern bool  g_fe4A1D6C;                // 0x004A1D6C (placeholder: flag next to g_fe4A1D68)
-extern CVec2 g_fe4080E8;                // 0x004080E8 (2.0, 2.0)
-extern CVec2 g_fe4131C8[];              // 0x004131C8 per picker kind: (120, 180)-style panel offset
+extern SVec2Init g_fe4080E8Data;  // 0x004080E8 (2.0, 2.0)
+#define g_fe4080E8 ((CVec2 &)g_fe4080E8Data)
+extern SVec2Init g_fe4131C8Data[];  // 0x004131C8 per picker kind: (120, 180)-style panel offset
+#define g_fe4131C8 ((CVec2 *)g_fe4131C8Data)
 extern int   g_fe_4D4248;               // 0x004D4248 (g_game+0x2D0A8)
 
 // esc504: forwarding inline for the panel backdrop set-up (esc500 case 2): written in the aligned 0xDAED0/0xDB4E0,
@@ -3413,8 +3422,14 @@ extern float g_fe_5715A4;               // 0x005715A4 (dynamic initialiser: leng
 extern float g_fe_5715C0, g_fe_5715EC;  // 0x005715C0 / 0x005715EC (dynamic initialisers: zoom-in phase ends)
 extern float g_fe_5715DC, g_fe_5715D0, g_fe_571688;   // 0x005715DC / 0x005715D0 / 0x00571688 (zoom-out phase ends)
 extern CVec2 g_fe5715C8;                // 0x005715C8 (dynamic initialiser)
-extern CVec2 g_fe4080D0, g_fe4080D8, g_fe4080E0;      // 0x004080D0 (0.2, 0.0015) / 0x004080D8 (1, 0.0075) / 0x004080E0 (1, 1)
-extern CVec2 g_fe4131C0;                // 0x004131C0 (144, 108)
+extern SVec2Init g_fe4080E0Data;  // 0x004080E0
+#define g_fe4080E0 ((CVec2 &)g_fe4080E0Data)
+extern SVec2Init g_fe4080D8Data;  // 0x004080D8
+#define g_fe4080D8 ((CVec2 &)g_fe4080D8Data)
+extern SVec2Init g_fe4080D0Data;  // 0x004080D0
+#define g_fe4080D0 ((CVec2 &)g_fe4080D0Data)
+extern SVec2Init g_fe4131C0Data;  // 0x004131C0 (144, 108)
+#define g_fe4131C0 ((CVec2 &)g_fe4131C0Data)
 extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry-size fraction)
 extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
@@ -4465,3 +4480,134 @@ void CB3SatNavComponent::Func_DE220(float t)
         break;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+#include "core/vec4init.h"
+extern const float g_k396EB0 = 320.0f;                   // 0x00396EB0
+extern const float g_k397EE0 = 144.0f;                   // 0x00397EE0
+extern const int kPickerBackTex[6] = { 69, 70, 81, 82, 93, 94 }; // 0x0039F830
+extern const int kPickerFrontTex[6] = { 66, 67, 78, 79, 90, 91 }; // 0x0039F848
+extern const float g_k3A69B4 = 0.2f;                     // 0x003A69B4
+SVec2Init g_fe4080D0Data = { 0.2f, 0.0015f };            // 0x004080D0
+SVec2Init g_fe4080D8Data = { 1.0f, 0.0075f };            // 0x004080D8
+SVec2Init g_fe4080E0Data = { 1.0f, 1.0f };               // 0x004080E0
+SVec2Init g_fe4080E8Data = { 2.0f, 2.0f };               // 0x004080E8
+SVec4Init g_feColourFadeData = { 1.0f, 1.0f, 1.0f, 0.35f }; // 0x00408100
+SVec2Init g_fe408128Data = { 40.0f, 40.0f };             // 0x00408128
+SVec4Init g_fe408150Data = { 1.0f, 1.0f, 1.0f, 0.3f };   // 0x00408150
+SVec4Init g_feColourOnData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x004081A0
+SVec4Init g_feColourOffData = { 1.0f, 1.0f, 1.0f, 0.3f }; // 0x004081B0
+SVec2Init g_fe4131C0Data = { 144.0f, 108.0f };           // 0x004131C0
+SVec2Init g_fe4131C8Data[359] = {                        // 0x004131C8
+    { 120.0f, 180.0f }, { 290.0f, 180.0f }, { 120.0f, 310.0f }, { 290.0f, 310.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
+    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
+    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
+    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
+    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
+    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
+    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
+    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
+    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
+    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
+    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { -0.5f, 1.5f }, { -1.5f, 0.5f }, { 1.0f, -2.5f }, { 2.0f, -0.5f },
+    { -0.5f, 0.0f }, { 0.5f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
+    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
+    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
+    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
+    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { -1.0f, 0.0f }, { -2.0f, 1.0f }, { 3.0f, 0.0f }, { 2.0f, 1.0f },
+    { 2.0f, 0.0f }, { -2.0f, 2.0f }, { 2.0f, 0.0f },
+};
+float g_fe41A4A8 = 0.5f;                                 // 0x0041A4A8
+C2DTexture *g_feIconTextures[59];                        // 0x00464418
+CTexture *g_feTexture464514;                             // 0x00464514
+void *g_fe4A1D50;                                        // 0x004A1D50
+bool g_fe4A1D54;                                         // 0x004A1D54
+void *g_fe4A1D58;                                        // 0x004A1D58
+float g_fe4A1D5C;                                        // 0x004A1D5C
+float g_fe4A1D60;                                        // 0x004A1D60
+float g_fe4A1D64;                                        // 0x004A1D64
+float g_fe4A1D68;                                        // 0x004A1D68
+bool g_fe4A1D6C;                                         // 0x004A1D6C
+CFeStreamBuffer *g_memHookOwner;                         // 0x004A1ED8
+float g_fe_57160C = StartValue(640.0f);                  // 0x0057160C
+float g_fe_571634 = StartValue(656.0f);                  // 0x00571634
+float g_fe_57174C = StartValue(496.0f);                  // 0x0057174C
+float g_fe_5716FC = g_fe_571634 * 0.0625f;               // 0x005716FC
+float g_fe_571774 = g_fe_57174C * 0.0625f;               // 0x00571774
+float g_fe_57157C = StartValue(0.0625f);                 // 0x0057157C
+float g_fe_571580 = StartValue(64.0f);                   // 0x00571580
+float g_fe_571628 = StartValue(32.0f);                   // 0x00571628
+float g_fe_5716C0 = StartValue(416.0f);                  // 0x005716C0
+float g_fe_5716A0 = g_fe_5716C0 - g_fe_571628;           // 0x005716A0
+float g_fe_5715DC = StartValue(0.6f);                    // 0x005715DC
+float g_fe_5715D0 = StartValue(0.65000004f);             // 0x005715D0
+float g_fe_571688 = StartValue(0.75000006f);             // 0x00571688
+float g_fe_5715C0 = StartValue(0.6f);                    // 0x005715C0
+float g_fe_5715EC = StartValue(0.65000004f);             // 0x005715EC
+float g_fe_5715A4 = StartValue(0.75000006f);             // 0x005715A4
+CVec2 g_fe5715C8(1.0f, 0.0075f);                         // 0x005715C8
+float g_fe_5716C4 = StartValue(1536.0f);                 // 0x005716C4
+float g_fe_5715F4 = StartValue(1024.0f);                 // 0x005715F4
+float g_feLayoutRefW = StartValue(416.0f);               // 0x005716DC
+float g_fe571778 = StartValue(400.0f);                   // 0x00571778
+float g_fe_571630 = StartValue(3.3333333f);              // 0x00571630
+float g_fe_571620 = StartValue(2.5f);                    // 0x00571620
+float g_fe_571794 = StartValue(5.0f);                    // 0x00571794
+float g_fe_571748 = StartValue(1.25f);                   // 0x00571748
+float g_fe_5717B8 = StartValue(2.5f);                    // 0x005717B8
+float g_fe_5715FC = StartValue(0.3f);                    // 0x005715FC
+float g_fe_57176C = g_fe_5715FC + 0.4f;                  // 0x0057176C
+float g_fe_5717C4 = StartValue(0.90000004f);             // 0x005717C4
+float g_fe_571798 = StartValue(1.7f);                    // 0x00571798
+float g_fe571668 = StartValue(2.1000001f);               // 0x00571668
+float g_fe_57164C = StartValue(-12.0f);                  // 0x0057164C
+float g_fe_57177C = StartValue(-6.0f);                   // 0x0057177C
+float g_fe_571598 = g_fe_5716C4 + 12.0f;                 // 0x00571598
+float g_fe_5716F4 = g_fe_5715F4 + 6.0f;                  // 0x005716F4
+float g_fe57173C = StartValue(2.5f);                     // 0x0057173C
+float g_fe_5715B0 = StartValue(1.25f);                   // 0x005715B0
+float g_fe_5717A8 = StartValue(50.0f);                   // 0x005717A8
+float g_fe_571570 = StartValue(30.0f);                   // 0x00571570
+float g_fe_5715F8 = StartValue(3.3333333f);              // 0x005715F8
+float g_fe_5716D8 = StartValue(1.4285715f);              // 0x005716D8
+float g_fePickStart = StartValue(0.4f);                  // 0x00571724
+float g_feFadeRate = StartValue(2.5f);                   // 0x005715F0
+float g_feSlideOffsets[4] = { 10.0f, StartValue(6.0f), 10.0f, StartValue(26.0f) }; // 0x00408130
+// ==== end of data ====

@@ -35,7 +35,9 @@ extern float g_fe_571074;               // 0x00571074 (g_fe_407C58 - 32.0, XCU i
 extern int   g_saveSpaceNeeded;         // 0x0044CB14 (profile block)
 extern int   g_fe_5710B0;               // 0x005710B0
 extern float g_fe_5710B8;               // 0x005710B8 (XCU init 0x2AC270)
-extern CVec2 g_feScreenCentre;          // 0x00407C68 (320, 240)
+#include "core/vec2init.h"
+extern SVec2Init g_feScreenCentreData;  // 0x00407C68 (320, 240)
+#define g_feScreenCentre ((CVec2 &)g_feScreenCentreData)
 extern unsigned short *g_feTextHeap;    // 0x00559278 screen text bump allocator (64 bytes per text)
 
 // A UTF-16 argument for WStrFormat: either a caller's string or a decimal number (0xD2B90, 0xD2A90).
@@ -841,8 +843,10 @@ struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
 extern CVec4 g_feColourSelected;        // 0x00557890
-extern CVec2 g_fe_407C80;               // 0x00407C80 (0, 0.5): stat label pivot
-extern CVec2 g_fe_407C88;               // 0x00407C88 (1, 0.5): stat value pivot
+extern SVec2Init g_fe_407C80Data;  // 0x00407C80 (0, 0.5): stat label pivot
+#define g_fe_407C80 ((CVec2 &)g_fe_407C80Data)
+extern SVec2Init g_fe_407C88Data;  // 0x00407C88 (1, 0.5): stat value pivot
+#define g_fe_407C88 ((CVec2 &)g_fe_407C88Data)
 extern int   g_44D15C;                  // 0x0044D15C events unlocked (part A)
 extern int   g_44D160;                  // 0x0044D160 events unlocked (part B)
 extern int   g_44D1BC;                  // 0x0044D1BC gold medals
@@ -1143,3 +1147,15 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 #undef D2020_CENTRE_Y
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+float g_fe_407C58 = 513.0f;                              // 0x00407C58
+SVec2Init g_feScreenCentreData = { 320.0f, 240.0f };     // 0x00407C68
+SVec2Init g_fe_407C80Data = { 0.0f, 0.5f };              // 0x00407C80
+SVec2Init g_fe_407C88Data = { 1.0f, 0.5f };              // 0x00407C88
+float g_fe_571074 = StartValue(481.0f);                  // 0x00571074
+float g_fe_5710B8 = StartValue(16.0f);                   // 0x005710B8
+int g_fe_5710B0 = StartValue(26);                        // 0x005710B0
+// ==== end of data ====

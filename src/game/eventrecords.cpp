@@ -814,3 +814,7 @@ CRaceSetup *SetupTracker(CEventRequest *request)
     g_tracker.m_0C = 0;
     return &g_tracker;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+const char *g_gameDataFile = "Gamedata.bgd";             // 0x003EAF30
+// ==== end of data ====

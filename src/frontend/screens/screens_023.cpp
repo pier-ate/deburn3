@@ -54,3 +54,8 @@ bool C_vt_003ABFE4::Activate()
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_56C238 = StartValue(640.0f);                  // 0x0056C238
+// ==== end of data ====

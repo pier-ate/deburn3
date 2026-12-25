@@ -310,3 +310,10 @@ void CAIPlanner::UpdateAttack()
             m_attackMode = (m_192 != 0) + 4;
         }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_ai3F7290 = -1;                                     // 0x003F7290
+int g_ai3F72C0 = -1;                                     // 0x003F72C0
+int g_ai3F72D8 = -1;                                     // 0x003F72D8
+bool g_aiRandomSeeded;                                   // 0x004A1E28
+// ==== end of data ====

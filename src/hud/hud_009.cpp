@@ -591,3 +591,8 @@ bool CB3HUDManager::Setup()
     m_178 = 0x17;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const int g_hudStateMasks[7] = { 0, 1, 2, 4, 8, 15, 0 }; // 0x00388F78
+SHud3FE250 g_hud3FE250;                                  // 0x003FE250
+// ==== end of data ====

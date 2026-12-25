@@ -102,9 +102,9 @@ bool C_vt_003AB4D8::Init()
     return true;
 }
 
-CVec2 g_fe_4A30F8;
-CVec2 g_fe_4A30F0;
-float g_fe_56F598;
+extern CVec2 g_fe_4A30F8;
+extern CVec2 g_fe_4A30F0;
+extern float g_fe_56F598;
 CFeTexDict g_feTexDict;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;

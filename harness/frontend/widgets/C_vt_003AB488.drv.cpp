@@ -50,7 +50,7 @@ CTexture *CTexDict::Find(const char *name)
     return entries[g_sk[7]].tex;
 }
 CTexDict *g_hudTextures;
-const char *g_tallyTextureNames[8];
+extern const char *g_tallyTextureNames[];
 void CGt2dFrame::FreeChildren() { g_sk[4] = (int)this; g_clob(); }    // 0x1C1740: this=ECX
 typedef void (CGt2dFrame::*PFN_FreeKids)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids);

@@ -57,7 +57,7 @@ unsigned short *g_feTextHeap;
 CVec4 g_feCaptionColour;
 CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56D250;
-UTF16 g_fe_4682E8[16];
+extern UTF16 g_fe_4682E8[];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4678E0
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -116,9 +116,9 @@ CVec4 g_feColourSelected;
 char g_fe_56D810[0x20];
 char g_fe_467738[16];
 static volatile float g_rfSeed = 3.0f;
-float g_fe_56E774 = g_rfSeed + 1.0f, g_fe_56E6B8 = g_rfSeed + 2.0f, g_fe_56E6BC = g_rfSeed + 3.0f, g_fe_56E6E0 = g_rfSeed + 4.0f;
-float g_fe_56E6EC = g_rfSeed + 5.0f, g_fe_56E6F0 = g_rfSeed + 6.0f, g_fe_56E6FC = g_rfSeed + 7.0f, g_fe_56E710 = g_rfSeed + 8.0f;
-float g_fe_56E750 = g_rfSeed + 9.0f;
+extern float g_fe_56E774;  extern float g_fe_56E6E0;  extern float g_fe_56E6BC;  extern float g_fe_56E6B8;
+extern float g_fe_56E710;  extern float g_fe_56E6FC;  extern float g_fe_56E6F0;  extern float g_fe_56E6EC;
+extern float g_fe_56E750;
 void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D810, &g_feColourSelected };
 // 0x96FE0 is real source now; its data and callees (p474_mix):
 UTF16 g_fe_467A28[9][5][35];

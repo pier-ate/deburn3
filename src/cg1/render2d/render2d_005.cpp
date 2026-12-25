@@ -1875,3 +1875,7 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
     spr->size = total;
     spr->pos = spr->invSize - *(CVec2 *)&spr->m_28 * total;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CVec2 g_2dZero;                                          // 0x004A42C0
+// ==== end of data ====

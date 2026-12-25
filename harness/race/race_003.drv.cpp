@@ -26,7 +26,7 @@ bool  g_paused;                         // 0x004A4B90
 float g_timeStep;                       // 0x004AE1FC
 int   g_audio4D53AC;                    // 0x004D53AC
 char *g_flow47A134;                     // 0x0047A134
-bool  g_flow47A105;                     // 0x0047A105
+extern bool g_flow47A105;                     // 0x0047A105
 float g_tickDt;
 // esc329: re-escaped g_flow47A105 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_tick[] = { &g_audio4D53AC, &g_flow47A105 };
@@ -37,11 +37,11 @@ void *volatile harness_escape_tick[] = { &g_audio4D53AC, &g_flow47A105 };
 struct CRaceCamData;
 CRaceCamData *g_raceCamData;            // 0x0047A134
 CLock         g_raceCamLock;            // 0x003F9D14
-CKfsLoad      g_raceKfsLoad;            // 0x0047A0D0
-int           g_raceCamStep;            // 0x0047A12C
-bool          g_raceAfterClip;          // 0x0047A130
-bool          g_raceCam47A131;          // 0x0047A131
-bool          g_replayCamera;           // 0x0047A132
+extern CKfsLoad g_raceKfsLoad;            // 0x0047A0D0
+extern int g_raceCamStep;            // 0x0047A12C
+extern bool g_raceAfterClip;          // 0x0047A130
+extern bool g_raceCam47A131;          // 0x0047A131
+extern bool g_replayCamera;           // 0x0047A132
 int           g_localOwnerId;           // 0x003FA644
 void *volatile harness_escape_cam[] = { &g_raceCamLock, &g_raceKfsLoad };
 bool EntityMgr_LoadRaceFlow();
@@ -230,9 +230,9 @@ public:
     CgsID m_prevId;
 };
 C_vt_003A94F8 g_stateDummy;
-int g_47A134, g_47A110;  // 0x47A12C is g_raceCamStep (above)  // g_47A100: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A10C: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A0D4: defined in src/race/race_003.cpp (tools/datadefs.py)
+int g_47A134;  extern int g_47A110;  // 0x47A12C is g_raceCamStep (above)  // g_47A100: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A10C: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A0D4: defined in src/race/race_003.cpp (tools/datadefs.py)
 extern const CStateEntry g_flowStateTable[1];
-const CStateEntry g_flowStateTable[1] = { { 0x828A38A1ui64, 0 } };
+extern const CStateEntry g_flowStateTable[];
 CB3World g_world;
 class C_vt_003AA0D8 : public CState
 {

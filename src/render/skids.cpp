@@ -284,3 +284,13 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
         D3DDevice_End();
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CSkidType g_skidTypes[SKID_NUM_TYPES] = {                // 0x003E7BC8
+    { "fxskid", 2, 0.25f, 0.0f, { 96.0f, 96.0f, 96.0f, 64.0f }, { 32.0f, 32.0f, 32.0f, 32.0f }, 0.3f },
+    { "fxskid", 1, 0.25f, 0.25f, { 0.0f, 0.0f, 0.0f, 64.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 15.0f },
+    { "fxskid", 1, 0.15f, 0.15f, { 10.0f, 10.0f, 10.0f, 64.0f }, { 10.0f, 10.0f, 10.0f, 0.0f }, 15.0f },
+    { "fxskid", 1, 0.25f, 0.25f, { 89.0f, 89.0f, 89.0f, 32.0f }, { 89.0f, 89.0f, 89.0f, 0.0f }, 15.0f },
+    { { 0 }, 0, 0.0f, 0.0f, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 0.0f },
+};
+// ==== end of data ====

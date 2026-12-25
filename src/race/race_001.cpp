@@ -2055,3 +2055,9 @@ void CFlowRecord::Func_1645A0()
         *(CFlowEntry **)((char *)e + 0x44) = prox[i].other;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_flowReachSqA = StartValue(0.000025f);            // 0x005A9278
+float g_flowReachSqB = StartValue(0.01f);                // 0x005A9288
+// ==== end of data ====

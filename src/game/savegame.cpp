@@ -287,3 +287,18 @@ void CheckSaveFlow()
 int g_saveLoadPending = 0;                               // 0x003f9be8
 int g_saveLoadResult = 0;                                // 0x003f9bec
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CStateEntry g_saveMasterStates[7] = {       // 0x00384F68
+    { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 },
+    { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 },
+    { 0x0000000000000000ui64, 0 },
+};
+extern const CStateEntry g_saveFlowStates[6] = {         // 0x003850A8
+    { 0x93CB4D00AA95607Fui64, 24 }, { 0x93CB4D00D778FCEFui64, 48 }, { 0x93CB4D00E7330B63ui64, 80 },
+    { 0x93CB4D00BE87CA23ui64, 104 }, { 0x93CB4D008244256Fui64, 136 }, { 0x0000000000000000ui64, 0 },
+};
+int g_saveDeleteResult;                                  // 0x003F9C20
+CSaveGame g_saveGame;                                    // 0x00420C88
+SGameProgress g_progress;                                // 0x0044D680
+// ==== end of data ====

@@ -1,6 +1,6 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/score/score.cpp (n2_score batch). Call sites shaped like the originals.
-extern const float g_k38994C = 2.2369363f;   // 0x0038994C (rdataconst.h)
+extern const float g_k38994C;   // 0x0038994C (rdataconst.h)
 extern const float g_k3A7950 = 20.0f;        // 0x003A7950 (rdataconst.h)
 extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
 #include "common/conv.h"
@@ -60,7 +60,7 @@ char  g_racerSlots73A1A8[8 * 4];
 int   g_scoreRacerCount73A19C;
 int   g_scoreNumPlayers731F90;
 char  g_scorePlayerCars667E90[2 * 0x4AD0];
-float g_takedownContactMin = 0.5f;
+extern float g_takedownContactMin;
 // the game reloads these after stores through the progress/racer pointers (address-taken there)
 // (h6a: also g_worldTime and the racer count at 0x73A188, ScoreUpdate 0x1935F0)
 extern float g_worldTime;
@@ -76,7 +76,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     *(volatile int *)((char *)result + 4) = 4;
 }
 
-int g_tailgatePoints[8] = { 5, 10, 15, 20, 25, 30, 35, 40 };
+extern int g_tailgatePoints[];
 unsigned char g_tailgateMessage[8] = { 0x3D, 0x3E, 0x3F, 0x44, 0x44, 0x44, 0x40, 0x40 };
 void ScoreComboAttach(CScoreCombo *combo, CRacer *racer);
 bool ScoreAwardIsPlain(int msg);
@@ -88,11 +88,11 @@ void ScoreComboPostB(CScoreCombo *combo);
 void ScoreComboPostC(CScoreCombo *combo);
 void __fastcall Func_197920(CRaceProgress *progress, int arg);
 void ProgressStartLap(CRaceProgress *p);
-float g_scoreWindow = 1.0f;
-float g_takedownBoost = 3.0f;
-int g_takedownPointMul = 10;
-int g_awardValueC = 15;
-int g_awardValueB = 10;
+extern float g_scoreWindow;
+extern float g_takedownBoost;
+extern int g_takedownPointMul;
+extern int g_awardValueC;
+extern int g_awardValueB;
 PIN_FUNC(Func_197920);
 
 // ---- p107_score ----
@@ -110,10 +110,10 @@ bool Func_197EA0(CRacer *a, CRacer *b);
 void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_735524, g_positionPoints };
 
 // ---- p113_score ----
-float g_comboBoostRate = 15.0f;         // 0x3F75CC (p131; below g_frameTime like the original)
+extern float g_comboBoostRate;         // 0x3F75CC (p131; below g_frameTime like the original)
 float g_frameTime = 0.016f;
-float g_shuntBoost = 50.0f;
-int g_shuntPoints = 50;
+extern float g_shuntBoost;
+extern int g_shuntPoints;
 // 0x1994D0 CAwardTracker::Credit (this=ECX, four stack arguments, ret 0x10) is in src since mvploop82; its
 // callees and data are in score.credit.cpp.
 // esc583: the game keeps Credit's declared thiscall (ecx + 4 stack args, ret 0x10) at its one call site
@@ -142,9 +142,9 @@ bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);
 
 // ---- m17: CalculateScoreForAir 0x196940 ----
 void CalculateScoreForAir(CRaceProgress *p, float dt);
-float g_score3F73A0 = 5.0f;
-float g_score3F73A4 = 2.0f;
-int   g_score3F7490[4] = { 100, 250, 500, 1000 };
+extern float g_score3F73A0;
+extern float g_score3F73A4;
+extern int g_score3F7490[];
 int   g_rumbleAirBigAirJoltType0Samll1Large;       // 0x004A1CA8
 float g_rumbleAirBigAirFadeTimeS;                  // 0x004A1CAC
 float g_rumbleAirBigAirBaseJoltAmount00To10 = 1.0f; // 0x003C8454
@@ -182,30 +182,30 @@ void CInput::Jolt(int type, int player, float amount, float time, float delay, f
 }
 
 // ---- p226_score ----
-float g_tradeBoost = 3.0f;              // 0x3F742C
-int g_tradePoints = 25;                 // 0x3F7438
-int g_tradePointsBonus = 15;            // 0x3F7444
+extern float g_tradeBoost;              // 0x3F742C
+extern int g_tradePoints;                 // 0x3F7438
+extern int g_tradePointsBonus;            // 0x3F7444
 void *volatile harness_escape_p226b[] = { &g_tradeBoost, &g_tradePoints, &g_tradePointsBonus };
 void CalculateScoreForOncoming(CRaceProgress *p, float dt);
 void CalculateScoreForDrift(CRaceProgress *p, float dt);
-float g_oncomingMinSpeed = 30.0f;       // 0x3F73A8
-float g_oncomingMinTime = 10.0f;
-float g_oncomingBoostRate = 0.3f;
-float g_driftMinSpeed = 30.0f;          // 0x3F73B4
-float g_driftMinTime = 10.0f;
-float g_driftBoostRate = 1.0f;
-int g_oncomingAwards[4] = { 100, 250, 500, 1000 };   // 0x3F74A0
-int g_driftAwards[4] = { 100, 250, 500, 1000 };      // 0x3F74B0
+extern float g_oncomingMinSpeed;       // 0x3F73A8
+extern float g_oncomingMinTime;
+extern float g_oncomingBoostRate;
+extern float g_driftMinSpeed;          // 0x3F73B4
+extern float g_driftMinTime;
+extern float g_driftBoostRate;
+extern int g_oncomingAwards[];   // 0x3F74A0
+extern int g_driftAwards[];      // 0x3F74B0
 void *volatile harness_escape_p226[] = { &g_oncomingMinSpeed, &g_oncomingMinTime, &g_oncomingBoostRate, &g_driftMinSpeed, &g_driftMinTime, &g_driftBoostRate, g_oncomingAwards, g_driftAwards };
 
 // ---- m19: DetectAndScoreTailgating 0x1959A0 ----
 #include "ai/aituning.h"
 char  g_racerSlotObjs64B38C[8 * 0x30];
-float g_score3F75B4 = 15.0f;
-float g_score3F75BC = 15.0f;
-float g_score3F75C0 = 15.0f;
-float g_score3F75C4 = 0.5f;
-extern const unsigned g_flashPatterns[16] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+extern float g_score3F75B4;
+extern float g_score3F75BC;
+extern float g_score3F75C0;
+extern float g_score3F75C4;
+extern const unsigned g_flashPatterns[];
 int   g_nextFlashPattern;
 CRandom g_aiRandom;
 // 0x48760 CRandom::Float (this=EAX, result on x87): the game's leaf body.

@@ -4,8 +4,8 @@
 #include "common/align.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
-extern const float g_k39A34C = 10240.0f;
-extern const float g_k39BF24 = 3.14159274f;
+extern const float g_k39A34C;
+extern const float g_k39BF24;
 extern const float g_k3A7ED8 = 0.01f;
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
@@ -87,7 +87,7 @@ struct CNetRecQueue
     void Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b);     // 0x103F50
 };
 // ExtractRotationBytes (0x102CA0) is now defined in src (p437_mix).
-float g_netAngleToByte;     // 0x5A3900
+extern float g_netAngleToByte;     // 0x5A3900
 
 class CB3NetworkPlayer
 {
@@ -119,7 +119,7 @@ struct CNetMsgBlob : CNetMsgHeader { unsigned size; int m_14; char data[1]; void
 
 // NormaliseLook (0x40AE0, matched in water.cpp; ret 4): stand-in
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp)
-CVec4 g_vecOrigin;
+extern CVec4 g_vecOrigin;
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
@@ -133,7 +133,7 @@ void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix
 // 0x103660 callees (not decompiled)
 CVec4 g_netWorldMin, g_netWorldMax;  // g_netWorldMargin: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
 static volatile float g_fa, g_fb, g_fc;
-float g_netAngleScale;      // 0x5A3964
+extern float g_netAngleScale;      // 0x5A3964
 
 // 0x101E10 callees: CRT ceil (0x243373, non-LTCG), IsShowingReplay (0x17310), globals.
 #include <math.h>
@@ -194,15 +194,15 @@ void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
 // p4_net targets
 bool __stdcall AllPeersReady(CNetPlayer *p);
 struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(unsigned short now, unsigned short last); };
-int g_sampleRingSize = 30;
-int g_netStampLead = 4;
+extern int g_sampleRingSize;
+extern int g_netStampLead;
 float g_audioTime;
 void *volatile harness_escape_audio[] = {&g_audioTime};
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 void MatrixToQuatAxis(CVec4 *out, const float *m);
 CVec4 g_boundsMargin;  // g_boundsMax0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMax1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
-int g_420C18;
+extern int g_420C18;
 CRaceState g_raceState;
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];

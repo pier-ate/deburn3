@@ -431,8 +431,11 @@ static __forceinline void ScaleOutOfLine(CVec4 &v, float s)
 }
 #pragma inline_depth()
 
-extern CVec4 g_hullBoundsInitMax;                                       // 0x0040A740 (-1000 x4)
-extern CVec4 g_hullBoundsInitMin;                                       // 0x0040A750 (1000 x4)
+#include "core/vec4init.h"
+extern SVec4Init g_hullBoundsInitMaxData;  // 0x0040A740 (-1000 x4)
+#define g_hullBoundsInitMax ((CVec4 &)g_hullBoundsInitMaxData)
+extern SVec4Init g_hullBoundsInitMinData;  // 0x0040A750 (1000 x4)
+#define g_hullBoundsInitMin ((CVec4 &)g_hullBoundsInitMinData)
 
 // FUNCTION: 0x0010b500
 // i8p 114 -> MATCH: the face word in a one-member struct (97), the push direction apart from the ray (`dir`, `d2`), HullPointsBounds
@@ -704,3 +707,10 @@ float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 CVec4 g_contactScratch;                                  // 0x005a62d0
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec4init.h"
+SVec4Init g_hullBoundsInitMaxData = { -1000.0f, -1000.0f, -1000.0f, 0.0f }; // 0x0040A740
+SVec4Init g_hullBoundsInitMinData = { 1000.0f, 1000.0f, 1000.0f, 0.0f }; // 0x0040A750
+CVec4 g_clipBuf[2][0x78];                                // 0x005A53C0
+// ==== end of data ====

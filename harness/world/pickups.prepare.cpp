@@ -16,8 +16,8 @@
 static void (*volatile g_pfp)();
 volatile int g_pfSink;
 
-CLock g_lockA;                          // 0x003FA4C4
-CLock g_lockB;                          // 0x003FA004
+extern CLock g_lockA;                          // 0x003FA4C4
+extern CLock g_lockB;                          // 0x003FA004
 int g_localOwnerId;                     // 0x003FA644
 CFileDevice *g_fileDevice;              // 0x004AED9C
 CTexDict *g_hudTextures;                // 0x004D1FE0

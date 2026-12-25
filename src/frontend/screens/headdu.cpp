@@ -186,3 +186,8 @@ void C_vt_003AC034::Slot1()
 {
     m_state = 0x18;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_textBankSize;                                      // 0x003F9CDC
+int g_headBankSize;                                      // 0x003F9CEC
+// ==== end of data ====

@@ -20,7 +20,7 @@
 #include "core/rdataconst.h"
 extern const float g_k3925A4 = 1.4f;
 extern const float g_k3A795C = 25.0f;
-extern const float g_k3A1234 = 115.0f;
+extern const float g_k3A1234;
 extern const float g_k3A7950 = 20.0f;
 void BoardRowText();                            // 0x8B440
 
@@ -40,20 +40,20 @@ signed char g_onlineActivePlayer;
 bool g_fe_5A3759, g_fe_5A375A;
 unsigned short *g_feTextHeap;
 // g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
-char g_fe_467738[16];
+extern char g_fe_467738[];
 // 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/C_vt_003ABF04.cpp).
 struct SFeCell { float a; float b; bool c; };
 // SFeStep: frontend/online/screens_C_vt_003ABF04.h (esc491)
 struct SFeStyle { CVec4 colour; CVec2 a; CVec2 b; float size; CFont *f; int m28, m2c, m30; };
-char g_fe_468678[64] = { 1 };
+extern char g_fe_468678[];
 char g_gapB[64] = { 1 };
 SFeCell g_fe_467980[14];
 char g_gapA[64] = { 1 };
-SFeStep g_fe_467760[9][5];
+extern SFeStep g_fe_467760[][5];
 SFeStyle g_fe_56D660;
 // 0x8B440 BoardRowText: the board records, the template, the row text ids and the two callbacks.
 CFeTextRecord g_fe_56C850[9][5];
-CFeTextRecord g_fe_56D850;
+extern CFeTextRecord g_fe_56D850;
 CVec4 g_feCaptionColour;
 float g_fe_56DF94;
 CRaceState g_raceState;

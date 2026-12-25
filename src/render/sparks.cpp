@@ -382,3 +382,7 @@ void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
         RwXbDrawWithState(6, n * 2, (int)g_scrapeVerts, sizeof(SScrapeVertex));
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+SScrapeVertex g_scrapeVerts[32];                         // 0x00754820
+// ==== end of data ====

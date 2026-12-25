@@ -10,7 +10,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 
 CTextBank     *g_textBank;
 CPromptButtons g_promptButtons[16];
-int            g_buttonTextIds[10];
+extern int g_buttonTextIds[];
 
 // 0xCBE40 stand-in: this=ECX, flag=AL, five stack arguments, ret 0x14.
 static void (*volatile g_clobCBE40)();

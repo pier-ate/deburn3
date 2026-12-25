@@ -28,8 +28,8 @@ void ApplyProfile(SProfileRecord *record)
 extern const int g_modeTextIds3[];
 extern const int g_goalTextIds[];
 const int g_modeTextIds3[] = { 0xB3D, 0xB3E, 0xB3F, 0xB40 };
-const int g_goalTextIds[] = { 0x698, 0x699, 0x69A, 0x69B };
-unsigned g_dnasError;
+extern const int g_goalTextIds[];
+extern unsigned g_dnasError;
 void *volatile g_gdEscape2[] = { &g_dnasError };
 static void *volatile g_gdEsc[4];
 static volatile int g_gdSz;

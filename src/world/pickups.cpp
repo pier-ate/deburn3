@@ -484,3 +484,8 @@ bool CB3GameData::Prepare()
         return true;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CLock g_lockB;                                           // 0x003FA004
+CLock g_lockA;                                           // 0x003FA4C4
+// ==== end of data ====

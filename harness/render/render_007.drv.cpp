@@ -1,7 +1,7 @@
 // Harness driver for src/render/render_007.cpp (run with rw.standins.cpp).
 // Real d3d8ltcg.lib: D3DDevice_SetVertexShaderConstant1 (0x34F840), called by CStreak::DrawList.
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
-extern const float g_k395BE0 = 128.0f;      // 0x00395BE0 (rdataconst.h)
+extern const float g_k395BE0;      // 0x00395BE0 (rdataconst.h)
 #include <xtl.h>
 #include "render/graphicsmgr.h"
 #include "render/trails.h"
@@ -12,12 +12,12 @@ CStreak *g_style;
 bool g_flagA, g_flagB;
 void (*g_hook)();
 
-CTrailDef g_trailDefs[8];
+extern CTrailDef g_trailDefs[];
 CStreakDef g_streakDefs[24];
 char *g_streakObjs;
-void *g_trailBuffer;
+extern void *g_trailBuffer;
 void *(*g_onlineAlloc)(int size, int flags);
-char g_trailMemory[0x10000];
+extern char g_trailMemory[];
 int g_trailMemoryUsed = -1;
 CTrail *g_trails;
 float g_height, g_time;

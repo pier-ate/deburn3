@@ -26,6 +26,6 @@ UTF16 *WStrNCat(UTF16 *dst, int size, const UTF16 *src)
 int FindVehicleIndex(CgsID id) { g_optSink[2] = (int)id; g_optClob(); return g_optSink[3]; }
 int FindTrackIndex(CgsID id) { g_optSink[4] = (int)id; g_optClob(); return g_optSink[5]; }
 
-extern const int g_fe_modeTextIds[] = { 0x2c5, 0x2c8, 0x2ca, 0x2c6, 0x2c9 };
-extern const int g_fe_limitTextIds[] = { 0xc6d, 0x3be, 0x15e, 0x15f, 0x160, 0x161, 0x162, 0x163, 0x164 };
+extern const int g_fe_modeTextIds[];
+extern const int g_fe_limitTextIds[];
 extern const int g_optionTextIds[36] = { 0x524, 0x525, 0x526, 0x527, 0x522 };

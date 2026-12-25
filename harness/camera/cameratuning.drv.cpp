@@ -7,13 +7,13 @@ extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69B8 = 0.95f;   // 0x003A69B8
 extern const float g_k39B2B0 = 0.35f;   // 0x0039B2B0
 extern const float g_k384208 = 1.5258789e-05f;   // 0x00384208
-extern const float g_k3A7F34 = 10.0f;            // 0x003A7F34
-extern const float g_k3A795C = 25.0f;            // 0x003A795C
+extern const float g_k3A7F34;            // 0x003A7F34
+extern const float g_k3A795C;            // 0x003A795C
 extern const float g_k3A69C0 = 0.9f;             // 0x003A69C0
 extern const float g_k39A25C = 1.5707964f;       // 0x0039A25C
 // g_k395D78 (0x00395D78) is in cameratuning.rdata.nogl.cpp (esc250)
 extern const float g_k387C04 = 0.06f;   // 0x00387C04
-extern const float g_k3B03EC = 1.8f;    // 0x003B03EC
+extern const float g_k3B03EC;    // 0x003B03EC
 #include "common/pin.h"
 #include "core/conv.h"
 #include "core/valuedb.h"
@@ -39,7 +39,7 @@ volatile int g_sink, g_sink2, g_sink3;
 volatile float g_fsink;
 
 // g_fovMin: defined in src/camera/cameratuning.cpp (tools/datadefs.py)
-float g_fovMax = 60.0f;                 // 0x003F7224
+extern float g_fovMax;                 // 0x003F7224
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
@@ -74,7 +74,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 #endif
 C_vt_003A975C g_shot;
 CVec4 g_camRight;                       // 0x00414AD0
-float g_camMountFov = 90.0f;            // 0x003F7214
+extern float g_camMountFov;            // 0x003F7214
 // CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX and the XMM
 // registers like the real one (V04 0x15E550 calls it through 0x244E9C).
 extern "C" __declspec(naked) void _CIpow()
@@ -93,7 +93,7 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 bool g_pal50Hz;                         // 0x0045B9C0
-float g_camFramesPerSec = 60.0f, g_camMountFovHigh = 110.0f, g_camMountPull = 2.3f, g_camMountSpeedMax = 50.0f;   // 0x3F720C/10/18/1C
+extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_camMountFovHigh;  extern float g_camFramesPerSec;   // 0x3F720C/10/18/1C
 CFlowCar *g_flowCars[8];                // 0x00731E90
 int g_hudCarCount;                      // 0x00731F9C
 CB3TrafficSystem g_trafficSystem;           // 0x006137E0
@@ -418,7 +418,7 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 }
 // 0x163630 (CKey::Hermite) is now the real body in src/camera/cameratuning.cpp (p427_mix).
 
-float g_hermiteK = 2.0f;                // 0x00414B00
+extern float g_hermiteK;                // 0x00414B00
 PIN_FUNC(ShotAllowed);
 PIN_FUNC(ShotAllowed2);
 
@@ -518,7 +518,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
 }
 
 // ---- 0x160080 (C_vt_003A9AB8 slot 4) ----
-float g_camAimLimit = 0.2f, g_camAimStep = 0.3f;                     // 0x3F7228 / 0x3F722C
+extern float g_camAimStep;  extern float g_camAimLimit;                     // 0x3F7228 / 0x3F722C
 // 0xFF270 CMatrix::Orthonormalise (this=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
 // (real body, same 0x2D5 bytes and ESI as the game) changed no score in the TU: kept opaque. esc564: one member
 // stand-in for both callers (esc562 had a free one plus a CMatrixOrthoView member one).

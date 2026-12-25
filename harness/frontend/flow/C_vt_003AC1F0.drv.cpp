@@ -18,7 +18,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];
-int g_gameSubMode;
+extern int g_gameSubMode;
 
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
 bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
@@ -54,7 +54,7 @@ bool C_vt_003ABF1C::Start(int mode)
 
 // Tour-pick globals (owners elsewhere).
 CgsID g_tourEvent, g_tourTrack;
-int g_fe_463B08, g_fe_463C3C;
+extern int g_fe_463C3C;  extern int g_fe_463B08;
 STourSetup g_tourSetup;
 int g_fe_55BD84[4];
 unsigned g_fe_55B6D8[5];

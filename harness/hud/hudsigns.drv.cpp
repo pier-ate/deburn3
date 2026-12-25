@@ -21,13 +21,13 @@ void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhe
 CPlayerInput **g_playerInputs;
 float          g_padTime, g_worldTime;
 bool           g_hudShowIcon;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+CTexture *g_2dTexture, *g_2dBoundTexture;  extern CTexture *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-int g_signA[20], g_signTex[30], g_signMem[41], g_strikePipLayers[17];
-CTexture *g_signFlare, *g_signHealth, *g_signCore, *g_signHud, *g_signBits, *g_signElement, *g_signStars;
+int g_signA[20], g_signTex[30], g_signMem[41];  extern int g_strikePipLayers[];
+CTexture *g_signCore, *g_signBits, *g_signElement, *g_signStars;  extern CTexture *g_signHud;  extern CTexture *g_signHealth;  extern CTexture *g_signFlare;
 extern const char *const g_signNames[17];
-const char *const g_signNames[17] = { "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15", "a16" };
+extern const char *const g_signNames[];
 static void (*volatile g_fp4dd)();
 const void *volatile g_esc4dd[2];
 // 0x243215 sprintf (CRT; cdecl, outside LTCG).

@@ -24,7 +24,7 @@ CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
 CTextBank *g_textBank;
 int        g_feSink[16];
 bool       g_44D127, g_44D128, g_44D129;
-float      g_fe_56B530;
+extern float g_fe_56B530;
 extern const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES];
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0, 1, 2, 3, 4 };
 bool       g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];

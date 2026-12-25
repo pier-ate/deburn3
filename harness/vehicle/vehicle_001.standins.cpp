@@ -94,8 +94,8 @@ void CVehicle::Func_1204C0(float t)
 }
 
 // ---- p196_veh: callees of 0x104A90 ----
-float g_5A39D8;                         // 0x005A39D8 (.data, 0.0)
-float g_5A3A20;                         // 0x005A3A20 (.data, 0.0)
+extern float g_5A39D8;                         // 0x005A39D8 (.data, 0.0)
+extern float g_5A3A20;                         // 0x005A3A20 (.data, 0.0)
 #include "ai/aituning.h"
 CAITuning g_aiTuning;                   // 0x0047A140
 

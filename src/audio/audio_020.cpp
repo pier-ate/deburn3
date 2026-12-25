@@ -1600,3 +1600,27 @@ apply:
     mp->Func_1553D0();
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CgsID kMusicCueSoundId = 0x7CA0F10136000000ui64; // 0x0039D468
+const char *g_eaTraxDir = "tracks\\";                    // 0x003EC438
+const char *g_eaTraxSuffix = "_EATrax";                  // 0x003EC43C
+const char *g_eaTraxMatch = "EATraxD";                   // 0x003EC440
+const char *g_eaTraxLow = "0";                           // 0x003EC444
+const char *g_eaTraxHigh = "1";                          // 0x003EC448
+const char *g_eaTraxExt = ".xwb";                        // 0x003EC44C
+const char *g_awdDir = "sound\\";                        // 0x003EC8D0
+const char *g_awdName = "ident";                         // 0x003EC8D4
+const char *g_bankDir = "tracks\\";                      // 0x003EC8D8
+const char *g_bankDjWww = "djwww";                       // 0x003EC8DC
+const char *g_bankDjGen = "djgen";                       // 0x003EC8E0
+const char *g_bankDjRace = "djrace";                     // 0x003EC8E4
+const char *g_bankExt = ".xwb";                          // 0x003EC8E8
+const char *g_bankRegion[3] = { "DJUS", "DJEU", "DJAS" }; // 0x003EC8EC
+const char *g_bankLanguage[9] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_", "E_" }; // 0x003EC8F8
+float g_sfxScaleA = 1.0f;                                // 0x003EC928
+float g_sfxScaleB = 0.85f;                               // 0x003EC92C
+float g_sfxScaleC = 0.455f;                              // 0x003EC930
+float g_sfxScaleD = 0.6f;                                // 0x003EC934
+float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
+// ==== end of data ====

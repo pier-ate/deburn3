@@ -20,8 +20,8 @@ CB3FrontEnd  g_frontEnd;
 CLoadQueue g_loadQueue;
 void      *g_textBankBuffer;
 void      *g_headBankBuffer;
-int        g_textBankSize;
-int        g_headBankSize;
+extern int g_textBankSize;
+extern int g_headBankSize;
 CVec4      g_feListColour;
 int        g_language;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_language

@@ -4,5 +4,5 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "../../src/game/game_010.cpp"
 float g_hudPromptTable[16];
-CUiFadeEntry g_uiFadeTable[64];
+extern CUiFadeEntry g_uiFadeTable[];
 void *volatile g_promptEsc012[] = { g_hudPromptTable, g_uiFadeTable };

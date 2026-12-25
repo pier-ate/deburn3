@@ -89,7 +89,9 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
 // the callers set up the corners' EAX before a stack colour's ECX).
 void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
                 const CVec2 *uvs);
-extern CVec4 g_colourWhite;             // 0x003FFB40 (1, 1, 1, 1)
+#include "core/vec4init.h"
+extern SVec4Init g_colourWhiteData;  // 0x003FFB40 (1, 1, 1, 1)
+#define g_colourWhite ((CVec4 &)g_colourWhiteData)
 
 // The text part's font (CFont of hud/hudwidget.h only names baseline): glyphs are bucketed by the low
 // 7 bits of the character code (see render/eatrax.h's CFont, which this TU cannot include).
@@ -122,7 +124,8 @@ struct CPromptFont
 
 #include "core/random.h"
 #include "core/maths.h"
-extern CVec4 g_strikeColours[2];       // 0x003FFA60 (placeholder; colour pair of prompt type 5)
+extern SVec4Init g_strikeColoursData[];  // 0x003FFA60 (placeholder; colour pair of prompt type 5)
+#define g_strikeColours ((CVec4 *)g_strikeColoursData)
 extern float g_strikeSlide[2];          // 0x0054FE0C (placeholder)
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
@@ -275,7 +278,8 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 // 0x1C7960 (points=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs,
                          const CVec4 *colours);
-extern CVec4 g_promptPalette[3][4];     // 0x003FFA80 (placeholder; three styles of four colour stops)
+extern SVec4Init g_promptPaletteData[];  // 0x003FFA80 (placeholder; three styles of four colour stops)
+#define g_promptPalette ((CVec4 (*)[4])g_promptPaletteData)
 
 // HAND-ASM: the asm Lerp with only `a` through a pointer local and `b` named directly in the asm
 // (C_vt_003AB500's LerpSpillA, esc380): DrawGradientQuads' palette fade spills `a`
@@ -1103,3 +1107,19 @@ bool CEventRequest::Reset()
     *(float *)((char *)this + 0x16c) = one;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+extern const float g_k389DD0 = 0.51f;                    // 0x00389DD0
+SVec4Init g_strikeColoursData[2] = { { 0.5f, 0.9f, 0.9f, 1.0f }, { 0.0f, 0.55f, 0.9f, 1.0f } }; // 0x003FFA60
+SVec4Init g_promptPaletteData[12] = {                    // 0x003FFA80
+    { 0.9f, 0.85f, 0.0f, 1.0f }, { 0.9f, 0.85f, 0.8f, 1.0f }, { 0.58f, 0.48f, 0.08f, 1.0f },
+    { 0.9f, 0.85f, 0.2f, 1.0f }, { 0.7f, 0.7f, 0.7f, 1.0f }, { 0.95f, 0.95f, 0.95f, 1.0f }, { 0.5f, 0.5f, 0.5f, 1.0f },
+    { 0.9f, 0.9f, 0.9f, 1.0f }, { 0.9f, 0.4f, 0.1f, 1.0f }, { 1.0f, 0.9f, 0.8f, 1.0f }, { 0.5f, 0.3f, 0.0f, 1.0f },
+    { 1.0f, 0.9f, 0.8f, 1.0f },
+};
+SVec4Init g_colourWhiteData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x003FFB40
+CUiFadeEntry g_uiFadeTable[1];                           // 0x0049FAC8
+float g_strikeSlide[2] = { StartValue(5.333333f), StartValue(-3.3333333f) }; // 0x0054FE0C
+// ==== end of data ====

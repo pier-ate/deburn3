@@ -166,18 +166,32 @@ void C_vt_003AB578::Release()
 #include "track/texdict.h"
 extern CFont *g_fontSmall;              // 0x004D6188
 extern CVec4 g_feItemColour;            // 0x00557880 (g_feFade+0: the normal item colour)
-extern CVec2 g_carCursorTextPivot;      // 0x00406A20 (0.5 0)
-extern CVec2 g_carCursorArrowPivot;     // 0x00406A28 (0.5 0.5)
-extern CVec2 g_carCursorArrowSize;      // 0x00406A30 (0.25 0.4, times the scale)
-extern CVec2 g_carCursorArrowUV0;       // 0x00406A50
-extern CVec2 g_carCursorArrowUV1;       // 0x00406A58
-extern CVec2 g_carCursorTextOffset;     // 0x00406A60 (256 384)
-extern CVec2 g_carCursorArrowOffset;    // 0x00406A68 (256 408)
-extern CVec2 g_carCursorScale;          // 0x00406A70 (384 32)
-extern CVec2 g_carCursorRootPos;        // 0x00406A78 (0 384)
-extern CVec2 g_carCursorRootSize;       // 0x00406A80 (640 32)
-extern CVec4 g_carCursorArrowColourB;   // 0x00406A90 (1 1 1 1)
-extern CVec4 g_carCursorArrowColourA;   // 0x00406AA0 (0.3 0.3 0.3 1)
+#include "core/vec2init.h"
+extern SVec2Init g_carCursorTextPivotData;  // 0x00406A20 (0.5 0)
+#define g_carCursorTextPivot ((CVec2 &)g_carCursorTextPivotData)
+extern SVec2Init g_carCursorArrowPivotData;  // 0x00406A28 (0.5 0.5)
+#define g_carCursorArrowPivot ((CVec2 &)g_carCursorArrowPivotData)
+extern SVec2Init g_carCursorArrowSizeData;  // 0x00406A30 (0.25 0.4, times the scale)
+#define g_carCursorArrowSize ((CVec2 &)g_carCursorArrowSizeData)
+extern SVec2Init g_carCursorArrowUV0Data;  // 0x00406A50
+#define g_carCursorArrowUV0 ((CVec2 &)g_carCursorArrowUV0Data)
+extern SVec2Init g_carCursorArrowUV1Data;  // 0x00406A58
+#define g_carCursorArrowUV1 ((CVec2 &)g_carCursorArrowUV1Data)
+extern SVec2Init g_carCursorTextOffsetData;  // 0x00406A60 (256 384)
+#define g_carCursorTextOffset ((CVec2 &)g_carCursorTextOffsetData)
+extern SVec2Init g_carCursorArrowOffsetData;  // 0x00406A68 (256 408)
+#define g_carCursorArrowOffset ((CVec2 &)g_carCursorArrowOffsetData)
+extern SVec2Init g_carCursorScaleData;  // 0x00406A70 (384 32)
+#define g_carCursorScale ((CVec2 &)g_carCursorScaleData)
+extern SVec2Init g_carCursorRootPosData;  // 0x00406A78 (0 384)
+#define g_carCursorRootPos ((CVec2 &)g_carCursorRootPosData)
+extern SVec2Init g_carCursorRootSizeData;  // 0x00406A80 (640 32)
+#define g_carCursorRootSize ((CVec2 &)g_carCursorRootSizeData)
+#include "core/vec4init.h"
+extern SVec4Init g_carCursorArrowColourBData;  // 0x00406A90 (1 1 1 1)
+#define g_carCursorArrowColourB ((CVec4 &)g_carCursorArrowColourBData)
+extern SVec4Init g_carCursorArrowColourAData;  // 0x00406AA0 (0.3 0.3 0.3 1)
+#define g_carCursorArrowColourA ((CVec4 &)g_carCursorArrowColourAData)
 
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 
@@ -392,3 +406,20 @@ bool C_vt_003AB578::Open(bool b)
     m_shown = false;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec2init.h"
+#include "core/vec4init.h"
+SVec2Init g_carCursorTextPivotData = { 0.5f, 0.0f };     // 0x00406A20
+SVec2Init g_carCursorArrowPivotData = { 0.5f, 0.5f };    // 0x00406A28
+SVec2Init g_carCursorArrowSizeData = { 0.25f, 0.4f };    // 0x00406A30
+SVec2Init g_carCursorArrowUV0Data = { 0.015625f, 0.6875f }; // 0x00406A50
+SVec2Init g_carCursorArrowUV1Data = { 0.953125f, 1.0f }; // 0x00406A58
+SVec2Init g_carCursorTextOffsetData = { 256.0f, 384.0f }; // 0x00406A60
+SVec2Init g_carCursorArrowOffsetData = { 256.0f, 408.0f }; // 0x00406A68
+SVec2Init g_carCursorScaleData = { 384.0f, 32.0f };      // 0x00406A70
+SVec2Init g_carCursorRootPosData = { 0.0f, 384.0f };     // 0x00406A78
+SVec2Init g_carCursorRootSizeData = { 640.0f, 32.0f };   // 0x00406A80
+SVec4Init g_carCursorArrowColourBData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x00406A90
+SVec4Init g_carCursorArrowColourAData = { 0.3f, 0.3f, 0.3f, 1.0f }; // 0x00406AA0
+// ==== end of data ====

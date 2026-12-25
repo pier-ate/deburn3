@@ -2090,3 +2090,54 @@ void Profile_1DBB0(SProfileRecord *record)
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const signed char g_rankTable[20] = {             // 0x0039DD20
+    0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 10, 10, 11, 11, 12,
+};
+extern const signed char g_milestoneTrack[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40
+extern const signed char g_eventRank[kNumEvents] = {     // 0x0039E2F8
+    0, 1, 1, 1, 2, 3, 2, 3, 2, 3, 5, 5, 6, 7, 6, 7, 7, 8, 8, 8, 7, 8, 9, 11, 11, 12, 13, 13, 14, 12, 13, 14, 15, 14, 15,
+    15, 16, 18, 18, 20, 21, 21, 22, 19, 19, 20, 22, 21, 22, 23, 22, 23, 23, 24, 26, 26, 27, 27, 28, 28, 29, 29, 31, 30,
+    30, 30, 30, 31, 31, 32, 32, 33, 33,
+};
+extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
+extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
+extern const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3, 6, 8, 4, 5, 10, 7, 9, 14, 6, 7, 14 }; // 0x0039FBB0
+extern const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2, 10, 1, 2, 2, 3, 20, 1, 1500, 15, 40, 2000 }; // 0x0039FC00
+char g_eventUnlocked[kNumEvents];                        // 0x0044D01F
+char g_unlocked[kNumUnlockables];                        // 0x0044D068
+bool g_trackOpen[36];                                    // 0x0044D0CC
+SProfileStats g_profileStats;                            // 0x0044D0F0
+bool g_profileGoalsCopy[20];                             // 0x0044D104
+bool g_goalExtraCopy[10];                                // 0x0044D118
+bool g_cupDone[5];                                       // 0x0044D122
+bool g_44D128;                                           // 0x0044D128
+bool g_44D129;                                           // 0x0044D129
+int g_profileCar;                                        // 0x0044D12C
+int g_profileTrackA;                                     // 0x0044D130
+float g_44D134;                                          // 0x0044D134
+int g_profileTrackB;                                     // 0x0044D138
+float g_44D13C;                                          // 0x0044D13C
+int g_profilePctA;                                       // 0x0044D140
+int g_profilePctB;                                       // 0x0044D144
+int g_numGoalsDoneB;                                     // 0x0044D148
+int g_44D14C;                                            // 0x0044D14C
+int g_profileScore;                                      // 0x0044D150
+int g_numCarsUnlocked;                                   // 0x0044D154
+int g_numGoalsDone;                                      // 0x0044D158
+int g_44D15C;                                            // 0x0044D15C
+int g_44D160;                                            // 0x0044D160
+int g_44D168;                                            // 0x0044D168
+SRegionCount g_regionCounts[4];                          // 0x0044D16C
+int g_profileCompletion;                                 // 0x0044D1B8
+int g_44D1BC;                                            // 0x0044D1BC
+int g_44D1C0;                                            // 0x0044D1C0
+SRegionCount g_regionSplit[6];                           // 0x0044D1C4
+int g_goalExtraCount;                                    // 0x0044D23C
+bool g_profileCopyA[0x9E * 4];                           // 0x0044D240
+bool g_profileCopyB[0x58 * 4 + 2];                       // 0x0044D4B8
+bool g_goalDoneCopy[20];                                 // 0x0044D4FB
+bool g_44D50F[kNumEvents];                               // 0x0044D50F
+bool g_44D558[kNumVehicleIds];                           // 0x0044D558
+// ==== end of data ====

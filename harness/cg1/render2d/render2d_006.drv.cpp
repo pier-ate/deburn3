@@ -42,19 +42,19 @@ extern "C" long __stdcall D3DDevice_CreateVertexShader(const unsigned long *decl
     return 0;
 }
 PIN_FUNC(D3DDevice_CreateVertexShader);
-extern const unsigned long g_2dVSDecl[4] = {1, 2, 3, 4};
+extern const unsigned long g_2dVSDecl[];
 extern const unsigned long g_2dVSProgram[4] = {5, 6, 7, 8};
-unsigned long g_2dVSHandle;
+extern unsigned long g_2dVSHandle;
 
 unsigned char g_d3dDirtyFlags;
 unsigned g_d3dVSConstShadow[8];
-unsigned g_2dVSConst[8];
+extern unsigned g_2dVSConst[];
 int g_2dPrimTable[8][3];
-int g_2dPrim;
+extern int g_2dPrim;
 struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];
 // g_2dStateB: defined in src/cg1/render2d/render2d_006.cpp (tools/datadefs.py)
-int g_2dStateATab0[4], g_2dStateATab1[4], g_2dStateBTab[4];
+extern int g_2dStateBTab[];  extern int g_2dStateATab1[];  extern int g_2dStateATab0[];
 // esc62: sized past the highest index the src uses ([0x13 * 4]); at [16] the stores ran into the next globals and
 // tools/datacheck.py read them as wrong-global operands
 int g_blurSlotValue[0x100], g_blurSlotQueued[0x100], g_blurSlotCount[4], g_blurSlotList[0x400];
@@ -123,7 +123,7 @@ __declspec(noinline) void __stdcall D3D::DestroyResource(D3DResource *res)
         g_d3dDestroySink = res->Data;
     g_d3dFree(res, 0x24800000);
 }
-int g_2dModeB;                           // 0x4A1B60
+extern int g_2dModeB;                           // 0x4A1B60
 bool g_2dState8F;                        // 0x4A1B98 (render2d_007.cpp)
 D3DVIEWPORT8 g_2dViewport;               // 0x4A1B7C
 // 0x1C17A0: this=EDI
@@ -173,7 +173,7 @@ void Flush2D();
 // InitSpriteView 0x1C6660: not pinned (esc293): an LTCG-custom __stdcall(nodeCount, totalSize, ...), as in the
 // final link (the old PIN_FUNC of the __fastcall form kept ECX/EDX here only; the final link dropped totalSize).
 CFeCamera g_feCamera;
-int g_2dMode, g_2dModeTab0[8], g_2dModeTab1[8], g_2dModeTab2[8], g_2dModeTab3[8];
+extern int g_2dModeTab3[];  extern int g_2dModeTab2[];  extern int g_2dModeTab1[];  extern int g_2dModeTab0[];  extern int g_2dMode;
 int g_rsQueuedTab[256], g_rsValueTab[256];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 static void (*volatile g_primHook)();

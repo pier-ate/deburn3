@@ -17,7 +17,7 @@ static void (*volatile g_fp)();
 static void *volatile g_esc;
 static volatile int g_sink;
 static volatile int g_ret;
-CRaceClock g_uiClock;
+extern CRaceClock g_uiClock;
 void *volatile harness_escape[] = { &g_uiClock };
 
 // 0x1B5AC0: this=ECX.

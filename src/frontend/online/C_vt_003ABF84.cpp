@@ -474,3 +474,17 @@ void COnlineScreen3ABF84::Refresh()
 done:
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+UTF16 g_fe_4682E8[456];                                  // 0x004682E8
+float g_fe_56E774 = StartValue(140.0f);                  // 0x0056E774
+float g_fe_56E6F0 = StartValue(355.0f);                  // 0x0056E6F0
+float g_fe_56E6EC = StartValue(305.0f);                  // 0x0056E6EC
+float g_fe_56E6B8 = StartValue(142.5f);                  // 0x0056E6B8
+float g_fe_56E750 = StartValue(95.0f);                   // 0x0056E750
+float g_fe_56E710 = g_fe_56E774 + 360.0f;                // 0x0056E710
+float g_fe_56E6E0 = StartValue(305.0f);                  // 0x0056E6E0
+float g_fe_56E6BC = StartValue(70.0f);                   // 0x0056E6BC
+float g_fe_56E6FC = StartValue(95.0f);                   // 0x0056E6FC
+// ==== end of data ====

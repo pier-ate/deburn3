@@ -147,3 +147,8 @@ void C_vt_003AC04C::Slot0()
         cur->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_fe_3EAFE4[2] = { 395, 394 };                       // 0x003EAFE4
+int g_fe_3EAFEC[2] = { 2433, 2432 };                     // 0x003EAFEC
+// ==== end of data ====

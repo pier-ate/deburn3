@@ -215,7 +215,7 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
 struct SFlowSlot { void *m_entity; int m_04; char m_disabled; char pad09[7]; };
 SFlowSlot g_flowSlots[20];
 unsigned char g_flowSlotCount;
-float g_flowReachSqA, g_flowReachSqB;
+extern float g_flowReachSqB;  extern float g_flowReachSqA;
 
 // 0x1B0820 SphereTest: node=EAX, query=ESI, out buffer on the stack (caller-pop).
 volatile int g_stRet;

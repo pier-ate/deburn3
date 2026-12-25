@@ -876,3 +876,12 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
     }
     s->m_2e = true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+bool g_fe_463CE6;                                        // 0x00463CE6
+bool g_fe_463CE8;                                        // 0x00463CE8
+bool g_fe_463CE9;                                        // 0x00463CE9
+bool g_fe_463D48;                                        // 0x00463D48
+bool g_fe_463D4B;                                        // 0x00463D4B
+bool g_fe_4A1D44;                                        // 0x004A1D44
+// ==== end of data ====

@@ -1,7 +1,7 @@
 // Harness driver for src/cg1/audio/audioengine.cpp (tu 559).
 extern const float g_k384208 = 1.5258789e-05f; // 0x00384208 (rdataconst.h)
 extern const float g_k3A69B4 = 0.2f;       // 0x003A69B4 (rdataconst.h)
-extern const float g_k395D58 = 2500.0f;     // 0x00395D58 (rdataconst.h)
+extern const float g_k395D58;     // 0x00395D58 (rdataconst.h)
 #include "common/conv.h"
 #include "common/pin.h"
 #include "cg1/audioengine.h"
@@ -21,7 +21,7 @@ extern const float g_k395D58 = 2500.0f;     // 0x00395D58 (rdataconst.h)
 static void (*volatile g_fp)();
 volatile int g_sink;
 void *volatile g_esc;
-CRandom g_rand4A1BE0;
+extern CRandom g_rand4A1BE0;
 
 extern "C" {
 void RwSoundStop(RwSound *s, int f) { g_esc = s; g_sink = f; g_fp(); }
@@ -60,9 +60,9 @@ PIN_FUNC(RwStreamCmd_1F9310);
 PIN_FUNC(RwStreamSetState);
 // 0x1CA270 CListenerSet::Find is not pinned (esc659): as a member LTCG gives the game's pos=ECX, this=EDX by itself.
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
-float g_streamBaseVolume = 1.0f;
+extern float g_streamBaseVolume;
 float g_audio4A1EF0 = 0.5f;
-SStreamGroupVolume g_streamGroupVolumes[16];
+extern SStreamGroupVolume g_streamGroupVolumes[];
 SStreamGroupLevel g_streamGroupLevels[16];
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
 extern "C" void RwStreamSetVolume(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }
@@ -75,8 +75,8 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_esc = buf; g
 PIN_FUNC(sprintf);
 // _ftol2: harness/cg1/audio/audioengine.ftol2.nogl.cpp (non-LTCG: clobbers ECX/EDX like the CRT's)
 unsigned char g_audioLangA = 6;
-unsigned char g_audioLangB = 7;
-unsigned char g_audioLangC = 10;
+extern unsigned char g_audioLangB;
+extern unsigned char g_audioLangC;
 
 CVoiceSlotPool g_pool;
 CSoundFormatHolder g_fmt;
@@ -98,7 +98,7 @@ void *volatile harness_escape[] = {&g_banks, &g_slots, &g_listeners, &g_voices, 
 // --- p6_cg1 stand-ins ---
 static int g_cs8, g_cs9;
 void (*g_onlineFree)(void *mem);                      // 0x7593D8
-SOnlineMemHooks g_defaultMemHooks;                    // 0x4A1BC0
+extern SOnlineMemHooks g_defaultMemHooks;                    // 0x4A1BC0
 CFeStreamBuffer *g_memHookOwner;                      // 0x4A1ED8
 static SOnlineMemHooks g_hooks;
 extern "C" SOnlineMemHooks *GetOnlineMemHooks();
@@ -284,7 +284,7 @@ PIN_FUNC(Rw1F9050);
 static void *PoolAlloc(int size, int flags) { g_cs3 = size + flags; g_fp(); return g_esc; }
 void *(*g_onlineAlloc)(int size, int flags) = PoolAlloc;
 // p316_cg1: RenderWare handle calls of PlaceVoice (0x1CA9A0) / StartChannel (0x1CAE30), outside LTCG.
-int g_channelSerial;                                   // 0x4A1EE8
+extern int g_channelSerial;                                   // 0x4A1EE8
 static float g_cs12;
 extern "C" void RwSoundSetVelocity(int h, const float *v) { g_cs11 = h; g_esc = (void *)v; g_cs12 = v[0] + v[2]; g_fp(); }
 extern "C" void Rw20BC40(int h, float v) { g_cs11 = h; g_cs12 = v; g_fp(); }
@@ -395,7 +395,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
 
 // p154_aud: LoadChannelLayer's callees (0x1CA820 itself is in the source under test).
 const unsigned char kRwGuid36EA4C[16] = {0x46, 0x37, 0xdc, 0x61, 0x48, 0x5c, 0x00, 0x4d};
-int g_audio3F7B90 = 8;
+extern int g_audio3F7B90;
 extern "C" int Rw1F8B10(int a, const void *guid, int b) { g_esc = (void *)guid; g_sink = a + b; g_fp(); return g_sink; }
 extern "C" void Rw1F8580(int a, unsigned int *out) { g_esc = out; g_sink = a; g_fp(); *out = g_sink; }
 extern "C" int Rw20B450(int p, void *block, int a, int b, int c) { g_esc = block; g_sink = p + a + b + c; g_fp(); return g_sink; }
@@ -403,12 +403,12 @@ PIN_FUNC(Rw1F8B10); PIN_FUNC(Rw1F8580); PIN_FUNC(Rw20B450);
 void *volatile harness_escape_cl[] = {&g_audio3F7B90};
 
 // p137_aud: InitEngine (0x1CA350) callees and globals.
-int g_audio3F7B84 = -1, g_audio3F7B88 = -1, g_audio3F7B8C = -1;
+extern int g_audio3F7B8C;  extern int g_audio3F7B88;  extern int g_audio3F7B84;
 // AudioCreateListenerObj / AudioAttachEffects: harness/cg1/audio/audioengine.listener.nogl.cpp (outside LTCG).
 extern "C" void Rw1FBE70(void *effects, void *handles, int count) { g_esc = effects; g_esc = handles; g_cs1 = count; g_fp(); }
 PIN_FUNC(Rw1FBE70);
 // m15: CSoundBankList::Init 0x1C9B30 is the real body (src); its callees.
-int g_3F7B80 = -1;   // RwAudioFunc_1F6C40 is in audioengine.rwaudio.nogl.cpp (outside LTCG)
+extern int g_3F7B80;   // RwAudioFunc_1F6C40 is in audioengine.rwaudio.nogl.cpp (outside LTCG)
 void WINAPI GetSystemTime(SYSTEMTIME *t) { g_esc = t; t->wDay = (WORD)g_sink; t->wHour = (WORD)g_sink; t->wMinute = (WORD)g_sink; t->wSecond = (WORD)g_sink; g_fp(); }
 PIN_FUNC(GetSystemTime);
 // 0x1CE050: size=EAX, count=ECX, this/device/buffers on the stack (ret 0xC).

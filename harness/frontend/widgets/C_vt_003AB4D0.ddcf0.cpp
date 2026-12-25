@@ -9,9 +9,9 @@
 
 extern const int kPickerBackTex[6];
 extern const int kPickerFrontTex[6];
-const int kPickerBackTex[6] = { 0x45, 0x46, 0x51, 0x52, 0x5D, 0x5E };
-const int kPickerFrontTex[6] = { 0x42, 0x43, 0x4E, 0x4F, 0x5A, 0x5B };
-C2DTexture *g_feIconTextures[0x60];
+extern const int kPickerBackTex[];
+extern const int kPickerFrontTex[];
+extern C2DTexture *g_feIconTextures[];
 CFeUVRect g_feIconUVs[16];
 
 static volatile int g_ddcf0Sink;

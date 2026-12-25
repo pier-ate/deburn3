@@ -26,27 +26,27 @@ static volatile int g_sinkI;
 static void *volatile g_escI;
 
 struct SThreadHandle { void *handle; unsigned id; };
-SThreadHandle g_threads[4];
+extern SThreadHandle g_threads[];
 __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
-int  g_idBlock[32];
-int  g_frameCountNext;
-bool g_flag3F7B14;
-int  g_frameInterval;
-int  g_499E48;
-int  g_profileResets;
-char g_profileBuf44CB20[0x400];
-char g_eaTraxMem[0x400];
+extern int g_idBlock[];
+extern int g_frameCountNext;
+extern bool g_flag3F7B14;
+extern int g_frameInterval;
+extern int g_499E48;
+extern int g_profileResets;
+extern char g_profileBuf44CB20[];
+extern char g_eaTraxMem[];
 extern const CStateEntry g_menuStateTable[];
-const CStateEntry g_menuStateTable[1] = {};
+extern const CStateEntry g_menuStateTable[];
 CStateClock g_stateClock;
-float g_frameStep;
-CCarSlots g_carSlots;
-CB3EATraxDisplay g_eaTraxDisplay;
+extern float g_frameStep;
+extern CCarSlots g_carSlots;
+extern CB3EATraxDisplay g_eaTraxDisplay;
 CFeFade g_feFade;
 CSaveJob g_saveJob;
-SProfileRecord *g_profile;
-CValueDB *g_valueDB;
+extern SProfileRecord *g_profile;
+extern CValueDB *g_valueDB;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flag3F7B14, g_frameStep, g_frameCountNext
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameInterval, &g_499E48, &g_profileResets, g_profileBuf44CB20, g_eaTraxMem, &g_carSlots, &g_eaTraxDisplay, &g_feFade, &g_saveJob, &g_valueDB, &g_profile };

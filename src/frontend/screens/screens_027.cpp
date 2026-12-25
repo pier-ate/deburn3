@@ -314,3 +314,7 @@ void C_vt_003ABE0C::Slot0()
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k395D54 = 140.0f;                   // 0x00395D54
+// ==== end of data ====

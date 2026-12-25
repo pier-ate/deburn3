@@ -59,7 +59,9 @@ struct CBlurRacerView
 typedef char CheckSize_CBlurRacerView[sizeof(CBlurRacerView) == 0x27E0 ? 1 : -1];
 
 extern CVec4 g_blurDir;                 // 0x0054F230
-extern CVec4 g_blurOne;                 // 0x003FC750
+#include "core/vec4init.h"
+extern SVec4Init g_blurOneData;  // 0x003FC750
+#define g_blurOne ((CVec4 &)g_blurOneData)
 
 static __forceinline float Radius(const CVec2 &v) { return Sqrt(v.x * v.x + v.y * v.y); }
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
@@ -174,3 +176,8 @@ bool BlurSetup(int player, SBlurParams *p)
     return false;
 }
 #undef racer
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec4init.h"
+SVec4Init g_blurOneData = { 2.5f, 2.5f, 2.5f, 2.5f };    // 0x003FC750
+// ==== end of data ====

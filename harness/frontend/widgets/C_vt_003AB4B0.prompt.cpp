@@ -13,8 +13,8 @@ static volatile float g_promptSinkF;
 CFont *g_font;
 unsigned short *g_feTextHeap;
 CFrontEndRequest g_frontEndRequest;
-float g_fe_570510;
-CVec4 g_fe_4A32C0;
+extern float g_fe_570510;
+extern CVec4 g_fe_4A32C0;
 void *volatile g_prompt4B0Esc[] = { &g_feTextHeap, &g_frontEndRequest, &g_fe_570510, &g_fe_4A32C0, &g_font };
 
 // 0x5A920: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.

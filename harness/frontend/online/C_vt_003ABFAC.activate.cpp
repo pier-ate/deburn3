@@ -182,7 +182,7 @@ CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 CFeTexDict g_feTexDict;
-CVec2 g_fe_4A2ED0;
+extern CVec2 g_fe_4A2ED0;
 void *volatile g_actEscape2[] = { &g_feTexDict };
 
 #include "common/leafclob.h"
@@ -203,7 +203,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_actEsc[0] = spr; g_actEsc
 void *volatile g_actPinDraw = (void *)&Draw2DImage;
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
@@ -211,7 +211,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 CTexture *g_feArrowTexture[32];         // 0x00464654
 void *volatile g_actEscape3[] = { &g_feArrowTexture };      // re-read for the second arrow (0x9146D)
 CVec4 g_feColourHighlight;              // 0x005578A0
-float g_fe_56E3E8;
+extern float g_fe_56E3E8;
 float g_fe_571968;
 float g_fe_571920;
 float g_fe_5718A4;

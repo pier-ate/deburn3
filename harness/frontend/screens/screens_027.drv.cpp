@@ -11,7 +11,7 @@
 #define SS_ALLOC
 #include "screen_standins.h"
 #include "core/rdataconst.h"
-extern const float g_k395D54 = 140.0f;
+extern const float g_k395D54;
 #define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
 #define P23_TABLES

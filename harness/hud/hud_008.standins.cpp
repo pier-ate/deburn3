@@ -14,7 +14,7 @@ CRaceState g_raceState;
 SGameProgress g_progress;
 CTextBank *g_textBank;
 CB3HUDManager g_hudManager;
-float g_hudSmall, g_hudHeight;
+extern float g_hudSmall;  extern float g_hudHeight;
 
 // esc357: 0x141950 the real body (audio_004.cpp; this=EDI, left on the stack, ret 4) over the esc355 Play
 // stand-in (0x141010: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18). Was this on the stack /

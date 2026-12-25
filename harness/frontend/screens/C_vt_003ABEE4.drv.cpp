@@ -78,7 +78,7 @@ bool CFeListPos::Next()
 // p174_fe: the screen's Slot0 (0x7C060) and its icon refresh (0x7CB90).
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
-float g_fe_403680[8], g_fe_403660[8], g_fe_403668[8], g_fe_403670[8], g_fe_4A2C60[8], g_fe_403690[8];
+extern float g_fe_4A2C60[];  extern float g_fe_403690[];  extern float g_fe_403680[];  extern float g_fe_403670[];  extern float g_fe_403668[];  extern float g_fe_403660[];
 void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feScreenPhase,
                                  &g_feFlag_55927F, &g_feScreenTimer, g_fe_403680, g_fe_403660, g_fe_403668,
                                  g_fe_403670, g_fe_4A2C60, g_fe_403690 };
@@ -104,7 +104,7 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
 }
 // 0x7C210 is now real source (src/frontend/screens/C_vt_003ABEE4.cpp); its callees and data follow.
 int  g_profileScore, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0, g_goalExtraCount;
-CVec4 g_fe_557990, g_fe_4A2C70;
+CVec4 g_fe_557990;  extern CVec4 g_fe_4A2C70;
 CVec2 g_fe_403698, g_fe_4036A0;
 CVec2 g_fe_4036A8[5], g_fe_4036D0[5];
 CTexture *g_feTexture464634;

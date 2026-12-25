@@ -5,7 +5,7 @@
 #include "widget_standins.h"
 #include "../../../src/frontend/render/render_001.cpp"      // the real CFeSpriteDef::SetupButton
 
-extern const float g_k3A35C4 = 24.0f;   // .rdata object at 0x3A35C4 (rdataconst.h)
+extern const float g_k3A35C4;   // .rdata object at 0x3A35C4 (rdataconst.h)
 CFont *g_font;
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 // Real shape (widget_standins.h FE_FONTTEXT) but clobbering XMM0-XMM3 like the original.
@@ -48,7 +48,7 @@ CVec2      g_feLayoutPos[8];
 // p194: render_001.cpp now also holds DrawFeButtonSprite and the glyph UV set-up: stand-ins for what they use.
 CVec2      g_feGlyphSizeA[16], g_feGlyphPosA[16], g_feGlyphSizeB[16], g_feGlyphPosB[16];
 CFeUvRect  g_feGlyphUvA[16], g_feGlyphUvB[16];
-C2DTexture *g_feButtonTexture;
+extern C2DTexture *g_feButtonTexture;
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
@@ -67,7 +67,7 @@ float g_fe_557A60;
 CBuddyClient g_buddyClient;
 void *volatile g_feEscapeB[] = { &g_feScreenPhase, &g_fe_557A60, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
-float g_fe_57131c, g_fe_571318, g_fe_57134c, g_fe_571394, g_fe_571348, g_fe_571368;
+float g_fe_571318, g_fe_571394, g_fe_571348, g_fe_571368;  extern float g_fe_57134c;  extern float g_fe_57131c;
 float g_hintScale[11];
 // 0xF24A0 CFeSpriteDef::SetupFlagBox: the real body comes with render_001.cpp (match_m1), and so does its draw
 // callback DrawFeFlagBox 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.

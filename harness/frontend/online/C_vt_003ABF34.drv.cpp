@@ -4,7 +4,7 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 CTextBank *g_textBank;
-int g_fe_4A1D4C;
+extern int g_fe_4A1D4C;
 bool g_fe_5A3759, g_fe_5A375A;
 #define ONL_POLL
 #define ONL_CCC90
@@ -54,7 +54,7 @@ CFeUVRect g_feIconUVs[9];               // 0x5576B0 (icon sheet UVs; escaped so 
 __declspec(align(16)) char g_feCameraTarget[0x20];   // 0x00557990 (Func_A1AC0 copies its first 16 bytes)
 struct CFont;
 CFont *g_fontSmall;                     // 0x004D6188
-int g_fe_464618;                      // 0x00464618 (g_carSlots+0x600)
+extern int g_fe_464618;                      // 0x00464618 (g_carSlots+0x600)
 void *volatile g_onlEscIcon[] = { g_feArrowTexture, g_feIconUVs, &g_feFade, &g_fontSmall };   // w34a: &g_fontSmall (the game reloads [0x4D6188] per label)
 CB3OnlineLobbyPage g_screenLobby;
 // 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.

@@ -158,7 +158,9 @@ extern CVec4 g_fe_5578B0;               // 0x005578B0 (unselected row colour)
 extern CVec4 g_feColourSelected;        // 0x00557890
 extern float g_fe_571AD4;               // 0x00571AD4 (selected bar width + left)
 extern float g_fe_571B44;               // 0x00571B44 (bar left)
-extern CVec2 g_fe_4084B0;               // 0x004084B0 (.data, {256.0, 40.0}: x = the unselected bar width)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_4084B0Data;  // 0x004084B0 (.data, {256.0, 40.0}: x = the unselected bar width)
+#define g_fe_4084B0 ((CVec2 &)g_fe_4084B0Data)
 extern float g_fe_571AEC;               // 0x00571AEC (row pitch)
 extern CVec2 g_fe_571BD0;               // 0x00571BD0 (the list panel's size; y at 0x571BD4 was g_fe_571BD4): copied whole at 0xEABDD
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850 (not decompiled)
@@ -541,14 +543,18 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
 }
 
 extern float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;    // 0x571B2C, 0x571BEC, 0x571B24, 0x571BA4
-extern CVec2 g_fe_4084C8;               // 0x004084C8 (18.0f, 18.0f, .data)
+extern SVec2Init g_fe_4084C8Data;  // 0x004084C8 (18.0f, 18.0f, .data)
+#define g_fe_4084C8 ((CVec2 &)g_fe_4084C8Data)
 extern CFont *g_fontSmall;              // 0x004D6188
 
 template <class T> static inline T &WAt(void *p, int off) { return *(T *)((char *)p + off); }
 
 extern float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;   // 0x571AA8, 0x571B94, 0x571B64, 0x571AD0
-extern CVec2 g_fe_4084C0;               // 0x004084C0 (64.0f, 32.0f, .data)
-extern CVec4 g_fe_4084F0;               // 0x004084F0 (.data: 1.0f first)
+extern SVec2Init g_fe_4084C0Data;  // 0x004084C0 (64.0f, 32.0f, .data)
+#define g_fe_4084C0 ((CVec2 &)g_fe_4084C0Data)
+#include "core/vec4init.h"
+extern SVec4Init g_fe_4084F0Data;  // 0x004084F0 (.data: 1.0f first)
+#define g_fe_4084F0 ((CVec4 &)g_fe_4084F0Data)
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 
 // FeListAlloc: CFeTexDict::Alloc (0x1C6850) expanded in place, with the result kept apart from the free-list
@@ -1302,9 +1308,16 @@ void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 
 extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `a` of the last Func_ECB60: arrows wanted)
 extern CVec2 g_fe_4A34C0, g_fe_4A34C8;  // 0x004A34C0 (pivot 0,0), 0x004A34C8 (uv0 0,0)
-extern CVec2 g_fe_4085A0, g_fe_4085A8;  // 0x004085A0 (pivot 0,0), 0x004085A8 (size 24,12)
-extern CVec2 g_fe_4085B0, g_fe_4085B8;  // 0x004085B0 (uv1 .3125,0), 0x004085B8 (uv0 0,0)
-extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
+extern SVec2Init g_fe_4085A8Data;  // 0x004085A8
+#define g_fe_4085A8 ((CVec2 &)g_fe_4085A8Data)
+extern SVec2Init g_fe_4085A0Data;  // 0x004085A0
+#define g_fe_4085A0 ((CVec2 &)g_fe_4085A0Data)
+extern SVec2Init g_fe_4085B8Data;  // 0x004085B8
+#define g_fe_4085B8 ((CVec2 &)g_fe_4085B8Data)
+extern SVec2Init g_fe_4085B0Data;  // 0x004085B0
+#define g_fe_4085B0 ((CVec2 &)g_fe_4085B0Data)
+extern SVec2Init g_fe_4085C0Data;  // 0x004085C0 (uv1 .3125,0)
+#define g_fe_4085C0 ((CVec2 &)g_fe_4085C0Data)
 
 // FUNCTION: 0x000ecb60 ?Func_ECB60@CB3TableComponent@@QAE_NPAX0H0_NPBX2@Z
 // j1x MATCH (8 -> 0, harness only: the real render2d_005 / 006, CTexDict::Find and render_026 bodies, and the driver no
@@ -1651,3 +1664,48 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
 float g_feTextLimit = 111.200005f;                       // 0x00571bc8 (initialiser 0x2B1720)
 float g_feTextLimitNarrow = 111.200005f;                 // 0x00571b6c (initialiser 0x2B1760)
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+#include "core/vec4init.h"
+extern const int g_modeTextIds3[20] = {                  // 0x0039FB60
+    2877, 2878, 2879, 2880, 2881, 2882, 2883, 2884, 2885, 2886, 2887, 2888, 2889, 2890, 2891, 2892, 2893, 2894, 2895,
+    2896,
+};
+extern const float g_k3A1A00 = 120.0f;                   // 0x003A1A00
+SVec2Init g_fe_4084B0Data = { 256.0f, 40.0f };           // 0x004084B0
+SVec2Init g_fe_4084C0Data = { 64.0f, 32.0f };            // 0x004084C0
+SVec2Init g_fe_4084C8Data = { 18.0f, 18.0f };            // 0x004084C8
+SVec4Init g_fe_4084F0Data = { 1.0f, 1.0f, 1.0f, 0.0f };  // 0x004084F0
+SVec2Init g_fe_4085A0Data = { 0.0f, 1.0f };              // 0x004085A0
+SVec2Init g_fe_4085A8Data = { 24.0f, 12.0f };            // 0x004085A8
+SVec2Init g_fe_4085B0Data = { 0.3125f, 0.0f };           // 0x004085B0
+SVec2Init g_fe_4085B8Data = { 0.0f, 0.34375f };          // 0x004085B8
+SVec2Init g_fe_4085C0Data = { 0.3125f, 0.34375f };       // 0x004085C0
+UTF16 g_feRowNames[5][9];                                // 0x004688B8
+int g_feArrowsEnabled;                                   // 0x004A1D70
+CVec2 g_fe_4A34C0;                                       // 0x004A34C0
+CVec2 g_fe_4A34C8;                                       // 0x004A34C8
+float g_fe_571B44 = StartValue(30.0f);                   // 0x00571B44
+float g_fe_571AEC = StartValue(50.0f);                   // 0x00571AEC
+float g_fe_571AD0 = StartValue(48.0f);                   // 0x00571AD0
+float g_fe_571BA4 = StartValue(32.0f);                   // 0x00571BA4
+float g_fe_571AFC = StartValue(158.0f);                  // 0x00571AFC
+float g_fe_571AD4 = StartValue(302.0f);                  // 0x00571AD4
+CVec2 g_fe_571BD0(308.0f, 232.0f);                       // 0x00571BD0
+float g_fe_571B2C = StartValue(7.5f);                    // 0x00571B2C
+float g_fe_571AA8 = g_fe_571AD4 + 15.0f;                 // 0x00571AA8
+float g_fe_571B94 = g_feTextLimit + g_fe_571AA8;         // 0x00571B94
+float g_fe_571B64 = g_feTextLimitNarrow + g_fe_571B94;   // 0x00571B64
+float g_fe_571B24 = g_fe_571AD4 + 15.0f;                 // 0x00571B24
+float g_fe_571BEC = StartValue(344.8f);                  // 0x00571BEC
+float g_fe_571BE4 = StartValue(288.0f);                  // 0x00571BE4
+float g_fe_571B60 = StartValue(1.2f);                    // 0x00571B60
+float g_fe_571B00 = StartValue(0.8333333f);              // 0x00571B00
+float g_fe_571B20 = StartValue(3.3333333f);              // 0x00571B20
+float g_fe_571BAC = 1.0f / g_fe_571B60;                  // 0x00571BAC
+float g_fe_571B78 = StartValue(0.3f);                    // 0x00571B78
+float g_fe_571B7C = StartValue(1.5f);                    // 0x00571B7C
+float g_fe_571ADC = StartValue(0.3f);                    // 0x00571ADC
+// ==== end of data ====

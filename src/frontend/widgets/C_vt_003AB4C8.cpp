@@ -19,7 +19,9 @@
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 extern const float g_k398B94;           // 0x00398B94 21.0f (.rdata, inside a float table at 0x398B80; not the LTCG pool)
 extern CFont *g_fontSmall;              // 0x004D6188
-extern CVec2 g_fe_408A28;               // 0x00408A28 (256.0, 24.0: the item box's size)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_408A28Data;  // 0x00408A28 (256.0, 24.0: the item box's size)
+#define g_fe_408A28 ((CVec2 &)g_fe_408A28Data)
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern float g_fe_572034;               // 0x00572034
@@ -974,3 +976,19 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
         return;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+extern const float g_k398B94 = 21.0f;                    // 0x00398B94
+SVec2Init g_fe_408A28Data = { 256.0f, 24.0f };           // 0x00408A28
+float g_fe_408A30[2] = { 248.0f, 16.0f };                // 0x00408A30
+float g_fe_408A40[2] = { 48.0f, 24.0f };                 // 0x00408A40
+float g_fe_572090 = StartValue(2.5f);                    // 0x00572090
+float g_fe_5720FC = StartValue(0.100000024f);            // 0x005720FC
+float g_fe_572060 = 1.0f / g_fe_5720FC;                  // 0x00572060
+float g_fe_5720F0 = StartValue(641.0f);                  // 0x005720F0
+float g_fe_5720D0 = StartValue(12.4f);                   // 0x005720D0
+float g_fe_5720A4 = StartValue(13.052631f);              // 0x005720A4
+float g_fe_408A38[2] = { StartValue(13.052631f), 16.0f }; // 0x00408A38
+// ==== end of data ====

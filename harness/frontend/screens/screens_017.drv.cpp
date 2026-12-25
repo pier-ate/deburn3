@@ -50,7 +50,7 @@ void *volatile g_s017Escape[] = { &g_vehicleUnlocked, &g_recordsShown, &g_feText
 // For 0x7DBD0 FeProfileMenuKey.
 CSaveDevice g_saveDevice;
 int g_saveSpaceNeeded;          // 0x44CB14
-int g_saveSpaceFree;            // 0x44CB18
+extern int g_saveSpaceFree;            // 0x44CB18
 SGameOptions g_options;
 void *volatile g_s017Escape2[] = { &g_saveSpaceNeeded, &g_saveSpaceFree, &g_saveDevice, &g_options };
 // 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.

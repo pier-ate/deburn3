@@ -593,3 +593,14 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short 
 {
     Setup(x, y, itemH, gap, (CFeListPos *)cursor, items, flag, width, false);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_572168 = StartValue(640.0f);                  // 0x00572168
+float g_feMenuGlowRate = StartValue(2.5f);               // 0x0057212C
+float g_feMenuFlashRate = StartValue(2.5f);              // 0x0057216C
+float g_fe_572148 = StartValue(14.8f);                   // 0x00572148
+float g_feMenuStagger = StartValue(0.100000024f);        // 0x005721AC
+float g_feMenuStaggerInv = 1.0f / g_feMenuStagger;       // 0x00572150
+float g_feMenuAnimTime = StartValue(0.4f);               // 0x00572158
+// ==== end of data ====

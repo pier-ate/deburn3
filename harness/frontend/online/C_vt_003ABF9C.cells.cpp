@@ -9,7 +9,7 @@ static volatile int g_clSink;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_clSink = 1; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_clSink = 2; }
-int g_settingsCaptionIds[5];
+extern int g_settingsCaptionIds[];
 CFont *g_fontSmall;
 CVec4 g_feTextColour;
 void *volatile g_clEscape[] = { &g_fontSmall, &g_feTextColour };

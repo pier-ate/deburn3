@@ -17,14 +17,14 @@ int g_feNextLayer;
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k388F08 = 22.0f;
 extern const float g_k395BE0 = 128.0f;
-extern const float g_k395BF0 = 232.0f;
-extern const float g_k3983BC = 294.0f;
+extern const float g_k395BF0;
+extern const float g_k3983BC;
 extern const float g_k398CC0 = 240.0f;
-extern const float g_k398378 = 340.0f;
-extern const float g_k38875C = 330.0f;
-extern const float g_k39697C = 44.0f;
-extern const float g_k399654 = 38.0f;
-extern const float g_k3A7964 = 30.0f;
+extern const float g_k398378;
+extern const float g_k38875C;
+extern const float g_k39697C;
+extern const float g_k399654;
+extern const float g_k3A7964;
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A69BC = 0.05f;       // m28w: as in the whole-program link (undefined it shifts 0xE8BC0's constant window by one)
 unsigned short *g_feTextHeap;
@@ -48,7 +48,7 @@ CVec4 g_feWhite, g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
 int g_44D14C;
 // f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
 SProfileRecord *g_profile;
-float g_hudGridRight, g_hudGridLeft, g_fe_571A14, g_fe_5719C8;
+float g_hudGridRight, g_hudGridLeft;  extern float g_fe_571A14;  extern float g_fe_5719C8;
 struct CHudSprite;
 void DrawSplitBar(CHudSprite *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
 #include "frontend/fesprite.h"
@@ -58,15 +58,15 @@ void *volatile g_rowSink[4];
 static void (*volatile g_rowFp)();
 void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(spr); CONV_STACK(ctx); CVec2 a(spr->pos.x, 0); g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[2] = ctx; g_rowFp(); }
 void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(spr); CONV_STACK(ctx); CVec4 a; a.x = spr->pos.x; g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[3] = ctx; g_rowFp(); }
-CTexture *g_feIconSlotTextures[8];
-int g_feIconFlags[8];
-float g_fe_571A24;
+extern CTexture *g_feIconSlotTextures[];
+extern int g_feIconFlags[];
+extern float g_fe_571A24;
 CFeFade g_feFade;
 CFeStringPool g_feStrings;
 CB3Game g_game;
-CVec4 g_fe_4A3490;
+extern CVec4 g_fe_4A3490;
 CSfxPlayer g_sfx;
-CTexture *g_feTexture464634, *g_feTexture464650;
+extern CTexture *g_feTexture464650;  extern CTexture *g_feTexture464634;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
 // esc567 (tools/escprune.py): &g_hudGridRight and &g_hudGridLeft dropped from the escape array: 0xE5570 378 -> 370,
@@ -181,8 +181,8 @@ static __declspec(noinline) void ProviderE59A0()
     ALIGN_PROVIDER();
     Func_E59A0(&g_w500);
 }
-float g_fe_5719CC, g_fe_5719BC, g_fe_571A08, g_fe_571A0C, g_fe_571AA4;
-float g_fe_571990, g_fe_571A7C, g_fe_571A50, g_fe_571A38;
+extern float g_fe_571AA4;  extern float g_fe_571A0C;  extern float g_fe_571A08;  extern float g_fe_5719CC;  extern float g_fe_5719BC;
+extern float g_fe_571A7C;  extern float g_fe_571A50;  extern float g_fe_571A38;  extern float g_fe_571990;
 // The game calls 0xE84E0 from Slot0 (this in EDI); one noinline call site here.
 static __declspec(noinline) void CallE84E0(float f)
 {

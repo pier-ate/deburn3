@@ -1685,3 +1685,51 @@ void CEngineLayers::Clear()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_vehicleTuned479EC0;                              // 0x00479ec0
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CgsID g_engineSoundIds[43] = {              // 0x0039BBF8
+    0x0000000000000000ui64, 0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64,
+    0x73A1281E40000000ui64, 0x73A1281E40000000ui64, 0xCFC1692A08000000ui64, 0xCFC1692A08000000ui64,
+    0xBC43F177F0000000ui64, 0xCFC1692A08000000ui64, 0x941C524134000000ui64, 0xB85422C37B000000ui64,
+    0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64, 0x73A1281E40000000ui64, 0x73A1281E40000000ui64,
+    0x73A1281E40000000ui64, 0xBC43F177F0000000ui64, 0x73A1281E40000000ui64, 0xB85422C37B000000ui64,
+    0xCFC1692A08000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x711E55A786FFF9C0ui64,
+    0x3F8000003F800000ui64, 0x0000000000000000ui64, 0x3F353F7D3F353F7Dui64,
+};
+extern const float g_k39D074 = 0.42f;                    // 0x0039D074
+extern const float g_k3A5A58 = 0.28f;                    // 0x003A5A58
+extern const float g_k3A7F38 = 0.375f;                   // 0x003A7F38
+float g_engineStepForward = 5.5f;                        // 0x003EC074
+float g_engineStepRight = 5.5f;                          // 0x003EC078
+const char *g_miscSoundCfgPath = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC080
+const char *g_boostGroupA = "Sound/Misc";                // 0x003EC084
+const char *g_boostGroupB = "Sound/Boost";               // 0x003EC088
+const char *g_genericBankPath = "sound\\generic.awd";    // 0x003EC100
+float g_slipRateLo = -0.4f;                              // 0x003EC1E0
+float g_slipRateHi = 1.0f;                               // 0x003EC1E4
+float g_humanLayerScale = 0.5f;                          // 0x003EC1E8
+float g_wheelSlipScale[7] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }; // 0x003EC1EC
+float g_layerScaleA = 1.0f;                              // 0x003EC208
+float g_layerScaleB = 3.0f;                              // 0x003EC20C
+float g_layerPitchBase[2] = { 1000.0f, -1000.0f };       // 0x003EC210
+float g_slipPositiveScale = 0.025f;                      // 0x003EC218
+float g_slipLimitHi = 20.0f;                             // 0x003EC21C
+float g_slipLimitLo = 20.0f;                             // 0x003EC220
+CEngineSoundDebug g_engineSoundDebug;                    // 0x00479DA0
+float g_boostOutVolume;                                  // 0x00479EC4
+CVehicleAudioCfg g_vehicleCfgs[6];                       // 0x00479EC8
+float g_aiBoostLoopVolume;                               // 0x0047A018
+float g_boostReadyVolume;                                // 0x0047A01C
+float g_audio47A020;                                     // 0x0047A020
+float g_boostVolume;                                     // 0x0047A024
+float g_boostChainVolume;                                // 0x0047A028
+float g_aiBoostInVolume;                                 // 0x0047A02C
+float g_boostInVolume;                                   // 0x0047A030
+int g_numVehicleCfgs;                                    // 0x004A1DC0
+bool g_surroundTuned;                                    // 0x004A1DC4
+bool g_boostVolumesRegistered;                           // 0x004A1DC5
+// ==== end of data ====

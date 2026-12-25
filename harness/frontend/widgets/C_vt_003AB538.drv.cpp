@@ -54,10 +54,10 @@ void CFeTexDict::Free(int layer, void *mem)
     list->heap->freeList = block;
 }
 CFeTexDict g_feTexDict;
-float g_fe_407C58 = 513.0f;
-float g_fe_571074;
-int   g_fe_5710B0;
-float g_fe_5710B8;
+extern float g_fe_407C58;
+extern float g_fe_571074;
+extern int g_fe_5710B0;
+extern float g_fe_5710B8;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5710B8, g_fe_5710B0, g_fe_571074
 void *volatile g_esc538c[] = { &g_feTexDict.m_layers, &g_widgetMgr.m_w49D0.m_active };
 extern "C" char g_widgetMgrStorage[0x7640];
@@ -110,7 +110,7 @@ void CFeSpriteDef::SetupFontText(float height, CFont *font, const CVec2 *anchor,
 }
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention (width=XMM1, pivot=ECX, anchor=EDX).
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

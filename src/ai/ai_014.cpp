@@ -1392,11 +1392,11 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
 // m13s 34 unchanged (30 builds): equal arms on `cover > m_dtBetweenEndVehicle` round `cover = cover - dt * 0.5f` score 47 but give dt / right / up
 // the game's XMM4 / 5 / 6; then cover is in XMM7 for XMM3 and the first corner in XMM3 for XMM7.
 // t7x 179 -> 26 (31 builds; every instruction now): the two matrices are whole copies (`m1 = *car->m_matrix; .. m2 = m1;`), row 3 taken out of m1 first,
-// both row 3 sums behind the racer position. Left: one XMM rotation: v0 (game XMM7, last) is coloured before cover, dt and rows 0-1. COMPUTED (regorder.py
-// --blocks): N 16, v0 key 256, cover 192, dt 180, rows 128; the game's order needs one more counted use of cover and of each row, two of dt; equal arms
-// there merge too early (26) or add a web (79). And matrix / racer load at the head tie (schedorder.py: EQUAL, seq): reading the matrix first 26, 177.
-// t8x (5 forms, 26 holds): v0's web split by equal arms with a live condition 210-212, row 3's add in arms 77-126, `i ? pv : pv` 96.
-// FUNCTION: 0x0016ec70 (NONMATCHING 26; before t7x: k1a 34 unchanged, 1,290 generated forms of the matrix block, `rel` and `cover`. h15a, link score 179: ai_016's real bodies called from AIAddSweptBox 0x16D420 (0x173C60, 0x174050,
+// both row 3 sums behind the racer position.
+// m47x 26 -> 0, plain C++: (1) m1's row 3 in ONE expression with the product inside, in front of `m2 = m1`: the product is then no named value (web, key 256)
+// but a temporary, which gets its register last (XMM7), and one matrix row goes through memory as in the game (26 -> 2). `vel * cover` (operator*) stays a
+// web (26). (2) The matrix pointer in a local with BOTH uses, in front of the racer's: a single-use local is moved to its use (2), two uses keep its place.
+// FUNCTION: 0x0016ec70 (MATCH, m47x; history: before t7x: k1a 34 unchanged, 1,290 generated forms of the matrix block, `rel` and `cover`. h15a, link score 179: ai_016's real bodies called from AIAddSweptBox 0x16D420 (0x173C60, 0x174050,
 // 0x1742F0, ..) let LTCG see that the row pointers do not escape, which moves the racer position's read (TU alone in the link: 81);
 // it hangs on 0x16D420's body. h5a 34 unchanged: hill climb over statement orders and the forms of the last block. h2a 122 -> 34: the racer car's position through FlowCarPosition (116), the time step read from the tuning at
 // each use (106), then both steps and the racer position computed before the first row 3 add, and row 3 read before the m1.row[2] store (34).
@@ -1408,8 +1408,9 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
 {
     for (int i = 0; i < g_hudCarCount; i++) {
         CAIFlowCar *car = (CAIFlowCar *)g_flowCars[i];
+        const CMatrix *cm = car->m_matrix;          // (m47x) used twice, in front of r0
         CAIAvoidRacer *r0 = m_racer;
-        CVec4 rel = Vec4Sub(((CAIFlowCar *)r0->m_car)->m_vel, car->m_matrix->row[2] * car->m_vel.w);
+        CVec4 rel = Vec4Sub(((CAIFlowCar *)r0->m_car)->m_vel, cm->row[2] * car->m_vel.w);
         float len;
         if (kVec4ZeroLenSq > LengthSq(rel)) {
             len = 0.01f;
@@ -1419,7 +1420,7 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
             if (len < 0.01f)
                 len = 0.01f;
         }
-        CVec4 d = Vec4Sub(car->m_matrix->row[3], m_20);
+        CVec4 d = Vec4Sub(cm->row[3], m_20);
         if (Abs(d.y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
             continue;
         CAIAvoidRacer *r = m_racer;
@@ -1453,13 +1454,13 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         CVec4 pos = m1.row[3];
         CVec4 vel;
         vel.v = car->m_vel.v;
-        CVec4 v0 = vel * cover;
+        float t = cover;
+        m1.row[3].v = _mm_add_ps(pos.v, _mm_mul_ps(vel.v, _mm_load1_ps(&t)));   // (m47x) one expression, no named product
         CMatrix m2;
         m2 = m1;
         float e = g_aiTuning.m_dtBetweenEndVehicle + cover;
         CVec4 v1 = vel * e;
         CVec4 racerPos = FlowCarPosition((CAIFlowCar *)r->m_car);
-        m1.row[3] = Vec4Add(pos, v0);
         m2.row[3] = Vec4Add(m1.row[3], v1);
         float s2 = dir.Dot(Vec4Sub(m1.row[3], racerPos));
         AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],
@@ -1573,3 +1574,11 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
     m_44c = Vec4Sub(m_20, m_10).Dot(m_30);
     m_448 = 0.0f - Vec4Sub(m_20, m_00).Dot(m_30);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_ai3F72C4 = -1;                                     // 0x003F72C4
+int g_ai3F72C8 = -1;                                     // 0x003F72C8
+int g_ai3F72CC = -1;                                     // 0x003F72CC
+int g_ai3F72D0 = -1;                                     // 0x003F72D0
+int g_ai3F72D4 = -1;                                     // 0x003F72D4
+// ==== end of data ====

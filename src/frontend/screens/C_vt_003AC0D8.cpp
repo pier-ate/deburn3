@@ -737,3 +737,8 @@ void C_vt_003AC0D8::Slot1()
 {
     m_10 = false;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const unsigned short g_feBlankText[2] = { 32, 0 }; // 0x0038F358
+bool g_fe_4A1D46;                                        // 0x004A1D46
+// ==== end of data ====

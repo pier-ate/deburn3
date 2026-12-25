@@ -122,7 +122,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5(CRecordTable *tbl)
 }
 
 // ---- p313_vehi: 0x10D490 (caller 0x10D1C0: eax=car, edi=mark, push dt, push rng) and 0x10E690 (caller 0x111CD0: esi=g_64ACE8) ----
-float g_flowTune[4] = { 40.0f, 1.0f, 0.5f, 10.0f };     // 0x0041A4B0
+extern float g_flowTune[];     // 0x0041A4B0
 CgsID g_trafficCarIds[64];                              // 0x00647B70
 void *volatile harness_escape_p313[] = { g_trafficCarIds };
 static CFlowCarView *volatile g_flowCar;
@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) void HarnessEntry7()
 // ---- p349_vehi: 0x10C5F0 (caller 0x1AA33C: push &world->m_3c2e8, test al) ----
 #include "core/valuedb.h"
 extern CValueDB *g_valueDB;             // 0x004A1E94 (defined in crashprops.vdbptr.nogl.cpp)
-const char *g_cadCfgPath = "../Export/ValueDB/Physics/cad.cfg";     // 0x003EBDC8
+extern const char *g_cadCfgPath;     // 0x003EBDC8
 // 0x1AEEB0 ValueDBMakeKey: name=EAX, group and cfg on the stack, caller pops.
 unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
 {

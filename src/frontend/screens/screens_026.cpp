@@ -1039,3 +1039,18 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
     }
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
+    { 15, 15 }, { 15, 15 }, { 0, 15 }, { 1, 15 }, { 0, 1 }, { 2, 1 }, { 2, 3 }, { 4, 5 }, { 15, 15 }, { 13, 14 },
+};
+CFrontEndRequest g_frontEndRequest;                      // 0x00463C78
+signed char g_fe_463D57;                                 // 0x00463D57
+UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
+SOnlineBoardRow g_onlineBoard[8];                        // 0x004686C0
+float g_fe_56C5C4 = StartValue(30.0f);                   // 0x0056C5C4
+float g_fe_56C59C = StartValue(95.0f);                   // 0x0056C59C
+float g_fe_56C570 = StartValue(580.0f);                  // 0x0056C570
+float g_fe_56C5BC = StartValue(305.0f);                  // 0x0056C5BC
+// ==== end of data ====

@@ -109,4 +109,6 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     Draw2DRects((const C2DColour *)&c2, &origin, q, 1, &g_feIconUVs[0].uv0);
 }
 
-
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CVec2 g_fePanelUV[2] = { CVec2(0.96875f, 0.96875f), CVec2(1.0f, 1.0f) }; // 0x00572748
+// ==== end of data ====

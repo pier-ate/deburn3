@@ -15,7 +15,9 @@
 extern unsigned short *g_feTextHeap;    // 0x00559278 (bump allocator for text buffers)
 extern CFont *g_fontSmall;              // 0x004D6188
 extern CVec4 g_feColourSelected;        // 0x00557890
-extern CVec2 g_fe_406850;               // 0x00406850 (.data, 288 x 112: the root's position)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_406850Data;  // 0x00406850 (.data, 288 x 112: the root's position)
+#define g_fe_406850 ((CVec2 &)g_fe_406850Data)
 extern float g_fe_56FF78;               // 0x0056FF78
 extern float g_fe_56FF00;               // 0x0056FF00
 extern CFeTextBoxParams g_fe_56FF58;    // 0x0056FF58 (offset 0,0; size 24; scale 1; g_fontSmall; -1, -1)
@@ -173,3 +175,12 @@ void C_vt_003AB508::Release()
     FeFreeRootSprite(m_root);
     m_root = 0;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+SVec2Init g_fe_406850Data = { 288.0f, 112.0f };          // 0x00406850
+CFeTextBoxParams g_fe_56FF58;                            // 0x0056FF58
+float g_fe_56FF78 = StartValue(320.0f);                  // 0x0056FF78
+float g_fe_56FF00 = StartValue(272.0f);                  // 0x0056FF00
+// ==== end of data ====

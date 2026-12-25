@@ -2021,3 +2021,10 @@ void __stdcall Func_18E3E0(CB3PlayerCar *self)
     look->row[3] = mat.row[3];
     NormaliseLook(look);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CSlotState16 g_slotStateC[1];                            // 0x003F9DC4
+CSlotState16 g_slotStateB[1];                            // 0x003FA0E4
+CLock g_lockOwner2;                                      // 0x003FA4D4
+CSlotState16 g_slotStateA[1];                            // 0x003FA5A4
+// ==== end of data ====

@@ -12,7 +12,7 @@ static volatile float g_showF[2];
 
 CFont *g_font;                          // 0x4D6180
 // g_hudManager (its colourHi, 0x54FA20): defined in hud_012.drv.cpp
-UTF16 g_barTitleBuf[0x50];              // 0x463A50
+extern UTF16 g_barTitleBuf[];              // 0x463A50
 
 // A callee that writes XMM0-5 and the three caller-saved GPRs, nothing else (SetupTextBox's clobber set in the game).
 static __declspec(noinline) void ShowClobXmm05()

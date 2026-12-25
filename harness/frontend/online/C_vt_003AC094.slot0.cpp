@@ -20,7 +20,7 @@
 
 COnlinePlayerInput g_onlinePlayers[2];      // 0x4AE724
 signed char g_onlineActivePlayer;           // 0x4AED45
-float g_fe_56F20C;                          // 0x56F20C
+extern float g_fe_56F20C;                          // 0x56F20C
 
 // 0x17810/0x17850/0x17890: this=EDX, player=AL, returns AL.
 static void __fastcall S0MenuSink(int a, int b) { g_onlSink[21] = a + b; g_onlClob(); }
@@ -66,7 +66,7 @@ static volatile int g_aeSink[16];
 static void (*volatile g_aeClob)();
 #include "camera/cartables.h"
 extern const CgsID g_carIds[67] = { 1 };    // 0x39FC90
-float g_fe_56F208, g_fe_56F1F4;        // 0x56F208, 0x56F1F4
+extern float g_fe_56F208;  extern float g_fe_56F1F4;        // 0x56F208, 0x56F1F4
 char g_feCameraTarget[16];              // 0x557990
 CFont *g_font;                          // 0x4D6180
 CTexDict *g_feTextures;                 // 0x4D41D0

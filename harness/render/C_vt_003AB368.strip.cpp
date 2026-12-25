@@ -7,14 +7,13 @@
 #include "common/align.h"
 #include "common/pin.h"
 
-float g_bf3DC = 1.0f, g_bf3E0 = 2.0f, g_bf40C = 3.0f, g_bf43C = 4.0f, g_bf468 = 5.0f, g_bf478 = 6.0f, g_bf488 = 7.0f,
-      g_bf4C0 = 8.0f, g_bf4CC = 9.0f;
+extern float g_bf4CC;  extern float g_bf4C0;  extern float g_bf488;  extern float g_bf478;  extern float g_bf468;  extern float g_bf43C;  extern float g_bf40C;  extern float g_bf3E0;  extern float g_bf3DC;
 C2DTexture *g_boostFlameTexTable[41];
 unsigned char g_d3dDirtyFlags;
 unsigned g_d3dVSConstShadow[8];
-unsigned g_2dVSConst[8];
+extern unsigned g_2dVSConst[];
 int g_2dPrimTable[8][3];
-int g_2dPrim;
+extern int g_2dPrim;
 struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf3DC, g_bf468, g_bf40C, g_bf488, g_bf4CC, g_bf4C0, g_bf43C, g_bf3E0, g_bf478, g_2dPrim

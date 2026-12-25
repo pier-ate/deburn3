@@ -4,7 +4,7 @@
 #include "camera/cartables.h"
 
 CgsID g_trafficCarIds[254];             // 0x00647B70
-extern const int g_trafficNameText[40] = { 1 };
+extern const int g_trafficNameText[];
 static void (*volatile g_lib)();
 volatile int g_sink;
 #include "score/scoremessage.h"

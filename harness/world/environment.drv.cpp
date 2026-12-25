@@ -102,8 +102,8 @@ CRaceState g_raceState;
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;
 int g_localOwnerId;
-int g_3FA5E4, g_3FA66C, g_3FA65C;
-float g_flareGreenLift = 0.3f;
+extern int g_3FA66C;  extern int g_3FA65C;  extern int g_3FA5E4;
+extern float g_flareGreenLift;
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
@@ -183,7 +183,7 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
 #include "cg1/twod.h"
 #include "world/worldenv.h"
 D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
-float g_envSkyBandVLo = 0.765625f, g_envSkyBandVHi = 1.015625f;
+extern float g_envSkyBandVLo;  extern float g_envSkyBandVHi;
 int g_pickupState[10];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dBoundTexture;
@@ -213,7 +213,7 @@ static int g_sinkB;
 static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
 CTexDict *g_hudTextures;
-int g_sunTexA, g_sunTexC, g_sunTexB;
+extern int g_sunTexC;  extern int g_sunTexB;  extern int g_sunTexA;
 __declspec(align(16)) char g_statusTableStorage[0x990];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 extern "C" char g_loadQueueStorage[0x800];

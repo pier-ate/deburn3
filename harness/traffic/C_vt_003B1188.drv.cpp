@@ -28,7 +28,7 @@ struct CRumbleHead { int m_0; char *m_4; char *m_8; };
 CRumbleHead g_rumbleHead;               // 0x005A3AA0
 char g_rumblePoolA[0x1800];             // 0x005A3AB0
 char g_rumblePoolB[0x10];               // 0x005A52B0
-CVec4 g_vecZero4A3830;                  // 0x004A3830
+extern CVec4 g_vecZero4A3830;                  // 0x004A3830
 void *volatile harness_escape_m8[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB, &g_vecZero4A3830 };
 int __stdcall ResetPartRecord(CInertiaView *rec);
 void SetPartInertia(CInertiaView *rec, const float *box);

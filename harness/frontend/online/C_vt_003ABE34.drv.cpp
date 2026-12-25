@@ -88,7 +88,7 @@ PIN_FUNC(XlUserFn_210BB0);
 PIN_FUNC(XlUserFn_210C40);
 // 0x3EB0D0: the message table (filled by a dynamic initialiser, or LTCG folds it).
 struct SOnlineMessage { int textId; int prompt; };
-SOnlineMessage g_onlineMessages[16];
+extern SOnlineMessage g_onlineMessages[];
 COnlinePlayerInput g_onlinePlayers[8];
 static int InitMessages() { for (int i = 0; i < 16; i++) { g_onlineMessages[i].textId = 3 + i; g_onlineMessages[i].prompt = (i * 5) & 9; } return 0; }
 static int g_onlineMsgInit = InitMessages();

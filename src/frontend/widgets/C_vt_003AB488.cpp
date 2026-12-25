@@ -205,3 +205,10 @@ void C_vt_003AB488::Release()
     t->FreeAll();
     m_active = false;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+const char *g_tallyTextureNames[8] = {                   // 0x003EB120
+    "HUD_crash_score01", "HUD_crash_score02", "HUD_crash_score03", "HUD_crash_breaker", "HUD_crash_x2", "HUD_crash_x4",
+    "HUD_crash_skull", "HUD_crash_stealer",
+};
+// ==== end of data ====

@@ -3297,3 +3297,42 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
 }
 #undef BANK_SLOTS
 #undef BK
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_netStampLead8 = -1;                                // 0x003EBDC0
+int g_netStampWords[28] = {                              // 0x003EBDCC
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+};
+float g_carCarRestitution = 0.1f;                        // 0x003EBE3C
+float g_carTrafficLift = 0.1f;                           // 0x003EBE40
+float g_carTrafficCrashMph = 75.0f;                      // 0x003EBE44
+float g_carTrafficCrashMphRep = 20.0f;                   // 0x003EBE48
+float g_carCarCrashMph = 150.0f;                         // 0x003EBE4C
+float g_crashPairCrashDepth = 5000.0f;                   // 0x003EBE50
+float g_crashPairCrashDepthRacer = 2500.0f;              // 0x003EBE54
+float g_carCarSwipeMphBase = 30.0f;                      // 0x003EBE5C
+float g_carCarRearMphBase = 20.0f;                       // 0x003EBE60
+float g_carCarSwipeMphRange = 20.0f;                     // 0x003EBE64
+float g_carCarRearMphRange = 50.0f;                      // 0x003EBE68
+float g_carTrafficImpulseScale = 100.0f;                 // 0x003EBE6C
+float g_carTrafficImpulseCap = 2000.0f;                  // 0x003EBE70
+float g_carTrafficDepthScale = 0.1f;                     // 0x003EBE74
+float g_crashPairTakedownGap = 1.5f;                     // 0x003EBE7C
+float g_carCarLightFraction = 0.3f;                      // 0x003EBE80
+float g_blastRangeB = 20.0f;                             // 0x003EBE84
+float g_blastRangeA = 30.0f;                             // 0x003EBE88
+float g_blastForceB = 2.0f;                              // 0x003EBE8C
+float g_blastForceA = 3.0f;                              // 0x003EBE90
+int g_blastDirs = 6;                                     // 0x003EBE94
+float g_blastDebrisScale = 35.0f;                        // 0x003EBE98
+float g_blastSpinScale = 0.35f;                          // 0x003EBE9C
+float g_crashPairNormalBlend = -0.9f;                    // 0x0041A4C0
+float g_carCarSwipeMph = 35.0f;                          // 0x0041A4C4
+float g_carCarSwipeMphLow = 20.0f;                       // 0x0041A4C8
+float g_carCarSwipeAngle = 40.0f;                        // 0x0041A4CC
+float g_carCarPushScale = 20.0f;                         // 0x0041A4D0
+CVehicleTuning g_vehicleTuning[6];                       // 0x00478A50
+bool g_netClockFlag;                                     // 0x004A1D8C
+float g_crashPairRestitution;                            // 0x004A1D98
+int g_netClockTick;                                      // 0x004A1D9C
+// ==== end of data ====

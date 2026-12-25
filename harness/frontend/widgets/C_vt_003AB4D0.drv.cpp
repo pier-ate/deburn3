@@ -2,10 +2,10 @@
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k39B2B0 = 0.35f;
 extern const float g_k384A80 = 0.15f;
-extern const float g_k3A69B4 = 0.2f;
-extern const float g_k397EE0 = 144.0f;
+extern const float g_k3A69B4;
+extern const float g_k397EE0;
 extern const float g_k3A69C0 = 0.9f;
-extern const float g_k396EB0 = 320.0f;
+extern const float g_k396EB0;
 extern const float g_k3A7950 = 20.0f;
 // Harness driver for src/frontend/widgets/C_vt_003AB4D0.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
@@ -36,7 +36,7 @@ CFeTexDict g_feTexDict;
 void *volatile g_drvEscapeLayers = &g_feTexDict.m_layers;
 char       g_feCameraTarget[16];
 CVec4      g_feColourFade, g_feColourOn, g_feColourOff, g_feColourSelected;
-float      g_fe_5715F8, g_fe_5716D8, g_fe_5717A8, g_fe_571570;
+extern float g_fe_5717A8;  extern float g_fe_5716D8;  extern float g_fe_5715F8;  extern float g_fe_571570;
 float      g_feBlendScale;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5717A8, g_fe_571570, g_fe_5715F8, g_fe_5716D8
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -75,17 +75,17 @@ static void *volatile g_psink0[4];
 // 0xDE220 Func_DE220 is the real body in src now (p542_fe).
 // esc35: the game body has fsin (0xE168D) but ASM_OPAQUE() here costs 0xE1F10 (142->156): left transparent, unexplained
 // 0xE12D0 Func_E12D0 is the real body in src now (p499_fe); its externs (dynamic initialisers in the game):
-float g_fe_571598 = 0.0f, g_fe_5716F4 = 0.0f, g_fe_5715FC = 0.1f, g_fe_57176C = 0.2f, g_fe_5717C4 = 0.3f, g_fe_571798 = 0.5f;
-float g_fe_571620 = 10.0f, g_fe_571794 = 5.0f, g_fe_571748 = 4.0f, g_fe_5717B8 = 2.0f, g_fe_571630 = 2.5f;
-float g_fe_57164C = 320.0f, g_fe_57177C = 240.0f;
+extern float g_fe_5717C4;  extern float g_fe_571798;  extern float g_fe_57176C;  extern float g_fe_5716F4;  extern float g_fe_5715FC;  extern float g_fe_571598;
+extern float g_fe_5717B8;  extern float g_fe_571794;  extern float g_fe_571748;  extern float g_fe_571630;  extern float g_fe_571620;
+extern float g_fe_57177C;  extern float g_fe_57164C;
 extern const CVec4 g_fe408150 =CVec4(_mm_set1_ps(1.0f));
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5717C4, g_fe_57176C, g_fe_571794, g_fe_571748, g_fe_5717B8, g_fe_57177C, g_fe_571630, g_fe_571598, g_fe_5715FC, g_fe_57164C, g_fe_5716F4, g_fe_571798, g_fe_571620
 void *volatile g_drvEscapeE12D0[] = { 0  };
 // 0xDAED0 / 0xDB4E0: this on the stack, ret 4, realign the stack. 0xDD9C0: this=EAX.
 // 0xDAED0 is the real body in src now; its externs:
-float g_fe4A1D5C;
+extern float g_fe4A1D5C;
 CVec2 g_fe57173C_4, g_fe57173C_14;
-bool g_fe4A1D6C;
+extern bool g_fe4A1D6C;
 CVec2 g_fe4080E8(2.0f, 2.0f);
 CVec2 g_fe4131C8[8];
 int g_fe_4D4248;
@@ -112,12 +112,12 @@ static __declspec(noinline) void CallD8530(int i)
     g_picker.Func_D8530(1, i, 1);
     g_picker.Func_D8530(1, i, 2);
 }
-float g_feFadeRate, g_fe57173C = 1.25f;
+extern float g_feFadeRate;  extern float g_fe57173C;
 void *volatile g_escFadeRate[] = { &g_feFadeRate, &g_fe57173C };
 CB3FrontEnd g_frontEnd;
 float g_fe_557A60;
 int g_feScreenPhase;
-void *g_fe4A1D58;
+extern void *g_fe4A1D58;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D58
 void *volatile g_drvEscapeSfx[] = { &g_frontEnd, &g_fe_557A60, &g_feScreenPhase, &g_feTexDict };
 // 0x154A0: this=EDI (kept), calls out.
@@ -155,7 +155,7 @@ void *volatile g_drvEscapeDA0B0[] = { &g_fe408128 };   // the game reloads both 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 static void *volatile g_psink[4];
 static volatile float g_fsink[4];
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
@@ -170,8 +170,8 @@ void *volatile g_drvEscape3[] = { &g_f };
 
 // The game's callers hold 16-aligned frames (0xDC3E0, 0xDD850, 0xE12D0).
 CSfxPlayer g_sfx;
-float g_fe4A1D68;
-float g_fe_5715B0 = 1.0f;
+extern float g_fe4A1D68;
+extern float g_fe_5715B0;
 CB3Game g_game;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5715B0
 void *volatile g_drvEscapeDAC70[] = { &g_game, &g_feTexDict };
@@ -217,11 +217,11 @@ static __declspec(noinline) void CallBars(float t)
 }
 
 // 0xE09F0 is the real function now (src). 0xDF960: this=EAX, holds an aligned frame.
-void *g_fe4A1D50;
-bool g_fe4A1D54;
+extern void *g_fe4A1D50;
+extern bool g_fe4A1D54;
 // g_fe571668 not escaped (esc250): the game only writes it from its dynamic initialiser, never takes its address,
 // so 0xE1F10 loads it before its own +0x704 store.
-float g_fe571668;
+extern float g_fe571668;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D50
 // esc339: re-escaped g_fe4A1D54 (esc305 had un-escaped it as DIRECT-RW; escaped alone, harness --score all 0xD8530 1405 -> 1401,
 // nothing worse; with g_fe4A1D50 too it is 0xDAED0 456 -> 449 but 0xDB4E0 1409 -> 1437, see below)
@@ -239,7 +239,7 @@ static __declspec(noinline) void CallE0E80()
     g_picker.Func_E0E80();
 }
 // 0xD6670 (FeSlotSlideTo) is the real body in the src file now (p=ECX, slot=EDI, u=XMM0; realigns the stack).
-float g_feSlideOffsets[4] = { 10.0f, 0.0f, 10.0f, 0.0f };   // 0x408130 (.data)
+extern float g_feSlideOffsets[];   // 0x408130 (.data)
 static __declspec(noinline) void CallE0080(float t)
 {
     CVec2 al(t, t);
@@ -261,7 +261,7 @@ short g_layoutBoxesStorage[96] = { 1, 2, 3 };
 void *volatile g_drvEscapeTables[] = { g_eventsStorage, g_eventGroupsStorage, g_layoutBoxesStorage };
 // c1x: GetEventTrack 0x1582D0 and GetTrackPoint 0x158790 are the real bodies (.d80e0.cpp, .camera002.cpp).
 // 0xE0740: this=EBX, holds an 8-aligned frame; 0xDC3E0: this=EDI, realigns the stack.
-float g_fePickStart = 0.4f, g_feLayoutRefW = 416.0f, g_fe571610 = 656.0f, g_fe571778 = 400.0f, g_fe4A1D64;
+float g_fe571610 = 656.0f;  extern float g_fePickStart;  extern float g_feLayoutRefW;  extern float g_fe571778;  extern float g_fe4A1D64;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feLayoutRefW, g_fePickStart, g_fe571610, g_fe4A1D64, g_fe571778
 void *volatile g_drvEscapeE0250[] = { 0  };
 // 0xDC3E0 is the real body in the src file now (p532_fe); the game's one caller is 0xE0CA0.

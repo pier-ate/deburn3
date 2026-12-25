@@ -117,3 +117,8 @@ void CModelLight::SetColour(int material, const CVec4 *colour)
     RwXbDrawWithState(6, 4, (int)verts, 0x20);
     ResetAlphaBlend();
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+float g_lightGlowSide = 10.0f;                           // 0x0041A79C
+float g_lightGlowUp = 5.0f;                              // 0x0041A7A0
+// ==== end of data ====

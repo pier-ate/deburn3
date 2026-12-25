@@ -12,7 +12,7 @@ static void (*volatile g_cbClob)();
 static volatile int g_cbSink[16];
 
 SProfileRecord *g_profile;              // 0x44CFBC
-bool g_fe_4A1D46;                       // 0x4A1D46
+extern bool g_fe_4A1D46;                       // 0x4A1D46
 
 // 0x158920 (cdecl, region on the stack)
 bool IsRegionAvailable(int region)

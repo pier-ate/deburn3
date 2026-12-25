@@ -365,7 +365,11 @@ static inline CVec4 BtSplat(float f)
     return r;
 }
 
-extern CVec4 g_bootAxisX, g_bootAxisY;  // 0x003F7F70, 0x003F7F80 (unit axes, .data)
+#include "core/vec4init.h"
+extern SVec4Init g_bootAxisYData;  // 0x003F7F80
+#define g_bootAxisY ((CVec4 &)g_bootAxisYData)
+extern SVec4Init g_bootAxisXData;  // 0x003F7F70
+#define g_bootAxisX ((CVec4 &)g_bootAxisXData)
 
 // 0x12FA40 (physics_002.cpp; damage=EAX, c=ECX, the rest on the stack, ret 0x2C): spawns one debris piece.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
@@ -706,3 +710,10 @@ void CBootTask::Stop()
     *delay = 2;
     m_step = 0x18;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec4init.h"
+SVec4Init g_bootAxisXData = { 1.0f, 0.0f, 0.0f, 0.0f };  // 0x003F7F70
+SVec4Init g_bootAxisYData = { 0.0f, 1.0f, 0.0f, 0.0f };  // 0x003F7F80
+int g_bootKeepView;                                      // 0x004A1C70
+// ==== end of data ====

@@ -559,3 +559,9 @@ void FixSideVelocity(CCarView *a, CCarView *b)
     u = u * 1.5f;
     b->m_E0 -= u;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_engineIdleTune[2] = { 16.0f, 0.1f };             // 0x0041A4F8
+float g_towBreakDistSq = StartValue(1.44f);              // 0x005A8094
+// ==== end of data ====

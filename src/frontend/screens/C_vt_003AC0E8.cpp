@@ -167,3 +167,7 @@ void C_vt_003AC0E8::Slot0()
         break;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_saveSpaceNeeded;                                   // 0x0044CB14
+// ==== end of data ====

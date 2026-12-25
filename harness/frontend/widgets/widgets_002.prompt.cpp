@@ -2,5 +2,5 @@
 // What game_010.cpp needs beyond it stays unresolved.
 #include "../../../src/game/game_010.cpp"
 float g_hudPromptTable[16];
-CUiFadeEntry g_uiFadeTable[64];
+extern CUiFadeEntry g_uiFadeTable[];
 void *volatile g_prompt002Esc[] = { g_hudPromptTable, g_uiFadeTable };

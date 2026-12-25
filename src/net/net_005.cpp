@@ -150,3 +150,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctxp)
     Draw2DColouredVerts(&zero, pts, 6, uvs, cols);
 }
 #endif // B3_NET005_DRAWFEBAR_DRAFT
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+float g_barHeight = 14.0f;                               // 0x00409884
+// ==== end of data ====

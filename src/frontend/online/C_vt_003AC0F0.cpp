@@ -261,8 +261,11 @@ struct COnlineNavView
 extern float g_fe_56F140;               // 0x0056F140 menu y
 extern float g_fe_56F154;               // 0x0056F154 menu width
 extern float g_fe_56F1AC;               // 0x0056F1AC menu x
-extern CVec2 g_fe_405AB0;               // 0x00405AB0 panel anchor (48, 112)
-extern CVec2 g_fe_405AB8;               // 0x00405AB8 panel size (544, 288)
+#include "core/vec2init.h"
+extern SVec2Init g_fe_405AB0Data;  // 0x00405AB0 panel anchor (48, 112)
+#define g_fe_405AB0 ((CVec2 &)g_fe_405AB0Data)
+extern SVec2Init g_fe_405AB8Data;  // 0x00405AB8 panel size (544, 288)
+#define g_fe_405AB8 ((CVec2 &)g_fe_405AB8Data)
 extern CVec2 g_fe_4A3088;               // 0x004A3088 panel pivot
 
 // One buddy-roster flag of the persona (the game inlines the lookup + test at every use).
@@ -951,3 +954,14 @@ void COnlineScreen3AC0F0::Func_ACB90()
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+SVec2Init g_fe_405AB0Data = { 48.0f, 112.0f };           // 0x00405AB0
+SVec2Init g_fe_405AB8Data = { 544.0f, 288.0f };          // 0x00405AB8
+CVec2 g_fe_4A3088;                                       // 0x004A3088
+float g_fe_56F154 = StartValue(640.0f);                  // 0x0056F154
+float g_fe_56F1AC = StartValue(320.0f);                  // 0x0056F1AC
+float g_fe_56F140 = StartValue(256.0f);                  // 0x0056F140
+// ==== end of data ====

@@ -14,8 +14,8 @@ static void (*volatile g_opaque)();
 static volatile int g_sink;
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 float g_debugQuadAlpha;                 // 0x004A1D34
-float g_lightGlowUp = 5.0f;             // 0x0041A7A0
-float g_lightGlowSide = 10.0f;          // 0x0041A79C
+extern float g_lightGlowUp;             // 0x0041A7A0
+extern float g_lightGlowSide;          // 0x0041A79C
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_debugQuadAlpha
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_graphicsManager };
 

@@ -18,7 +18,7 @@
 #include "../../../src/frontend/widgets/C_vt_003AB4E0.cpp"
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h; read by C_vt_003AB4E0.cpp)
 
-float g_fe_56FFD8, g_fe_56FFCC;         // runtime-initialised slide distances read by CB3CarouselComponent (p192_fe)
+extern float g_fe_56FFD8;  extern float g_fe_56FFCC;         // runtime-initialised slide distances read by CB3CarouselComponent (p192_fe)
 
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
@@ -123,8 +123,8 @@ bool CB3CarouselComponent::Func_BD180(int a, int sel, int mode, bool c)
     g_sink[17] = (int)this + x;
     return true;
 }
-float g_fe_570064;
-CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930, g_fe_4A3210;
+extern float g_fe_570064;
+CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930;  extern CVec2 g_fe_4A3210;
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); calls out.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
@@ -258,7 +258,7 @@ CFeWidget *g_feWidgets;
 CFeShowCar g_feShowCars[5];
 void __stdcall Func_BE250(CB3CarouselComponent *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 // Func_BCF50: now defined in the included C_vt_003AB4E0.cpp (p229_fe); its externals (never called by this TU):
-float g_fe_56FFC4, g_fe_57004C;
+extern float g_fe_57004C;  extern float g_fe_56FFC4;
 CVec2 g_fe_406938, g_fe_406940, g_fe_406948, g_fe_406950, g_fe_406958;
 char g_feCameraTarget[16];
 CTexDict *g_feTextures;
@@ -275,7 +275,7 @@ CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(
 // p127_fe: externals of CB3CarouselComponent::Func_BD0D0 / Func_BD9C0 (compiled in above); never called by this TU.
 #include "frontend/C_vt_003AB5D8.h"
 extern const int g_carTextIds[NUM_CARS] = { 0x611, 0x612 };   // sized as camera/cartables.h declares it
-float g_fe_570014, g_fe_57005C;
+extern float g_fe_57005C;  extern float g_fe_570014;
 CVec4 g_feTextColour, g_feTextColour2;
 CFeTexDict g_feTexDict;
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)

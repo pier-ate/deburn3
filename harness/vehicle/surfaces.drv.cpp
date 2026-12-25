@@ -129,11 +129,11 @@ void CCarView::Func_125AC0()
 
 // 0x10A440 SetCarMatrix: the real body (surfaces.bind.cpp).
 // ---- 0x110280 callees (stand-ins) ----
-CVehicleTuning g_vehicleTuning[6];          // 0x00478A50
+extern CVehicleTuning g_vehicleTuning[];          // 0x00478A50
 int g_cullTotals[2][6];                     // 0x00479530
-int g_netStampLead8 = -1;                   // 0x003EBDC0
-int g_netStampWords[28] = { -1 };           // 0x003EBDCC
-bool g_netClockFlag;                        // 0x004A1D8C
+extern int g_netStampLead8;                   // 0x003EBDC0
+extern int g_netStampWords[];           // 0x003EBDCC
+extern bool g_netClockFlag;                        // 0x004A1D8C
 // 0x117730 (this=EAX), 0x122500 (car=ESI), 0x119F40 (slot=ESI), 0x1068A0 (slot=ESI).
 void CVehicle::ResetNetState() { m_224 = -1.0f; g_clob(5); }
 void Func_122500(CVehicle *car)
@@ -279,7 +279,7 @@ extern "C" __declspec(dllexport) void HarnessEntry13()
 }
 
 // ---- p227_veh: callees and call site of 0x1135E0 (caller 0x111D86: push pair; push world) ----
-int g_netClockTick;                         // 0x004A1D9C
+extern int g_netClockTick;                         // 0x004A1D9C
 struct CHitCar;
 struct CHullPairBlock { char pad[0x210]; };
 static CVec4 g_p227Out;
@@ -483,7 +483,7 @@ extern "C" __declspec(dllexport) void HarnessEntryCopySnap(const CCarSnapshot *s
     CopySnapshot(src, dst);
 }
 // Car-contact tuning globals read by Func_1121F0 (non-const, zero-initialised: LTCG must not fold them).
-float g_carCarCrashMph, g_carCarLightFraction, g_carCarPushScale, g_carCarRearMphBase, g_carCarRearMphRange;
-float g_carCarRestitution, g_carCarSwipeAngle, g_carCarSwipeMph, g_carCarSwipeMphBase, g_carCarSwipeMphLow;
-float g_carCarSwipeMphRange, g_carCarSwipeSpeedGap, g_carTrafficDepthScale, g_carTrafficImpulseCap, g_carTrafficLift;
+extern float g_carCarRearMphRange;  extern float g_carCarRearMphBase;  extern float g_carCarPushScale;  extern float g_carCarLightFraction;  extern float g_carCarCrashMph;
+extern float g_carCarSwipeMphLow;  extern float g_carCarSwipeMphBase;  extern float g_carCarSwipeMph;  extern float g_carCarSwipeAngle;  extern float g_carCarRestitution;
+float g_carCarSwipeSpeedGap;  extern float g_carTrafficLift;  extern float g_carTrafficImpulseCap;  extern float g_carTrafficDepthScale;  extern float g_carCarSwipeMphRange;
 unsigned int g_carCarSwipeGuard;

@@ -10,8 +10,8 @@
 static void (*volatile g_fp570)();
 static volatile int g_s570;
 
-float g_fxSkidStep = 1.0f;                  // 0x0041A528
-float g_fxRumbleRoll = 20.0f;               // 0x0041A524
+extern float g_fxSkidStep;                  // 0x0041A528
+extern float g_fxRumbleRoll;               // 0x0041A524
 signed char g_fxPadIndex[8];                // 0x004AED45
 bool g_fxPadEnabled[8];                     // 0x004AED49
 float g_fxPadSmall[8];                      // 0x004AED68

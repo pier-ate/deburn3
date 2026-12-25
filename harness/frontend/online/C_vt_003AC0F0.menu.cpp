@@ -7,8 +7,8 @@
 #include "core/conv.h"
 #include "common/align.h"
 
-float g_fe_56F140, g_fe_56F154, g_fe_56F1AC;
-CVec2 g_fe_405AB0, g_fe_405AB8, g_fe_4A3088;
+extern float g_fe_56F1AC;  extern float g_fe_56F154;  extern float g_fe_56F140;
+CVec2 g_fe_405AB0, g_fe_405AB8;  extern CVec2 g_fe_4A3088;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F1AC, g_fe_56F140, g_fe_56F154
 void *volatile g_menuEsc[] = { &g_fe_405AB0, &g_fe_405AB8, &g_fe_4A3088 };
 

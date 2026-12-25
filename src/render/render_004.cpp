@@ -239,3 +239,15 @@ void DrawEffectStrip(int mode)
     LightDraw(5, 0x540, g_effectDrawArg);
     D3DDevice_SetStreamSource(0, NULL, 0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+D3DSurface *g_effectSavedTarget;                         // 0x004A1D08
+D3DSurface *g_effectSavedDepth;                          // 0x004A1D0C
+float g_domeHiA = StartValue(0.765625f);                 // 0x004D7058
+float g_domeHiB = StartValue(0.015625f);                 // 0x004D9154
+float g_domeLoA = StartValue(0.765625f);                 // 0x004D9164
+float g_domeLoB = StartValue(1.015625f);                 // 0x004D9168
+float g_domeStepT = StartValue(0.2617994f);              // 0x004D9174
+float g_domeStepA = StartValue(0.19634955f);             // 0x004D916C
+// ==== end of data ====

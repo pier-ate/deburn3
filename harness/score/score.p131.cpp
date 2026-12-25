@@ -12,9 +12,9 @@
 static void (*volatile g_fp131)();
 static volatile int g_s131, g_s131b;
 
-float g_takedownWindow = 1.0f;          // 0x3F7400
-int g_comboValues[8] = { 5, 10, 15, 20, 25, 30, 35, 40 };   // 0x3F74D8
-float g_parallelAngle = 25.0f;          // 0x41A798
+extern float g_takedownWindow;          // 0x3F7400
+extern int g_comboValues[];   // 0x3F74D8
+extern float g_parallelAngle;          // 0x41A798
 char g_64ACE8[8];
 CSfxPlayer g_sfx;
 void *volatile harness_escape_p131[] = { &g_takedownWindow, g_comboValues, g_64ACE8 };
@@ -25,9 +25,9 @@ extern const unsigned char g_comboRepeatMsg[16] = { 0, 0, 0x65, 0x66, 0x67, 0x68
 extern const unsigned char g_comboRepeatMsgSlam[16] = { 0, 0, 0x69, 0x6A, 0x6B, 0x6C };      // 0x3A4AF7
 int g_comboRepeatPoints[16] = { 0, 0, 20, 30, 20, 30 };                                      // 0x3F75D8
 int g_comboRepeatPointsSlam[16] = { 0, 0, 40, 50, 30, 40 };                                  // 0x3F7600
-extern const unsigned char g_comboEventMsg[16] = { 0, 1, 2, 0x40, 4, 5, 6, 7, 8, 9, 10, 11 }; // 0x3A4B04
-extern const unsigned char g_slamMsgOwn[16] = { 1, 2, 3, 4, 5, 6, 7, 8 };                    // 0x3A4B18
-extern const unsigned char g_slamMsgVictim[16] = { 1, 2, 3, 4, 5, 6, 7, 8 };                 // 0x3A4B28
+extern const unsigned char g_comboEventMsg[]; // 0x3A4B04
+extern const unsigned char g_slamMsgOwn[];                    // 0x3A4B18
+extern const unsigned char g_slamMsgVictim[];                 // 0x3A4B28
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {

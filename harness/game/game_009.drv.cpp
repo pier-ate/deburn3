@@ -3,10 +3,7 @@
 
 volatile float g_timeNow;               // 0x004AE200
 float g_timeStep;                       // 0x004AE1FC
-const int g_menuButtons[31] = {         // 0x00384168
-    2, 3, 0, 1, 16, 16, 13, 18, 21, 12, 19, 19, 22, 23, 20, 21,
-    22, 23, 18, 18, 18, 19, 18, 0, 1, 2, 3, 22, 23, 18, 19,
-};
+extern const int g_menuButtons[];
 float g_aiScale;                        // 0x0047A1B0
 volatile float g_sink;
 

@@ -7,8 +7,8 @@ extern const float g_k39A25C = 1.5707964f;  // 0x0039A25C (rdataconst.h)
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-float g_camFollowGain = 1.0f;
-float g_camFollowDamp = 15.0f;
+extern float g_camFollowGain;
+extern float g_camFollowDamp;
 void *volatile g_escape;
 __declspec(noinline) void TrackCaller(CFlowTimer *t, float dt)   // 0x15d63e (the caller holds an aligned local)
 {

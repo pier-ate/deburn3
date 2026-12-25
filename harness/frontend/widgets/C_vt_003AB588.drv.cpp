@@ -15,7 +15,7 @@ void CB3ScrollVSelectComponent::Release() {}
 CB3ScrollVSelectComponent g_w588;
 int g_feScreenPhase;                    // 0x00557A64
 float g_fe_557A60;                      // 0x00557A60
-float g_fe_571940, g_fe_5718B4, g_fe_5718C0, g_fe_571888;
+extern float g_fe_571940;  extern float g_fe_5718C0;  extern float g_fe_5718B4;  extern float g_fe_571888;
 CSfxPlayer g_sfx;                       // 0x00411560
 static int g_sfxSink588[2];
 static void (*volatile g_sfxClob588)();
@@ -23,17 +23,17 @@ static void (*volatile g_sfxClob588)();
 void CSfxPlayer::Func_141400() { g_sfxSink588[0] = (int)this; g_sfxClob588(); }
 int g_feNextLayer;
 CFeWidget *g_feWidgets;
-float g_fe_571950;
-float g_fe_5718C8;
-float g_fe_5718AC;
+extern float g_fe_571950;
+extern float g_fe_5718C8;
+extern float g_fe_5718AC;
 char  g_feCameraTarget[16];
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 CFeTexDict g_feTexDict;
-float g_fe_5718C4;
+extern float g_fe_5718C4;
 CVec4 g_feColourSelected;
 CVec4 g_feColourHighlight;
 CVec4 g_fe_408310;

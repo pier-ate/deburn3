@@ -1332,7 +1332,9 @@ void CVehicle::Func_126D40(int part)
 // 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; matrix=ESI; src/net/C_vt_003AC6E8.cpp)
 extern CVec4 g_40ADE0;                  // 0x0040ADE0 (1,0,0,0) .data axes, passed by address (esc465)
 extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
-extern CVec4 g_40AE00;                  // 0x0040AE00 (0,0,1,0)
+#include "core/vec4init.h"
+extern SVec4Init g_40AE00Data;  // 0x0040AE00 (0,0,1,0)
+#define g_40AE00 ((CVec4 &)g_40AE00Data)
 extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) .data; defined in src/vehicle/C_vt_003B1108.cpp (esc487/esc489)
 static const float kPartBangVolume = 100.0f;        // 0x003A2928
 
@@ -1567,3 +1569,16 @@ void LinkOnly_Pin126520(void (__stdcall **f)(CVehicle *, int, float))
     *f = &Func_126520;
 }
 #endif
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec4init.h"
+float g_crashPartBounce = 0.7f;                          // 0x003EBF6C
+float g_crashPartDrag = 3.0f;                            // 0x003EBF70
+float g_crashPartVelDamp = 40.0f;                        // 0x003EBF74
+float g_crashPartSpinKeep = 0.98f;                       // 0x003EBF78
+float g_crashPartSwing = 0.05f;                          // 0x003EBF7C
+float g_crashPartKnockOff = 300.0f;                      // 0x003EBF80
+float g_crashWheelLever = 0.1f;                          // 0x003EBF84
+SVec4Init g_40AE00Data = { 0.0f, 0.0f, 1.0f, 0.0f };     // 0x0040AE00
+CVec4 g_vecZero4A3830;                                   // 0x004A3830
+// ==== end of data ====

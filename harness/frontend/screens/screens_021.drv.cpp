@@ -27,7 +27,7 @@ static CVec4 *volatile g_alignedPtr4;
 int   g_language;
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
-int   g_goalNameIds[30];
+extern int g_goalNameIds[];
 bool  g_savedGoalMet[kNumGoals];
 
 // 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
@@ -167,7 +167,7 @@ bool CB3TableComponent::Func_ECB60(void *c, void *b, int a, void *d, bool flag, 
     return true;
 }
 CVec4 g_feColourSelected;
-float g_fe_56BD78;
+extern float g_fe_56BD78;
 CFont *g_fontSmall;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[12] = 1; }

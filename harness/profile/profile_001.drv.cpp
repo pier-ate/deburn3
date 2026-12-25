@@ -26,7 +26,7 @@ int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
 void SelectEventOrVehicle(int level, SProfileRecord *record);
 CVehicleDb *g_vehicleDb;
 CLobbySlot *g_fe_463C08;
-bool g_goalDoneCopy[20];
+extern bool g_goalDoneCopy[];
 // esc103: FindEvent 0x157E60 and FindVehicleIndex 0x157720 only read tables (no calls, no stores), so they are
 // read-only lookups here too (an opaque g_fp() stand-in tells LTCG they write memory).
 CgsID g_esc103EventIds[8], g_esc103VehicleIds[100];
@@ -76,7 +76,7 @@ CgsID CarAOf(const SProfileRecord *record);
 CgsID SelectedTrackB();
 CgsID CarBOf(const SProfileRecord *record);
 void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);
-extern const signed char g_milestoneTrack[10] = { 1 };
+extern const signed char g_milestoneTrack[];
 extern const unsigned g_milestoneNeed[10] = { 2 };
 void MarkGoals(SProfileRecord *record, const unsigned *mask);
 CgsID ProfileCar();
@@ -86,12 +86,12 @@ void Profile_1C1D0(SProfileRecord *record);
 void Profile_1BFD0(SProfileRecord *record);
 void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);
 
-int  g_profileCar, g_profileTrackA, g_profileTrackB;
-bool g_trackOpen[64];
+extern int g_profileTrackB;  extern int g_profileTrackA;  extern int g_profileCar;
+extern bool g_trackOpen[];
 bool g_carUnlocked[NUM_CARS];
-int  g_numCarsUnlocked;
+extern int g_numCarsUnlocked;
 bool g_goalDone[20];
-int  g_numGoalsDone;
+extern int g_numGoalsDone;
 extern const CgsID g_carIds[NUM_CARS] = { 1 };
 extern const CgsID g_trackVariants[NUM_TRACKS] = { 2 };
 CB3Game g_game;
@@ -130,8 +130,8 @@ extern const int g_carRank[NUM_CARS] = { 1, 2, 3 };
 char g_fe_44D00B[20];
 char g_fe_44D0FA[10];
 
-bool g_profileGoalsCopy[20];
-int  g_profileCompletion, g_profileScore;
+extern bool g_profileGoalsCopy[];
+extern int g_profileScore;  extern int g_profileCompletion;
 void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
 // 0x1AF70 Profile_1AF70 is the real body now (src/profile/profile_001.cpp); it reads the text bank.
@@ -143,7 +143,7 @@ void __stdcall Profile_1C340(SProfileRecord *r);
 void __stdcall Profile_1D4C0(SProfileRecord *r);
 PIN_FUNC(Profile_1C340);
 PIN_FUNC(Profile_1D4C0);
-float g_44D134, g_44D13C;               // Profile_1DBB0 0x1DBB0 is real (src)
+extern float g_44D13C;  extern float g_44D134;               // Profile_1DBB0 0x1DBB0 is real (src)
 // address-taken in the game: Profile_1DBB0 re-reads the use count after storing g_profileCar and
 // stores the best values in the loop (not sunk out of it)
 void *volatile harness_escape_1dbb0[] = { &g_profileCar, &g_44D134, &g_44D13C };
@@ -166,17 +166,17 @@ extern "C" __declspec(naked) void _CIpow()
     __asm fstp st(1)
     __asm ret
 }
-bool g_profileCopyA[0x9E * 4], g_profileCopyB[0x58 * 4 + 2];
+extern bool g_profileCopyB[];  extern bool g_profileCopyA[];
 // g_savedGoalMet and g_goalDone are one object in the original (0x44D00B): alias them so the address map is consistent
 #pragma comment(linker, "/alternatename:?g_savedGoalMet@@3PA_NA=?g_goalDone@@3PA_NA")
 int  g_profileResets;
 CRaceStats g_raceStats;
-bool g_cupDone[5];
-extern const int g_goalCarTable[20] = { 3 };
-char g_eventUnlocked[kNumEvents];
+extern bool g_cupDone[];
+extern const int g_goalCarTable[];
+extern char g_eventUnlocked[];
 extern const char g_eventSelectable[kNumEvents] = { 1 };
 int g_trackOpenCount;
-extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 2 };
+extern const int g_eventGroupSizes[];
 extern const CgsID g_events[kNumEvents] = { 5 };
 static const CgsID g_grp0[] = { 9 };
 extern const CgsID *const g_eventGroups[kNumEventGroups] = { g_grp0 };
@@ -188,18 +188,18 @@ SProfileRecord *g_goalSetRec;
 volatile CgsID g_out;
 
 #include "frontend/randomunlock.h"
-char g_unlocked[kNumUnlockables];
-extern const signed char g_rankTable[20] = { 1 };
+extern char g_unlocked[];
+extern const signed char g_rankTable[];
 CVehicle *FindVehicle(int index) { g_s4 = index; g_fp(); return (CVehicle *)g_s5; }
 PIN_FUNC(FindVehicle);
 CVehicleClass *FindVehicleClass(int index) { g_s6 = index; g_fp(); return (CVehicleClass *)g_s4; }
 PIN_FUNC(FindVehicleClass);
 CRaceState g_raceState;
-int g_profilePctA, g_profilePctB, g_numGoalsDoneB, g_goalExtraCount;
-int g_44D15C, g_44D160;
+extern int g_profilePctB;  extern int g_profilePctA;  extern int g_numGoalsDoneB;  extern int g_goalExtraCount;
+extern int g_44D160;  extern int g_44D15C;
 // w51i: probe (0x1C340: the game stores g_44D15C/g_44D160 before it compares numGroups, it does not hoist the load)
 void *volatile harness_escape_w51i[] = { &g_44D15C, &g_44D160 };
-bool g_goalExtraCopy[10];
+extern bool g_goalExtraCopy[];
 char IsInRegion(int entry, int region)
 {
     CONV_STACK(region);
@@ -209,12 +209,12 @@ char IsInRegion(int entry, int region)
 }
 CgsID GetEventTrack(CgsID event) { g_fp(); return event + 1; }
 int GetTrackRegion(int index) { g_s4 = index; g_fp(); return g_s5; }
-bool g_44D127, g_44D128, g_44D129;
+bool g_44D127;  extern bool g_44D129;  extern bool g_44D128;
 // Profile_1D4C0's data (types as src/auto/b3_profile_profile_001.cpp declares them; SRegionCount lives only there).
 struct SRegionCount { int byLevel[4]; int total; };
-SRegionCount g_regionCounts[4];         // 0x0044D16C
-SRegionCount g_regionSplit[6];          // 0x0044D1C4
-int g_44D168, g_44D1BC, g_44D1C0;       // 0x0044D168, 0x0044D1BC, 0x0044D1C0
+extern SRegionCount g_regionCounts[];         // 0x0044D16C
+extern SRegionCount g_regionSplit[];          // 0x0044D1C4
+extern int g_44D1C0;  extern int g_44D1BC;  extern int g_44D168;       // 0x0044D168, 0x0044D1BC, 0x0044D1C0
 struct SProfileStats
 {
     bool specialUnlocked[10], specialGold[10];
@@ -224,15 +224,15 @@ struct SProfileStats
     int won, played;
     SRegionCount split[6];
 };
-SProfileStats g_profileStats;           // 0x0044D0F0
+extern SProfileStats g_profileStats;           // 0x0044D0F0
 // GLOBAL: 0x0044D0F0 g_profileStats
 bool g_44D0F0[10], g_44D0FA[10];        // 0x0044D0F0, 0x0044D0FA
 extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };   // 0x0039E880
-int g_44D14C;
-extern const int g_goalTypes[20] = { 1 };
-extern const int g_goalTargets[20] = { 2 };
+extern int g_44D14C;
+extern const int g_goalTypes[];
+extern const int g_goalTargets[];
 extern const CgsID g_vehicleIds[kNumVehicleIds] = { 3 };
-extern const signed char g_eventRank[kNumEvents] = { 5 };
+extern const signed char g_eventRank[];
 void WINAPI GetSystemTime(SYSTEMTIME *t)
 {
     const void *volatile esc = t;
@@ -243,7 +243,7 @@ void WINAPI GetSystemTime(SYSTEMTIME *t)
 }
 PIN_FUNC(GetSystemTime);
 volatile int g_skip;
-bool g_44D558[kNumVehicleIds], g_44D50F[kNumEvents];
+extern bool g_44D558[];  extern bool g_44D50F[];
 bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);
 bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);
 CVehicle *FindEventVehicle(int event) { g_s4 = event; g_fp(); return (CVehicle *)g_s5; }

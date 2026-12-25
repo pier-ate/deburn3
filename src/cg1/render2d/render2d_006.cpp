@@ -1664,3 +1664,19 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
         count -= n;
     } while (count > 0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const unsigned long g_2dVSDecl[5] = { 0x20000000, 0x40220000, 0x40220001, 0x40400002, 0xffffffff }; // 0x003A7C14
+int g_2dModeTab0[8];                                     // 0x004A1A90
+int g_2dModeTab1[8];                                     // 0x004A1AB0
+int g_2dPrim;                                            // 0x004A1AD0
+unsigned g_2dVSConst[8];                                 // 0x004A1AE0
+int g_2dModeTab2[8];                                     // 0x004A1B00
+int g_2dStateATab0[4];                                   // 0x004A1B24
+int g_2dModeTab3[8];                                     // 0x004A1B34
+int g_2dStateBTab[2];                                    // 0x004A1B54
+int g_2dMode;                                            // 0x004A1B5C
+int g_2dModeB;                                           // 0x004A1B60
+int g_2dStateATab1[4];                                   // 0x004A1B68
+unsigned long g_2dVSHandle;                              // 0x004A1B94
+// ==== end of data ====

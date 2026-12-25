@@ -81,7 +81,9 @@ extern CFont *g_fontTitle;              // 0x004D6184 (g_graphicsManager+0x14)
 extern float g_textShadowScale;         // 0x00572528 (0.0 in the image)
 extern float g_textGlowShiftX;          // 0x0057254C
 extern float g_textGlowShiftY;          // 0x00572530
-extern CVec4 g_titleGradient[6];        // 0x004090C0: three passes of (top, bottom)
+#include "core/vec4init.h"
+extern SVec4Init g_titleGradientData[];  // 0x004090C0: three passes of (top, bottom)
+#define g_titleGradient ((CVec4 *)g_titleGradientData)
 
 // g_2dUVs (0x4A0AB0) follows g_2dCorners (0x49FAD0) by 508 points: the game folds the distance (+0xFE0) into one lea
 // (as FeTextDrawA, render_004.cpp).
@@ -274,3 +276,11 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     }
     Set2DMode(0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec4init.h"
+SVec4Init g_titleGradientData[6] = {                     // 0x004090C0
+    { 0.85f, 0.14f, 0.12f, 1.0f }, { 0.5f, 0.02f, 0.06f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
+    { 0.8f, 0.21f, 0.25f, 1.0f }, { 0.14999998f, 0.86f, 0.88f, 1.0f }, { 0.3f, 0.19f, 0.19f, 1.0f },
+};
+// ==== end of data ====

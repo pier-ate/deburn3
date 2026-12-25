@@ -35,12 +35,18 @@ extern const char g_lobbyRequestData[];         // 0x003830E0
 
 struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
-extern CVec2 g_fe_405480;               // 0x00405480
+#include "core/vec2init.h"
+extern SVec2Init g_fe_405480Data;  // 0x00405480
+#define g_fe_405480 ((CVec2 &)g_fe_405480Data)
 extern CVec2 g_fe_4A2FD0;               // 0x004A2FD0
-extern CVec2 g_fe_405488;               // 0x00405488
-extern CVec2 g_fe_405490;               // 0x00405490 (0.5, 0)
-extern CVec2 g_fe_405498;               // 0x00405498 (0, 176) the hint bar's position
-extern CVec2 g_fe_4054A0;               // 0x004054A0 (0.5, 0.5) and its pivot
+extern SVec2Init g_fe_405488Data;  // 0x00405488
+#define g_fe_405488 ((CVec2 &)g_fe_405488Data)
+extern SVec2Init g_fe_405490Data;  // 0x00405490 (0.5, 0)
+#define g_fe_405490 ((CVec2 &)g_fe_405490Data)
+extern SVec2Init g_fe_405498Data;  // 0x00405498 (0, 176) the hint bar's position
+#define g_fe_405498 ((CVec2 &)g_fe_405498Data)
+extern SVec2Init g_fe_4054A0Data;  // 0x004054A0 (0.5, 0.5) and its pivot
+#define g_fe_4054A0 ((CVec2 &)g_fe_4054A0Data)
 extern CVec2 g_fe_56EB68;               // 0x0056EB68
 extern float g_fe_56EB54;               // 0x0056EB54
 
@@ -2840,3 +2846,26 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
         ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+extern const int g_fe_modeTextIds[5] = { 709, 712, 714, 710, 713 }; // 0x00393A8C
+extern const int g_fe_limitTextIds[11] = { 3181, 958, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x00393AA0
+SVec2Init g_fe_405480Data = { 48.0f, 192.0f };           // 0x00405480
+SVec2Init g_fe_405488Data = { 544.0f, 176.0f };          // 0x00405488
+SVec2Init g_fe_405490Data = { 0.5f, 0.0f };              // 0x00405490
+SVec2Init g_fe_4054A0Data = { 0.5f, 0.5f };              // 0x004054A0
+bool g_fe_463C65;                                        // 0x00463C65
+int g_fe_464618;                                         // 0x00464618
+int g_fe_4A1D4C;                                         // 0x004A1D4C
+CVec2 g_fe_4A2FD0;                                       // 0x004A2FD0
+CVec2 g_fe_4A2FD8;                                       // 0x004A2FD8
+float g_fe_56EB58 = StartValue(640.0f);                  // 0x0056EB58
+float g_fe_56EBB8 = StartValue(320.0f);                  // 0x0056EBB8
+CVec2 g_fe_56EB68(600.0f, 192.0f);                       // 0x0056EB68
+float g_fe_56EB54 = StartValue(176.0f);                  // 0x0056EB54
+float g_fe_56EB20 = StartValue(280.0f);                  // 0x0056EB20
+float g_fe_56EBDC = StartValue(18.0f);                   // 0x0056EBDC
+SVec2Init g_fe_405498Data = { StartValue(320.0f), 176.0f }; // 0x00405498
+// ==== end of data ====

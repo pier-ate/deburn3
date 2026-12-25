@@ -372,3 +372,8 @@ void C_vt_003ABEBC::Slot0()
         g_sfx.Func_141400();
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_56A8CC = StartValue(610.0f);                  // 0x0056A8CC
+// ==== end of data ====

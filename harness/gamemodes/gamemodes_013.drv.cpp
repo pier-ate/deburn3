@@ -48,8 +48,8 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 static int g_sink13;
 static int g_sink14;
 volatile float g_timeNow;
-unsigned char g_playerOrder[8];
-int g_playerScore[8];
+extern unsigned char g_playerOrder[];
+extern int g_playerScore[];
 bool g_5A3759, g_fe_5A375A;
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
@@ -71,7 +71,7 @@ bool g_feFlag_55927E, g_noFrontEndReturn;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_state630.m_82 was g_fe_567822, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-int g_3FA5B4, g_3FA5C4, g_3FA0F4, g_3FA104, g_3F9DD4, g_3F9DE4;
+int g_3FA5C4;  extern int g_3FA5B4;  extern int g_3FA104;  extern int g_3FA0F4;  extern int g_3F9DE4;  extern int g_3F9DD4;
 int g_localOwnerId;
 CSnapshotBuffer g_snapshot;
 struct CFrontEndRequest { int m_data[0x100]; };

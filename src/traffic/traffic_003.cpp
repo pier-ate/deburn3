@@ -694,3 +694,9 @@ void CB3TrafficVehicle::Drive()
 // (The MVP-only block that ended this file, p593: the Drive 0x1A7910 draft's helpers, the `#if 0` Setup 0x1A7210
 // draft and some includes, all superseded by the real CB3TrafficVehicle::Setup/Drive above; 0x1A4710 RenderTraffic and
 // 0x1A6070 RunLink live in src/world/trafficmodels.cpp.)
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_trafficTypeLean[12] = {             // 0x003A5E74
+    0.2f, 0.03f, 0.01f, 0.01f, 0.01f, 0.005f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f,
+};
+// ==== end of data ====

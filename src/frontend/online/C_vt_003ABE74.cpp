@@ -964,3 +964,16 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
                                       &s_joinPanelSize, (int)JoinText(), 32.0f, true, g_fe_56F024, 0x67, 0);
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+extern const int g_onlineRowTexts[11] = { 914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x00394158
+CVec2 g_fe_4A3050;                                       // 0x004A3050
+float g_fe_56EFF8 = StartValue(48.0f);                   // 0x0056EFF8
+float g_fe_56EFBC = StartValue(112.0f);                  // 0x0056EFBC
+float g_fe_56F050 = StartValue(544.0f);                  // 0x0056F050
+float g_fe_56F018 = StartValue(256.0f);                  // 0x0056F018
+float g_fe_56F024 = StartValue(496.0f);                  // 0x0056F024
+CVec2 g_fe_56EFD8(g_fe_56F050 + g_fe_56EFF8 + 8.0f, g_fe_56EFBC); // 0x0056EFD8
+float g_fe_56EFF0 = g_fe_56F018;                         // 0x0056EFF0
+// ==== end of data ====

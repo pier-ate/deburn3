@@ -344,3 +344,8 @@ void CFlowTimer::TrackPose(CVec4 *pos, float dt)
     FollowVel(this) += acc * dt;
     *pos += FollowVel(this) * dt;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+float g_camFollowGain = 1.0f;                            // 0x003F7204
+float g_camFollowDamp = 15.0f;                           // 0x003F7208
+// ==== end of data ====

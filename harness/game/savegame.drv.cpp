@@ -29,19 +29,19 @@ HANDLE (WINAPI *volatile g_pinB)(DWORD) = XCalculateSignatureBegin;
 DWORD (WINAPI *volatile g_pinU)(HANDLE, const BYTE *, ULONG) = XCalculateSignatureUpdate;
 DWORD (WINAPI *volatile g_pinE)(HANDLE, PVOID) = XCalculateSignatureEnd;
 
-CSaveGame      g_saveGame;
-SGameProgress  g_progress;
+extern CSaveGame g_saveGame;
+extern SGameProgress g_progress;
 SGameOptions   g_options;
 SProfileRecord *g_profile;             // 0x44CFBC
 CSaveFlowMaster g_saveFlowMaster;
 CStateMachine  g_saveFlow;
 CSaveDevice    g_saveDevice;
-extern const CStateEntry g_saveFlowStates[2] = { 0 };
-extern const CStateEntry g_saveMasterStates[2] = { 0 };
+extern const CStateEntry g_saveFlowStates[];
+extern const CStateEntry g_saveMasterStates[];
 CStateClock    g_stateClock;
 float g_steerX, g_screenOffsetY;
 int   g_viewModeA, g_viewModeB;
-int g_saveDeleteResult;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
+extern int g_saveDeleteResult;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
 CSoundMgr g_soundMgr;                   // 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.
 void CSoundMgr::Slot0() {}

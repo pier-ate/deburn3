@@ -1367,3 +1367,9 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
     }
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const int g_fe_393758[5] = { 709, 712, 714, 710, 713 }; // 0x00393758
+extern const int g_categoryTextIds[9] = { 959, 958, 350, 351, 352, 353, 354, 355, 356 }; // 0x0039376C
+CVec2 g_fe_4A2F90;                                       // 0x004A2F90
+// ==== end of data ====

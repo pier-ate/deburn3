@@ -36,8 +36,8 @@ COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 char g_463C78[0x100];
 bool g_fe_463D49, g_fe_463D4A, g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
-signed char g_fe_463D57;
-CPromptButtons g_promptButtons[16];
+extern signed char g_fe_463D57;
+extern CPromptButtons g_promptButtons[];
 int g_buttonTextIds[10];
 
 // The fields these functions read sit in objects whose addresses the game takes.
@@ -186,7 +186,7 @@ C_vt_003ABEA4 g_screenA4;
 
 // --- 0x87DE0 (C_vt_003ABE3C::Slot0) ---
 CFeHelpText g_fe_46889C;
-CFrontEndRequest g_frontEndRequest;
+extern CFrontEndRequest g_frontEndRequest;
 void *volatile g_026Escape2[] = { &g_fe_46889C, &g_frontEndRequest, &g_game, &g_onlinePlayers, &g_onlineActivePlayer };
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
@@ -324,5 +324,5 @@ void CB3BackgroundComponent::Update()
     m_fade += m_fadeTime;
 }
 // 0x89330 Func_89330: the real body (src/frontend/screens/screens_026.cpp, p493_fe).
-SOnlineBoardRow g_onlineBoard[8];
+extern SOnlineBoardRow g_onlineBoard[];
 void *volatile g_026Escape3[] = { g_onlineBoard, &g_feTexDict.m_layers };

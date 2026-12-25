@@ -41,7 +41,7 @@ void CXmvMovie::Close()
 
 void (*g_onlineFree)(void *mem);                      // 0x7593D8
 SOnlineMemHooks g_defaultMemHooks;                    // 0x4A1BC0
-CFeStreamBuffer *g_memHookOwner;                      // 0x4A1ED8
+extern CFeStreamBuffer *g_memHookOwner;                      // 0x4A1ED8
 static SOnlineMemHooks g_relHooks;
 extern "C" SOnlineMemHooks *GetOnlineMemHooks() { return &g_relHooks; }
 PIN_FUNC(GetOnlineMemHooks);

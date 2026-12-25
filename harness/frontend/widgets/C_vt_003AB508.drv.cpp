@@ -20,8 +20,8 @@ unsigned short *g_feTextHeap;
 CFont *g_fontSmall;
 CVec4 g_feColourSelected;
 CVec2 g_fe_406850;
-float g_fe_56FF78, g_fe_56FF00;
-CFeTextBoxParams g_fe_56FF58;
+extern float g_fe_56FF78;  extern float g_fe_56FF00;
+extern CFeTextBoxParams g_fe_56FF58;
 CTextBank *g_textBank;
 CFeFade g_feFade;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FF78, g_fe_56FF00

@@ -13,7 +13,7 @@ extern const float g_k3A2808 = 500.0f;  // 0x003A2808 (rdataconst.h)
 
 static void (*volatile g_fp)();
 static int g_sink;
-CVec4 g_zeroVec4;                       // 0x4A4240 (zero in .data)
+extern CVec4 g_zeroVec4;                       // 0x4A4240 (zero in .data)
 void *volatile g_escZero[] = { &g_zeroVec4 };
 typedef void (CBoxCorners::*PFN_Build)(const CBoxBasis *);
 PIN_METHOD(CBoxCorners, Build, PFN_Build);

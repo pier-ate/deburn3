@@ -2303,3 +2303,14 @@ waiting :
     g_5A376C = true;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+unsigned char g_playerOrder[8] = { 0, 1, 2, 3, 4, 5, 6, 7 }; // 0x003C84C0
+int g_3F9DD4;                                            // 0x003F9DD4
+int g_3F9DE4;                                            // 0x003F9DE4
+int g_3FA0F4;                                            // 0x003FA0F4
+int g_3FA104;                                            // 0x003FA104
+int g_3FA5B4;                                            // 0x003FA5B4
+CLock g_scratchLock;                                     // 0x003FA5C4
+int g_playerScore[8];                                    // 0x004A1CD4
+// ==== end of data ====

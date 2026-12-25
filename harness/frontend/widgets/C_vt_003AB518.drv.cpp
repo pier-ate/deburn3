@@ -9,10 +9,10 @@
 #include "cg1/fenode.h"
 #include "common/align.h"
 
-float g_fe_570418;
-float g_fe_570410, g_fe_570414;
+extern float g_fe_570418;
+extern float g_fe_570414;  extern float g_fe_570410;
 // 0x406EC0/4 are one CVec2 in the game (0xC3370 copies it whole): one object (g2).
-CVec2f g_fe_406EC0 = { 1.0f, 1.0f };
+extern CVec2f g_fe_406EC0;
 struct SC518Entry { unsigned short id, style; };
 SC518Entry g_c518Table[64];
 float g_c518Heights[16];

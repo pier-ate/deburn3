@@ -8,10 +8,10 @@
 
 // CValueRegistry::Find is the real body now (score.valuedb.cpp includes src/cg1/valuedb/valuedb.cpp).
 
-float g_boostEarnBase, g_boostMsgRange, g_lapAwardBoostA, g_lapAwardBoostB, g_nearTrafficMargin;
-float g_score3F73C4, g_score3F73C8, g_score3F73CC, g_score3F73D4, g_score3F73D8, g_score3F73DC;
-float g_score3F73E0, g_score3F73E4, g_score3F73E8, g_score3F73F0, g_score3F73F4, g_score3F7408;
-float g_score3F7418, g_score3F741C, g_score3F75B8, g_score3F75C8, g_score3F75D0, g_slamBoostSeconds;
-int g_3F7530[8], g_score3F74CC[3], g_score3F74E4[4], g_slamPoints[4], g_slamPointsWeak[4];
-int g_lapAwardPointsA, g_lapAwardPointsB, g_lapLeadPoints, g_score3F7434, g_score3F7440, g_score3F7480;
-int g_score4A1E2C;
+extern float g_nearTrafficMargin;  extern float g_lapAwardBoostB;  extern float g_lapAwardBoostA;  extern float g_boostMsgRange;  extern float g_boostEarnBase;
+extern float g_score3F73DC;  extern float g_score3F73D8;  extern float g_score3F73D4;  extern float g_score3F73CC;  extern float g_score3F73C8;  extern float g_score3F73C4;
+extern float g_score3F7408;  extern float g_score3F73F4;  extern float g_score3F73F0;  extern float g_score3F73E8;  extern float g_score3F73E4;  extern float g_score3F73E0;
+extern float g_slamBoostSeconds;  extern float g_score3F75D0;  extern float g_score3F75C8;  extern float g_score3F75B8;  extern float g_score3F741C;  extern float g_score3F7418;
+extern int g_slamPointsWeak[];  extern int g_slamPoints[];  extern int g_score3F74E4[];  extern int g_score3F74CC[];  extern int g_3F7530[];
+extern int g_score3F7480;  extern int g_score3F7440;  extern int g_score3F7434;  extern int g_lapLeadPoints;  extern int g_lapAwardPointsB;  extern int g_lapAwardPointsA;
+extern int g_score4A1E2C;

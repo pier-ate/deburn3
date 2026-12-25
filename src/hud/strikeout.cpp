@@ -1144,3 +1144,10 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_118 = g_k3A7950;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k3895C8 = 0.33f;                    // 0x003895C8
+extern const float g_k3A2D50 = 2.5f;                     // 0x003A2D50
+extern const float g_k3A2D54 = 0.65f;                    // 0x003A2D54
+extern const float g_k3A55F8 = 0.75f;                    // 0x003A55F8
+// ==== end of data ====

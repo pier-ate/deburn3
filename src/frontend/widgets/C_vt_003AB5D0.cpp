@@ -14,7 +14,9 @@
 #include "audio/sfxplayer.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-extern CVec2 g_feLayoutPos[];           // 0x00407EB0 (.data pairs: anchors of the prompt row)
+#include "core/vec2init.h"
+extern SVec2Init g_feLayoutPosData[];  // 0x00407EB0 (.data pairs: anchors of the prompt row)
+#define g_feLayoutPos ((CVec2 *)g_feLayoutPosData)
 extern CVec4 g_feFadeColour2;
 // .data tuning floats (one declaration each: mvplink reads one address per line; with the shared line
 // g_fe_57131c/g_fe_57134c were zero-filled in the MVP link and the help bar sat at y = 0, mvploop8)
@@ -804,3 +806,26 @@ void CB3PromptsComponent::Release()
         a[2] = 0;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+extern const float g_k3A35C4 = 24.0f;                    // 0x003A35C4
+SVec2Init g_feLayoutPosData[68] = {                      // 0x00407EB0
+    { 41.25f, 400.0f }, { 64.0f, 368.0f }, { 64.0f, 336.0f }, { StartValue(588.0f), 91.0f },
+    { StartValue(588.0f), 119.0f }, { 280.5f, StartValue(442.5f) }, { StartValue(595.0f), 104.0f }, { 0.0f, 0.0f },
+    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
+    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
+    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
+    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+};
+float g_fe_5712F4 = StartValue(2.5f);                    // 0x005712F4
+float g_fe_571364 = StartValue(442.5f);                  // 0x00571364
+float g_fe_57134c = (g_fe_571368 - g_fe_571348) * 0.5f + g_fe_571348; // 0x0057134C
+float g_fe_57131c = StartValue(504.0f);                  // 0x0057131C
+// ==== end of data ====

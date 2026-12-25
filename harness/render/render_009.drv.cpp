@@ -1,6 +1,6 @@
 // Harness driver for src/render/render_009.cpp (run with d3d.standins.cpp).
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
-extern const float g_k395D78 = 57.29578f;   // 0x00395D78 (rdataconst.h)
+extern const float g_k395D78;   // 0x00395D78 (rdataconst.h)
 #include <xtl.h>
 #include "render/lightvolume.h"
 #include "common/pin.h"
@@ -13,15 +13,15 @@ extern const float g_k395D78 = 57.29578f;   // 0x00395D78 (rdataconst.h)
 #include "common/align.h"
 
 CGraphicsManager g_graphicsManager;     // 0x004D6170
-D3DResource *g_4A1D10;                  // 0x004A1D10
+extern D3DResource *g_4A1D10;                  // 0x004A1D10
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
 void *volatile g_pinStates[] = { &g_graphicsManager, &g_4A1D10, &g_environment };
-CLightVolume g_lightVolume;             // 0x00549E50
+extern CLightVolume g_lightVolume;             // 0x00549E50
 CLightBox *g_box;
 float g_worldTime;
 DWORD g_rsDefault93;                    // 0x004D6B34
 C2DTexture *g_2dBoundTexture;           // 0x0075DB70
-float g_549E08;                         // 0x00549E08
+extern float g_549E08;                         // 0x00549E08
 int g_texAnimPhase;                     // 0x004D6660
 CEnvironment g_environment;             // 0x0060E040
 int *g_typeB;

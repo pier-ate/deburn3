@@ -381,3 +381,7 @@ void COnlineScreen3AC0C0::Slot0()
         break;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CVec2 g_fe_4A3000;                                       // 0x004A3000
+// ==== end of data ====

@@ -798,3 +798,13 @@ void COnlineScreen3ABE34::Slot0()
         return;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+SOnlineMessage g_onlineMessages[10] = {                  // 0x003EB0D0
+    { 138, 9 }, { 4, 4 }, { 5, 2 }, { 6, 4 }, { 7, 7 }, { 8, 4 }, { 9, 2 }, { 142, 2 }, { 10, 2 }, { 11, 2 },
+};
+CVec2 g_fe_4A30F0;                                       // 0x004A30F0
+CVec2 g_fe_4A30F8;                                       // 0x004A30F8
+float g_fe_56F598 = StartValue(496.0f);                  // 0x0056F598
+// ==== end of data ====

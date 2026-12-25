@@ -2,8 +2,8 @@
 // Harness driver for src/ai/ai_016.cpp: call sites shaped like the originals, stand-ins for the
 // callees that are not decompiled.
 #include "ai/airoad.h"
-extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
-extern const float g_k3A2AB4 = 1.45f;   // 0x003A2AB4 (rdataconst.h)
+extern const float g_k3A7ED8;   // 0x003A7ED8 (rdataconst.h)
+extern const float g_k3A2AB4;   // 0x003A2AB4 (rdataconst.h)
 #include "ai/aiplanner.h"
 #include "ai/aibehaviour.h"
 #include "common/conv.h"
@@ -20,11 +20,11 @@ extern const float g_k3A2AB4 = 1.45f;   // 0x003A2AB4 (rdataconst.h)
 #include <stdlib.h>
 
 CRoadSeg g_roadSegs[256];               // 0x0060EA2C (inside the entity manager)
-CAITuning g_aiTuning;
+extern CAITuning g_aiTuning;
 CRaceState g_raceState;                 // 0x0073A184
 float g_worldTime;                      // 0x0060EA20
 CVec4 g_vecUp;                          // 0x0040A8C0
-float g_aiNoRaceSpeed;                  // 0x005A9770
+extern float g_aiNoRaceSpeed;                  // 0x005A9770
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_worldTime, &g_aiNoRaceSpeed, &g_raceState };
 static void (*volatile g_fp)();

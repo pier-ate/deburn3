@@ -12,7 +12,7 @@ static void (*volatile g_acClob)();
 static volatile int g_acSink[8];
 int *volatile g_acAnyPtr;                // esc418: a pointer the compiler cannot see through
 CVec4 g_feColourSelected;               // 0x557890
-float g_fe_56F228;                      // 0x56F228
+extern float g_fe_56F228;                      // 0x56F228
 CFont *g_fontSmall;                     // 0x4D6188
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];

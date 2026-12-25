@@ -1018,3 +1018,27 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 int g_flareArg;                                          // 0x0045d138
 void *g_flareTex2;                                       // 0x0045d164
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const SFlareGhost g_flareGhostTab[12] = {         // 0x00386A70
+    { 1.48f, 0.12f, 0.25f, 0.2f, 0.25f, 2 }, { 1.4f, 0.09f, 0.18f, 0.27f, 0.38f, 2 }, { 0.5f, 0.2f, 0.18f, 0.15f, 0.13f, 0 },
+    { 0.3f, 0.12f, 0.22f, 0.21f, 0.19f, 2 }, { 0.11f, 0.16f, 0.18f, 0.15f, 0.13f, 0 }, { 0.05f, 0.25f, 0.18f, 0.15f, 0.13f, 1 },
+    { -0.16f, 0.12f, 0.18f, 0.15f, 0.13f, 0 }, { -0.3f, 0.1f, 0.18f, 0.15f, 0.13f, 2 }, { -0.4f, 0.2f, 0.18f, 0.15f, 0.13f, 0 },
+    { -0.55f, 0.12f, 0.15f, 0.18f, 0.19f, 2 }, { -0.7f, 0.4f, 0.09f, 0.15f, 0.19f, 1 }, { -1.0f, 0.8f, 0.16f, 0.1f, 0.07f, 0 },
+};
+bool g_flareGhosts = true;                               // 0x0041A4A4
+C2DTexture *g_flareTex;                                  // 0x0045D128
+int g_flareWidth;                                        // 0x0045D12C
+int g_flareHeight;                                       // 0x0045D130
+float g_flareSizeY;                                      // 0x0045D134
+bool g_flareBehind;                                      // 0x0045D168
+float g_flareSizeX;                                      // 0x0045D16C
+int g_flareAlpha;                                        // 0x0045D170
+int g_flareQueryIdx;                                     // 0x0045D174
+float g_flareAspect;                                     // 0x0045D178
+float g_flareInvFov;                                     // 0x0045D17C
+float g_flareFade;                                       // 0x0045D180
+CTexture *g_flareSunTex;                                 // 0x0045D184
+bool g_flareNoZ;                                         // 0x0045D188
+int g_flareFrame;                                        // 0x0045D18C
+// ==== end of data ====

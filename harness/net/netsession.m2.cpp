@@ -10,8 +10,8 @@
 static void (*volatile s_fp)();
 static volatile int s_sink[12];
 
-char g_netBufA468928[0x8000];
-char g_netBufB470928[0x8000];
+extern char g_netBufA468928[];
+extern char g_netBufB470928[];
 void (*g_netTypeHook)(int);
 
 // Address-taken callbacks keep the standard convention.

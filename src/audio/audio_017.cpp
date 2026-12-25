@@ -20,3 +20,8 @@ bool CAmbientAudio::Reset()
     time = 0.0f;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const CgsID kAmbientSoundA = 0x5950B33D534E58C0ui64; // 0x0039D158
+extern const CgsID kAmbientSoundB = 0x5950B33D534A4B40ui64; // 0x0039D160
+// ==== end of data ====

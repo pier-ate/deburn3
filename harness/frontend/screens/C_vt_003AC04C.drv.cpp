@@ -22,8 +22,8 @@ char g_menuFlowStorage[0x970];
 SGameOptions g_options;
 bool  g_hudShowIcon;
 float g_fe_572104[8];
-int   g_fe_3EAFE4[4];
-int   g_fe_3EAFEC[4];
+extern int g_fe_3EAFE4[];
+extern int g_fe_3EAFEC[];
 // esc329: re-escaped g_hudShowIcon (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_04CEscape[] = { &g_options, g_fe_572104, &g_textBank, &g_feCurrentScreen,
                                  &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feFlag_55927D,

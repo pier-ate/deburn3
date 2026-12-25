@@ -29,8 +29,8 @@ char g_netSessionStorage[0x30E00];
 static void (*volatile g_statClob)(int);
 #include "cg1/online/lobbystubs.h"          // Tag*, LobbyApiRequest ... and the lobby virtuals
 char        *g_lobbyRecord;
-char         g_rankAuth[0x20];
-SRankPlayer  g_rankPlayers[8];
+extern char g_rankAuth[];
+extern SRankPlayer g_rankPlayers[];
 void *volatile g_lobbyStateAddr[] = { &g_rankWhen, g_rankAuth, &g_rankNumPlayers, g_rankPlayers, &g_lobbyRecord };
 // esc189: 0x158A60 / 0x157720 are leaves that write nothing: LEAF_CLOBBER, no opaque call.
 #include "common/leafclob.h"
@@ -55,7 +55,7 @@ SProfileRecord *g_profile;
 // (esc682: the full table is src/camera/carids.inc, written by tools/gentables.py; see camera_005.cpp)
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 int g_fe_463B00, g_fe_463B70, g_fe_463B74;
-CgsID g_tourEvent, g_tourTrack, g_fe_463B78;
+CgsID g_tourEvent, g_tourTrack;  extern CgsID g_fe_463B78;
 int g_profileCar;
 struct SRegionCount { int byLevel[4]; int total; };
 SRegionCount g_regionSplit[6];          // 0x0044D1C4

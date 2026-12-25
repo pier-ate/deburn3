@@ -2,7 +2,7 @@
 // call sites of the two initialisers.
 #include "frontend/menuoption.h"
 #include "core/rdataconst.h"
-extern const float g_k398CC0 = 240.0f;
+extern const float g_k398CC0;
 #include "core/textbank.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"
@@ -36,7 +36,7 @@ int FindTrackIndex(CgsID id)
     }
     return -1;
 }
-extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
+extern const int g_optionTextIds[36]; extern const int g_optionTextIds[];
 // 0x1BCC0 SProfileRecord::IsTrackOpen: the real body (profile_001).
 bool SProfileRecord::IsTrackOpen(CgsID id)
 {

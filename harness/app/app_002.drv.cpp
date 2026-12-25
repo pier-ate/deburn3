@@ -18,7 +18,7 @@
 #include "vehicle/debugdraw_standins.h"
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
 
-bool g_reqPauseOn, g_reqPause, g_reqPauseHold, g_reqPauseState, g_reqPauseOff, g_reqShow;
+extern bool g_reqShow;  extern bool g_reqPauseState;  extern bool g_reqPauseOn;  extern bool g_reqPauseOff;  extern bool g_reqPauseHold;  extern bool g_reqPause;
 int  g_420C60, g_420C5C;
 AppCallback g_appCallback;
 CAppState g_app;                        // 0x004A4B90

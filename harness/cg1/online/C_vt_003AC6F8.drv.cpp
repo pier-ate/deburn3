@@ -181,10 +181,10 @@ extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[] = "";
 
 void *(*g_onlineAlloc)(int size, int flags);
 void  (*g_onlineFree)(void *mem);
-char *g_lobbyRecord;
-char  g_lobbyPlayInfo[0x100];
-int   g_lobbyMsgCount;
-char  g_lobbyMessages[8][0x80];
+extern char *g_lobbyRecord;
+extern char g_lobbyPlayInfo[];
+extern int g_lobbyMsgCount;
+extern char g_lobbyMessages[][0x80];
 void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, g_lobbyPlayInfo,
     g_lobbyMessages};
 

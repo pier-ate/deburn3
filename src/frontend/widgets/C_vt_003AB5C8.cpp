@@ -194,7 +194,14 @@ void C_vt_003AB5C8::SetValue(int v)
 
 extern CVec4 g_feColourSelected;                // 0x00557890
 extern float g_fe_571174, g_fe_571164;          // 0x571174, 0x571164
-extern CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarCentreB, g_feBarOuterB;  // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+#include "core/vec4init.h"
+extern CVec4 g_feBarCentreB;  // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+extern SVec4Init g_feBarOuterBData;  // 0x00407D50
+#define g_feBarOuterB ((CVec4 &)g_feBarOuterBData)
+extern SVec4Init g_feBarOuterAData;  // 0x00407D40
+#define g_feBarOuterA ((CVec4 &)g_feBarOuterAData)
+extern SVec4Init g_feBarCentreAData;  // 0x00407D30
+#define g_feBarCentreA ((CVec4 &)g_feBarCentreAData)
 extern float g_settingsRowX[3];                 // 0x00571214
 extern float g_settingsRowY[3];                 // 0x00571220
 extern CVec4 g_feItemColour;                    // 0x00557880
@@ -350,3 +357,19 @@ void C_vt_003AB5C8::LayoutMeters()
         MeterSetup(s, &anchor, &pivot, c, b, a, d);
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+SVec4Init g_feBarCentreAData = { 0.25882354f, 0.37254903f, 0.5568628f, 1.0f }; // 0x00407D30
+SVec4Init g_feBarOuterAData = { 0.36862746f, 0.53333336f, 0.7921569f, 1.0f }; // 0x00407D40
+SVec4Init g_feBarOuterBData = { 0.0f, 0.0f, 0.0f, 0.6f }; // 0x00407D50
+CTexture *g_feSettingsTexture;                           // 0x00464600
+CVec4 g_feBarCentreB;                                    // 0x004A33F0
+float g_fe_571174 = StartValue(47.5f);                   // 0x00571174
+float g_settingsRowX[3] = { StartValue(280.0f), StartValue(384.0f), StartValue(496.0f) }; // 0x00571214
+float g_settingsRowY[3] = { StartValue(160.0f), StartValue(144.0f), StartValue(155.2f) }; // 0x00571220
+float g_meterPosX[3] = { StartValue(294.5f), StartValue(398.5f), StartValue(510.5f) }; // 0x00571208
+float g_meterPosY[3] = { StartValue(168.0f), StartValue(152.0f), StartValue(163.2f) }; // 0x005711FC
+float g_fe_571164 = StartValue(36.0f);                   // 0x00571164
+// ==== end of data ====

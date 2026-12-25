@@ -553,3 +553,15 @@ queue:
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_debugDisplay5A7F9C;                              // 0x005a7f9c
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CRandom g_random478A38;                                  // 0x00478A38
+int g_debugVertCount;                                    // 0x004A1DA4
+int g_debugVertCountB;                                   // 0x004A1DA8
+int g_maxEntities;                                       // 0x004A1DAC
+int g_maxContacts;                                       // 0x004A1DB0
+int g_maxSlotsC;                                         // 0x004A1DB4
+int g_maxMaskA;                                          // 0x004A1DB8
+int g_maxMaskB;                                          // 0x004A1DBC
+float g_debugColour[4];                                  // 0x005A7F90
+// ==== end of data ====

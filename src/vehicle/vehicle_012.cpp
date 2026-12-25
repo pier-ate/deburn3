@@ -698,3 +698,11 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         TagDrawSprite(spr, out);
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_hudTagHeight;                                    // 0x00494E70
+unsigned short g_hudTagName[64];                         // 0x00494E78
+float g_tagRangeB = StartValue(200.0f);                  // 0x0060E560
+float g_tagRangeA = StartValue(125.0f);                  // 0x0060E540
+// ==== end of data ====

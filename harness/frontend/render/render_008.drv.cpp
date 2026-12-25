@@ -25,10 +25,10 @@ PIN_FUNC(D3DDevice_SetPalette);
 // caller-pop, an 8-aligned-frame callee.
 // esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).
 
-C2DTexture *g_feTabTexLarge, *g_feTabTexSmall;
+extern C2DTexture *g_feTabTexSmall;  extern C2DTexture *g_feTabTexLarge;
 CVec4 g_fePanelColourWide, g_fePanelColourA;
-CVec2 g_feTabOrigin, g_feTabCapTL, g_feTabCapBR, g_feTabMidB, g_feTabMidT, g_feTabEndB, g_feTabEndT;
-CVec2 g_feTabCapTLL, g_feTabCapBRL, g_feTabMidBL, g_feTabMidTL, g_feTabEndBL, g_feTabEndTL;
+CVec2 g_feTabCapBR, g_feTabMidB, g_feTabEndB;  extern CVec2 g_feTabOrigin;  extern CVec2 g_feTabMidT;  extern CVec2 g_feTabEndT;  extern CVec2 g_feTabCapTL;
+CVec2 g_feTabCapTLL, g_feTabCapBRL, g_feTabMidBL, g_feTabEndBL;  extern CVec2 g_feTabMidTL;  extern CVec2 g_feTabEndTL;
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0xF9850, a CFeSpriteDef draw callback (+0x3C)
 
 typedef void (*PFN_Draw)(CFeQuad *, void *);

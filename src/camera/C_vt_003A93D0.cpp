@@ -702,3 +702,18 @@ extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CFlowSnap
     d->last = s->last;
     return dst;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+float g_camLimitA = 0.3f;                                // 0x003F7110
+float g_camStepA = 0.1f;                                 // 0x003F7114
+float g_camScanSpeedA = 15.0f;                           // 0x003F7118
+float g_camLimitB = 0.1f;                                // 0x003F711C
+float g_camStepB = 0.1f;                                 // 0x003F7120
+float g_camScanSpeedB = 40.0f;                           // 0x003F7124
+float g_camSlopeMin = 25.0f;                             // 0x003F7128
+float g_camSlopeMax = 90.0f;                             // 0x003F712C
+float g_camSlopeBlend = 0.2f;                            // 0x003F7130
+float g_camDropMax = 25.0f;                              // 0x003F7134
+float g_camDropMaxTour = 45.0f;                          // 0x003F7138
+float g_camDampTime = 1.0f;                              // 0x003F713C
+// ==== end of data ====

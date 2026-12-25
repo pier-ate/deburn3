@@ -18,17 +18,17 @@ static int volatile g_smA, g_smB;
 void *volatile g_smEsc;
 
 // Data owned by other TUs.
-CLock g_audioLockA, g_audioLockB;
+extern CLock g_audioLockB;  extern CLock g_audioLockA;
 int g_localOwnerId;
 SGameOptions g_options;
 CFileDevice *g_fileDevice;
 CMusicPreset g_musicPreset;
-float g_sfxVolumeStep = 0.01f;
+extern float g_sfxVolumeStep;
 float g_sfxScaleA = 1.0f, g_sfxScaleB = 0.85f;
-const char *g_sfxBankPath = "sound\generic.awd";
-const char *g_sfxVolumeCfg = "../export/ValueDB/Sound/Voice.cfg";
-const char *g_sfxVolumeGroup = "Sound/Voice";
-int g_soundEngineTable[6];
+extern const char *g_sfxBankPath;
+extern const char *g_sfxVolumeCfg;
+extern const char *g_sfxVolumeGroup;
+extern int g_soundEngineTable[];
 int g_soundEngineTable2[6];
 C_vt_003AD188 g_listenerCtl[2];
 void C_vt_003AD188::Update() { g_smSink = m_slot; }

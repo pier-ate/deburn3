@@ -31,8 +31,8 @@ int g_44D14C;                          // 0x0044D14C
 void *volatile g_ldEsc44D14C = &g_44D14C;
 CTexDict        *g_feTextures;          // 0x004D41D0
 CTexDict        *g_hudTextures;         // 0x004D1FE0
-const char *const g_feSlotTexNames[kNumFeSlotTextures] = { "a" };
-const char *const g_hudSlotTexNames[kNumHudSlotTextures] = { "b" };
+extern const char *const g_feSlotTexNames[];
+extern const char *const g_hudSlotTexNames[];
 bool g_hudPlainMode;                    // 0x004A1D44 (byte read by the list callers)
 int  g_delta;                           // 0x0073B938
 SCarSlotTextures g_slots;               // 0x00464018
@@ -40,8 +40,8 @@ SCarSlotTextures g_slots;               // 0x00464018
 CRaceState g_raceState;                 // 0x0073A184
 SGameProgress g_progress;               // 0x0044D680
 CLoadScreenBlock g_lsBlock;
-CFeFade g_feFade;
-float g_fe_557838;                      // 0x00557838
+extern CFeFade g_feFade;
+extern float g_fe_557838;                      // 0x00557838
 COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
 CSfxPlayer g_sfx;                       // 0x00411560
 CB3Game g_game;                        // 0x004A71A0 (the game takes its address)
@@ -75,16 +75,16 @@ void ApplyProfile(SProfileRecord *record)
 extern "C" char g_feObjStorage[0x2100];
 char g_feObjStorage[0x2100];
 #pragma comment(linker, "/alternatename:?g_feObject@@3UCFeObject@@A=_g_feObjStorage")
-float g_fe_557870;                      // 0x00557870
-float g_fe_5592C8;                      // 0x005592C8
+extern float g_fe_557870;                      // 0x00557870
+extern float g_fe_5592C8;                      // 0x005592C8
 CCarSlots g_carSlots;
 SCarId g_carId;
 CBreakerState g_breakerState;           // 0x00739C60
 bool HudLoadSignTextures() { g_ldClob(); return false; }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
 // Flag tables RefreshMenuLists reads (0x44D00B.. saved profile, 0x44D4B8.. its copy).
-bool g_goalDoneCopy[20], g_profileGoalsCopy[20], g_44D5F4[20], g_44D0F0[10], g_44D5E0[10], g_44D0FA[10], g_44D5EA[10];
-bool g_goalExtraCopy[10], g_44D608[10], g_cupDone[5], g_44D612[5], g_44D127[3], g_44D617[3], g_profileCopyB[0x43];
+bool g_goalDoneCopy[20], g_profileGoalsCopy[20], g_44D0F0[10], g_44D0FA[10];  extern bool g_44D5F4[];  extern bool g_44D5EA[];  extern bool g_44D5E0[];
+bool g_goalExtraCopy[10], g_cupDone[5], g_44D127[3], g_profileCopyB[0x43];  extern bool g_44D617[];  extern bool g_44D612[];  extern bool g_44D608[];
 bool g_savedGoalMet[kNumGoals], g_vehicleUnlocked[0x43];
 int g_tourRaceArgs[16];
 void *volatile g_ldEscFlags[] = { g_goalDoneCopy, g_profileGoalsCopy,g_44D5F4, g_44D0F0, g_44D5E0, g_44D0FA, g_44D5EA, g_goalExtraCopy, g_44D608, g_cupDone, g_44D612, g_44D127, g_44D617, g_profileCopyB, g_savedGoalMet, g_vehicleUnlocked, g_tourRaceArgs };
@@ -158,14 +158,14 @@ static __declspec(noinline) void Call636D0() { g_feObject.Func_636D0(); }
 void __stdcall Func_61FC0(const void *request);
 void Func_60570(CWidgetMgr *mgr);
 // CFeFade::Func_63050 0x63050: data owned by other TUs.
-char  g_feViewMem464730[0x3000];        // 0x00464730
+extern char g_feViewMem464730[];        // 0x00464730
 CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 int   g_fe559668;                       // 0x00559668
 int   g_fe55966C;                       // 0x0055966C
 void *volatile g_ldEsc63050[] = { g_feViewMem464730, &g_feColourScale3FFE70, &g_fe559668, &g_fe55966C };
 // Func_60570: the widget list (owned by the widgets TU; every widget's Init writes them).
-int        g_feNextLayer;               // 0x00557A54
-CFeWidget *g_feWidgets;                 // 0x00557A58
+extern int g_feNextLayer;               // 0x00557A54
+extern CFeWidget *g_feWidgets;                 // 0x00557A58
 void *volatile g_ldEsc60570[] = { &g_feNextLayer, &g_feWidgets };
 // 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom
 // (esc268/esc293): the pinned __fastcall sink homes totalSize=ECX, nodeCount=EDX on entry.

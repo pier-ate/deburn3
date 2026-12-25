@@ -222,3 +222,23 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 // (esc230) The MVP forwarders that were here (CSpriteLayer::CreateNode, CHudSprite::SetImage/SetText,
 // HudFlush) are __forceinline views in hud/hudwidget.h now: the final link called traps for them.
 #endif
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const char *const g_signNames[17] = {             // 0x00388560
+    "hud_sign_flame", "hud_sign_skull", "hud_award_star", "hud_signs_td", "MedalGold", "MedalSilver", "MedalBronze",
+    "HUD_crash_boost", "HUD_crash_score01", "HUD_crash_score02", "HUD_crash_score03", "HUD_crash_x2", "HUD_crash_x4",
+    "HUD_crash_breaker", "HUD_crash_skull", "HUD_crash_stealer", "Bad",
+};
+C2DTexture *g_boostGlowTex[20];                          // 0x00460770
+CTexture *g_boostTexture;                                // 0x004607C0
+C2DTexture *g_boostSpriteTex;                            // 0x004607C4
+C2DTexture *g_boostTileTex[30];                          // 0x004607C8
+CTexture *g_signHealth;                                  // 0x00460840
+CTexture *g_signFlare;                                   // 0x00460844
+C2DTexture *g_boostFlameTexTable[41];                    // 0x00460848
+int g_strikePipLayers[17];                               // 0x004608F0
+CTexture *g_signHud;                                     // 0x00460934
+C2DTexture *g_boostFlameTex;                             // 0x00460938
+C2DTexture *g_hudBarTexture;                             // 0x0046093C
+C2DTexture *g_boostPipTex;                               // 0x00460940
+// ==== end of data ====

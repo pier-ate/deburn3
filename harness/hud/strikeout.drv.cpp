@@ -13,12 +13,12 @@
 #include "core/textbank.h"
 #include "core/rdataconst.h"
 #include "common/litpool.h"             // m31w: the literal pool as the link finds it (0x54D90)
-extern const float g_k3A2D54 = 0.65f;
-extern const float g_k3895C8 = 0.33f;
-extern const float g_k3A2D50 = 2.5f;
+extern const float g_k3A2D54;
+extern const float g_k3895C8;
+extern const float g_k3A2D50;
 extern const float g_k3A69BC = 0.05f;
 extern const float g_k3A7950 = 20.0f;
-extern const float g_k3A55F8 = 0.75f;
+extern const float g_k3A55F8;
 
 static void (*volatile g_fp)();
 static volatile int g_sink;

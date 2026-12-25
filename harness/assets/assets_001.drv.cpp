@@ -12,7 +12,7 @@ volatile int g_entrySink;
 
 CB3Game g_game;
 CSoundMgr g_soundMgr;
-int g_3F9CD4;
+extern int g_3F9CD4;
 bool g_feClearedFlag;
 void *g_rwCamera;
 

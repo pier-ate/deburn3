@@ -96,3 +96,8 @@ bool OpenClassMenu7B970(SClassMenu *screen)
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+float g_fe_56B530 = StartValue(640.0f);                  // 0x0056B530
+// ==== end of data ====

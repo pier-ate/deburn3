@@ -24,7 +24,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region);
 CgsID g_pickOutB;
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
-const int g_categoryTextIds[10] = { 0x3bf, 0x3be, 1, 2 };
+extern const int g_categoryTextIds[];
 int g_language;
 bool CFeListPos::Next()
 {
@@ -76,12 +76,12 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CTextBank *g_textBank;
 CFeTexDict g_feTexDict;
-CVec2 g_fe_4A2F90;
+extern CVec2 g_fe_4A2F90;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_572104[16];
 extern const int g_fe_393758[4];
-const int g_fe_393758[4] = { 0x2c5, 1, 2, 3 };
+extern const int g_fe_393758[];
 char g_unlocked[100];
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
 void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F90, &g_font, &g_feTexDict,

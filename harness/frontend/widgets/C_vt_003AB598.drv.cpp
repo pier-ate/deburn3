@@ -32,7 +32,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_slideSink = (int)spr; }
 // 0x1C51A0 Draw2DTextB (callback address)
 void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE(); g_slideSink = (int)ctx; }
 CVec4 g_feListColour;
-float g_fe_571474, g_fe_571450, g_fe_571408, g_fe_571464;
+extern float g_fe_571474;  extern float g_fe_571464;  extern float g_fe_571450;  extern float g_fe_571408;
 CTexture *g_feArrowTexture[32];
 CSnapSession *g_session;
 CTextBank *g_textBank;

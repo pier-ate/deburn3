@@ -15,7 +15,7 @@ static void *volatile g_suEsc[8];
 
 unsigned short *g_feTextHeap;
 bool  g_fe_4A1D44;
-float g_fe_571AFC;
+extern float g_fe_571AFC;
 CFrontEndRequest g_frontEndRequest;
 extern const int kPlayText1[4] = { 0x6da, 0x6db, 0x6dc, 0x6dd };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571AFC, g_fe_4A1D44

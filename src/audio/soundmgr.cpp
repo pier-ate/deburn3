@@ -182,3 +182,16 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         preset.entries[i].flags |= bits;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+const char *g_sfxBankPath = "sound\\generic.awd";        // 0x003EBFC8
+const char *g_sfxVolumeCfg = "../export/ValueDB/Sound/Voice.cfg"; // 0x003EBFD4
+const char *g_sfxVolumeGroup = "Sound/Voice";            // 0x003EBFD8
+int g_soundEngineTable[33] = {                           // 0x003EBFE0
+    0, 8192, 0, 0, 4096, 0, 0, 4096, 0, 0, 8192, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048, 0, 0, 2048,
+    0, 0, 2048, 0,
+};
+float g_sfxVolumeStep = 0.01f;                           // 0x003EC064
+CLock g_audioLockA;                                      // 0x003FA67C
+CLock g_audioLockB;                                      // 0x003FA69C
+// ==== end of data ====

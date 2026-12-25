@@ -73,3 +73,9 @@ void C_vt_003AC134::OnMessage(int msg, int a, int b, int c)
         break;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_fe_463C98;                                         // 0x00463C98
+bool g_fe_463CE5;                                        // 0x00463CE5
+bool g_fe_463D50;                                        // 0x00463D50
+// ==== end of data ====

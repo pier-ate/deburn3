@@ -734,3 +734,16 @@ void CScreenFade::Update()
         g_graphicsManager.DrawScreenQuad(&colour, 1);
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+int g_3FA5E4;                                            // 0x003FA5E4
+int g_3FA65C;                                            // 0x003FA65C
+int g_3FA66C;                                            // 0x003FA66C
+float g_flareGreenLift = 0.3f;                           // 0x0041A55C
+int g_sunTexA;                                           // 0x0045BC10
+int g_sunTexC;                                           // 0x0045D118
+int g_sunTexB;                                           // 0x0045D11C
+float g_envSkyBandVLo = StartValue(0.765625f);           // 0x0060E1C0
+float g_envSkyBandVHi = StartValue(1.015625f);           // 0x0060E1C4
+// ==== end of data ====

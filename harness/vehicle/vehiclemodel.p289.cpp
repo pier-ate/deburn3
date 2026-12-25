@@ -5,7 +5,7 @@
 #include "world/worldstream.h"
 
 static void (*volatile g_fp289)();
-CLock g_lockOwner2;                     // 0x003FA4D4
+extern CLock g_lockOwner2;                     // 0x003FA4D4
 CLock g_lockOther;                      // 0x003FA014
 CFeStreamBuffer *g_memHookOwner;        // 0x004A1ED8
 SOnlineMemHooks g_defaultMemHooks;      // 0x004A1BC0

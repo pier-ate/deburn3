@@ -9,11 +9,11 @@ static void (*volatile g_bxFp)();
 int g_bxS[8];
 
 // Crashed-pair tuning (.data in the game; non-const, zero-initialised: LTCG must not fold them).
-float g_crashPairRestitution;           // 0x004A1D98
-float g_crashPairNormalBlend;           // 0x0041A4C0
-float g_crashPairCrashDepth;            // 0x003EBE50
-float g_crashPairCrashDepthRacer;       // 0x003EBE54
-float g_crashPairTakedownGap;           // 0x003EBE7C
+extern float g_crashPairRestitution;           // 0x004A1D98
+extern float g_crashPairNormalBlend;           // 0x0041A4C0
+extern float g_crashPairCrashDepth;            // 0x003EBE50
+extern float g_crashPairCrashDepthRacer;       // 0x003EBE54
+extern float g_crashPairTakedownGap;           // 0x003EBE7C
 
 // 0x108EF0 and its SAT test 0x1084E0: the real bodies (surfaces.bind.cpp).
 

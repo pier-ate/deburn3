@@ -7,8 +7,8 @@
 static void (*volatile g_d63Clob)();
 static volatile int g_d63Sink;
 static volatile float g_d63SinkF;
-float g_fe_571538 = 100.0f, g_fe_571518 = 200.0f, g_fe_5714dc = 300.0f, g_fe_5714b4 = 400.0f;
-float g_fe_5714a0 = 10.0f, g_fe_5714c0 = 20.0f;
+extern float g_fe_571538;  extern float g_fe_571518;  extern float g_fe_5714dc;  extern float g_fe_5714b4;
+extern float g_fe_5714c0;  extern float g_fe_5714a0;
 CFont *g_font;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5714b4, g_fe_571538, g_fe_5714dc, g_fe_5714c0, g_fe_5714a0, g_fe_571518
 void *volatile g_d63Esc[] = { &g_font };

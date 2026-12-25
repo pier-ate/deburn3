@@ -12,18 +12,18 @@ void FlushFlareC();
 
 CFlareVertex g_flareVerts[4];
 CFlareCorner g_flareCorners[4];
-C2DTexture  *g_flareTex;
+extern C2DTexture *g_flareTex;
 // g_flareArg: defined in src/render/render_006.cpp (tools/datadefs.py)
 // g_flareTex2: defined in src/render/render_006.cpp (tools/datadefs.py)
-CTexture    *g_flareSunTex;
-int          g_flareQueryIdx;
-int          g_flareFrame;
+extern CTexture *g_flareSunTex;
+extern int g_flareQueryIdx;
+extern int g_flareFrame;
 struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };
 CFlareQuadVertex g_flareQuad[4];
 CGraphicsManager g_graphicsManager;
-bool  g_flareBehind;
-float g_flareSizeX, g_flareSizeY, g_flareAspect, g_flareInvFov, g_flareScreenW, g_flareScreenH, g_flareProjX, g_flareProjY;
-int   g_flareWidth, g_flareHeight;
+extern bool g_flareBehind;
+float g_flareScreenW, g_flareScreenH, g_flareProjX, g_flareProjY;  extern float g_flareSizeY;  extern float g_flareSizeX;  extern float g_flareInvFov;  extern float g_flareAspect;
+extern int g_flareWidth;  extern int g_flareHeight;
 CVec4 g_flareSunA, g_flareSunB;
 CVec4 g_flareA, g_flareP;
 float g_flareH, g_flareS;
@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CB3EffectsManager *fx, int v
 // ---- 0x33740 (FlushFlareC) stand-ins and data ----
 #include "render/radialblur.h"
 #include "game/gameobj.h"
-float g_flareFade; int g_flareAlpha; bool g_flareNoZ, g_flareGhosts;
+extern float g_flareFade; extern int g_flareAlpha; extern bool g_flareNoZ;  extern bool g_flareGhosts;
 CFlareVertex g_flareSunVerts[4];
 CTexture *g_rwXbStageTexture1;
 float g_worldTime;
@@ -150,7 +150,7 @@ float g_flareSizeY_unused;
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
 struct SFlareUVSet { int w[8]; };       // defined in front of the ghost table (m9r): behind it, the table's loop end is an address in here
 extern const SFlareUVSet g_flareGhostUV[8] = { { { 0, 0, 0x3f800000, 0, 0x3f800000, 0x3f800000, 0, 0x3f800000 } } };
-extern const SFlareGhost g_flareGhostTab[12] = { {0.1f, 0.2f, 1, 1, 1, 0}, {0.2f, 0.3f, 1, 1, 1, 1}, {0.3f, 0.4f, 1, 1, 1, 2}, {0.4f, 0.5f, 1, 1, 1, 3}, {0.5f, 0.2f, 1, 1, 1, 4}, {0.6f, 0.2f, 1, 1, 1, 5}, {0.7f, 0.2f, 1, 1, 1, 6}, {0.8f, 0.2f, 1, 1, 1, 7}, {0.9f, 0.2f, 1, 1, 1, 0}, {1.0f, 0.2f, 1, 1, 1, 1}, {1.1f, 0.2f, 1, 1, 1, 2}, {1.2f, 0.2f, 1, 1, 1, 3} };
+extern const SFlareGhost g_flareGhostTab[];
 struct CFlareUV { float u, v; };
 static volatile unsigned g_oolSink;
 static void (*volatile g_oolFp)();

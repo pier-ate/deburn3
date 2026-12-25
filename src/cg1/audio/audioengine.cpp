@@ -3034,3 +3034,20 @@ void CSoundBankList::Init(void *effects, int count, const void *table)
     }
     self[0] = (int)RwAudioFunc_1F6C40(0);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k395D58 = 2500.0f;                  // 0x00395D58
+int g_3F7B80 = -1;                                       // 0x003F7B80
+int g_audio3F7B84 = -1;                                  // 0x003F7B84
+int g_audio3F7B88 = -1;                                  // 0x003F7B88
+int g_audio3F7B8C = -1;                                  // 0x003F7B8C
+int g_audio3F7B90 = 8;                                   // 0x003F7B90
+unsigned char g_audioLangB = 7;                          // 0x003F7BD5
+unsigned char g_audioLangC = 10;                         // 0x003F7BD6
+SOnlineMemHooks g_defaultMemHooks;                       // 0x004A1BC0
+CRandom g_rand4A1BE0;                                    // 0x004A1BE0
+SStreamGroupVolume g_streamGroupVolumes[13];             // 0x004A1BEC
+float g_musicVolumeScale;                                // 0x004A1C54
+int g_channelSerial;                                     // 0x004A1EE8
+float g_streamBaseVolume;                                // 0x004A1EEC
+// ==== end of data ====

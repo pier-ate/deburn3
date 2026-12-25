@@ -36,7 +36,7 @@ void CB3HUDComponent::SetVisible(bool show)
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "../../src/game/game_010.cpp"
 float g_hudPromptTable[16];
-CUiFadeEntry g_uiFadeTable[64];
+extern CUiFadeEntry g_uiFadeTable[];
 void *volatile g_promptEsc[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
 
 // ---- the 2D library's quad queue, called by DrawFeBar (0xB53F0, included above)

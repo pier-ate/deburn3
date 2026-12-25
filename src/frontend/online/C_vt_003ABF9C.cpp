@@ -26,7 +26,11 @@
 
 extern float g_fe_56F424;               // 0x0056F424 menu width
 extern float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;   // 0x0056F484 ... text box / scroll list tuning
-extern CVec2 g_fe_405D40, g_fe_405D48;  // 0x00405D40 / 0x00405D48 scroll list anchor / pivot
+#include "core/vec2init.h"
+extern SVec2Init g_fe_405D48Data;  // 0x00405D48
+#define g_fe_405D48 ((CVec2 &)g_fe_405D48Data)
+extern SVec2Init g_fe_405D40Data;  // 0x00405D40
+#define g_fe_405D40 ((CVec2 &)g_fe_405D40Data)
 extern int g_rankBoardIds[];            // 0x003EB0A8 (.data: leaderboard column per phase 0..8)
 
 // FUNCTION: 0x000b23f0
@@ -1070,3 +1074,19 @@ void COnlineScreen3ABF9C::PollBack()
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec2init.h"
+int g_settingsCaptionIds[5] = { 670, 674, 671, 672, 646 }; // 0x003EB094
+int g_fe_3EB098 = 674;                                   // 0x003EB098
+int g_rankBoardIds[10] = { 0, 1, 2, 3, 4, 7, 6, 8, 9, 0 }; // 0x003EB0A8
+SVec2Init g_fe_405D40Data = { 600.0f, 160.0f };          // 0x00405D40
+SVec2Init g_fe_405D48Data = { 0.5f, 0.0f };              // 0x00405D48
+float g_fe_56F424 = StartValue(640.0f);                  // 0x0056F424
+float g_fe_56F41C = StartValue(48.0f);                   // 0x0056F41C
+float g_fe_56F404 = StartValue(112.0f);                  // 0x0056F404
+float g_fe_56F484 = StartValue(544.0f);                  // 0x0056F484
+float g_fe_56F42C = StartValue(272.0f);                  // 0x0056F42C
+float g_fe_56F474 = StartValue(224.0f);                  // 0x0056F474
+// ==== end of data ====

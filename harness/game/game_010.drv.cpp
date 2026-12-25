@@ -6,7 +6,7 @@
 
 struct CUiFadeEntry { float a, b; };
 float g_hudPromptTable[8];
-CUiFadeEntry g_uiFadeTable[8];
+extern CUiFadeEntry g_uiFadeTable[];
 void *volatile harness_escape_g010[] = { g_hudPromptTable, g_uiFadeTable };
 static void (*volatile g_g010Fp)();
 volatile int g_g010Sink;
@@ -64,7 +64,7 @@ extern "C" __declspec(dllexport) void HarnessEntryFade() { CallFade(); }
 
 // ---- StrikeSpriteDraw (0x5C380) / MeasurePromptText (0x5DFD0): globals and stand-ins of the 2D library.
 CVec4 g_strikeColours[2];
-float g_strikeSlide[2];
+extern float g_strikeSlide[];
 float g_breakerRandScale;
 CB3HUDManager g_hudManager;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]

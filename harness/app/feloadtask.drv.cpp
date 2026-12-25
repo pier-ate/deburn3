@@ -94,16 +94,16 @@ void CFeStreamBuffer::Release()
 
 // Tables and strings owned by the data segments: dynamic initialisers so they don't fold.
 static int seed() { return g_sink; }
-extern const int g_feMovieIds[2] = { seed(), seed() };      // 0x383808
-extern const int g_feMovieFlags[2] = { seed(), seed() };    // 0x383A10
-extern const int g_feMovieSizes[2] = { seed(), seed() };    // 0x383C18
-extern const char *const g_feMovieNames[2] = { "a%d", "b%d" };   // 0x383600
-char g_feMovieName[64];                                     // 0x420C64
+extern const int g_feMovieIds[];      // 0x383808
+extern const int g_feMovieFlags[];    // 0x383A10
+extern const int g_feMovieSizes[];    // 0x383C18
+extern const char *const g_feMovieNames[];   // 0x383600
+extern char g_feMovieName[];                                     // 0x420C64
 unsigned g_feStreamBytes = 0x1000;                          // 0x3FA62C
 bool g_pal50Hz;                                             // 0x45B9C0
-const char *g_feVoiceFile = "tracks\_femain.rws";           // 0x3C837C
-const char *g_feMovieBank = "ovid\movie.xwb";               // 0x3C8378
-float g_feMovieGain = 1.0f;                                 // 0x3C8380
+extern const char *g_feVoiceFile;           // 0x3C837C
+extern const char *g_feMovieBank;               // 0x3C8378
+extern float g_feMovieGain;                                 // 0x3C8380
 signed char g_audioVolumeA, g_audioVolumeB;                 // 0x4AE1D5, 0x4AE1D4
 CMusicPlayer g_musicPlayer;                                 // 0x4115E8
 extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310 (has virtuals: raw storage)
@@ -192,11 +192,11 @@ PIN_METHOD(CB3FrontEnd, Start, PFN_Start);
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-CEventRequest g_eventRequest;           // 0x00463AF0
+extern CEventRequest g_eventRequest;           // 0x00463AF0
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
-const char *g_feMovieGroup = "Sound/Front End";                     // 0x3C8388
-const char *g_feMovieCfg = "../export/ValueDB/Sound/Movie.cfg";     // 0x3C8384
-bool g_fe_464015;                       // 0x00464015
+extern const char *g_feMovieGroup;                     // 0x3C8388
+extern const char *g_feMovieCfg;     // 0x3C8384
+extern bool g_fe_464015;                       // 0x00464015
 void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_feStreamBytes, &g_fe_464015 };
 // 0x61B20 (request=EAX, a leaf).
 void ResetFrontEndRequest(CFrontEndRequest *request)

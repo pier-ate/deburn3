@@ -21,7 +21,9 @@ extern CVec2 g_carArrowSize;            // 0x004073C0 (12, 24)
 extern CVec2 g_carArrowLeftUV0;         // 0x004073C8
 extern CVec2 g_carArrowRightUV0;        // 0x004073D0
 extern CVec2 g_carArrowRightUV1;        // 0x004073D8
-extern CVec2 g_carArrowLeftUV1;         // 0x004073E0
+#include "core/vec2init.h"
+extern SVec2Init g_carArrowLeftUV1Data;  // 0x004073E0
+#define g_carArrowLeftUV1 ((CVec2 &)g_carArrowLeftUV1Data)
 
 // FUNCTION: 0x000cae70
 // (formerly not matching: : annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py)
@@ -170,3 +172,8 @@ CVec2 g_carArrowLeftUV0(0.3125f, 0.0f);                  // 0x004073c8
 CVec2 g_carArrowRightUV0(0.5f, 0.0f);                    // 0x004073d0
 CVec2 g_carArrowRightUV1(0.3125f, 0.65625f);             // 0x004073d8
 // ==== end datadefs ====
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec2init.h"
+SVec2Init g_carArrowLeftUV1Data = { 0.5f, 0.65625f };    // 0x004073E0
+// ==== end of data ====

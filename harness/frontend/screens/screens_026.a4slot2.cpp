@@ -21,7 +21,7 @@ CVec4 g_feColourSelected, g_feCaptionColour;
 CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56C850[9][5];
 SFeStep g_fe_467760[9][5];              // esc491: the shared type (frontend/online/screens_C_vt_003ABF04.h)
-UTF16 g_fe_467A28[9][5][35];
+extern UTF16 g_fe_467A28[][5][35];
 UTF16 g_minusSign = '-';
 void *volatile g_a4Escape[] = { &g_widgetMgr.m_w49D0.m_active, g_fe_56D810, &g_feCaptionColour, &g_fe_56D850, g_fe_56C850, g_fe_467760,
                                 g_fe_467A28, &g_feColourSelected };
@@ -56,7 +56,7 @@ struct SFeCell026 { float a; float b; bool c; };
 SFeCell026 g_fe_467980[14];
 char g_fe_467738[16];
 float g_fe_3EAFEC_tune[11] = { 0, 0, 15, 170, 100, 110, 115, 5, 5, 5, 5 };
-float g_fe_56C570 = 1.0f, g_fe_56C59C = 2.0f, g_fe_56C5BC = 3.0f, g_fe_56C5C4 = 4.0f;
+extern float g_fe_56C5C4;  extern float g_fe_56C5BC;  extern float g_fe_56C59C;  extern float g_fe_56C570;
 CRaceState g_raceState;
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.

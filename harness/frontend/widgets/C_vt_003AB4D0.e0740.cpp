@@ -14,7 +14,7 @@ static volatile int g_e07Sink[4];
 
 const CVec2 g_trackPoints[NUM_TRACKS] = { CVec2(1.0f, 2.0f) };
 CTextBank *g_textBank;
-struct CTexture *g_feTexture464514;
+extern struct CTexture *g_feTexture464514;
 void *volatile g_e07Esc[] = { &g_feTexture464514 };   // h1i: inside g_carSlots (+0x4FC), whose address the game takes
 
 // 0x1581F0 EventKindText: the real body, from assets_011.cpp (.d80e0.cpp, c1x; h8w: 0xE0740 27 -> 21).

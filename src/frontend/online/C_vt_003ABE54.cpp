@@ -471,3 +471,7 @@ bool COnlineScreen3ABE54::Activate()
     Func_98BC0();
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CVec2 g_fe_4A2F50;                                       // 0x004A2F50
+// ==== end of data ====

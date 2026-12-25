@@ -612,7 +612,9 @@ void CBoostSprite::InitGlow(const CVec2 &at, const CVec2 &pivot, CBoostFlames *f
 
 // Globals this function reads (placeholder names; 0x4607C4 is a texture pointer in .data, 0x3FCAE0 a CVec4 in .data).
 extern C2DTexture *g_boostSpriteTex;    // 0x004607C4
-extern CVec4       g_boostSpriteTint;   // 0x003FCAE0
+#include "core/vec4init.h"
+extern SVec4Init g_boostSpriteTintData;  // 0x003FCAE0
+#define g_boostSpriteTint ((CVec4 &)g_boostSpriteTintData)
 extern float       g_spriteTuneA;       // 0x0054F444
 extern float       g_spriteTuneB;       // 0x0054F45C
 extern float       g_spriteTuneC;       // 0x0054F3D8
@@ -1077,7 +1079,8 @@ static __forceinline CVec2 SubFromCentre(const CVec2 &point, const CVec2 &centre
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
 // width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the
 // notch is drawn again from the next row, plus a copy scaled by 5 - 4 * glow about its 60% point.
-extern CVec4 g_boostFlameTint;
+extern SVec4Init g_boostFlameTintData;  // 0x003FCAB0
+#define g_boostFlameTint ((CVec4 &)g_boostFlameTintData)
 extern float g_bf47C;
 void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
 {
@@ -1133,7 +1136,8 @@ void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
 }
 
 // Tuning of the boost flame's trailing edge (.data/.bss, set by the start-up initialisers; placeholder names).
-extern CVec4 g_boostFlameTint;          // 0x003FCAB0 colour factor of the flame strip (1,1,1,1)
+extern SVec4Init g_boostFlameTintData;  // 0x003FCAB0 colour factor of the flame strip (1,1,1,1)
+#define g_boostFlameTint ((CVec4 &)g_boostFlameTintData)
 extern float g_bfEdge408;               // 0x0054F408 sag of the edge pieces (per bar height)
 extern float g_bfEdge410;               // 0x0054F410 spin range
 extern float g_bfEdge414;               // 0x0054F414 x scatter, low end
@@ -1607,8 +1611,10 @@ extern float g_bf3B0;                  // 0x0054F3B0 side flame: base y (sprite 
 extern float g_bf424;                   // 0x0054F424 side flame: left overhang (sprite widths)
 extern float g_bf460;                   // 0x0054F460 side flame: y scale of the row table
 extern const float g_boostSideRows[][6];   // 0x003AB038 rows: y top/mid/bottom, colour mix top/mid/bottom
-extern CVec4 g_boostSideColA;           // 0x003FCAC0
-extern CVec4 g_boostSideColB;           // 0x003FCAD0
+extern SVec4Init g_boostSideColAData;  // 0x003FCAC0
+#define g_boostSideColA ((CVec4 &)g_boostSideColAData)
+extern SVec4Init g_boostSideColBData;  // 0x003FCAD0
+#define g_boostSideColB ((CVec4 &)g_boostSideColBData)
 
 // Triangle wave of period 1: 0 at whole numbers, 1 at halves.
 static inline float BoostTriWave(float a)
@@ -1674,7 +1680,8 @@ extern float g_bf44C;                   // 0x0054F44C side tiles: tile width (sp
 extern float g_bf450;                   // 0x0054F450 side tiles: tile overlap (sprite widths)
 extern float g_bf4B4;                   // 0x0054F4B4 side tiles: start beyond the fill (sprite widths)
 extern C2DTexture *g_boostTileTex[30];  // 0x004607C8 animated flame tiles
-extern const CVec4 g_boostTileTint;     // 0x003FCAF0
+extern SVec4Init g_boostTileTintData;  // 0x003FCAF0
+#define g_boostTileTint ((const CVec4 &)g_boostTileTintData)
 
 // FUNCTION: 0x00049ad0 BoostFlameSide1 (MATCH i1b, 39 -> 0: the parentheses in xmin, tile, stride and yTop, the operand
 // order of origin's product and the order of the set-up statements all count)
@@ -1743,7 +1750,8 @@ extern float g_bf470;                   // 0x0054F470 glow strip: overrun beyond
 extern float g_bf4AC;                   // 0x0054F4AC glow strip: fade length (sprite widths)
 extern float g_bf4B8;                   // 0x0054F4B8 glow strip: height (sprite heights)
 extern C2DTexture *g_boostGlowTex[20];  // 0x00460770 animated glow textures
-extern CVec4 g_boostGlowTint;           // 0x003FCB00
+extern SVec4Init g_boostGlowTintData;  // 0x003FCB00
+#define g_boostGlowTint ((CVec4 &)g_boostGlowTintData)
 
 extern float g_bf430;  // 0x0054F430
 extern float g_bf458;  // 0x0054F458
@@ -1751,7 +1759,8 @@ extern float g_bf470;  // 0x0054F470
 extern float g_bf4AC;  // 0x0054F4AC
 extern float g_bf4B8;  // 0x0054F4B8
 extern const float g_k3A795C;  // 0x003A795C
-extern CVec4 g_boostGlowTint;  // 0x003FCB00
+extern SVec4Init g_boostGlowTintData;  // 0x003FCB00
+#define g_boostGlowTint ((CVec4 &)g_boostGlowTintData)
 static __forceinline void PutPair(CVec2 &d, float x, float y) { d.x = x; d.y = y; }
 // FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING 106; m14r unchanged, 10 forms: `* one` on yT, uScale's sum in an accumulator 106, fade first 157, yT / yB from one read of g_bf430 196. m12r unchanged, 10 forms: block borders in the head and fade-first orders 125-242;m9r unchanged, 58 forms: uScale read volatile in the product at n - 4 gives the game's two memory products, 90 (not kept); with it and a volatile fade in the `2.0f * fade` test, fade can be formed first as in the game, 94. ~35 other prologue orders 122-229, c or yT raised by equal arms 180-288; m4b unchanged, 15 forms: 1.0f in a local 106, volatile g_bf430 111;m2b unchanged, 12 forms: uvs / pts in one array 122, all three in a struct 178, fade first 157, ternaries on fade / uScale 106. l3b 109 -> 106: every store of the else arm and of the tail is now in the game's order; left is only the prologue's order and the XMM rotation (c / yT / 1.0f). About 45 forms: common stores written in both arms 133-171 (that puts c in XMM7 but swaps uvs and pts), 20 prologue orders with fade first 140-261 (frame 0x134). i4b 120 -> 109: whole corner pairs written by one helper, `clear` first, the colour as an _mm_mul_ps assigned after yB, u at n - 3 read back from n - 4 (~2,300 climber builds, vertex by vertex forms 158). Left: the game has c / yT / the 1.0f temporary in XMM7 / 6 / 4, ours 6 / 4 / 7. h2f 222 -> 120:the colour first, the per-vertex stores in the order a hill climb over their positions found (~400 builds), the x of the cut fade kept in `x` itself; the frame is the game's 0x124 now. The same statements in tidy per-vertex x, y, u, v, colour orders (8 orders per vertex group, ~150 builds) reach only 210. w49ac (222, no change): the game's statement order is exactly the source's (fade, xEnd, yT, yB, uScale, c, clear, xs); tried `cols[k].v = c.v` for the four c stores and four per-use `.v = _mm_setzero_ps()` stores with no `clear` local (222 / 222, 154 insns): c is still spilled at its definition (frame 0x134) while the game spills uScale ([esp+8]) and fade ([esp+0xc]) and keeps c in XMM7; ours keeps the 1.0 constant (xmm7) and uScale (xmm4) in registers, i.e. the allocation order, not the source order or operator=, decides; w26a 228 -> 222: `CVec4 c` assigned after uScale and before `clear` (the game's `mulps xmm7,xmm0` comes right after the uScale divss and before the zero store); clear before c: 224; left: the game keeps c in XMM7 and `clear` in a stack slot (the slot below cols), ours the reverse (c in [esp+0x98]), so ours reloads clear (xmm4) for cols[n-2]/[n-1]; pts/uvs slots still swapped; older: structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores; esc425 at 228: ours now puts pts at +0x20 and uvs at +0x60 (game the reverse) whatever the declaration order (`CVec2 pts[8], uvs[8];` unchanged 228), and c is still spilled to +0x98 where the game keeps the zero temp)
 // One coloured strip over the bar from -g458 widths to the fill's end + g470, fading in and out over g4AC widths
@@ -1812,3 +1821,65 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v)
     Set2DTexture(g_boostGlowTex[(int)(v * 25.0f) % 20]);
     Draw2DColouredVerts(&spr->pos, pts, n, uvs, cols);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+extern const float g_k384A80 = 0.15f;                    // 0x00384A80
+SVec4Init g_boostFlameTintData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x003FCAB0
+SVec4Init g_boostSideColAData = { 1.0f, 0.8f, 0.1f, 0.8f }; // 0x003FCAC0
+SVec4Init g_boostSideColBData = { 1.0f, 0.9f, 0.8f, 0.0f }; // 0x003FCAD0
+SVec4Init g_boostSpriteTintData = { 1.0f, 1.0f, 1.0f, 0.5f }; // 0x003FCAE0
+SVec4Init g_boostTileTintData = { 1.0f, 1.0f, 0.0f, 0.67f }; // 0x003FCAF0
+SVec4Init g_boostGlowTintData = { 1.0f, 1.0f, 0.0f, 0.8f }; // 0x003FCB00
+float g_boostFlameParamsA[20] = {                        // 0x003FCB10
+    1.0f, 0.8f, 0.4f, 0.0f, 1.0f, 0.15f, 0.05f, 0.4f, 1.0f, 0.1f, 0.0f, 0.0f, 0.6f, 0.4f, 12.0f, 32.0f, 12.0f, -7.0f,
+    0.0f, 0.0f,
+};
+float g_boostFlameParamsB[32] = {                        // 0x003FCB60
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.2f, 0.2f, 0.2f, 0.0f, 0.6f, 0.3f, 12.0f, 32.0f, 64.0f, -1.0f,
+    0.0f, 0.0f, 64.0f, 32.0f, 64.0f, 32.0f, 7.0f, 29.0f, 4.0f, 4.0f, 1.0f, 21.0f, 6.0f, 21.0f,
+};
+unsigned int g_2dBatchCount;                             // 0x004A1B9C
+float g_bf47C = StartValue(0.16666667f);                 // 0x0054F47C
+float g_bfEdge408 = StartValue(6.428571f);               // 0x0054F408
+float g_bfEdge414 = StartValue(0.0f);                    // 0x0054F414
+float g_bfEdge4B0 = StartValue(0.35555556f);             // 0x0054F4B0
+float g_bfEdge494 = StartValue(-4.571429f);              // 0x0054F494
+float g_bfEdge41C = StartValue(0.17857143f);             // 0x0054F41C
+float g_bfEdge410 = StartValue(37.699112f);              // 0x0054F410
+float g_bf424 = StartValue(0.0055555557f);               // 0x0054F424
+float g_bf460 = StartValue(1.0f);                        // 0x0054F460
+float g_bf3B0 = StartValue(0.0f);                        // 0x0054F3B0
+float g_spriteTuneA = StartValue(-0.011111111f);         // 0x0054F444
+float g_spriteTuneB = StartValue(-0.42857143f);          // 0x0054F45C
+float g_spriteTuneC = StartValue(1.4285715f);            // 0x0054F3D8
+float g_bf44C = StartValue(0.17777778f);                 // 0x0054F44C
+float g_bf418 = StartValue(1.2857143f);                  // 0x0054F418
+float g_bf3F0 = StartValue(-0.035714287f);               // 0x0054F3F0
+float g_bf450 = StartValue(0.08888889f);                 // 0x0054F450
+float g_bf4B4 = StartValue(0.011111111f);                // 0x0054F4B4
+float g_bf43C = StartValue(0.011111111f);                // 0x0054F43C
+float g_bf3E4 = StartValue(0.022222223f);                // 0x0054F3E4
+float g_bf4CC = StartValue(0.2777778f);                  // 0x0054F4CC
+float g_bf4C0 = StartValue(1.0f);                        // 0x0054F4C0
+float g_bf468 = StartValue(2.142857f);                   // 0x0054F468
+float g_bf3DC = StartValue(3.4285715f);                  // 0x0054F3DC
+float g_bf478 = StartValue(0.21428572f);                 // 0x0054F478
+float g_bf3E0 = StartValue(0.044444446f);                // 0x0054F3E0
+float g_bf488 = StartValue(0.0f);                        // 0x0054F488
+float g_bf40C = StartValue(0.0013888889f);               // 0x0054F40C
+float g_bf4B8 = StartValue(0.85714287f);                 // 0x0054F4B8
+float g_bf430 = StartValue(0.0f);                        // 0x0054F430
+float g_bf458 = StartValue(0.008333334f);                // 0x0054F458
+float g_bf470 = StartValue(0.016666668f);                // 0x0054F470
+float g_bf4AC = StartValue(0.033333335f);                // 0x0054F4AC
+float g_boostMsgX = StartValue(4.0f);                    // 0x0054F3D0
+float g_boostMsgDrop = StartValue(26.0f);                // 0x0054F49C
+float g_bf3F8 = StartValue(0.004761905f);                // 0x0054F3F8
+float g_bf3FC = StartValue(0.03846154f);                 // 0x0054F3FC
+float g_boostMsgRise = StartValue(7.853982f);            // 0x0054F428
+float g_boostMsgSlide = StartValue(15.707964f);          // 0x0054F400
+float g_bf3BC = StartValue(23.4f);                       // 0x0054F3BC
+float g_bf454 = g_bf3BC;                                 // 0x0054F454
+// ==== end of data ====

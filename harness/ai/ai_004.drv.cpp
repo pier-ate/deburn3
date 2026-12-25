@@ -12,7 +12,7 @@ CAITuning  g_aiTuning;                  // 0x0047A140
 CRandom    g_aiRandom;                  // 0x0047A138
 CRaceState g_raceState;                 // 0x0073A184
 extern const unsigned g_flashPatterns[16] = { 0x1D4E8E27 };
-int        g_nextFlashPattern;          // 0x004A1E24
+extern int g_nextFlashPattern;          // 0x004A1E24
 void *volatile g_pins[] = { &g_worldTime, &g_frameTime, &g_raceState };
 
 static void (*volatile g_fp)();

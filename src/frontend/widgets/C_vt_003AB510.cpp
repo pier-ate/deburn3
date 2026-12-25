@@ -105,7 +105,9 @@ extern float     g_fe_571EC4;           // 0x00571EC4 (y of the two-part line)
 extern float     g_fe_571F2C;           // 0x00571F2C (width the two-part line is centred in)
 extern float     g_fe_571F24;           // 0x00571F24 (logo centre x)
 extern float     g_fe_571F38;           // 0x00571F38 (logo centre y)
-extern CVec4     g_fe_4088D0;           // 0x004088D0 (the inner node's pos and size)
+#include "core/vec4init.h"
+extern SVec4Init g_fe_4088D0Data;  // 0x004088D0 (the inner node's pos and size)
+#define g_fe_4088D0 ((CVec4 &)g_fe_4088D0Data)
 extern CTexture *g_feTitleLogo4645D0;   // 0x004645D0 (the BURNOUT 3 logo texture)
 extern CVec2     g_feTitleLogoUV[2];    // 0x00557760 (uv0, uv1)
 
@@ -290,3 +292,18 @@ bool C_vt_003AB510::Func_EE710()
     *(float *)&m_2c = g_audioTime;
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+SVec4Init g_fe_4088D0Data = { 0.0f, 384.0f, 640.0f, 32.0f }; // 0x004088D0
+float g_fe_4088DC = 32.0f;                               // 0x004088DC
+CTexture *g_feTitleLogo4645D0;                           // 0x004645D0
+float g_fe_571F34 = StartValue(320.0f);                  // 0x00571F34
+float g_fe_571F2C = StartValue(580.0f);                  // 0x00571F2C
+float g_fe_571F40 = g_fe_571F34;                         // 0x00571F40
+float g_fe_571F3C = g_fe_571F34;                         // 0x00571F3C
+float g_fe_571EC4 = StartValue(446.5f);                  // 0x00571EC4
+float g_fe_571F24 = g_fe_571F34;                         // 0x00571F24
+float g_fe_571F38 = StartValue(240.0f);                  // 0x00571F38
+// ==== end of data ====

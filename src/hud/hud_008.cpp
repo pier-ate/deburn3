@@ -432,3 +432,12 @@ void CB3HUDManager::Construct()
     HudResetSigns();
     m_178 = 1;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+extern const float g_k388E90 = 112.0f;                   // 0x00388E90
+extern const float g_k388F08 = 22.0f;                    // 0x00388F08
+extern const float g_k3A2928 = 100.0f;                   // 0x003A2928
+float g_hudHeight = StartValue(27.0f);                   // 0x0054F8D8
+float g_hudSmall = StartValue(36.0f);                    // 0x0054F898
+// ==== end of data ====

@@ -40,7 +40,7 @@ bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681
 }
 
 int g_localOwnerId;                     // 0x003FA644
-int g_bootKeepView;                     // 0x004A1C70
+extern int g_bootKeepView;                     // 0x004A1C70
 bool g_raceViewReset;                   // 0x004CFAF0
 bool g_raceViewFlag;                    // 0x004CFB14
 float g_frameTime;                      // 0x0060EA1C

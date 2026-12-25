@@ -59,3 +59,7 @@ bool CAIBehaviour::Start(CAIOwner *owner)
     }
     return true;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+CRandom g_aiRandom;                                      // 0x0047A138
+// ==== end of data ====

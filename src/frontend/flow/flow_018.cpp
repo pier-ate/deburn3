@@ -710,3 +710,15 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
         return;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_fe_463AFC;                                         // 0x00463AFC
+bool g_fe_463D4A;                                        // 0x00463D4A
+bool g_fe_463D4C;                                        // 0x00463D4C
+bool g_fe_463D4D;                                        // 0x00463D4D
+bool g_fe_463D4E;                                        // 0x00463D4E
+bool g_fe_463D4F;                                        // 0x00463D4F
+bool g_fe_463D51;                                        // 0x00463D51
+bool g_fe_463D52;                                        // 0x00463D52
+unsigned short *g_fe_467730[2];                          // 0x00467730
+// ==== end of data ====

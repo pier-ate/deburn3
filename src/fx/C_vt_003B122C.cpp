@@ -308,8 +308,11 @@ struct CEnvTarget
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 extern float g_shadowConst[4];          // 0x004D6730 (vertex shader constant 0x70)
 extern float g_debugQuadAlpha;          // 0x004A1D34
-extern CVec4 g_fxModelExtent;           // 0x00415EC0 (half extents of the box)
-extern CVec4 g_fxModelColour;           // 0x00415EF0 (vertex colour, set through CRGBA::Set)
+#include "core/vec4init.h"
+extern SVec4Init g_fxModelExtentData;  // 0x00415EC0 (half extents of the box)
+#define g_fxModelExtent ((CVec4 &)g_fxModelExtentData)
+extern SVec4Init g_fxModelColourData;  // 0x00415EF0 (vertex colour, set through CRGBA::Set)
+#define g_fxModelColour ((CVec4 &)g_fxModelColourData)
 // A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
 struct SModelFxUV { float u, v; };
 extern SModelFxUV g_fxModelUV[3];       // 0x00415ED0 (u, v of the lo and left/right corners)
@@ -465,7 +468,8 @@ public:
 // The game re-reads g_session and the host pointer for each call.
 #define SESSION_HOST() (*(CSessionHost **)((char *)g_session + 0x1b8))
 
-extern CVec4 g_fxModel2Colour;          // 0x00416010 (vertex colour of the second debug box)
+extern SVec4Init g_fxModel2ColourData;  // 0x00416010 (vertex colour of the second debug box)
+#define g_fxModel2Colour ((CVec4 &)g_fxModel2ColourData)
 
 // The second debug-draw effect object (0x70 bytes): six corner points (CVec4 each, +0x00..+0x50) and a
 // pointer at +0x60 to a record whose +0x40 selects the shape of the last quad.
@@ -862,3 +866,20 @@ void BreakerRefresh(CBreakerState *state)
     }
     state->m_4a8 = false;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/vec4init.h"
+extern const float g_k3A3360 = 3.2f;                     // 0x003A3360
+extern const float g_k3A3364 = 2.55f;                    // 0x003A3364
+extern const float g_k3A3408 = 5000.0f;                  // 0x003A3408
+extern const float g_k3A340C = 10000.0f;                 // 0x003A340C
+extern const float g_k3A35E4 = 20000.0f;                 // 0x003A35E4
+SVec4Init g_fxModelExtentData = { 0.0f, 1.4f, 0.0f, 0.0f }; // 0x00415EC0
+SModelFxUV g_fxModelUV[3] = {                            // 0x00415ED0
+    { 1.0f, 1.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
+};
+SVec4Init g_fxModelColourData = { 0.6f, 0.6f, 0.6f, 1.0f }; // 0x00415EF0
+SVec4Init g_fxModel2ColourData = { 0.5f, 0.5f, 0.5f, 1.0f }; // 0x00416010
+float g_debugQuadAlpha;                                  // 0x004A1D34
+SModelFxUV g_fxModelUV2;                                 // 0x004A3ED0
+// ==== end of data ====

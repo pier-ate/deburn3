@@ -34,7 +34,7 @@ CFileDevice *g_defaultDevice;           // 0x004A1EAC
 CFileDevice *g_driveDevices[2];         // 0x0049C108
 char         g_driveNames[2][5];        // 0x0049C110
 unsigned int g_numDrives;               // 0x004A1EA4
-char        *g_411DC0;                  // 0x00411DC0
+extern char *g_411DC0;                  // 0x00411DC0
 int          g_57BB38;                  // 0x0057BB38
 
 // 0x1B3D60 CDvdDevice::Init (this=EAX, three stack args, ret 0xC)

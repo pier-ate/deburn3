@@ -885,3 +885,7 @@ void CStreamPool::ReleaseB(SStreamBlock *block)
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+int g_streamOwner;                                       // 0x00494EF8
+// ==== end of data ====

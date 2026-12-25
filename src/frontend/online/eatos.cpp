@@ -1388,3 +1388,7 @@ void COnlineScreen3ABF3C::Func_90C50()
         return;
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const unsigned g_eaMonthDays[13] = { 118, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }; // 0x00392CF4
+// ==== end of data ====

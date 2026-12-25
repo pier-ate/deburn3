@@ -24,13 +24,13 @@ void CFeTexDict::Free(int layer, void *mem)
     CONV_STACK_THIS();
     FreeInline(mem, layer);
 }
-float g_fe_572148;
-float g_fe_572168;
+extern float g_fe_572148;
+extern float g_fe_572168;
 char  g_feCameraTarget[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_572148, g_fe_572168
 // h14w: storage of their own: undefined, these all shared one address and VC merged their loads (0xF1410 44 -> 30, as
 // in the link). Not escaped: escaping them gives 285.
-float g_feMenuAnimTime, g_feMenuStagger, g_feMenuStaggerInv, g_feMenuGlowRate, g_feMenuFlashRate, g_fe_557A60;
+float g_fe_557A60;  extern float g_feMenuStaggerInv;  extern float g_feMenuStagger;  extern float g_feMenuGlowRate;  extern float g_feMenuFlashRate;  extern float g_feMenuAnimTime;
 int   g_feScreenPhase;
 void *volatile g_esc558[] = { g_feCameraTarget };
 
@@ -101,7 +101,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 
 // 0xFB810 SetupBar: this on the stack, width=XMM1, pivot=ECX, anchor=EDX, ret 0x10. esc373: the real
 // body (net_005, MATCH) as in the C_vt_003AB588/AB4C8 drivers; the old stand-in took anchor=ECX, pivot=EDX.
-float g_barHeight;
+extern float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"

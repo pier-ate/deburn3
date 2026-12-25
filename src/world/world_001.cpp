@@ -411,3 +411,8 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     }
     g_trackAudio.Func_1516C0(&m->pos);
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+SFxFlameTune g_fxFlameTune = { 22, 16, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f, 0.06f, 0.0f, 1.0f, true, { 0 }, true, { 0 } }; // 0x0041A570
+CRandom g_fxRng;                                         // 0x0060E2F0
+// ==== end of data ====

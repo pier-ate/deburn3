@@ -11,8 +11,8 @@ static volatile int g_p170;
 static void P170Sink() { g_p170++; }
 static void (*volatile g_p170fp)() = P170Sink;
 
-float g_hudTagHeight;                   // 0x00494E70
-unsigned short g_hudTagName[64];        // 0x00494E78
+extern float g_hudTagHeight;                   // 0x00494E70
+extern unsigned short g_hudTagName[];        // 0x00494E78
 int g_hudCarText[NUM_CARS] = { 1 };     // 0x003A00C8
 int g_hudTrafficText[NUM_TRAFFIC_IDS] = { 1 };  // 0x003A0970
 CgsID g_trafficCarIds[8];               // 0x00647B70

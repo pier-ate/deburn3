@@ -6,7 +6,7 @@
 #include "render/skids.h"
 #include "common/conv.h"
 
-CSkidType g_skidTypes[SKID_NUM_TYPES];
+extern CSkidType g_skidTypes[];
 float g_frameTime;
 float g_worldTime;
 void *volatile g_pinClock[] = { &g_frameTime, &g_worldTime };
