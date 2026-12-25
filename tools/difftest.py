@@ -12,7 +12,9 @@ usage: python tools/difftest.py 0x<va> .. [--trials 400] [--time 40] [--seed 1] 
   --dir      take our function from this build (ltcgfull: real conventions and callees) instead of the harness DLL
   --jobs N   functions in parallel (default 4)   --out F   default build/reports/difftest.tsv
   --pin S    (g6) start state for a function whose made-up one goes nowhere: `key=value|value;..` or @file. Keys: ecx, xmm0,
-             stk4 (stack argument), 0x4D5370 (a global), H3+0x10 (heap object 3), H3+0x10*8 (8 dwords); values: ints, 0.5f, H3. Mutations go on top.
+             stk4 (stack argument), 0x4D5370 (a global), H3+0x10 (heap object 3), H3+0x10*8 (8 dwords), ret:0x19D360 (the
+             callee is stubbed and returns this), out:0x19D360:+4:0x60 (with ret: the stub stores this at the address in
+             its argument +4, plus 0x60; arguments as the DIFF lines name them), ret:indirect (unknown callbacks return this); values: ints, 0.5f, H3. Mutations go on top.
   --calls N  give a trial up after N calls (default 400): higher for functions with loops
 
 How it works
@@ -282,6 +284,7 @@ class Machine:
         self.assign, self.over, self.wr, self.dirty, self.undo = {}, {}, {}, set(), None
         self.ro = [(a, b) for a, b in self.img.ro]
         self.unk = collections.Counter()
+        self.ptrs = set()                                       # globals known to hold a pointer (learn)
         u.hook_add(U.UC_HOOK_INTR, self._intr)
         u.hook_add(U.UC_HOOK_MEM_READ, self._read)
         u.hook_add(U.UC_HOOK_MEM_WRITE, self._write)
@@ -325,6 +328,7 @@ class Machine:
             return
         if a < IMG_END:
             v = U32.unpack_from(self.gmem, a)[0]
+            kind = "P" if a in self.ptrs else kind
             if a in self.over:
                 v = self.over[a]
             elif v or RODATA[0] <= a < RODATA[1] or a < CODE[1] or not self.randglobals and kind != "P":
@@ -430,6 +434,9 @@ class Machine:
         for a in self.dirty:
             if a < IMG_END:
                 u.mem_write(a, bytes(self.gmem[a:a + 4]))
+                for z in range(a, a + 4):               # (b1x) a wild write hit our traps: put them back (0x15F10)
+                    if z in self.sites:
+                        u.mem_write(z, TRAP)
         for a in getattr(self, "dllwr", ()):
             o = a - self.img.base
             u.mem_write(a, self.patched_dll[o:o + 4])
@@ -582,6 +589,11 @@ def call_pairs(o, n):
 def pin_key(k):
     """'ecx' / 'xmm0' / 'stk4' (stack argument) / '0x4D5370' / 'H3+0x10' (heap object 3) -> key of the overrides."""
     k = k.strip()
+    if k.startswith("ret:"):                            # (b1x) return value of a callee (then always stubbed) or of unknown callbacks
+        return "R", k[4:] if k[4:] == "indirect" else int(k[4:], 0)
+    if k.startswith("out:"):                            # out:0x19D360:+4:0x60: what the stub stores behind its argument +4 (a local)
+        _, t, arg, off = k.split(":")
+        return "O", int(t, 0), arg, int(off, 0)
     if re.match(r"xmm\d$", k):
         return "x", int(k[3])
     if k in GP:
@@ -635,6 +647,10 @@ class Func:
         self.gi, self.oi = gi, oi
         self.gr, self.orng = (va, gi[-1].address + gi[-1].size), (self.ova, oi[-1].address + oi[-1].size)
         self.gc, self.oc = cp.analyse(t.gimg, va), cp.analyse(t.oimg, self.ova)
+        fwd = {r for r in self.gc["reg_in"] if (self.gc["why"].get(r) or (0, None))[1]} - set(self.oc["reg_in"])
+        if fwd:                                 # (b1x) a register handed on to a callee without being set (0x15F10)
+            self.notes.append("not a parameter of ours, only handed on by the game: %s" % " ".join(sorted(fwd)))
+            self.gc = dict(self.gc, reg_in=[r for r in self.gc["reg_in"] if r not in fwd])
         if self.gc["reg_in"] != self.oc["reg_in"] or self.gc["xmm_in"] != self.oc["xmm_in"] or (self.gc["ret"] or 0) != (self.oc["ret"] or 0):
             raise Fault("convention: game %s | ours %s" % (cp.fmt_conv(self.gc), cp.fmt_conv(self.oc)))
         self.patch_ours()
@@ -644,7 +660,8 @@ class Func:
         gs = {s.target for s in self.m.sites.values() if s.owner == "g" and s.target}
         os_ = {s.target for s in self.m.sites.values() if s.owner == "o" and s.target}
         self.only = {x for x in gs ^ os_ if isinstance(x, int)}
-        self.stub = set()
+        self.stub, self.outc = set(), {}
+        self.m.ptrs = set()
         for s in self.m.sites.values():
             if s.owner == "o" and isinstance(s.target, int) and s.target < IMG_END and s.target in gs:
                 ot = self.otarget[s.ins.address]
@@ -742,7 +759,16 @@ class Func:
         if ro and (sym or "").startswith(("__real@", "??_C@", "__xmm@", "__mask@")) and off < 64:
             return None
         nm = self.t.absmap.ours(v)
-        if nm and off:                                      # an unlisted constant or static behind a listed symbol
+        if nm and vote and not ro and vote.most_common(1)[0][0] != nm[2]:
+            # (b1x) an element past a stand-in that is declared too small, over the symbols behind it (g_feFade[2], 0xEFF90):
+            # an earlier symbol's address plus the distance is the game's
+            al, k = vote.most_common(1)[0][0], bisect.bisect_left(img.addrs, v) - 1
+            while k >= 0 and v - img.addrs[k] <= 0x400:
+                x = self.t.absmap.exp.get(datacheck.ident(img.syms[k][1] or "") or "")
+                if x and x + v - img.addrs[k] == al:
+                    return al
+                k -= 1
+        if nm and off:                               # an unlisted constant or static behind a listed symbol
             v4, al = bytes(self.m.base_dll[v - img.base:v - img.base + 4]), vote.most_common(1)[0][0] if vote else None
             g4 = [bytes(self.m.gmem[a:a + 4]) if a else None for a in (nm[2], al)]
             if v4 != g4[0]:
@@ -1046,7 +1072,9 @@ class Func:
         n = self.ord[t]
         self.ord[t] += 1
         rg = m.regs()
-        indirect = s.target is None and not CODE[0] <= t < CODE[1]
+        # (b1x) a made-up callback inside the code section that is no function start (0x26C20) counts as unknown too
+        incode = CODE[0] <= t < CODE[1] and (s.target is not None or self.isstart(t))
+        indirect = s.target is None and not incode
         rec = {"to": t, "ind": s.target is None, "site": s.ins.address, "mem": []}
         slots = []
         if indirect:
@@ -1075,7 +1103,7 @@ class Func:
         m.log.append(rec)
         pop = s.pop
         rkey = t if CODE[0] <= t < IMG_END else "indirect"
-        real = CODE[0] <= t < CODE[1] and t not in self.stub and (t, n) not in self.badreal and t not in self.never \
+        real = incode and t not in self.stub and t not in self.rets and (t, n) not in self.badreal and t not in self.never \
             and ("ret", rkey) not in self.kinds
         clob = None
         if self.side == "o" and s.target is not None:
@@ -1136,14 +1164,17 @@ class Func:
             rec["stub"] = True
             key = ("ret", t, n)
             h = mix(m.seed ^ 0x5A5A, (t ^ n * 0x10001) & 0xFFFFFFFF)
-            v = m.over[key] if key in m.over else made_up(self.kinds.get(("ret", rkey), "upib"[h >> 28 & 3]), h)
+            pin = self.rets.get(rkey)
+            v = m.over[key] if key in m.over else pin[(h >> 4) % len(pin)] if pin else made_up(self.kinds.get(("ret", rkey), "upib"[h >> 28 & 3]), h)
             if key not in m.over:
                 m.order.append((v, ("ret", rkey)))
             m.retkeys.append(key)
-            gclob = cp.clobbers(self.t.gimg, t) if CODE[0] <= t < CODE[1] else {"eax", "xmm0"}
+            if incode and t not in self.stub:
+                self.stub_outs(t, args, slots, h)
+            gclob = cp.clobbers(self.t.gimg, t) if incode else {"eax", "xmm0"}
             if "eax" in gclob:
                 u.reg_write(m.reg["eax"], v)
-            f = fbits((h % 2001 - 1000) / 500.0)
+            f = v if pin else fbits((h % 2001 - 1000) / 500.0)
             if "xmm0" in gclob:
                 u.reg_write(m.xmm[0], f)
             key = "st0:%x" % t
@@ -1155,6 +1186,81 @@ class Func:
         u.reg_write(m.reg["esp"], esp + (pop or 0))
         return nxt
 
+    def isstart(self, t):
+        k = bisect.bisect_left(Tester.starts, t)
+        return k < len(Tester.starts) and Tester.starts[k] == t
+
+    def outs(self, t, slots):
+        """(b1x) {argument: offsets of the dwords the game's callee t writes behind it}, read off its code in address order. A stubbed
+        callee writes nothing, so an out-parameter in the caller's frame kept the stack's leftovers, which differ with
+        the two frame layouts (0x16D420: CRoadSeg::Point's result)."""
+        if t in self.outc:
+            return self.outc[t]
+        ins = self.t.gimg.func(t) or []
+        track, depth, frame, out = {}, 0, None, collections.defaultdict(set)
+        c = cp.analyse(self.t.gimg, t) if ins else None
+        for r in (c or {}).get("reg_in") or ():
+            track[r] = (r, 0)
+
+        def param(o):
+            """'+k' of a stack argument operand."""
+            if o.type != x86.X86_OP_MEM or o.mem.index or not o.mem.base:
+                return None
+            b = md.reg_name(o.mem.base)
+            k = o.mem.disp - 8 if b == "ebp" and frame else o.mem.disp - depth - 4 if b == "esp" and depth is not None else None
+            return "+%x" % k if k in slots else None
+        for i in ins:
+            ops = i.operands
+            mn = i.mnemonic
+            if ops and ops[0].type == x86.X86_OP_MEM and ops[0].mem.base and not ops[0].mem.index and ops[0].access & capstone.CS_AC_WRITE:
+                w = track.get(md.reg_name(ops[0].mem.base))
+                if w and 0 <= w[1] + ops[0].mem.disp < 0x100:
+                    lo = w[1] + ops[0].mem.disp
+                    out[w[0]] |= set(range(lo & ~3, lo + ops[0].size, 4))
+            if mn == "push" and depth is not None:
+                depth += 4
+            elif mn == "pop" and depth is not None:
+                depth -= 4
+            elif mn in ("sub", "add") and ops[0].type == x86.X86_OP_REG and md.reg_name(ops[0].reg) == "esp" and depth is not None:
+                depth += ops[1].imm if mn == "sub" else -ops[1].imm
+            elif mn == "and" and md.reg_name(ops[0].reg) == "esp":
+                depth = None
+            if mn == "mov" and i.op_str == "ebp, esp":
+                frame = True
+                continue
+            new = None
+            if mn in ("mov", "lea") and ops[0].type == x86.X86_OP_REG:
+                if mn == "mov" and param(ops[1]):
+                    new = (param(ops[1]), 0)
+                elif mn == "mov" and ops[1].type == x86.X86_OP_REG:
+                    new = track.get(md.reg_name(ops[1].reg))
+                elif mn == "lea" and ops[1].mem.base and not ops[1].mem.index and track.get(md.reg_name(ops[1].mem.base)):
+                    w = track[md.reg_name(ops[1].mem.base)]
+                    new = (w[0], w[1] + ops[1].mem.disp)
+            for r in i.regs_access()[1]:
+                track.pop(md.reg_name(r), None)
+            if mn == "call":
+                for r in ("eax", "ecx", "edx"):
+                    track.pop(r, None)
+                if depth is not None:
+                    depth -= self.t.gimg.ret_bytes(ops[0].imm) or 0 if ops[0].type == x86.X86_OP_IMM else 0
+            if new:
+                track[md.reg_name(ops[0].reg)] = new
+        self.outc[t] = {k: sorted(v) for k, v in out.items()}
+        return self.outc[t]
+
+    def stub_outs(self, t, args, slots, h):
+        """Fills the caller's locals a stubbed callee would have written, with the same values on both sides."""
+        for k, l in self.outs(t, slots).items():
+            v = args.get(k, 0)
+            if STACK <= v < ESP0:
+                for off in l:
+                    z = mix(h, off + (ord(k[-1]) << 12))
+                    self.m.u.mem_write(v + off, U32.pack(made_up("f", z)))
+        for k, off, vals in self.outpins.get(t, ()):
+            if k in args:
+                self.m.u.mem_write(args[k] + off, U32.pack(vals[(mix(h, off) >> 4) % len(vals)]))
+
     def learn(self):
         """After a wild access of the game's side: the made-up small int that was used as a pointer. The instruction
         (or register, or callee) it came from gives pointers from now on."""
@@ -1162,6 +1268,23 @@ class Func:
         x = m.nulladdr
         if x is None:
             return
+        if m.null and CODE[0] <= m.null < CODE[1]:
+            # (b1x) the base register came straight from a global: that global holds a pointer from now on. Looking for
+            # its value among the made-up ones (below) hits other zeros first.
+            ins = self.t.gimg.func(Tester.starts[bisect.bisect_right(Tester.starts, m.null) - 1]) or []
+            k = next((k for k, i in enumerate(ins) if i.address == m.null), None)
+            want = {r for o in ins[k].operands if o.type == x86.X86_OP_MEM for r in (o.mem.base, o.mem.index) if r} if k is not None else set()
+            while k and want:
+                k -= 1
+                i = ins[k]
+                w = want & set(i.regs_access()[1])
+                if w and i.mnemonic == "mov" and i.operands[1].type == x86.X86_OP_MEM:
+                    o = i.operands[1].mem
+                    if not o.base and not o.index and DATA_LO <= o.disp < DATA_HI and U32.unpack_from(m.gmem, o.disp)[0] == 0 \
+                            and o.disp not in m.ptrs:
+                        m.ptrs.add(o.disp)
+                        return
+                want -= w
         for v, src in reversed(m.order[-400:]):
             if (v < 0x1000 or v > 0xFFFFF000) and (x - v & 0xFFFFFFFF) < 0x10000 or HEAP <= v and v & 3 == 0 and (x - v & 0xFFFFFFFF) < 0x40:
                 if v >= HEAP and v < 0xFFFFF000:
@@ -1372,6 +1495,8 @@ class Func:
         """The start state's pins (--pin) laid over a copy of the overrides, each with probability p."""
         n = dict(over)
         for k, vals in self.pins:
+            if isinstance(k, tuple) and k[0] in "RO":
+                continue
             if rnd.random() < p:
                 n[k] = rnd.choice(vals)
         return n
@@ -1388,7 +1513,12 @@ class Func:
         hk = m.u.hook_add(m.U.UC_HOOK_BLOCK, block, None, self.gr[0], self.gr[1])
         self.install()
         rnd = random.Random(seed)
-        corpus, skips, kinds, first = [], collections.Counter(), collections.Counter(), {}
+        self.rets = {k[1]: v for k, v in self.pins if isinstance(k, tuple) and k[0] == "R"}
+        self.outpins = collections.defaultdict(list)
+        for k, v in self.pins:
+            if isinstance(k, tuple) and k[0] == "O":
+                self.outpins[k[1]].append((k[2], k[3], v))
+        corpus, skips, kinds, first =[], collections.Counter(), collections.Counter(), {}
         n = ok = 0
         t0 = time.time()
         self.inputs = []

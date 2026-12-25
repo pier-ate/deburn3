@@ -461,9 +461,12 @@ afterMark:
             car->m_4AC5 = 1;
         }
         if (car->m_1540) {
-            float d = car->m_3A78 + ClampF(ang * -0.5f, -1.2f, 1.2f);
+            // b1x behaviour fix: the matrix turns by this frame's step (XMM0 still holds it at 0x118D76); the sum is only the
+            // 17 degree limit's (0x118D30..0x118D5F) and the new m_3A78 (0x118DF5). Ours turned by the whole sum every frame.
+            float step = ClampF(ang * -0.5f, -1.2f, 1.2f);
+            float d = car->m_3A78 + step;
             if (Abs(d) <= 17.0f) {
-                rot = CMatrix::Rotation(car->m_matrix->row[2], d);
+                rot = CMatrix::Rotation(car->m_matrix->row[2], step);
                 CVec4 pos;
                 pos = car->m_matrix->row[3];
                 *car->m_matrix *= rot;
