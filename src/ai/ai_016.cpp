@@ -1599,12 +1599,13 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
     p->m_node210 = node;
 }
 
-// m49x 60 -> 6 (45 builds), all plain C++: IsBefore 0x174A50 is a read-only leaf again (the word load in the first test, the reload of
+// m49x 60 -> 6 (68 builds), all plain C++: IsBefore 0x174A50 is a read-only leaf again (the word load in the first test, the reload of
 // m_216, one `push 0`, one `mov eax,ebp`), each path ends with its own copy of ApplyLaneChoice + distance (they merge, but the copy
 // behind the first part comes earlier in the EAX / ECX / EDX rotation, tools/scratchorder.py), and the byte at +0x212 is addressed
 // through `this` (its stores no longer depend on the others). Left: `movzx eax,[+1D8h]` one row early in the first hop loop. Cause known
 // (tools/schedorder.py): RoadLaneCheck must not count as a memory writer either. With a plain ClearAhead 0x173C60 this function is at 0,
-// but UpdateCurrentSegment 0x176290 (0 -> 526) and UpdateTarget 0x175B10 (42 -> 140) are fitted to the writer.
+// but UpdateCurrentSegment 0x176290 (0 -> 526) and UpdateTarget 0x175B10 (42 -> 140) are fitted to the writer. Without that change: the
+// CONV_STACKs of RoadLaneCheck / this dropped, or the node / track read through volatile, 6; the node's row through volatile 49.
 // FUNCTION: 0x00176af0 (NONMATCHING 6; history: m34x 68 -> 60: the fields as members instead of reference locals (24 builds); m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
 // result block): m_node218 stored before m_216; exits through one inline setter that also applies the choice 76-79 (212-239 with
 // UpdateRoadDistanceInl); k1a 97 -> 76 (~1,570 generated forms): LaneEdgeSetup takes the side and the first node as parameters

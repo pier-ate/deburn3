@@ -16,9 +16,10 @@ operand kinds). A feature weighs log(functions / functions that have it). For ev
 over the open function; the share is the weight of the features found there over the weight of all the candidate's features
 (prologue, epilogue, pushes and stack parameters left out). `strong` is the same share without the plain shapes.
 
-A share of 0.7 with a strong share of 0.7 is nearly always an expansion (0x12FA40 in 0x123FD0: 0.79 / 0.86); below 0.6 look at the
+A share of 0.7 with a strong share of 0.7 is nearly always an expansion (0x12FA40 in 0x123FD0: 0.92 / 0.91); below 0.6 look at the
 partner's source first. Rows are leads: constants given as arguments, folded branches and shared set-up all lower the share.
-Cache: build/inlfind/toks.pkl (about 1 minute the first time)."""
+Helpers of less than about 15 instructions (getters, operators) stay under --weight: look for them with --repeat (0xDB4E0).
+Cache: build/inlfind/toks.pkl (about 15 seconds the first time)."""
 import argparse
 import collections
 import glob
@@ -383,6 +384,10 @@ def main():
         print('%d out-of-line copies without a game address' % len(dl))
     for v in a.va:
         va = int(v, 16)
+        if va not in fs:
+            near = max([k for k in fs if k < va] or [0])
+            print('\n== 0x%X is not the start of a game function (the one before it: 0x%X %s)' % (va, near, nm.get(near, '')))
+            continue
         o = fs[va]
         print('\n== 0x%X %s %s, %d instructions' % (va, nm.get(va, ''), st.get(va, '-'), len(o)))
         called = {f[0][2:] for r in o for f in r[1] if f[0].startswith('C:')}
