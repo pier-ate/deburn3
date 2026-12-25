@@ -349,6 +349,9 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
 // both pointers right, but three others (0x954 of c[2].y, 0x948 and 0x936 of uv) are then one too low mod 4 (116): wanted is a form that lowers only the
 // first two. Same classes as now: order of c / uv, n outside, loop forms, CVec2 operators through the constructor. s2x's 576 dead locals (29) only
 // lifted the components over the loads' keys: not missing symbols.
+// m57x (60 builds, 60 unchanged): the distances mod 4 between the pointers c[0].y > uv[1].x > c[2].y > c[0].x must be (2, 2, 2). Now (1, 2, 3); (3, 2, 3)
+// with one dot product in place; (0, 0, 0) with a DotProduct(const CVec2 &, const CVec2 &) helper (169). ltcg-matching.md "m57x" point 4 and the m57x report.
+// PS2 map: CB3StylisedText2dObject::_DispatchMetallic.
 // FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 60; m29r 61 -> 60, masked rows 18 -> 15: the second dot product is the game's. Left: the first
 // one (the game copies axis.y, then multiplies by c[0].y in memory; `axis.y` direct or `(start * one)` gives that, but then the second turns, 85 / 109)
 // and the third band's pts[2]. m18r 73 -> 61: `inv` holds the cross term, the determinant and the reciprocal, first set before axis.y = d.x (0x5DD40's match): the 15 rows in front of the loop agree. Left: the loop's first dot product (game copies axis.y and multiplies by c[0].y in memory, y term as the sum's target, both sums), one CutPoint in the third band; m10h unchanged, 33 forms: `* one` inside axis * inv 73, the loop's dot product 136-189, the third band's cut 153-239, the axis from scalars or helpers 73-271; m8h unchanged, 29 forms: axis, inv or the dot products through `* one` / `+ zero` 73-523; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two
@@ -412,11 +415,13 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
             along += c[2].x * axis.x;
             float t1 = MinF(along, 1.0f);
             int n;
+            // m57x: each colour's place between two stops, (t - lo) / (hi - lo). The game multiplies by 2.0833335, 33.333332 and 2.0408163: exactly the
+            // reciprocals of the f32 widths 0.48f, 0.51f - 0.48f and 1.0f - 0.51f (the compiler folds the divisions, same code).
             if (t0 < 0.48f) {
-                cols[0] = LerpAB(s0, s1, t0 * 2.0833335f);
+                cols[0] = LerpAB(s0, s1, t0 / 0.48f);
                 cols[1] = cols[0];
                 if (t1 < 0.48f) {
-                    cols[2] = LerpAB(s0, s1, t1 * 2.0833335f);
+                    cols[2] = LerpAB(s0, s1, t1 / 0.48f);
                     cols[3] = cols[2];
                     n = 4;
                 } else {
@@ -430,7 +435,7 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     // GAME BUG (h18d, 0x5D1BB..0x5D1DB): the second stop is compared with 0.48 again, not 0.51,
                     // so this arm is never taken and a quad ending between the stops gets all four strips.
                     if (t1 < 0.48f) {
-                        cols[4] = LerpAB(s1, s2, (t1 - 0.48f) * 33.333332f);
+                        cols[4] = LerpAB(s1, s2, (t1 - 0.48f) / (0.51f - 0.48f));
                         cols[5] = cols[4];
                         n = 6;
                     } else {
@@ -441,16 +446,16 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                         pts[5] = CutPoint(c[1], c[3], g);
                         tex[4] = CutPoint(uv[0], uv[2], g);
                         tex[5] = CutPoint(uv[1], uv[3], g);
-                        cols[6] = LerpAB(s2, s3, (t1 - g_k389DD0) * 2.0408163f);
+                        cols[6] = LerpAB(s2, s3, (t1 - g_k389DD0) / (1.0f - 0.51f));
                         cols[7] = cols[6];
                         n = 8;
                     }
                 }
             } else if (t0 < g_k389DD0) {        // 0.51f; the const object, not the literal (m3b: 133 -> 73 at all seven)
-                cols[0] = LerpAB(s1, s2, (t0 - 0.48f) * 33.333332f);
+                cols[0] = LerpAB(s1, s2, (t0 - 0.48f) / (0.51f - 0.48f));
                 cols[1] = cols[0];
                 if (t1 < g_k389DD0) {
-                    cols[2] = LerpAB(s1, s2, (t1 - 0.48f) * 33.333332f);
+                    cols[2] = LerpAB(s1, s2, (t1 - 0.48f) / (0.51f - 0.48f));
                     cols[3] = cols[2];
                     n = 4;
                 } else {
@@ -467,9 +472,9 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
                     n = 6;
                 }
             } else {
-                cols[0] = LerpAB(s2, s3, (t0 - g_k389DD0) * 2.0408163f);
+                cols[0] = LerpAB(s2, s3, (t0 - g_k389DD0) / (1.0f - 0.51f));
                 cols[1] = cols[0];
-                cols[2] = LerpAB(s2, s3, (t1 - g_k389DD0) * 2.0408163f);
+                cols[2] = LerpAB(s2, s3, (t1 - g_k389DD0) / (1.0f - 0.51f));
                 cols[3] = cols[2];
                 n = 4;
             }

@@ -901,13 +901,6 @@ static __forceinline float RandUnitInt(CRandom &r)
     return f * kRandScale;
 }
 
-// As RandUnitInt, converting the state word after the step.
-static __forceinline float RandUnitA(CRandom &r)
-{
-    r.Int();
-    return (float)(unsigned)r.a * kRandScale;
-}
-
 static __forceinline float LerpRange(float a, float b, float t)
 {
     return t * (b - a) + a;
@@ -1167,7 +1160,55 @@ static __forceinline CVec4 SinCosVec2Inl(float a, float b)
 
 extern const float g_k3A69C4;  // 0x003A69C4
 extern const float g_k384A80;  // 0x00384A80
-// FUNCTION: 0x00048c00 (NONMATCHING 85; m52x 256 -> 85, 80 builds, all 509 instructions: org and uv set up before the size, one variable for both random positions, org.y's step in the for header, the seed's words together. LEAD (16): with 18-24 unused float locals in the head and the plain t[5] = t[0] every operand order is the game's: the original has at least 15 more named symbols than this source, so du.x's number is >= 0x201 (docs/research/batches/m52x.md); then two reload orders and one x87 wait are left; m29r 257 -> 256, 20 forms: sizeL assigned after its declaration; slide in an accumulator 496, level * level first 479, range / a / c / b in other orders 258-283, org by components 256-263 (org.y first costs 0x4AE40 its MATCH); m15r unchanged, 23 forms: m14r's LEAD holds at 268 on top of the 257 form; level or v read through volatile, vPrev in two steps, the loop's end in another order 268-601, some cost 0x4AE40 its MATCH; m14r 326 -> 257, 60 forms: v before origin.x with `(x * one) * size.x` (302), the alpha factor formed before the fade test (272), level / run / v at the loop's end (268), sc.x * h3 before `at` (257). LEAD (268, but the game's XMM3 zero, XMM5 w40, XMM6 x * 6 / 2.0 and all 509 instructions): the row set up as sizeL, slide = slideY * level * level, a, c, b, range, org(run - w40 * 0.5f, slide), org.y += h3 * 0.5f, uv; left there: v in XMM0 and level in XMM1 (game the other way), slots of v / range / the jitter widths. Equal arms on the zero 382-465; m4b 456 -> 326, 49 forms: sizeL through a const reference in both jitters, x * size.x in its own statement, v in one expression (the three together: the reference alone is 354 and costs 0x4AE40 its MATCH). More references, whichever, only move it between 327 and 568. Left: the zero register (game XMM3); m2b: 463 holds, 9 forms: pts and uvs in one struct / array 732-738, one du / dv or one jit for both triangles 632-790, v before origin 471. l1b: 463 holds; v in one expression or org in one constructor 444 but the rows with registers masked go 227 -> 322; b / c / range in five other orders 450-477 cost 0x4AE40 its MATCH. i7b 437 -> 463, but the rows with registers masked go 328 -> 227 and x now arrives in XMM2 as in the game, which gives its caller 0x4AE40 a MATCH: the row's set-up in the game's order (org, its half row added in its own statement, a, b, range, uv, c), slideY after v; ~600 climber builds. i7t 566 -> 437: Draw2DTriangles without the pin on origin. Left: the zero register (game XMM3) and the XMM roles after it, x * size.x (game: multiplies x's own register). h18b: 566 holds, 40 forms: the game stores every point through one byte index ([esp+edi+0x1d0]) and reads only the .y parts through pointers; one index for both arrays (n += 6, i * 6) with SetPoint, CVec2 or member stores 690-764, add / sub helpers taking references, pointers or a separate y pointer 690-764. h10b 893 -> 566: named du / dv / jit / org vectors with CVec2 operators instead of scalar temporaries, the uvs through SetPoint, CVec2 pts[18] / uvs[18], the random floats through inlined helpers (RandUnitA / RandUnitInt), a counted loop. Left: the game walks several pointers (&pts[0].y, &pts[1].y, &pts[4].y, &uvs[0].y, &uvs[2].x) plus a byte index, ours one index: i * 6 + k, 2-D arrays, n += 6, n += 3, float arrays and a walked q++ do not give them; x arrives in XMM5, game XMM2 (the first of the two rows left in 0x4AE40). Older: w48c 901 -> 893 (`float run = 0.0f;` declared first, before tint: the push ebx/esi/edi now sit mid-prologue as the game's); conv line: DIFF(xmm) x is XMM2 in the game, XMM5 here (the harness verdict is `conventions differ`): the game's x web is XMM2 because nothing else uses XMM2 between entry and its first read at +0x7f (`movaps xmm6,xmm2` after the small-bar block; w4 lives in XMM0 AFTER the clear vector is stored, h3 in XMM4 first, run = xorps XMM3 stored to [esp+0x20], w40 [esp+0x24], h3 [esp+0x30], cell [esp+0x34]); ours puts w4 = size.x*0.25 in XMM2 at +0x23 so x lands in XMM5; tried w48c (reverted): x6 after the small block (x then goes to the stack, 890, DIFF(xmm+stack): a register parameter needs a use before the first branch), h3 before tint/clear (909); next: get w4 out of XMM2 (declare it after `clear`'s store: the game's order is row copy, tint mulps, h3, clear store, w4), the zero `run` as xorps not a [.rdata] load; older: w38 914 -> 901 (509 game insns vs 461 ours, mnemonic skeleton diff 269 -> 264): the uv rectangle follows the game's store pattern: `t` is a CVec2 walk (t += 6), t[0].x/.y, t[1].y, then uv += step, t[1].x, t[2].x/.y, `t[3] = t[2]` and `t[5] = t[0]` as CVec2 struct copies (the game's two int-copy pairs; scalar float stores everywhere else: a CVec2(x, y) constructor for every vertex gave 898 but 473 insns and skeleton 316: the game's t[0..2] are movss stores); tried w38 (all worse, reverted): `CVec2 *q = pts + i * 6` / `uvs + i * 12` inside the body (953), extra read pointers r1/r3/r9 for the game's *local_2d4 / *local_2d8 / *local_27c re-reads (973), h3 before tint (909); left: the game keeps five spilled pointer IVs (pts+1, pts+3, pts+9, uvs+1, uvs+4 stepping by 12 floats) plus the byte index edi, frame 0x2e4 vs 0x2a4 (48 insns), nothing in plain source produced them; earlier: w18c 957 -> 914: the quad loop walks `q`/`t` pointers (`q += 6, t += 12` in the for-increment; the game's loop is pointer-stepped with a down-counted trip count: 953 -> 914; indexed `pts + i * 12`: 953) and the second corner is `(half2 + jit2) + CVec2(ox, oy)` (the game adds the jitter to the half-extent first, then the origin: 957 -> 953); tried: separate read pointers for the q[k].y re-reads (the game's `*local_2d4 = &pts[1]` pointers: 985, worse), x * 6.0f at its use (897 but x then arrives on the stack, which costs 0x4AE40 its call shape: kept x6 first; x6 as first/after clear/after w40 all give XMM4-5, the game's XMM2); left: the game spills five pointer IVs and keeps the frame at 0x2e4 (ours 0x2a4), the SSE schedule of the jitter maths; esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
+
+// The generator's next value in [0, 1) (m57x: CGtRandom::RandomReal in the PS2 map).
+static __forceinline float RandReal(CRandom *r)
+{
+    return (float)r->Int() * kRandScale;
+}
+
+// m57x: one row of 0x48C00's edge, two triangles, each turned and shifted at random. A function of its own: its locals are then
+// numbered behind the first inlined call of BoostFlameEdge, which orders the reloads at the end of the outer loop (0x4967B).
+static __forceinline void BoostFlameEdgeRow(CRandom &rng, CVec2 *q, CVec2 *t, const CVec2 &org, const CVec2 &size, float level, float range,
+                                            float w40, float h3, float c, float b, float v, float vPrev, float &uv)
+{
+    // one variable for every draw: the first turn is then finished in front of the second draw
+    float f = RandReal(&rng);
+    float ra = (f - 0.5f) * range;
+    f = RandReal(&rng);
+    float rb = (f - 0.5f) * range * level;
+    ra *= level;
+    CVec4 sc = SinCosVec2Inl(ra, rb);
+    // Each shift draws two values but uses the second for both coordinates. The first ones are never read; as locals of their own
+    // they give the operand order of the sums below its symbol numbers (as plain calls 191, one shared local 191).
+    float shiftX = RandReal(&rng);
+    f = RandReal(&rng);
+    CVec2 jit = size * CVec2(MixF(g_bfEdge414, g_bfEdge4B0, f), MixF(g_bfEdge494, g_bfEdge41C, f));
+    CVec2 at = jit + org;
+    CVec2 du(sc.y * w40, sc.x * h3);
+    CVec2 dv(-(sc.x * w40), sc.y * h3);
+    q[0] = at - (du + dv) * 0.5f;
+    q[1] = q[0] + du;
+    q[2] = q[1] + dv;
+    float shiftX2 = RandReal(&rng);
+    f = RandReal(&rng);
+    CVec2 jit2 = size * CVec2(MixF(g_bfEdge414, g_bfEdge4B0, f), MixF(g_bfEdge494, g_bfEdge41C, f));
+    at = jit2 + org;
+    CVec2 du2(sc.w * c, sc.z * b);
+    CVec2 dv2(-(sc.z * c), sc.w * b);
+    q[3] = at + (du2 + dv2) * 0.5f;
+    q[4] = q[3] - du2;
+    q[5] = q[4] - dv2;
+    SetPoint(t[0], vPrev, uv);
+    SetPoint(t[1], v, uv);
+    uv += 0.037760418f;
+    SetPoint(t[2], v, uv);
+    t[3] = t[2];
+    SetPoint(t[4], vPrev, uv);
+    t[5] = t[0];
+}
+
+// FUNCTION: 0x00048c00 (MATCH; m57x 85 -> 0, 55 builds: the row of two triangles is an inlined function (BoostFlameEdgeRow), one variable for all draws, the two unread draws in locals of their own, plain t[5] = t[0]; PS2 map: C2dObjectBoostBar::_RenderShatter. m52x 256 -> 85: org and uv set up before the size, org.y's step in the for header, the seed's words together. Older notes: m29r 257 -> 256, 20 forms: sizeL assigned after its declaration; slide in an accumulator 496, level * level first 479, range / a / c / b in other orders 258-283, org by components 256-263 (org.y first costs 0x4AE40 its MATCH); m15r unchanged, 23 forms: m14r's LEAD holds at 268 on top of the 257 form; level or v read through volatile, vPrev in two steps, the loop's end in another order 268-601, some cost 0x4AE40 its MATCH; m14r 326 -> 257, 60 forms: v before origin.x with `(x * one) * size.x` (302), the alpha factor formed before the fade test (272), level / run / v at the loop's end (268), sc.x * h3 before `at` (257). LEAD (268, but the game's XMM3 zero, XMM5 w40, XMM6 x * 6 / 2.0 and all 509 instructions): the row set up as sizeL, slide = slideY * level * level, a, c, b, range, org(run - w40 * 0.5f, slide), org.y += h3 * 0.5f, uv; left there: v in XMM0 and level in XMM1 (game the other way), slots of v / range / the jitter widths. Equal arms on the zero 382-465; m4b 456 -> 326, 49 forms: sizeL through a const reference in both jitters, x * size.x in its own statement, v in one expression (the three together: the reference alone is 354 and costs 0x4AE40 its MATCH). More references, whichever, only move it between 327 and 568. Left: the zero register (game XMM3); m2b: 463 holds, 9 forms: pts and uvs in one struct / array 732-738, one du / dv or one jit for both triangles 632-790, v before origin 471. l1b: 463 holds; v in one expression or org in one constructor 444 but the rows with registers masked go 227 -> 322; b / c / range in five other orders 450-477 cost 0x4AE40 its MATCH. i7b 437 -> 463, but the rows with registers masked go 328 -> 227 and x now arrives in XMM2 as in the game, which gives its caller 0x4AE40 a MATCH: the row's set-up in the game's order (org, its half row added in its own statement, a, b, range, uv, c), slideY after v; ~600 climber builds. i7t 566 -> 437: Draw2DTriangles without the pin on origin. Left: the zero register (game XMM3) and the XMM roles after it, x * size.x (game: multiplies x's own register). h18b: 566 holds, 40 forms: the game stores every point through one byte index ([esp+edi+0x1d0]) and reads only the .y parts through pointers; one index for both arrays (n += 6, i * 6) with SetPoint, CVec2 or member stores 690-764, add / sub helpers taking references, pointers or a separate y pointer 690-764. h10b 893 -> 566: named du / dv / jit / org vectors with CVec2 operators instead of scalar temporaries, the uvs through SetPoint, CVec2 pts[18] / uvs[18], the random floats through inlined helpers (RandUnitA / RandUnitInt), a counted loop. Left: the game walks several pointers (&pts[0].y, &pts[1].y, &pts[4].y, &uvs[0].y, &uvs[2].x) plus a byte index, ours one index: i * 6 + k, 2-D arrays, n += 6, n += 3, float arrays and a walked q++ do not give them; x arrives in XMM5, game XMM2 (the first of the two rows left in 0x4AE40). Older: w48c 901 -> 893 (`float run = 0.0f;` declared first, before tint: the push ebx/esi/edi now sit mid-prologue as the game's); conv line: DIFF(xmm) x is XMM2 in the game, XMM5 here (the harness verdict is `conventions differ`): the game's x web is XMM2 because nothing else uses XMM2 between entry and its first read at +0x7f (`movaps xmm6,xmm2` after the small-bar block; w4 lives in XMM0 AFTER the clear vector is stored, h3 in XMM4 first, run = xorps XMM3 stored to [esp+0x20], w40 [esp+0x24], h3 [esp+0x30], cell [esp+0x34]); ours puts w4 = size.x*0.25 in XMM2 at +0x23 so x lands in XMM5; tried w48c (reverted): x6 after the small block (x then goes to the stack, 890, DIFF(xmm+stack): a register parameter needs a use before the first branch), h3 before tint/clear (909); next: get w4 out of XMM2 (declare it after `clear`'s store: the game's order is row copy, tint mulps, h3, clear store, w4), the zero `run` as xorps not a [.rdata] load; older: w38 914 -> 901 (509 game insns vs 461 ours, mnemonic skeleton diff 269 -> 264): the uv rectangle follows the game's store pattern: `t` is a CVec2 walk (t += 6), t[0].x/.y, t[1].y, then uv += step, t[1].x, t[2].x/.y, `t[3] = t[2]` and `t[5] = t[0]` as CVec2 struct copies (the game's two int-copy pairs; scalar float stores everywhere else: a CVec2(x, y) constructor for every vertex gave 898 but 473 insns and skeleton 316: the game's t[0..2] are movss stores); tried w38 (all worse, reverted): `CVec2 *q = pts + i * 6` / `uvs + i * 12` inside the body (953), extra read pointers r1/r3/r9 for the game's *local_2d4 / *local_2d8 / *local_27c re-reads (973), h3 before tint (909); left: the game keeps five spilled pointer IVs (pts+1, pts+3, pts+9, uvs+1, uvs+4 stepping by 12 floats) plus the byte index edi, frame 0x2e4 vs 0x2a4 (48 insns), nothing in plain source produced them; earlier: w18c 957 -> 914: the quad loop walks `q`/`t` pointers (`q += 6, t += 12` in the for-increment; the game's loop is pointer-stepped with a down-counted trip count: 953 -> 914; indexed `pts + i * 12`: 953) and the second corner is `(half2 + jit2) + CVec2(ox, oy)` (the game adds the jitter to the half-extent first, then the origin: 957 -> 953); tried: separate read pointers for the q[k].y re-reads (the game's `*local_2d4 = &pts[1]` pointers: 985, worse), x * 6.0f at its use (897 but x then arrives on the stack, which costs 0x4AE40 its call shape: kept x6 first; x6 as first/after clear/after w40 all give XMM4-5, the game's XMM2); left: the game spills five pointer IVs and keeps the frame at 0x2e4 (ours 0x2a4), the SSE schedule of the jitter maths; esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
 // The flame strip's ragged trailing edge: `count` (10, small bar 5) fading rows of three jittered
 // quads (6 triangles) each, drawn by Draw2DTriangles. The jitter comes from a local CRandom with a
 // fixed seed, so the pattern is the same every frame; only `level` (0..2) scales it. level, small and
@@ -1222,39 +1263,7 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
             CVec2 *t = uvs;
             // three rows of two triangles, each triangle turned and shifted at random
             for (int i = 0; i < 3; i++, q += 6, t += 6, org.y += h3) {     // m52x: the step in y belongs to the header
-                float ra = (RandUnitA(rng) - 0.5f) * range;
-                float rb = (RandUnitInt(rng) - 0.5f) * range * level;
-                ra *= level;
-                CVec4 sc = SinCosVec2Inl(ra, rb);
-                rng.Int();
-                // m52x: one variable for both random positions (4 references): placed before ra, which then joins its slot [esp+0x10]
-                float f = (float)(unsigned)rng.Int() * kRandScale;
-                CVec2 jit = sl * CVec2((g_bfEdge4B0 - g_bfEdge414) * f + g_bfEdge414,
-                                       (g_bfEdge41C - g_bfEdge494) * f + g_bfEdge494);
-                CVec2 at = jit + org;
-                CVec2 du(sc.y * w40, sc.x * h3);
-                CVec2 dv(-(sc.x * w40), sc.y * h3);
-                q[0] = at - (du + dv) * 0.5f;
-                q[1] = q[0] + du;
-                q[2] = q[1] + dv;
-                rng.Int();
-                f = RandUnitA(rng);
-                CVec2 jit2 = sl * CVec2((g_bfEdge4B0 - g_bfEdge414) * f + g_bfEdge414,
-                                        (g_bfEdge41C - g_bfEdge494) * f + g_bfEdge494);
-                at = jit2 + org;
-                CVec2 du2(sc.w * c, sc.z * b);
-                CVec2 dv2(-(sc.z * c), sc.w * b);
-                q[3] = at + (du2 + dv2) * 0.5f;
-                q[4] = q[3] - du2;
-                q[5] = q[4] - dv2;
-                SetPoint(t[0], vPrev, uv);
-                SetPoint(t[1], v, uv);
-                uv += 0.037760418f;
-                SetPoint(t[2], v, uv);
-                t[3] = t[2];
-                SetPoint(t[4], vPrev, uv);
-                const CVec2 &first = t[0];      // m52x: read through a reference: the number of address temporaries decides the operand
-                t[5] = first;                   // order of the sums at q[1] / q[2] (without it 207, and 0x4AE40 0 -> 55)
+                BoostFlameEdgeRow(rng, q, t, org, sl, level, range, w40, h3, c, b, v, vPrev, uv);
             }
             float alpha = 1.0f - level * level * 0.25f;
             float fade = level * 2.0f;

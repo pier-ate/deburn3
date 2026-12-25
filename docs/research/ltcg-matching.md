@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 210 sections, 630 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 212 sections, 636 KB
 
 | # | Section | File |
 |---|---|---|
@@ -636,6 +636,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 618 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
 | 619 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
 | 620 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
+| 621 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
+| 622 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7474,4 +7476,53 @@ Values and registers
 Open in 0x11C7C0 (71; head, four-step loop and all slots are equal, 609 of 609 instructions): (a) `row2 * dz` is copied to XMM2 before `row0 * dx` is formed in XMM1; (b) w is loaded
 (0x11D139) before `inertia * dt` (0x11D14F), which then takes XMM1, w XMM2 and row 1 XMM4; (c) the halves of the cross product at 0x11D11E: b first, ours a first; (d) the
 velocity +0xB0 is loaded at 0x11D290, in front of the wheel's cross product. In (b) and (d) the right operand is evaluated first, as for parameters passed by value.
+
+## m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25)
+
+Ten open functions sorted with a scan of all operand order decisions (`python tools/opsort.py TU SYM --scan --va 0x..`). Two went home: 0x1A7910 (39 -> 0) and 0x131F60
+(42 -> 0), both harness MATCHes. Sort result (score, decisions, best forced score): 0xEFF90 5, 21, 3; 0x1C340 23, 58, 14; no decision helps in 0xF59B0 (31), 0x1C8510 (11),
+0x1BB6B0 (31), 0x195DD0 (147, 66 of 116 tried); 0x105BD0 (51) and 0xB0AC0 (32) have none. For these something else is missing.
+
+Operand orders
+1. **The form with the best score need not be the nearest one.** Scan several PLAIN forms (`--obj FORM.obj`) and take the one with the best FORCED score. 0x1A7910 stood at 39
+   and no turn helped; a plain form with `g_frameTime` read at each use scored 109, and ONE turn gave 0.
+2. A global has the key N * 20h with N from 20h on. A named value among the first 32 stands behind it in a product, from the 33rd name on (chunk C0h) in front. Ten or more
+   names in front of `k` turned `k * g_frameTime` (9 names: 109; 10, 11, 14, 18, 24: 0).
+3. What a new name costs the pointers behind it: loaded value or call result +1; `slow` and `push` together +2; `0.0f - f` -1; array index, helper argument, `f - 1.0f`,
+   `speed + g`, `x * 2.0f` 0. Where loads compete with named components the sum must be 0 mod 4.
+
+Memory order
+4. **`CONV_STACK(p)` on a pointer parameter takes the parameter's address, so every load through `p` may alias a local that escapes**, and it stays behind that local's stores
+   (0x131F60: `mov edx,[ebx+14h]` stood behind the four stores of `m = r`). Without the pin the load moves up as in the game. 117 files in src/ use the macro.
+5. A function with more than 800h symbol numbers keeps its declared convention without a pin (0x131F60: 780h gives a register argument, 820h both on the stack). So an all-stack
+   function with one caller had many symbols in the original.
+6. Stores through `((T *)this)->m` do not alias the other members of `this`; through a named copy of the pointer they may (0x1A7910: axle 0 through `this`, axle 1 through its name).
+7. A value read into a named local in front of the stores is defined before the splat and takes XMM0; written in place behind the splat it gets XMM1 (0x1A7910).
+
+Frames
+8. **A frame that differs by a tie in the slot order: compute it for every natural way of sharing the helpers' vectors, instead of looking for one more reference.** In 0x131F60 the
+   scratch point and the direction are variables of the caller that all expansions share; of 19,200 ways exactly one gave the game's frame (29 s, no build). One more reference
+   on a hoisted splat fitted too and was a false lead.
+9. Equal arms on an arithmetic product are merged before slots are counted; only a call in two arms counts twice (0x131F60).
+
+## m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25)
+
+0x48C00 (85 -> 0, plain C++) and what is known about 0x5CA10 (60) and 0x5B670 (239). Table, forms and numbers: docs/research/batches/m57x.md.
+
+1. **One variable for every random draw.** `ra = (RandReal() - 0.5f) * range; rb = ..`: the x87 steps of the first value may move behind the second draw, a helper's own local does
+   not stop that. `f = RandReal(); ra = (f - 0.5f) * range; f = RandReal(); rb = ..` does: the second draw ASSIGNS the variable the first value was made from (0x48C00 rows 142/144).
+2. **Reload order across a jump.** Two reloads exchanged at a loop's end whose live-range numbers are neighbours: numbers follow the symbol numbers, freed ones come back last in, first
+   out. The value that lives over the jump must then be numbered BEHIND the pointer of the first inlined operator, so it is a local of an INLINED FUNCTION: make the loop body a
+   `static __forceinline` function (0x48C00 485/486, `BoostFlameEdgeRow`).
+3. "Better with 24 unused locals" was TWO missing names there (m53x's warning confirmed): 0, 1 and one shared name 191, 2, 3, 11, 15, 16 names 0, 5 and 13 names 19, 18 names 2.
+4. **Loop pointers: compare distances, not numbers.** The strength reducer makes one item per address, in a fixed order; an item takes 1 number plus 2 or 3 per use, the item of a struct
+   copy 6 (read from traces of 0x5CA10, not from the compiler's code). The mod-4 distances between the pointers therefore say how many uses (3 each) or copies (6 each) lie between them, whatever stands in front of the loop. In 0x5CA10 the
+   distances c0.y > uv1.x > c2.y > c0.x are (1, 2, 3) with the points used directly, (3, 2, 3) with one dot product in place, (0, 0, 0) through a reference to c[2] or a
+   DotProduct(const CVec2 &, const CVec2 &) helper; the game needs (2, 2, 2). A uniform shift is free: `float dt = t1 - t0` in the first cut -1, in the second or third +1.
+5. **Read a constant's bits before writing it.** 2.0833335f, 33.333332f and 2.0408163f are the reciprocals of the f32 values 0.48f, 0.51f - 0.48f and 1.0f - 0.51f (1 / 0.48 is
+   2.0833333, 1 / 0.03f is 33.333336), 2.5600002f and 0.390625f come from 1.6f * 1.6f: the original divides by differences of named stops. The compiler folds that first: same code.
+6. A file's `static const float` values stand together in .rdata in source order, also those the code reads from the literal pool (0.48f: object 0x389DCC, read at 0x3B19E4): 0x389D90 .. 0x389DE8 looks like game_010's list (0.4, 0.5,
+   -0.2, 0.036, 0.1, 0.5, 0.5, 0.625, 0.8, 1.0, -0.175, -0.175, 0, 0, 0.5, 0.48, 0.51, 1.6, 1.5, 0.5, 0.25, -0.5, 2.0). Useful for names and for the data layout.
+7. (Lead, not a match yet.) Several loads of one member, the LAST component's first, may be the arguments of ONE call, evaluated from right to left: a value used twice is read when its
+   argument is evaluated, a value used once at its use (0x5B670, 0x5BB08: t for ang.w is read in front of uv's stores, then again for x, y, z; as arguments ours reads it once, 274).
 
