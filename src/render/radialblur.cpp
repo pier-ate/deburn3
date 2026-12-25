@@ -239,7 +239,9 @@ struct SBlurEffectsView
     SVec2f   v28;                           // +0x28
     SVec2f   v30;                           // +0x30
     int      i38[4];                        // +0x38
-    char     pad48[0x68 - 0x48];
+    char     pad48;
+    unsigned char b49;                      // +0x49
+    char     pad4a[0x68 - 0x4A];
     float    t68[5];                        // +0x68 15 30 60 20 80
 };
 
@@ -250,6 +252,14 @@ static __forceinline void SetBlurTimes(SBlurEffectsView *v)
     v->t68[2] = 60.0f;
     v->t68[3] = g_k3A7950;                  // the game reads the .rdata object, not a pool literal (esc370)
     v->t68[4] = 80.0f;
+}
+
+// The scale part of InitBlurView's defaults (+0x90, +0x94, +0x98).
+static __forceinline void ResetBlurScale(SBlurView *view)
+{
+    view->f90 = 0.0f;
+    view->f94 = 0.0f;
+    view->f98 = 1.0f;
 }
 
 // Loads one font of the font table: its texture comes from the slot's dictionary; a font file
@@ -269,8 +279,8 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
-// FUNCTION: 0x0002ef90 (NONMATCHING 16; m29r 22 -> 16, plain C++: name by value, fonts through their own pointer, tune values group by group. Left:
-// the xorps in front of the c0 stores, and the g_globalFont load one row early (before the +0x34 store). Before: 22; m8r unchanged, ~33 forms: a dead CVec2 aligns the frame (112), a dead plain struct 22, borders 30; m4b unchanged, 19 forms: 22-43;m2b unchanged, 9 forms; i9b 37 -> 22: the fonts are nine plain variables, not SFontSlot g_fontSlots[3]: the four early font
+// FUNCTION: 0x0002ef90 (m36x 16 -> 0, 15 builds, computed with tools/schedorder.py: which pointer each store goes through decides its aliases and so its
+// priority; plain C++. m29r 22 -> 16, plain C++: name by value, fonts through their own pointer, tune values group by group. Older history: 22; m8r unchanged, ~33 forms: a dead CVec2 aligns the frame (112), a dead plain struct 22, borders 30; m4b unchanged, 19 forms: 22-43;m2b unchanged, 9 forms; i9b 37 -> 22: the fonts are nine plain variables, not SFontSlot g_fontSlots[3]: the four early font
 // loads are then the game's. Left: the xorps in front of the four c0 stores, the font name's load three stores earlier, and
 // XMM1 / XMM2 alternating over the tune loads (f18 written after f10 gives that, but moves the g_globalFont load: 24). h2f: 185 climber builds over statement order and operand forms, best 36, not landed. h1f (37 holds): font0 read at its store or through a reference 43, the font name
 // through a reference 44, i38 as members 45-52, the v1c zeros before c0 43. f42k 45 -> 37: `g_blurTune.f18 = 1.0f` written after f10 (tools/stmtsweep.py; 27 of
@@ -289,12 +299,11 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     Init2DState();
     D3DDevice_CreateVertexShader(g_blurVSDecl, g_blurVSProgram, &g_debugVertexShader, 0);
     g_blurEffectsOn = true;
-    int *c0 = v->i38;
     CreateEffectTargets(gm_0);
-    c0[0] = 0;
-    c0[1] = 0;
-    c0[2] = 0;
-    (c0[3]) = 0;
+    v->i38[0] = 0;                          // m36x: as members of v they do not alias v's later stores
+    v->i38[1] = 0;
+    v->i38[2] = 0;
+    v->i38[3] = 0;
     {
         SVec2f &origin = ((SBlurEffectsView *)gm)->v1c;     // m29r: a second base name replaces esc638's AssignRef pair
         origin.x = 0.0f;
@@ -325,15 +334,12 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
         }
     }
     SetBlurTimes(v);
-    *(float *)(self + 0x260) = 0.0f;
-    *(float *)(self + 0x264) = 0.0f;
-    *(float *)(self + 0x268) = 1.0f;
-    *(float *)(0x300 + self) = 0.0f;
-    *(float *)(self + 0x304) = 0.0f;
-    *(float *)(self + 0x308) = 1.0f;
+    // m36x: the two blur views (as in InitGlassOverlay) are bases of their own: +2 height for every store above them
+    ResetBlurScale((SBlurView *)(self + 0x1D0));
+    ResetBlurScale((SBlurView *)(self + 0x270));
     CFont **fonts = v->fonts;               // m29r: through their own pointer the font stores stay behind the float stores
     fonts[0] = g_globalFont;
-    *(unsigned char *)(self + 0x49) = 0;
+    ((SBlurEffectsView *)gm)->b49 = 0;      // m36x: another base than v: one successor more for the i38 stores
     fonts[1] = g_headFont;
     fonts[2] = g_smallFont;
     LoadBlurFont(&v->fonts[0], g_globalFontDict, g_globalFontName);
