@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 222 sections, 660 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 224 sections, 665 KB
 
 | # | Section | File |
 |---|---|---|
@@ -648,6 +648,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 630 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
 | 631 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
 | 632 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
+| 633 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
+| 634 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7720,4 +7722,43 @@ docs/research/batches/m64x.md.
 6. 0x5CA10: the plain dot products (`MaxF(c[0].x * axis.x + c[0].y * axis.y, 0.0f)`) score 61 with the same pointer classes as the 60 form, and the tail's copies through a by-reference, pointer or
    index helper have the same item (6 numbers). So with everything one lower in front of the loop (`float dt = t1 - t0` in the first cut) exactly this is missing: one number more between the pointers
    of uv[0].y and uv[1].x, one fewer between c[2].y and c[0].x.
+
+## n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26)
+
+0x156AB0 (`CSkinData::Skin`) 45 -> MATCH in one build, plain C++. 0x16D420 (`AIAddSweptBox`) 259 -> 12, and 0 once three walks in `src/ai/ai_016.cpp` lose their dead assembler (merge item of batch n1x).
+
+1. **By-value product temporaries (m61x) are all or nothing over the like sums of a function.** 0x156AB0 adds `row * w` to four rows inside a loop and `row * rest` to the same four behind it. With
+   `static __forceinline __m128 ScaleRow(__m128 v, float s)` for `CVec4 operator*(float)`, old row first in every sum: both places 0, the loop only 167, behind the loop only 109, neither 109. About 5,000
+   earlier forms kept `operator*` or changed one place at a time. `tools/regorder.py` on the 109 form says why: the rows' pieces that leave the loop (key 312) are coloured before the splats behind it (304), so
+   row 2 takes XMM1, which the game keeps for a splat. The turned order (240 against 232) was predicted from the counts before the build; the finished form was scored, not traced.
+2. **Trace the form whose operands are the game's, not the form with the best score.** The 45 form had two of the four sums turned round, which hid the colouring; the 109 form had the game's operand order
+   everywhere and exactly one wrong register choice in 37.
+3. **Dead assembler in a MATCHING callee (`CONV_EXPOSE`, `LOOP_UNROTATED`) makes it a memory writer for LTCG**, as a volatile access does (m54x). 0x1742F0 with its node exposed in the walk has the summary
+   byte 60h, without 6Ah (reader). In its caller 0x16D420 every earlier load through a pointer then has an edge to the call and a higher priority, and two loads at 0x16E173..0x16E181 change places. Sign: two
+   independent loads in the wrong order in front of a direct call whose callee scores 0 but holds dead assembler. A 0 in the callee's own harness does not show it.
+4. **A top-tested walk whose test holds an inner loop is `while (helper(id, node))`** with an inlined bool helper that holds that loop: VC leaves it unrotated without a pin (0x1742F0 twice, 0x175390, 0x175190,
+   three walks of 0x16D420). The node walk at the start of 0x16D420, whose test is a plain flag, still needs `LOOP_UNROTATED` (248-308 without).
+5. **Loops on the bound itself.** `for (; lo <= hi; lo++)` written out in both arms (240 -> 163): a helper's parameter or a second index is a second value, coloured later, and lo / hi take each other's register.
+6. **One variable for the like term of two sums.** `A = acc + t0 - m; ..; B = acc + t0 - m;` with t0 assigned again, not t0 and t1: both sums get the game's operand order (163 -> 39).
+7. **Count the vectors from the frame.** The game's slot order gives reference counts (15, 10, 7, 7, 6): five vectors at function scope for both halves, the forward vectors local to the inlined lane helpers
+   (259 -> 218).
+8. A `_ReadWriteBarrier` heading both arms of an `if` is joined above the compare and holds the `comiss` back at the jump (8 rows); one volatile first read gives the same reloads without it. MATCH-only form.
+9. `cond ? a : b` with a condition already decided at that point makes no code, but the pointer becomes a coloured value and no longer takes a step of the scratch ring (0x16D744..0x16D764, 15 rows).
+   MATCH-only form; about 20 natural forms of that walk score 15-163.
+10. A reference local (`T *const &r = p;`) counts one symbol number: 0x16D420 without it 113.
+
+## n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26)
+
+0xEFF90 5 -> 1 (harness, plain C++; no whole-program link was run).
+
+1. **The home of a float literal.** C2 keeps a list of values that already have a memory home (lookup 0x10710127; 0x10710224 makes a `__real@..`). When it folds the load of a NAMED const float
+   (0x107CDE3A..0x107CDE8D) and the value has no home yet, it registers the named object (0x108114E0), and every later use of the value reads that object. Sign: literals read from outside the pool
+   0x3B1684..0x3B2354 (68.0 at 0x398DE0, 0.9 at 0x3A69C0, 320.0 at 0x396EB0, 2.5 at 0x3A2D50). The literal then has the named object's early symbol, which moves constant loads. Lever: ONE file-level
+   `static const float` for the value, used at every place in the file. In 0xEFF90 one or two more such names change nothing, three or more score 9-14.
+2. **A list element read again** (`((T *)w->m_lists[2][i])->size.x`) instead of through the named pointer moves the numbers of all later address temporaries: size.x +2Ch, pos.y +1Ch, a helper parameter
+   `T *const &s` +9. A sum `base + offset` turns when the base's t#N crosses a multiple of 4. Two SIB rows of 0xEFF90.
+3. **Parts of a global are symbols of their own.** Colours indexed from one object made extra g symbols and another chunk order; read as named objects the constants are reloaded in the game's order.
+4. **A compare of two variables that both live in memory.** The one whose range is dropped to memory first becomes the memory operand, the other is loaded into a scratch register
+   (traced in 0xEFF90 only, `build/agent_n6x/tw.py`; the last row there, `mov edx,[keep]; cmp [i],edx`, is not reached: about 100 forms leave keep first).
+5. An object that is undefined in the harness link does not escape: g_feColourHighlight, undefined in the driver, was loaded once instead of after every store (73 against 1).
 
