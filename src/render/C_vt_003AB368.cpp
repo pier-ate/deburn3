@@ -1346,7 +1346,7 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 }
 
 // mvploop47 drafts: the flame particles and the pop-up messages (p564: BoostFlameDrawA is harness-visible)
-// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING 329; m14r unchanged, 22 forms: LEAD m1b's set-up (394, 134 masked rows for 157) with b built as a temporary, `CVec2 b; b = CVec2(half.x * (0.0f - r.x), half.y * r.y);`, has the game's frame 0x1A4, 382: the game keeps b in memory ([esp+0xb8]); block scopes no change. m9r unchanged, 8 forms: m1b's set-up (394, frame 16 bytes too small) with both deltas scaled as vectors has the game's frame 0x1A4, 432; the four pairs in one struct 505; m4b unchanged, 9 forms: volatile q.time 329-339, now / oldest through references 329-432;m1b unchanged, 34 forms: grav, A, oldest, delta A, C, delta C raw, then `size`, then all four pairs scaled gives the game's set-up block and `oldest` in memory but a frame 16 bytes too small, 394; `size` first 397, one component per line 421-458, sin / cos forms on top 394-406. l1b:329 holds; the set-up in the game's evaluation order 458, vector scaling 505-690, a walked pointer 455, `oldest` exposed 385, a by-reference test 329. i2b 354 -> 329: ~1,350 climber builds over set-up order, pair forms (sizes A and C assigned per component, delta A as one vector product) and operand order. Left: the game reads the particle's time from memory at each use and keeps `now` and `oldest` in memory over the loop, ours holds all three in registers (reference, p[i], accessor, predicate helper, nested ifs: no move). h16b 396 -> 354: the size pairs scaled in place by the sprite's size (the game stores each raw pair and overwrites it), the age scaled in place, SinCosVecInl, uvs back in the loop's block (~600 climber builds; a helper that owns the whole quad: no better). h14b 413 -> 396: the set-up in another order (both inverses, then sizes A, C), sin / cos scaled in place. Older: h10b 447 -> 413: set-up order found by a climb, pts in the particle's block, the gravity term added to pos.y before the scaling. Left: the game sets up size, life, peak, inv1, inv2 first, and its frame is 0x1a4: an inlined quad helper that owns pts, uvs, sin / cos and the rotated vector gives that frame and the top slots but scored no better. Older: w59c 492 -> 447: the uvs are the local of the inlined helper DrawFlameStrip (a helper-local aggregate ranks above the caller's: the game's uvs sit above pts); a helper for pts or for both: 491 / 555, w49d 557 -> 492: `CVec2 uvs[4]` (and pts) declared at function scope, not in the loop block (-> 492: the game then keeps peak/life/baseC.y/deltaC.y/size.x in XMM5/6/7/4/3 across the loop and reloads five registers after Draw2DTexturedStrip, as ours now does; insns 312 -> 323 of 319); `oldest` after sA (-2); left: the game's frame is 0x1a4 (uvs above pts at +0x170, ours uvs low at +0x58: block/function scope and the declaration order of uvs/pts/col/sc do not move it), the prologue loads only K2 (1/28) and 1.0 early with K1 (1/360) loaded later into the freed XMM0 (ours hoists both K1 and K2: life/peak/p14 end in XMM5/4/3 instead of 6/5/7, two loads of params[14]); tried: the eight scalars in the game's computation order (sA.y first; 518, the register keeping is lost), uvs as `uvs[i] = CVec2(a, b)` (529), col at function scope (same); w18c 557: no change (checked the draft against Ghidra and the listing: structure, constants and the call agree; 312 vs 319 insns; the game keeps peak/oldest in XMM5/XMM6/XMM7 across the loop and reloads them after the Draw2DTexturedStrip call, ours spills peak to a slot and compares from memory; remaining rows are slot/regalloc/scheduling: 81 stack-slot, 78 operand, 45 moved); MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
+// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING 329; n2x unchanged, 22 forms on m14r's lead: 382 stays the best there (time read from p[i], r in one statement, the points or uvs in another order: 382-389), a as a temporary too 474, centre as a vector product 525, the test on the age 423-540; m14r unchanged, 22 forms: LEAD m1b's set-up (394, 134 masked rows for 157) with b built as a temporary, `CVec2 b; b = CVec2(half.x * (0.0f - r.x), half.y * r.y);`, has the game's frame 0x1A4, 382: the game keeps b in memory ([esp+0xb8]); block scopes no change. m9r unchanged, 8 forms: m1b's set-up (394, frame 16 bytes too small) with both deltas scaled as vectors has the game's frame 0x1A4, 432; the four pairs in one struct 505; m4b unchanged, 9 forms: volatile q.time 329-339, now / oldest through references 329-432;m1b unchanged, 34 forms: grav, A, oldest, delta A, C, delta C raw, then `size`, then all four pairs scaled gives the game's set-up block and `oldest` in memory but a frame 16 bytes too small, 394; `size` first 397, one component per line 421-458, sin / cos forms on top 394-406. l1b:329 holds; the set-up in the game's evaluation order 458, vector scaling 505-690, a walked pointer 455, `oldest` exposed 385, a by-reference test 329. i2b 354 -> 329: ~1,350 climber builds over set-up order, pair forms (sizes A and C assigned per component, delta A as one vector product) and operand order. Left: the game reads the particle's time from memory at each use and keeps `now` and `oldest` in memory over the loop, ours holds all three in registers (reference, p[i], accessor, predicate helper, nested ifs: no move). h16b 396 -> 354: the size pairs scaled in place by the sprite's size (the game stores each raw pair and overwrites it), the age scaled in place, SinCosVecInl, uvs back in the loop's block (~600 climber builds; a helper that owns the whole quad: no better). h14b 413 -> 396: the set-up in another order (both inverses, then sizes A, C), sin / cos scaled in place. Older: h10b 447 -> 413: set-up order found by a climb, pts in the particle's block, the gravity term added to pos.y before the scaling. Left: the game sets up size, life, peak, inv1, inv2 first, and its frame is 0x1a4: an inlined quad helper that owns pts, uvs, sin / cos and the rotated vector gives that frame and the top slots but scored no better. Older: w59c 492 -> 447: the uvs are the local of the inlined helper DrawFlameStrip (a helper-local aggregate ranks above the caller's: the game's uvs sit above pts); a helper for pts or for both: 491 / 555, w49d 557 -> 492: `CVec2 uvs[4]` (and pts) declared at function scope, not in the loop block (-> 492: the game then keeps peak/life/baseC.y/deltaC.y/size.x in XMM5/6/7/4/3 across the loop and reloads five registers after Draw2DTexturedStrip, as ours now does; insns 312 -> 323 of 319); `oldest` after sA (-2); left: the game's frame is 0x1a4 (uvs above pts at +0x170, ours uvs low at +0x58: block/function scope and the declaration order of uvs/pts/col/sc do not move it), the prologue loads only K2 (1/28) and 1.0 early with K1 (1/360) loaded later into the freed XMM0 (ours hoists both K1 and K2: life/peak/p14 end in XMM5/4/3 instead of 6/5/7, two loads of params[14]); tried: the eight scalars in the game's computation order (sA.y first; 518, the register keeping is lost), uvs as `uvs[i] = CVec2(a, b)` (529), col at function scope (same); w18c 557: no change (checked the draft against Ghidra and the listing: structure, constants and the call agree; 312 vs 319 insns; the game keeps peak/oldest in XMM5/XMM6/XMM7 across the loop and reloads them after the Draw2DTexturedStrip call, ours spills peak to a slot and compares from memory; remaining rows are slot/regalloc/scheduling: 81 stack-slot, 78 operand, 45 moved); MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
 // ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
 // the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go a -> b over the first
@@ -1469,7 +1469,28 @@ static __forceinline CVec2 Negate(const CVec2 &a)
     return CVec2(0.0f - a.x, 0.0f - a.y);
 }
 
-// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING 159; m9r 161 -> 159 (`at` before col.w), 30 forms: a volatile store of pip.x, then the edge, pip.y, step gives 137 (not kept); left there: the game forms halfH * scale.y twice (pip.y, h.y), VC folds them through `+ zero`, equal-arm addresses; `(halfH * one)` or a volatile scale.y keeps two but reads scale.y into a register (180-293); m4b unchanged, 12 forms: scale / pip / h through references 161-266; l3b: 161 holds, 26 forms. Lead, not kept because it stays above 0: pip.x stored first through a volatile, the right edge added next, then pip.y, then step 150; the same with `scale = spr->size * CVec2(..)` 139. Left there: the second halfH * scale.y, which VC still folds (a volatile scale.y keeps it but moves the frame, 278). l1b: 161 holds, 44 forms of the pip block, the pip loop's sums and the star: `pip` initialised from the two products gives the game's 549 instructions but a frame 16 bytes smaller (299); the right edge added before `step` 180; `at` before col.w 159. k1b 239 -> 161: the star's corners as two raw sin / cos pairs first, then both scaled component by component, its last two uvs from g_k38845C; 25 more pip forms: no gain. i7b 331 -> 239: o3 declared and then assigned (the game copies the temporary into its slot before the call), o1 = off + sprd, the star's c1 built from sin / cos and then scaled by h component by component, corners 2 and 3 through Negate, col.w before `at`. Left: the pip block (the game computes halfH * scale.y twice, stores pip.x and adds to it from memory). i2b 339 -> 331:the pip's half height before its half width, the uv pointer after the size copy (98 climber builds). h16b 374 -> 339: the pip as `CVec2(halfW + 12, halfH) * scale` with the text's right edge added afterwards (~450 climber builds), the flush takes the batch count. h14b 445 -> 374: the pip's position built in one constructor from scalar halves, the glyph's points and uvs interleaved, the blend factors named (~1,000 climber builds). Older: h10b 680 -> 445: the shadow / black pair and the cHi / cLo pair in two disjoint blocks (they share the slots +0x40 / +0x50), zero / off / sprd in the block around both, the glyph's points and the pip uvs through SetPoint, the pip position as a CVec2; the shadow, black and glyph parts agree but for a few slots. Left: the pip block's set-up (the game builds the position straight in its slot +0x20 and computes half height * scale.y twice; ours goes through a temporary) and the registers after it. Older: w49d 601 -> 586: `CVec2 zero` declared first, before scale (the game's `xorps xmm0` sits ahead of the scale products and its off/sprd constants load into XMM2/XMM3 first); black declared with it (639, worse), `CVec2(0,0) - sprd` for o3 (neutral); left: the frame (0x134 agrees) but the slots: slotrefs shows the game's per-glyph Lerp result temps at +0x70/+0x80 while ours share the shadow/black slots at +0x40/+0x50 (zero at +0x68 game, +0xb0 ours, msg +0x34 vs +0x64), i.e. in the game shadow/black stay live across the glyph loop; the first pip-block constants (g_bf454/g_bf3BC) load order and the star's int copies; w37b 767 -> 601 (landed by the coordinator; re-measured w38: 601, not touched); w18c 847 -> 767: the pip/star tail follows the game: `char lv = msg->level; if (lv > 0) do { lv--; if (lv == 0) scale half *= m_1C; ... } while (lv)` with walked corner/uv pointers (cp++/up++, not indexed by k), the pip's right uv read from the .rdata pool g_k388458/5C (0.4921875, 0.984375: the game hoists them, the left uv is a literal), ONE colour local `col` whose w is set to alpha*m_24 for the star and back to alpha for the pips (was a copy `sc`), the star's corners as CVec2 temps c0/c1 with `zero - c1` / `zero - c0` (int copies in the game) and `(0 - s) * hy`; tried: pip corners as CVec2 temps (pos - h / h + pos: 811, CVec2 pos/h locals 779, scalar x/px/py with CVec2 temps 820: the scalar stores win by frame layout, the game's 8 int-copy instructions stay missing), indexed pip stores (847); left: stack slot order (zero/black/colour block at the top of the game's frame, ours at the bottom: 90-100 slot rows), the pip loop's int-copy temps; older: esc567 973 -> 971: the driver no longer escapes &g_boostPipTex (tools/escprune.py); esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
+// n5x: small changes of a vector through functions, not written out. VC numbers the components a function names itself early
+// and those only its inlined functions touch late (0x200 and up); the numbers order the operands of every sum and product.
+static __forceinline void FlipX(CVec2 &v)
+{
+    v.x = 0.0f - v.x;
+}
+static __forceinline void AddX(CVec2 &v, float dx)
+{
+    v.x += dx;
+}
+static __forceinline void ScaleBy(CVec2 &v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+}
+static __forceinline void ScaleBy(CVec2 &v, const CVec2 &s)
+{
+    v.x *= s.x;
+    v.y *= s.y;
+}
+
+// FUNCTION: 0x0004b4d0 DrawBoostGlow (n5x 153 -> MATCH: pip and h form their halves separately and are scaled in place, step is begun before both, pip / sprd / p change only through FlipX, AddX and ScaleBy, the last corner is looked up again behind the glyph loop, col.w before `at`. Superseded: m9r 161 -> 159 (`at` before col.w), 30 forms: a volatile store of pip.x, then the edge, pip.y, step gives 137 (not kept); left there: the game forms halfH * scale.y twice (pip.y, h.y), VC folds them through `+ zero`, equal-arm addresses; `(halfH * one)` or a volatile scale.y keeps two but reads scale.y into a register (180-293); m4b unchanged, 12 forms: scale / pip / h through references 161-266; l3b: 161 holds, 26 forms. Lead, not kept because it stays above 0: pip.x stored first through a volatile, the right edge added next, then pip.y, then step 150; the same with `scale = spr->size * CVec2(..)` 139. Left there: the second halfH * scale.y, which VC still folds (a volatile scale.y keeps it but moves the frame, 278). l1b: 161 holds, 44 forms of the pip block, the pip loop's sums and the star: `pip` initialised from the two products gives the game's 549 instructions but a frame 16 bytes smaller (299); the right edge added before `step` 180; `at` before col.w 159. k1b 239 -> 161: the star's corners as two raw sin / cos pairs first, then both scaled component by component, its last two uvs from g_k38845C; 25 more pip forms: no gain. i7b 331 -> 239: o3 declared and then assigned (the game copies the temporary into its slot before the call), o1 = off + sprd, the star's c1 built from sin / cos and then scaled by h component by component, corners 2 and 3 through Negate, col.w before `at`. Left: the pip block (the game computes halfH * scale.y twice, stores pip.x and adds to it from memory). i2b 339 -> 331:the pip's half height before its half width, the uv pointer after the size copy (98 climber builds). h16b 374 -> 339: the pip as `CVec2(halfW + 12, halfH) * scale` with the text's right edge added afterwards (~450 climber builds), the flush takes the batch count. h14b 445 -> 374: the pip's position built in one constructor from scalar halves, the glyph's points and uvs interleaved, the blend factors named (~1,000 climber builds). Older: h10b 680 -> 445: the shadow / black pair and the cHi / cLo pair in two disjoint blocks (they share the slots +0x40 / +0x50), zero / off / sprd in the block around both, the glyph's points and the pip uvs through SetPoint, the pip position as a CVec2; the shadow, black and glyph parts agree but for a few slots. Left: the pip block's set-up (the game builds the position straight in its slot +0x20 and computes half height * scale.y twice; ours goes through a temporary) and the registers after it. Older: w49d 601 -> 586: `CVec2 zero` declared first, before scale (the game's `xorps xmm0` sits ahead of the scale products and its off/sprd constants load into XMM2/XMM3 first); black declared with it (639, worse), `CVec2(0,0) - sprd` for o3 (neutral); left: the frame (0x134 agrees) but the slots: slotrefs shows the game's per-glyph Lerp result temps at +0x70/+0x80 while ours share the shadow/black slots at +0x40/+0x50 (zero at +0x68 game, +0xb0 ours, msg +0x34 vs +0x64), i.e. in the game shadow/black stay live across the glyph loop; the first pip-block constants (g_bf454/g_bf3BC) load order and the star's int copies; w37b 767 -> 601 (landed by the coordinator; re-measured w38: 601, not touched); w18c 847 -> 767: the pip/star tail follows the game: `char lv = msg->level; if (lv > 0) do { lv--; if (lv == 0) scale half *= m_1C; ... } while (lv)` with walked corner/uv pointers (cp++/up++, not indexed by k), the pip's right uv read from the .rdata pool g_k388458/5C (0.4921875, 0.984375: the game hoists them, the left uv is a literal), ONE colour local `col` whose w is set to alpha*m_24 for the star and back to alpha for the pips (was a copy `sc`), the star's corners as CVec2 temps c0/c1 with `zero - c1` / `zero - c0` (int copies in the game) and `(0 - s) * hy`; tried: pip corners as CVec2 temps (pos - h / h + pos: 811, CVec2 pos/h locals 779, scalar x/px/py with CVec2 temps 820: the scalar stores win by frame layout, the game's 8 int-copy instructions stay missing), indexed pip stores (847); left: stack slot order (zero/black/colour block at the top of the game's frame, ours at the bottom: 90-100 slot rows), the pip loop's int-copy temps; older: esc567 973 -> 971: the driver no longer escapes &g_boostPipTex (tools/escprune.py); esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
 // as a 4-point strip shaded left to right from the HUD text colour to the low colour. Then, with a level > 0,
@@ -1481,7 +1502,6 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
 {
     SBoostMsg *msg = *(SBoostMsg **)ctx;
     CVec2 scale = CVec2(g_bf3F8, g_bf3FC) * spr->size;
-    const CVec2 *last;                  // the text's last corner: its right edge
     int n;
     {
         CVec2 zero(0.0f, 0.0f);
@@ -1507,7 +1527,7 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
                 Draw2DRects((const C2DColour *)&shadow, &o1, g_2dCorners, n, g_2dUVs);
                 CVec2 o2 = off - sprd;
                 Draw2DRects((const C2DColour *)&shadow, &o2, g_2dCorners, n, g_2dUVs);
-                sprd.x = 0.0f - sprd.x;
+                FlipX(sprd);
             } while (--k);
             k = 2;
             do {
@@ -1515,15 +1535,14 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
                 CVec2 o3;
                 o3 = Negate(sprd);
                 Draw2DRects((const C2DColour *)&black, &o3, g_2dCorners, n, g_2dUVs);
-                sprd.x = -sprd.x;
+                FlipX(sprd);
             } while (--k);
         }
         {
             CVec4 cHi = spr->colour * g_hudManager.textColour;
             CVec4 cLo = spr->colour * g_hudManager.colourLo;
-            last = &g_2dCorners[2 * n - 1];
             float x0 = g_2dCorners[0].x;
-            float span = last->x - x0;
+            float span = g_2dCorners[2 * n - 1].x - x0;
             float xs = x0 - span * 0.001f;
             float inv = 1.0f / (span + 0.002f);
             const CVec2 *c = g_2dCorners;
@@ -1550,52 +1569,47 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
             }
         }
     }
+    const CVec2 *last = &g_2dCorners[2 * n - 1];    // the text's last corner: its right edge
     if (msg->level > 0 || msg->m_24 > 0.0f) {
-        float halfW = g_bf454 * 0.5f;
-        float halfH = g_bf3BC * 0.5f;
-        CVec2 pip;
-        pip = CVec2(halfW + 12.0f, halfH) * scale;
+        // n5x: the halves formed twice and each pair scaled in place (the game's two halfH * scale.y); step begun first
         float step = g_bf454 - 6.0f;
+        CVec2 pip(g_bf454 * 0.5f + 12.0f, g_bf3BC * 0.5f);
+        ScaleBy(pip, scale);
+        AddX(pip, last->x - spr->pos.x);
+        CVec2 h(g_bf454 * 0.5f, g_bf3BC * 0.5f);
+        h.x *= scale.x;
+        h.y *= scale.y;
         step *= scale.x;
-        pip.x += last->x - spr->pos.x;
-        CVec2 h;
-        h.y = halfH * scale.y;
-        h.x = halfW * scale.x;
         CVec4 col;
         col.v = spr->colour.v;
         Set2DTextureFlushed(g_boostPipTex);
         char lv = msg->level;
         if (lv > 0) {
             CVec2 *cp = &g_2dCorners[4];
-            CVec2 p = h;
             CVec2 *up = &g_2dUVs[4];
+            CVec2 p = h;                    // n5x: behind both pointers
             do {
                 lv--;
-                if (lv == 0) {
-                    float f = msg->m_1C;
-                    p.x *= f;
-                    p.y *= f;
-                }
+                if (lv == 0)
+                    ScaleBy(p, msg->m_1C);
                 SetPoint(*up, 0.0078125f, 0.015625f);
                 *cp = pip - p;
                 up++;
                 cp++;
                 SetPoint(*up, g_k388458, g_k38845C);
-                *cp = CVec2(p.x + pip.x, p.y + pip.y);
+                *cp = p + pip;
                 up++;
-                pip.x = step + pip.x;
+                AddX(pip, step);
                 cp++;
             } while (lv != 0);
         }
         if (msg->m_24 > 0.0f) {
             CVec4 sc = SinCosVecInl(msg->m_20);
-            // k1b: both raw pairs first, then the scaling (239 -> 161 together with the uvs' g_k38845C)
+            // k1b: both raw pairs first, then the scaling
             CVec2 c0(sc.x, sc.y);
             CVec2 c1(sc.y, 0.0f - sc.x);
-            c0.x *= h.x;
-            c0.y *= h.y;
-            c1.x *= h.x;
-            c1.y *= h.y;
+            ScaleBy(c0, h);
+            ScaleBy(c1, h);
             g_2dCorners[0] = c0;
             g_2dCorners[1] = c1;
             g_2dCorners[2] = Negate(c1);
@@ -1604,9 +1618,10 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
             SetPoint(g_2dUVs[1], 0.9921875f, 0.015625f);
             SetPoint(g_2dUVs[2], 0.5078125f, g_k38845C);
             SetPoint(g_2dUVs[3], 0.9921875f, g_k38845C);
-            CVec2 at;                       // before col.w (m9r)
+            col.w = spr->colour.w;
+            col.w *= msg->m_24;             // n5x: two statements (the sprite's alpha is loaded first), before `at`
+            CVec2 at;
             at = pip + spr->pos;
-            col.w = spr->colour.w * msg->m_24;
             Draw2DTexturedStrip(&col, &at, g_2dCorners, 4, g_2dUVs);
         }
         if (msg->level > 0) {
