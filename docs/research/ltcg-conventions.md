@@ -215,6 +215,9 @@ kept the aligned local. Moving the aligned local and its calls into their own no
 3. 0x1070CF03, a function reached from an ALIGNED caller, also when 2 has seen it: weight >= 1 = ALIGNED ENTRY (|= 800h), its callees by 3; if one of them is an aligned entry and not a
    provider, it PADS (|= 400h). Weight 0: its callees by 2.
 4. 0x10775867 / 0x10775090: the frame keeps alignment 8 or 16 only as an aligned entry (no `and esp`) or with an aligned object (realign bit, `and esp`). `__declspec(align(4))` counts as none.
+**Tested (m56x):** tools/alignpass.py computes the pass on a link's real call graph and agrees with the compiler for all 37,872 functions of ltcgfull_i25. The graph is the one as written
+(inline helpers are nodes); taking a function's address is a call site too; a provider for one caller that is an aligned entry for another gets the ENTRY's frame (0xAA2F0). The open cases
+above agree with the game. `--scan` pairs the compiler's kind with the game's frame for every open function: alignment is not what keeps 0x58F80, 0x1AB820, 0xFA840, 0x4A470 open.
 So "four W callees" is 4 x 2 - 1 = 7, "two call sites" (esc695) is 3, 2, 1 upwards, and "the first visitor decides" (esc698) holds for providers only.
 
 R7a showed alignment mode reaching down the call graph. esc5 isolated the rules in about 60 toy programs

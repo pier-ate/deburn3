@@ -19,14 +19,13 @@ g_fe5501F4_         frontend/flow/flow_004
 g_fe550886_         frontend/flow/flow_004
 g_sfx411BE4_        frontend/flow/flow_004
 g_sfx411C15_        frontend/flow/flow_004
-g_crashSetup1P      game/eventrecords                   # 0x5F4A0, with the next seven (esc130)
+g_crashSetup1P      game/eventrecords                   # 0x5F4A0, with the next six (esc130)
 g_eventList         game/eventrecords
 g_multiRules0       game/eventrecords
 g_multiRules1       game/eventrecords
 g_onlineOwner       game/eventrecords
 g_onlineRules0      game/eventrecords
 g_onlineSetup       game/eventrecords
-g_raceOver          game/eventrecords
 g_signA             hud/hudsigns                        # 0x4DD00, with the next six
 g_signBits          hud/hudsigns
 g_signCore          hud/hudsigns

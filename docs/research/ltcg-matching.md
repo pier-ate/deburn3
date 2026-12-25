@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 207 sections, 622 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 208 sections, 623 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,16 +623,17 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 609 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 610 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 611 | m45x: the operand key of a load (2026-12-25) | this file |
-| 612 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 613 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 614 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 615 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 616 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 617 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 608 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 609 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 610 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 611 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 612 | m45x: the operand key of a load (2026-12-25) | this file |
+| 613 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 614 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 615 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 616 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 617 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 618 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7220,6 +7221,21 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## m56x: functions that match alone and differ in the whole-program link (2026-12-25)
+
+Relink 4,207 -> 4,211, 0 lost: 0xD8530 158, 0x90FC0 64, 0x1E5C0 8, 0x5E8C0 8 -> 0. Evidence in batches/m56x.md.
+1. **A callee can count as a possible writer of any memory although it writes only a local.** LTCG keeps a summary per function (symbol + C3h, C2.Dll 0x10765FEC; bit 08h = no store into
+   unknown memory). A store or call effect through a POINTER VARIABLE that names a local buffer (`char buf[16]; char *name = buf; CgsIDToString(id, name);`) clears the bit without changing
+   the function's own code; `char name[16];` used directly keeps it. Callers of a function without the bit reload their fields after the call. An opaque harness stand-in hides it.
+   Closes the question g4, g19, g22, f40a and f42m left open (0x157940, CourseOf).
+2. The second way to lose the bit: a scalar global of its own, read in a loop with a call inside (0x157ED0, 0x157F90).
+3. A name without a definition in the link has the address 0x10000000 and counts as a global nobody else reaches (0x5E8C0: g_raceOver).
+4. **Scheduler priority + 1 for a store**: write a LATER store of the block through a pointer of its own (`CVec4 *to = &bar->colour; to->v = colour->v;`); every earlier store gets one more
+   successor. A lever for a gap of exactly one (tools/schedorder.py).
+5. **The harness must have the link's ESCAPE state**: a function that is 0 alone and wrong in the link: escape the globals it reads twice, one by one, in the driver; the harness then gives
+   the link's numbers in 4 seconds (0x90FC0: g_barHeight).
+6. A pair of loads hoisted out of a loop is a tie of symbol numbers by construction (0x5F4A0, 0x5FD30: about 110 forms): do not look for a source form; choose the link's symbol pad.
 
 ## m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25)
 

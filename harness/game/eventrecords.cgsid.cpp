@@ -5,7 +5,6 @@
 #define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
 #define OWN_g_eventList
 #define OWN_g_onlineSetup
-#define OWN_g_raceOver
 #include "assets/crtstr.h"
 #include "cg1/cgsid.h"
 

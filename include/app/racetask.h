@@ -118,11 +118,7 @@ public:
 
 // Race start-up globals (placeholder names; addresses in the comments).
 extern int   g_raceStartDelay;          // 0x003FA648 (> 0: Start fails; Stop sets 2)
-#ifndef OWN_g_raceOver
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
-#else
-extern bool g_raceOver;  // 0x00752D32 (config/inobject_keep.txt)
-#endif
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
 #define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 

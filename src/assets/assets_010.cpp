@@ -16,10 +16,15 @@ extern const CgsID g_vehicleIds[kNumVehicleIds] = {
 
 extern const CgsID g_courseIds[10];     // 0x0039DD38, grouped by region
 
+// m56x: the three helpers below name the buffer through a pointer, as IsRegionAvailable 0x158920 does (h5f). It makes no code, but for the callers
+// LTCG then counts these functions as possible writers of any memory: 0xD8530 reads its region again after IsOnCourse, and 0x1E5C0's
+// `flag` is a value of its own in front of 0x1E3D0, which reaches IsInRegion (whole-program link: 158 and 8 with a plain array).
+
 // Course ID of an entry: "RR_CC" from characters 6-9 of its name.
 static __forceinline CgsID CourseOf(int entry)
 {
-    char name[16];
+    char buf[16];
+    char *name = buf;
     char course[12];
     CgsIDToString(g_vehicleIds[entry], name);
     course[0] = name[6];
@@ -37,7 +42,8 @@ static __forceinline CgsID CourseOf(int entry)
 // Returns char, not bool: a bool return zero-extends (xor eax,eax before sete) here.
 char IsInRegion(int entry, int region)
 {
-    char name[16];
+    char buf[16];
+    char *name = buf;
     CgsIDToString(g_vehicleIds[entry], name);
     switch (region) {
     case REGION_US:
@@ -112,7 +118,8 @@ struct SProfileRecord;
 // order, g9).
 static __forceinline bool IsInRegionB(int entry, int region)
 {
-    char name[16];
+    char buf[16];
+    char *name = buf;
     CgsIDToString(g_vehicleIds[entry], name);
     switch (region) {
     case REGION_AS:

@@ -1,8 +1,10 @@
 // Harness driver for src/game/eventrecords.cpp.
+// HARNESS-ORDER: drv-first
+// (m56x: 0x5F4A0 and 0x5FD30 are ties on the number of symbols in front of the TU; with the TU first 0x5F4A0 is 2, as in the
+// whole-program link. No source form settles it: see the note at 0x5F4A0. Both are 0 at pads 1-8, 55, 56 and 63 of tools/padscan.py.)
 #define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
 #define OWN_g_eventList
 #define OWN_g_onlineSetup
-#define OWN_g_raceOver
 #include "core/inobject.h"
 #include "game/eventrequest.h"
 #include "game/raceobj.h"
@@ -24,9 +26,8 @@ CRaceSetup    g_setups[5];
 #define g_735540 IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
 #define g_73553C IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
 #define g_73554B IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
-bool g_raceOver;
 // The game takes these globals' addresses elsewhere (store order in Start).
-void *volatile g_addrs[] = { &g_735540, &g_73553C, &g_73554B, &g_raceOver };
+void *volatile g_addrs[] = { &g_735540, &g_73553C, &g_73554B };
 struct CFrontEndRequest { int m_data[0x34]; };
 CFrontEndRequest g_frontEndRequest;
 

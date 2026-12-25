@@ -3,7 +3,6 @@
 #define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
 #define OWN_g_eventList
 #define OWN_g_onlineSetup
-#define OWN_g_raceOver
 #include "core/inobject.h"
 #include <string.h>
 #include <stdio.h>
@@ -39,7 +38,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 #define g_735540 IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
 #define g_73553C IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
 #define g_73554B IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
-extern bool g_raceOver;                   // 0x00752D32
+#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32 (m56x: a place, as in app/racetask.h)
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 // The team-crash rules objects for one and two players (F01 game modes inside g_game).
@@ -534,6 +533,11 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 // k1: a symbol-pad tie (tools/padscan.py: 0 at 3 of 8 pads); 8 more forms of the finder, none better.
 // k2x: the two halves of data->track are numbered side by side (#1cc, #1cd) and need numbers in falling order, which only the
 // crossing of two constant chains gives (23 of 64 pads; tools/symbucket.py). 77 forms: none turns the halves round.
+// m56x: about 110 more forms, none settles it. The word that is read first gets the first register (EDX), the game reads the low word
+// first and has the high one in EDX: every form with a fixed order has the order (2) or the registers (4) wrong at every pad, also
+// with volatile words or the search written out here; in a helper such words also take the count's ECX (5). Only the hoisted pair
+// with falling numbers is right: pads 1-12, 24-33, 55, 56 and 63 of 64. The harness stands on one of them through its link order
+// (HARNESS-ORDER in the driver), the whole-program link does not (2).
 // The multi-car race set-up (mode 1): the local car, then the request's other cars as team B.
 CRaceSetup *SetupMultiRace(CEventRequest *request)
 {

@@ -131,18 +131,18 @@ static __forceinline void SetupBarHere(CFeSpriteSetup *bar, const CVec2 *anchor,
                                        float width, float a, float b, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);
-    // m39x: x stored before y is computed, both as words, the way CVec2 copies itself (one CVec2 assignment: 6)
-    CVec2 inv;
-    inv.x = 1.0f / width;
-    *(int *)&bar->invSize.x = *(int *)&inv.x;
-    inv.y = 1.0f / g_barHeight;
-    *(int *)&bar->invSize.y = *(int *)&inv.y;
+    // m56x: one assignment, as in SetupBar itself. g_barHeight is escaped in the whole-program link (SetupBar matches only
+    // like that), so a read of it behind the store of invSize.x is a second load there: 64 (m39x's word-by-word copy).
+    bar->invSize = CVec2(1.0f / width, 1.0f / g_barHeight);
     float *lo = (float *)&bar->m_28;        // m39x: a store through a pointer of its own stays in front of the later ones
     bar->m_2C = b;
     *lo = a;
     bar->pos = *anchor - size * *pivot;
     bar->size = size;
-    bar->colour.v = colour->v;
+    // m56x: a pointer of its own again: every earlier store gets one more successor in the scheduler, which puts the store of
+    // invSize.x (priority 26 -> 27) in front of the second division (26), as in the game (6 without it).
+    CVec4 *to = &bar->colour;
+    to->v = colour->v;
     bar->draw = DrawFeBar;
 }
 
