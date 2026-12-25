@@ -1111,7 +1111,7 @@ static __forceinline bool RowDisabled(const SMenuBody *b, int mode)
 // m4p (2): id compare helpers, equal arms and loop heads, 19 forms, 2-45.
 // m10l (2): the id copied out with memcpy, whole or by halves 2; compared as two ints 45; operands swapped 44; 8 forms.
 // m17s (14 forms, 2 holds): dead sums and compares of the id, the id through equal arms 2; volatile halves 46-94.
-// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (NONMATCHING i2o 214 -> 2: every search through the inlined list helpers, bottom-tested track loop, bool table. Left: before the last loop the game loads id's low half (EBX) first, ours the high half (EDI); 100 compare / helper forms neutral. Before that, w34b:the game's tail is CIdList::IsEnabled expanded (`return enabled[i] != 0` in the find loop, `return true` when absent: setne al / test al,al / je, no `idx < 0` test); writing it that way (forceinline helper or a bool flag) gives the tail's shape but moves the zero into EBX and the track loop's i/count into registers: 214 -> 258, reverted; `list[i]` instead of the walked pointer in the first loop 233. Older: esc424: the harness's conv DIFF on CgsIDToString 0x1AECC0 (ours regs[edx ebx edi]) is a false positive: our real body reads EDX/EBX after __aulldvrm, which returns the remainder in EBX:ECX; not a stand-in lever. In the track loop the game loads tid (esi/ebx) before the count and does not pad the inner find loop's head (ours: count first, `jmp` over a pad into the loop). Older: path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
+// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (MATCH m50x 2 -> 0, 30 builds: a volatile read of the id's low half in the region loop, see there. The rest is history. i2o 214 -> 2: every search through the inlined list helpers, bottom-tested track loop, bool table. Left: before the last loop the game loads id's low half (EBX) first, ours the high half (EDI); 100 compare / helper forms neutral. Before that, w34b:the game's tail is CIdList::IsEnabled expanded (`return enabled[i] != 0` in the find loop, `return true` when absent: setne al / test al,al / je, no `idx < 0` test); writing it that way (forceinline helper or a bool flag) gives the tail's shape but moves the zero into EBX and the track loop's i/count into registers: 214 -> 258, reverted; `list[i]` instead of the walked pointer in the first loop 233. Older: esc424: the harness's conv DIFF on CgsIDToString 0x1AECC0 (ours regs[edx ebx edi]) is a false positive: our real body reads EDX/EBX after __aulldvrm, which returns the remainder in EBX:ECX; not a stand-in lever. In the track loop the game loads tid (esi/ebx) before the count and does not pad the inner find loop's head (ours: count first, `jmp` over a pad into the loop). Older: path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
 // m13l (2, unchanged): left is the load of id's high half two rows early. Copies of id by halves / memcpy, inline compare
 // helpers, const references, nested equal arms 2; a volatile low half swaps EBX / EDI (6), a shifted key 63.
 // w55b (214 unchanged; its score is mostly branch-offset rows): `g_game.trackList.Find(tid) < 0` for the find loop
@@ -1138,7 +1138,12 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
         return;
     }
     for (int k = 0; k < 4; k++) {
-        if (*(int *)(p + 0xfc + k * 4) == TrackIdRegion(id)) {
+        // m50x: only needed for the match: the id's low half read from memory in every round. The last part of the function then loads that half
+        // for itself and only the high half is split off this loop's value, which puts the low half first in front of the last loop.
+        union { struct { unsigned lo, hi; } half; CgsID id; } key;
+        key.half.lo = *(MATCH_VOLATILE unsigned *)&id;
+        key.half.hi = ((unsigned *)&id)[1];
+        if (*(int *)(p + 0xfc + k * 4) == TrackIdRegion(key.id)) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
             if (type != 0 && type != 6)
                 g_widgetMgr.m_w0B9C.SetItem(1, k, g_fe_572104[type]);

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 203 sections, 613 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 204 sections, 615 KB
 
 | # | Section | File |
 |---|---|---|
@@ -621,14 +621,15 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 603 | m40x: computing a register-role leftover (2026-12-25) | this file |
 | 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
-| 606 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 607 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 608 | m45x: the operand key of a load (2026-12-25) | this file |
-| 609 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 610 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 611 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 612 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 613 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
+| 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
+| 608 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 609 | m45x: the operand key of a load (2026-12-25) | this file |
+| 610 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 611 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 612 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 613 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 614 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7187,6 +7188,22 @@ declared (.., id, size, flag) the caller writes EDI = &size while id is still al
 (.., size, id, flag) all 34 turn (14 -> 6) and the callee itself still matches. `python tools/regorder.py 0x<va> --costs` shows it as a neighbour that can take one register only.
 The same rule orders pushes: 0xDDCF0's last two rows were the order of `layer` and `parent`, solved by calling the folded twin of CFeTexDict::Alloc 0x1C6850 that takes them
 the other way round (CTexDictNodes::AllocNode, already in hud_012.cpp).
+
+## m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25)
+
+Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
+1. **Order of the pointer steps at the end of a round** (0x4FCA0 7 -> 0, plain C++): the strength reducer walks the uses of the loop variable backwards and puts each new pointer's step
+   in front of those it has. The pointer whose last use of `a[k]` is last in the body steps last. An argument `uv[k]` in the final call counts. The number of named locals must stay the
+   same, or later temporaries shift and turn products.
+2. **One temporary more without code** (0xD8530 1 -> 0): read back a field that was just stored.
+3. **Two spilled reloads side by side** (0xD6D20 2 -> 0, plain C++): the variable numbered later is read first. A loop bound owned by the outer function, with a dead store in front of the
+   counter's first use and passed by reference to the inlined search, is numbered before the counter.
+4. **Loads at the end of a block with cmp / jcc** (0x9BF20 2 -> 0; corrects "t6x", which holds at a block's start): values first placed there stand in front of the cmp, higher symbol number
+   first; reloads of split values go between cmp and jcc in ascending live-range number (0x1078A9FE) and are then lifted over the cmp from the jump upwards (0x107B20B5), so
+   their order turns round.
+5. **Stack alignment**: see ltcg-conventions.md "R7b" (weights 0 to 7, providers, aligned entries).
+6. **Where a callee-saved push stands** (0x107758F4, 0x107952EF): all at the entry if the frame has an alignment, a setjmp-like call or SEH; otherwise each push sinks to the entry anchor
+   (register touched in the first block), the first block that uses it, or the end of a loop's preheader. build/agent_m50x/sh.py lists it per function of a link.
 
 ## m46x: 0x18F060, every instruction right (2026-12-25)
 

@@ -206,6 +206,17 @@ kept the aligned local. Moving the aligned local and its calls into their own no
 
 ### R7b. The stack-alignment model: who realigns, who pads, who trusts (esc5)
 
+**The pass itself (m50x, 2026-12-25), read from C2.Dll (base 0x10700000).** It explains the numbers of the toy model below. Read from the code, not yet tested on the open cases
+(0xB5A40 -> 0xB7E60, 0x8CDB0, 0x85840, 0x4D800, 0x58380). Node = [function symbol + 99h], weight [node + 1Ch], flags [node + 50h].
+1. 0x1070CE22, callees first: sum over all callees of (call sites x callee's weight), callees with symbol flags (+20h) & 2040h skipped. A function with an aligned object of its own
+   (symbol + 69h & 4000h; a `double` local counts, "m43x") adds 2, any other subtracts 1. The weight is that sum held between 0 and 7.
+2. 0x1070CD82, from the roots in list order, a function reached from an UNALIGNED caller, first visit only: a PROVIDER (realigns itself and pads, |= 600h) if its weight is 7 and it has an
+   aligned object or at least two different callees with weight > 0 (and symbol flags + 20h & 1100h = 0, + 69h & 200h = 0). Its callees then go by 3, otherwise by 2.
+3. 0x1070CF03, a function reached from an ALIGNED caller, also when 2 has seen it: weight >= 1 = ALIGNED ENTRY (|= 800h), its callees by 3; if one of them is an aligned entry and not a
+   provider, it PADS (|= 400h). Weight 0: its callees by 2.
+4. 0x10775867 / 0x10775090: the frame keeps alignment 8 or 16 only as an aligned entry (no `and esp`) or with an aligned object (realign bit, `and esp`). `__declspec(align(4))` counts as none.
+So "four W callees" is 4 x 2 - 1 = 7, "two call sites" (esc695) is 3, 2, 1 upwards, and "the first visitor decides" (esc698) holds for providers only.
+
 R7a showed alignment mode reaching down the call graph. esc5 isolated the rules in about 60 toy programs
 (`build/agent_esc5/x/*.cpp`, flags as always) and checked them on the game with `tools/alignscan.py`, which
 simulates esp in every original function and reports, per call, whether esp is 8-aligned.
