@@ -4328,7 +4328,7 @@ address,name,kind,convention,confidence,source,notes
 0x00570524,g_fe_570524,data,float,low,p232_fe,C_vt_003AB4B0 second sprite fade start
 0x005704C0,g_fe_5704C0,data,float,low,p232_fe,C_vt_003AB4B0 second sprite fade end
 0x005704B8,g_fe_5704B8,data,float,low,p232_fe,C_vt_003AB4B0 second sprite fade rate
-0x0005EC40,PickEventCar,func,stdcall picks=eax stage=ecx request+slot=stack ret 8 (returns EDX:EAX SCarId),guess,src/game/eventrecords.cpp,random car for a slot of an event
+0x0005EC40,PickEventCar,func,stdcall picks=eax stage=ecx request+slot=stack ret 8 (returns the 64-bit id in EDX:EAX),guess,src/game/eventrecords.cpp,random car for a slot of an event
 0x0005F0A0,SetupSingleRace,func,stdcall request=ebx stage=stack ret 4,guess,src/game/eventrecords.cpp,single event set-up
 0x004D4BD8,g_mode4D4BD8,data,CB3GameMode,guess,src/audio/audio_004.cpp,rules object of the single-race set-up case 1
 0x00244BB1,_strnicmp,func,cdecl,guess,libcmt,called by 0x5EC40 (crtstr.h labels it strncmp)
