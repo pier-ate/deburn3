@@ -1,5 +1,5 @@
 // Front-end screen C_vt_003ABE4C (config/tu_split.csv tu 174, 0x6FCF0-0x70B40, .CRT$XCU segment 167:
-// headers H1 H2 H3 H5 H4 H6 H7). Not yet decompiled here: Slot0/Slot1 and 0x709E0.
+// headers H1 H2 H3 H5 H4 H6 H7). Slot 0 = 0x6FDA0; slot 1 is the shared 0x7F9C0.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -299,7 +299,8 @@ static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
 }
 
-// FUNCTION: 0x0006fda0 ?Slot1@C_vt_003ABE4C@@ (f14 24 -> MATCH: the timer is read and written as the member `view->m_timer` (`view->m_timer += g_timeStep; if (view->m_timer > 3.0f)`), with no `float *timer = &view->m_timer` local: the four sums then load g_timeStep first as the game does (`movss xmm0,[g_timeStep]; addss xmm0,[this+8]`). The sum AND its compare must both go through the member: member everywhere except the four sum/compare pairs, or the pointer local everywhere, stay 24; a block-scope pointer per sum 18; raw `*(float *)((char *)this + 8)` 24; inline helpers (pointer, reference, member Advance, FrameTime()) 24; a `dt` local at the top 88. w27d 325 -> 24 levers: this screen's own LeaveScreen (pad index stored LAST, unlike the shared BeginScreenExit), the blank text in the 0x10 arm, and the result-1 steps 1 and 3 as two arms with the same body (the second copy's uses make the blank-text constant win edi over 2))
+// b3x: slot 0 of the game's vtable 0x3ABE4C (it was named Slot1); slot 1 is the shared 0x7F9C0 (ResetSaveFlows).
+// FUNCTION: 0x0006fda0 ?Slot0@C_vt_003ABE4C@@ (f14 24 -> MATCH: the timer is read and written as the member `view->m_timer` (`view->m_timer += g_timeStep; if (view->m_timer > 3.0f)`), with no `float *timer = &view->m_timer` local: the four sums then load g_timeStep first as the game does (`movss xmm0,[g_timeStep]; addss xmm0,[this+8]`). The sum AND its compare must both go through the member: member everywhere except the four sum/compare pairs, or the pointer local everywhere, stay 24; a block-scope pointer per sum 18; raw `*(float *)((char *)this + 8)` 24; inline helpers (pointer, reference, member Advance, FrameTime()) 24; a `dt` local at the top 88. w27d 325 -> 24 levers: this screen's own LeaveScreen (pad index stored LAST, unlike the shared BeginScreenExit), the blank text in the 0x10 arm, and the result-1 steps 1 and 3 as two arms with the same body (the second copy's uses make the blank-text constant win edi over 2))
 // Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
 // device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
 // timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run.
@@ -310,7 +311,7 @@ struct CAutosaveView
     float m_timer;                      // +8
 };
 
-void C_vt_003ABE4C::Slot1()
+void C_vt_003ABE4C::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;

@@ -10,7 +10,7 @@ static void (*volatile g_crtClobber)();
 
 extern "C" {
 char *__cdecl strncat(char *dst, const char *src, size_t n) { g_crtClobber(); dst[n] = *src; return dst; }   // 0x243C60
-int   __cdecl strncmp(const char *a, const char *b, size_t n) { g_crtClobber(); return a[n] - *b; }          // 0x244BB1
+int   __cdecl strncmp(const char *a, const char *b, size_t n) { g_crtClobber(); return a[n] - *b; }          // 0x2439B0
 }
 PIN_FUNC(strncat);
 PIN_FUNC(strncmp);

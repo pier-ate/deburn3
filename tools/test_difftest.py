@@ -57,8 +57,8 @@ class Difftest(unittest.TestCase):
             if not at:
                 continue
             r = f.test(60, 8, 1)
-            # WEAK (b2x): only trials in which the game itself went through a wild pointer differ, no verdict (0x1834E0 trial 8)
-            if r["verdict"] in ("UNSUPPORTED", "UNMAPPED", "WEAK"):
+            # b3x: WEAK is a failure again (0x1834E0 was WEAK because a callee was stubbed for our side only)
+            if r["verdict"] in ("UNSUPPORTED", "UNMAPPED"):
                 continue
             self.assertIn(r["verdict"], ("SAME", "FP"), "%#x %s: %s" % (va, tu, r.get("first")))
             same += 1
@@ -81,7 +81,7 @@ class Difftest(unittest.TestCase):
             else:
                 missed.append("%#x %s" % (va, tu))
         print("SAME on %d MATCH functions, %d injected errors caught, not seen: %s" % (same, caught, missed or "none"))
-        self.assertGreaterEqual(caught, 3)
+        self.assertGreaterEqual(caught, 4)
         self.assertLessEqual(len(missed), 1)
 
     @classmethod

@@ -19,23 +19,24 @@ int GetVehicleClass(CgsID id)
 {
     char name[16];
     CgsIDToString(id, name);
-    if (strncmp(name, "COMP", 4) == 0)
+    // b3x: 0x157321..0x157425 call 0x244BB1 = _strnicmp (the harness masks it; strncmp is 0x2439B0)
+    if (_strnicmp(name, "COMP", 4) == 0)
         return VCLASS_COMP;
-    if (strncmp(name, "MSCL", 4) == 0)
+    if (_strnicmp(name, "MSCL", 4) == 0)
         return VCLASS_MSCL;
-    if (strncmp(name, "CUPE", 4) == 0)
+    if (_strnicmp(name, "CUPE", 4) == 0)
         return VCLASS_CUPE;
-    if (strncmp(name, "SPRT", 4) == 0)
+    if (_strnicmp(name, "SPRT", 4) == 0)
         return VCLASS_SPRT;
-    if (strncmp(name, "SUPR", 4) == 0)
+    if (_strnicmp(name, "SUPR", 4) == 0)
         return VCLASS_SUPR;
-    if (strncmp(name, "HSPC", 4) == 0)
+    if (_strnicmp(name, "HSPC", 4) == 0)
         return VCLASS_HSPC;
-    if (strncmp(name, "HEVY", 4) == 0)
+    if (_strnicmp(name, "HEVY", 4) == 0)
         return VCLASS_HEVY;
-    if (strncmp(name, "TRAF", 4) == 0)
+    if (_strnicmp(name, "TRAF", 4) == 0)
         return VCLASS_TRAF;
-    if (strncmp(name, "TSPC", 4) == 0)
+    if (_strnicmp(name, "TSPC", 4) == 0)
         return VCLASS_TSPC;
     return VCLASS_NONE;
 }

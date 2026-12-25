@@ -1,0 +1,127 @@
+# Rows of tools/addrcheck.py that were read and are right (batch b3x), and where the game has its library functions.
+#   CLASS place ..  # reason     place = the game instruction | 0x<vtable>[slot] | game:0x<address> | 0x<from>-0x<to>
+#                                (a range of GAME addresses, end not included)
+#   LIB 0x<game address> <decorated name>     a call of ours to that library symbol must be a call to this address
+# Leave a row that is wrong for the final link (SPLIT, LITERAL, UNRESOLVED) out of this file: it is work, not noise.
+
+WRONG-CASE 0x1bde00#0           # cases 1 and 2 share the default's exit, same calls (note in online_007.cpp)
+WRONG-VALUE 0x17f055            # loop end of a name table; the string behind it is another one
+WRONG-VTABLE 0x1a9946           # debug/entitymgr.cpp: one placement class stands for two tables
+NAME 0x3b1108[0] 0x3b1120[0] 0x3b1138[0] 0x3b1160[0] 0x3b1188[0] 0x3b11a0[0] 0x3b11c8[0] 0x3b11ec[0] 0x3b1204[0] 0x3b1240[0]   # entitymgr.h placement classes (V0)
+NAME game:0x11b10               # GetQuatOf = CMatrix::GetQuat
+NAME 0x12fec9                   # RunHitStep = CPartDyn::Func_12E4D0
+NAME 0x18d2b6                   # CallFixupLoadedModel = 0x310F0
+NAME game:0xfd710 game:0xfd720  # NetSessionLobbyCallbackA / B = Func_FD710 / NotifyLobbyEvent
+NAME 0x96b38                    # COnlineScreen3ABF84::ApplyIncrease = 0x8A2F0, the folded slot 3 of C_vt_003ABF04
+NAME 0x3abf64[2] 0x3ac01c[2] 0x3ac074[2] 0x3ac064[1] 0x3ac0c0[1] 0x3ab5a0[1] 0x3ab588[1] 0x3ab4a8[1]    # folded / renamed slots
+ARRAY-END 0xd02b2 0xd0328 0x4dbe2       # s_textWindow, s_signStyle: statics the map does not list
+UNLISTED 0x3a3e7c-0x3a3e80      # corona.cpp: string table of FxInit17EE00
+UNLISTED 0x35d6a8-0x360a00      # the D3D library's own globals (device, dirty flags, constant shadow)
+NAME game:0xed140               # CB3TableComponent::Release = Func_ED140 (slot 1)
+WRONG-SLOT 0x3aae48[2] 0x3aae48[4]      # table built from the harness driver's short C_vt_003AAE48 (environment.drv.cpp stand-in)
+UNLISTED 0x7546f0-0x754c78     # function-local statics and their guards
+UNLISTED game:0x407164 game:0x407178 game:0x4a32f0 game:0x4a32f4     # C_vt_003AB530.cpp kUvSel: the zero corners, same places
+UNLISTED 0x570f10-0x570f28     # C_vt_003AB498.cpp s_textWindow
+UNLISTED 0x8f4a4 0x6972c 0x1bbaf3       # eatos day table end, C_vt_003AC1AC s_itemArg, C_vt_003AC6F8 static
+
+LIB 0x1cf351 _XGMatrixPerspectiveFovLH@20
+LIB 0x1cf3e4 _XGMatrixReflect@8
+LIB 0x1cf8ea _XGetVideoStandard@0
+LIB 0x1cf98c _GetDiskFreeSpaceExA@16
+LIB 0x1cfdd0 _XGetDiskClusterSizeA@4
+LIB 0x1cfe6f _XGetDiskSectorSizeA@4
+LIB 0x1cff0a _XPhysicalAlloc@16
+LIB 0x1cff7a _XPhysicalFree@4
+LIB 0x1d00f2 _XGetAudioFlags@0
+LIB 0x1d0256 _XFindNextSoundtrack@8
+LIB 0x1d0275 _XFindFirstSoundtrack@4
+LIB 0x1d0a32 _XCreateSaveGame@24
+LIB 0x1d0c95 _XFindFirstSaveGame@8
+LIB 0x1d0d9f _XFindNextSaveGame@8
+LIB 0x1d0de6 _XFindClose@4
+LIB 0x1d0e3c _CreateFileA@28
+LIB 0x1d0fc7 _ReadFile@20
+LIB 0x1d10b4 _WriteFile@20
+LIB 0x1d118a _SetEndOfFile@4
+LIB 0x1d120e _SetFilePointer@16
+LIB 0x1d1308 _SetFilePointerEx@20
+LIB 0x1d1435 _GetFileSize@8
+LIB 0x1d1470 _CreateEventA@16
+LIB 0x1d14d1 _SetEvent@4
+LIB 0x1d1608 _WaitForSingleObject@8
+LIB 0x1d1660 _SetThreadPriority@8
+LIB 0x1d16b2 _GetThreadPriority@4
+LIB 0x1d18b0 _CreateThread@24
+LIB 0x1d191e _GetCurrentThreadId@0
+LIB 0x1d192b _GetLastError@0
+LIB 0x1d1998 _GetOverlappedResult@16
+LIB 0x1d19fd _CloseHandle@4
+LIB 0x1d1a1b _DuplicateHandle@28
+LIB 0x1d1d5f _MultiByteToWideChar@24
+LIB 0x1d1e1a _WideCharToMultiByte@32
+LIB 0x1d1f4e _FindFirstFileA@8
+LIB 0x1d20ac _QueryPerformanceCounter@4
+LIB 0x1d20bd _QueryPerformanceFrequency@4
+LIB 0x1d21d4 _GetSystemTime@4
+LIB 0x1d2240 _FileTimeToSystemTime@8
+LIB 0x1d22ab _SystemTimeToFileTime@8
+LIB 0x1d2713 _FileTimeToLocalFileTime@8
+LIB 0x1d273e _XGetLanguage@0
+LIB 0x1d276b _XGetGameRegion@0
+LIB 0x243373 _ceil
+LIB 0x243743 _floor
+LIB 0x24386d ??3@YAXPAX@Z
+LIB 0x243872 ??2@YAPAXI@Z
+LIB 0x24419d _malloc
+LIB 0x2440a5 _free
+LIB 0x2439b0 _strncmp
+LIB 0x243a41 _atol
+LIB 0x243bd0 _strstr
+LIB 0x243c60 _strncat
+LIB 0x243d95 _rand
+LIB 0x243f09 __controlfp
+LIB 0x243f9e _wcslen
+LIB 0x244000 _strtok
+LIB 0x2445e0 __alldiv
+LIB 0x244750 __allmul
+LIB 0x244a20 __aullrem
+LIB 0x244bb1 __strnicmp
+LIB 0x244ca0 __aulldiv
+LIB 0x244e9c __CIpow
+LIB 0x245df0 __allrem
+LIB 0x245ee0 __allshl
+LIB 0x24b1e0 __aulldvrm
+LIB 0x2cc30d _XMVDecoder_CreateDecoderForFile@12
+LIB 0x2cc851 _XMVDecoder_CloseDecoder@4
+LIB 0x2cc935 _XMVDecoder_GetVideoDescriptor@8
+LIB 0x2cc951 _XMVDecoder_TerminateImmediately@4
+LIB 0x2ccb1c _XMVDecoder_GetNextFrame@16
+LIB 0x2f574c _IDirectSoundStream_SetVolume@8
+LIB 0x2f5751 _IDirectSoundStream_SetHeadroom@8
+LIB 0x2f5756 _IDirectSoundStream_SetMixBinVolumes@8
+LIB 0x2f575b _IDirectSoundStream_Pause@8
+LIB 0x2f5760 _IDirectSoundStream_FlushEx@16
+LIB 0x2f6110 _IDirectSoundStream_SetMixBins@8
+LIB 0x2f6770 _IDirectSoundStream_SetFormat@8
+LIB 0x2f7479 _DirectSoundCreateStream@8
+LIB 0x302272 _WmaCreateInMemoryDecoderEx@20
+LIB 0x3392b4 _XNetUnregisterKey@4
+LIB 0x339339 _socket@12
+LIB 0x339344 _closesocket@4
+LIB 0x33935a _ioctlsocket@12
+LIB 0x33938a _bind@12
+LIB 0x3393ab _select@20
+LIB 0x3393d4 _recv@16
+LIB 0x3393ee _recvfrom@24
+LIB 0x3393fd _send@16
+LIB 0x339417 _sendto@24
+LIB 0x3398c4 _WSAGetLastError@0
+LIB 0x33a271 _htons@4
+LIB 0x33a280 _htonl@4
+LIB 0x362b1c _XDEVICE_TYPE_GAMEPAD_TABLE
+LIB 0x363c24 _XInputOpen@16
+LIB 0x363c7a _XInputClose@4
+LIB 0x363c86 _XInputGetState@8
+LIB 0x363cf9 _XInputSetState@8
+LIB 0x363d8a _XInitDevices@8
+LIB 0x36eee8 _XlUserDefaultConfig

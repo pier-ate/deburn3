@@ -18,7 +18,7 @@ void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float wid
 }
 
 // Runtime-filled UV table of the bar's arrow (0x0057284C..0x00572878; zero in the image).
-extern float g_feBarUV[12];
+extern float g_feBarUV[12];             // 0x0057284C
 
 // 0x001C7960 (pts=EAX, origin/count/uvs/colours on the stack, caller-pop; render2d_006, not
 // decompiled; placeholder name): draws `count` vertices with per-vertex colours.
@@ -38,7 +38,7 @@ static __forceinline const CVec2 &UVPair(int i)
 static __forceinline CVec2 ArrowSize(const CVec2 &s)
 {
     CVec2 r;
-    r.x = s.x * 12.5f;
+    r.x = s.x * 12.5f;                  // b3x: 0xFB94A reads the object 0x409880 (never written); by name it scores 14
     r.y = s.y * g_barHeight;
     return r;
 }
@@ -97,7 +97,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
 #ifdef B3_NET005_DRAWFEBAR_DRAFT
 extern C2DTexture *g_feBarTexture;      // 0x00464654 (g_carSlots+0x63C; placeholder name)
 extern float g_barTipWidth;             // 0x00409880 (12.5)
-extern float g_feBarUv[11];             // 0x0057284C (0x57284C..0x572874: 0.03125, 0.453125, 0.46875, .., 0.03125, 0.03125, 0.421875, 0.46875)
+#define g_feBarUv g_feBarUV             // b3x: one object, declared above (0x57284C..0x572874: 0.03125, 0.453125, 0.46875, .., 0.03125, 0.03125, 0.421875, 0.46875)
 
 // (old draft of 0x000fb900 DrawFeBar from the disassembly, mvploop8)
 // The selection bar: two 6-point strips with the bar texture, one from the left edge to the left tip at

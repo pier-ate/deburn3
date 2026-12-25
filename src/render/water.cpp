@@ -312,10 +312,10 @@ bool __stdcall LoadWaterTextures(CTexture **out)
 #ifdef WATER_SWIZZLE
             DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
             DWORD bytes = desc.Height * (bpp * desc.Width);
-            void *linear = malloc(bytes);
+            void *linear = operator new(bytes);      // b3x: 0x40979 calls 0x243872 = operator new (malloc is 0x24419D)
             memcpy(linear, locked.pBits, bytes);
             XGSwizzleRect(linear, 0, NULL, locked.pBits, desc.Width, desc.Height, NULL, bpp);
-            free(linear);
+            operator delete(linear);                 // 0x24386D (`jmp free`)
 #endif
         }
         for (int level = 1; level < 3; level++) {
@@ -329,10 +329,10 @@ bool __stdcall LoadWaterTextures(CTexture **out)
             DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
             // MATCH_VOLATILE: a volatile read of the width is what starts the product with it, not with bpp
             DWORD bytes = *(MATCH_VOLATILE DWORD *)&desc.Width * bpp * desc.Height;
-            void *linear = malloc(bytes);
+            void *linear = operator new(bytes);
             memcpy(linear, locked.pBits, bytes);
             XGSwizzleRect(linear, 0, NULL, locked.pBits, desc.Width, desc.Height, NULL, bpp);
-            free(linear);
+            operator delete(linear);
 #endif
         }
         file->Close();

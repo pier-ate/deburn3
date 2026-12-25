@@ -258,6 +258,8 @@ def main(argv=None):
     ap.add_argument("--add", action="append", default=[], metavar="SRC@AFTER_OBJ")
     ap.add_argument("--pad", type=int, metavar="N", help="symbol pad of N data symbols (0-63) instead of the snapshot's; "
                     "decides the load-order ties (tools/linkpad.py)")
+    ap.add_argument("--name-undefined", action="store_true", help="define every undefined symbol of the snapshot in a native stub "
+                    "object, each at its own address (tools/undefobj.py), for tools/addrcheck.py")
     ap.add_argument("--score", action="store_true", help="score the relinked DLL and compare with the snapshot")
     ap.add_argument("--base", help="ltcgfull.json to compare against with --score (default: the snapshot's)")
     ap.add_argument("--list", action="store_true", help="print the snapshot's object order and exit")
@@ -323,6 +325,14 @@ def main(argv=None):
         import shlex as _shlex
         pad = linkpad.build(os.path.join(out, "obj"), a.pad % 64, _shlex.split(ltcgfull.FLAGS), xdk.run)
         lines = linkpad.apply_pad(lines, pad)
+    if a.name_undefined:                # (b3x) one stub per undefined symbol, so the map and addrcheck.py can name them
+        import undefobj
+        stub = os.path.join(out, "obj", "undefobj.obj")
+        logs = [os.path.join(snap, n) for n in ("link.log", "link1.log") if os.path.exists(os.path.join(snap, n))]
+        text = "\n".join(open(s, encoding="utf-8", errors="replace").read() for s in srcs)
+        print("%d undefined symbols named" % len(undefobj.build(logs[0], stub, text)), flush=True)
+        at = max(i for i, l in enumerate(lines) if is_obj_line(l)) + 1
+        lines = lines[:at] + ['"%s"' % stub] + lines[at:]
     rsp = os.path.join(out, "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(lines) + "\n")

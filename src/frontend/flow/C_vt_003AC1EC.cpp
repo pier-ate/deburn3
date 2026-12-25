@@ -1,7 +1,7 @@
 // Menu-flow state C_vt_003AC1EC (g_menuFlow+0x368) (config/tu_split.csv tu 140, 0x68D00-0x69060, .CRT$XCU
 // segment 133: headers H1 H2 H3 H5 H4 H6 H7). Vtable 0x3AC1EC slot 0 is 0x68D00: the OnMessage that the MVP
 // play session trapped as va=? (bugs 14/15). This state is the name-entry (profile creation) prompt: it
-// drives the flow object at 0x55AB74 (g_screenMgr.m_s17D8) through its key states.
+// drives the flow object at 0x55AB74 (g_screenMgr.m_s17E4) through its key states.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -21,7 +21,9 @@ void FlowPickNext();                    // 0x64500 (flow_003.cpp)
 // Case bodies are in the game's code order; case 0x19 held dead code (jump table entry, as in 0x68C50).
 void C_vt_003AC1EC::OnMessage(int msg, int a, int b, int c)
 {
-    SNameEntryFlow *flow = (SNameEntryFlow *)&g_screenMgr.m_s17D8;
+    // b3x: 0x68DC4 `mov esi, 0x55AB74` = the name-entry page at +0x17E4; ours passed +0x17D8 (0x55AB68), the save-delete
+    // page of state 0x3AC200, so creating a profile opened and drove the wrong menu page.
+    SNameEntryFlow *flow = (SNameEntryFlow *)&g_screenMgr.m_s17E4;
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {

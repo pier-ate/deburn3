@@ -14,6 +14,10 @@
 #include "game/racers.h"
 #include "audio/sfxplayer.h"
 
+// b3x: one object, 0x54F46C: H1's kRandScale of this file is what every inlined CRandom::Float reads (0x4878E).
+extern float g_breakerRandScale;
+#define kRandScale g_breakerRandScale
+
 extern const float g_k387C04;  // 0x00387C04
 extern float g_spriteTuneA;  // 0x0054F444
 extern float g_spriteTuneB;  // 0x0054F45C

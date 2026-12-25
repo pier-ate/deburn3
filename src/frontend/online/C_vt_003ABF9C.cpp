@@ -693,7 +693,7 @@ void COnlineScreen3ABF9C::Func_B0E50()
     case 1 :
         {
             m_phase = 5;
-            g_netSession.m_lobby.m_failed = g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_busy = g_netSession.m_lobby.m_failed = false;    // b3x: 0xB1002 stores m_failed first
             g_netSession.m_lobby.m_aborted = true;
             if (g_widgetMgr.m_w0E70.m_active) {
                 g_widgetMgr.m_w0E70.Func_CCC90();

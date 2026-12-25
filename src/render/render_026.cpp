@@ -7,8 +7,10 @@
 
 // Texture-atlas coordinates of the bar pieces. Dynamically initialised (seg 83, 0x2646F0-0x264790),
 // so the two copies are initialised from the first two.
-static const float kBarTop     = 0.03125f;     // 0x0054F394
-static const float kBarBottom  = 0.9375f;      // 0x0054F374
+// b3x: the first two are the globals the other HUD files read as well (0x48443 / 0x4844B read 0x54F394 / 0x54F374).
+extern float g_hudGridLeft, g_hudGridRight;
+#define kBarTop    g_hudGridLeft
+#define kBarBottom g_hudGridRight
 static const float kLeftEnd    = 0.59375f;     // 0x0054F39C
 static const float kRightStart = 0.703125f;    // 0x0054F36C
 static const float kMidLeft    = kLeftEnd;     // 0x0054F380

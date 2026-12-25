@@ -53,7 +53,7 @@ bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
         g_widgetMgr.m_w68F0.Release();
     g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
     g_widgetMgr.m_w0F40.m_3208 = 0x27E;
-    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_18 ^ g_widgetMgr.m_w0F40.m_19,
+    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // b3x: m_19 first (0x7CEAE)
                                     g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
     g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
     g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;

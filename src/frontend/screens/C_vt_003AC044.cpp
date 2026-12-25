@@ -438,8 +438,8 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 0xB;
+    fader.m_fade = -1.0f;               // b3x: 0x71867 stores +0x5C (0x54FF8C) before +0x60
     fader.m_fadeTime = -1.0f;
-    fader.m_fade = -1.0f;
     fader.m_68 = false;
     g_feTexDict.m_layers[hi].mode = 0x10;
     g_feTexDict.m_layers[lo].mode = 8;

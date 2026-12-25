@@ -956,9 +956,6 @@ int CLobbyClient::GetFreeSlots()
     return 0;
 }
 
-// 0x1BA500 (not in this batch): session-state callback of the 'SPAM' request.
-void LobbyStateCallback(int a, int b, int status, CLobbyClient *client);
-
 // FUNCTION: 0x001b8e80
 // Joins nine integers as "a,b,c,...,".
 void __stdcall LobbyFormatInts9(const int *values, char *out)
@@ -1062,7 +1059,7 @@ void CLobbyClient::SendSpam(bool agreed, bool accepted)
     char *record = g_lobbyRecord;
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "SPAM", flags);
-    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyStateCallback, this);
+    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyLoginCallback, this);     // b3x: 0x1BA679 pushes 0x1BA500, the login callback
     m_busy = true;
     m_aborted = false;
 }

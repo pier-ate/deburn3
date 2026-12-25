@@ -275,8 +275,8 @@ private:
 class C_vt_003ABE2C : public CMenuScreen
 {
 public:
-    void Slot0();
-    void Slot1();                       // 0x7A1C0 (this=ECX; spans to 0x7A4A1)
+    void Slot0();                       // 0x7A1C0 (this=ECX; spans to 0x7A4A1)
+    void Slot1();                       // 0x20CD0 (empty)
     bool Activate();                    // 0x7A030 (screens_012; this=EAX)
 };
 

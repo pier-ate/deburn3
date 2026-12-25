@@ -27,6 +27,8 @@ void CSoundMgr::DisableEffects()
     m_effectsOn = false;
 }
 
+extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
+
 // FUNCTION: 0x0014a6b0
 // A random factor around 1: 1 +- amount (this=EAX; the generator is the alarm picker's).
 // esc147: the generator is stepped through an `int *`, not the named members. The code is the same, but
@@ -39,7 +41,8 @@ float CTrackAudio::Jitter(float amount)
     seed[0] = (seed[0] << 16) + (seed[0] >> 16);
     seed[0] += seed[1];
     seed[1] += seed[0];
-    return (float)(unsigned)seed[0] * kRandScale * amount * 2.0f + 1.0f - amount;
+    // b3x: 0x14A6F0 reads 0x54F46C (the scale of CRandom::Float, compiled in C_vt_003AB368.cpp), not this file's kRandScale
+    return (float)(unsigned)seed[0] * g_breakerRandScale * amount * 2.0f + 1.0f - amount;
 }
 
 // FUNCTION: 0x00150620
@@ -1258,7 +1261,7 @@ void CTrackAudio::Func_151490(const CVec3f *pos, float t, bool flag)
     m_randA = (m_randA << 16) + (m_randA >> 16);
     m_randA += m_randB;
     m_randB += m_randA;
-    float jitter = (float)(unsigned)m_randA * kRandScale * g_k3A69C4 * 2.0f + 1.0f - g_k3A69C4;
+    float jitter = (float)(unsigned)m_randA * g_breakerRandScale * g_k3A69C4 * 2.0f + 1.0f - g_k3A69C4;     // b3x: 0x151602 reads 0x54F46C
     params.m_frequency = (float)sound->m_data->m_sampleRate * (jitter * 1.5f);
     if (g_raceState.numLocal == 1) {
         if (At<CVoice *>(0x874))

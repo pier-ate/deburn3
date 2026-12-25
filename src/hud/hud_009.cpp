@@ -59,8 +59,10 @@ extern CTimeWidget      g_timeWidget;           // 0x003FDD98
 // 0x003FE250: three fields cleared / set by layout 9 (a byte, then dwords at +4 and +8).
 struct SHud3FE250 { char m_00; char pad01[3]; int m_04; int m_08; };
 extern SHud3FE250       g_hud3FE250;            // 0x003FE250
-extern float            g_hudViewWidth;         // 0x0054FA88
-extern float            g_hudViewHeight;        // 0x0054F8F0
+// b3x: 0x54FA88 / 0x54F8F0 are this file's own copies of core/hconst/h5.h (0x52B3E and 0x5390F read the same address);
+// a second pair of globals would be two more objects in the final link.
+#define g_hudViewWidth  kScreenWidth
+#define g_hudViewHeight kScreenHeight
 
 extern void HudInitLayoutWidgetsA(CB3HUDManager *hud);
 extern void HudInitLayoutWidgetsB(CB3HUDManager *hud);

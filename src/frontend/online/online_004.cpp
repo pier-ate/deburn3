@@ -1073,7 +1073,7 @@ void COnlineScreen3ABDF4::Func_A80F0()
     CloseMenuWidget();
     g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
     g_widgetMgr.m_w0F40.m_3208 = 0x27E;
-    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_18 ^ g_widgetMgr.m_w0F40.m_19,
+    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // b3x: m_19 first (0xA812B)
                                     g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x40000144, 0xF);

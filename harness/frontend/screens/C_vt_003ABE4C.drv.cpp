@@ -104,14 +104,14 @@ int CB3MessageBoxComponent::Func_D1660(int a, bool b)
 }
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
 
-void C_vt_003ABE4C::Slot0() {}
+void C_vt_003ABE4C::Slot1() {}
 C_vt_003ABE4C g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // the caller (0x64580) has an `and esp,-8` frame
     g_screen.Activate();            // 0x64894: this=ESI
-    ((CScreen *)&g_screen)->Slot1();   // vtable slot 1 (p564: the real body)
+    ((CScreen *)&g_screen)->Slot0();   // vtable slot 0(p564: the real body)
 }
 extern "C" __declspec(dllexport) void HarnessEntry2()
 {

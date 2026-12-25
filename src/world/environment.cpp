@@ -97,10 +97,14 @@ extern const float g_envSunKeys[9][3] = {
 // src/gamemodes/C_vt_003AAE48.cpp). LoadStep calls its TryLock 0x23870 / GetValue 0x23B00 directly. Declared
 // as the base CStatusTable, the compiler binds the calls to the base slots 0x19110 / 0x196F0 instead (the
 // object's static type is known), which have no type-4 lock: in the MVP build enviro.dat never loaded.
-// Only the two overrides used here are declared; no vtable is emitted from this TU.
+// b3x: all the overrides are declared: a vtable the link builds from this declaration held the base's slots 2 and 4.
 struct C_vt_003AAE48 : CStatusTable
 {
+    virtual void V00();                         // 0x00022F60
+    virtual void V01();                         // 0x000237D0
+    virtual void Update();                      // 0x00023800
     virtual int TryLock(int type, int index);   // 0x00023870
+    virtual void SetDone(int type, int index);  // 0x000239E0
     virtual int GetValue(int type);             // 0x00023B00
 };
 extern C_vt_003AAE48 g_statusTable;     // 0x003F9CC0

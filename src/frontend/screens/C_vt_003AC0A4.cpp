@@ -161,7 +161,8 @@ bool C_vt_003AC0A4::Func_72FE0()
 {
     CRowQueue *q = Q(this);
     if (q->count) {
-        float t = *(float *)((char *)&g_widgetMgr.m_w6468 + 0xD8) + *(float *)((char *)&g_widgetMgr.m_w6468 + 0xD4);
+        // b3x: +0xD8 is loaded first (0x72FEB), +0xD4 added: a last sum loads its operands in source order
+        float t = *(float *)((char *)&g_widgetMgr.m_w6468 + 0xD4) + *(float *)((char *)&g_widgetMgr.m_w6468 + 0xD8);
         if (g_audioTime > t) {
             unsigned char i = q->next;
             if (i >= q->count) {

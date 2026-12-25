@@ -404,7 +404,7 @@ class Machine:
         if lo < 0x10000 or lo >= 0xFFFF0000:
             self.null, self.nulladdr = self.null or pc, addr
             if lo < 0x10000:
-                self.dirty.add(lo)                      # (b2x) zero again for the other side
+                self.dirty.update(range(lo, hi, 4))     # (b2x) zero again for the other side; (b3x) all of a movaps, 0x1318F0
             return
         if self.dll[0] <= addr < self.dll[1]:
             self.unk[(addr, pc)] += 1
@@ -1124,7 +1124,7 @@ class Func:
         pop = s.pop
         rkey = t if CODE[0] <= t < IMG_END else "indirect"
         real = incode and t not in self.stub and t not in self.rets and (t, n) not in self.badreal and t not in self.never \
-            and ("ret", rkey) not in self.kinds
+            and rkey not in self.retkinds
         clob = None
         if self.side == "o" and s.target is not None:
             ot = self.otarget.get(s.ins.address)
@@ -1185,7 +1185,7 @@ class Func:
             key = ("ret", t, n)
             h = mix(m.seed ^ 0x5A5A, (t ^ n * 0x10001) & 0xFFFFFFFF)
             pin = self.rets.get(rkey)
-            v = m.over[key] if key in m.over else pin[(h >> 4) % len(pin)] if pin else made_up(self.kinds.get(("ret", rkey), "upib"[h >> 28 & 3]), h)
+            v = m.over[key] if key in m.over else pin[(h >> 4) % len(pin)] if pin else made_up(self.retkinds.get(rkey, "upib"[h >> 28 & 3]), h)
             if key not in m.over:
                 m.order.append((v, ("ret", rkey)))
             m.retkeys.append(key)
@@ -1338,6 +1338,8 @@ class Func:
         rg = seed % 4 != 0
         ent = self.entry(seed, over)
         self.st0 = {}
+        # (b3x) learn() runs between the two sides of a cut trial: a callee it then marked was stubbed for ours only (0x1834E0 #8)
+        self.retkinds = {k[1]: v for k, v in self.kinds.items() if k[0] == "ret"}
         self.badreal = set()
         self.never = {t for t, n in self.falls.items() if n > 8}        # gave up on: always stubbed
         m.retkeys = []
