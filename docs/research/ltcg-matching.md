@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 220 sections, 657 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 221 sections, 659 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,29 +623,30 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m65x: pointers read in place, two-memory compares (2026-12-25) | this file |
-| 609 | m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25) | this file |
-| 610 | m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25) | this file |
-| 611 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
-| 612 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
-| 613 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
-| 614 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
-| 615 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
-| 616 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 617 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 618 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 619 | m45x: the operand key of a load (2026-12-25) | this file |
-| 620 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 621 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 622 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 623 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 624 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 625 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
-| 626 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
-| 627 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
-| 628 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
-| 629 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
-| 630 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
+| 608 | n3x: named constants as symbol numbers, components of globals, the real D3D library (2026-12-26) | this file |
+| 609 | m65x: pointers read in place, two-memory compares (2026-12-25) | this file |
+| 610 | m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25) | this file |
+| 611 | m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25) | this file |
+| 612 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
+| 613 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
+| 614 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
+| 615 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
+| 616 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 617 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 618 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 619 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 620 | m45x: the operand key of a load (2026-12-25) | this file |
+| 621 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 622 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 623 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 624 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 625 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 626 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 627 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
+| 628 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
+| 629 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
+| 630 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
+| 631 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7233,6 +7234,22 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## n3x: named constants as symbol numbers, components of globals, the real D3D library (2026-12-26)
+
+0xD4C80 12, 0x32020 40, 0xF9CE0 167 -> MATCH, all plain C++, also in a relink. Evidence and dead ends in batches/n3x.md.
+1. A pointer the game reloads from its slot at every site can be a plain local whose web is split. Test the plain local first, then a read-again helper (0xD4C80 12 -> 6).
+2. Float compare of two sums: a sum through a pointer that is live already comes before one through a pointer loaded in the same block, whichever side it is written on; both of one kind: the
+   left operand first. No symbol number counts there.
+3. **One more reference to the slot of an x87 result, without code: a DOUBLE factor 1.0** in the expression, `(float)(cosf(angle) * 1.0)` (`fstp;fld;fstp` becomes `fst;fstp`). A float factor does nothing.
+4. **`[a + j]` against `[j + a]`**: the counter is an optimiser temporary (key N * 40h mod 10000h), a is named (M * 20h). Which is first hangs on HOW MANY values the function has in front of the
+   loop. Natural lever: NAMED constants (plain locals, not const): all folded, but each name and each arithmetic step takes a number. Test with dead locals first whether the number is the cause.
+5. A function with an inlined D3DVertexBuffer_Lock needs the REAL d3d8ltcg.lib in its harness, with `// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib ..` in THIS order, the address of each library
+   function that RenderWare calls in the driver, and no D3D stand-in left in the TU.
+6. `movaps r2,r1` of a value that goes straight into a CVec2's y = an inlined `Set(x, y)`.
+7. **The components of a GLOBAL struct are symbols of their own.** x sums with the local first and y sums with the global first = the components straddle a chunk of 32 numbers. Only other fields
+   of the same global named by the function move the place: loop against written out, Set against member writes, in OTHER parts of the function (277 -> 103).
+8. Equal products of a global CVec4 are merged; through a `const CVec4 &` they are not. The destination that is alive over the others is written first, although its mulps stands behind them.
 
 ## m65x: pointers read in place, two-memory compares (2026-12-25)
 

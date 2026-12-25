@@ -1,6 +1,7 @@
-// Harness driver for src/render/render_004.cpp (run with d3d.standins.cpp and rw.standins.cpp).
-// Real d3d8ltcg.lib (SetVertexShaderConstant4 / SetPixelShaderConstant, RULES 17) and xgraphicsltcg.lib.
-// HARNESS-LINK: xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// Harness driver for src/render/render_004.cpp (run with rw.standins.cpp).
+// n3x: the real xgraphicsltcg.lib and d3d8ltcg.lib, in this order: d3d8ltcg's globals.obj is then the last CIL module and
+// D3D::MakeRequestedSpace keeps stdcall, as in the game (f41d). BuildEffectDome 0x32020 needs the library's inlined Lock.
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include <xtl.h>
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
@@ -16,6 +17,8 @@ static volatile int g_sinkDraw;
 extern "C" void LightDraw(int a, int b, int c) { g_sinkDraw = a + b + c; g_fpDraw(); }   // 0x1D7D10 (cdecl)
 PIN_FUNC(LightDraw);
 void DrawEffectStrip(int mode);
+// n3x: native code (RenderWare) calls this library function in the game, which keeps it stdcall (config/ltcgfull_native_refs.txt)
+void *volatile g_d3dNativeRefs[] = { (void *)&D3DDevice_SetStreamSource };
 
 void BeginEffectPass();
 void EndEffectPass();
