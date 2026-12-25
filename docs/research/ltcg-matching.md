@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 191 sections, 587 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 191 sections, 588 KB
 
 | # | Section | File |
 |---|---|---|
@@ -7039,6 +7039,9 @@ what-if), test `tools/test_slotorder.py`. Model and compiler agree, order and of
 Use: `python tools/slotorder.py 0x<va> --refs`, then `--what "a+1,merge b c,.."` until the order is the game's, then look for source
 with those counts. Cases: 0x12B390 70 -> MATCH (a two-vector struct had to be two objects), 0x54700 13 -> 0 (a call in two arms),
 0x2C640 4 -> 0 (another grouping of six vectors into structs).
+
+s2x: the asm block's 2 references count only for objects whose address ESCAPES, so a harness stand-in that pins a pointer parameter (CONV_STACK)
+changes its caller's slot order (one case, 0x115130 159 -> 109, the link's score). The model also held for one EBP frame (0x10FCE0).
 
 ## t2x: register choice, and when a constant gets a register (2026-12-25)
 

@@ -338,6 +338,8 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
     return a + (b - a) * f;
 }
 
+// s2x: START HERE: no `s` / `d` references (span->, dir-> written out) removes the 3 extra pad rows (825 instructions, 146); with about 576 symbols
+// more (dead locals, a measuring device) 29. Left there: the two dot products and two `+ a.x` operand orders. The natural symbols are not found.
 // FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 60; m29r 61 -> 60, masked rows 18 -> 15: the second dot product is the game's. Left: the first
 // one (the game copies axis.y, then multiplies by c[0].y in memory; `axis.y` direct or `(start * one)` gives that, but then the second turns, 85 / 109)
 // and the third band's pts[2]. m18r 73 -> 61: `inv` holds the cross term, the determinant and the reciprocal, first set before axis.y = d.x (0x5DD40's match): the 15 rows in front of the loop agree. Left: the loop's first dot product (game copies axis.y and multiplies by c[0].y in memory, y term as the sum's target, both sums), one CutPoint in the third band; m10h unchanged, 33 forms: `* one` inside axis * inv 73, the loop's dot product 136-189, the third band's cut 153-239, the axis from scalars or helpers 73-271; m8h unchanged, 29 forms: axis, inv or the dot products through `* one` / `+ zero` 73-523; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two

@@ -69,12 +69,12 @@ void CCarView::Func_1253C0(bool arg)
 // 0x125100: this=ESI, three stack arguments, ret 0xC, aligned frame.
 void CSlotCar::Func_125100(int a, float b, void *c)
 {
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    ALIGN_NEED();
+    CONV_STACK(a); CONV_STACK(b);                      // s2x: c is only read, as in the real body; a pinned address made the caller's
+    ALIGN_NEED();                                       // vector escape, and two references more change its slot order (link 109, here 159)
     g_p525clob(5);
     g_p525s = (int)this;
     g_p525clob(6);
-    g_p525s += (int)this;
+    g_p525s += (int)this + *(int *)c;
 }
 
 // 0x10E610: target=ECX, car=EDX, caller-pop. The real body (src/vehicle/crashprops.cpp): a leaf that touches only
