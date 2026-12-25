@@ -83,6 +83,8 @@ void CBuddyClient::Destroy()
     }
 }
 
+extern const char kBuddyResource[] = "/XBL/BURNOUT-CONSOLE-2005";   // 0x003A78D4 (p5x: a constant array in the game)
+
 // FUNCTION: 0x001bdbd0
 int CBuddyClient::Connect(const char *account, const char *persona, int addr, int port)
 {
@@ -97,7 +99,7 @@ int CBuddyClient::Connect(const char *account, const char *persona, int addr, in
 
     m_busy = true;
     BuddyApiSetProduct(m_ref, "BURNOUT3", 'brn5', g_buddyLocales[m_language]);
-    return BuddyTranslateError(BuddyApiConnect(m_ref, addr, port, name, "/XBL/BURNOUT-CONSOLE-2005"));
+    return BuddyTranslateError(BuddyApiConnect(m_ref, addr, port, name, kBuddyResource));
 }
 
 // FUNCTION: 0x001bdc90
@@ -128,14 +130,14 @@ int CBuddyClient::GetBuddyState(const char *name, int *out)
 }
 
 // FUNCTION: 0x001bdd50
-int CBuddyClient::GetBuddyFlag(const char *name, bool *out)
+int CBuddyClient::IsMuted(const char *name, bool *out)
 {
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == 0) {
         *out = false;
         return 5;
     }
-    *out = BuddyRosterFlag(entry) == 1;
+    *out = BuddyRosterIsMuted(entry) == 1;
     return 0;
 }
 

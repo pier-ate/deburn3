@@ -24,7 +24,7 @@ extern void (*g_onlineFree)(void *mem);
 
 extern "C" {
 
-// ---- the clock: 0x243210 (jmp 0x1D2238, the kernel tick KeTickCount) under four names (aliases below) ----
+// ---- the clock: 0x243210 (jmp 0x1D2238, the kernel tick KeTickCount) under two names (aliases below) ----
 unsigned int PortEaTick(void) { return GetTickCount(); }
 
 // 0x20F9AE NetConnPlugStatus: the Ethernet link state (XNET_ETHERNET_LINK_ACTIVE | 100 Mbps | full duplex), no
@@ -55,7 +55,6 @@ long CrtTime(long *t)                                                           
         *t = v;
     return v;
 }
-char *EaFn_243880(char *dst, const char *src, unsigned int n) { return strncpy(dst, src, n); }   // 0x243880 strncpy
 unsigned short __stdcall XdkNtohs(unsigned short v) { return ntohs(v); }                  // 0x33A271
 unsigned int __stdcall XdkNtohl(unsigned int v) { return ntohl(v); }                      // 0x33A280
 
@@ -72,12 +71,6 @@ void *PortImpRtlInit = (void *)PortRtlInit;
 void *PortImpKeWait = (void *)PortKeWait;
 static_assert(sizeof(EaCritSecT) >= sizeof(CRITICAL_SECTION), "critical section");
 
-// ---- the SDK's socket layer (buddyclient.cpp 0x2207E0..), the functions not decompiled yet ----
-
-// 0x1B35F0 (the game's ICF-folded getter of +0x18: the list's count) under two names
-int BuddyListCount(void *p) { return *(int *)((char *)p + 0x18); }
-int DirtyGetCount(void *p) { return *(int *)((char *)p + 0x18); }
-
 // BuddySockControl 0x220DF0, its idle callback 0x220830, BuddyLookupResolve 0x220FC0 and LobbyTrackerOnColumn 0x21BA90
 // are the game's own since l4t (src/eaonline/); the socket calls they need are in xonline.cpp
 
@@ -89,7 +82,7 @@ int DirtyGetCount(void *p) { return *(int *)((char *)p + 0x18); }
 // to parse a zero instead; it is correct (and matches) since k1s, so this copy could give way to it
 extern "C" int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText);
 extern "C" void *DirtyMemAlloc(int iSize);
-extern "C" void __stdcall XNetFn_3392B4(void *);
+extern "C" void __stdcall XNetUnregisterKey(void *);
 void *Crt_2147A0(void *entry, int, int, int)
 {
     unsigned char *p = (unsigned char *)DirtyMemAlloc(0xC4);
@@ -97,7 +90,7 @@ void *Crt_2147A0(void *entry, int, int, int)
         return 0;
     memset(p, 0, 0xC4);
     if (g_auXnLast[0] || g_auXnLast[1]) {
-        XNetFn_3392B4(g_auXnLast);
+        XNetUnregisterKey(g_auXnLast);
         g_auXnLast[0] = g_auXnLast[1] = 0;
     }
     if (entry)
@@ -129,18 +122,9 @@ void LobbyEventTrace(LobbyApiRefT *, const SLobbyEvent *) {}
 void Crt_2425D0(void *) {}
 
 // ---- other names of decompiled functions (src/ names some addresses twice) ----
-#pragma comment(linker, "/alternatename:_NetConnElapsed=_PortEaTick")                   // 0x243210
-#pragma comment(linker, "/alternatename:_ProtoAriesTick=_PortEaTick")
-#pragma comment(linker, "/alternatename:_EaRand=_PortEaTick")
+#pragma comment(linker, "/alternatename:_NetTick=_PortEaTick")                   // 0x243210
 #pragma comment(linker, "/alternatename:_EaFn1D2238=_PortEaTick")                       // 0x1D2238
 #pragma comment(linker, "/alternatename:_LobbyApiSetPlayInfo=_LobbyApiRoomDecode")      // 0x216810
-#pragma comment(linker, "/alternatename:_TagFieldMerge=_TagFieldSetMulti")              // 0x213D40
-#pragma comment(linker, "/alternatename:_EaDnsPoll=_EaDnsGetResult")                    // 0x2268C0
-#pragma comment(linker, "/alternatename:_EaDnsQuery=_EaDnsAddUser")                     // 0x226860
-#pragma comment(linker, "/alternatename:_EaSecFn226430=_EaSecPayloadLen")               // 0x226430
-#pragma comment(linker, "/alternatename:_SocketFn_2206A0=_BuddyHexParse")               // 0x2206A0
-#pragma comment(linker, "/alternatename:_NetConnAddrStatus=_BuddyLocalIp")              // 0x221290
-#pragma comment(linker, "/alternatename:_NetConnControl=_BuddyXboxControl")             // 0x220F90
 // 0xFD710 / 0xFD720: the session's lobby callbacks (include/frontend/online/onlinefe.h) = netsession.cpp's bodies
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?Func_FD710@@YA_NPAXPAUCNetSession@@@Z")
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")

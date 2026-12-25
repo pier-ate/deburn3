@@ -501,7 +501,7 @@ void CB3PromptsComponent::Slot0(int arg)
             icon = 0x83;
             lit = true;
         }
-        if (g_buddyClient.HasInvites()) {
+        if (g_buddyClient.HasFriendRequests()) {
             if (!Raw<bool>(0xB2)) {
                 PromptsNotifyCue();
                 Raw<bool>(0xB2) = true;
@@ -746,7 +746,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
         PromptsAddHint(this,0xBE2, 9, -1.0f);
     Raw<bool>(0xB0) = g_buddyClient.HasMessages() ? true : false;
     Raw<bool>(0xB1) = g_buddyClient.HasGameInvites() ? true : false;
-    Raw<bool>(0xB2) = g_buddyClient.HasInvites() ? true : false;
+    Raw<bool>(0xB2) = g_buddyClient.HasFriendRequests() ? true : false;
     Func_D4C80();
     Slot0(0);
     return true;

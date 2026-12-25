@@ -11,8 +11,8 @@ extern "C" {
 // the result of the last NetConn state when an XlUser was destroyed (.bss 0x41CD30: state, 0x41CD34: tag)
 // file statics (ea21e): VC then knows no pointer store aliases them, and XlUserDestroy loads both fields before
 // storing either, as in the game (extern globals: a reload after each store, score 8)
-static int g_XlUserLastState;
-static unsigned int g_XlUserLastTag;
+static int g_XlUserLastState = 0;           // (p4x) initialised: the zero data then stand in this order
+static unsigned int g_XlUserLastTag = 0;
 
 // FUNCTION: 0x00210710 _XlUserFn_210710 (static: plain /O2 passes the config in EDI and the ref in ESI, ea3e)
 static void XlUserFn_210710(XlUserRefT *pRef, void *pCfg)
@@ -71,7 +71,7 @@ void XlUserUpdate(XlUserRefT *pRef)
         {
             iFlag = 1;
         }
-        if (((int)(pRef->uTimeout - NetConnElapsed()) < 0) || (iFlag == 1))
+        if (((int)(pRef->uTimeout - NetTick()) < 0) || (iFlag == 1))
         {
             pRef->iState = 2;
             pRef->iError = 0;
@@ -145,7 +145,7 @@ XlUserRefT *XlUserCreate(XlUserEntryT *pUsers)
     pRef->iError = 0;
     pRef->iPending = 1;
     NetConnIdleAdd((NetConnIdleProcT *)XlUserUpdate, pRef);
-    pRef->uTimeout = NetConnElapsed() + 15000;
+    pRef->uTimeout = NetTick() + 15000;
     return pRef;
 }
 
@@ -316,9 +316,8 @@ typedef struct XlUserLaunchT
 } XlUserLaunchT;
 
 int __stdcall XLaunchNewImageA(const char *pPath, XlUserLaunchT *pData);   // 0x1CFF88 (XAPI)
-int __stdcall XOnlineFn_31AAD1(int iFlags);                         // 0x31AAD1 (XONLINE: shuts the session down)
-int __stdcall XOnlineFn_31ABF3(void *pInfo);                        // 0x31ABF3 (XONLINE: the signed-in user's info)
-void *EaFn_243880(void *pDst, const void *pSrc, unsigned int uSize);   // 0x243880 (CRT memcpy)
+int __stdcall XOnlineTitleUpdate(int iFlags);                         // 0x31AAD1 (XONLINE: shuts the session down)
+int __stdcall XOnlineFriendsGetAcceptedGameInvite(void *pInfo);                        // 0x31ABF3 (XONLINE: the signed-in user's info)
 
 // FUNCTION: 0x00210CC0 _XlUserLaunch
 // leave the game for the dashboard (reason by the NetConn tag), pRef 0 = the last destroyed user's state
@@ -348,7 +347,7 @@ void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
         if ((iState == 1) || (uTag == '-svc'))
         {
             launch.uCode = 6;
-            XNetCleanup();
+            XOnlineCleanup();
         }
         else if ((uTag == '-act') || (uTag == '-inv') || (uTag == '-msg'))
         {
@@ -357,14 +356,14 @@ void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
         else
         {
             launch.uCode = 7;
-            XNetCleanup();
+            XOnlineCleanup();
         }
         launch.uCode2 = launch.uCode;
         XLaunchNewImageA(0, &launch);
     }
     else
     {
-        XOnlineFn_31AAD1(4);
+        XOnlineTitleUpdate(4);
     }
 }
 
@@ -378,12 +377,12 @@ int XlUserGetName(char *pOut, unsigned int uSize)
     int iErr;
     int iResult = 0;
 
-    iErr = XOnlineFn_31ABF3(aInfo);
+    iErr = XOnlineFriendsGetAcceptedGameInvite(aInfo);
     if (iErr == 0)
     {
         if ((pOut != 0) && (uSize >= 1))
         {
-            EaFn_243880(pOut, aInfo + 0x35, aInfo[0x34]);
+            strncpy(pOut, (const char *)aInfo + 0x35, aInfo[0x34]);
         }
         iResult = 1;
     }

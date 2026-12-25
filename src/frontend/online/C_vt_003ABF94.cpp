@@ -391,7 +391,7 @@ void COnlineScreen3ABF94::PollNameEntry()
                 g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
                 m_150 = false;
                 m_152 = false;
-                if (g_buddyClient.AddBuddy(buddy, (BuddyDoneT)LobbyAddDone, this) == 0) {
+                if (g_buddyClient.FindUser(buddy, (BuddyDoneT)LobbyAddDone, this) == 0) {
                     if (g_widgetMgr.m_w0E70.m_active)
                         g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x4B], 0xF, false);
@@ -461,7 +461,7 @@ void COnlineScreen3ABF94::PollRosterList()
         g_widgetMgr.m_w4BF0.Func_BC490(name);
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
         if (entry)
-            BuddyRosterFlag(entry);
+            BuddyRosterIsMuted(entry);
         unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
         flags |= 4;
         if (g_widgetMgr.m_w0D80.m_active) {
@@ -673,18 +673,18 @@ void COnlineScreen3ABF94::PollBuddyPrompt()
             g_sfx.Func_141440();
             m_answer = false;
             m_answered = false;
-            g_buddyClient.GetBuddyFlag(m_name, &flag);
-            g_buddyClient.IsInGame(m_name, &inGame);
-            g_buddyClient.IsPending(m_name, &pending);
+            g_buddyClient.IsMuted(m_name, &flag);
+            g_buddyClient.IsTemp(m_name, &inGame);
+            g_buddyClient.IsFriend(m_name, &pending);
             if (flag) {
                 SubState() = 1;
-                r = g_buddyClient.Uninvite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+                r = g_buddyClient.Unmute(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             } else if (inGame) {
                 SubState() = 2;
                 r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             } else if (pending) {
                 SubState() = 3;
-                r = g_buddyClient.Invite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             }
             if (r == 0) {
                 g_widgetMgr.m_w0E70.Func_CCC90();
@@ -705,14 +705,14 @@ void COnlineScreen3ABF94::PollBuddyPrompt()
             return;
         if (m_answer) {
             m_answered = false;
-            g_buddyClient.IsInGame(m_name, &inGame);
-            g_buddyClient.IsPending(m_name, &pending);
+            g_buddyClient.IsTemp(m_name, &inGame);
+            g_buddyClient.IsFriend(m_name, &pending);
             if (inGame) {
                 SubState() = 2;
                 r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             } else if (pending) {
                 SubState() = 3;
-                r = g_buddyClient.Invite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             } else {
                 SubState() = 4;
                 g_widgetMgr.m_w0E70.Func_CCC90();
@@ -731,10 +731,10 @@ void COnlineScreen3ABF94::PollBuddyPrompt()
             return;
         if (m_answer) {
             m_answered = false;
-            g_buddyClient.IsPending(m_name, &pending);
+            g_buddyClient.IsFriend(m_name, &pending);
             if (pending) {
                 SubState() = 3;
-                r = g_buddyClient.Invite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyPromptCb2, this);
             } else {
                 SubState() = 4;
                 g_widgetMgr.m_w0E70.Func_CCC90();
@@ -786,12 +786,12 @@ void COnlineScreen3ABF94::PollBlockPrompt()
         int error = 1;
         bool ready = false;
         if (entry) {
-            ready = BuddyRosterIsBlocked(entry) == 1;
+            ready = BuddyRosterIsAsked(entry) == 1;
             if (ready) {
                 g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
@@ -833,12 +833,12 @@ void COnlineScreen3ABF94::PollInvitePrompt0()
         int error = 1;
         bool ready = false;
         if (entry) {
-            ready = BuddyRosterIsInvited(entry) == 1;
+            ready = BuddyRosterAskedUs(entry) == 1;
             if (ready) {
                 g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb3;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
@@ -880,12 +880,12 @@ void COnlineScreen3ABF94::PollInvitePrompt1()
         int error = 1;
         bool ready = false;
         if (entry) {
-            ready = BuddyRosterIsInvited(entry) == 1;
+            ready = BuddyRosterAskedUs(entry) == 1;
             if (ready) {
                 g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb4;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
@@ -921,7 +921,7 @@ void COnlineScreen3ABF94::PollMarkPrompt()
         if (!entry)
             ready = false;
         else
-            ready = BuddyRosterFlag(entry) == 1;
+            ready = BuddyRosterIsMuted(entry) == 1;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -932,7 +932,7 @@ void COnlineScreen3ABF94::PollMarkPrompt()
         if (!ready) {
             g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
             g_buddyClient.m_F0User = this;
-            if (BuddyTranslateError(BuddyApiNamedRequest(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient)) == 0) {
+            if (BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient)) == 0) {
                 entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
                 if (entry)
                     BuddyRosterSetMark(entry, 0);
@@ -969,7 +969,7 @@ void COnlineScreen3ABF94::PollUninvitePrompt()
         if (!entry)
             ready = false;
         else
-            ready = BuddyRosterFlag(entry) == 1;
+            ready = BuddyRosterIsMuted(entry) == 1;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -980,7 +980,7 @@ void COnlineScreen3ABF94::PollUninvitePrompt()
         if (ready) {
             g_buddyClient.m_F8Done = (BuddyDoneT)LobbyPromptCb1;
             g_buddyClient.m_FC = (int)this;
-            if (BuddyTranslateError(BuddyApiUninvite(g_buddyClient.m_ref, m_name, BuddyF8Callback, &g_buddyClient)) == 0) {
+            if (BuddyTranslateError(BuddyApiUnmute(g_buddyClient.m_ref, m_name, BuddyF8Callback, &g_buddyClient)) == 0) {
                 g_widgetMgr.m_w0E70.Func_CCC90();
                 FeSetPrompt(0, g_textBank->strings[0xc2c], 0xF, false);
                 return;
@@ -1020,12 +1020,12 @@ void COnlineScreen3ABF94::PollInvitePrompt2()
         int error = 1;
         bool ready = false;
         if (entry) {
-            ready = BuddyRosterIsInvited(entry) == 1;
+            ready = BuddyRosterAskedUs(entry) == 1;
             if (ready) {
                 g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb5;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
@@ -1276,27 +1276,27 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     if (entry == 0)
         online = false;
     else
-        online = BuddyRosterFlag(entry) == 1;
+        online = BuddyRosterIsMuted(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
         invited = false;
     else
-        invited = BuddyRosterIsInvited(entry) == 1;
+        invited = BuddyRosterAskedUs(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
         blocked = false;
     else
-        blocked = BuddyRosterIsBlocked(entry) == 1;
+        blocked = BuddyRosterIsAsked(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
         inGame = false;
     else
-        inGame = BuddyRosterIsInGame(entry) == 1;
+        inGame = BuddyRosterIsTemp(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
         pending = false;
     else
-        pending = BuddyRosterIsPending(entry) == 1;
+        pending = BuddyRosterIsFriend(entry) == 1;
     int state;
     g_buddyClient.GetBuddyState(m_name, &state);
 
@@ -1433,7 +1433,7 @@ void LobbyPromptCb6(bool ok, void *user)
 }
 
 // FUNCTION: 0x00094dd0 ?LobbyAddDone@@YAX_NPAVCOnlineScreen3ABF94@@@Z
-// AddBuddy's done callback (state 10, PollNameEntry): keeps the answer for the next poll.
+// FindUser's done callback (state 10, PollNameEntry): keeps the answer for the next poll.
 void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen)
 {
     screen->m_150 = ok;
@@ -1525,7 +1525,7 @@ void COnlineScreen3ABF94::Func_932B0()
         return;
     case 7:
         m_state = 0x12;
-        if (g_buddyClient.SendAction(m_name, LobbyPromptCb6, this) == 0) {
+        if (g_buddyClient.InviteToGame(m_name, LobbyPromptCb6, this) == 0) {
             if (g_widgetMgr.m_w0E70.m_active)
                 g_widgetMgr.m_w0E70.Func_CCC90();
             FeSetPrompt(0, g_textBank->strings[0x24C / 4], 0xF, false);
@@ -1563,7 +1563,7 @@ void COnlineScreen3ABF94::Func_932B0()
         EnterBrowse();
         return;
     case 10:
-        g_buddyClient.Ignore(m_name, 0, 0);
+        g_buddyClient.CancelInvite(m_name, 0, 0);
         EnterBrowse();
         return;
     case 1:
@@ -1622,7 +1622,7 @@ void COnlineScreen3ABF94::Func_932B0()
     case 15:
         m_pad0f0 = 0;
         m_state = 0x13;
-        if (g_buddyClient.Block(m_name, (BuddyDoneT)LobbyPromptCb7, this)) {
+        if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)LobbyPromptCb7, this)) {
             LobbyPromptCb7(false, this);
             return;
         }

@@ -7,12 +7,12 @@ static void (*volatile g_onlClob)();
 static volatile int g_onlSink[32];
 static const void *volatile g_a8f80Esc;
 extern "C" {
-int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_a8f80Esc = n; g_a8f80Esc = u; g_onlSink[19] = (int)r + (int)cb; g_onlClob(); return g_onlSink[19]; }
 void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_a8f80Esc = e; g_onlSink[21] = m; g_onlClob(); }
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_a8f80Esc = n; g_onlSink[22] = (int)r; g_onlClob(); return (BuddyRosterT *)g_a8f80Esc; }
 }
-PIN_FUNC(BuddyApiNamedRequest);
+PIN_FUNC(BuddyApiMute);
 PIN_FUNC(BuddyRosterSetMark);
 PIN_FUNC(BuddyApiFind);
 int BuddyTranslateError(int code)

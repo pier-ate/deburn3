@@ -89,31 +89,31 @@ void *volatile g_budEscape[] = { g_buddyClientStorage };
 static const void *volatile g_budEsc;
 extern "C" {
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[19] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
-int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[21] = (int)r + (int)cb; g_onlClob(); return g_onlSink[21]; }
 void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[22] = m; g_onlClob(); }
-int BuddyRosterIsBlocked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19]; }
-int BuddyRosterIsPending(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[17]; }
-int BuddyRosterFlag(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[18]; }
-int BuddyRosterIsInvited(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 1; }
+int BuddyRosterIsAsked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19]; }
+int BuddyRosterIsFriend(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[17]; }
+int BuddyRosterIsMuted(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[18]; }
+int BuddyRosterAskedUs(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 1; }
 int BuddyRosterHasMessage(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 2; }     // 0x211460
-int BuddyApiLookup(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
+int BuddyApiAnswerFriend(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
 }
 int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = t; g_budEsc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
 PIN_FUNC(BuddyApiSendText);
 PIN_FUNC(BuddyApiFind);
-PIN_FUNC(BuddyApiNamedRequest);
+PIN_FUNC(BuddyApiMute);
 PIN_FUNC(BuddyRosterSetMark);
 void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
 void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
-PIN_FUNC(BuddyRosterIsBlocked);
-PIN_FUNC(BuddyRosterIsPending);
-PIN_FUNC(BuddyRosterFlag);
-PIN_FUNC(BuddyRosterIsInvited);
+PIN_FUNC(BuddyRosterIsAsked);
+PIN_FUNC(BuddyRosterIsFriend);
+PIN_FUNC(BuddyRosterIsMuted);
+PIN_FUNC(BuddyRosterAskedUs);
 PIN_FUNC(BuddyRosterHasMessage);
-PIN_FUNC(BuddyApiLookup);
+PIN_FUNC(BuddyApiAnswerFriend);
 // online_008 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
 int BuddyTranslateError(int code)
 {
@@ -187,15 +187,15 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 }
 #include "frontend/online/screens_C_vt_003ABF34.h"
 // p376: callees of Func_AC170 / Func_AC440.
-// 0x1BE5E0 CBuddyClient::Block: the real body (src/cg1/online/online_008.cpp) over a stubbed library call.
-extern "C" int BuddyApiBlock(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+// 0x1BE5E0 CBuddyClient::AskFriend: the real body (src/cg1/online/online_008.cpp) over a stubbed library call.
+extern "C" int BuddyApiAskFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[26] = (int)r + (int)cb; g_onlClob(); return g_onlSink[26]; }
-PIN_FUNC(BuddyApiBlock);
-int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
+PIN_FUNC(BuddyApiAskFriend);
+int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 {
     m_blockDone = done;
     m_blockUser = user;
-    return BuddyTranslateError(BuddyApiBlock(m_ref, name, BuddyBlockCallback, this));
+    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
 }
 // 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
 void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_onlSink[27] = value; g_onlSink[28] = (int)this; g_onlClob(); }

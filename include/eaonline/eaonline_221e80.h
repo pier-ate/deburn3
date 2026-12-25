@@ -1,6 +1,5 @@
 // EA online SDK: the SDK's hash table (string and int keys), the shared address cache and their helpers
 // (.text 0x221E80-0x222820, config/tu_split_eaonline.csv ea16). Non-/GL C (tools/srcsets.py). ea5b.
-// 0x222450 (704 bytes, ADDR tag user) is not done.
 #ifndef EAONLINE_221E80_H
 #define EAONLINE_221E80_H
 

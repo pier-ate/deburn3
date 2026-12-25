@@ -1,16 +1,20 @@
 // EA online SDK: CryptArc4, an RC4 variant whose key schedule is mixed with a CRC-32 table
-// (.text 0x222820-0x222EB0, config/tu_split_eaonline.csv ea17). Non-/GL C compiled as C++ with C linkage
-// (tools/srcsets.py). 0x222AE0 (886 bytes) is not done.
+// (.text 0x222820-0x222E60, config/tu_split_eaonline.csv ea17). Non-/GL C compiled as C++ with C linkage
+// (tools/srcsets.py).
 #include <string.h>
 #include "eaonline/cryptarc4.h"
 
 extern "C" {
 
-extern const unsigned int g_auArc4Crc[256];                 // 0x370658 (CRC-32 table)
-extern const unsigned char g_aCharMapSigned[256];           // 0x370A78 (case folding, 1 = skipped character)
+// 0x370658: the CRC-32 table (polynomial 0xEDB88320)
+static const unsigned int g_auArc4Crc[256] =
+{
+#include "arc4crc.inc"
+};
 
-CryptArc4T g_Arc4Test;      // 0x41D000 (state of the self-test / the shared text generator)
-int g_iArc4Init;            // 0x41D108
+// (p4x) with an initialiser the zero data stand in definition order, as in the game; without one VC sorts them its own way
+CryptArc4T g_Arc4Test = { 0 };  // 0x41D000 (state of the self-test / the shared text generator)
+int g_iArc4Init = 0;            // 0x41D108
 
 #define ARC4_CRC(uCrc, uByte) (((uCrc) >> 8) ^ g_auArc4Crc[((uCrc) & 0xFF) ^ (uByte)])
 
@@ -133,32 +137,6 @@ int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *
     {
         *pOut = 0;
     }
-    return 0;
-}
-
-// FUNCTION: 0x00222E60 _CryptStrCmpI (as EaStrCmpI 0x221FC0, signed characters and its own map)
-int CryptStrCmpI(const char *pA, const char *pB)
-{
-    unsigned char a;
-    unsigned char b;
-    int iDiff;
-
-    do
-    {
-        do
-        {
-            a = g_aCharMapSigned[*pA++];
-        } while (a == 1);
-        do
-        {
-            b = g_aCharMapSigned[*pB++];
-        } while (b == 1);
-        iDiff = a - b;
-        if (iDiff != 0)
-        {
-            return iDiff;
-        }
-    } while (a != 0);
     return 0;
 }
 

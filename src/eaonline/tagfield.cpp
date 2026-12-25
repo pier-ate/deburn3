@@ -26,6 +26,44 @@ typedef struct TagFieldTmT
 // 0x21C540: the current time (CRT time(0)), another module of the SDK
 unsigned int NetTimeGetSeconds(void);
 
+// ---- the module's tables, in the game's order (.rdata 0x36F850-0x36FFD0; p4x: a native object keeps the source order) ----
+
+// 0x36F850: the hex digit characters of a byte, high nibble (lower case); 0x36F950: low nibble
+#define TF_ROW16(c) c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c
+#define TF_DIGITS16 '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'
+static const char _TagField_aHexHi[256] =
+{
+    TF_ROW16('0'), TF_ROW16('1'), TF_ROW16('2'), TF_ROW16('3'), TF_ROW16('4'), TF_ROW16('5'), TF_ROW16('6'),
+    TF_ROW16('7'), TF_ROW16('8'), TF_ROW16('9'), TF_ROW16('a'), TF_ROW16('b'), TF_ROW16('c'), TF_ROW16('d'),
+    TF_ROW16('e'), TF_ROW16('f'),
+};
+static const char _TagField_aHexLo[256] =
+{
+    TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16,
+    TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16,
+};
+
+// 0x36FA50: the hex digit value shifted into the high nibble ('0'-'9', 'A'-'F', 'a'-'f'); every other byte 0
+#define TF_ZERO16 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+static const unsigned char _TagField_aHexHiVal[256] =
+{
+    TF_ZERO16, TF_ZERO16, TF_ZERO16,
+    0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x90, 0, 0, 0, 0, 0, 0,
+    0x00, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    TF_ZERO16,
+    0x00, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+
+// hex digit value (.rdata 0x36FB50): '0'-'9', 'A'-'F', 'a'-'f'; every other byte 0
+static const unsigned char _TagField_aHexVal[256] =
+{
+    TF_ZERO16, TF_ZERO16, TF_ZERO16,
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0, 0, 0, 0, 0, 0,
+    0x00, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    TF_ZERO16,
+    0x00, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+
 // upper-case fold for the field-name compare (.rdata 0x36FC50: identity except 'a'-'z')
 static const unsigned char _TagField_aUpper[256] =
 {
@@ -46,6 +84,20 @@ static const unsigned char _TagField_aUpper[256] =
     0xE0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0xE8, 0xE9, 0xEA, 0xEB, 0xEC, 0xED, 0xEE, 0xEF,
     0xF0, 0xF1, 0xF2, 0xF3, 0xF4, 0xF5, 0xF6, 0xF7, 0xF8, 0xF9, 0xFA, 0xFB, 0xFC, 0xFD, 0xFE, 0xFF,
 };
+
+// name character classes (.rdata 0x36FD50): upper-cased letters, digits and '_' as themselves, ':' and '=' = 1, else 0
+static const unsigned char _TagField_aClass[256] =
+{
+    TF_ZERO16, TF_ZERO16, TF_ZERO16,
+    48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 1, 0, 0, 1, 0, 0,
+    0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 0, 0, 0, 0, 95,
+    0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 0, 0, 0, 0, 0,
+};
+
+// flag bit -> letter (.rdata 0x36FE50): a table like the others, not a literal, which would stand behind them (p4x)
+static const char _TagField_aFlagChar[32] = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123";
 
 // flag letter -> bit (.rdata 0x36FE70): '@'..'Z' = 0..26, '0'..'3' = 27..30, lower case as upper, else -1
 static const signed char _TagField_aFlagBit[256] =
@@ -73,18 +125,6 @@ static const int _TagField_aMonthDays[2][12] =
 {
     { 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 },
     { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 },
-};
-
-// hex digit value (.rdata 0x36FB50): '0'-'9', 'A'-'F', 'a'-'f'; every other byte 0
-static const unsigned char _TagField_aHexVal[256] =
-{
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0,
-    0, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
 // FUNCTION: 0x00213000 _TagFieldParseDigits
@@ -190,26 +230,51 @@ static unsigned int TagFieldMkTime(const TagFieldTmT *pTm)
     return (iDiff != 0) ? 0 : uMid;
 }
 
-// name character classes (.rdata 0x36FD50): upper-cased letters, digits and '_' as themselves, ':' and '=' = 1, else 0
-static const unsigned char _TagField_aClass[256] =
+// ---- ea12b: hex / escaped / address writers and the getters ------------------------------------------------------
+
+// the quote character a value starts with into *pQuote ('"' is skipped, else 0); returns the advanced pointer: the
+// SDK's inlined getter (ea22e: as an out-parameter getter TagFieldGetString's count loop keeps iCount in EAX,
+// 123 -> 88, GetListItem 154 -> 150; a char-returning `char QuoteChar(const char **)` or local-variable forms 118-167)
+static __inline const char *_TagField_QuoteSkip(const char *pValue, char *pQuote)
 {
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 1, 0, 0, 1, 0, 0,
-    0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
-    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 0, 0, 0, 0, 95,
-    0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
-    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-};
+    if (*pValue == '"')
+    {
+        *pQuote = *pValue;
+        ++pValue;
+    }
+    else
+    {
+        *pQuote = 0;
+    }
+    return pValue;
+}
+
+// FUNCTION: 0x00213230 _TagFieldDecode7
+// decode the 7-bit packed bytes ('^' values, characters >= 0x80, 7 bits each) into pDst, at most iCount
+// bytes; returns the number written. Static: register convention eax = pSrc, ebx = pDst, stack iCount
+static int TagFieldDecode7(unsigned char *pDst, int iCount, const unsigned char *pSrc)
+{
+    // the read cursor is a local copy of pSrc (ea16e: stepping pSrc itself scored 58 in all six parameter orders)
+    const unsigned char *pIn = pSrc;
+    unsigned char *pOut = pDst;
+    unsigned int uAcc = 0;
+    int iBits = 0;
+
+    while ((*pIn >= 0x80) && (iCount > 0))
+    {
+        uAcc |= (unsigned int)(*pIn & 0x7F) << iBits;
+        iBits += 7;
+        ++pIn;
+        if (iBits >= 8)
+        {
+            *pOut++ = (unsigned char)uAcc;
+            uAcc >>= 8;
+            iBits -= 8;
+            --iCount;
+        }
+    }
+    return (int)(pOut - pDst);
+}
 
 // (p1x) static: only this file knows it, and nothing ever writes it. A public byte is loaded early for both uses at the
 // end of TagFieldSetRaw (94 -> MATCH)
@@ -524,8 +589,7 @@ int TagFieldSetFlags(char *pRecord, int iLength, const char *pName, int iFlags)
     const char *pLetter;
 
     pOut = TagFieldPutName(aField, pRecord, pName);
-    // bit n of iFlags -> letter n of "@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123"
-    for (pLetter = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123"; (iFlags != 0) && (*pLetter != '\0'); ++pLetter)
+    for (pLetter = _TagField_aFlagChar; (iFlags != 0) && (*pLetter != '\0'); ++pLetter)
     {
         if (iFlags & 1)
         {
@@ -533,6 +597,55 @@ int TagFieldSetFlags(char *pRecord, int iLength, const char *pName, int iFlags)
         }
         iFlags >>= 1;
     }
+    *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213770 _TagFieldSetAddress (MATCH l4t 21 -> 0: the last byte is read, through volatile, before the third byte's last digit is stored; that keeps the digit in AL, so the byte goes to DL as in the game. k3s 73 -> 21: chained shifts TOGETHER WITH a digit variable of its own per byte (either alone: 84 / 118), *pOut++ for every character)
+// the field pName as the dotted decimal form of uAddr (most significant byte first)
+int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr)
+{
+    char aField[0x120];
+    char *pOut;
+    unsigned char uB0;
+    unsigned char uB1;
+    unsigned char uB2;
+    unsigned char uB3;
+    unsigned char uLast;
+
+    pOut = TagFieldPutName(aField, pRecord, pName);
+    uB0 = (unsigned char)uAddr;
+    uAddr >>= 8;
+    uB1 = (unsigned char)uAddr;
+    uAddr >>= 8;
+    uB2 = (unsigned char)uAddr;
+    uAddr >>= 8;
+    uB3 = (unsigned char)uAddr;
+    // `early` runs before the byte's last digit is stored
+#define TF_BYTE(b, early)                               \
+    {                                                 \
+        unsigned char uDig = (b);                       \
+        if (uDig > 9)                                   \
+        {                                               \
+            if (uDig > 99)                              \
+            {                                           \
+                *pOut++ = (char)(uDig / 100 + '0');     \
+                uDig = (unsigned char)(uDig % 100);     \
+            }                                           \
+            *pOut++ = (char)(uDig / 10 + '0');          \
+            uDig = (unsigned char)(uDig % 10);          \
+        }                                               \
+        early;                                          \
+        *pOut++ = (char)(uDig + '0');                   \
+    }
+    TF_BYTE(uB3, (void)0)
+    *pOut++ = '.';
+    TF_BYTE(uB2, (void)0)
+    *pOut++ = '.';
+    TF_BYTE(uB1, uLast = *(volatile unsigned char *)&uB0)   // matching: the last byte is read ahead of that store (21 without volatile)
+    *pOut++ = '.';
+    TF_BYTE(uLast, (void)0)
+#undef TF_BYTE
     *pOut = '\0';
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
@@ -554,6 +667,161 @@ int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken)
         iToken <<= 8;
     }
     *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213970 _TagFieldSetString
+// the field pName = pValue with the characters the record syntax reserves written as %xx; a value with a space is
+// quoted; a null pValue deletes the field. -1 when the text does not fit
+int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue)
+{
+    char aField[0x1200];
+    char *pOut;
+    const char *pChar = pValue;     // set before the null test (the game's `mov ebp, edi` at entry)
+    const char *pEnd;
+    int iRoom;
+
+    if (pValue == 0)
+    {
+        TagFieldDelete(pRecord, pName);
+        return 0;
+    }
+    pOut = TagFieldPutName(aField, pRecord, pName);
+    iRoom = (int)(aField + sizeof(aField) - pOut);
+    for (pEnd = pValue; (*pEnd != '\0') && (*pEnd != ' '); ++pEnd)
+    {
+    }
+    if (*pEnd == ' ')
+    {
+        *pOut++ = '"';
+        --iRoom;
+    }
+    while (*pChar != '\0')
+    {
+        unsigned char c;
+
+        if (iRoom <= 0)
+        {
+            break;      // one `return -1` after the loop (the game's `mov eax, -1` tail)
+        }
+        c = (unsigned char)*pChar;
+        if ((c < 0x20) || (c == 0x7F) || (c == '=') || (c == '"') || (c == ':') || (c == '%') || (c == '^'))
+        {
+            if (iRoom >= 3)
+            {
+                *pOut++ = '%';
+                *pOut++ = _TagField_aHexHi[c];
+                *pOut++ = _TagField_aHexLo[c];
+            }
+            iRoom -= 3;
+        }
+        else
+        {
+            *pOut++ = (char)c;
+            --iRoom;
+        }
+        ++pChar;
+    }
+    if (iRoom <= 0)
+    {
+        return -1;
+    }
+    if (*pEnd == ' ')
+    {
+        *pOut++ = '"';
+    }
+    *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213AB0 _TagFieldSetHex
+// the field pName = "$" + the iDataLen bytes of pData as lower case hex; -1 when they do not fit
+int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen)
+{
+    char aField[0x2100];
+    char *pOut = aField;
+    const unsigned char *pByte = (const unsigned char *)pData;
+
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    *pOut++ = '$';
+    if ((unsigned int)(iDataLen * 2 + 1) > (unsigned int)(aField + sizeof(aField) - pOut))
+    {
+        return -1;
+    }
+    for (; iDataLen > 0; --iDataLen)
+    {
+        *pOut++ = _TagField_aHexHi[*pByte];
+        *pOut++ = _TagField_aHexLo[*pByte];
+        ++pByte;
+    }
+    *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213B70 _TagFieldSetCrypt
+// the field pName = "$" + pValue enciphered with the repeating key pKey ("GS" when none) as lower case hex: each
+// byte is rotated left by 3 after xor with the previous cipher byte, then xor with the key
+int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue)
+{
+    char aField[0x2100];
+    char *pOut;
+    const char *pChar = pValue;
+    const char *pKeyText = pKey;
+    const char *pKeyChar;
+    char *pHex;
+    unsigned char uPrev;
+
+    if ((pKey == 0) || (*pKey == '\0'))
+    {
+        pKeyText = "GS";
+    }
+    pOut = aField;
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    *pOut = '$';
+    pHex = pOut + 1;
+    pKeyChar = pKeyText;
+    uPrev = 0;
+    if (*pChar != '\0')
+    {
+        do
+        {
+            unsigned char uMix = (unsigned char)(*pChar ^ uPrev);
+
+            uMix = (unsigned char)((uMix << 3) | (uMix >> 5));
+            uPrev = (unsigned char)(uMix ^ *pKeyChar);
+            ++pKeyChar;
+            if (*pKeyChar == '\0')
+            {
+                pKeyChar = pKeyText;
+            }
+            *pHex++ = _TagField_aHexHi[uPrev];
+            *pHex++ = _TagField_aHexLo[uPrev];
+            ++pChar;
+        } while (*pChar != '\0');
+    }
+    *pHex = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213C50 _TagFieldSetDate
+int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int uTime)
+{
+    char aField[0x120];
+    char *pOut;
+    TagFieldTmT tm;
+    TagFieldTmT *pTm;
+
+    if (uTime == 0)
+    {
+        uTime = NetTimeGetSeconds();
+    }
+    if ((pTm = TagFieldGmTime(&tm, uTime)) == 0)
+    {
+        return -1;
+    }
+    pOut = TagFieldPutName(aField, pRecord, pName);
+    sprintf(pOut, "%d.%d.%d %d:%02d:%02d", pTm->iYear + 1900, pTm->iMon + 1, pTm->iMDay, pTm->iHour, pTm->iMin,
+        pTm->iSec);
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
@@ -700,433 +968,6 @@ int TagFieldGetToken(const char *pData, int iDefval)
         iToken = (iToken << 8) | *pData;
     }
     return iToken;
-}
-
-// FUNCTION: 0x00213C50 _TagFieldSetDate
-int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int uTime)
-{
-    char aField[0x120];
-    char *pOut;
-    TagFieldTmT tm;
-    TagFieldTmT *pTm;
-
-    if (uTime == 0)
-    {
-        uTime = NetTimeGetSeconds();
-    }
-    if ((pTm = TagFieldGmTime(&tm, uTime)) == 0)
-    {
-        return -1;
-    }
-    pOut = TagFieldPutName(aField, pRecord, pName);
-    sprintf(pOut, "%d.%d.%d %d:%02d:%02d", pTm->iYear + 1900, pTm->iMon + 1, pTm->iMDay, pTm->iHour, pTm->iMin,
-        pTm->iSec);
-    return TagFieldSetRaw(pRecord, iLength, aField);
-}
-
-// FUNCTION: 0x00214520 _TagFieldGetTime (k1s 3 -> MATCH: no iYear local, `tm.iYear -= 1900` in place (a compound
-// subtraction gives `sub eax, 1900`, `x - 1900` gives `add eax, -1900`). j1s 133 -> 3: memset of the tm fields,
-// the second digit test on *pStr)
-// "$hex", decimal seconds, or "yyyy.mm.dd hh:mm:ss" (any one-character separators) -> seconds since 1970;
-// uDefault when it does not parse, the current time when that is 0 too
-unsigned int TagFieldGetTime(const char *pStr, unsigned int uDefault)
-{
-    unsigned int uTime = 0;
-    const char *p;
-    int iNum;
-    TagFieldTmT tm;
-    char c;
-
-    if (pStr == 0)
-    {
-        goto fail;
-    }
-    c = *pStr;
-    if (c == '$')
-    {
-        ++pStr;
-        if (*pStr < '0')
-        {
-            goto fail;
-        }
-        while (*pStr >= '0')
-        {
-            uTime = (uTime << 4) | _TagField_aHexVal[*pStr];
-            ++pStr;
-        }
-    }
-    else
-    {
-        if ((c < '0') || (c > '9'))
-        {
-            goto fail;
-        }
-        p = TagFieldParseDigits(pStr, &iNum, 0);
-        if (*p <= ' ')
-        {
-            uTime = iNum;
-        }
-        else
-        {
-            if (*pStr > '9')    // matching: read again here, or VC drops the second test
-            {
-                goto fail;
-            }
-            memset(&tm, 0, sizeof(tm));
-            tm.iIsDst = -1;
-            p = TagFieldParseDigits(pStr, &tm.iYear, 4);
-            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
-            {
-                ++p;
-            }
-            p = TagFieldParseDigits(p, &tm.iMon, 2);
-            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
-            {
-                ++p;
-            }
-            p = TagFieldParseDigits(p, &tm.iMDay, 2);
-            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
-            {
-                ++p;
-            }
-            p = TagFieldParseDigits(p, &tm.iHour, 2);
-            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
-            {
-                ++p;
-            }
-            p = TagFieldParseDigits(p, &tm.iMin, 2);
-            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
-            {
-                ++p;
-            }
-            TagFieldParseDigits(p, &tm.iSec, 2);
-            if ((tm.iYear < 1970) || (tm.iYear > 2107) || (tm.iMon < 1) || (tm.iMon > 12) || (tm.iMDay < 1)
-                || (tm.iMDay > 31))
-            {
-                tm.iYear = 0;
-            }
-            if ((tm.iHour < 0) || (tm.iHour > 23) || (tm.iMin < 0) || (tm.iMin > 59) || (tm.iSec < 0)
-                || (tm.iSec > 61) || (tm.iYear == 0))
-            {
-                goto fail;
-            }
-            tm.iMon -= 1;
-            tm.iYear -= 1900;
-            uTime = TagFieldMkTime(&tm);
-        }
-    }
-    if (uTime != 0)
-    {
-        return uTime;
-    }
-fail:
-    uTime = uDefault;
-    if (uTime == 0)
-    {
-        uTime = NetTimeGetSeconds();
-    }
-    return uTime;
-}
-
-// FUNCTION: 0x00214710 _TagFieldGetDate
-// the time in pStr (TagFieldGetTime) plus iOffset seconds as calendar fields; any out pointer may be 0; -1 on failure
-int TagFieldGetDate(const char *pStr, int *pYear, int *pMonth, int *pDay, int *pHour, int *pMin, int *pSec,
-    int iOffset)
-{
-    unsigned int uTime;
-    TagFieldTmT tm;
-    TagFieldTmT *pTm;
-
-    uTime = TagFieldGetTime(pStr, 1);
-    if (uTime <= 1)
-    {
-        return -1;
-    }
-    uTime += iOffset;
-    pTm = TagFieldGmTime(&tm, uTime);
-    if (pTm == 0)
-    {
-        return -1;
-    }
-    if (pYear != 0)
-    {
-        *pYear = pTm->iYear + 1900;
-    }
-    if (pMonth != 0)
-    {
-        *pMonth = pTm->iMon + 1;
-    }
-    if (pDay != 0)
-    {
-        *pDay = pTm->iMDay;
-    }
-    if (pHour != 0)
-    {
-        *pHour = pTm->iHour;
-    }
-    if (pMin != 0)
-    {
-        *pMin = pTm->iMin;
-    }
-    if (pSec != 0)
-    {
-        *pSec = pTm->iSec;
-    }
-    return 0;
-}
-
-// ---- ea12b: hex / escaped / address writers and the getters ------------------------------------------------------
-
-// 0x36F850: the hex digit characters of a byte, high nibble (lower case); 0x36F950: low nibble
-#define TF_ROW16(c) c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c
-#define TF_DIGITS16 '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'
-static const char _TagField_aHexHi[256] =
-{
-    TF_ROW16('0'), TF_ROW16('1'), TF_ROW16('2'), TF_ROW16('3'), TF_ROW16('4'), TF_ROW16('5'), TF_ROW16('6'),
-    TF_ROW16('7'), TF_ROW16('8'), TF_ROW16('9'), TF_ROW16('a'), TF_ROW16('b'), TF_ROW16('c'), TF_ROW16('d'),
-    TF_ROW16('e'), TF_ROW16('f'),
-};
-static const char _TagField_aHexLo[256] =
-{
-    TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16,
-    TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16,
-};
-
-// 0x36FA50: the hex digit value shifted into the high nibble ('0'-'9', 'A'-'F', 'a'-'f'); every other byte 0
-#define TF_ZERO16 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-static const unsigned char _TagField_aHexHiVal[256] =
-{
-    TF_ZERO16, TF_ZERO16, TF_ZERO16,
-    0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x90, 0, 0, 0, 0, 0, 0,
-    0x00, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    TF_ZERO16,
-    0x00, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-};
-
-// the quote character a value starts with into *pQuote ('"' is skipped, else 0); returns the advanced pointer: the
-// SDK's inlined getter (ea22e: as an out-parameter getter TagFieldGetString's count loop keeps iCount in EAX,
-// 123 -> 88, GetListItem 154 -> 150; a char-returning `char QuoteChar(const char **)` or local-variable forms 118-167)
-static __inline const char *_TagField_QuoteSkip(const char *pValue, char *pQuote)
-{
-    if (*pValue == '"')
-    {
-        *pQuote = *pValue;
-        ++pValue;
-    }
-    else
-    {
-        *pQuote = 0;
-    }
-    return pValue;
-}
-
-// FUNCTION: 0x00213230 _TagFieldDecode7
-// decode the 7-bit packed bytes ('^' values, characters >= 0x80, 7 bits each) into pDst, at most iCount
-// bytes; returns the number written. Static: register convention eax = pSrc, ebx = pDst, stack iCount
-static int TagFieldDecode7(unsigned char *pDst, int iCount, const unsigned char *pSrc)
-{
-    // the read cursor is a local copy of pSrc (ea16e: stepping pSrc itself scored 58 in all six parameter orders)
-    const unsigned char *pIn = pSrc;
-    unsigned char *pOut = pDst;
-    unsigned int uAcc = 0;
-    int iBits = 0;
-
-    while ((*pIn >= 0x80) && (iCount > 0))
-    {
-        uAcc |= (unsigned int)(*pIn & 0x7F) << iBits;
-        iBits += 7;
-        ++pIn;
-        if (iBits >= 8)
-        {
-            *pOut++ = (unsigned char)uAcc;
-            uAcc >>= 8;
-            iBits -= 8;
-            --iCount;
-        }
-    }
-    return (int)(pOut - pDst);
-}
-
-// FUNCTION: 0x00213770 _TagFieldSetAddress (MATCH l4t 21 -> 0: the last byte is read, through volatile, before the third byte's last digit is stored; that keeps the digit in AL, so the byte goes to DL as in the game. k3s 73 -> 21: chained shifts TOGETHER WITH a digit variable of its own per byte (either alone: 84 / 118), *pOut++ for every character)
-// the field pName as the dotted decimal form of uAddr (most significant byte first)
-int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr)
-{
-    char aField[0x120];
-    char *pOut;
-    unsigned char uB0;
-    unsigned char uB1;
-    unsigned char uB2;
-    unsigned char uB3;
-    unsigned char uLast;
-
-    pOut = TagFieldPutName(aField, pRecord, pName);
-    uB0 = (unsigned char)uAddr;
-    uAddr >>= 8;
-    uB1 = (unsigned char)uAddr;
-    uAddr >>= 8;
-    uB2 = (unsigned char)uAddr;
-    uAddr >>= 8;
-    uB3 = (unsigned char)uAddr;
-    // `early` runs before the byte's last digit is stored
-#define TF_BYTE(b, early)                               \
-    {                                                 \
-        unsigned char uDig = (b);                       \
-        if (uDig > 9)                                   \
-        {                                               \
-            if (uDig > 99)                              \
-            {                                           \
-                *pOut++ = (char)(uDig / 100 + '0');     \
-                uDig = (unsigned char)(uDig % 100);     \
-            }                                           \
-            *pOut++ = (char)(uDig / 10 + '0');          \
-            uDig = (unsigned char)(uDig % 10);          \
-        }                                               \
-        early;                                          \
-        *pOut++ = (char)(uDig + '0');                   \
-    }
-    TF_BYTE(uB3, (void)0)
-    *pOut++ = '.';
-    TF_BYTE(uB2, (void)0)
-    *pOut++ = '.';
-    TF_BYTE(uB1, uLast = *(volatile unsigned char *)&uB0)   // matching: the last byte is read ahead of that store (21 without volatile)
-    *pOut++ = '.';
-    TF_BYTE(uLast, (void)0)
-#undef TF_BYTE
-    *pOut = '\0';
-    return TagFieldSetRaw(pRecord, iLength, aField);
-}
-
-// FUNCTION: 0x00213970 _TagFieldSetString
-// the field pName = pValue with the characters the record syntax reserves written as %xx; a value with a space is
-// quoted; a null pValue deletes the field. -1 when the text does not fit
-int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue)
-{
-    char aField[0x1200];
-    char *pOut;
-    const char *pChar = pValue;     // set before the null test (the game's `mov ebp, edi` at entry)
-    const char *pEnd;
-    int iRoom;
-
-    if (pValue == 0)
-    {
-        TagFieldDelete(pRecord, pName);
-        return 0;
-    }
-    pOut = TagFieldPutName(aField, pRecord, pName);
-    iRoom = (int)(aField + sizeof(aField) - pOut);
-    for (pEnd = pValue; (*pEnd != '\0') && (*pEnd != ' '); ++pEnd)
-    {
-    }
-    if (*pEnd == ' ')
-    {
-        *pOut++ = '"';
-        --iRoom;
-    }
-    while (*pChar != '\0')
-    {
-        unsigned char c;
-
-        if (iRoom <= 0)
-        {
-            break;      // one `return -1` after the loop (the game's `mov eax, -1` tail)
-        }
-        c = (unsigned char)*pChar;
-        if ((c < 0x20) || (c == 0x7F) || (c == '=') || (c == '"') || (c == ':') || (c == '%') || (c == '^'))
-        {
-            if (iRoom >= 3)
-            {
-                *pOut++ = '%';
-                *pOut++ = _TagField_aHexHi[c];
-                *pOut++ = _TagField_aHexLo[c];
-            }
-            iRoom -= 3;
-        }
-        else
-        {
-            *pOut++ = (char)c;
-            --iRoom;
-        }
-        ++pChar;
-    }
-    if (iRoom <= 0)
-    {
-        return -1;
-    }
-    if (*pEnd == ' ')
-    {
-        *pOut++ = '"';
-    }
-    *pOut = '\0';
-    return TagFieldSetRaw(pRecord, iLength, aField);
-}
-
-// FUNCTION: 0x00213AB0 _TagFieldSetHex
-// the field pName = "$" + the iDataLen bytes of pData as lower case hex; -1 when they do not fit
-int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen)
-{
-    char aField[0x2100];
-    char *pOut = aField;
-    const unsigned char *pByte = (const unsigned char *)pData;
-
-    TAGFIELD_NAME(pOut, pRecord, pName)
-    *pOut++ = '$';
-    if ((unsigned int)(iDataLen * 2 + 1) > (unsigned int)(aField + sizeof(aField) - pOut))
-    {
-        return -1;
-    }
-    for (; iDataLen > 0; --iDataLen)
-    {
-        *pOut++ = _TagField_aHexHi[*pByte];
-        *pOut++ = _TagField_aHexLo[*pByte];
-        ++pByte;
-    }
-    *pOut = '\0';
-    return TagFieldSetRaw(pRecord, iLength, aField);
-}
-
-// FUNCTION: 0x00213B70 _TagFieldSetCrypt
-// the field pName = "$" + pValue enciphered with the repeating key pKey ("GS" when none) as lower case hex: each
-// byte is rotated left by 3 after xor with the previous cipher byte, then xor with the key
-int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue)
-{
-    char aField[0x2100];
-    char *pOut;
-    const char *pChar = pValue;
-    const char *pKeyText = pKey;
-    const char *pKeyChar;
-    char *pHex;
-    unsigned char uPrev;
-
-    if ((pKey == 0) || (*pKey == '\0'))
-    {
-        pKeyText = "GS";
-    }
-    pOut = aField;
-    TAGFIELD_NAME(pOut, pRecord, pName)
-    *pOut = '$';
-    pHex = pOut + 1;
-    pKeyChar = pKeyText;
-    uPrev = 0;
-    if (*pChar != '\0')
-    {
-        do
-        {
-            unsigned char uMix = (unsigned char)(*pChar ^ uPrev);
-
-            uMix = (unsigned char)((uMix << 3) | (uMix >> 5));
-            uPrev = (unsigned char)(uMix ^ *pKeyChar);
-            ++pKeyChar;
-            if (*pKeyChar == '\0')
-            {
-                pKeyChar = pKeyText;
-            }
-            *pHex++ = _TagField_aHexHi[uPrev];
-            *pHex++ = _TagField_aHexLo[uPrev];
-            ++pChar;
-        } while (*pChar != '\0');
-    }
-    *pHex = '\0';
-    return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
 // the decoded length of the list item at pItem
@@ -1420,7 +1261,6 @@ int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
     return -1;
 }
 
-extern const char g_lobbyRequestData[];    // 0x3830E0 (the empty default text)
 
 // FUNCTION: 0x002142B0 _TagFieldGetStruct (k1s 370 -> MATCH, rewritten from the disassembly: the start is pOut itself, plain loops, the zero padding a byte loop)
 // Unpack the comma separated text pData into the struct pOut (iSize bytes; iSize < 0 = 64 KB, pOut 0 = a scratch
@@ -1449,7 +1289,7 @@ int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFor
     }
     if (pData == 0)
     {
-        pData = g_lobbyRequestData;
+        pData = "";
     }
     if (pCur == 0)
     {
@@ -1554,6 +1394,157 @@ int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFor
         }
     }
     return (int)(pCur - (char *)pOut);
+}
+
+// FUNCTION: 0x00214520 _TagFieldGetTime (k1s 3 -> MATCH: no iYear local, `tm.iYear -= 1900` in place (a compound
+// subtraction gives `sub eax, 1900`, `x - 1900` gives `add eax, -1900`). j1s 133 -> 3: memset of the tm fields,
+// the second digit test on *pStr)
+// "$hex", decimal seconds, or "yyyy.mm.dd hh:mm:ss" (any one-character separators) -> seconds since 1970;
+// uDefault when it does not parse, the current time when that is 0 too
+unsigned int TagFieldGetTime(const char *pStr, unsigned int uDefault)
+{
+    unsigned int uTime = 0;
+    const char *p;
+    int iNum;
+    TagFieldTmT tm;
+    char c;
+
+    if (pStr == 0)
+    {
+        goto fail;
+    }
+    c = *pStr;
+    if (c == '$')
+    {
+        ++pStr;
+        if (*pStr < '0')
+        {
+            goto fail;
+        }
+        while (*pStr >= '0')
+        {
+            uTime = (uTime << 4) | _TagField_aHexVal[*pStr];
+            ++pStr;
+        }
+    }
+    else
+    {
+        if ((c < '0') || (c > '9'))
+        {
+            goto fail;
+        }
+        p = TagFieldParseDigits(pStr, &iNum, 0);
+        if (*p <= ' ')
+        {
+            uTime = iNum;
+        }
+        else
+        {
+            if (*pStr > '9')    // matching: read again here, or VC drops the second test
+            {
+                goto fail;
+            }
+            memset(&tm, 0, sizeof(tm));
+            tm.iIsDst = -1;
+            p = TagFieldParseDigits(pStr, &tm.iYear, 4);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            p = TagFieldParseDigits(p, &tm.iMon, 2);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            p = TagFieldParseDigits(p, &tm.iMDay, 2);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            p = TagFieldParseDigits(p, &tm.iHour, 2);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            p = TagFieldParseDigits(p, &tm.iMin, 2);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            TagFieldParseDigits(p, &tm.iSec, 2);
+            if ((tm.iYear < 1970) || (tm.iYear > 2107) || (tm.iMon < 1) || (tm.iMon > 12) || (tm.iMDay < 1)
+                || (tm.iMDay > 31))
+            {
+                tm.iYear = 0;
+            }
+            if ((tm.iHour < 0) || (tm.iHour > 23) || (tm.iMin < 0) || (tm.iMin > 59) || (tm.iSec < 0)
+                || (tm.iSec > 61) || (tm.iYear == 0))
+            {
+                goto fail;
+            }
+            tm.iMon -= 1;
+            tm.iYear -= 1900;
+            uTime = TagFieldMkTime(&tm);
+        }
+    }
+    if (uTime != 0)
+    {
+        return uTime;
+    }
+fail:
+    uTime = uDefault;
+    if (uTime == 0)
+    {
+        uTime = NetTimeGetSeconds();
+    }
+    return uTime;
+}
+
+// FUNCTION: 0x00214710 _TagFieldGetDate
+// the time in pStr (TagFieldGetTime) plus iOffset seconds as calendar fields; any out pointer may be 0; -1 on failure
+int TagFieldGetDate(const char *pStr, int *pYear, int *pMonth, int *pDay, int *pHour, int *pMin, int *pSec,
+    int iOffset)
+{
+    unsigned int uTime;
+    TagFieldTmT tm;
+    TagFieldTmT *pTm;
+
+    uTime = TagFieldGetTime(pStr, 1);
+    if (uTime <= 1)
+    {
+        return -1;
+    }
+    uTime += iOffset;
+    pTm = TagFieldGmTime(&tm, uTime);
+    if (pTm == 0)
+    {
+        return -1;
+    }
+    if (pYear != 0)
+    {
+        *pYear = pTm->iYear + 1900;
+    }
+    if (pMonth != 0)
+    {
+        *pMonth = pTm->iMon + 1;
+    }
+    if (pDay != 0)
+    {
+        *pDay = pTm->iMDay;
+    }
+    if (pHour != 0)
+    {
+        *pHour = pTm->iHour;
+    }
+    if (pMin != 0)
+    {
+        *pMin = pTm->iMin;
+    }
+    if (pSec != 0)
+    {
+        *pSec = pTm->iSec;
+    }
+    return 0;
 }
 
 }

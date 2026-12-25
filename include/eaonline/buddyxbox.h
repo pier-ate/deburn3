@@ -1,7 +1,7 @@
 // EA online SDK: BuddyXbox, the Xbox Live friends wrapper under the buddy client (.text 0x2256C0-0x2262E0,
 // config/tu_split_eaonline.csv ea20). Non-/GL C (tools/srcsets.py). ea8a.
-// The XOnline imports are the XDK 5849 friends API (xonline.lib thunks 0x31AAxx-0x31ACxx, all __stdcall); they are
-// named by their address where the XDK name is not certain.
+// The XOnline imports are the XDK 5849 friends API (xonline.lib thunks 0x31AAxx-0x31ACxx, all __stdcall);
+// the names are the library's (p4x: tools/libmatch.py against xonlines.lib).
 #ifndef EAONLINE_BUDDYXBOX_H
 #define EAONLINE_BUDDYXBOX_H
 
@@ -119,22 +119,22 @@ void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pNew, BuddyXboxListT *pOld, v
 // XDK imports
 int __stdcall XOnlineTaskContinue(int hTask);                                         // 0x31AA80
 int __stdcall XOnlineTaskClose(int hTask);                                            // 0x31AA8B
-int __stdcall XOnlineFn31AADC(unsigned int dwTitleId);                                // 0x31AADC
+int __stdcall XOnlineTitleIdIsSameTitle(unsigned int dwTitleId);                                // 0x31AADC
 int __stdcall XOnlineNotificationSetState(int iUser, int iFlags, BuddyXboxSessionT session, int iLen, const char *pData);   // 0x31AAE7
-int __stdcall XOnlineFn31AB43(int iUser, int *phTask);                                // 0x31AB43
-int __stdcall XOnlineFn31AB4E(int iA, int iB, int *phTask);                           // 0x31AB4E
-int __stdcall XOnlineFn31AB59(int hTask);                                             // 0x31AB59
+int __stdcall XOnlineFriendsStartup(int iUser, int *phTask);                                // 0x31AB43
+int __stdcall XOnlineFriendsEnumerate(int iA, int iB, int *phTask);                           // 0x31AB4E
+int __stdcall XOnlineFriendsEnumerateFinish(int hTask);                                             // 0x31AB59
 int __stdcall XOnlineFriendsGetLatest(int iUser, int iCount, BuddyXboxFriendT *pFriends);   // 0x31AB64
-int __stdcall XOnlineFn31AB6F(int iIndex, int iA, int iB, unsigned short *pBuf);      // 0x31AB6F
+int __stdcall XOnlineFriendsGetTitleName(int iIndex, int iA, int iB, unsigned short *pBuf);      // 0x31AB6F
 int __stdcall XOnlineFriendsRemove(int iUser, BuddyXboxFriendT *pFriend);             // 0x31AB7A
-int __stdcall XOnlineFn31AB85(int iUser, const char *pName, int iA, int *phTask);     // 0x31AB85
+int __stdcall XOnlineFriendsRequestByName(int iUser, const char *pName, int iA, int *phTask);     // 0x31AB85
 int __stdcall XOnlineFriendsGameInvite(int iUser, BuddyXboxSessionT session, int iCount, BuddyXboxFriendT *pFriends);   // 0x31AB90
-int __stdcall XOnlineFriendsGameInviteRevoke(int iUser, BuddyXboxSessionT session, int iCount, BuddyXboxFriendT *pFriends);   // 0x31ABB1
-int __stdcall XOnlineFn31ABD2(int iUser, BuddyXboxFriendT *pFriend, int iAnswer);     // 0x31ABD2
-int __stdcall XOnlineFn31ABDD(int iUser, BuddyXboxFriendT *pFriend, int iAnswer);     // 0x31ABDD
-int __stdcall XOnlineFn31ABE8(int iUser, BuddyXboxFriendT *pFriend);                  // 0x31ABE8
-int __stdcall XOnlineFn31ABFE(int iA, int iB, int iC, int *phTask, BuddyXboxEnumT *pEnum, int *pCount);   // 0x31ABFE
-int __stdcall XOnlineFriendsRequest(int iUser, BuddyXboxXuidT xuid);                  // 0x31AC0D
+int __stdcall XOnlineFriendsRevokeGameInvite(int iUser, BuddyXboxSessionT session, int iCount, BuddyXboxFriendT *pFriends);   // 0x31ABB1
+int __stdcall XOnlineFriendsAnswerRequest(int iUser, BuddyXboxFriendT *pFriend, int iAnswer);     // 0x31ABD2
+int __stdcall XOnlineFriendsAnswerGameInvite(int iUser, BuddyXboxFriendT *pFriend, int iAnswer);     // 0x31ABDD
+int __stdcall XOnlineFriendsJoinGame(int iUser, BuddyXboxFriendT *pFriend);                  // 0x31ABE8
+int __stdcall XOnlineMutelistGet(int iA, int iB, int iC, int *phTask, BuddyXboxEnumT *pEnum, int *pCount);   // 0x31ABFE
+int __stdcall XOnlineMutelistAdd(int iUser, BuddyXboxXuidT xuid);                  // 0x31AC0D
 int __stdcall lstrlenW(const unsigned short *pStr);                                   // 0x1D3378
 
 #ifdef __cplusplus

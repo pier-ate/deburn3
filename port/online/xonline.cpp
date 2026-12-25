@@ -12,8 +12,7 @@
 // - The XDK socket wrappers (Xnet*) are the host's BSD sockets (Winsock here; the calls and the WSA error codes are
 //   the same on the Xbox). The game's own UDP socket (CXNetLink) goes through PortNet* for the port offset.
 //
-// Names: the EA SDK's decompilation names several XDK functions by address (XOnlineFn_31AAA1, XNetFn_3394FB): each is
-// defined under every name src/ uses, with the XDK function it is (from its arguments and results) in the comment.
+// Names: since p4x src/eaonline/ calls the XDK functions by their own names (proven by the library's bytes).
 #include <port/online.h>
 #include <port/settings.h>
 
@@ -298,7 +297,7 @@ struct XnDns {
 enum { XNADDR_NONE = 1, XNADDR_ETHERNET = 2, XNADDR_STATIC = 4, XNADDR_GATEWAY = 0x20, XNADDR_DNS = 0x40 };
 
 // the local user's XUID: tag 0xDB30, the UDP port offset, the local IPv4 (host order). A peer's address can be
-// read back from its XUID (XOnlineLookup below), so no directory service is needed.
+// read back from its XUID (XOnlineGetUserSession below), so no directory service is needed.
 uint64_t LocalXuid()
 {
     const PortOnlineConfig &c = PortOnlineGet();
@@ -348,25 +347,23 @@ XnQos *NewQos()
 
 extern "C" {
 
-// 0x33932E XNetGetTitleXnAddr (two names in src/)
+// 0x33932E XNetGetTitleXnAddr
 unsigned int __stdcall XNetGetTitleXnAddr(void *pxna) { return TitleXnAddr(pxna); }
-unsigned int __stdcall XnetGetTitleXnAddr(void *pxna) { return TitleXnAddr(pxna); }
-// 0x339722 XNetStartup, 0x31AF83 XNetStartupEx (XOnline's start-up)
+// 0x339722 XNetStartup, 0x31AF83 XOnlineStartup (XOnline's start-up)
 int __stdcall XNetStartup(void *) { return StartSockets() ? 0 : 0x80004005; }
-int __stdcall XNetStartupEx(int) { return 0; }
-// 0x31B080 XNetCleanup / 0x339827 the socket layer's cleanup: the host's sockets stay up for the next sign-in
+int __stdcall XOnlineStartup(int) { return 0; }
+// 0x31B080 XOnlineCleanup / 0x339827 the socket layer's cleanup: the host's sockets stay up for the next sign-in
+void XOnlineCleanup(void) {}
 void XNetCleanup(void) {}
-void XNetSockCleanup(void) {}
 // 0x339834 (SocketDestroy's tail call)
 int __stdcall XnetCleanup(void) { return 0; }
-// 0x3392A9 XNetRegisterKey, 0x3392B4 / XNetUnregisterKey, 0x3392F8 XNetQosListen
-int __stdcall XNetFn_3392A9(void *, void *) { return 0; }
-void __stdcall XNetFn_3392B4(void *) {}
+// 0x3392A9 XNetRegisterKey, 0x3392B4 XNetUnregisterKey, 0x3392F8 XNetQosListen
+int __stdcall XNetRegisterKey(void *, void *) { return 0; }
 int __stdcall XNetUnregisterKey(const void *) { return 0; }
-int __stdcall XNetFn_3392F8(void *, int, int, int, int) { return 0; }
+int __stdcall XNetQosListen(void *, int, int, int, int) { return 0; }
 // 0x3394FB XNetConnect (start a secure connection to a host) and 0x339506 XNetGetConnectStatus: 2 = connected
-int __stdcall XNetFn_3394FB(int) { return 0; }
-int __stdcall XNetFn_339506(int) { return 2; }
+int __stdcall XNetConnect(int) { return 0; }
+int __stdcall XNetGetConnectStatus(int) { return 2; }
 // 0x3392BF XNetXnAddrToInAddr: the XNADDR's own IPv4 (no secure-address translation on the PC)
 int __stdcall XNetXnAddrToInAddr(void *pxna, void *, unsigned int *pina)
 {
@@ -375,7 +372,7 @@ int __stdcall XNetXnAddrToInAddr(void *pxna, void *, unsigned int *pina)
     return 0;
 }
 // 0x31AB0B: the logon session's XNADDR / XNKID / XNKEY (ours: the local address, a key id from the XUID)
-int __stdcall XNetFn_31AB0B(void *pxna, void *pkid, void *pkey)
+int __stdcall XOnlineGetSession(void *pxna, void *pkid, void *pkey)
 {
     const PortOnlineConfig &c = PortOnlineGet();
     if (pxna)
@@ -388,27 +385,27 @@ int __stdcall XNetFn_31AB0B(void *pxna, void *pkid, void *pkey)
     return c.enabled ? 0 : 0x80004005;
 }
 // 0x339511 XNetQosServiceLookup(flags, event, &qos): the link to the service, measured as a constant 20 ms
-int __stdcall XNetFn_339511(int, int, void *ppqos)
+int __stdcall XNetQosServiceLookup(int, int, void *ppqos)
 {
     if (ppqos)
         *(XnQos **)ppqos = NewQos();
     return 0;
 }
 // 0x339307 XNetQosLookup (12 arguments, the result object last): the EA SDK's server ping (EaDns*, 0x2266D0)
-int __stdcall XnetLookup(int, void *, void *, void *, int, void *, void *, int, int, int, int, void **ppqos)
+int __stdcall XNetQosLookup(int, void *, void *, void *, int, void *, void *, int, int, int, int, void **ppqos)
 {
     if (ppqos)
         *ppqos = NewQos();
     return 0;
 }
-// 0x339323 XNetDnsRelease / XNetQosRelease (one release for both result kinds; they are ours, from calloc)
-void __stdcall XNetDnsRelease(void *p) { free(p); }
+// 0x339323 XNetQosRelease / XNetQosRelease (one release for both result kinds; they are ours, from calloc)
+void __stdcall XNetQosRelease(void *p) { free(p); }
 // 0x3398C9 WSACreateEvent / 0x3398D6 WSACloseEvent: the lookups below finish at once, so no event is signalled
-int __stdcall XnetFn3398C9(void) { return 1; }
-int __stdcall XnetFn3398D6(int) { return 1; }
+int __stdcall XnetCreateEvent(void) { return 1; }
+int __stdcall XnetCloseEvent(int) { return 1; }
 // 0x3392D6 XNetDnsLookup(name, event, &xndns): every name resolves to the configured server (on the Xbox these
 // were EA's host names; the port never looks them up), or fails with WSAHOST_NOT_FOUND when there is none
-int __stdcall XnetFn3392D6(const char *name, int, void **pp)
+int __stdcall XNetDnsLookup(const char *name, int, void **pp)
 {
     const PortOnlineConfig &c = PortOnlineGet();
     XnDns *d = (XnDns *)calloc(1, sizeof(XnDns));
@@ -423,8 +420,8 @@ int __stdcall XnetFn3392D6(const char *name, int, void **pp)
         *pp = d;
     return 0;
 }
-// 0x3392ED XNetDnsRelease of that lookup
-int __stdcall XnetFn3392ED(void *p) { free(p); return 0; }
+// 0x3392ED XNetQosRelease of that lookup
+int __stdcall XNetDnsRelease(void *p) { free(p); return 0; }
 
 // ------------------------------------------------------------------------------------------------ XOnline
 
@@ -476,18 +473,17 @@ void FillUser(XOnlineUser *u)
 
 extern "C" {
 
-// 0x31AA80 XOnlineTaskContinue (two names), 0x31AA8B XOnlineTaskClose, 0x31AAB0 XOnlineLogonTaskGetResults
+// 0x31AA80 XOnlineTaskContinue, 0x31AA8B XOnlineTaskClose, 0x31AAB0 XOnlineLogonTaskGetResults
 int __stdcall XOnlineTaskContinue(int h) { return TaskResult(h); }
-int __stdcall XOnlineFn_31AA80(int h) { return TaskResult(h); }
 int __stdcall XOnlineTaskClose(int h)
 {
     if (h > 0 && h < 64)
         s_tasks[h].used = false;
     return 0;
 }
-int __stdcall XOnlineFn_31AAB0(int h) { return TaskResult(h); }
+int __stdcall XOnlineLogonTaskGetResults(int h) { return TaskResult(h); }
 // 0x31AA96 XOnlineGetUsers(users[], &count): the one local account (none without a server)
-int __stdcall XOnlineFn_31AA96(void *users, int *count)
+int __stdcall XOnlineGetUsers(void *users, int *count)
 {
     int n = PortOnlineGet().enabled ? 1 : 0;
     if (n && users)
@@ -497,7 +493,7 @@ int __stdcall XOnlineFn_31AA96(void *users, int *count)
     return 0;
 }
 // 0x31AAA1 XOnlineLogon(users, services, count, event, &task): succeeds at once
-int __stdcall XOnlineFn_31AAA1(void *users, void *, int, int, int *task)
+int __stdcall XOnlineLogon(void *users, void *, int, int, int *task)
 {
     if (!PortOnlineGet().enabled)
         return 0x80004005;
@@ -516,10 +512,10 @@ int __stdcall XOnlineFn_31AAA1(void *users, void *, int, int, int *task)
     return 0;
 }
 // 0x31AABB XOnlineGetLogonUsers
-void *__stdcall XOnlineFn_31AABB(void) { return s_loggedOn ? s_logon : 0; }
+void *__stdcall XOnlineGetLogonUsers(void) { return s_loggedOn ? s_logon : 0; }
 // 0x31AAC6 XOnlineGetServiceInfo(service, &info): {id, IPv4 (network order), port} = the configured server. The EA
 // SDK points its 'xmap' rule at this address, so every lobby connection goes to the server
-int __stdcall XOnlineFn_31AAC6(int service, int *info)
+int __stdcall XOnlineGetServiceInfo(int service, int *info)
 {
     const PortOnlineConfig &c = PortOnlineGet();
     if (!c.enabled)
@@ -530,13 +526,13 @@ int __stdcall XOnlineFn_31AAC6(int service, int *info)
     return 0;
 }
 // 0x31AAD1 XOnlineLogoff-like (the exit prompt's log-off arm; XlUserLaunch on '-upd')
-int __stdcall XOnlineFn_31AAD1(int)
+int __stdcall XOnlineTitleUpdate(int)
 {
     s_loggedOn = false;
     return 0;
 }
 // 0x31ABF3: the signed-in user's info (0x9C bytes: the gamertag's length at +0x34, its text at +0x35); 1 = none
-int __stdcall XOnlineFn_31ABF3(void *info)
+int __stdcall XOnlineFriendsGetAcceptedGameInvite(void *info)
 {
     if (!s_loggedOn)
         return 1;
@@ -547,7 +543,7 @@ int __stdcall XOnlineFn_31ABF3(void *info)
     memcpy(p + 0x35, s_logon[0].szGamertag, n);
     return 0;
 }
-// 0x31AB16 (two names): another user's session by XUID (12 bytes by value) into a result block whose XNADDR is at
+// 0x31AB16 XOnlineGetUserSession: another user's session by XUID (12 bytes by value) into a result block whose XNADDR is at
 // +0x18, XNKID +0x3C, XNKEY +0x44 (SocketLookupT, EaDnsNodeT+0x1C). The port's XUIDs carry the IPv4 (LocalXuid).
 static int LookupUser(uint32_t lo, uint32_t hi, int *task, void *result)
 {
@@ -567,32 +563,28 @@ int __stdcall XOnlineGetUserSession(int, Xuid12 user, int, void *task, void *res
 {
     return LookupUser(user.lo, user.hi, (int *)task, result);
 }
-int __stdcall XOnlineLookup(int, Xuid12 user, int, int *task, void *result)
-{
-    return LookupUser(user.lo, user.hi, task, result);
-}
 // friends and presence (src/eaonline/buddyxbox.cpp): startup / enumeration tasks that complete with nothing
-int __stdcall XOnlineFn31AADC(unsigned int) { return 0; }                                   // title compatible?
-int __stdcall XOnlineFn31AB43(int, int *task) { *task = NewTask(XONLINETASK_S_SUCCESS); return 0; }   // startup
-int __stdcall XOnlineFn31AB4E(int, int, int *task) { *task = NewTask(XONLINETASK_S_SUCCESS); return 0; }
-int __stdcall XOnlineFn31AB59(int) { return 0; }
+int __stdcall XOnlineTitleIdIsSameTitle(unsigned int) { return 0; }                                   // title compatible?
+int __stdcall XOnlineFriendsStartup(int, int *task) { *task = NewTask(XONLINETASK_S_SUCCESS); return 0; }   // startup
+int __stdcall XOnlineFriendsEnumerate(int, int, int *task) { *task = NewTask(XONLINETASK_S_SUCCESS); return 0; }
+int __stdcall XOnlineFriendsEnumerateFinish(int) { return 0; }
 int __stdcall XOnlineFriendsGetLatest(int, int, void *) { return 0; }
-int __stdcall XOnlineFn31AB6F(int, int, int, unsigned short *buf) { if (buf) buf[0] = 0; return 0x80004005; }
+int __stdcall XOnlineFriendsGetTitleName(int, int, int, unsigned short *buf) { if (buf) buf[0] = 0; return 0x80004005; }
 int __stdcall XOnlineFriendsRemove(int, void *) { return 0; }
-int __stdcall XOnlineFn31AB85(int, const char *, int, int *task) { *task = NewTask(XONLINETASK_S_SUCCESS); return 0; }
+int __stdcall XOnlineFriendsRequestByName(int, const char *, int, int *task) { *task = NewTask(XONLINETASK_S_SUCCESS); return 0; }
 int __stdcall XOnlineFriendsGameInvite(int, uint64_t, int, void *) { return 0; }
-int __stdcall XOnlineFriendsGameInviteRevoke(int, uint64_t, int, void *) { return 0; }
-int __stdcall XOnlineFn31ABD2(int, void *, int) { return 0; }
-int __stdcall XOnlineFn31ABDD(int, void *, int) { return 0; }
-int __stdcall XOnlineFn31ABE8(int, void *) { return 0; }
-int __stdcall XOnlineFn31ABFE(int, int, int, int *task, void *, int *count)
+int __stdcall XOnlineFriendsRevokeGameInvite(int, uint64_t, int, void *) { return 0; }
+int __stdcall XOnlineFriendsAnswerRequest(int, void *, int) { return 0; }
+int __stdcall XOnlineFriendsAnswerGameInvite(int, void *, int) { return 0; }
+int __stdcall XOnlineFriendsJoinGame(int, void *) { return 0; }
+int __stdcall XOnlineMutelistGet(int, int, int, int *task, void *, int *count)
 {
     *task = NewTask(XONLINETASK_S_SUCCESS);
     if (count)
         *count = 0;
     return 0;
 }
-int __stdcall XOnlineFriendsRequest(int, Xuid12) { return 0; }
+int __stdcall XOnlineMutelistAdd(int, Xuid12) { return 0; }
 int __stdcall XOnlineNotificationSetState(int, int, uint64_t, int, const char *) { return 0; }
 // 0x3656D5 XGetDeviceEnumerationStatus (XGetDevices / XGetDeviceChanges: port/platform/xinput.cpp, no memory units)
 int __stdcall XGetDeviceEnumerationStatus(void) { return 0; }   // XDEVICE_ENUMERATION_IDLE
@@ -730,7 +722,7 @@ int __stdcall XnetSelect(int n, void *rd, void *wr, void *ex, const void *timeou
     return r;
 #endif
 }
-// 0x1D1608 WaitForSingleObject, on the event of a name lookup (XnetFn3398C9 above, always 1): the lookups finish at
+// 0x1D1608 WaitForSingleObject, on the event of a name lookup (XnetCreateEvent above, always 1): the lookups finish at
 // once. A lookup that needed no name service (a dotted quad) has no event and no result: the wait fails, as on the Xbox
 int __stdcall CrtWaitForSingleObject(int event, unsigned int) { return event ? 0 : -1; }
 

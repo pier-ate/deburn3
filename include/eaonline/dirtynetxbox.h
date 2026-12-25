@@ -1,5 +1,5 @@
-// EA online SDK: DirtyNetXbox, socket address helpers (.text 0x2147A0-0x214CD0, config/tu_split_eaonline.csv ea3).
-// Non-/GL C (tools/srcsets.py).
+// EA online SDK: the name lookup (SocketLookup*: dirtynetxbox.cpp, .text 0x2147A0-0x214A30) and the socket address
+// helpers (the rest: dirtynet.cpp, 0x214A30-0x214CD0; config/tu_split_eaonline.csv ea3, ea3b). Non-/GL C (tools/srcsets.py).
 #ifndef EAONLINE_DIRTYNETXBOX_H
 #define EAONLINE_DIRTYNETXBOX_H
 

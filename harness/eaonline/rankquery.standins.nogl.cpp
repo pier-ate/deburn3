@@ -8,7 +8,7 @@ extern "C" {
 void *DirtyMemAlloc(int iSize) { g_eaSink += iSize + 1; return &g_eaSink; }
 void DirtyMemFree(void *pMem) { g_eaSink += (int)(long)pMem + 2; }
 void LobbyApiCloseList(void *pApi, int iSlot, void *pList) { g_eaSink += (int)(long)pApi + iSlot + (int)(long)pList + 3; }
-int DirtyGetCount(void *pList) { g_eaSink += (int)(long)pList + 4; return g_eaSink; }
+int LobbyListTotal(void *pList) { g_eaSink += (int)(long)pList + 4; return g_eaSink; }
 void *LobbyListGet(void *pList, int iIndex) { g_eaSink += (int)(long)pList + iIndex + 5; return &g_eaSink; }
 int LobbyApiCancel(void *pApi, int iId) { g_eaSink += (int)(long)pApi + iId + 6; return g_eaSink; } // 0x217010 (ea10e: was LobbyApiCancelRequest)
 int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + (int)(long)pValue + 7; return g_eaSink; }   // 0x213970
@@ -22,6 +22,5 @@ const char *TagFieldFind(const char *pRecord, const char *pName) { g_eaSink += (
 int TagFieldGetNumber(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 15; return g_eaSink; }   // 0x213DA0
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault) { g_eaSink += (int)(long)pData + (int)(long)pBuf + iLength + (int)(long)pDefault + 16; return g_eaSink; }   // 0x214040
 int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + iValue + 17; return g_eaSink; }   // 0x213630
-extern const char g_lobbyRequestData[4]; const char g_lobbyRequestData[4] = { 0 };   // 0x3830E0
 
 }

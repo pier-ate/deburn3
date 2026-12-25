@@ -1,7 +1,8 @@
 // EA buddy (messenger/presence) client, src/cg1/online/online_007.cpp (config/tu_split.csv tu 539,
 // 0x1BD9D0-0x1BDF00) and online_008.cpp. The game's instance is at 0x57C1CC, right after the lobby
 // client (0x57BCFC, 0x4D0 bytes) in the net session. It wraps EA's non-LTCG buddy API
-// (0x211000-0x213000, plain cdecl); the API names below are placeholders in DirtySDK style.
+// (src/eaonline/buddyapi.cpp, 0x210DE0-0x213000, plain cdecl; include/eaonline/buddyapi.h has the library's own view
+// of the types and the flag names). The names are ours, in DirtySDK style.
 #ifndef CG1_BUDDYCLIENT_H
 #define CG1_BUDDYCLIENT_H
 
@@ -39,14 +40,14 @@ void BuddyApiDestroy(BuddyApiRefT *ref);                                        
 void BuddyApiSetProduct(BuddyApiRefT *ref, const char *title, int sku, const char *locale);    // 0x211220
 int  BuddyApiConnect(BuddyApiRefT *ref, int addr, int port, const char *user, const char *path); // 0x212FB0
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *ref, const char *name);                               // 0x211580 by name
-const char *BuddyApiNameAt(BuddyApiRefT *ref, int index);                                       // 0x211270 (p410_fron: placeholder name; tail-jumps to 0x21E2D0 with ref+8; 0 past the end)
+const char *BuddyApiNameAt(BuddyApiRefT *ref, int index);                                       // 0x211270 (0 past the end)
 BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *ref, int index);                                 // 0x2115C0 by index (0 past the end)
 int  BuddyApiRosterCount(BuddyApiRefT *ref);                                                    // 0x2115F0
 const char *BuddyRosterName(BuddyRosterT *entry);                                              // 0x211310
 int  BuddyRosterState(BuddyRosterT *entry);                                                    // 0x2113B0
-int  BuddyRosterKind(BuddyRosterT *entry);                                                     // 0x211440 (p248_fe: placeholder name; 1 = the row's kind the prompt screen tests)
-int  BuddyRosterFlag(BuddyRosterT *entry);                                                     // 0x211320
-void BuddyRosterStatusText(BuddyRosterT *entry, char *out);                                    // 0x2113F0 (p498_fe: placeholder name; non-LTCG, caller-pop)
+int  BuddyRosterKind(BuddyRosterT *entry);                                                     // 0x211440 (1 = the row's kind the prompt screen tests)
+int  BuddyRosterIsMuted(BuddyRosterT *entry);                                                     // 0x211320
+void BuddyRosterStatusText(BuddyRosterT *entry, char *out);                                    // 0x2113F0
 void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale);               // 0x2116D0
 void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags);          // 0x2116E0
 
@@ -54,20 +55,19 @@ const char *TagFieldFind(const char *record, const char *tag);                  
 int  TagFieldGetNumber(const char *field, int defval);                                         // 0x213DA0
 int  TagFieldGetString(const char *field, char *buf, int size, const char *defval);            // 0x214040
 
-// online_008's requests and roster queries (placeholder names; the request callbacks get
-// (ref, user, event, error, this)).
+// online_008's requests and roster queries; each request completes through its callback.
 typedef void (*BuddyRequestCallbackT)(BuddyApiRefT *ref, int event, int error, void *user);
-int  BuddyApiNamedRequest(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x2129F0 (p195_fe: placeholder name; completes through `cb`)
-int  BuddyApiSendText(BuddyApiRefT *ref, const char *name, const char *text, BuddyRequestCallbackT cb, void *user); // 0x2120C0 (p195_fe: placeholder name)
-void BuddyRosterSetMark(BuddyRosterT *entry, int mark);                                        // 0x211500 (p195_fe: placeholder name)
-int  BuddyApiAdd(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);    // 0x211C20
-int  BuddyApiBlock(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x211DA0
-int  BuddyApiSendAction(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211FC0
-int  BuddyApiLookup(BuddyApiRefT *ref, const char *name, int mode, BuddyRequestCallbackT cb, void *user); // 0x211E70 (p60_hot: placeholder name; called by the online friends screen)
+int  BuddyApiMute(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x2129F0
+int  BuddyApiSendText(BuddyApiRefT *ref, const char *name, const char *text, BuddyRequestCallbackT cb, void *user); // 0x2120C0
+void BuddyRosterSetMark(BuddyRosterT *entry, int mark);                                        // 0x211500
+int  BuddyApiFindUser(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);    // 0x211C20
+int  BuddyApiAskFriend(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x211DA0
+int  BuddyApiInviteToGame(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211FC0
+int  BuddyApiAnswerFriend(BuddyApiRefT *ref, const char *name, int mode, BuddyRequestCallbackT cb, void *user); // 0x211E70 (called by the online friends screen)
 int  BuddyApiRespond(BuddyApiRefT *ref, const char *name, int answer, BuddyRequestCallbackT cb,
                      void *user);                                                              // 0x211EF0
-int  BuddyApiInvite(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x212A50
-int  BuddyApiUninvite(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211D70
+int  BuddyApiRemoveFriend(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x212A50
+int  BuddyApiUnmute(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211D70
 void BuddyApiSetFlags(BuddyApiRefT *ref, const char *name, int flags);                         // 0x211610
 int  BuddyApiRemove(BuddyApiRefT *ref, const char *name);                                       // 0x2120A0
 int  BuddyRosterSend(BuddyRosterT *entry, int a, int b);                                        // 0x211CD0
@@ -75,10 +75,10 @@ struct BuddyRosterMsgT { char m_pad[0x14]; const char *m_text; };
 BuddyRosterMsgT *BuddyRosterGetMsg(BuddyRosterT *entry, int index, int peek);                  // 0x211470
 int  BuddyRosterMsgCount(BuddyRosterT *entry);                                                  // 0x2114A0
 void BuddyRosterFreeMsg(BuddyRosterT *entry, int index);                                        // 0x2114B0
-int  BuddyRosterIsInvited(BuddyRosterT *entry);                                                 // 0x211340
-int  BuddyRosterIsBlocked(BuddyRosterT *entry);                                                 // 0x211360
-int  BuddyRosterIsPending(BuddyRosterT *entry);                                                 // 0x211390
-int  BuddyRosterIsInGame(BuddyRosterT *entry);                                                  // 0x211C80
+int  BuddyRosterAskedUs(BuddyRosterT *entry);                                                 // 0x211340
+int  BuddyRosterIsAsked(BuddyRosterT *entry);                                                 // 0x211360
+int  BuddyRosterIsFriend(BuddyRosterT *entry);                                                 // 0x211390
+int  BuddyRosterIsTemp(BuddyRosterT *entry);                                                  // 0x211C80
 unsigned BuddyRosterClearFlags(BuddyRosterT *entry);                                              // 0x2117A0
 unsigned NetTime();                                                                             // 0x21C550
 int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *hour, int *minute,
@@ -122,25 +122,25 @@ public:
     int  Connect(const char *account, const char *persona, int addr, int port);  // 0x1BDBD0 (persona=EAX, account=ECX, this=ESI; ret 8)
     int  GetBuddyName(int index, char *out);                           // 0x1BDC90 (this=ECX, index=EAX; ret 4)
     int  GetBuddyState(const char *name, int *out);                    // 0x1BDCD0 (this=ECX, name=EAX, out=ESI)
-    int  GetBuddyFlag(const char *name, bool *out);                    // 0x1BDD50 (this=ECX, name=EAX, out=ESI)
+    int  IsMuted(const char *name, bool *out);                    // 0x1BDD50 (this=ECX, name=EAX, out=ESI)
 
     // online_008: requests that complete through a BuddyDoneT, and roster queries. All return
     // a BuddyTranslateError code (5: no such buddy / not allowed).
-    int  AddBuddy(const char *name, BuddyDoneT done, void *user);      // 0x1BDF50 (this=EAX, done=ECX, user=EDX; ret 4)
-    int  Invite(const char *name, BuddyDoneT done, void *user);        // 0x1BE060 (this=ESI, name=EDI, done=EAX, user=ECX)
+    int  FindUser(const char *name, BuddyDoneT done, void *user);      // 0x1BDF50 (this=EAX, done=ECX, user=EDX; ret 4)
+    int  RemoveFriend(const char *name, BuddyDoneT done, void *user);        // 0x1BE060 (this=ESI, name=EDI, done=EAX, user=ECX)
     int  RemoveBuddy(const char *name, BuddyDoneT done, void *user);   // 0x1BE0F0 (this=ESI, name=EDX, done=EAX, user=ECX)
-    int  Uninvite(const char *name, BuddyDoneT done, void *user);      // 0x1BE190 (this=ESI, name=EDI, done=EAX, user=ECX)
+    int  Unmute(const char *name, BuddyDoneT done, void *user);      // 0x1BE190 (this=ESI, name=EDI, done=EAX, user=ECX)
     int  GetMessage(const char *name, int index, char *text, char *date);  // 0x1BE240 (this=ECX, name=EAX, index=EBX; ret 8)
-    int  IsInGame(const char *name, bool *out);                        // 0x1BE320 (this=ECX, name=EAX, out=ESI)
-    int  IsPending(const char *name, bool *out);                       // 0x1BE360 (this=ECX, name=EAX, out=ESI)
+    int  IsTemp(const char *name, bool *out);                        // 0x1BE320 (this=ECX, name=EAX, out=ESI)
+    int  IsFriend(const char *name, bool *out);                       // 0x1BE360 (this=ECX, name=EAX, out=ESI)
     bool HasMessages();                                                // 0x1BE4E0 (this=EDI)
-    bool HasInvites();                                                 // 0x1BE530 (this=EDI)
+    bool HasFriendRequests();                                                 // 0x1BE530 (this=EDI)
     bool HasGameInvites();                                             // 0x1BE580 (this=EDI)
-    int  Block(const char *name, BuddyDoneT done, void *user);         // 0x1BE5E0 (this=EAX, done=ECX, user=EDX; ret 4)
-    int  SendAction(const char *name, BuddyDoneT done, void *user);    // 0x1BE650 (this=EAX, done=ECX, user=EDX; ret 4)
+    int  AskFriend(const char *name, BuddyDoneT done, void *user);         // 0x1BE5E0 (this=EAX, done=ECX, user=EDX; ret 4)
+    int  InviteToGame(const char *name, BuddyDoneT done, void *user);    // 0x1BE650 (this=EAX, done=ECX, user=EDX; ret 4)
     int  Accept(const char *name, BuddyDoneT done, void *user);        // 0x1BE680 (this=ESI, name=EBX; ret 8)
     int  Decline(const char *name, BuddyDoneT done, void *user);       // 0x1BE6E0 (this=EAX, done=ECX, user=EDX; ret 4)
-    int  Ignore(const char *name, BuddyDoneT done, void *user);        // 0x1BE710 (this=EAX, done=ECX, user=EDX; ret 4)
+    int  CancelInvite(const char *name, BuddyDoneT done, void *user);        // 0x1BE710 (this=EAX, done=ECX, user=EDX; ret 4)
 
 public:
     char          m_user[0x64];         // +0x000

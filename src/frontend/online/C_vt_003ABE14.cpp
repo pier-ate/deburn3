@@ -337,7 +337,7 @@ void COnlineScreen3ABE14::State4()
     case 4: {
         g_buddyClient.m_F0Done = OnlineSetLeavePrompt;
         g_buddyClient.m_F0User = this;
-        int error = BuddyTranslateError(BuddyApiNamedRequest(g_buddyClient.m_ref,
+        int error = BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref,
                                                             (char *)&g_menuFlow + 0x71E,
                                                             BuddyF0Callback, &g_buddyClient));
         g_widgetMgr.m_w0E70.Func_CCC90();

@@ -1,30 +1,23 @@
-// EA online SDK: DirtyNetXbox, socket address helpers (.text 0x2147A0-0x214CD0, config/tu_split_eaonline.csv ea3).
+// EA online SDK: DirtyNetXbox, the XNet address lookup of a peer (.text 0x2147A0-0x214A30, config/tu_split_eaonline.csv
+// ea3; the address text helpers behind it are dirtynet.cpp, p4x).
 // Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
 #include "eaonline/dirtynetxbox.h"
 #include <string.h>   // memset / memcmp: intrinsics under /O2
 
 extern "C" {
 
-// sockaddr_in shaped (the address bytes sit at +4)
-typedef struct SockAddrT
-{
-    unsigned short uFamily;     // +0x00
-    unsigned short uPort;       // +0x02
-    unsigned char aAddr[4];     // +0x04
-    char aZero[8];              // +0x08
-} SockAddrT;
+// (p4x) .rdata 0x36FFEC, no NUL. Nothing in the game reads it: a function that did was dropped by the linker. It is this
+// object's, dirtynet.cpp's or netconnxbox.cpp's (behind tagfield.cpp's literals, in front of netconnxbox.cpp's).
+extern const char g_acXnHexDigits[16];
+const char g_acXnHexDigits[16] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f' };
 
-char *SocketAddrToText(SockAddrT *pAddr, char *pText, int iLen);        // 0x214AB0 ("a.b.c.d")
-int SocketTextToAddr(SockAddrT *pAddr, const char *pText);              // 0x214A30
-
-char g_acInAddrText[20]; // 0x41CD40
 unsigned int g_auXnLast[2];     // 0x41CD38 (the XNet address the last lookup object registered)
 
 int __stdcall XOnlineTaskClose(void *pXnDns);                             // XDK 0x31AA8B
-void __stdcall XNetFn_3392B4(void *pAddr);                              // XDK 0x3392B4 (stdcall, one argument)
+void __stdcall XNetUnregisterKey(void *pAddr);                              // XDK 0x3392B4 (stdcall, one argument)
 void OnlineFree(void *pMem);                                            // 0x1FEDC0 (CRT free)
 void *DirtyMemAlloc(int iSize);                                         // 0x1B9070
-void SocketFn_2206A0(void *pDst, int iSize, int iValue);                // 0x2206A0 (another module)
+int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText);   // 0x2206A0 (buddyclient.cpp)
 
 typedef struct XnKidT { unsigned char ab[8]; } XnKidT;         // XNKID (8 bytes; the XDK's BYTE ab[8]: ea22e)
 typedef struct XnKeyT { unsigned int auWord[4]; } XnKeyT;      // XNKEY (16 bytes)
@@ -40,7 +33,7 @@ typedef struct SocketLookupT
     void *pXnDns;               // +0x54 XNetDnsLookup result, 0 when none
     int iPending;               // +0x58 a lookup is running
     XnAddrT xnAddrOut;          // +0x5C
-    OnlineUserT user;           // +0x80 filled by SocketFn_2206A0 (8 bytes)
+    OnlineUserT user;           // +0x80 filled by BuddyHexParse (8 bytes)
     XnKidT xnKidOut;            // +0x8C
     XnKeyT xnKeyOut;            // +0x94
     OnlineUserT userText;       // +0xA4 parsed from the entry text
@@ -52,8 +45,8 @@ typedef struct SocketLookupT
 
 int __stdcall XOnlineTaskContinue(int hTask);                           // XDK 0x31AA80
 int __stdcall XOnlineGetUserSession(int iA, OnlineUserT user, int iB, void *pTask, void *pLookup);   // XDK 0x31AB16
-int __stdcall XNetFn_31AB0B(XnAddrT *pAddr, XnKidT *pKid, XnKeyT *pKey);   // XDK 0x31AB0B
-int __stdcall XNetFn_3392A9(XnKidT *pKid, XnKeyT *pKey);                // XDK 0x3392A9 (register the key)
+int __stdcall XOnlineGetSession(XnAddrT *pAddr, XnKidT *pKid, XnKeyT *pKey);   // XDK 0x31AB0B
+int __stdcall XNetRegisterKey(XnKidT *pKid, XnKeyT *pKey);                // XDK 0x3392A9 (register the key)
 int __stdcall XNetXnAddrToInAddr(XnAddrT *pAddr, XnKidT *pKid, unsigned int *pInAddr);   // XDK 0x3392BF
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);      // 0x2155A0
 
@@ -73,10 +66,10 @@ SocketLookupT *SocketLookupNew(const char *pText)
     memset(auZero, 0, sizeof(auZero));
     if (memcmp(g_auXnLast, auZero, sizeof(auZero)) != 0)
     {
-        XNetFn_3392B4(g_auXnLast);
+        XNetUnregisterKey(g_auXnLast);
         memset(g_auXnLast, 0, sizeof(g_auXnLast));
     }
-    SocketFn_2206A0(&pLookup->user, 8, (int)pText);
+    BuddyHexParse((__int64 *)&pLookup->user, 8, (const unsigned char *)pText);
     return pLookup;
 }
 
@@ -101,7 +94,7 @@ void SocketLookupStart(SocketLookupT *pLookup, int iDoneArg, const char *pEntry)
     {
         return;
     }
-    SocketFn_2206A0(&pLookup->userText, 8, (int)pEntry);
+    BuddyHexParse((__int64 *)&pLookup->userText, 8, (const unsigned char *)pEntry);
     pLookup->iDoneArg = iDoneArg;
     pStatus = &pLookup->userStatus;
     NetConnStatus('xuid', pStatus, sizeof(pLookup->userStatus));
@@ -109,7 +102,7 @@ void SocketLookupStart(SocketLookupT *pLookup, int iDoneArg, const char *pEntry)
     {
         if ((pStatus->auWord[0] == pLookup->user.auWord[0]) && (pStatus->auWord[1] == pLookup->user.auWord[1]))
         {
-            XNetFn_31AB0B(&pLookup->xnAddrOut, &pLookup->xnKidOut, &pLookup->xnKeyOut);
+            XOnlineGetSession(&pLookup->xnAddrOut, &pLookup->xnKidOut, &pLookup->xnKeyOut);
             pLookup->bResolved = 1;
         }
     }
@@ -145,7 +138,7 @@ int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
         pLookup->xnKidOut = pLookup->xnKid;
         pKid = &pLookup->xnKidOut;
         pLookup->xnKeyOut = pLookup->xnKey;
-        XNetFn_3392A9(pKid, &pLookup->xnKeyOut);
+        XNetRegisterKey(pKid, &pLookup->xnKeyOut);
         *(XnKidT *)g_auXnLast = *pKid;
         if (XOnlineGetUserSession(0, pLookup->userText, 0, &pLookup->pXnDns, pLookup) != 0)
         {
@@ -164,143 +157,6 @@ int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
     }
     pLookup->iPending = 0;
     return 1;
-}
-
-// The decimal digits at pText into *pByte; returns the first character after them. Through the byte's address the
-// index in SocketTextToAddr stays an index, as in the game.
-static __forceinline const char *SocketParseByte(unsigned char *pByte, const char *pText)
-{
-    *pByte = 0;
-    while ((*pText >= '0') && (*pText <= '9'))
-    {
-        *pByte = (unsigned char)((*pByte * 10) + (*pText & 15));
-        pText++;
-    }
-    return pText;
-}
-
-// FUNCTION: 0x00214A30 _SocketTextToAddr (k1s 73 -> MATCH: the digit loop as an inlined helper that takes the byte's
-// address. Earlier notes: the game indexes `[esi+ebp+4]` with i in ESI and pAddr in EBP and keeps the zero in dl; ours strength-reduces to a running pointer; tried: for and do-while loops; best score 73)
-// "a.b.c.d" into the four address bytes; 0, or -1 (address cleared) when the text is not four numbers
-int SocketTextToAddr(SockAddrT *pAddr, const char *pText)
-{
-    int i;
-
-    i = 0;
-    do
-    {
-        pText = SocketParseByte(&pAddr->aAddr[i], pText);
-        if (*pText != ((i >= 3) ? 0 : '.'))
-        {
-            pAddr->aAddr[1] = 0;
-            pAddr->aAddr[0] = 0;
-            pAddr->aAddr[3] = 0;
-            pAddr->aAddr[2] = 0;
-            return -1;
-        }
-        i++;
-        pText++;
-    } while (i < 4);
-    return 0;
-}
-
-// the decimal digits of one address byte, no leading zeros
-#define SOCKET_BYTE_TEXT(pOut, uByte)       \
-    if ((uByte) > 99)                       \
-    {                                       \
-        *(pOut)++ = (char)(((uByte) / 100) + '0'); \
-        (uByte) %= 100;                     \
-        *(pOut)++ = (char)(((uByte) / 10) + '0'); \
-        (uByte) %= 10;                      \
-    }                                     \
-    if ((uByte) > 9)                        \
-    {                                       \
-        *(pOut)++ = (char)(((uByte) / 10) + '0'); \
-        (uByte) %= 10;                      \
-    }                                       \
-    *(pOut)++ = (char)((uByte) + '0');
-
-// FUNCTION: 0x00214AB0 _SocketAddrToText (k1s 136 -> MATCH: a byte over 99 writes its tens digit in the same arm; ours
-// left a zero tens digit out ("10.105.0.1" as "10.15.0.1"). Earlier notes, wrong: the game divides with `mov ecx,100; cdq; idiv ecx` and reuses the remainder in edx (a divisor that is not folded to a multiply), ours uses the multiply-by-reciprocal; tried: `#pragma optimize("s")` (198, worse); suspect: variable divisors / a /Os-style helper; best score 136)
-// "a.b.c.d" into pText (needs 16 characters); returns pText
-char *SocketAddrToText(SockAddrT *pAddr, char *pText, int iLen)
-{
-    char *pOut = pText;
-    int iByte;
-
-    if (iLen <= 0)
-    {
-        return 0;
-    }
-    if (iLen < 16)
-    {
-        *pText = '\0';
-        return 0;
-    }
-    iByte = pAddr->aAddr[0];
-    SOCKET_BYTE_TEXT(pOut, iByte)
-    *pOut++ = '.';
-    iByte = pAddr->aAddr[1];
-    SOCKET_BYTE_TEXT(pOut, iByte)
-    *pOut++ = '.';
-    iByte = pAddr->aAddr[2];
-    SOCKET_BYTE_TEXT(pOut, iByte)
-    *pOut++ = '.';
-    iByte = pAddr->aAddr[3];
-    SOCKET_BYTE_TEXT(pOut, iByte)
-    *pOut = '\0';
-    return pText;
-}
-
-// FUNCTION: 0x00214BF0 _SocketHtonl
-// the mirror of SocketNtohl: the word stored into a byte array and read back byte by byte (ea16e: every shift /
-// mask expression of the value itself scored 25-31; the array gives the game's `mov ch, al` and the reload)
-unsigned int SocketHtonl(unsigned int uAddr)
-{
-    unsigned char aByte[4];
-
-    *(unsigned int *)aByte = uAddr;
-    return (((((aByte[0] << 8) | aByte[1]) << 8) | aByte[2]) << 8) | aByte[3];
-}
-
-// FUNCTION: 0x00214C20 _SocketNtohl
-unsigned int SocketNtohl(unsigned int uAddr)
-{
-    unsigned char aByte[4];
-
-    aByte[3] = (unsigned char)uAddr;
-    uAddr >>= 8;
-    aByte[2] = (unsigned char)uAddr;
-    uAddr >>= 8;
-    aByte[1] = (unsigned char)uAddr;
-    uAddr >>= 8;
-    aByte[0] = (unsigned char)uAddr;
-    return *(unsigned int *)aByte;
-}
-
-// FUNCTION: 0x00214C50 _SocketInAddrGetText
-const char *SocketInAddrGetText(unsigned int uAddr)
-{
-    SockAddrT sa;
-
-    sa.aAddr[3] = (unsigned char)uAddr;
-    uAddr >>= 8;
-    sa.aAddr[2] = (unsigned char)uAddr;
-    uAddr >>= 8;
-    sa.aAddr[1] = (unsigned char)uAddr;
-    uAddr >>= 8;
-    sa.aAddr[0] = (unsigned char)uAddr;
-    SocketAddrToText(&sa, g_acInAddrText, sizeof(g_acInAddrText));
-    return g_acInAddrText;
-}
-
-// FUNCTION: 0x00214C90 _SocketInTextGetAddr
-unsigned int SocketInTextGetAddr(const char *pText)
-{
-    SockAddrT sa;
-
-    SocketTextToAddr(&sa, pText);
-    return ((unsigned int)sa.aAddr[0] << 24) | ((unsigned int)sa.aAddr[1] << 16) | ((unsigned int)sa.aAddr[2] << 8) | sa.aAddr[3];
 }
 
 }

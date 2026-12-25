@@ -1,13 +1,13 @@
-// EA online SDK: ProtoSSL (ea7b), the first part: random byte source, hash wrappers and the socket object
-// create / reset / destroy / accept (.text 0x222EB0-0x224230, config/tu_split_eaonline.csv). Non-/GL C compiled
-// as C++ with C linkage (tools/srcsets.py). See include/eaonline/protossl.h for what is not done.
+// EA online SDK: ProtoSSL (ea7b), the SSL client: random byte source, hash wrappers, certificates, handshake and
+// the socket object (.text 0x222EB0-0x224CA0, config/tu_split_eaonline.csv). Non-/GL C compiled as C++ with C
+// linkage (tools/srcsets.py).
 #include "eaonline/protossl.h"
 #include "eaonline/cryptmd5.h"
 #include <string.h>
 
 extern "C" {
 
-unsigned int EaRand(void);                       // 0x243210
+unsigned int NetTick(void);                       // 0x243210
 void *DirtyMemAlloc(int iSize);                  // 0x1B9070 (game allocator)
 void  OnlineFree(void *pMem);                    // 0x1FEDC0
 void  BuddySockClose(int iSock);                 // 0x2209B0
@@ -22,9 +22,7 @@ int   atoi(const char *pText);                                        // 0x243A4
 int   SocketTextToAddr(void *pAddr, const char *pText);               // 0x214A30
 int   BuddySockConnect(int iSock, const void *pAddr, int iAddrLen);   // 0x220A40
 
-// the one cipher spec offered in CLIENT-HELLO: SSL_CK_RC4_128_WITH_MD5 (.rdata 0x370C68)
-static const unsigned char s_aSslCipher[3] = { 0x01, 0x00, 0x80 };
-extern const char g_lobbyRequestData[];                               // 0x3830E0
+// ---- the module's tables, in the game's order (p4x: a native object keeps the source order) ----
 
 // SSL certificate OID table (.rdata 0x370B78): id, byte count, prefix of the encoded OID; ends with id 0
 typedef struct SslOidT
@@ -33,9 +31,66 @@ typedef struct SslOidT
     int iLen;
     unsigned char aData[16];
 } SslOidT;
-extern const SslOidT g_aSslOid[];                                     // 0x370B78
+static const SslOidT g_aSslOid[] =                                    // 0x370B78
+{
+    { 1, 3, { 0x55, 0x04, 0x06 } },                                                 // 2.5.4.6 country
+    { 3, 3, { 0x55, 0x04, 0x07 } },                                                 // 2.5.4.7 city
+    { 2, 3, { 0x55, 0x04, 0x08 } },                                                 // 2.5.4.8 state
+    { 4, 3, { 0x55, 0x04, 0x0A } },                                                 // 2.5.4.10 organisation
+    { 5, 3, { 0x55, 0x04, 0x0B } },                                                 // 2.5.4.11 unit
+    { 6, 3, { 0x55, 0x04, 0x03 } },                                                 // 2.5.4.3 common name
+    { 7, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01 } },             // PKCS #1 rsaEncryption
+    { 8, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x04 } },             // md5WithRSAEncryption
+    { 9, 9, { 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x05 } },             // sha1WithRSAEncryption
+    { 0, 0, { 0 } }
+};
 
-unsigned int g_aEaSeed[4];     // 0x41D150 entropy pool: first rand, rand sum, call count, stack sum (also the cipher key)
+// the one cipher spec offered in CLIENT-HELLO: SSL_CK_RC4_128_WITH_MD5 (.rdata 0x370C68)
+static const unsigned char s_aSslCipher[3] = { 0x01, 0x00, 0x80 };
+
+// the RSA moduli of the certificate authorities SslCertVerify trusts (.rdata 0x370C70, 0x370CF0, 0x370D70)
+static const unsigned char s_aSslModOtg[128] =
+{
+#include "sslmodotg.inc"
+};
+static const unsigned char s_aSslModOtg3[128] =
+{
+#include "sslmodotg3.inc"
+};
+static const unsigned char s_aSslModRsa[125] =
+{
+#include "sslmodrsa.inc"
+};
+
+// one of these authorities: the issuer's names and its RSA key
+typedef struct SslCaT
+{
+    const char *pCountry;           // +0x00 (0 = end of the table)
+    const char *pState;             // +0x04
+    const char *pCity;              // +0x08
+    const char *pOrg;               // +0x0C
+    const char *pUnit;              // +0x10 (not compared)
+    const char *pCommon;            // +0x14
+    const unsigned char *pMod;      // +0x18
+    int iModLen;                    // +0x1C
+    unsigned char aExp[4];          // +0x20
+} SslCaT;                           // 0x24 bytes
+static const SslCaT g_aSslCa[] =                                      // 0x370DF0
+{
+    { "US", "California", "Redwood City", "Electronic Arts, Inc.", "Online Technology Group", "OTG3 Certificate Authority",
+      s_aSslModOtg3, 128, { 0, 0, 0, 3 } },
+    { "US", "", "", "RSA Data Security, Inc.", "Secure Server Certification Authority", "",
+      s_aSslModRsa, 125, { 0, 1, 0, 1 } },
+    { "US", "California", "Redwood City", "Electronic Arts, Inc.", "Online Technology Group", "OTG Certificate Authority",
+      s_aSslModOtg, 128, { 0, 1, 0, 1 } },
+    { 0, 0, 0, 0, 0, 0, 0, 0, { 0 } }
+};
+
+// (p4x) 0x41D110: 64 bytes in front of the pool that nothing in the game reads: public data nobody uses, name and type
+// unknown (this object's or the one before it, eaonline_222e60.cpp)
+extern int g_aSslUnused[16];
+int g_aSslUnused[16] = { 0 };
+unsigned int g_aEaSeed[4] = { 0 };     // 0x41D150 entropy pool: first rand, rand sum, call count, stack sum (also the cipher key)
 
 // FUNCTION: 0x00222EB0 EaRandomBytes
 // mixes the pool, then (pData != 0) keys pState from it and fills pData with the cipher's output.
@@ -48,9 +103,9 @@ void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState)
 
     if (g_aEaSeed[0] == 0)
     {
-        g_aEaSeed[0] = EaRand();
+        g_aEaSeed[0] = NetTick();
     }
-    g_aEaSeed[1] += EaRand();
+    g_aEaSeed[1] += NetTick();
     g_aEaSeed[2]++;
     for (i = 0; i < 32; i++)
     {
@@ -247,25 +302,6 @@ static unsigned char *SslRecParse(SslT *pSsl)
     return pData;
 }
 
-// FUNCTION: 0x002234B0 SslOidFind (k1s 18 -> MATCH: the id in a result variable, `break`, one return.
-// Earlier notes: register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; ea16e: direct g_aSslOid[i] indexing in do / for / `++i` forms (18-36), a 300-s permuter run (18); ea22e: the table as a TU `static const` folds a top-tested for loop's first test (18 instead of 36) but moves no register, unsigned i, one `&&` test, break + `return tbl[i].iId` (43); best score 18)
-int SslOidFind(const unsigned char *pData, int iLen)
-{
-    int i = 0;
-    int iId = 0;
-
-    do
-    {
-        if ((iLen >= g_aSslOid[i].iLen) && (memcmp(pData, g_aSslOid[i].aData, g_aSslOid[i].iLen) == 0))
-        {
-            iId = g_aSslOid[i].iId;
-            break;
-        }
-        i++;
-    } while (g_aSslOid[i].iId != 0);
-    return iId;
-}
-
 // FUNCTION: 0x00223350 EaMd5Hash
 void EaMd5Hash(const unsigned char *pData, int iLen, char *pOut)
 {
@@ -285,21 +321,6 @@ void EaSha1Hash(const unsigned char *pData, int iLen, unsigned char *pOut)
     EaSha1Update(&Ctx, pData, iLen);
     EaSha1Final(&Ctx, pOut, 20);
 }
-
-// a certificate authority SslCertVerify trusts (.rdata 0x370DF0): the issuer's names and its RSA key
-typedef struct SslCaT
-{
-    const char *pCountry;           // +0x00 (0 = end of the table)
-    const char *pState;             // +0x04
-    const char *pCity;              // +0x08
-    const char *pOrg;               // +0x0C
-    const char *pUnit;              // +0x10 (not compared)
-    const char *pCommon;            // +0x14
-    const unsigned char *pMod;      // +0x18
-    int iModLen;                    // +0x1C
-    unsigned char aExp[4];          // +0x20
-} SslCaT;                           // 0x24 bytes
-extern const SslCaT g_aSslCa[];                                       // 0x370DF0
 
 // FUNCTION: 0x002233D0 _SslCaDecrypt
 // decrypts the signature pSig with the authority's public key; pOut = the last iOutLen bytes of the block
@@ -363,6 +384,25 @@ static __inline const unsigned char *SslAsnHead(const unsigned char *pData, cons
         *pSize = uSize;
     }
     return pData;
+}
+
+// FUNCTION: 0x002234B0 SslOidFind (k1s 18 -> MATCH: the id in a result variable, `break`, one return.
+// Earlier notes: register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; ea16e: direct g_aSslOid[i] indexing in do / for / `++i` forms (18-36), a 300-s permuter run (18); ea22e: the table as a TU `static const` folds a top-tested for loop's first test (18 instead of 36) but moves no register, unsigned i, one `&&` test, break + `return tbl[i].iId` (43); best score 18)
+int SslOidFind(const unsigned char *pData, int iLen)
+{
+    int i = 0;
+    int iId = 0;
+
+    do
+    {
+        if ((iLen >= g_aSslOid[i].iLen) && (memcmp(pData, g_aSslOid[i].aData, g_aSslOid[i].iLen) == 0))
+        {
+            iId = g_aSslOid[i].iId;
+            break;
+        }
+        i++;
+    } while (g_aSslOid[i].iId != 0);
+    return iId;
 }
 
 // a name or date of iLen bytes into a buffer of iSize bytes, always terminated
@@ -752,7 +792,7 @@ int SslConnect(SslT *pSsl, int iSecure, const char *pHost, unsigned int iAddr, i
     *(int *)&pSsl->aAddr[12] = 0;
     if (pHost == 0)
     {
-        pHost = g_lobbyRequestData;
+        pHost = "";
     }
     if (iPort <= 0)
     {

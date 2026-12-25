@@ -7,7 +7,7 @@ extern "C" {
 
 static volatile int s_iSink;
 
-unsigned int EaRand(void)                                                           // 0x243210
+unsigned int NetTick(void)                                                           // 0x243210
 {
     return ++s_iSink;
 }
@@ -110,10 +110,6 @@ void EaMemCopy(void *pDst, const void *pSrc, int iLen)                          
     s_iSink += (int)pDst + (int)pSrc + iLen + 18;
     *(int *)pDst = 8;
 }
-struct SslCaT { const char *apName[6]; const unsigned char *pMod; int iModLen; unsigned char aExp[4]; };
-extern const SslCaT g_aSslCa[] = {                                                   // 0x370DF0
-    { { "US", "", "", "", "", "" }, (const unsigned char *)"", 1, { 0, 0, 0, 3 } },
-    { { 0, 0, 0, 0, 0, 0 }, 0, 0, { 0 } } };
 void EaRsaSetKey(EaRsaT *pRsa, const unsigned char *pMod, int iModLen, const unsigned char *pExp, int iExpLen) // 0x2275A0
 {
     s_iSink += (int)pRsa + (int)pMod + iModLen + (int)pExp + iExpLen + 19;
@@ -129,12 +125,5 @@ void EaRsaPublic(EaRsaT *pRsa)                                                  
     s_iSink += (int)pRsa + 21;
     pRsa->aBlock[2] = 7;
 }
-extern const char g_lobbyRequestData[] = "request";                                        // 0x3830E0
-
-typedef struct SslOidT { int iId; int iLen; unsigned char aData[16]; } SslOidT;
-extern const SslOidT g_aSslOid[] = {                                                 // 0x370B78
-    { 1, 3, { 0x55, 0x04, 0x03 } },
-    { 2, 3, { 0x55, 0x04, 0x0A } },
-    { 0, 0, { 0 } } };
 
 }

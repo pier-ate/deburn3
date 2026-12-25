@@ -11,25 +11,25 @@ static volatile int g_pbSink[4];
 extern "C" {
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_pbEsc = n; g_pbSink[0] = (int)r; g_pbClob(); return (BuddyRosterT *)g_pbEsc; }
 const char *BuddyApiNameAt(BuddyApiRefT *r, int i) { g_pbEsc = r; g_pbSink[0] = i; g_pbClob(); return (const char *)g_pbEsc; }
-int BuddyRosterIsBlocked(BuddyRosterT *e) { g_pbEsc = e; g_pbClob(); return g_pbSink[1]; }
-int BuddyRosterIsInvited(BuddyRosterT *e) { g_pbEsc = e; g_pbSink[3] = 7; g_pbClob(); return g_pbSink[2]; }
-int BuddyRosterFlag(BuddyRosterT *e) { g_pbEsc = e; g_pbSink[3] = 9; g_pbClob(); return g_pbSink[1]; }
-int BuddyApiUninvite(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+int BuddyRosterIsAsked(BuddyRosterT *e) { g_pbEsc = e; g_pbClob(); return g_pbSink[1]; }
+int BuddyRosterAskedUs(BuddyRosterT *e) { g_pbEsc = e; g_pbSink[3] = 7; g_pbClob(); return g_pbSink[2]; }
+int BuddyRosterIsMuted(BuddyRosterT *e) { g_pbEsc = e; g_pbSink[3] = 9; g_pbClob(); return g_pbSink[1]; }
+int BuddyApiUnmute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + 5 + (int)cb; g_pbClob(); return g_pbSink[0]; }
-int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + 11 + (int)cb; g_pbClob(); return g_pbSink[0]; }
 void BuddyRosterSetMark(BuddyRosterT *e, int mark) { g_pbEsc = e; g_pbSink[3] = mark; g_pbClob(); }
-int BuddyApiLookup(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
+int BuddyApiAnswerFriend(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + m + (int)cb; g_pbClob(); return g_pbSink[0]; }
 }
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyApiNameAt);
-PIN_FUNC(BuddyRosterIsBlocked);
-PIN_FUNC(BuddyRosterIsInvited);
-PIN_FUNC(BuddyApiLookup);
-PIN_FUNC(BuddyRosterFlag);
-PIN_FUNC(BuddyApiUninvite);
-PIN_FUNC(BuddyApiNamedRequest);
+PIN_FUNC(BuddyRosterIsAsked);
+PIN_FUNC(BuddyRosterAskedUs);
+PIN_FUNC(BuddyApiAnswerFriend);
+PIN_FUNC(BuddyRosterIsMuted);
+PIN_FUNC(BuddyApiUnmute);
+PIN_FUNC(BuddyApiMute);
 PIN_FUNC(BuddyRosterSetMark);
 int BuddyTranslateError(int code)
 {

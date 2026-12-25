@@ -553,7 +553,7 @@ void COnlineScreen3ABDF4::Func_A7A00()
                 return;
             }
             m_state = STATE_4;
-            if (g_buddyClient.Block(m_name, (BuddyDoneT)OnlinePromptCallbackA, this) == 0) {
+            if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)OnlinePromptCallbackA, this) == 0) {
                 FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
                 g_widgetMgr.m_w0D80.Release();
             } else {
@@ -909,7 +909,7 @@ void COnlineScreen3ABDF4::Func_A8F80()
         g_buddyClient.m_F0Done = (BuddyDoneT)OnlinePromptCallbackB;
         g_buddyClient.m_F0User = this;
         int error = BuddyTranslateError(
-            BuddyApiNamedRequest(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
+            BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
             if (entry)
@@ -960,25 +960,25 @@ void COnlineScreen3ABDF4::Func_A84A0()
     if (!entry)
         pending = false;
     else
-        pending = BuddyRosterIsPending(entry) == 1;
+        pending = BuddyRosterIsFriend(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     bool online;
     if (!entry)
         online = false;
     else
-        online = BuddyRosterFlag(entry) == 1;
+        online = BuddyRosterIsMuted(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     bool invited;
     if (!entry)
         invited = false;
     else
-        invited = BuddyRosterIsInvited(entry) == 1;
+        invited = BuddyRosterAskedUs(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     bool blocked;
     if (!entry)
         blocked = false;
     else
-        blocked = BuddyRosterIsBlocked(entry) == 1;
+        blocked = BuddyRosterIsAsked(entry) == 1;
     bool plain = !pending && !invited && !blocked;
     CFeListPos *menuList;
     if (m_464 == m_gameList.pos) {

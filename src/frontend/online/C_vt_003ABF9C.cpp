@@ -603,7 +603,7 @@ void COnlineScreen3ABF9C::Func_B0AC0()
                 char name[16];
                 bool pending;
                 g_buddyClient.GetBuddyName(i, name);
-                g_buddyClient.IsPending(name, &pending);
+                g_buddyClient.IsFriend(name, &pending);
                 if (pending) {
                     strncpy(names[count], name, 16);
                     list[count] = names[count];

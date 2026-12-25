@@ -10,36 +10,11 @@ class CLobbyClient;
 extern "C" {
 unsigned int PortEaTick(void);    // port/online/eagaps.cpp (GetTickCount)
 void LobbyApiRoomDecode(void *pRoom, const char *pRecord);
-int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields);
-int EaDnsGetResult(void *pList, void *pBuf, int *pLen, void *pInfo);
-int EaDnsAddUser(void *pList, const unsigned char *pHex, const char *pName, int iNameLen);
-int EaSecPayloadLen(const void *pSec, int iLen);
-int BuddyHexParse(long long *pValue, unsigned int uLength, const unsigned char *pText);
-unsigned int BuddyLocalIp(void);
-int BuddyXboxControl(int iTag, int iA, int iB, int iC);
 
-// 0x243210 (KeTickCount) under four names
-unsigned int NetConnElapsed(void) { return PortEaTick(); }
-int ProtoAriesTick(void *) { return (int)PortEaTick(); }
-unsigned int EaRand(void) { return PortEaTick(); }
+// 0x243210 (KeTickCount) under two names (p4x: src/ has one name per function for the others now)
+unsigned int NetTick(void) { return PortEaTick(); }
 int EaFn1D2238(void) { return (int)PortEaTick(); }
 void LobbyApiSetPlayInfo(char *info, const char *record) { LobbyApiRoomDecode(info, record); }          // 0x216810
-int TagFieldMerge(char *r, int n, const char *f) { return TagFieldSetMulti(r, n, f); }                 // 0x213D40
-int EaDnsPoll(void *h, char *name, int *len, void *res) { return EaDnsGetResult(h, name, len, res); }  // 0x2268C0
-int EaDnsQuery(void *h, const char *name, char *text, int flag)                                        // 0x226860
-{
-    return EaDnsAddUser(h, (const unsigned char *)name, text, flag);
-}
-int EaSecFn226430(void *c, int n) { return EaSecPayloadLen(c, n); }                                     // 0x226430
-void SocketFn_2206A0(void *dst, int size, int value)                                                    // 0x2206A0
-{
-    BuddyHexParse((long long *)dst, (unsigned)size, (const unsigned char *)(size_t)value);
-}
-int NetConnAddrStatus(void) { return (int)BuddyLocalIp(); }                                             // 0x221290
-void NetConnControl(unsigned int sel, int v, void *buf, int size)                                       // 0x220F90
-{
-    BuddyXboxControl((int)sel, v, (int)(size_t)buf, size);
-}
 
 // the kernel imports (eagaps.cpp's __imp_ pointers)
 void __stdcall RtlEnterCriticalSection(void *cs) { EnterCriticalSection((CRITICAL_SECTION *)cs); }

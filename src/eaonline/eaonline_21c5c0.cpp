@@ -20,15 +20,16 @@ long __cdecl _InterlockedExchange(long volatile *pTarget, long lValue);   // win
 
 #define EA_CB_MAX 32
 
-static EaLockT g_EaLock;                    // 0x41CE70 the default lock
+// (p4x) initialised: the zero data then stand in definition order, as in the game
+static EaLockT g_EaLock = { 0 };            // 0x41CE70 the default lock
 static struct EaCallbackT
 {
     void (*pFn)(void *pArg);
     void *pArg;
-} g_aEaCallback[EA_CB_MAX];                 // 0x41CE98
-static EaLockT g_EaPollLock;                // 0x41CF98 held while the callbacks run
-static int g_iEaCallbacks;                  // 0x41CFC0
-static void *g_hEaThread;                   // 0x41CFC4
+} g_aEaCallback[EA_CB_MAX] = { { 0, 0 } };  // 0x41CE98
+static EaLockT g_EaPollLock = { 0 };        // 0x41CF98 held while the callbacks run
+static int g_iEaCallbacks = 0;              // 0x41CFC0
+static void *g_hEaThread = 0;               // 0x41CFC4
 extern int g_iEaThreadRun;                  // 0x3C5E24 (.data: -1 / 0 / 1)
 int g_iEaThreadRun = -1;
 

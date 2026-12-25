@@ -27,6 +27,6 @@ int SslSend(void *pSsl, const char *pData, int iLen) { g_eaSink += (int)(long)pS
 int SslRecv(void *pSsl, char *pBuf, int iLen) { g_eaSink += (int)(long)pSsl + (int)(long)pBuf + iLen + 20; return g_eaSink; }   // 0x224B40
 void EaSecEncrypt(void *pCrypt, unsigned char *pData, int iLen) { g_eaSink += (int)(long)pCrypt + (int)(long)pData + iLen + 21; }   // 0x226380
 int EaSecCheck(void *pCrypt, unsigned char *pData, int iLen) { g_eaSink += (int)(long)pCrypt + (int)(long)pData + iLen + 22; return g_eaSink; }   // 0x2263B0
-int EaSecFn226430(void *pCrypt, int iSize) { g_eaSink += (int)(long)pCrypt + iSize + 23; return g_eaSink; }   // 0x226430
+int EaSecPayloadLen(void *pCrypt, int iSize) { g_eaSink += (int)(long)pCrypt + iSize + 23; return g_eaSink; }   // 0x226430
 
 }

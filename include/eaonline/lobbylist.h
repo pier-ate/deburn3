@@ -37,6 +37,7 @@ typedef struct LobbyListT
 } LobbyListT;
 
 void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle);                                        // 0x21C180 (ea1: placeholder)
+int   LobbyListTotal(LobbyListT *pList);                                                           // 0x1B35F0 (folded with the game's getters)
 int   LobbyListCount(LobbyListT *pList);                                                           // 0x21C230
 void *LobbyListGet(LobbyListT *pList, int iIndex);                                                 // 0x21C240
 void  LobbyListSetSort(LobbyListT *pList, int iSortA, int iSortB, LobbyListSortT pSort);           // 0x21C270

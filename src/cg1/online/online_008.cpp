@@ -18,11 +18,11 @@ void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user)
 }
 
 // FUNCTION: 0x001bdf50
-int CBuddyClient::AddBuddy(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::FindUser(const char *name, BuddyDoneT done, void *user)
 {
     m_addDone = done;
     m_addUser = user;
-    return BuddyTranslateError(BuddyApiAdd(m_ref, name, BuddyAddCallback, this));
+    return BuddyTranslateError(BuddyApiFindUser(m_ref, name, BuddyAddCallback, this));
 }
 
 // FUNCTION: 0x001bdf80
@@ -66,7 +66,7 @@ void BuddyF8Callback(BuddyApiRefT *ref, int event, int error, void *user)
 
 // FUNCTION: 0x001be060
 // Invites a buddy into the game, unless they are already in one or already invited.
-int CBuddyClient::Invite(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::RemoveFriend(const char *name, BuddyDoneT done, void *user)
 {
     m_inviteDone = done;
     m_inviteUser = user;
@@ -75,15 +75,15 @@ int CBuddyClient::Invite(const char *name, BuddyDoneT done, void *user)
     if (entry == NULL)
         online = false;
     else
-        online = BuddyRosterFlag(entry) == 1;
+        online = BuddyRosterIsMuted(entry) == 1;
     bool inGame;
     entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
         inGame = false;
     else
-        inGame = BuddyRosterIsInGame(entry) == 1;
+        inGame = BuddyRosterIsTemp(entry) == 1;
     if (!online && !inGame)
-        return BuddyTranslateError(BuddyApiInvite(m_ref, name, BuddyInviteCallback, this));
+        return BuddyTranslateError(BuddyApiRemoveFriend(m_ref, name, BuddyInviteCallback, this));
     return 5;
 }
 
@@ -95,8 +95,8 @@ int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
     bool inGame;
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry) {
-        bool *out = &inGame;        // IsInGame's body, inlined (the flag goes through memory)
-        *out = BuddyRosterIsInGame(entry) == 1;
+        bool *out = &inGame;        // IsTemp's body, inlined (the flag goes through memory)
+        *out = BuddyRosterIsTemp(entry) == 1;
         if (inGame) {
             BuddyApiSetFlags(m_ref, name, 2);
             int result = BuddyTranslateError(BuddyApiRemove(m_ref, name));
@@ -112,17 +112,17 @@ int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
 }
 
 // FUNCTION: 0x001be190
-int CBuddyClient::Uninvite(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::Unmute(const char *name, BuddyDoneT done, void *user)
 {
     m_inviteDone = done;
     m_inviteUser = user;
     bool online;
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry) {
-        bool *out = &online;        // GetBuddyFlag's body, inlined (the flag goes through memory)
-        *out = BuddyRosterFlag(entry) == 1;
+        bool *out = &online;        // IsMuted's body, inlined (the flag goes through memory)
+        *out = BuddyRosterIsMuted(entry) == 1;
         if (online)
-            return BuddyTranslateError(BuddyApiUninvite(m_ref, name, BuddyInviteCallback, this));
+            return BuddyTranslateError(BuddyApiUnmute(m_ref, name, BuddyInviteCallback, this));
     }
     return 5;
 }
@@ -160,26 +160,26 @@ int CBuddyClient::GetMessage(const char *name, int index, char *text, char *date
 }
 
 // FUNCTION: 0x001be320
-int CBuddyClient::IsInGame(const char *name, bool *out)
+int CBuddyClient::IsTemp(const char *name, bool *out)
 {
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL) {
         *out = false;
         return 5;
     }
-    *out = BuddyRosterIsInGame(entry) == 1;
+    *out = BuddyRosterIsTemp(entry) == 1;
     return 0;
 }
 
 // FUNCTION: 0x001be360
-int CBuddyClient::IsPending(const char *name, bool *out)
+int CBuddyClient::IsFriend(const char *name, bool *out)
 {
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL) {
         *out = false;
         return 5;
     }
-    *out = BuddyRosterIsPending(entry) == 1;
+    *out = BuddyRosterIsFriend(entry) == 1;
     return 0;
 }
 
@@ -225,14 +225,14 @@ bool CBuddyClient::HasMessages()
 }
 
 // FUNCTION: 0x001be530
-bool CBuddyClient::HasInvites()
+bool CBuddyClient::HasFriendRequests()
 {
     if (!m_connected)
         return false;
     int i = 0;
     for (BuddyRosterT *entry = BuddyApiGetRoster(m_ref, i); entry;
          entry = BuddyApiGetRoster(m_ref, ++i)) {
-        if (BuddyRosterIsInvited(entry) == 1)
+        if (BuddyRosterAskedUs(entry) == 1)
             return true;
     }
     return false;
@@ -254,11 +254,11 @@ bool CBuddyClient::HasGameInvites()
 }
 
 // FUNCTION: 0x001be5e0
-int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 {
     m_blockDone = done;
     m_blockUser = user;
-    return BuddyTranslateError(BuddyApiBlock(m_ref, name, BuddyBlockCallback, this));
+    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
 }
 
 // FUNCTION: 0x001be610
@@ -273,11 +273,11 @@ void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user)
 }
 
 // FUNCTION: 0x001be650
-int CBuddyClient::SendAction(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::InviteToGame(const char *name, BuddyDoneT done, void *user)
 {
     m_respondDone = done;
     m_respondUser = user;
-    return BuddyTranslateError(BuddyApiSendAction(m_ref, name, BuddyRespondCallback, this));
+    return BuddyTranslateError(BuddyApiInviteToGame(m_ref, name, BuddyRespondCallback, this));
 }
 
 // FUNCTION: 0x001be680
@@ -301,7 +301,7 @@ int CBuddyClient::Decline(const char *name, BuddyDoneT done, void *user)
 }
 
 // FUNCTION: 0x001be710
-int CBuddyClient::Ignore(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::CancelInvite(const char *name, BuddyDoneT done, void *user)
 {
     m_respondDone = done;
     m_respondUser = user;
@@ -333,16 +333,16 @@ int BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char
         return -1;
     if (eb == NULL)
         return 1;
-    bool aOnline = BuddyRosterFlag(ea) == 1;
+    bool aOnline = BuddyRosterIsMuted(ea) == 1;
     bool aOffline = BuddyRosterState(ea) == 0;
-    bool aInvited = BuddyRosterIsInvited(ea) == 1;
-    bool aBlocked = BuddyRosterIsBlocked(ea) == 1;
-    bool aInGame = BuddyRosterIsInGame(ea) == 1;
-    bool bOnline = BuddyRosterFlag(eb) == 1;
+    bool aInvited = BuddyRosterAskedUs(ea) == 1;
+    bool aBlocked = BuddyRosterIsAsked(ea) == 1;
+    bool aInGame = BuddyRosterIsTemp(ea) == 1;
+    bool bOnline = BuddyRosterIsMuted(eb) == 1;
     bool bOffline = BuddyRosterState(eb) == 0;
-    bool bInvited = BuddyRosterIsInvited(eb) == 1;
-    bool bBlocked = BuddyRosterIsBlocked(eb) == 1;
-    bool bInGame = BuddyRosterIsInGame(eb) == 1;
+    bool bInvited = BuddyRosterAskedUs(eb) == 1;
+    bool bBlocked = BuddyRosterIsAsked(eb) == 1;
+    bool bInGame = BuddyRosterIsTemp(eb) == 1;
     int rankA;
     if (aOnline)
         rankA = 1;

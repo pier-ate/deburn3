@@ -52,7 +52,7 @@ int __stdcall XnetSetOpt(int iSock, int iLevel, int iOpt, const void *pVal, int 
 }
 int __stdcall XnetShutdown(int iSock, int iHow) { g_eaSink += iSock + iHow + 22; return g_eaSink; }
 int __stdcall XnetClose(int iSock) { g_eaSink += iSock + 23; return g_eaSink; }
-unsigned int __stdcall XnetGetTitleXnAddr(void *pXnAddr) { g_eaSink += (int)(long)pXnAddr + 49; return g_eaSink; }   // 0x33932E
+unsigned int __stdcall XNetGetTitleXnAddr(void *pXnAddr) { g_eaSink += (int)(long)pXnAddr + 49; return g_eaSink; }   // 0x33932E
 int __stdcall XnetCleanup(void) { g_eaSink += 24; return g_eaSink; }
 int __stdcall XnetGetLastError(void) { g_eaSink += 40; return g_eaSink; }
 int __stdcall XnetConnect(int iSock, const void *pAddr, int iLen) { g_eaSink += iSock + (int)(long)pAddr + iLen + 41; return g_eaSink; }
@@ -76,9 +76,9 @@ int __stdcall XnetRecvFrom(int iSock, void *pBuf, int iLen, int iFlags, void *pF
     g_eaSink += iSock + (int)(long)pBuf + iLen + iFlags + (int)(long)pFrom + (int)(long)pFromLen + 46;
     return g_eaSink;
 }
-unsigned int NetConnElapsed(void) { g_eaSink += 47; return g_eaSink; }
-int __stdcall XnetFn3392ED(void *pHandle) { g_eaSink += (int)(long)pHandle + 36; return g_eaSink; }
-int __stdcall XnetFn3398D6(int iTask) { g_eaSink += iTask + 37; return g_eaSink; }
+unsigned int NetTick(void) { g_eaSink += 47; return g_eaSink; }
+int __stdcall XNetDnsRelease(void *pHandle) { g_eaSink += (int)(long)pHandle + 36; return g_eaSink; }
+int __stdcall XnetCloseEvent(int iTask) { g_eaSink += iTask + 37; return g_eaSink; }
 void EaCallbackRemove(void (*pFn)(void), void *pList) { g_eaSink += (int)(long)pFn + (int)(long)pList + 38; }
 void EaNetStop(void) { g_eaSink += 39; }
 
@@ -127,8 +127,8 @@ int LobbyListSetMode(LobbyListT *pList, int bAdvance) { g_eaSink += (int)(long)p
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize) { g_eaSink += (int)uSelect + (int)(long)pBuf + iBufSize + 71; return g_eaSink; }   // 0x2155A0
 int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + iToken + 72; return g_eaSink; }   // 0x2138E0
 int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + (int)(long)pData + iDataLen + 73; return g_eaSink; }   // 0x213AB0
-int __stdcall XnetFn3398C9(void) { g_eaSink += 66; return g_eaSink; }                                            // 0x3398C9
-int __stdcall XnetFn3392D6(const char *pName, int iEvent, void **ppHandle)                                       // 0x3392D6
+int __stdcall XnetCreateEvent(void) { g_eaSink += 66; return g_eaSink; }                                            // 0x3398C9
+int __stdcall XNetDnsLookup(const char *pName, int iEvent, void **ppHandle)                                       // 0x3392D6
 {
     g_eaSink += (int)(long)pName + iEvent + (int)(long)ppHandle + 67;
     return g_eaSink;

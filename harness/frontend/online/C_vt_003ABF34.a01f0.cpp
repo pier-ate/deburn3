@@ -18,15 +18,15 @@ void *volatile g_a01Escape[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w
                                  &g_fe_4A2FD8 };
 
 extern "C" {
-int BuddyRosterIsPending(BuddyRosterT *e) { g_a01Esc = e; g_a01Clob(); return g_a01Sink[0]; }
-int BuddyRosterFlag(BuddyRosterT *e) { g_a01Esc = e; g_a01Sink[1] = 3; g_a01Clob(); return g_a01Sink[1]; }
-int BuddyRosterIsInvited(BuddyRosterT *e) { g_a01Esc = e; g_a01Sink[2] = 5; g_a01Clob(); return g_a01Sink[2]; }
-int BuddyRosterIsBlocked(BuddyRosterT *e) { g_a01Esc = e; g_a01Sink[3] = 7; g_a01Clob(); return g_a01Sink[3]; }
+int BuddyRosterIsFriend(BuddyRosterT *e) { g_a01Esc = e; g_a01Clob(); return g_a01Sink[0]; }
+int BuddyRosterIsMuted(BuddyRosterT *e) { g_a01Esc = e; g_a01Sink[1] = 3; g_a01Clob(); return g_a01Sink[1]; }
+int BuddyRosterAskedUs(BuddyRosterT *e) { g_a01Esc = e; g_a01Sink[2] = 5; g_a01Clob(); return g_a01Sink[2]; }
+int BuddyRosterIsAsked(BuddyRosterT *e) { g_a01Esc = e; g_a01Sink[3] = 7; g_a01Clob(); return g_a01Sink[3]; }
 }
-PIN_FUNC(BuddyRosterIsPending);
-PIN_FUNC(BuddyRosterFlag);
-PIN_FUNC(BuddyRosterIsInvited);
-PIN_FUNC(BuddyRosterIsBlocked);
+PIN_FUNC(BuddyRosterIsFriend);
+PIN_FUNC(BuddyRosterIsMuted);
+PIN_FUNC(BuddyRosterAskedUs);
+PIN_FUNC(BuddyRosterIsAsked);
 
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)

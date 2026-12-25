@@ -1,5 +1,5 @@
-// EA online SDK (DirtySock family): NetConn, the Xbox network connection module (.text 0x2151D0-0x215A30,
-// config/tu_split_eaonline.csv). Non-/GL C (tools/srcsets.py); the game declares a subset in include/cg1/netconn.h.
+// EA online SDK (DirtySock family): NetConn, the Xbox network connection module: netconnxbox.cpp (.text
+// 0x214CD0-0x2157E0) and netconnidle.cpp (0x2157E0-0x215A30: machine id, NetConnIdle*). Non-/GL C (tools/srcsets.py); the game declares a subset in include/cg1/netconn.h.
 #ifndef EAONLINE_NETCONNXBOX_H
 #define EAONLINE_NETCONNXBOX_H
 
@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-// periodic callback registered with NetConnIdleAdd: pData is the registered pointer, uTick the NetConnElapsed() time
+// periodic callback registered with NetConnIdleAdd: pData is the registered pointer, uTick the NetTick() time
 typedef void (NetConnIdleProcT)(void *pData, unsigned int uTick);
 
 int  NetConnStartup(const char *pParams);                                  // 0x2151D0
@@ -23,22 +23,22 @@ int  NetConnClose(void);                                                   // 0x
 
 // callees outside this module, named by address until their modules are decompiled
 void NetConnIdleProcDirty(void *pData, unsigned int uTick);                // 0x214FC0 (dirtynetxbox idle callback)
-int  NetConnAddrStatus(void);                                              // 0x221290
+int  BuddyLocalIp(void);                                              // 0x221290
 int  SocketNtohl(int iHost);                                         // 0x214C20
 int  NetConnPlugStatus(void);                                              // 0x20F9AE
 int  __stdcall XOnlineTaskClose(int hSock);                                 // 0x31AA8B (XDK, callee pops)
-void __stdcall XNetDnsRelease(void *pMem);                                 // 0x339323 (XDK, callee pops; stand-in name)
+void __stdcall XNetQosRelease(void *pMem);                                 // 0x339323 (XDK, callee pops)
 void SocketCreate(int iMode);                                              // 0x2208D0
 // NetConnXnetStart 0x214CD0 is `static` in src/eaonline/netconnxbox.cpp (flag in ECX: plain /O2's own convention, ea3e)
 int  __stdcall XNetStartup(void *pParams);                                 // 0x339722 (XDK, XNetStartupParams)
 int  __stdcall WSAStartup(unsigned short wVersion, void *pData);           // 0x339739 (XDK, WSADATA)
-int  __stdcall XNetStartupEx(int iParams);                                 // 0x31AF83
-void XNetCleanup(void);                                                   // 0x31B080
-void XNetSockCleanup(void);                                                // 0x339827
+int  __stdcall XOnlineStartup(int iParams);                                 // 0x31AF83
+void XOnlineCleanup(void);                                                   // 0x31B080
+void XNetCleanup(void);                                                // 0x339827
 void SocketDestroy(void);                                               // 0x221250
 
 // not part of this module
-unsigned int NetConnElapsed(void);                                         // 0x243210 (millisecond tick)
+unsigned int NetTick(void);                                         // 0x243210 (millisecond tick)
 void *DirtyMemAlloc(int iSize);                                            // 0x1B9070 (game allocator)
 void  OnlineFree(void *pMem);                                            // 0x1FEDC0
 

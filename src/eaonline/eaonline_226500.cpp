@@ -15,9 +15,9 @@ int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pT
 int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);                        // 0x220700
 
 // XDK (xnet / xonline) calls, called from here with these shapes (callee pops)
-int __stdcall XNetDnsRelease(void *pXn);                            // 0x339323
-int __stdcall XnetLookup(int iA, void *pB, void *pC, void *pD, int iE, void *pF, void *pG, int iH, int iI, int iJ, int iK, EaDnsResultT **ppResult);   // 0x339307
-int __stdcall XOnlineLookup(int iA, EaXuidT xuid, int iB, int *pTask, void *pResult);   // 0x31AB16
+int __stdcall XNetQosRelease(void *pXn);                            // 0x339323
+int __stdcall XNetQosLookup(int iA, void *pB, void *pC, void *pD, int iE, void *pF, void *pG, int iH, int iI, int iJ, int iK, EaDnsResultT **ppResult);   // 0x339307
+int __stdcall XOnlineGetUserSession(int iA, EaXuidT xuid, int iB, int *pTask, void *pResult);   // 0x31AB16
 int __stdcall XOnlineTaskContinue(int hTask);                       // 0x31AA80
 int __stdcall XOnlineTaskClose(int hTask);                          // 0x31AA8B
 
@@ -60,7 +60,7 @@ static void EaDnsRemove(EaDnsNodeT *pPrev, EaDnsNodeT *pNode)
         if (pPrev->pNext == pNode)
         {
             if (pPrev->pNext->pXn)
-                XNetDnsRelease(pPrev->pNext->pXn);
+                XNetQosRelease(pPrev->pNext->pXn);
             pPrev->pNext = pPrev->pNext->pNext;
             OnlineFree(pNode);
             return;
@@ -83,7 +83,7 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
 
         if (!bSame)
         {
-            pNode->iState = XOnlineLookup(0, pNode->xuid, 0, &pNode->hTask, &pNode->aResult) ? 4 : 1;
+            pNode->iState = XOnlineGetUserSession(0, pNode->xuid, 0, &pNode->hTask, &pNode->aResult) ? 4 : 1;
         }
         else
         {
@@ -102,7 +102,7 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
             pOut34 = pNode->aOut34;
             pOut58 = pNode->aOut58;
             pOut60 = pNode->aOut60;
-            pNode->iState = XnetLookup(1, &pOut34, &pOut58, &pOut60, 0, 0, 0, 1, 0, 0, 0, &pNode->pXn) ? 4 : 2;
+            pNode->iState = XNetQosLookup(1, &pOut34, &pOut58, &pOut60, 0, 0, 0, 1, 0, 0, 0, &pNode->pXn) ? 4 : 2;
         }
         if (pNode->iState != 1)
         {
@@ -122,7 +122,7 @@ static void EaDnsStepHost(EaDnsNodeT *pNode)
 
         uHost = SocketNtohl(NetConnStatus('host', 0, 0));
         uServ = NetConnStatus('serv', 0, 0);
-        pNode->iState = XnetLookup(0, 0, 0, 0, 1, &uHost, &uServ, 1, 0, 0, 0, &pNode->pXn) ? 4 : 2;
+        pNode->iState = XNetQosLookup(0, 0, 0, 0, 1, &uHost, &uServ, 1, 0, 0, 0, &pNode->pXn) ? 4 : 2;
     }
 }
 
@@ -188,7 +188,7 @@ void EaDnsDestroy(EaDnsListT *pList)
             if (pPrev->pNext == pNode)
             {
                 if (pPrev->pNext->pXn)
-                    XNetDnsRelease(pPrev->pNext->pXn);
+                    XNetQosRelease(pPrev->pNext->pXn);
                 pPrev->pNext = pPrev->pNext->pNext;
                 OnlineFree(pNode);
                 break;

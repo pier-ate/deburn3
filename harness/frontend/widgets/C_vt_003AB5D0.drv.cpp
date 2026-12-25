@@ -89,7 +89,7 @@ bool CBuddyClient::HasMessages()
             return true;
     return false;
 }
-bool CBuddyClient::HasInvites()
+bool CBuddyClient::HasFriendRequests()
 {
     if (!m_connected)
         return false;

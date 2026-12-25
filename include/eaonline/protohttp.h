@@ -30,7 +30,7 @@ typedef struct ProtoHttpT
 
 ProtoHttpT *ProtoHttpCreate(int iBufSize);                                  // 0x219020
 void ProtoHttpDestroy(ProtoHttpT *pHttp);                                   // 0x2190B0
-void ProtoHttpUpdate(ProtoHttpT *pHttp);                                    // 0x2190E0 (not done)
+void ProtoHttpUpdate(ProtoHttpT *pHttp);                                    // 0x2190E0
 int  ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode);       // 0x219570 (ea16a: 0, -1 bad url, -2 buffer too small)
 int  ProtoHttpStatus(ProtoHttpT *pHttp, int iSelect);                       // 0x219930 (4cc selector)
 int  ProtoHttpRecv(ProtoHttpT *pHttp, char *pBuf, int iMin, int iMax);      // 0x219A00

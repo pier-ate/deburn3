@@ -13,6 +13,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CryptArc4Init(&g_eaArc4, g_eaArc4Buf, 16, 2);
     CryptArc4Apply(&g_eaArc4, g_eaArc4Buf, 32);
     CryptArc4Text(g_eaArc4Text, 40, "seed", g_eaArc4Buf, -1, 1);
-    CryptStrCmpI("abc", "ABD");
     EaSortCtx(g_eaArc4Text, g_eaArc4Buf, 16, 4, EaSortCmp);
 }

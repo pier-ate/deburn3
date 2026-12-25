@@ -26,7 +26,7 @@ public:
     void PollBlockPrompt();             // 0x94690 (this EBX): state with a block-confirm prompt (BlockEx mode 2)
     void PollInvitePrompt0();           // 0x94860 (this EBX): BlockEx mode 0
     void PollInvitePrompt1();           // 0x94A30 (this EBX): BlockEx mode 1
-    void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): Uninvite confirm prompt
+    void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): Unmute confirm prompt
     void PollMarkPrompt();              // 0x942B0 (this on the stack, ret 4): named-request confirm prompt
     void PollInvitePrompt2();           // 0x94C00 (this EBX): BlockEx mode 3
     void Func_932B0();                  // 0x932B0 (this EAX): not decompiled yet (the accept action)
@@ -93,6 +93,6 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
                      unsigned flags, COnlineScreen3ABF94 *screen);
 void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen);   // 0x94DF0 (state 10: the confirm prompt)
 void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);   // 0x94F90
-void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen);     // 0x94DD0 (AddBuddy's done callback)
+void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen);     // 0x94DD0 (FindUser's done callback)
 
 #endif

@@ -1,6 +1,6 @@
 // EA online SDK: CryptArc4, an RC4 variant whose key schedule is mixed with a CRC-32 table
-// (.text 0x222820-0x222EB0, config/tu_split_eaonline.csv ea17). Non-/GL C (tools/srcsets.py). ea5b.
-// 0x222AE0 (886 bytes, a qsort-like routine with context, see lobbylist.cpp) is not done.
+// (.text 0x222820-0x222E60, config/tu_split_eaonline.csv ea17). Non-/GL C (tools/srcsets.py). ea5b.
+// The sort at 0x222AE0 in the same object is declared by its caller, lobbylist.cpp. CryptStrCmpI is eaonline_222e60.cpp's.
 #ifndef EAONLINE_CRYPTARC4_H
 #define EAONLINE_CRYPTARC4_H
 

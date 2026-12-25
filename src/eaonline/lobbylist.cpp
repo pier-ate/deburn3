@@ -172,6 +172,61 @@ void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle)
     return 0;
 }
 
+// FUNCTION: 0x0021C190 _LobbyListRemoveAt
+void *LobbyListRemoveAt(LobbyListT *pList, int iIndex)
+{
+    void **pNode;
+    void *pData;
+
+    if (iIndex >= pList->iEntries)
+    {
+        return 0;
+    }
+    pNode = pList->pTable[iIndex];
+    if (pNode == 0)
+    {
+        return 0;
+    }
+    if (iIndex < pList->iCount)
+    {
+        pList->iSortPass++;
+        pList->iCount--;
+    }
+    pList->iEntries--;
+    for (; iIndex < pList->iEntries; iIndex++)
+    {
+        pList->pTable[iIndex] = pList->pTable[iIndex + 1];
+    }
+    pData = *pNode;
+    *pNode = pList->pFree;
+    pList->pFree = pNode;
+    pList->iSpare++;
+    return pData;
+}
+
+// FUNCTION: 0x0021C200 _LobbyListRemove
+void *LobbyListRemove(LobbyListT *pList, void **pNode)
+{
+    int i;
+
+    for (i = 0; i < pList->iEntries; i++)
+    {
+        if (pList->pTable[i] == pNode)
+        {
+            break;
+        }
+    }
+    return LobbyListRemoveAt(pList, i);
+}
+
+// The entries in the list, shown or not. In the game's image this is 0x1B35F0, one body for some thirty getters of a
+// field at +0x18: the linker folded this copy (/OPT:ICF) into the first one, which is the game's own (p4x; no FUNCTION
+// line, the address belongs to src/cg1/fs/filedevice.cpp). tools/ealink.py shows the fold.
+int LobbyListTotal(LobbyListT *pList)
+{
+    return pList->iEntries;
+}
+
 // FUNCTION: 0x0021C230 _LobbyListCount
 int LobbyListCount(LobbyListT *pList)
 {
@@ -230,53 +285,6 @@ int LobbyListSetMode(LobbyListT *pList, int bAdvance)
         pList->iFilterPass++;
     }
     return pList->iFilterPass > 0;
-}
-
-// FUNCTION: 0x0021C190 _LobbyListRemoveAt
-void *LobbyListRemoveAt(LobbyListT *pList, int iIndex)
-{
-    void **pNode;
-    void *pData;
-
-    if (iIndex >= pList->iEntries)
-    {
-        return 0;
-    }
-    pNode = pList->pTable[iIndex];
-    if (pNode == 0)
-    {
-        return 0;
-    }
-    if (iIndex < pList->iCount)
-    {
-        pList->iSortPass++;
-        pList->iCount--;
-    }
-    pList->iEntries--;
-    for (; iIndex < pList->iEntries; iIndex++)
-    {
-        pList->pTable[iIndex] = pList->pTable[iIndex + 1];
-    }
-    pData = *pNode;
-    *pNode = pList->pFree;
-    pList->pFree = pNode;
-    pList->iSpare++;
-    return pData;
-}
-
-// FUNCTION: 0x0021C200 _LobbyListRemove
-void *LobbyListRemove(LobbyListT *pList, void **pNode)
-{
-    int i;
-
-    for (i = 0; i < pList->iEntries; i++)
-    {
-        if (pList->pTable[i] == pNode)
-        {
-            break;
-        }
-    }
-    return LobbyListRemoveAt(pList, i);
 }
 
 // FUNCTION: 0x0021C310 _LobbyListUpdate

@@ -69,13 +69,13 @@ int CBuddyClient::GetBuddyName(int index, char *out)
 }
 
 // 0x1BE360
-int CBuddyClient::IsPending(const char *name, bool *out)
+int CBuddyClient::IsFriend(const char *name, bool *out)
 {
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL) {
         *out = false;
         return 5;
     }
-    *out = BuddyRosterIsPending(entry) == 1;
+    *out = BuddyRosterIsFriend(entry) == 1;
     return 0;
 }

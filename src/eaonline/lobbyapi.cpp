@@ -13,17 +13,31 @@ extern "C" {
 // (lobbylist.h) come in through lobbyapi.h
 void DirtyMemFree(void *pMem);                  // 0x1B9050
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
-// 0x243210 is NetConnElapsed (netconnxbox.h, a jmp to the tick at 0x1D2238); this module passes it the transport
-int ProtoAriesTick(ProtoAriesT *pAries);        // 0x243210
-int NetConnElapsed(void);                       // 0x243210
+// a jmp to the tick at 0x1D2238 (netconnxbox.h: no parameter); the request timers of this module and of the buddy client
+// pass it the transport all the same
+int NetTick(...);                               // 0x243210
 void EaCacheUpdate(EaCacheT *pCache);           // 0x222450 (not done)
-int TagFieldMerge(char *pRecord, int iLength, const char *pFields);    // 0x213D40 (copies name=value fields in)
+int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields);    // 0x213D40 (copies name=value fields in)
 int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue); // 0x213B70
 int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);        // 0x220700
 int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr); // 0x213770
 int TagFieldGetHex(const char *pData, void *pOut, int iSize);         // 0x2141D0
 int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFormat); // 0x2142B0 ("l*")
 int CryptStrCmpI(const char *pA, const char *pB);                      // 0x222E60
+
+// (p4x) .data 0x3C5DA8: the server's refusal codes, each with a zero. Nothing in the game reads the table (public, or the
+// compiler would drop it), so which file of 0x2147A0-0x21C3E0 holds it is open: none of the others has initialised data.
+typedef struct LobbyErrT
+{
+    int iErr;
+    int iTag;
+} LobbyErrT;
+extern LobbyErrT g_aLobbyErr[14];
+LobbyErrT g_aLobbyErr[14] =
+{
+    { 0, 'none' }, { 0, 'dber' }, { 0, 'filt' }, { 0, 'imst' }, { 0, 'miss' }, { 0, 'logn' }, { 0, 'lock' },
+    { 0, 'rsrv' }, { 0, 'time' }, { 0, 'down' }, { 0, 'disc' }, { 0, 'cdev' }, { 0, '+pas' }, { 0, '+nfo' }
+};
 
 // ---- static helpers: register conventions of their own (ea3e) ----
 
@@ -50,7 +64,7 @@ static LobbyApiReqT *LobbyApiReqNew(LobbyApiT *pApi, int iCmd, LobbyApiCallbackT
         pNext = *ppLink;
         *ppLink = pReq;
         pReq->pNext = pNext;
-        pReq->iTime = ProtoAriesTick(pApi->pProto);
+        pReq->iTime = NetTick(pApi->pProto);
     }
     return pReq;
 }
@@ -175,7 +189,7 @@ static void LobbyApiIdle(LobbyApiT *pApi)
     int iPing;
 
     EaCacheUpdate(pApi->pIdle);
-    iTime = ProtoAriesTick(pApi->pProto);
+    iTime = NetTick(pApi->pProto);
     while (LobbyApiPingTake(pApi, (const char *)-1, &Req, iTime))
     {
         if (Req.pCallback != 0)
@@ -229,14 +243,14 @@ void LobbyApiPingDone(int iUnused, int iResult, LobbyApiT *pApi)
     {
         if (++pApi->iPingTries != 3)
         {
-            pApi->uPingTime = NetConnElapsed();
+            pApi->uPingTime = NetTick();
             return;
         }
     }
     else
     {
         pApi->iPingResult = iResult;
-        pApi->uPingTime = NetConnElapsed() + 30000;
+        pApi->uPingTime = NetTick() + 30000;
     }
     pApi->iPingTries = 0;
 }
@@ -438,25 +452,6 @@ void LobbyApiCloseList(LobbyApiT *pApi, int iSlot, LobbyListT *pList)
     pApi->aList[iSlot].iArg1 = 0;
 }
 
-// FUNCTION: 0x00216EF0 _LobbyApiDestroy
-void LobbyApiDestroy(LobbyApiT *pApi)
-{
-    int i;
-
-    LobbyApiLogout(pApi, 'term');
-    for (i = 0; i < 16; i++)
-    {
-        if (pApi->aList[i].pQueue != 0)
-        {
-            EaTableDestroy(pApi->aList[i].pQueue);
-            LobbyListDestroy(pApi->aList[i].pList);
-        }
-    }
-    EaCacheDestroy(pApi->pIdle);
-    ProtoAriesDestroy(pApi->pProto);
-    DirtyMemFree(pApi);
-}
-
 // FUNCTION: 0x00216460 _LobbyApiGetRecord
 void *LobbyApiGetRecord(LobbyApiT *pApi, int iTag)
 {
@@ -520,7 +515,7 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
     {
         // the version fields, the caller's fields, and the password (ciphered when there is a key)
         TagFieldCopyStr(aBuffer, sizeof(aBuffer), pApi->aVers);
-        TagFieldMerge(aBuffer, sizeof(aBuffer), pRecord);
+        TagFieldSetMulti(aBuffer, sizeof(aBuffer), pRecord);
         TagFieldGetString(TagFieldFind(aBuffer, "PASS"), aText + 1, 0x1F, "");
         if (pApi->aKey[0] == 0)
         {
@@ -752,6 +747,25 @@ LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
     return pApi;
 }
 
+// FUNCTION: 0x00216EF0 _LobbyApiDestroy
+void LobbyApiDestroy(LobbyApiT *pApi)
+{
+    int i;
+
+    LobbyApiLogout(pApi, 'term');
+    for (i = 0; i < 16; i++)
+    {
+        if (pApi->aList[i].pQueue != 0)
+        {
+            EaTableDestroy(pApi->aList[i].pQueue);
+            LobbyListDestroy(pApi->aList[i].pList);
+        }
+    }
+    EaCacheDestroy(pApi->pIdle);
+    ProtoAriesDestroy(pApi->pProto);
+    DirtyMemFree(pApi);
+}
+
 // FUNCTION: 0x00216F50 _LobbyApiConnect (ea18e: the game's flush loop tests the list twice per pass (bottom `jne`
 // back to an aligned head that reloads and tests it again): a do-while around `p = head; if (head != 0) {..}`; the
 // inner test reads the member, not p (29 -> 10 -> MATCH, the last step found by the permuter))
@@ -899,9 +913,9 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             ProtoAriesConnect(pApi->pProto, pName, 0, pApi->iPort2);
         }
         pApi->iState = 'rdir';
-        pApi->iDeadline = ProtoAriesTick(pApi->pProto) + pApi->iTimeout;
+        pApi->iDeadline = NetTick(pApi->pProto) + pApi->iTimeout;
     }
-    iTime = ProtoAriesTick(pApi->pProto);
+    iTime = NetTick(pApi->pProto);
     if (pApi->iState != 'offl')
     {
         // a long gap between updates (paused title) moves the deadline out

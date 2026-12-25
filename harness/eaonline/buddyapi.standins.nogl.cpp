@@ -6,7 +6,7 @@ int g_eaSink;
 
 extern "C" {
 
-int BuddyListCount(void *pList) { g_eaSink += (int)(long)pList + 1; return g_eaSink; }
+int LobbyListTotal(void *pList) { g_eaSink += (int)(long)pList + 1; return g_eaSink; }
 const char *BuddyClientNameAt(void *pClient, int iIndex) { g_eaSink += (int)(long)pClient + iIndex + 2; return 0; }
 void BuddyClientLogin(void *pClient, const char *pPass, const char *pLocale) { g_eaSink += (int)(long)pClient + (int)(long)pPass + (int)(long)pLocale + 3; }
 

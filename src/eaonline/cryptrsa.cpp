@@ -7,7 +7,7 @@
 
 extern "C" {
 
-unsigned int EaRand(void);      // 0x243210 (tail jump to the CRT rand-like seed generator)
+unsigned int NetTick(void);      // 0x243210 (the millisecond tick, here a seed)
 
 #define EA_ROL(v, n) (((v) << (n)) | ((v) >> (32 - (n))))
 
@@ -474,7 +474,7 @@ void EaRsaPad(EaRsaT *pRsa, const unsigned char *pData, int iLen)
     unsigned char ucByte;
     int i;
 
-    uRand = EaRand();
+    uRand = NetTick();
     for (i = 0; i < pRsa->iModLen; i++)
     {
         pRsa->aBlock[i] = (uRand & (1 << (i & 31))) != 0;

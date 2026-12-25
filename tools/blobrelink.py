@@ -67,8 +67,9 @@ def imagebld_args(x, exe, out_xbe, workdir):
 
 
 def kernel_ordinal_names():
-    p = os.path.join(ROOT, "build", "phase1", "xboxkrnl_ordinals.json")
-    return {int(k): v for k, v in json.load(open(p)).items()}
+    p = os.path.join(repo_paths.INPUT_ROOT, "build", "phase1", "xboxkrnl_ordinals.json")    # (p4x) also from a worktree
+    with open(p) as f:
+        return {int(k): v for k, v in json.load(f).items()}
 
 
 def main():

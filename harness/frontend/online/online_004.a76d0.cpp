@@ -1,5 +1,5 @@
 // Stand-ins for 0xA76D0 / 0xA7A00 (online_004): the lobby list library, the lobby enumeration
-// callbacks, the buddy Block call and a few widget calls.
+// callbacks, the buddy AskFriend call and a few widget calls.
 #include "frontend/online/screens_online_004.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/widgetmgr.h"
@@ -39,16 +39,16 @@ int CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx)
     g_l76Clob();
     return g_l76Sink[5];
 }
-// 0x1BE5E0 CBuddyClient::Block: the real body over a stubbed library call.
-extern "C" int BuddyApiBlock(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+// 0x1BE5E0 CBuddyClient::AskFriend: the real body over a stubbed library call.
+extern "C" int BuddyApiAskFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_l76Esc = n; g_l76Esc = u; g_l76Sink[6] = (int)r + (int)cb; g_l76Clob(); return g_l76Sink[6]; }
-PIN_FUNC(BuddyApiBlock);
+PIN_FUNC(BuddyApiAskFriend);
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_l76Clob(); g_l76Sink[7] = error; }
-int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 {
     m_blockDone = done;
     m_blockUser = user;
-    return BuddyTranslateError(BuddyApiBlock(m_ref, name, BuddyBlockCallback, this));
+    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
 }
 // 0xD0120 CB3OnScreenKeyboardComponent::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
 void CB3OnScreenKeyboardComponent::Func_D0120(int value) { g_l76Sink[8] = value; g_l76Sink[9] = (int)this; g_l76Clob(); }

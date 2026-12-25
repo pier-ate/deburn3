@@ -30,9 +30,9 @@ void CLobbyClient::QueryOnline(const char *persona, int a, int b)
     }
 }
 
-// 0x1BE650 SendAction / 0x1BE6E0 Decline / 0x1BE710 Ignore / 0x1BE5E0 Block: this=EAX, done=ECX, user=EDX,
+// 0x1BE650 InviteToGame / 0x1BE6E0 Decline / 0x1BE710 CancelInvite / 0x1BE5E0 AskFriend: this=EAX, done=ECX, user=EDX,
 // name on the stack, ret 4. Each has its own sink (ICF).
-int CBuddyClient::SendAction(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::InviteToGame(const char *name, BuddyDoneT done, void *user)
 {
     CONV_STACK(name);
     g_p5Sink[1] = (int)this;
@@ -52,7 +52,7 @@ int CBuddyClient::Decline(const char *name, BuddyDoneT done, void *user)
     g_p5Clob();
     return g_p5Sink[8];
 }
-int CBuddyClient::Ignore(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::CancelInvite(const char *name, BuddyDoneT done, void *user)
 {
     CONV_STACK(name);
     g_p5Sink[9] = (int)this;
@@ -62,7 +62,7 @@ int CBuddyClient::Ignore(const char *name, BuddyDoneT done, void *user)
     g_p5Clob();
     return g_p5Sink[12];
 }
-int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
+int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 {
     CONV_STACK(name);
     g_p5Sink[13] = (int)this;

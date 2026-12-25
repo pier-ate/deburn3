@@ -198,7 +198,7 @@ void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize)
 
 void EaSecEncrypt(void *pCrypt, unsigned char *pData, int iLen);     // 0x226380 (stream cipher over the data)
 int  EaSecCheck(void *pCrypt, unsigned char *pData, int iLen);       // 0x2263B0 (checks the packet's trailing hash, < 0 = bad)
-int  EaSecFn226430(void *pCrypt, int iSize);                         // 0x226430 (the next packet size state)
+int  EaSecPayloadLen(void *pCrypt, int iSize);                         // 0x226430 (the next packet size state)
 
 // the receive buffer of a fresh packet: a 12-byte header (0xFF.. kind, type, size = 12) in a 13-byte block
 static __forceinline void ProtoAriesNewRecv(ProtoAriesT *pAries, unsigned char ucType)
@@ -407,7 +407,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
                 pAries->pSsl = 0;
                 return;
             }
-            pAries->iRecvTotal = pAries->iRecvGot = EaSecFn226430(pAries->aCrypt, pAries->iRecvTotal);
+            pAries->iRecvTotal = pAries->iRecvGot = EaSecPayloadLen(pAries->aCrypt, pAries->iRecvTotal);
         }
         if (pAries->iRecvGot == pAries->iRecvTotal && pAries->pBuf != 0 && pAries->iBufPos == pAries->iBufLen)
         {

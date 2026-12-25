@@ -6,12 +6,12 @@ static void (*volatile g_a84Clob)();
 static volatile int g_a84Sink[8];
 static const void *volatile g_a84Esc;
 extern "C" {
-int BuddyRosterIsPending(BuddyRosterT *e) { g_a84Esc = e; g_a84Sink[3] = 1; g_a84Clob(); return g_a84Sink[0]; }
-int BuddyRosterFlag(BuddyRosterT *e) { g_a84Esc = e; g_a84Sink[3] = 2; g_a84Clob(); return g_a84Sink[1]; }
-int BuddyRosterIsInvited(BuddyRosterT *e) { g_a84Esc = e; g_a84Sink[3] = 3; g_a84Clob(); return g_a84Sink[2]; }
-int BuddyRosterIsBlocked(BuddyRosterT *e) { g_a84Esc = e; g_a84Sink[3] = 4; g_a84Clob(); return g_a84Sink[4]; }
+int BuddyRosterIsFriend(BuddyRosterT *e) { g_a84Esc = e; g_a84Sink[3] = 1; g_a84Clob(); return g_a84Sink[0]; }
+int BuddyRosterIsMuted(BuddyRosterT *e) { g_a84Esc = e; g_a84Sink[3] = 2; g_a84Clob(); return g_a84Sink[1]; }
+int BuddyRosterAskedUs(BuddyRosterT *e) { g_a84Esc = e; g_a84Sink[3] = 3; g_a84Clob(); return g_a84Sink[2]; }
+int BuddyRosterIsAsked(BuddyRosterT *e) { g_a84Esc = e; g_a84Sink[3] = 4; g_a84Clob(); return g_a84Sink[4]; }
 }
-PIN_FUNC(BuddyRosterIsPending);
-PIN_FUNC(BuddyRosterFlag);
-PIN_FUNC(BuddyRosterIsInvited);
-PIN_FUNC(BuddyRosterIsBlocked);
+PIN_FUNC(BuddyRosterIsFriend);
+PIN_FUNC(BuddyRosterIsMuted);
+PIN_FUNC(BuddyRosterAskedUs);
+PIN_FUNC(BuddyRosterIsAsked);

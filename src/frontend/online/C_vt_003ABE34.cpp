@@ -37,7 +37,7 @@ __declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFlag_55927F
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
 // 0x31AAD1 (XONLINE library): shuts the online session down; 0x210CC0: the game's session helper.
-extern "C" int __stdcall XOnlineFn_31AAD1(int arg);
+extern "C" int __stdcall XOnlineTitleUpdate(int arg);
 extern void SessionHelper_210CC0(int seq, int arg);
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
@@ -387,7 +387,7 @@ void COnlineScreen3ABE34::PollExitPrompt()
             break;
         }
         case 2:
-            XOnlineFn_31AAD1(0);
+            XOnlineTitleUpdate(0);
             break;
         default:
             SessionHelper_210CC0(*(int *)((char *)&g_netSession + 0x9344), 0);

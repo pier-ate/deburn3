@@ -2589,4 +2589,30 @@ ResultLengthOf 0x13C10.
 - `--init-cut 0xA00` drops the end of the start-up blob, because our own 76 initialisers stand in front of it. Without it .rdata starts 0x8A0
   bytes late and no data address is right.
 
+## p4x: the EA SDK objects in the place of their blob (2026-12-26)
+
+`python tools/ealink.py` compiles the 26 files of src/eaonline, leaves the SDK's ranges out of the delinked blobs (.text 0x210710-0x2276E9, .rdata
+0x36F7E8-0x3710D4, .data 0x3C5DA0-0x3C5ED0, .bss 0x41CD30-0x41D160) and links the objects there (/OPT:REF /OPT:ICF, imagebld, xbe_finalize). No byte
+of the image differs and the SHA-1 is the target's. Everything outside those ranges is still the game's own bytes. Work list item 10 above is open only
+in tools/finallink.py. What it needs: the objects in address order, and these facts about VC7.1 / Link 7.10 (native objects, /Gy):
+
+1. **Order of functions.** An object's functions stand in source order, except that a function that calls one defined further down in the same file
+   is written behind it. So a caller that stands in FRONT of its callee in the game is in another object: SocketLookupPoll 0x214910 / SocketHtonl
+   0x214BF0 (dirtynet.cpp split off), NetConnStartup 0x2151D0 and NetConnShutdown 0x215790 / the idle functions 0x215910.. (netconnidle.cpp split off).
+2. **Order of data.** Zero data without an initialiser gets the compiler's own order; with `= 0` / `= { 0 }` it stands in definition order
+   (build/agent_p4x/bss.py, C and C++ alike). A public C variable without an initialiser is COMMON, not .bss of its object.
+3. **Order of strings.** An object's initialised tables stand in front of all its literals, and one function's literals stand in reverse order of
+   their first use. That gave the third split (CryptStrCmpI 0x222E60: its table 0x370A78 stands behind cryptarc4's literals).
+4. **Traces of removed functions.** /OPT:REF removes a function nobody calls, but its literals stay where the function stood: "EA::CrossGame"
+   0x37101C and a run in buddyclient.cpp. BuddyXboxAnnounce and BuddyClientXboxText are reconstructions that only give these literals; their
+   bodies are guesses.
+5. **Folding (/OPT:ICF).** Two functions fold only if section flags (with the alignment), size and the CheckSum field of the section's aux record
+   agree; the compiler writes a CRC-32 there, and a blob with 0 is never folded. WHICH copy keeps the code depends on every other function in the
+   link, not on object order alone. The one case is LobbyListTotal, which shares 0x1B35F0 with the game's getters of a field at +0x18: check it in each new
+   link.
+6. imagebld reads a `default.map` next to the exe and then makes an .XTLID section of its own; name the map otherwise when one is inserted.
+
+**Uncertain owners** (no code refers to them, so the byte order leaves a choice; the image is the same for each): g_acXnHexDigits 0x36FFEC
+(dirtynetxbox, dirtynet or netconnxbox), g_aLobbyErr 0x3C5DA8 (any object of 0x2147A0-0x21C3E0), g_aSslUnused 0x41D110 (protossl or eaonline_222e60).
+
 

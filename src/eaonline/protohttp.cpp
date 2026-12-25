@@ -57,122 +57,6 @@ void ProtoHttpDestroy(ProtoHttpT *pHttp)
     OnlineFree(pHttp);
 }
 
-// case-insensitive compare (the game expands it inline: tolower by xor 0x20 on 'A'..'Z')
-static __inline int ProtoHttpStrICmp(const char *pA, const char *pB)
-{
-    int iDiff;
-    char a;
-    char b;
-
-    do
-    {
-        a = *pA++;
-        if (a >= 'A' && a <= 'Z')
-        {
-            a ^= 0x20;
-        }
-        b = *pB++;
-        if (b >= 'A' && b <= 'Z')
-        {
-            b ^= 0x20;
-        }
-        iDiff = a - b;
-    } while (a != 0 && iDiff == 0);
-    return iDiff;
-}
-
-// FUNCTION: 0x00219570 _ProtoHttpRequest (k1s 404 -> MATCH: the scheme copied by index, the host bound unsigned (sizeof), the compare an
-// __inline, HEAD / GET from the old mode. Earlier notes: first pass, parses [scheme://]host[:..]/path, reuses or reopens the connection and queues "GET|HEAD url HTTP/1.0"; tried: `char aScheme[0x40] = ""` (memset form 464 -> 404); suspect: the game inlines strlen/strcpy/strcat as loops and rep movs, unrolls the host copy 4x, stricmp as a local static; best score 404)
-int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
-{
-    char aScheme[0x40] = "";
-    char aHost[0x100];
-    char aTail[0x100];
-    const char *pText;
-    const char *pScan;
-    int iSecure;
-    int i;
-
-    pText = pUrl;
-    while (*pText != 0 && *pText <= ' ')
-    {
-        pText++;
-    }
-    for (pScan = pText; *pScan >= 'a' && *pScan <= 'z'; pScan++)
-    {
-    }
-    if (*pScan == ':' && pScan - pText < 0x40)
-    {
-        for (i = 0; pText[i] != ':'; i++)
-        {
-            aScheme[i] = pText[i];
-        }
-        aScheme[i] = 0;
-        pText += i + 1;
-    }
-    while (*pText != 0 && *pText <= ' ')
-    {
-        pText++;
-    }
-    if (pText[0] == '/' && pText[1] == '/')
-    {
-        pText += 2;
-    }
-    for (i = 0; i < sizeof(aHost) - 1; i++)
-    {
-        if (*pText <= ' '|| *pText == '/' || *pText == '?')
-        {
-            break;
-        }
-        aHost[i] = *pText++;
-    }
-    aHost[i] = 0;
-    while (*pText != 0 && *pText <= ' ')
-    {
-        pText++;
-    }
-    if (aHost[0] == 0)
-    {
-        pHttp->iState = 7;
-        return -1;
-    }
-    if (ProtoHttpStrICmp(aHost, pHttp->aHost) != 0)
-    {
-        SslDisconnect(pHttp->pSsl);
-        pHttp->iState = 0;
-    }
-    if (pHttp->iState != 6 || pHttp->iUnk118 != 0 || pHttp->pSsl == 0)
-    {
-        SslDisconnect(pHttp->pSsl);
-        pHttp->iState = 0;
-    }
-    sprintf(aTail, " HTTP/1.0\r\nAccept: */*\r\n%sContent-Length: 0\r\nUser-Agent: Custom/1.0\r\n\r\n",
-            pHttp->iReqCount > 1 ? "Connection: Keep-Alive\r\n" : "");
-    if (strlen(pText) + strlen(aTail) + 0x20 > (unsigned int)pHttp->iBufSize)
-    {
-        return -2;
-    }
-    // the game's bug: this tests the PREVIOUS request's mode (0x2197DD), the new one is stored below
-    strcpy(pHttp->pBuf, pHttp->iMode == 1 ? "HEAD " : "GET ");
-    strcat(pHttp->pBuf, pText);
-    strcat(pHttp->pBuf, aTail);
-    pHttp->iReqCount++;
-    pHttp->iMode = iMode;
-    iSecure = strcmp(aScheme, "https") == 0;
-    if (pHttp->iState == 6 && ProtoHttpStrICmp(aHost, pHttp->aHost) == 0 && iSecure == pHttp->iSecure)
-    {
-        pHttp->iState = 2;
-    }
-    else
-    {
-        strcpy(pHttp->aHost, aHost);
-        SslConnect(pHttp->pSsl, iSecure, aHost, 0, 0);
-        pHttp->iState = 1;
-    }
-    ProtoHttpUpdate(pHttp);
-    return 0;
-}
-
 // FUNCTION: 0x002190E0 _ProtoHttpUpdate (k1s 266 -> MATCH: the head scan's cursor set before its end, the blank scan testing for the
 // NUL too, the body loop a while with the full-buffer case first and one shared failure block, and the done test after the
 // header as two arms that both store 6 (one `||` moves that block behind the body loop). Earlier: first pass: states 1-4 agree in structure, the header parse and body loop differ in register homes / order (44 moved, 42 operand, 23 regalloc, 10 missing); tried: one form; suspect: the inlined number / strstr loops, ebx=2 / ebp=3 constants kept in registers; best score 266; the state machine: 1 connecting, 2 send the request, 3 first byte, 4 header, 5 body, 6 done, 7 failed)
@@ -361,6 +245,122 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
             SslDisconnect(pHttp->pSsl);
         }
     }
+}
+
+// case-insensitive compare (the game expands it inline: tolower by xor 0x20 on 'A'..'Z')
+static __inline int ProtoHttpStrICmp(const char *pA, const char *pB)
+{
+    int iDiff;
+    char a;
+    char b;
+
+    do
+    {
+        a = *pA++;
+        if (a >= 'A' && a <= 'Z')
+        {
+            a ^= 0x20;
+        }
+        b = *pB++;
+        if (b >= 'A' && b <= 'Z')
+        {
+            b ^= 0x20;
+        }
+        iDiff = a - b;
+    } while (a != 0 && iDiff == 0);
+    return iDiff;
+}
+
+// FUNCTION: 0x00219570 _ProtoHttpRequest (k1s 404 -> MATCH: the scheme copied by index, the host bound unsigned (sizeof), the compare an
+// __inline, HEAD / GET from the old mode. Earlier notes: first pass, parses [scheme://]host[:..]/path, reuses or reopens the connection and queues "GET|HEAD url HTTP/1.0"; tried: `char aScheme[0x40] = ""` (memset form 464 -> 404); suspect: the game inlines strlen/strcpy/strcat as loops and rep movs, unrolls the host copy 4x, stricmp as a local static; best score 404)
+int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
+{
+    char aScheme[0x40] = "";
+    char aHost[0x100];
+    char aTail[0x100];
+    const char *pText;
+    const char *pScan;
+    int iSecure;
+    int i;
+
+    pText = pUrl;
+    while (*pText != 0 && *pText <= ' ')
+    {
+        pText++;
+    }
+    for (pScan = pText; *pScan >= 'a' && *pScan <= 'z'; pScan++)
+    {
+    }
+    if (*pScan == ':' && pScan - pText < 0x40)
+    {
+        for (i = 0; pText[i] != ':'; i++)
+        {
+            aScheme[i] = pText[i];
+        }
+        aScheme[i] = 0;
+        pText += i + 1;
+    }
+    while (*pText != 0 && *pText <= ' ')
+    {
+        pText++;
+    }
+    if (pText[0] == '/' && pText[1] == '/')
+    {
+        pText += 2;
+    }
+    for (i = 0; i < sizeof(aHost) - 1; i++)
+    {
+        if (*pText <= ' '|| *pText == '/' || *pText == '?')
+        {
+            break;
+        }
+        aHost[i] = *pText++;
+    }
+    aHost[i] = 0;
+    while (*pText != 0 && *pText <= ' ')
+    {
+        pText++;
+    }
+    if (aHost[0] == 0)
+    {
+        pHttp->iState = 7;
+        return -1;
+    }
+    if (ProtoHttpStrICmp(aHost, pHttp->aHost) != 0)
+    {
+        SslDisconnect(pHttp->pSsl);
+        pHttp->iState = 0;
+    }
+    if (pHttp->iState != 6 || pHttp->iUnk118 != 0 || pHttp->pSsl == 0)
+    {
+        SslDisconnect(pHttp->pSsl);
+        pHttp->iState = 0;
+    }
+    sprintf(aTail, " HTTP/1.0\r\nAccept: */*\r\n%sContent-Length: 0\r\nUser-Agent: Custom/1.0\r\n\r\n",
+            pHttp->iReqCount > 1 ? "Connection: Keep-Alive\r\n" : "");
+    if (strlen(pText) + strlen(aTail) + 0x20 > (unsigned int)pHttp->iBufSize)
+    {
+        return -2;
+    }
+    // the game's bug: this tests the PREVIOUS request's mode (0x2197DD), the new one is stored below
+    strcpy(pHttp->pBuf, pHttp->iMode == 1 ? "HEAD " : "GET ");
+    strcat(pHttp->pBuf, pText);
+    strcat(pHttp->pBuf, aTail);
+    pHttp->iReqCount++;
+    pHttp->iMode = iMode;
+    iSecure = strcmp(aScheme, "https") == 0;
+    if (pHttp->iState == 6 && ProtoHttpStrICmp(aHost, pHttp->aHost) == 0 && iSecure == pHttp->iSecure)
+    {
+        pHttp->iState = 2;
+    }
+    else
+    {
+        strcpy(pHttp->aHost, aHost);
+        SslConnect(pHttp->pSsl, iSecure, aHost, 0, 0);
+        pHttp->iState = 1;
+    }
+    ProtoHttpUpdate(pHttp);
+    return 0;
 }
 
 // FUNCTION: 0x00219930 _ProtoHttpStatus

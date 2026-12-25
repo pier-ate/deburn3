@@ -58,8 +58,8 @@ DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
 }
 PIN_FUNC(XLaunchNewImageA);
 // 0x31AAD1 (XONLINE): __stdcall, ret 4.
-extern "C" int __stdcall XOnlineFn_31AAD1(int arg) { g_onlSink[2] = arg; g_onlClob(); return 0; }
-PIN_FUNC(XOnlineFn_31AAD1);
+extern "C" int __stdcall XOnlineTitleUpdate(int arg) { g_onlSink[2] = arg; g_onlClob(); return 0; }
+PIN_FUNC(XOnlineTitleUpdate);
 // 0x210CC0: cdecl, two arguments.
 void SessionHelper_210CC0(int seq, int arg) { g_onlSink[3] = seq + arg; g_onlClob(); }
 PIN_FUNC(SessionHelper_210CC0);

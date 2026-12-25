@@ -1,4 +1,4 @@
-// Stand-ins for the callees of 0xA0EA0 UpdateBuddyDetailsPageMode (p458_fe): CBuddyClient::Block (real body over a
+// Stand-ins for the callees of 0xA0EA0 UpdateBuddyDetailsPageMode (p458_fe): CBuddyClient::AskFriend (real body over a
 // stubbed library call), CB3OnScreenKeyboardComponent::Func_D0120 and the buddy callback whose address is stored.
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "cg1/buddyclient.h"
@@ -9,15 +9,15 @@ static void (*volatile g_a0eClob)();
 static const void *volatile g_a0eEsc;
 static volatile int g_a0eSink[4];
 
-// 0x1BE5E0 CBuddyClient::Block: the real body (src/cg1/online/online_008.cpp) over a stubbed library call.
-extern "C" int BuddyApiBlock(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+// 0x1BE5E0 CBuddyClient::AskFriend: the real body (src/cg1/online/online_008.cpp) over a stubbed library call.
+extern "C" int BuddyApiAskFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_a0eEsc = n; g_a0eEsc = u; g_a0eSink[0] = (int)r + (int)cb; g_a0eClob(); return g_a0eSink[0]; }
-PIN_FUNC(BuddyApiBlock);
-int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
+PIN_FUNC(BuddyApiAskFriend);
+int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 {
     m_blockDone = done;
     m_blockUser = user;
-    return BuddyTranslateError(BuddyApiBlock(m_ref, name, BuddyBlockCallback, this));
+    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
 }
 // 0x1BE610 BuddyBlockCallback (cdecl, address stored).
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_a0eClob(); g_a0eSink[3] = error; }

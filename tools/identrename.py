@@ -8,7 +8,8 @@ chain `A B` + `B C` moves A to B and B to C without folding A into C.
 
 A match is the whole identifier `old`, optionally with one leading underscore (`_old`: the map-symbol form used by
 `// FUNCTION: 0x.. _Name` annotations, kept as `_new`). Comments and strings are renamed too. Without --apply it
-only prints the per-file counts.
+only prints the per-file counts. A .csv file is renamed only when it is itself one of the paths (config/symbols.csv,
+p4x; there a member's old name is written `Class::Name`).
 """
 import argparse
 import re
@@ -41,7 +42,7 @@ def files_under(paths, excludes):
         p = (ROOT / p) if not Path(p).is_absolute() else Path(p)
         cands = [p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file())
         for f in cands:
-            if f.suffix.lower() not in EXTS:
+            if f.suffix.lower() not in EXTS and not (p.is_file() and f.suffix.lower() == ".csv"):
                 continue
             rel = f.relative_to(ROOT).as_posix()
             if any(e in rel for e in excludes):

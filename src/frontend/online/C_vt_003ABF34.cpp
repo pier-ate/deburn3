@@ -1428,7 +1428,7 @@ void CB3OnlineLobbyPage::RebuildList()
             if (buddy == 0)
                 blocked = false;
             else
-                blocked = BuddyRosterIsBlocked(buddy) == 1;
+                blocked = BuddyRosterIsAsked(buddy) == 1;
         }
         int row = At<int>(0x1388);
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -2284,7 +2284,7 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
         g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
         g_buddyClient.m_F0User = this;
         int error = BuddyTranslateError(
-            BuddyApiNamedRequest(g_buddyClient.m_ref, &At<char>(0x50), BuddyF0Callback, &g_buddyClient));
+            BuddyApiMute(g_buddyClient.m_ref, &At<char>(0x50), BuddyF0Callback, &g_buddyClient));
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
             if (entry)
@@ -2424,25 +2424,25 @@ void CB3OnlineLobbyPage::Func_A01F0()
     if (!entry)
         pending = false;
     else
-        pending = BuddyRosterIsPending(entry) == 1;
+        pending = BuddyRosterIsFriend(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
     bool flagged;
     if (!entry)
         flagged = false;
     else
-        flagged = BuddyRosterFlag(entry) == 1;
+        flagged = BuddyRosterIsMuted(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
     bool invited;
     if (!entry)
         invited = false;
     else
-        invited = BuddyRosterIsInvited(entry) == 1;
+        invited = BuddyRosterAskedUs(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
     bool blocked;
     if (!entry)
         blocked = false;
     else
-        blocked = BuddyRosterIsBlocked(entry) == 1;
+        blocked = BuddyRosterIsAsked(entry) == 1;
 
     m_count = 0;
     CNetPlayer *player = g_netSession.m_players[At<unsigned short>(4) + m_top];
@@ -2720,7 +2720,7 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                 switch (m_ids[list.pos]) {
                 case 7: {
                     m_state = 4;
-                    int busy = g_buddyClient.Block(&At<char>(0x50), (BuddyDoneT)PromptCallbackA, this);
+                    int busy = g_buddyClient.AskFriend(&At<char>(0x50), (BuddyDoneT)PromptCallbackA, this);
                     if (busy == 0)
                         FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
                     else

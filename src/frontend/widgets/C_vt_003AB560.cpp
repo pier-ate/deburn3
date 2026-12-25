@@ -376,25 +376,25 @@ void CB3BuddyDisplayComponent::Slot0(int arg)
         if (e == NULL)
             pending = false;
         else
-            pending = BuddyRosterFlag(e) == 1;
+            pending = BuddyRosterIsMuted(e) == 1;
         bool invited;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
             invited = false;
         else
-            invited = BuddyRosterIsInvited(e) == 1;
+            invited = BuddyRosterAskedUs(e) == 1;
         bool blocked;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
             blocked = false;
         else
-            blocked = BuddyRosterIsBlocked(e) == 1;
+            blocked = BuddyRosterIsAsked(e) == 1;
         bool inGame;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
             inGame = false;
         else
-            inGame = BuddyRosterIsInGame(e) == 1;
+            inGame = BuddyRosterIsTemp(e) == 1;
         bool hasInvite = false;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
@@ -487,7 +487,7 @@ static inline UTF16 *WStrNCpyInline(UTF16 *dst, const UTF16 *src, int size)
     *last = 0;
     return last;
 }
-// CBuddyClient::GetBuddyFlag 0x1BDD50 (src/cg1/online/online_007.cpp; also called out of line
+// CBuddyClient::IsMuted 0x1BDD50 (src/cg1/online/online_007.cpp; also called out of line
 // from 0x93FA4): the roster flag == 1 ("pending").
 static inline int BuddyGetFlag(CBuddyClient *c, const char *name, bool *out)
 {
@@ -496,7 +496,7 @@ static inline int BuddyGetFlag(CBuddyClient *c, const char *name, bool *out)
         *out = false;
         return 5;
     }
-    *out = BuddyRosterFlag(entry) == 1;
+    *out = BuddyRosterIsMuted(entry) == 1;
     return 0;
 }
 // The presence text of a buddy (no out-of-line copy: BuddyRosterStatusText 0x2113F0 has one caller,
@@ -567,7 +567,7 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 // a bool WStrEq twin 71, index form 74, q/p copies, increment and declaration order (all 61). Before
 // esc164: pointer and index WStrCmp twins, result variable, while/goto, an index k. What made the rest:
 // the real GetBuddyState body in the stand-in (this=ECX), keepCursor bool, WStrNCpy inline, the
-// GetBuddyFlag / status-text inlines, `i - m_scroll` written at every use, the state==0 arm as the
+// IsMuted / status-text inlines, `i - m_scroll` written at every use, the state==0 arm as the
 // last `else`, and the count clamp as if/else (shares the `= 9` store).
 // Refreshes the roster page: the nine visible entries (name, state text, colour) from the buddy
 // library, the online count (with a sound cue when it changes), the list cursor and the scroll.

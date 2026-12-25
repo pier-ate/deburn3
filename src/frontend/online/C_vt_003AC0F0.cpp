@@ -330,10 +330,10 @@ void COnlineScreen3AC0F0::BuildMenu()
     }
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    bool pending = RosterFlag<BuddyRosterIsPending>(m_name);
-    bool flagged = RosterFlag<BuddyRosterFlag>(m_name);
-    bool invited = RosterFlag<BuddyRosterIsInvited>(m_name);
-    bool blocked = RosterFlag<BuddyRosterIsBlocked>(m_name);
+    bool pending = RosterFlag<BuddyRosterIsFriend>(m_name);
+    bool flagged = RosterFlag<BuddyRosterIsMuted>(m_name);
+    bool invited = RosterFlag<BuddyRosterAskedUs>(m_name);
+    bool blocked = RosterFlag<BuddyRosterIsAsked>(m_name);
     m_numItems = 0;
     if (!invited && !blocked) {
         if (!pending && g_buddyClient.m_connected)
@@ -432,7 +432,7 @@ void COnlineScreen3AC0F0::Func_AC440()
         switch (m_values[m_menuList.pos]) {
         case 0:
             m_state = STATE_2;
-            if (g_buddyClient.Block(m_name, (BuddyDoneT)PromptCallbackA, this) == 0)
+            if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)PromptCallbackA, this) == 0)
                 FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
             else
                 FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
@@ -584,12 +584,12 @@ void COnlineScreen3AC0F0::Func_AC760()
         int error = 1;
         bool blocked = false;
         if (entry) {
-            blocked = BuddyRosterIsBlocked(entry) == 1;
+            blocked = BuddyRosterIsAsked(entry) == 1;
             if (blocked) {
                 g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && blocked) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     const unsigned short *const *strings = g_textBank->strings;
@@ -656,7 +656,7 @@ void COnlineScreen3AC0F0::Func_AC9A0()
         g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
         g_buddyClient.m_F0User = this;
         int error = BuddyTranslateError(
-            BuddyApiNamedRequest(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
+            BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
             if (entry)
@@ -714,7 +714,7 @@ struct SOnlineCell3AC0F0
     void *data;
 };
 
-// (Func_ACB90's notes while it differed: 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsBlocked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
+// (Func_ACB90's notes while it differed: 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsAsked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
 #include <stddef.h>
 // The table's records, laid over the screen (COnlineScreen3AC0F0 keeps them as padding in m_18).
 struct SOnlineCellRow3AC0F0             // a row of the grid: four cells (0x30 bytes)
@@ -771,7 +771,7 @@ typedef char CheckOffset_SOnlineTable3AC0F0_labelA[offsetof(SOnlineTable3AC0F0, 
 typedef char CheckOffset_SOnlineTable3AC0F0_names[offsetof(SOnlineTable3AC0F0, m_names) == 0xCF4 ? 1 : -1];
 typedef char CheckOffset_SOnlineTable3AC0F0_d44[offsetof(SOnlineTable3AC0F0, m_d44) == 0xD44 ? 1 : -1];
 // Whether the named friend has blocked us (0 = the flag is set, 5 = no such friend; the same shape as
-// CBuddyClient::GetBuddyFlag 0x1BDD50).
+// CBuddyClient::IsMuted 0x1BDD50).
 static __forceinline int FriendIsBlocked3AC0F0(const char *name, bool *out)
 {
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
@@ -779,7 +779,7 @@ static __forceinline int FriendIsBlocked3AC0F0(const char *name, bool *out)
         *out = false;
         return 5;
     }
-    *out = BuddyRosterIsBlocked(entry) == 1;
+    *out = BuddyRosterIsAsked(entry) == 1;
     return 0;
 }
 // FUNCTION: 0x000acb90 ?Func_ACB90@COnlineScreen3AC0F0@@QAEXXZ

@@ -1,5 +1,4 @@
 // EA online SDK: CryptMd5, MD5 (.text 0x224CA0-0x2256C0, config/tu_split_eaonline.csv ea19). Non-/GL C (tools/srcsets.py). ea5b.
-// 0x224CA0 (the 64-byte block transform, 2210 bytes) is not done.
 #ifndef EAONLINE_CRYPTMD5_H
 #define EAONLINE_CRYPTMD5_H
 
@@ -14,7 +13,7 @@ typedef struct CryptMd5T
     unsigned char aBuf[64];         // +0x14 pending block
 } CryptMd5T;                        // 0x54 bytes
 
-void CryptMd5Transform(CryptMd5T *pCtx);                                    // 0x224CA0 (not done)
+void CryptMd5Transform(CryptMd5T *pCtx);                                    // 0x224CA0 (one 64-byte block)
 void CryptMd5Init(CryptMd5T *pCtx);                                         // 0x225550
 void CryptMd5Update(CryptMd5T *pCtx, const unsigned char *pData, int iLen); // 0x225580 (iLen < 0 = strlen)
 // iLen >= 33: 32 lower-case hex digits + NUL; otherwise the first iLen raw digest bytes

@@ -4,7 +4,8 @@
 
 extern "C" {
 
-extern const char *g_pcMd5Hex;      // 0x3C5ECC, "0123456789abcdef"
+extern const char *g_pcMd5Hex;
+const char *g_pcMd5Hex = "0123456789abcdef";    // 0x3C5ECC
 
 // MD5 round functions and steps (RFC 1321, F and G in the xor-and-xor form the game's code uses)
 #define MD5_F(x, y, z) ((((y) ^ (z)) & (x)) ^ (z))

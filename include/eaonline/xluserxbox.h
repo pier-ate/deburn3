@@ -26,7 +26,7 @@ typedef struct XlUserRefT       // 0x17C4 bytes, allocated by XlUserCreate
     int iIndex;                 // +0x17B0 index of the selected user
     int iNetCfg;                // +0x17B4 the NetConnQuery result
     unsigned int uTag;          // +0x17B8 the last NetConnStatus tag ('+isp', '-svc', ...)
-    unsigned int uTimeout;      // +0x17BC NetConnElapsed() deadline for the start step
+    unsigned int uTimeout;      // +0x17BC NetTick() deadline for the start step
     unsigned char bFlag;        // +0x17C0
     unsigned char bVoice;       // +0x17C1 the voice ban bit of the xuid
     char aUnk17C2[2];

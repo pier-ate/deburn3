@@ -101,7 +101,8 @@ class Coff:
         for i, (name, sec, value, cls) in enumerate(self.symbols):
             if cls == -1:     # aux section definition: Length, NumberOfRelocations, NumberOfLinenumbers, CheckSum,
                 s = self.sections[sec - 1]    # Number, Selection
-                out += struct.pack("<IHHIHB3x", s["size"], min(len(s["relocs"]), 0xFFFF), 0, 0, 0, value)
+                out += struct.pack("<IHHIHB3x", s["size"], min(len(s["relocs"]), 0xFFFF), 0,
+                                   s.get("checksum", 0), 0, value)    # (p4x) ealink.py sets it: /OPT:ICF compares it
                 continue
             naux = 1 if i + 1 < len(self.symbols) and self.symbols[i + 1][3] == -1 else 0
             nb = name.encode()

@@ -25,7 +25,7 @@ BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *r, int n) { ESC(n); g_lib((int)r +
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *name) { g_lib((int)r + (int)name); return (BuddyRosterT *)g_escape; }
 const char *BuddyRosterName(BuddyRosterT *e) { g_lib((int)e + 11); return (const char *)g_escape; }
 int  BuddyRosterState(BuddyRosterT *e) { g_lib((int)e + 12); return (int)g_escape; }
-int  BuddyRosterFlag(BuddyRosterT *e) { g_lib((int)e + 13); return (int)g_escape + 1; }
+int  BuddyRosterIsMuted(BuddyRosterT *e) { g_lib((int)e + 13); return (int)g_escape + 1; }
 void BuddyApiLogin(BuddyApiRefT *r, const char *pw, const char *l) { ESC(pw); ESC(l); g_lib((int)r + 14); }
 void BuddyApiPresence(BuddyApiRefT *r, int s, int i, void *u, int f) { ESC(u); g_lib((int)r + s + i + f); }
 const char *TagFieldFind(const char *rec, const char *tag) { ESC(rec); ESC(tag); g_lib(15); return (const char *)g_escape; }
@@ -50,7 +50,7 @@ PIN_FUNC(BuddyApiGetRoster);
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyRosterName);
 PIN_FUNC(BuddyRosterState);
-PIN_FUNC(BuddyRosterFlag);
+PIN_FUNC(BuddyRosterIsMuted);
 PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
 PIN_FUNC(TagFieldFind);
@@ -96,6 +96,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, const char *a, con
     case 3: g_result = g_buddy.Connect(g_account, "", (int)a, c); break; // 0x923AA
     case 4: g_result = g_buddy.GetBuddyName((int)a, g_out); break;           // 0xB0BC5
     case 5: if (g_buddy.GetBuddyState((const char *)c, &g_state) == 0) g_result = g_state; break;   // 0x95640
-    case 6: if (g_buddy.GetBuddyFlag((const char *)c, &g_flag) == 0) g_result = g_flag; break;      // 0x93FA4
+    case 6: if (g_buddy.IsMuted((const char *)c, &g_flag) == 0) g_result = g_flag; break;      // 0x93FA4
     }
 }

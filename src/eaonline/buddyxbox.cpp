@@ -91,7 +91,7 @@ void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXbo
         {
             pFriend = BuddyXboxFind(pList, pEvent->szName);
             if (pFriend && (pFriend->dwState & 0x10000000) && (pFriend->dwState & 0x4000000) && (pFriend->dwState & 1)
-                && XOnlineFn31AADC(pFriend->dwTitleId) && pX->pHook)
+                && XOnlineTitleIdIsSameTitle(pFriend->dwTitleId) && pX->pHook)
             {
                 pX->pHook(pX, pFriend->szName, 1, pFriend->dwState, pFriend->dwTitleId, pX->pHookUser);
             }
@@ -133,7 +133,7 @@ int BuddyXboxStop(BuddyXboxT *pX)
 
     if (pX->hTask10)
     {
-        XOnlineFn31AB59(pX->hTask10);
+        XOnlineFriendsEnumerateFinish(pX->hTask10);
         do
         {
             iResult = XOnlineTaskContinue(pX->hTask10);
@@ -158,13 +158,13 @@ int BuddyXboxStop(BuddyXboxT *pX)
 // FUNCTION: 0x002259F0 _BuddyXboxStart
 int BuddyXboxStart(BuddyXboxT *pX)
 {
-    if (pX && (XOnlineFn31AB43(0, &pX->hTask0C) < 0 || (pX->hTask10 == 0 && XOnlineFn31AB4E(0, 0, &pX->hTask10) < 0)))
+    if (pX && (XOnlineFriendsStartup(0, &pX->hTask0C) < 0 || (pX->hTask10 == 0 && XOnlineFriendsEnumerate(0, 0, &pX->hTask10) < 0)))
     {
         BuddyXboxLog(pX, " ERROR: XOnlineFriendsStartup returned FAILURE\n");
         return -1;
     }
     pX->iEnumCount = -1;
-    if (XOnlineFn31ABFE(0, BUDDYXBOX_MAX_ENUM, 0, &pX->hEnum, pX->aEnum, &pX->iEnumCount) < 0)
+    if (XOnlineMutelistGet(0, BUDDYXBOX_MAX_ENUM, 0, &pX->hEnum, pX->aEnum, &pX->iEnumCount) < 0)
         pX->hEnum = 0;
     BuddyXboxClose(pX);
     return 0;
@@ -229,13 +229,21 @@ void BuddyXboxDelete(BuddyXboxT *pX)
         pX->pFree(pX);
 }
 
+// (p4x) Not in the game's image: nothing calls it and the linker dropped it (/OPT:REF). A function of the original file
+// between BuddyXboxStart and BuddyXboxSetCb used this literal, because "EA::CrossGame" (0x37101C) stands in front of
+// BuddyXboxSetCb's literals and only BuddyXboxCommand, behind it, uses it. What that function did is a guess.
+int BuddyXboxAnnounce(BuddyXboxT *pX, int iState)
+{
+    return XOnlineNotificationSetState(0, iState, pX->session, 13, "EA::CrossGame");
+}
+
 // FUNCTION: 0x00225B80 _BuddyXboxRequest
 int BuddyXboxRequest(BuddyXboxT *pX, const char *pName)
 {
     int hTask;
     int iResult;
 
-    iResult = XOnlineFn31AB85(0, pName, 0, &hTask);
+    iResult = XOnlineFriendsRequestByName(0, pName, 0, &hTask);
     if (iResult == 0)
     {
         iResult = XOnlineTaskContinue(hTask);
@@ -277,16 +285,16 @@ int BuddyXboxSetCb(BuddyXboxT *pX, const char *pName, int iAction)
             iResult = 0;
         break;
     case 'J':
-        iResult = XOnlineFn31ABD2(0, pFriend, 0);
+        iResult = XOnlineFriendsAnswerRequest(0, pFriend, 0);
         break;
     case 'E':
-        iResult = XOnlineFn31ABD2(0, pFriend, 1);
+        iResult = XOnlineFriendsAnswerRequest(0, pFriend, 1);
         break;
     case 'I':
         iResult = BuddyXboxRequest(pX, pName);
         break;
     case 'M':
-        iResult = XOnlineFriendsRequest(0, *(BuddyXboxXuidT *)pFriend);
+        iResult = XOnlineMutelistAdd(0, *(BuddyXboxXuidT *)pFriend);
         break;
     default:
         BuddyXboxLog(pX, "\n UNKNOWN ACTION TYPE --- NOT DONE \n");
@@ -324,25 +332,25 @@ int BuddyXboxCommand(BuddyXboxT *pX, const char *pName, int iAction)
         break;
     case 'V':
         aCopy = *pFriend;
-        iResult = XOnlineFriendsGameInviteRevoke(0, pX->session, 1, &aCopy);
+        iResult = XOnlineFriendsRevokeGameInvite(0, pX->session, 1, &aCopy);
         break;
     case 'R':
-        iResult = XOnlineFn31ABDD(0, pFriend, 2);
+        iResult = XOnlineFriendsAnswerGameInvite(0, pFriend, 2);
         if (iResult == 0 || iResult == 1)
             iResult = 0;
         break;
     case 'J':
         if ((pFriend->dwState & 0x8000000) > 0)
-            iResult = XOnlineFn31ABDD(0, pFriend, 0);
+            iResult = XOnlineFriendsAnswerGameInvite(0, pFriend, 0);
         break;
     case 'E':
         if ((pFriend->dwState & 0x8000000) > 0)
-            iResult = XOnlineFn31ABDD(0, pFriend, 1);
+            iResult = XOnlineFriendsAnswerGameInvite(0, pFriend, 1);
         break;
     case 'N':
         if ((pFriend->dwState & 0x10) > 0)
         {
-            iResult = XOnlineFn31ABE8(0, pFriend);
+            iResult = XOnlineFriendsJoinGame(0, pFriend);
             if (iResult >= 0)
                 iResult = 0;
         }
@@ -367,7 +375,7 @@ int BuddyXboxGetName(BuddyXboxT *pX, int iIndex, void *pUnused, int iSize, char 
     pOut[0] = 0;
     if (pX->hTask0C && pX->hTask10 && iIndex > 0)
     {
-        iResult = XOnlineFn31AB6F(iIndex, 1, 100, awName);
+        iResult = XOnlineFriendsGetTitleName(iIndex, 1, 100, awName);
         for (i = 0; i < lstrlenW(awName) && i < iSize - 1; i++)
             pOut[i] = (char)awName[i];
         pOut[i] = 0;
