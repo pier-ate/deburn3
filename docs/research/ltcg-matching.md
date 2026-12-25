@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 198 sections, 603 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 199 sections, 607 KB
 
 | # | Section | File |
 |---|---|---|
@@ -624,6 +624,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 606 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
 | 607 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
 | 608 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 609 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7231,4 +7232,38 @@ Harness matches that differed in the whole-program link (1 to 3; relink of ltcgf
    CONV_STACK or CONV_STACK_ASM, makes it escape. The stand-in of 0x1A6B40 now has the shape of the game's first loops, which gives its convention without a pin.
 6. The slot pass counts references before equal tails are merged. Two equal arms with one store fold too early to count; three (`if (a) x = p; else if (b) x = p;
    else x = p;`) or a nested pair count one more and leave no code. `slotorder.py --what "5+1"` said beforehand that one reference was missing.
+
+## m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25)
+
+From 0x118410 (238 -> 23; 0 in harness and link with a caller-pop `CVec4::Dot`, merge item) and 0x123FD0 (475 -> 23). C2.Dll addresses for its base 0x10700000.
+
+1. **The register set left over** ("k3x" 1), what it does and what to do. Every value copies the class's set when it is made (0x1077C18F); the set is rebuilt for
+   the function itself only after that (0x10780718, 0x10770A9A). So only the FIRST round works with the predecessor's set: a value that would take EBX is split
+   there and all later registers follow. 0x118410 had equal values and keys in both states and scored 114 or 238. In link i23 six of 6,784 functions
+   start without EBX (XGBytesPerPixelFromFormat, GenerateContacts, ApplyForceCapped 0x1206D0, SetupPairFromBody, 0x118410, 0x125E20).
+   - Inside one depth the order is last object to first and, in a file, end to start (0x1070CFDF). So **functions must stand in the file in the game's address
+     order**. AddContactTriangle 0x11AC30 (aligned) stood in front of 0x119F40 and was compiled right before 0x118410 (228 in the link); at its address
+     the function before is 0x1203A0 and the link gives 0 (relink m43x_a: 4192 -> 4193, 0 lost).
+   - The harness and the link have different predecessors, so a harness MATCH can fail in the link and the reverse. Before working on register roles in which EBX is
+     missing or free: `python tools/allocstate.py 0x<va>`, and `--link DIR NAME` for the predecessor in a link.
+2. **When `add esp` after cdecl calls is joined** (0x10776480): a pending pop waits and is added to the next. The wait ends at a label, branch or block border, inline
+   asm, any other instruction that defines ESP, a cdecl call whose own pop differs from the bytes pushed since, a sum above 0x3F and, in ALIGNMENT MODE, at a call
+   while the pending amount is not a multiple of 8.
+3. **Alignment mode** is decided by the callees (walk 0x1070CD82): a callee with an 8-aligned object counts, and a `double` local is one, a `long double` local is
+   not (both have 8 bytes). PackQuat's `double t` alone made 0x118410 pop after every call; `long double t` keeps PackQuat at 0. Leads: 0x214B0, 0x73CE0, 0x4E450.
+4. **A callee-pop call ends the wait even if it pops nothing** (thiscall member, stdcall). The game carries a pop over two calls of Dot 0x13C60 (0x118B87, 0x118B98),
+   so its Dot is caller-pop: a free function or a `__cdecl` member.
+5. **References that leave no code** decide slots (`slotorder.py --what`): two arms that call one inline helper have two sets of locals (106 for 153); nested ifs
+   whose two else arms store the same value count two (64 for 106); a parameter of an inlined function is stored and read again, and the read is folded away.
+6. **An arm that stands behind a later jump, without a loop,** = the compiler followed a flag it knows in that arm. Set the flag in each arm and write one
+   `if (flag) .. else ..`, no goto (0x118986: 33 for 64; also 0x6DE50, 0x12D640, 0xA0BF0, 0x80730, 0x1C3750). With a loop it is an exit of an inlined search.
+7. **Two rows of a matrix loaded before either is stored** = the source copies the whole matrix to a local (`CMatrix m; m = q.ToMatrix();`) and reads the rows from
+   it; the copy disappears (0x118A54: 23 for 33).
+8. **A block in a big function that repeats a smaller function = that function, expanded.** 0x123FD0 contains SpawnDebrisPiece 0x12FA40 with constants for four
+   parameters. Written out by hand: 475, with all slots shifted and a pointer without its register; the same statements as a `__forceinline` function with all
+   parameters: 189. Look for it by the constants (ids, rare floats) that occur in another function: `grep` the literal in src/ first.
+9. **Order of the stores in front of an expanded call** = order of evaluation. Arguments go right to left; a value stored too early for that is a local in a statement
+   of its own (`id = ..;` before the call: 82 for 189).
+10. **A stand-in two levels down counts.** The stand-in of 0x129770 did not write EDX as the real one does, so 0x12E450 took `this` in EDX instead of ESI and 0x123FD0
+    had one more instruction and two wrong loop pads (31 for 82). The conv lines show the callee, not the callee's callee: check with xmmclobber.py --gp.
 

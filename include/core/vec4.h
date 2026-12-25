@@ -129,8 +129,9 @@ struct __declspec(align(16)) CVec4
         return r;
     }
 
-    // 0x00013C60 (app_001): xyz dot product (this in ECX, o in EAX, result in XMM0).
-    float Dot(const CVec4 &o) const
+    // 0x00013C60 (app_001): xyz dot product (this in ECX, o in EAX, result in XMM0). m43x: a caller-pop call: 0x118410 carries the pop of the
+    // cdecl call before over two calls of Dot (0x118B87, 0x118B98), which a thiscall callee would end. Perhaps a free function originally.
+    float __cdecl Dot(const CVec4 &o) const
     {
         __m128 sq = _mm_mul_ps(v, o.v);
         __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
