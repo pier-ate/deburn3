@@ -1,0 +1,161 @@
+verdict	callee	name	our_symbol	regs	slots	game_sites	src_callers	pair	game_clean	ours_clean	game_all	ours_all	open_callers	note
+LOCAL	0x1a6070	RunLink	?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z	eax+edx+ebx+edi	4	2	2	ebx<s1	0:0	0:0	1:0	0:1	0x1a3470:1	
+LOCAL	0x1a6070	RunLink	?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z	eax+edx+ebx+edi	4	2	2	ebx<s2	0:0	0:0	1:0	0:1	0x1a3470:1	
+LOCAL	0x1a6070	RunLink	?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z	eax+edx+ebx+edi	4	2	2	ebx<s4	0:0	0:0	1:0	0:1	0x1a3470:1	
+LOCAL	0x1a6070	RunLink	?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z	eax+edx+ebx+edi	4	2	2	ebx<s3	0:0	0:0	1:0	0:1	0x1a3470:1	
+LOCAL	0x1c1bf0	CFeSpriteDef_SetupStyledText	?SetupStyledText@CFeSpriteDef@@QAEXMMMPBGPBUCVec2@@11HPBUCVec4@@PAUCFont@@@Z	eax+edx+edi+xmm2	5	5	4	s2<xmm2	1:3	0:4	1:3	0:4	0x18f060:1	
+LOCAL	0x1c1bf0	CFeSpriteDef_SetupStyledText	?SetupStyledText@CFeSpriteDef@@QAEXMMMPBGPBUCVec2@@11HPBUCVec4@@PAUCFont@@@Z	eax+edx+edi+xmm2	5	5	4	s3<xmm2	1:3	0:4	1:3	0:4	0x18f060:1	
+LOCAL	0x1c1bf0	CFeSpriteDef_SetupStyledText	?SetupStyledText@CFeSpriteDef@@QAEXMMMPBGPBUCVec2@@11HPBUCVec4@@PAUCFont@@@Z	eax+edx+edi+xmm2	5	5	4	s4<xmm2	1:3	0:4	1:3	0:4	0x18f060:1	
+LOCAL	0x1c4ee0	CFeSpriteDef_SetupStyledTextB	?SetupStyledTextB@CFeSpriteDef@@QAEXMMMPBGPBUCVec2@@11HPBUCVec4@@PAUCFont@@@Z	eax+edx+edi+xmm2	5	7	4	edx<s1	0:6	1:5	0:6	1:5	0x18f060:1	
+LOCAL	0xf68e0	?SetText@CFeSprite@@QAEXPBUCVec2@@0PBUCVec4@@1MMPBGEM@Z	?SetText@CFeSprite@@QAEXPBUCVec2@@0PBUCVec4@@1MMPBGEM@Z	eax+ecx	8	44	33	eax<s1	0:14	0:13	15:23	16:22	0x58f80:1	
+FREE	0x485f0	?Lerp@@YA?AUCVec2@@ABU1@0M@Z	?Lerp@@YA?AUCVec2@@ABU1@0M@Z	ecx+edx	2	4	1	-					0xdb4e0	free
+FREE	0x4b280	BoostGlowLayout	?BoostGlowLayout@@YAHPBQAUSBoostMsg@@PBUCVec2@@1@Z	eax	2	0	1	-					0x4b4d0	free
+FREE	0x5ec40	PickEventCar	?PickEventCar@@YG?AUSCarId@@PBUSCarPick@@HPAVCEventRequest@@H@Z	eax+ecx	2	2	1	-					0x5f0a0	free
+FREE	0xbdd90	Func_BDD90	?Func_BDD90@@YAPAUCVec2@@PAVCB3CarouselComponent@@PAU1@H@Z	eax+ecx+edx	0	2	1	-					0xbcba0	free
+FREE	0xcd7d0	CFeIdPair::Is	?Is@CFeIdPair@@QBE_NHH@Z	eax	2	3	1	-					0xcf2e0	free
+FREE	0xcfa90	CB3OnScreenKeyboardComponent::Func_CFA90	?Func_CFA90@CB3OnScreenKeyboardComponent@@QAEXG@Z	esi	1	3	1	-					0xcf2e0	free
+FREE	0xd7730	CFeFlashSprite::SetPhase	?SetPhase@CFeFlashSprite@@QAEXMM@Z	eax+xmm1	0	1	1	-					0xdb4e0	free
+FREE	0xd7e00	FeSetPulseRect	?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z	eax+ecx+edx+xmm1	0	4	1	-					0xdb4e0	free
+FREE	0xd84d0	CB3SatNavComponent::IndexOfId	?IndexOfId@CB3SatNavComponent@@QAEHH@Z	eax+edi	0	3	1	-					0xd8530	free
+FREE	0xefc60	CB3VOptionsSelectComponent::Func_EFC60	?Func_EFC60@CB3VOptionsSelectComponent@@QAEXHM@Z	eax+xmm5	1	3	1	-					0xeff90	free
+FREE	0xf5d50	DrawGlobeBackdrop	?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z	edi	2	1	1	-					0xf31e0	free
+FREE	0xf9320	CFeSpriteDef::SetupVehicleIcon	?SetupVehicleIcon@CFeSpriteDef@@QAEXPBUCVec2@@0PBUCVec4@@H0H_N@Z	ebx+esi+edi	5	1	1	-					0xbcba0	free
+FREE	0x105fc0	Func_105FC0	?Func_105FC0@@YGXPAVCPlayerCar@@PAUCNearResult@@PAUCRacer@@M@Z	eax+xmm1	2	1	1	-					0x105bd0	free
+FREE	0x107fd0	Func_107FD0	?Func_107FD0@@YA_NPBUCVec4@@PBUCMatrix@@1PAM@Z	esi	3	15	1	-					0x1084e0	free
+FREE	0x108080	Func_108080	?Func_108080@@YA?AUCVec4@@PBUCOrientedBox@@PBU1@@Z	eax+ecx	1	3	1	-					0x1084e0	free
+FREE	0x108240	Func_108240	?Func_108240@@YAPAUCVec4@@PBUCBoxLimits@@PAMPAU1@PBU1@@Z	ecx+edx	2	1	1	-					0x1084e0	free
+FREE	0x157a60	GetCourse	?GetCourse@@YAHHH@Z	eax+ecx	0	1	1	-					0xd8530	free
+FREE	0x16c370	CB3AIAvoidanceMap::GetFreeSpace	?GetFreeSpace@CB3AIAvoidanceMap@@QBEMH@Z	eax+ecx	0	16	1	-					0x16c4b0	free
+FREE	0x16c390	CB3AIAvoidanceMap::GetCoverValue	?GetCoverValue@CB3AIAvoidanceMap@@QBEMH@Z	eax+ecx	0	2	1	-					0x16c4b0	free
+FREE	0x1778c0	CB3AITarget::CalculateNearEdgePosition	?CalculateNearEdgePosition@CAIPlanner@@QAEXGHPAUCVec4@@PAEPAG@Z	eax	5	8	1	-					0x176af0	free
+FREE	0x178d20	CB3AITargetSpline::GetSplineIndices	?GetSplineIndices@CRoadTrack@@QAE_NGPAH@Z	eax+edx+esi	0	1	1	-					0x178e10	free
+FREE	0x1941c0	CRaceProgress::EitherMet	?EitherMet@CRaceProgress@@QAE_NPAU1@@Z	eax+ecx	0	2	1	-					0x18f060	free
+FREE	0x199eb0	?PostAward@CScoreCombo@@QAEXHH@Z	?PostAward@CScoreCombo@@QAEXHH@Z	eax+ecx+esi	0	1	1	-					0x25cc0	free
+FREE	0x19b890	CTrafficJunction::Update	?Update@CTrafficJunction@@QAEX_NM@Z	edi	2	1	1	-					0x1a20f0	free
+FREE	0x19c640	UnpackLight	?UnpackLight@@YAXPBUSPackedLight@@PAUSLight@@@Z	ecx+edx	0	5	1	-					0x19d400	free
+FREE	0x19e6d0	CTrafficLight::Update	?Update@CTrafficLight@@QAEXM@Z	esi	1	1	1	-					0x1a20f0	free
+FREE	0x19f1c0	CTrafficCar::Advance	?Advance@CTrafficCar@@QAE_N_N@Z	eax	1	1	1	-					0x1a20f0	free
+FREE	0x19f560	CTrafficCar::UpdateSpeed	?UpdateSpeed@CTrafficCar@@QAEXH_N0@Z	edi	3	1	1	-					0x1a20f0	free
+FREE	0x1a3110	UpdateRacerSection	?UpdateRacerSection@@YGXHPAUCTrafficWorldView@@MH@Z	ecx	3	1	1	-					0x1a20f0	free
+FREE	0x1a6b40	CB3TrafficVehicle::Update	?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z	eax	2	1	1	-					0x1a20f0	free
+FREE	0x1ab650	EntityMgr_AddDebugQuad	?EntityMgr_AddDebugQuad@@YGXPAUSDebugTriBuffer@@PBUCVec4@@1111111@Z	ecx+edi	7	4	1	-					0x1ab820	free
+FREE	0x1ac430	SDebugWallBuffer::BuildWalls	?BuildWalls@SDebugWallBuffer@@QAEXH@Z	esi	1	1	1	-					0x1ab820	free
+FREE	0x1bd150	CLobbyClient::RequestRankRange	?RequestRankRange@CLobbyClient@@QAEHHHHHH@Z	esi	5	1	1	-					0xb0ac0	free
+FREE	0x1bd1d0	CLobbyClient::RequestRankTop	?RequestRankTop@CLobbyClient@@QAEHHHHH@Z	esi	4	1	1	-					0xb0ac0	free
+FREE	0x1bd250	CLobbyClient::RequestRankUsers	?RequestRankUsers@CLobbyClient@@QAEHHHHHPBXH@Z	esi+edi	5	1	1	-					0xb0ac0	free
+FREE	0x1bdc90	CBuddyClient::GetBuddyName	?GetBuddyName@CBuddyClient@@QAEHHPAD@Z	eax+ecx	1	1	1	-					0xb0ac0	free
+FREE	0x1c81c0	Draw2DTriangles	?Draw2DTriangles@@YAXPBUCVec4@@HPBUCVec2@@11@Z	eax+ecx	3	1	1	-					0x48c00	free
+FREE	0x117e0	CMatrix::operator*=	??XCMatrix@@QAE?AU0@ABU0@@Z	ecx	2	2	2	-					0x118410	free
+FREE	0x43ef0	DrawDebugLines	?DrawDebugLines@@YAXPBUCMatrix@@PAUCDebugVertex@@H@Z	eax	2	3	2	-					0x131f60	free
+FREE	0x5dd40	DrawFadeQuads	?DrawFadeQuads@@YAXPBUCVec4@@00PBUCVec2@@11H11M@Z	eax+ecx	8	3	2	-					0x5b670	free
+FREE	0xb2350	?ShowResultPrompt@COnlineScreen3ABF9C@@QAEXH@Z	?ShowResultPrompt@COnlineScreen3ABF9C@@QAEXH@Z	eax	1	2	2	-					0xb0ac0	free
+FREE	0xb23f0	FormatRankField	?FormatRankField@@YGXHPAGH@Z	eax	2	2	2	-					0xb1ea0	free
+FREE	0xd7610	CFeFlashSprite::Init	?Init@CFeFlashSprite@@QAEXPBUCVec2@@00PBUCVec4@@MHEEC@Z	eax+ecx+esi+edi	6	3	2	-					0xdb4e0	free
+FREE	0xe12d0	CB3SatNavComponent::Func_E12D0	?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z	eax	2	5	2	-					0xd8530	free
+FREE	0xefed0	CB3VOptionsSelectComponent::MoveBar	?MoveBar@CB3VOptionsSelectComponent@@QAEXM@Z	eax	1	5	2	-					0xeff90	free
+FREE	0xf67b0	MeasureFeText	?MeasureFeText@@YAMPBGE@Z	eax	1	4	2	-					0x58f80	free
+FREE	0xf9240	CFeSpriteDef::SetupIcon	?SetupIcon@CFeSpriteDef@@QAEXPBUCVec2@@00HHPBUCVec4@@_N@Z	eax+ecx+esi+edi	4	2	2	-					0xbcba0	free
+FREE	0x117520	UnpackQuat	?UnpackQuat@@YA?AUCQuat@@I@Z	eax+edi	0	2	2	-					0x118410	free
+FREE	0x1253c0	CCarView::Func_1253C0	?Func_1253C0@CCarView@@QAEX_N@Z	esi	1	2	2	-					0x115130	free
+FREE	0x12c670	CPartDyn::Func_12C670	?Func_12C670@CPartDyn@@QAEXM@Z	eax	1	2	2	-					0x123fd0	free
+FREE	0x12f8e0	CPartDyn::Func_12F8E0	?Func_12F8E0@CPartDyn@@QAE_NH@Z	eax+ecx	0	4	2	-					0x123fd0	free
+FREE	0x12f9b0	AddHit	?AddHit@@YGXPBMPAUCPartDyn@@PBUCVec4@@M@Z	esi+edi	2	2	2	-					0x123fd0	free
+FREE	0x130b40	CPartProbe::Func_130B40	?Func_130B40@CPartProbe@@QAEXPBUCVec4@@PBUSPartMesh@@0HPAU2@@Z	edx	5	20	2	-					0x130c80	free
+FREE	0x1319c0	?Set@CDebugArrow@@QAEXABUCVec4@@0000@Z	?Set@CDebugArrow@@QAEXABUCVec4@@0000@Z	ecx+edi	4	4	2	-					0x131f60	free
+FREE	0x158120	GetEventCourse	?GetEventCourse@@YAHHH@Z	ecx	1	2	2	-					0xd8530	free
+FREE	0x1586f0	GetTrackInfo	?GetTrackInfo@@YAX_KPAUCTrackInfo@@@Z	esi	2	2	2	-					0xdb4e0	free
+FREE	0x158840	GetLayoutBoxPosAt	?GetLayoutBoxPosAt@@YA?AUCVec2@@HH@Z	eax+ecx	1	5	2	-					0xdb4e0	free
+FREE	0x173c40	RoadRangeClear	?RoadRangeClear@@YA_NEGG@Z	eax+edx	1	3	2	-					0x175b10	free
+FREE	0x1746f0	CRoadSeg::Func1746F0	?Func1746F0@CRoadSeg@@QAEXGPAUCVec4@@@Z	ecx	2	2	2	-					0x16d420	free
+FREE	0x174880	AILaneRight	?AILaneRight@@YGXPAUCAISegHolder@@GPAUCVec4@@@Z	ecx	2	2	2	-					0x16d420	free
+FREE	0x174a50	CRoadSeg::IsBefore	?IsBefore@CRoadSeg@@QAE_NGG@Z	eax+esi	1	7	2	-					0x175b10 0x176af0	free
+FREE	0x17dcf0	CBreakerState::AddAward	?AddAward@CBreakerState@@QAEXHH@Z	eax+ecx	1	4	2	-					0x118410	free
+FREE	0x18fe80	CCarControls::PackFull	?PackFull@CCarControls@@QAEXPAUCControlPacket@@D@Z	esi+edi	1	2	2	-					0x118410	free
+FREE	0x18fef0	UnpackControls	?UnpackControls@@YAEPBUCControlPacket@@PAUCCarControls@@@Z	eax+ecx	0	2	2	-					0x118410	free
+FREE	0x19dfd0	CTrafficAxle::Follow	?Follow@CTrafficAxle@@QAEXPBUCVec4@@@Z	esi	1	4	2	-					0x1a7910	free
+FREE	0x1a5880	CTrafficNode::UpdateLinks	?UpdateLinks@CRoadNode@@QAEX_NHGM0@Z	eax+esi	4	2	2	-					0x1a20f0	free
+FREE	0x1b8fd0	LobbyParseInts3	?LobbyParseInts3@@YAXPAHPBD@Z	eax+ebx	0	3	2	-					0x1bb6b0	free
+FREE	0x1bd370	CLobbyClient::GetRankField	?GetRankField@CLobbyClient@@QAEHHHPADH@Z	esi+edi	3	2	2	-					0xb1ea0	free
+FREE	0x1be360	CBuddyClient::IsPending	?IsPending@CBuddyClient@@QAEHPBDPA_N@Z	eax+ecx+esi	0	4	2	-					0xb0ac0	free
+FREE	0x1c58a0	CFeCamera::SetupScaled	?FeCameraSetupScaled@@YGXPAUCFeSpriteDef@@PBUCVec2@@PBUCVec4@@111PBUCFeCamera@@@Z	ecx+ebx+esi+edi	3	3	2	-					0xdb4e0	free
+FREE	0x1c9500	?Write@CMemStream@@QAEHPBXH@Z	?Write@CMemStream@@QAEHPBXH@Z	ebx	2	2	2	-					0x118410	free
+FREE	0x1c9580	?Read@CMemStream@@QAEHPAXH@Z	?Read@CMemStream@@QAEHPAXH@Z	ebx	2	2	2	-					0x118410	free
+FREE	0xc9870	CFeHelpBox::Setup	?Setup@CFeHelpBox@@QAEXPBG_N1M@Z	esi	4	3	3	-					0xca8f0	free
+FREE	0xda910	?Func_DA910@CB3SatNavComponent@@QAEXM@Z	?Func_DA910@CB3SatNavComponent@@QAEXM@Z	esi	1	3	3	-					0xd8530	free
+FREE	0x111750	Func_111750	?Func_111750@@YGPAUCSlotCar@@PAUCCarMgr@@PAUCRacer@@1H@Z	ebx+esi	2	4	3	-					0x115130	free
+FREE	0x128a20	CPartFx::NearestParts	?NearestParts@CPartFx@@QAEXPAUCVec4@@PAD1PAM@Z	edi	4	3	3	-					0x123fd0	free
+FREE	0x1742f0	AILaneLength	?AILaneLength@@YGMGPAUCAISegHolder@@G@Z	eax	2	9	3	-					0x16d420	free
+FREE	0x175390	AILanePoint	?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z	eax+ecx	2	4	3	-					0x16d420	free
+FREE	0x19d360	CWorldStream::QueryB	?QueryB@CWorldStream@@QAE_NHPBXPAX@Z	ecx+esi	2	3	3	-					0x19d400	free
+FREE	0x1bdcd0	CBuddyClient::GetBuddyState	?GetBuddyState@CBuddyClient@@QAEHPBDPAH@Z	eax+ecx+esi	0	5	3	-					0xbbb90	free
+FREE	0x351770	D3D_BlockOnTime	?BlockOnTime@D3D@@YGXKK@Z	eax	1	4	3	-					0x32020	free
+FREE	0x1e1a0	Func_1E1A0	?Func_1E1A0@@YG_NHPAUSProfileRecord@@H@Z	ecx	2	4	4	-					0xd8530	
+FREE	0x328b0	CVec4::operator*=(const CVec4&)	??XCVec4@@QAE?AU0@ABU0@@Z	eax+ecx	1	7	4	-					0x34130 0x123fd0	
+FREE	0x328f0	Vec4Cross	?Vec4Cross@@YA?AUCVec4@@ABU1@0@Z	eax+ecx	1	19	4	-					0x1084e0 0x118410 0x1ab820	
+FREE	0xf91d0	GetFeIcon	?GetFeIcon@@YAPAUCTexture@@HH@Z	eax+ecx	0	5	4	-					0xbcba0	
+FREE	0x106720	Func_106720	?Func_106720@@YGMPAUCImpulseBody@@PBUCVec4@@11MPAU2@@Z	eax+ecx	4	5	4	-					0x123fd0	
+FREE	0x10e610	SetPartTarget	?SetPartTarget@@YAXPBUCPartVec3@@PAUCVehicle@@@Z	ecx+edx	0	5	4	-					0x115130	
+FREE	0x128c30	CPartFxEnd::PartAnchor	?PartAnchor@CPartFxEnd@@QAE?AUCVec4@@_NE@Z	eax+edx	2	8	4	-					0x131f60	
+FREE	0x157940	IsInRegion	?IsInRegion@@YADHH@Z	eax	1	4	4	-					0xd6d20	
+FREE	0x1748d0	CAILaneView::SegLength	?SegLength@CAILaneView@@QAEMG@Z	eax+ecx	0	8	4	-					0x16d420	
+FREE	0x175930	CRoadSeg::Distance	?Distance@CRoadSeg@@QAEMGPAUCVec4@@M@Z	esi+edi	2	5	4	-					0x176af0 0x178e10	
+FREE	0x1785c0	RoadLaneCheck	?RoadLaneCheck@@YGHPAUCAIPlanner@@EGG@Z	eax	3	6	4	-					0x176af0	
+FREE	0x1c0520	SUiPanel::Init	?Init@SUiPanel@@QAEXPBUCVec2@@0PBUCVec4@@MHPAUSUiItemList@@@Z	esi+edi	5	5	4	-					0xd8530 0xdb4e0	
+FREE	0x1c7c90	Draw2DStrip	?Draw2DStrip@@YAXPBUCVec4@@PBUCVec2@@1H@Z	eax+ecx	2	5	4	-					0x18f060	
+FREE	0x1064b0	CCarEntity::ApplyImpulse	?ApplyImpulse@CCarEntity@@QAEXABUCVec4@@0@Z	eax+esi	1	7	5	-					0x11d460 0x123fd0	
+FREE	0x174050	CRoadSeg::KeyNodeFlags	?KeyNodeFlags@CRoadSeg@@QAEIGPAUCKeyCtx@@@Z	ecx+edx	1	8	5	-					0x16d420	
+FREE	0x178310	CB3AITarget::LanesAreSideBySide	?LanesAreSideBySide@CRoadSeg@@QAEHGPAUCAIPlanner@@G@Z	ecx+edx	2	10	5	-					0x175b10	
+FREE	0x1a3970	CTrafficNet::ReleaseCar	?ReleaseCar@CB3TrafficSystem@@QAEXPAUCB3TrafficVehicle@@_N@Z	eax+esi	1	10	5	-					0x1a3470	
+FREE	0x1c18a0	?SetupRect@CFeSpriteDef@@QAEXPBUCVec2@@00PBUCVec4@@@Z	?SetupRect@CFeSpriteDef@@QAEXPBUCVec2@@00PBUCVec4@@@Z	ecx+edx+esi	2	8	5	-					0x18f060	
+FREE	0x11610	CVec4::operator*	??DCVec4@@QBE?AU0@M@Z	eax+edx+xmm0	0	18	6	-					0x1084e0 0x16c4b0	
+FREE	0x1579a0	IsOnCourse	?IsOnCourse@@YA_NHHH@Z	eax+ecx	1	6	6	-					0xd6d20 0xd8530	
+FREE	0x158080	IsEventOnCourse	?IsEventOnCourse@@YA_NHHH@Z	ecx	2	6	6	-					0xd6d20 0xd8530	
+FREE	0x1c75c0	Draw2DFlatRects	?Draw2DFlatRects@@YAXPBUCVec4@@PBUCVec2@@1H@Z	eax+ecx	2	8	6	-					0xf9ce0 0x18f060	
+FREE	0x13bd0	??YCVec4@@QAE?AU0@ABU0@@Z	??YCVec4@@QAE?AU0@ABU0@@Z	eax+ecx	1	8	7	-					0x1084e0	
+FREE	0x13d10	CQuat::ToMatrix	?ToMatrix@CQuat@@QBE?AUCMatrix@@XZ	eax+edx	0	9	7	-					0x118410	
+FREE	0x5dfd0	MeasurePromptText	?MeasurePromptText@@YAHPBUCVec2@@PAUCPromptTextView@@@Z	eax	1	7	7	-					0x5b670	
+FREE	0x63fd0	FormatTime	?FormatTime@@YAXPAGM@Z	xmm0	1	8	7	-					0x8bff0	
+FREE	0x106590	CCarEntity::TorqueAt	?TorqueAt@CCarEntity@@QBEXAAUCVec4@@ABU2@1@Z	eax	3	9	7	-					0x11d460 0x123fd0	
+FREE	0xced80	?Func_CED80B@CB3OnScreenKeyboardComponent@@QAEXE_N0@Z	?Func_CED80B@CB3OnScreenKeyboardComponent@@QAEXE_N0@Z	eax	3	8	8	-					0xcf2e0	
+FREE	0x106500	CCarEntity::ApplyForce	?ApplyForce@CCarEntity@@QAEXABUCVec4@@0@Z	eax+ecx	1	10	8	-					0x115130 0x123fd0	
+FREE	0x1c7ec0	DrawFeColouredQuad	?DrawFeColouredQuad@@YAXPBUCVec2@@0HPBUCVec4@@@Z	eax	3	22	8	-					0xf9ce0 0xfa840	
+FREE	0x34f9a0	D3DDevice_SetVertexShaderConstantNotInlineFast	@D3DDevice_SetVertexShaderConstantNotInlineFast@12	ecx+edx	1	8	8	-					0x4b4d0 0xf31e0	
+FREE	0x340e0	Lerp	?LerpCall@@YA?AUCVec4@@ABU1@0M@Z	eax	3	19	9	-					0x34130 0x5b670	
+FREE	0x173c60	CRoadTrack::ClearAhead	?ClearAhead@CRoadTrack@@QAE_NGG@Z	ecx+edx+edi	0	22	9	-					0x16d420 0x175b10	
+FREE	0xcf0d0	CB3OnScreenKeyboardComponent::Func_CF0D0	?Func_CF0D0@CB3OnScreenKeyboardComponent@@QAEX_NUCFeIdPair@@@Z	eax+esi	2	21	10	-					0xcf2e0	
+FREE	0x1574f0	CIdList::GetTrackPath	?GetTrackPath@CIdList@@QAEXPAD_K@Z	eax	2	10	10	-					0x5f0a0	
+FREE	0x174740	?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z	?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z	eax	2	18	11	-					0x16d420 0x175b10	
+FREE	0x1aed30	CgsIDToTrimmedString	?CgsIDToTrimmedString@@YAX_KPAD@Z	eax	2	11	11	-					0x11d460	
+FREE	0x1c7960	Draw2DColouredVerts	?Draw2DColouredVerts@@YAXPBUCVec2@@0H0PBUCVec4@@@Z	eax	4	13	11	-					0x4a470 0x4b4d0 0x5ca10	
+FREE	0x11f10	CRGBA::Set	?Set@CRGBA@@QAEXABUCVec4@@@Z	ecx+esi	0	23	12	-					0xf31e0	
+FREE	0x245ee0	__allshl	__allshl	eax+ecx+edx	0	16	12	-					0x115130	
+FREE	0x11570	CVec4::operator-	??GCVec4@@QBE?AU0@XZ	eax	1	28	13	-					0x34130 0x1084e0 0x131f60	
+FREE	0x125100	CSlotCar::Func_125100	?Func_125100@CSlotCar@@QAEXHMPAX@Z	esi	3	33	14	-					0x115130	
+FREE	0x34f840	D3DDevice_SetVertexShaderConstant1	@D3DDevice_SetVertexShaderConstant1@8	ecx+edx	0	25	15	-					0x34130	
+FREE	0xf0d30	CB3VOptionsSelectComponent::SetItemEnabled	?SetItemEnabled@CB3VOptionsSelectComponent@@QAEXH_N@Z	eax+esi+edi	0	20	16	-					0x9bf20	
+FREE	0x13e50	?ToMatrix@CQuatPos@@QBE?AUCMatrix@@XZ	?ToMatrix@CQuatPos@@QBE?AUCMatrix@@XZ	eax	1	17	17	-					0x118410 0x131f60 0x1a20f0	
+FREE	0x18e050	CRacer::Retire	?Retire@CRacer@@QAEXH@Z	eax	1	20	17	-					0x25cc0	
+FREE	0x115c0	CVec4::operator*=	??XCVec4@@QAE?AU0@M@Z	eax+ecx+xmm0	0	33	18	-					0x1084e0 0x123fd0	
+FREE	0x31330	TransformDirection	?TransformDirection@@YA?AUCVec4@@ABUCMatrix@@ABU1@@Z	eax	2	33	20	-					0x34130 0x118410 0x11c7c0 0x123fd0	
+FREE	0x1c7710	Draw2DTexturedStrip	?Draw2DTexturedStrip@@YAXPBUCVec4@@PBUCVec2@@1H1@Z	eax+ecx	3	66	21	-					0x4a740 0x4b4d0 0x4fca0 0x5b670	
+FREE	0x11b10	CMatrix::GetQuat	?GetQuatOf@@YAXAAUCVec4@@ABUCMatrix@@@Z	eax+ecx	0	24	22	-					0x118410	
+FREE	0x1066a0	CPlayerCar::VelocityAt	?VelocityAt@CPlayerCar@@QBE?AUCVec4@@PBU2@@Z	eax+ecx	1	32	22	-					0x11d460 0x123fd0	
+FREE	0x11900	CMatrix::Rotation	?Rotation@CMatrix@@SA?AU1@ABUCVec4@@M@Z	eax+xmm0	1	70	28	-					0xf31e0 0x118410 0x11d460 0x123fd0	
+FREE	0x1c7430	?Draw2DRects@@YAXPBUC2DColour@@PBUCVec2@@1H1@Z	?Draw2DRects@@YAXPBUC2DColour@@PBUCVec2@@1H1@Z	eax+ecx	3	61	29	-					0x4b4d0 0xfa840	
+FREE	0x34f8f0	D3DDevice_SetVertexShaderConstant4	@D3DDevice_SetVertexShaderConstant4@8	ecx+edx	0	47	29	-					0xf31e0 0xf59b0	
+FREE	0x13c60	CVec4::Dot	?Dot@CVec4@@QBEMABU1@@Z	eax+ecx	0	55	32	-					0x34130 0x1084e0 0x118410 0x11d460 0x123fd0	
+FREE	0x2ddf0	CTexDict::Find	?Find@CTexDict@@QAEPAUCTexture@@PBD@Z	esi	1	64	34	-					0xce2b0	
+FREE	0xef600	CB3VOptionsSelectComponent::SetItem	?SetItem@CB3VOptionsSelectComponent@@QAEXHHM@Z	xmm5	3	86	34	-					0x9bf20	
+FREE	0x116a0	CVec4::operator=	??4CVec4@@QAE?AU0@ABU0@@Z	eax+ecx	1	127	35	-					0x34130 0x1084e0 0x118410 0x123fd0 0x18f060	
+FREE	0x1b2ef0	IntToWStr	?IntToWStr@@YAPAGPAGIHG@Z	eax+ecx	2	65	41	-					0x58f80 0x8bff0	
+FREE	0x116e0	CMatrix::operator*	??DCMatrix@@QBE?AU0@ABU0@@Z	ecx	2	82	42	-					0xf31e0 0x11d460 0x123fd0 0x131f60	
+FREE	0x1c19a0	CFeSprite::SetImage	?SetImage@CFeSprite@@QAEXPBUCVec2@@00PBUCVec4@@PAUCTexture@@00H@Z	ecx+edx+edi	6	72	45	-					0xd6d20	
+FREE	0x13ca0	TransformPoint	?TransformPoint@@YA?AUCVec4@@ABUCMatrix@@ABU1@@Z	eax	2	88	49	-					0x34130 0x11d460 0x123fd0 0x18f060	
+FREE	0x1aecc0	CgsIDToString	?CgsIDToString@@YAX_KPAD@Z	edi	2	82	52	-					0x9bf20 0xd6d20 0xd8530	
+FREE	0x1c1b20	CHudSprite::SetFontText	?SetupFontText@CFeSpriteDef@@QAEXMPAUCFont@@PBUCVec2@@1PBUCVec4@@PBGP6AXPAU1@PAX@Z@Z	eax+esi+xmm2	5	74	53	-					0xd6d20	
+FREE	0x1b2c60	Utf8ToUnicode	?Utf8ToUnicode@@YAXPBDPAGH@Z	eax+edx	1	98	72	-					0x8bff0 0xb1ea0 0xbbb90	
+FREE	0x1c68c0	CFeTexDict::Free	?Free@CFeTexDict@@QAEXHPAX@Z	eax+ecx	1	196	87	-					0xb1ea0 0xdb4e0	
+FREE	0xcbe40	C_vt_003AB5A0::SetPromptTexts	?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z	eax+ecx	5	138	90	-					0xb0ac0 0xb1ea0	
+FREE	0x146e0	CStateMachine::SetState	?SetState@CStateMachine@@QAEX_KH@Z	edi	3	270	117	-					0x26c20	
+FREE	0x1c6850	CFeTexDict::Alloc	?Alloc@CFeTexDict@@QAEPAUCFeSpriteDef@@HH@Z	eax+ecx	1	382	165	-					0x58f80 0xbcba0 0xd6d20 0xdb4e0	
+FREE	0x141010	CSfxPlayer::Play	?Play@CSfxPlayer@@QAEXH_KMM_NM@Z	eax	6	458	233	-					0xbbb90	

@@ -86,6 +86,20 @@ class Verdict(unittest.TestCase):
         both_lea = sl('lea eax, [esi + 0x10]', 'lea ecx, [ebx + 0x10]')
         self.assertEqual(A.role_swaps([(both_lea, both_lea)], ['eax', 'ecx']), {('eax', 'ecx'): [0, 0]})
 
+    # --open (m45x)
+    def test_tok_info_and_order_votes(self):
+        sl = [(('eax',), False, False, 'mov eax, dword ptr [esi + 4]'), ((), True, False, 'push 0'),
+              (('ecx',), False, False, 'mov ecx, edi'), ((), True, False, 'push eax')]
+        inf = A.tok_info(sl, ('eax', 'ecx'), 2)
+        self.assertEqual({k: v[0] for k, v in inf.items()}, {'eax': 0, 'ecx': 2, 's1': 3, 's2': 1})
+        self.assertEqual((inf['s2'][1], inf['s1'][1]), ('imm', 'reg'))
+        votes = A.order_votes([inf], False)
+        self.assertNotIn(('s1', 's2'), votes)               # the ABI fixes the order of two pushes
+        self.assertEqual(votes[('ecx', 's1')], [1, 0])
+        self.assertEqual(votes[('ecx', 's2')], [0, 1])
+        clean = A.order_votes([dict(inf, eax=(0, 'mem'))], True)
+        self.assertNotIn(('eax', 'ecx'), clean)             # a load goes first by its priority: no vote
+
     def test_strongest_pair_wins(self):
         game = {('eax', 'ecx'): [3, 0, 0], ('eax', 'esi'): [0, 3, 0]}
         ours = {('eax', 'ecx'): [3, 0, 0], ('eax', 'esi'): [2, 0, 0]}

@@ -37,7 +37,7 @@ CVec4 g_fe_5578B0;
 CFont *g_font;
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h6w: &g_752D80 (tools/escadd.py: 0xCA8F0 57 -> 30, its score in the whole-program link).
-void *volatile g_escape4C0[] = { &g_feTexDict.m_textureId, &g_fe_46889C, /* not g_fe_570868: esc245, 0xC9870 */ &g_fe_5578B0, &g_font, &g_feTextHeap, &g_752D80 };
+void *volatile g_escape4C0[] = { &g_feTexDict.m_textureId, &g_fe_46889C, /* not g_fe_570868: esc245, 0xC9870 */ &g_fe_5578B0, &g_font, &g_feTextHeap, &g_752D80, &g_fe_557A60 /* m45x: 0xCA8F0 */ };
 // 0xC9B00 line layout: now the real draft body in src/frontend/widgets/C_vt_003AB4C0.cpp (p559).
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;

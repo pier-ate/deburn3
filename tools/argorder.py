@@ -27,6 +27,13 @@ usage:
   python tools/argorder.py [--jobs 6] [--top 30] [--tu SUBSTR] [--min-sites 3]
   python tools/argorder.py --callee 0x1C7430 [--tu SUBSTR]     # every paired site of one callee, both slices
   python tools/argorder.py --pinned [--tu SUBSTR] [--top 40]   # (esc661) pinned / explicit-convention callees
+  python tools/argorder.py --open [PROGRESS_JSON] [--top 90]   # (m45x) the open functions' callees, game order over ALL sites
+
+--open (m45x, rule 251): every callee with >= 2 arguments (one in a register) of a function that is not a MATCH in
+PROGRESS_JSON (default build/progress.json). Per pair of arguments (registers, s1.. = stack slots) the game's order over all
+its call sites and ours over all src callers; `clean` leaves out sites where one of the two is a memory load. WRONG? =
+opposite majorities (the declaration), LOCAL = only the open caller differs, FREE = nothing visible. 2026-12-25: 0 WRONG?,
+9 LOCAL rows, 151 FREE callees of 60 open functions. -> build/reports/argorder_open.tsv; ~1 min, no compile.
 
 --pinned (esc659's rule, docs/research/batches/esc661.md): `__fastcall FindListener(pos, set)` + PIN_FUNC reached
 the game's ECX/EDX, but every plain game site loaded pos (ECX) before the set (EDX): the callee is the member
@@ -510,6 +517,122 @@ def pinned_scan(res, name2va, conv, names, out_path, top, every=False):
                                                         os.path.relpath(sp, ROOT)))
 
 
+# ---- --open (m45x): argument order per callee of the open functions, pushes and registers together ----
+
+def tok_info(sl, regs, nslots):
+    """{argument token: (position in the slice, class)} for one call; class as reg_classes(), pushes included.
+    `early` = the value does not depend on a memory read or an ESP address in the slice, so only the declaration
+    (and the scheduler's successor count) places it."""
+    out = {}
+    cls = reg_classes(sl, regs)
+    for n, (wr, push, _esp, _) in enumerate(sl):
+        for r in regs:
+            if r in wr and not push:
+                out[r] = (n, cls.get(r, 'other'))
+    pushes = [n for n, s in enumerate(sl) if s[1]]
+    for m, n in enumerate(reversed(pushes[-nslots:] if nslots else [])):
+        op = sl[n][3].partition(' ')[2]
+        out['s%d' % (m + 1)] = (n, 'mem' if '[' in op else 'imm' if re.match(r'^-?(0x)?[0-9a-f]+$', op) else 'reg')
+    return out
+
+
+def order_votes(infos, clean):
+    """{(a, b): [a first, b first]} over all token pairs but two pushes (their order is the ABI's). `clean`: only
+    sites where neither token reads memory (a load goes first by its +32 priority)."""
+    out = defaultdict(lambda: [0, 0])
+    for inf in infos:
+        ts = sorted(inf)
+        for i, a in enumerate(ts):
+            for b in ts[i + 1:]:
+                if a[0] == 's' and a[1:].isdigit() and b[0] == 's' and b[1:].isdigit():
+                    continue
+                if clean and ('mem' in (inf[a][1], inf[b][1])):
+                    continue
+                out[(a, b)][0 if inf[a][0] < inf[b][0] else 1] += 1
+    return out
+
+
+def open_scan(res, name2va, conv, names, openset, out_path, top):
+    """Rows (callee, token pair): the order all the game's callers use against ours, for every callee of a function
+    in `openset`. WRONG? = ours (clean sites of every caller) and the game (clean sites) prefer opposite orders;
+    LOCAL = they agree in general and only the open caller's site differs (scheduling, or the values); FREE = no
+    differing pair, `free` = few game sites, so the declaration was chosen from the callee alone."""
+    oimg = orig_img()
+    sites, cache = all_orig_sites(), {}
+    ours, diffs, sym, openc, allc = defaultdict(list), defaultdict(Counter), {}, defaultdict(set), defaultdict(set)
+    count = defaultdict(set)
+    for _rel, _stale, recs, _pins in res:
+        for v, _s, st, oc, nc in recs:
+            og, ng = defaultdict(list), defaultdict(list)
+            for c in oc:
+                og[c[1]].append(c)
+            for c in nc:
+                t = c[2] or name2va.get(c[1])
+                if t:
+                    ng[t].append(c)
+            for t, ol in og.items():
+                cv = conv(t)
+                if not cv or not cv[0] or len(cv[0]) + cv[1] < 2:
+                    continue
+                allc[t].add(v)
+                if v in openset:
+                    openc[t].add(v)
+                nl = ng.get(t, [])
+                for c in nl:
+                    sym[t] = c[1]
+                    if c[4] and sorted(c[4][0]) == sorted(cv[0]):
+                        ours[t].append(tok_info(c[3], *cv))
+                if v not in openset:
+                    continue
+                if len(ol) != len(nl):
+                    count[t].add(v)
+                    continue
+                for o, n in zip(ol, nl):
+                    a, b = tok_info(o[2], *cv), tok_info(n[3], *cv)
+                    for p in set(order_votes([a], False)) & set(order_votes([b], False)):
+                        if (a[p[0]][0] < a[p[1]][0]) != (b[p[0]][0] < b[p[1]][0]):
+                            diffs[t][(p, v)] += 1
+    rows = []
+    for t in openc:
+        cv = conv(t)
+        g = []
+        for s in sites.get(t, []):
+            f = oimg.starts[bisect.bisect_right(oimg.starts, s) - 1]
+            if f not in cache:
+                fi = oimg.func(f)
+                cache[f] = {c[0]: c[2] for c in calls_of(fi)} if fi else {}
+            if s in cache[f]:
+                g.append(tok_info(cache[f][s], *cv))
+        gc, ga, oc_, oa = order_votes(g, True), order_votes(g, False), order_votes(ours[t], True), order_votes(ours[t], False)
+        head = (t, names.get(t, sym.get(t, '?')), sym.get(t, '-'), '+'.join(cv[0]), cv[1], len(g), len(allc[t]))
+        pd = defaultdict(list)
+        for (p, v), n in diffs[t].items():
+            pd[p].append('%#x:%d' % (v, n))
+        for p, vs in pd.items():
+            a, b, c, d = gc[p] + oc_[p]
+            wrong = (a - b) * (c - d) < 0
+            rows.append(('WRONG?' if wrong else 'LOCAL',) + head +
+                        ('%s<%s' % p, '%d:%d' % (a, b), '%d:%d' % (c, d), '%d:%d' % tuple(ga[p]),
+                         '%d:%d' % tuple(oa[p]), ' '.join(sorted(vs)), ''))
+        if not pd:
+            rows.append(('FREE',) + head + ('-', '', '', '', '', ' '.join('%#x' % v for v in sorted(openc[t])),
+                                            'free' if len(allc[t]) <= 3 else ''))
+    order = {'WRONG?': 0, 'LOCAL': 1, 'FREE': 2}
+    rows.sort(key=lambda r: (order[r[0]], r[7], r[1]))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, 'w', encoding='utf-8') as f:
+        f.write('verdict\tcallee\tname\tour_symbol\tregs\tslots\tgame_sites\tsrc_callers\tpair\tgame_clean\tours_clean\t'
+                'game_all\tours_all\topen_callers\tnote\n')
+        for r in rows:
+            f.write('\t'.join('%#x' % x if i == 1 else str(x) for i, x in enumerate(r)) + '\n')
+    print('%d open functions, %d callees with >= 2 arguments, one in a register' % (len(openset), len(openc)))
+    print('verdicts: ' + ', '.join('%s %d' % kv for kv in Counter(r[0] for r in rows).items()))
+    for r in rows[:top]:
+        print('%-7s %#08x %-32s %s/%d sites %d/%d %-9s game %s ours %s (all %s / %s) %s'
+              % (r[0], r[1], r[2][:32], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13]))
+    print('rows -> %s' % os.path.relpath(out_path, ROOT))
+
+
 def sym_names():
     out = {}
     p = os.path.join(ROOT, 'config', 'symbols.csv')
@@ -561,6 +684,9 @@ def main():
     ap.add_argument('--all-callees', action='store_true',
                     help='with --pinned: the same verdicts for every callee, pinned or not (SWAP-CANDIDATE = R9 / '
                          'esc149 leads) -> build/reports/argorder_allcallees.tsv')
+    ap.add_argument('--open', nargs='?', const=os.path.join(ROOT, 'build', 'progress.json'), metavar='PROGRESS_JSON',
+                    help='(m45x) argument order (registers and pushes) of every callee of the functions that do not match '
+                         'in this progress.json, against all its game call sites -> build/reports/argorder_open.tsv')
     ap.add_argument('--ltcgfull', nargs='?', const='build/ltcgfull', metavar='DIR',
                     help='the --pinned --all-callees verdicts on a whole-program link (tools/ltcgfull.py output, '
                          'default build/ltcgfull): real callees, final conventions; callers marked `*` MATCH in '
@@ -607,6 +733,15 @@ def main():
                 c = None
             convs[va] = conv_key(c)
         return convs[va]
+
+    if a.open:
+        led = json.load(open(a.open))['files']
+        opens = {int(v, 16) for f, r in led.items() if not f.startswith('eaonline')
+                 for v, s in (r.get('results') or {}).items() if s != 'MATCH'}
+        open_scan(res, name2va, conv, sym_names(), opens,
+                  a.out if a.out != ap.get_default('out') else os.path.join(ROOT, 'build', 'reports', 'argorder_open.tsv'),
+                  a.top)
+        return
 
     if a.pinned:
         out = a.out if a.out != ap.get_default('out') else os.path.join(

@@ -754,18 +754,14 @@ struct SHelpBarView
 
 // One sprite's slide during the screen transition: pos copied out, y replaced, copied back (esc474).
 // `p` is the caller's: the game uses one CVec2 slot for this and for the arrows' slide.
-static __forceinline void HelpDropY(CFeSpriteDef *s, float cy, float drop, CVec2 &p)
+// m42x, m45x: `t` = 1 is the whole slide of 32 px. The sprite is read through the slot and stored through a local: two bases, so each load
+// has one possible alias more for the scheduler, which gives the game's load order in all five expansions.
+static __forceinline void HelpDropY(CFeSpriteDef *const &slot, float t, CVec2 &p)
 {
-    p = s->pos;
-    p.y = (cy - s->size.y * 0.5f) - drop;
-    s->pos = p;
-}
-// The same through a reference to the size: the order of the first two loads differs in the game (0xCAC3D, 0xCAC98).
-static __forceinline void HelpDropArrow(CFeSpriteDef *s, float cy, float drop, CVec2 &p)
-{
-    const CVec2 &size = s->size;
-    p = s->pos;
-    p.y = (cy - size.y * 0.5f) - drop;
+    CFeSpriteDef *s = slot;
+    p = slot->pos;
+    const CVec2 &size = slot->size;
+    p.y = ((g_fe_570848 + 32.0f) - size.y * 0.5f) - t * 32.0f;
     s->pos = p;
 }
 
@@ -783,11 +779,13 @@ static __forceinline void HelpScrollText(CB3HelpBarComponent *c, float dt)
     } else {
         CFeSpriteDef *b = c->m_sprites[0];
         CVec2 *scroll = &b->invSize;
-        scroll->y = dt + scroll->y;
+        // m45x: equal arms, needed for the MATCH of 0xCA8F0 only: they add one temporary, which turns the sum in the phase-5 copy (dt first).
+        scroll->y = (shown > 7 ? dt : dt) + scroll->y;
     }
 }
 
-// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (NONMATCHING m35x 16 unchanged, 7 builds: dead reads of the two globals, 32.0 or size.y in front 16, drop scaled first 22. m28w 16 unchanged, 9 builds: drop before cy 24, size references for the box 19-20, cy formed behind the size read 39-85, 32.0 under two names 16. m21w 16 unchanged, 10 builds: the centre in equal arms 18-75, 32.0 from a g_k object 24-41, a BLOCK_BORDER behind the three position reads 59 (phase 5: the loads' order is right there, the registers and one store are not) / 60. m14w 16 unchanged, 11 new forms: height, y, x, 32.0 as volatile reads in the game's order 47 (phase 5) / 51-65 (transition), 32.0 as a writable global 16-36. m12w 16 unchanged, 21 forms: the centre formed inside the drop helper 19-38 (phase 5) and 40-99 (transition), 32.0 as a volatile pool read 17-94. m9w 16 unchanged, 33 forms. h6w 57 -> 16: the harness escapes &g_752D80 (30: the pulse loop's rotation gone), a size reference in two of the arrow drops (18), cy / drop read first and scaled after (16); left: 32.0 loaded after pos.x in the phase-5 drop, and the load order at 0xCABDB (g_fe_557A60, 32.0, size.y, pos.y, g_fe_570848); 60 forms of the helper, the two scalars and the scroll sum: 16-141. h5w 98 -> 57:one function-scope CVec2 p for the arrows' slide and every HelpDropY (83: the frame is right), the scroll through `CVec2 *scroll = &b->invSize` (the game's add ecx,0x20), the shown index in an int local, `g + baseSize`; left: a pure rotation of the pulse loop's registers (pulsing / sprites / temp = ESI / EDX / EDI, ours EDI / ESI / EDX) and two late 32.0 loads; tried on the loop: reference / pointer locals, nested tests, counter position, array views; w28c 415 -> 98: the pulse scale as a per-arm named float (`k = (half - (t - half)) * 0.5f` / `k = t * 0.5f`: the game multiplies by 0.5 inside both arms), pos = basePos + CVec2(g.x * -0.5f, g.y * -0.5f) (no product temp), the frame time read from the parameter at each use and the help-text step as one __forceinline helper (HelpScrollText) called from both arms (the game has the block twice and `b->invSize.y = dt + b->invSize.y` via add ecx,0x20), update branch order `!= -> Setup, else scroll`; left: the frame (0x2c vs 0x3c: HelpDropY's temp slot sits above the pulse temps in ours, the game's below), XMM/GP numbering of the pulse loop (pulsing/sprites/counter IV registers esi/edx/edi vs ours edi/esi/edx), dt hoisted into XMM6 at entry in ours; was: MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; esc476 642 -> 415: the phase-5 loop over SHelpBarView member arrays (pulsing/sprites/baseSize/basePos/pulseStart: the game's walked esi/edx/eax and pulseStart at [edx+0x3c] follow), `t > 0.8f` expiry as the first arm, sprites[1+i] re-read per store, the 0x6c block's pos through CVec2 copies with the clamp arm first, the mode byte read at its test, the box's tail drop through HelpDropY; left: frame 0x3c vs 0x2c, dt loaded at entry (ours) and XMM/GP numbering;
+// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (MATCH m45x, 16 -> 0: m42x's one drop helper for all sprites (17), then the operand order of the two `dt + y`
+// sums computed from the numbers of the compiler's temporaries (a load's key: rule in build/reports/m45x.txt). Below: history. m35x 16 unchanged, 7 builds: dead reads of the two globals, 32.0 or size.y in front 16, drop scaled first 22. m28w 16 unchanged, 9 builds: drop before cy 24, size references for the box 19-20, cy formed behind the size read 39-85, 32.0 under two names 16. m21w 16 unchanged, 10 builds: the centre in equal arms 18-75, 32.0 from a g_k object 24-41, a BLOCK_BORDER behind the three position reads 59 (phase 5: the loads' order is right there, the registers and one store are not) / 60. m14w 16 unchanged, 11 new forms: height, y, x, 32.0 as volatile reads in the game's order 47 (phase 5) / 51-65 (transition), 32.0 as a writable global 16-36. m12w 16 unchanged, 21 forms: the centre formed inside the drop helper 19-38 (phase 5) and 40-99 (transition), 32.0 as a volatile pool read 17-94. m9w 16 unchanged, 33 forms. h6w 57 -> 16: the harness escapes &g_752D80 (30: the pulse loop's rotation gone), a size reference in two of the arrow drops (18), cy / drop read first and scaled after (16); left: 32.0 loaded after pos.x in the phase-5 drop, and the load order at 0xCABDB (g_fe_557A60, 32.0, size.y, pos.y, g_fe_570848); 60 forms of the helper, the two scalars and the scroll sum: 16-141. h5w 98 -> 57:one function-scope CVec2 p for the arrows' slide and every HelpDropY (83: the frame is right), the scroll through `CVec2 *scroll = &b->invSize` (the game's add ecx,0x20), the shown index in an int local, `g + baseSize`; left: a pure rotation of the pulse loop's registers (pulsing / sprites / temp = ESI / EDX / EDI, ours EDI / ESI / EDX) and two late 32.0 loads; tried on the loop: reference / pointer locals, nested tests, counter position, array views; w28c 415 -> 98: the pulse scale as a per-arm named float (`k = (half - (t - half)) * 0.5f` / `k = t * 0.5f`: the game multiplies by 0.5 inside both arms), pos = basePos + CVec2(g.x * -0.5f, g.y * -0.5f) (no product temp), the frame time read from the parameter at each use and the help-text step as one __forceinline helper (HelpScrollText) called from both arms (the game has the block twice and `b->invSize.y = dt + b->invSize.y` via add ecx,0x20), update branch order `!= -> Setup, else scroll`; left: the frame (0x2c vs 0x3c: HelpDropY's temp slot sits above the pulse temps in ours, the game's below), XMM/GP numbering of the pulse loop (pulsing/sprites/counter IV registers esi/edx/edi vs ours edi/esi/edx), dt hoisted into XMM6 at entry in ours; was: MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; esc476 642 -> 415: the phase-5 loop over SHelpBarView member arrays (pulsing/sprites/baseSize/basePos/pulseStart: the game's walked esi/edx/eax and pulseStart at [edx+0x3c] follow), `t > 0.8f` expiry as the first arm, sprites[1+i] re-read per store, the 0x6c block's pos through CVec2 copies with the clamp arm first, the mode byte read at its test, the box's tail drop through HelpDropY; left: frame 0x3c vs 0x2c, dt loaded at entry (ours) and XMM/GP numbering;
 // this=ECX, dt on the stack (ret 4), EBP frame with `and esp, -8`)
 // Slot 0, the per-frame update of the help box. During the screen transition (phase 2-4) the box slides down by
 // 32 px times the transition progress; in phase 5 the two arrow sprites pulse for 0.8 s after a press, the
@@ -848,21 +846,20 @@ void CB3HelpBarComponent::Slot0(int arg)
         }
         if (Raw<unsigned char>(0x6e) != 0)
             return;
-        HelpDropY(m_sprites[0], g_fe_570848 + 32.0f, 32.0f, p);
+        HelpDropY(m_sprites[0], 1.0f, p);
         HelpScrollText(this, *(float *)&arg);
     } else {
         // esc474: the game lays the transition arm out last (phase > 4 is the fall-through) and copies
         // each sprite's pos through a CVec2 local (HelpDropY); the mode byte is re-read after the stores.
-        float cy = g_fe_570848;
-        float drop = g_fe_557A60;
-        cy += 32.0f;
-        drop *= 32.0f;
-        HelpDropY(box, cy, drop, p);
-        if (Raw<unsigned char>(0x6e) == 1 || Raw<unsigned char>(0x6e) == 2)
-            HelpDropArrow(m_sprites[1], cy, drop, p);
+        float t = g_fe_557A60;
+        HelpDropY(box, t, p);
+        if (Raw<unsigned char>(0x6e) == 1 || Raw<unsigned char>(0x6e) == 2) {
+            CFeSpriteDef *left = m_sprites[1];      // m45x: a local here gives two temporaries fewer, so the second HelpScrollText keeps its order
+            HelpDropY(left, t, p);
+        }
         if (Raw<unsigned char>(0x6e) == 2) {
-            HelpDropY(m_sprites[3], cy, drop, p);
-            HelpDropArrow(m_sprites[2], cy, drop, p);
+            HelpDropY(m_sprites[3], t, p);
+            HelpDropY(m_sprites[2], t, p);
         }
         if (Raw<unsigned char>(0x6e) != 0)
             return;

@@ -86,8 +86,15 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
         d = *(const UTF16 *)((const char *)a + off);
         if (!d)
             return 1;
-        if (c < d)
-            return -1;
+        // m45x: the same test in two equal arms, needed for the MATCH of 0xBBB90 only. The compiler merges them and drops the outer compare
+        // after it has chosen the registers, but both raise the key of c above that of off (EDX and ESI in the game).
+        if ((size_t)a > 32) {
+            if (c < d)
+                return -1;
+        } else {
+            if (c < d)
+                return -1;
+        }
         if (c > d)
             return 1;
         a++;
@@ -509,7 +516,10 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
     return text[0] ? 0 : 0x11;
 }
 
-// FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
+// FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z
+// m45x (9 -> 0, 35 builds): `off` had key 68 and `c` 64, so `off` took EDX. The equal arms in WStrCmpInline give c more than off; then
+// m_scroll follows: `sub ecx,[m_scroll]` is split after the colouring, its register comes from the ring of rule 238 (EAX ECX EDX ESI ..,
+// counted from the block's end): `sub esi,eax` takes EDX, the next one ESI. Below: history from before that.
 // m31w: 9 unchanged, 6 builds: other spellings of `row` on m4x's 2, one variable for m_scroll and the offset 14.
 // m21w: 9 unchanged, 11 builds: m_scroll and the string offset in one variable, the offset set under a test on a memset zero, does put it in ESI
 // (56: the test stays); no test found that folds late enough (`!keepCursor`, a bool local 14).
