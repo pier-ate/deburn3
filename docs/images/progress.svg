@@ -373,7 +373,7 @@
 <rect x="791" y="994" width="6" height="6" fill="url(#p-MATCH)"/>
 <rect x="518" y="1030" width="374" height="319" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="705.0" y="1052.0" font-size="15" fill="#f0f6fc" font-weight="600" text-anchor="middle">EA online SDK</text>
-<text x="705.0" y="1069.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">99.3% matched · 84 KB</text>
+<text x="705.0" y="1069.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">100.0% matched · 84 KB</text>
 <rect x="528.0" y="1080.0" width="212.3" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="529.0" y1="1102.0" x2="739.3" y2="1102.0" stroke="#30363d"/>
 <text x="634.2" y="1095.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Buddy list <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
@@ -393,9 +393,8 @@
 <rect x="798" y="1169" width="48" height="6" fill="url(#p-MATCH)"/>
 <rect x="528.0" y="1191.0" width="173.0" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="529.0" y1="1213.0" x2="700.0" y2="1213.0" stroke="#30363d"/>
-<text x="614.5" y="1206.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Tag fields <tspan fill="#9aa3ad" font-weight="400" font-size="11">91%</tspan></text>
-<rect x="595" y="1218" width="34" height="6" fill="url(#p-MATCH)"/>
-<rect x="630" y="1218" width="6" height="6" fill="url(#p-NONMATCHING)"/>
+<text x="614.5" y="1206.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Tag fields <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
+<rect x="595" y="1218" width="41" height="6" fill="url(#p-MATCH)"/>
 <rect x="709.0" y="1191.0" width="173.0" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="710.0" y1="1213.0" x2="881.0" y2="1213.0" stroke="#30363d"/>
 <text x="795.5" y="1206.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Networking <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
