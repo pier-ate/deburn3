@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 188 sections, 583 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 189 sections, 585 KB
 
 | # | Section | File |
 |---|---|---|
@@ -614,6 +614,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 596 | ea24e: a result variable with two values stays in a register; a stack slot read in "three uses" is three parameters | this file |
 | 597 | wave h: digest of the 2026-12-22/23 near-miss wave (3,574 -> 3,818 harness matches) | this file |
 | 598 | s1x: how C2.Dll orders stack slots (2026-12-25) | this file |
+| 599 | t2x: register choice, and when a constant gets a register (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7036,4 +7037,26 @@ what-if), test `tools/test_slotorder.py`. Model and compiler agree, order and of
 Use: `python tools/slotorder.py 0x<va> --refs`, then `--what "a+1,merge b c,.."` until the order is the game's, then look for source
 with those counts. Cases: 0x12B390 70 -> MATCH (a two-vector struct had to be two objects), 0x54700 13 -> 0 (a call in two arms),
 0x2C640 4 -> 0 (another grouping of six vectors into structs).
+
+## t2x: register choice, and when a constant gets a register (2026-12-25)
+
+Read from C2.Dll 13.10.3077 (base 0x10700000). `tools/regorder.py 0x<va> [--cls xmm|gpr]` prints the webs in colouring order and checks
+the model of points 4 to 6 against the compiler; it agrees on the five functions tried (0x21790, 0x15F10, 0x33130, 0x1CC910, 0xF59B0).
+
+1. **Webs.** One web = one value with its definitions and uses. 0x1077E132 makes ONE web per distinct constant and function; for an address
+   the key is the symbol instance. Constant webs span basic blocks, so a block border does not split them (this corrects m29r's inference).
+2. **Saving** (0x10782473): per block 2^depth * (use costs - definition costs). Ordinary web: use 2, definition 2. Constant web: 1 for a store
+   to a global, [reg+disp] or [reg+index], 0 for a store to a plain [reg], a move to a register or a compare; definition 1. Saving <= 0: no
+   register. So ONE store of a constant stays an immediate and TWO share a register. (0x10789715: a free wished register can still take it.)
+3. **Undo** (0x10785300): a register that holds only constants with a total saving of at most 2 is given back.
+4. **Key** (w16a's order, exactly): sum over blocks of weight * N * raw saving there, minus weight * N for a block the web only passes through;
+   N = webs alive in the block.
+5. **Order** (0x10782B26, 0x1078482F): key descending; tie: first definition earlier in the code; then higher web number.
+6. **Register** (0x107833F2): lowest cost among the free ones, ties EAX ECX EDX ESI EDI EBX EBP / XMM0..XMM7. Cost = wishes of uncoloured
+   neighbours for it, + 100 * saving of a neighbour that can only take it, - own wishes.
+
+**R1.** `this` of an INLINED MEMBER FUNCTION is another symbol instance, so another constant, than a plain `&g_obj`. Two address immediates in the
+game where ours keeps one register: write one of the stores as an inline member (`void MakeDefault() { g_defaultDevice = this; }`). 0x15F10 34 -> 0
+(also in the link), 0x21790 11 -> 0 (harness; 6 in the link). Casts, references, pointer parameters, static getters, volatile and equal arms all
+give one web. Spilling (0x10722CBB) was not studied.
 

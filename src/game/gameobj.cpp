@@ -600,7 +600,14 @@ static __forceinline void StopRumbleInline(CInput *in)
 static inline CLock *StatusLock(int off) { return reinterpret_cast<CLock *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 static inline int StatusWord(int off) { return *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 
-// FUNCTION: 0x00015f10 (NONMATCHING 34; m8h unchanged, 29 forms: the zero from memset 68-113 (not folded, but tested), types, arrays 34-153; m6c unchanged, 52 forms: empty loops, dead ifs, switches, BLOCK_BORDER all 34 (a border with one
+// t2x: a member that stores its own `this`: VC keeps that address apart from a plain `&record` (the store at 0x161D5 is an immediate).
+struct SCurrentProfile : public SProfileRecord
+{
+    void MakeCurrent() { g_profile = this; }
+};
+
+// FUNCTION: 0x00015f10
+// t2x 34 -> 0: g_profile is stored by an inline member (MakeCurrent). Older notes (m8h, 29 forms: the zero from memset 68-113 (not folded, but tested), types, arrays 34-153; m6c unchanged, 52 forms: empty loops, dead ifs, switches, BLOCK_BORDER all 34 (a border with one
 // predecessor does not make the compiler forget the zero in EBX: it needs a join where EBX is unknown on one edge). h7d 53 -> 34: Func_63590's stand-in needs an aligned stack like the real body (the frame of 8);
 // CONV_ALIGN_NEED here is not needed. Left: g_profile's store takes its value from EBX (the game: an immediate) and the four
 // bytes that shift every jump. m2c: the merge item (record 0x44CB20 and g_profile as one object) is WRONG: its score 0 came only
@@ -694,7 +701,7 @@ bool CB3Game::LoadStep()
         if (!InitGlassOverlay(&g_graphicsManager))
             return false;
         ResetProfile((SProfileRecord *)g_profileBuf44CB20);
-        g_profile = (SProfileRecord *)g_profileBuf44CB20;
+        reinterpret_cast<SCurrentProfile *>(g_profileBuf44CB20)->MakeCurrent();     // t2x
         if (!ResetRecords(reinterpret_cast<SRecords *>(&g_progress)))
             return false;
         RaceField<int>(this, 0x2E1E8) = 9;
