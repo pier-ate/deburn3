@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 224 sections, 665 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 226 sections, 670 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,33 +623,35 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | n2x: rows that only the harness shows (2026-12-26) | this file |
-| 609 | n3x: named constants as symbol numbers, components of globals, the real D3D library (2026-12-26) | this file |
-| 610 | m65x: pointers read in place, two-memory compares (2026-12-25) | this file |
-| 611 | m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25) | this file |
-| 612 | m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25) | this file |
-| 613 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
-| 614 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
-| 615 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
-| 616 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
-| 617 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
-| 618 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 619 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 620 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 621 | m45x: the operand key of a load (2026-12-25) | this file |
-| 622 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 623 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 624 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 625 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 626 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 627 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
-| 628 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
-| 629 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
-| 630 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
-| 631 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
-| 632 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
-| 633 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
-| 634 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
+| 608 | n4x: a named copy of a pointer parameter is a write for the callers (2026-12-26) | this file |
+| 609 | n2x: rows that only the harness shows (2026-12-26) | this file |
+| 610 | n3x: named constants as symbol numbers, components of globals, the real D3D library (2026-12-26) | this file |
+| 611 | m65x: pointers read in place, two-memory compares (2026-12-25) | this file |
+| 612 | m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25) | this file |
+| 613 | m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25) | this file |
+| 614 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
+| 615 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
+| 616 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
+| 617 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
+| 618 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 619 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 620 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 621 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 622 | m45x: the operand key of a load (2026-12-25) | this file |
+| 623 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 624 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 625 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 626 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 627 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 628 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 629 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
+| 630 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
+| 631 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
+| 632 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
+| 633 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
+| 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
+| 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
+| 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7238,6 +7240,23 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
 
+## n4x: a named copy of a pointer parameter is a write for the callers (2026-12-26)
+
+0x115130 21, 0x105BD0 51, 0x1084E0 56 -> MATCH, all plain C++, also in a relink. Evidence and the state of 0x11D460 in batches/n4x.md.
+1. **A named copy of a pointer parameter makes VC take the pointer as handed on.** Every call of that function, and of every function that passes its own parameter on to it, then counts as a
+   write of the object: the callers' values of it die at the call. 0x1084E0: 0x107E90 had `const CBoxView *view = (const CBoxView *)box;`; reading through the parameter took the caller from 56 to 26,
+   and to 0 with the plain source. **The callee's own code and MATCH do not change, so nothing there shows it.** Measured, 31 forms in one build:
+   - values die: `T *v = p;` (any type), `T &v = *p;`, `&p->row[2]` or `const CVec4 &r = p->row[2];` in a local, a walking or conditional pointer, an inline helper or member that holds such a copy,
+     and even a DEAD copy;
+   - values live: `p->x`, `((const U *)p)->x`, `p->row[i].x` in a loop, the parameter given to an inline helper without a copy of its own, copies of OTHER parameters, writes through another pointer,
+     a store to a global, inline asm in the callee.
+   `Raw *r = (Raw *)this;` views in matched functions are therefore not free. build/agent_n4x/paramcopy.py lists the callees that hold such copies.
+2. An inline getter that returns `const T &` is the plain form of "equal arms on the pointer": the owner gets the callee-saved register and the row address is computed once (0x115130 21 -> 6).
+3. Two loops with the same operand-order problem: compare the distance of their load temporaries mod 4 first, then move both together with one edit in front (17 of 43 plain forms score 0).
+4. **A result record filled by a call and tested behind a join is used IN PLACE** (`if (out.x)`, `out.z = true`). Sign: right behind the call the members are loaded in REVERSED member order, and the
+   arm that does not call sets only registers. Together with `||` and a direct store: 0x105BD0 0; one of the three missing 34-145.
+5. 0x11D460 in the link: only a call of an UNKNOWN function inside 0x1AED30 gives the game's order (33 callee and 45 caller forms). The static's address must not be taken anywhere in the file.
+
 ## n2x: rows that only the harness shows (2026-12-26)
 
 0xF31E0 DrawGlobe 110 -> MATCH, also in a relink. Evidence in batches/n2x.md.
@@ -7419,7 +7438,7 @@ Each rule rests on one function (3 also on toys).
    store through the same object expression. Reads through a pointer made from the index again (`T *z = &pool[i]`) stay separate.
 4. **The order of pointer steps at the end of a row** (0xB1EA0 14 -> 0, plain C++): in a loop whose body is an if chain on the loop variable, index the arrays with the variable in
    every arm (`texts[row][col]`). The constant goes in later: same offsets, other order of the strength-reduced pointers. Constant columns and row pointers always reversed one.
-5. Refuted: the order of 0x115130's two fmul does not follow the pool pointer's symbol number (batches/m41x.md); eight shifts all give 6. A later pass turns the second pool.
+5. (WRONG, corrected by "n4x" 3) The order of 0x115130's two fmul DOES follow the pool pointer's number: the eight shifts tried here moved optimiser temporaries only by multiples of 32.
 
 ## m45x: the operand key of a load (2026-12-25)
 
@@ -7732,7 +7751,7 @@ docs/research/batches/m64x.md.
    earlier forms kept `operator*` or changed one place at a time. `tools/regorder.py` on the 109 form says why: the rows' pieces that leave the loop (key 312) are coloured before the splats behind it (304), so
    row 2 takes XMM1, which the game keeps for a splat. The turned order (240 against 232) was predicted from the counts before the build; the finished form was scored, not traced.
 2. **Trace the form whose operands are the game's, not the form with the best score.** The 45 form had two of the four sums turned round, which hid the colouring; the 109 form had the game's operand order
-   everywhere and exactly one wrong register choice in 37.
+   everywhere and one wrong register choice (row 2); the other turned registers followed from it.
 3. **Dead assembler in a MATCHING callee (`CONV_EXPOSE`, `LOOP_UNROTATED`) makes it a memory writer for LTCG**, as a volatile access does (m54x). 0x1742F0 with its node exposed in the walk has the summary
    byte 60h, without 6Ah (reader). In its caller 0x16D420 every earlier load through a pointer then has an edge to the call and a higher priority, and two loads at 0x16E173..0x16E181 change places. Sign: two
    independent loads in the wrong order in front of a direct call whose callee scores 0 but holds dead assembler. A 0 in the callee's own harness does not show it.
@@ -7744,7 +7763,7 @@ docs/research/batches/m64x.md.
    (259 -> 218).
 8. A `_ReadWriteBarrier` heading both arms of an `if` is joined above the compare and holds the `comiss` back at the jump (8 rows); one volatile first read gives the same reloads without it. MATCH-only form.
 9. `cond ? a : b` with a condition already decided at that point makes no code, but the pointer becomes a coloured value and no longer takes a step of the scratch ring (0x16D744..0x16D764, 15 rows).
-   MATCH-only form; about 20 natural forms of that walk score 15-163.
+   MATCH-only form; a dozen natural forms of that walk score 15-163.
 10. A reference local (`T *const &r = p;`) counts one symbol number: 0x16D420 without it 113.
 
 ## n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26)
@@ -7761,4 +7780,23 @@ docs/research/batches/m64x.md.
 4. **A compare of two variables that both live in memory.** The one whose range is dropped to memory first becomes the memory operand, the other is loaded into a scratch register
    (traced in 0xEFF90 only, `build/agent_n6x/tw.py`; the last row there, `mov edx,[keep]; cmp [i],edx`, is not reached: about 100 forms leave keep first).
 5. An object that is undefined in the harness link does not escape: g_feColourHighlight, undefined in the driver, was loaded once instead of after every store (73 against 1).
+
+## n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26)
+
+0x4B4D0 (`DrawBoostGlow`, src/render/C_vt_003AB368.cpp) 153 -> 0 in the harness, plain C++, 30 many-forms links. The steps in the order they were found, with the score that each left.
+
+1. **Who names a component decides its number, and the number the operand order.** The operands of a sum or product go by key, larger first ("m53x", "m64x"): a component v#N has N * 20h, a load through a
+   pointer v#N (N mod 8) * 2000h + 8. A component of a local vector that the function's own text names (`pip.x`) is numbered in the first pass, with the locals (#12b in 0x4B4D0). A component that only inlined
+   functions or operators touch (`AddX(pip, step)`, `ScaleBy(pip, scale)`, `*cp = p + pip`) is numbered when those are expanded, behind everything else (#216 and up). `pip.x + spr->pos.x` loads
+   spr first in the first case and pip.x first in the second. ONE direct `pip.x` anywhere in the function is enough for the early number, so all uses have to go through functions together
+   (50 -> 41, and all 549 instructions stood). Sign: an `opsort.py --scan` in which a component wants a number 200h or more higher = the source has a setter, an accessor or an operator there.
+2. **Two products that look like one.** `B * 0.5f` is shared, but products of it stay apart when each pair is scaled in place behind its own constructor (`CVec2 pip(A * 0.5f + 12.0f, B * 0.5f); ScaleBy(pip,
+   scale); CVec2 h(A * 0.5f, B * 0.5f); h.x *= scale.x; ..`): the game's two `halfH * scale.y`. A vector for the half costs two more values in that block, and with N = 17 for 15 the key of a value of
+   weight 8 passes another one's 128 (153 -> 89 -> 50).
+3. **Two statements for an operand order that will not turn.** `col.w = spr->colour.w; col.w *= msg->m_24;` loads the sprite's alpha first; as one product (two loads through temporaries, equal keys) no
+   order of the factors does.
+4. **Reloads behind a loop follow the numbers of the values.** A pointer used on both sides of a loop keeps its early number; looked up again behind the loop (`const CVec2 *last = &g_2dCorners[2 * n - 1];` in
+   front of the `if`) it is a new value with a later number, and `mov ecx,[last]` / `mov edi,[spr]` change places (6 -> 0).
+5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
+   the function in its own place agreed here only with the same declarations.
 

@@ -1031,16 +1031,24 @@ static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *
         }
     }
 }
-// t7x (51 holds, 11 builds): COMPUTED (regorder.py): z has key 13, the shared zero -8, the game colours the zero first. A store of 0 into a stack slot counts
-// 0, one through a pointer 1 * N, so only m_1558 can raise it; equal arms on it are folded before the count (51). far1 below: zero 6, z 15.
-// l1v lead (51 holds, 33 forms): `bool far1 = a != 1.0f; s->m_1568->m_2198 = far1;` scores 53 but only 20 masked rows against 32: entry,
-// zero register (ECX) and every slot are then the game's. Left with it: the game keeps an int 0/1 (EAX), z in BL and `cmp byte [m],0`.
-// m47x (9 builds, 51 holds): far1 as a bool by if / ternary 53; as an int in any form 104 (its 0 is the shared zero, which then lives over the calls in EDI;
-// the game clears ECX again behind the calls, 0x105E9E).
-// FUNCTION: 0x00105bd0 (NONMATCHING 51; m9v unchanged, 28 forms, 51-157: the inits written in both arms 51-94. m5v unchanged, 14 forms: the +0x2198 flag through an int 104-119, in two arms 70,
-// z as one `||` decision 58, a second z 51-139. h16v 71 -> 51: one function-wide loop counter for both racer loops fixes the loop slots; ~800 builds of the z decision, the result reads and the inits: no more. h8v 75 -> 71: `d->m_2198 = a != 1.0f` through a re-read `d` gives the game's int 0/1 and
-// its memory compares after the join. Left: z and the shared zero hold each other's registers (game zero ECX, z BL; ours EBX / CL),
-// which also moves the m_1568 load above the compare, and the loop slots (400 forms of the loop, z, the tests). h7v 284 -> 75: the whole tail (nearest / section / Func_105FC0 / result reads) stands in both arms and the "off" arm is the inner else, without a `found` flag (a flat else-if chain 247); `CRacer *r` declared in the loop fixes the induction variable order (112 -> 75); results read b, a, z, x; the harness links WorldSectionAt's real body (-20). Left: the loop counter's stack slot (0x1c, game 0x14, three slots rotated) and the != 1.0f store: the game has the int form (`mov eax,1` / `xor eax,eax`), which `m_2198 = a != 1.0f` gives, but then z leaves BL and the total is 124. Older: w51i 287 (unchanged): `out.x = out.y = out.z = false` and a local `int n = d->m_1920; if (n == 0)` compile identically; escadd.py --each over g_raceState/g_slotCars/g_worldStreams/g_nearRange* moved nothing; the zero web takes EDI in ours because the three byte stores are immediates (no byte register needed), the game's byte stores `mov [..],cl` put the whole zero web in a byte-capable scratch (ECX); the game's later `cmp byte [eax+0x245d],0` / `[eax+0x1b93]` are memory compares where ours loads BL first; w49k 287 (unchanged, 249 insns = game): the zero is the whole prologue difference: the game keeps it in ECX (xor ecx,ecx; `cmp edx,ecx` after a real `mov edx,[eax+0x1920]`; nearest, m_1558, the loop counter and the three byte stores `mov [..],cl`), ours in EDI, whose low byte cannot be stored, so the bytes are immediates and EDI is the racer pointer later; `CNearResult out = {0.0f, 0.0f, false, false, false}` instead of the six stores gave the same code (287); structure,both duplicated racer loops, pooled constants and the 0x105FC0 call shape match; differs in register allocation: the game keeps the racer pointer in EDI, the stream pointer in a stack slot and holds m_matrix in EBX across the Slot5 vcall (ours reloads it after the call and walks four induction variables), loads m_1920 first and stores best/out zeros in a different order, and reads the slot car's section as a dword; tried: single loop, helper-inlined loop in both arms, cached position reference, int section local; permuter candidate; esc437 328 -> 287: NearestRacer updates the caller's best/nearest through pointers (game slots [esp+4]/[esp+0x10] set at entry), `const CMatrix *m` held across Slot5 (instruction count 249 = game); left: the zero lives in EDI (game: ECX scratch with byte stores from cl), streams/racer pointer slots swapped)
+// The nearest local racer, the section of its slot car (0xFF = no racer) and the grades of its distance in *out.
+static __forceinline void FollowNearest(CPlayerCar *car, CNearCarView *s, CNearResult *out, float *best, CRacer **nearest, int &i)
+{
+    NearestRacer(car, s, best, nearest, i);
+    if (*nearest) {
+        int sec = ((CNearSlotCarView *)g_slotCars[((CNearDriverView *)*nearest)->m_19BC].car)->m_4ACC;
+        car->m_217 = (signed char)sec;
+        s->m_216 = (signed char)WorldSectionAt(&g_worldStreams[(signed char)sec], &car->m_matrix->row[3]);
+    } else {
+        s->m_216 = (signed char)0xFF;
+    }
+    Func_105FC0(car, out, *nearest, *best);
+}
+// n4x 51 -> 0: `out` used in place behind the join (no a / b / x / z locals: copies of its members exchange the registers of z and the zero),
+// the two "off" tests in one `||`, and `s->m_1568->m_2198 = out.a != 1.0f`. The three belong together: with the locals that store costs
+// 104-111. Kept from earlier rounds: one counter for both loops, the same block in both arms, `CRacer *r` in the loop
+// (docs/research/batches/n4x.md).
+// FUNCTION: 0x00105bd0
 void CPlayerCar::Func_105BD0()
 {
     CNearCarView *s = (CNearCarView *)this;
@@ -1053,60 +1061,28 @@ void CPlayerCar::Func_105BD0()
     out.x = false;
     out.y = false;
     out.z = false;
-    float a, b;
-    bool x, z;
-    // The same block stands in both arms, as in the game.
     if (s->m_1568->m_1920 == 0) {
         if (s->m_1568->m_27D9) {
-            NearestRacer(this, s, &best, &nearest, i);
-            if (nearest) {
-                int sec = ((CNearSlotCarView *)g_slotCars[((CNearDriverView *)nearest)->m_19BC].car)->m_4ACC;
-                m_217 = (signed char)sec;
-                s->m_216 = (signed char)WorldSectionAt(&g_worldStreams[(signed char)sec], &m_matrix->row[3]);
-            } else {
-                s->m_216 = (signed char)0xFF;
-            }
-            Func_105FC0(this, &out, nearest, best);
-            b = out.b;
-            a = out.a;
-            z = out.z;
-            x = out.x;
+            FollowNearest(this, s, &out, &best, &nearest, i);
         } else {
-            x = true;
+            out.x = true;
             out.y = true;
-            z = true;
-            a = 1.0f;
-            b = 1.0f;
+            out.z = true;
+            out.a = 1.0f;
+            out.b = 1.0f;
         }
     } else {
-        NearestRacer(this, s, &best, &nearest, i);
-        if (nearest) {
-            int sec = ((CNearSlotCarView *)g_slotCars[((CNearDriverView *)nearest)->m_19BC].car)->m_4ACC;
-            m_217 = (signed char)sec;
-            s->m_216 = (signed char)WorldSectionAt(&g_worldStreams[(signed char)sec], &m_matrix->row[3]);
-        } else {
-            s->m_216 = (signed char)0xFF;
-        }
-        Func_105FC0(this, &out, nearest, best);
-        b = out.b;
-        a = out.a;
-        z = out.z;
-        x = out.x;
+        FollowNearest(this, s, &out, &best, &nearest, i);
     }
-    CNearDriverView *d = s->m_1568;
-    if (d->m_1688)
-        z = true;
-    else if (d->m_245D)
-        z = false;
-    else if (!d->m_1B93)
-        z = false;
-    d->m_245D = false;
-    d = s->m_1568;
-    if (x) {
-        d->m_2100 = 1.0f - a;
-        d = s->m_1568;
-        d->m_2198 = a != 1.0f;
-        s->m_1534 = b * 0.97f + 0.03f;
+    if (s->m_1568->m_1688)
+        out.z = true;
+    else if (s->m_1568->m_245D || !s->m_1568->m_1B93)
+        out.z = false;
+    s->m_1568->m_245D = false;
+    if (out.x) {
+        s->m_1568->m_2100 = 1.0f - out.a;
+        s->m_1568->m_2198 = out.a != 1.0f;
+        s->m_1534 = out.b * 0.97f + 0.03f;
     } else {
         s->m_1568->m_2100 = 0.0f;
         s->m_1568->m_2198 = true;
@@ -1116,12 +1092,12 @@ void CPlayerCar::Func_105BD0()
         s->m_1534 = 0.03f;
     if (!out.y)
         m_flags1353 |= 2;
-    if (s->m_1553 && x)
+    if (s->m_1553 && out.x)
         s->m_1553 = false;
-    else if (!z)
+    else if (!out.z)
         m_flags1353 |= 0x18;
-    if (s->m_1550 != x) {
-        if (x)
+    if (s->m_1550 != out.x) {
+        if (out.x)
             Func_106290();
         else
             Func_106150();

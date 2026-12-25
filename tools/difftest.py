@@ -50,11 +50,13 @@ import bisect
 import collections
 import concurrent.futures
 import json
+import multiprocessing
 import os
 import random
 import re
 import struct
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1708,6 +1710,14 @@ def replay(tu, va, opt):
         print(k, d)
 
 
+def leave_with_parent():
+    """Worker start: end this process when its parent dies. `timeout` kills only the parent; its workers stayed for ever (2026-12-25: 11 of them, 5 GB)."""
+    def watch():
+        multiprocessing.parent_process().join()
+        os._exit(1)
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("va", nargs="*")
@@ -1746,7 +1756,7 @@ def main(argv=None):
     res = []
     with open(a.out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("va\ttu\tverdict\tcoverage\ttrials\tkinds\tdetail\n")
-        with concurrent.futures.ProcessPoolExecutor(max(1, min(a.jobs, len(jobs)))) as ex:
+        with concurrent.futures.ProcessPoolExecutor(max(1, min(a.jobs, len(jobs))), initializer=leave_with_parent) as ex:
             for rows in ex.map(job, jobs):
                 for va, tu, r in rows:
                     res.append(r["verdict"])

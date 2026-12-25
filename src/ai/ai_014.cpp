@@ -433,8 +433,17 @@ static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, u
     return true;
 }
 
-// m65x: as in ai_016.cpp (m60x), for AIAddSweptBox 0x16D420: the game reads fields again behind ClearAhead 0x173C60, which writes nothing, and reads the
-// map's racer again in both arms of the walk's start. The compiler barrier says that and makes no code; no effect on behaviour. MATCH-only form.
+// LaneIsDriveable 0x173C40 expanded in place (n1x): node `node` of road segment `id` exists (0xFF = no link) and is no stop. As a loop's condition it gives
+// the game's lane walks, tested at the top, without dead assembler in the body.
+static __forceinline bool LaneIsDriveable(unsigned char id, unsigned short node)
+{
+    if (id == 0xFF)
+        return false;
+    return ClearAheadInline(g_roadSegs[id].m_track, node, 1);
+}
+
+// m65x: as in ai_016.cpp (m60x), for AIAddSweptBox 0x16D420: the game reads fields again behind ClearAhead 0x173C60, which writes nothing.
+// The compiler barrier says that and makes no code; no effect on behaviour. MATCH-only form.
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
 extern "C" void _ReadWriteBarrier(void);       // an intrinsic of this compiler (/O2 turns intrinsics on)
 #define FIELDS_READ_AGAIN() _ReadWriteBarrier()
@@ -446,11 +455,6 @@ static __forceinline bool ClearAheadSeen(CRoadTrack *t, unsigned short from, uns
     bool clear = t->ClearAhead(from, count);
     FIELDS_READ_AGAIN();
     return clear;
-}
-static __forceinline unsigned short RacerNodeAgain(CB3AIAvoidanceMap *map)
-{
-    FIELDS_READ_AGAIN();
-    return map->m_racer->m_seg;
 }
 
 // An entry of a track's cumulative length table (m_04): the distance reached at each node.
@@ -468,12 +472,14 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
     int dir = 0x10;
     int iter = 0;
     unsigned short node;
-    CRoadSeg *seg = (CRoadSeg *)map->m_racer->m_lane;
-    // m65x: the game reads map->m_racer again here (0x16D468, 0x16D47A); VC keeps the first read otherwise. In place of two volatile reads (i7a).
+    // MATCH_VOLATILE (n1x), this one read: the game loads map->m_racer three times here (0x16D43B, 0x16D468, 0x16D47A); VC otherwise keeps the first load for
+    // both arms (154). A compiler barrier in both arms (m65x) is joined above the compare and holds the comiss back (8); other shapes of this read or of
+    // the arms' reads (another type, a reference, a by-value position, helpers with their own parameter) score 151 at best.
+    CRoadSeg *seg = (CRoadSeg *)(*(CAIAvoidRacer *MATCH_VOLATILE *)&map->m_racer)->m_lane;
     if (side > 0.0f)
-        node = RacerNodeAgain(map) - (int)(side * (-1.0f / 6.0f));
+        node = map->m_racer->m_seg - (int)(side * (-1.0f / 6.0f));
     else
-        node = RacerNodeAgain(map);
+        node = map->m_racer->m_seg;
     if (node >= seg->m_track->m_count) {
         if (seg->m_track->m_loops)
             node -= seg->m_track->m_count;
@@ -543,12 +549,7 @@ static __forceinline int SweepFind(CRoadSeg *from, unsigned short start, const C
     const CRoadNode *nd = &from->m_track->m_nodes[start];
     unsigned char id = nd->m_seg[link];
     unsigned short at = nd->m_next[link];
-    for (;;) {
-        LOOP_UNROTATED();
-        if (id == 0xFF)
-            return 0;
-        if (!ClearAheadInline(g_roadSegs[id].m_track, at, 1))
-            return 0;
+    while (LaneIsDriveable(id, at)) {               // n1x
         CRoadSeg *s2 = &g_roadSegs[id];
         if (s2 == to) {
             *out = at;
@@ -558,6 +559,7 @@ static __forceinline int SweepFind(CRoadSeg *from, unsigned short start, const C
         id = nd->m_seg[link];
         at = nd->m_next[link];
     }
+    return 0;
 }
 
 // Steps the pair along the road by `side` metres, at most 0x10 nodes, unless the node itself is not clear. k1a: `side` is the
@@ -627,32 +629,27 @@ static __forceinline float DotV(__m128 a, const CVec4 &o)
     return r;
 }
 
-// The fill shared by both arms of AIAddSweptBox: lowers the free-space and cover values of channels lo..hi.
-static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int kind, float cover, float dist)
+// n1x: the lane's average vector to its left (0x1746F0) and to its right (0x174880) at `node`, expanded in the second half of AIAddSweptBox. The forward
+// vector is the helper's own local (stack slots counted backwards from the game's frame).
+static __forceinline void SweepLeftVec(CRoadSeg *s, unsigned short node, CVec4 *out)
 {
-    dist = dist * 1.5f;
-    for (int i = lo; i <= hi; i++) {
-        if (cover < map->m_b[i] * (8.0f / 255.0f)) {
-            float c255 = cover * 255.0f;
-            map->m_b[i] = (unsigned char)(c255 * 0.125f);
-            map->m_a[i] = (signed char)kind;
-        }
-        if (dist < map->m_c[i] * (500.0f / 32767.0f)) {
-            float scaled = ClampF(dist, -500.0f, g_k3A2808) * 32767.0f;
-            map->m_c[i] = (short)(scaled * 0.002f);
-        }
-    }
+    CVec4 v;
+    s->Point(node, &v);
+    *out = Vec4Cross(g_vecUp, v);
+}
+static __forceinline void SweepRightVec(CRoadSeg *s, unsigned short node, CVec4 *out)
+{
+    CVec4 v;
+    s->Point(node, &v);
+    *out = Vec4Cross(v, g_vecUp);
 }
 
-// m5s (22 forms, 449 holds): cr exposed with a block border before one of the four `s = d.Dot(cr)` 451-484 (before the last: 451); the
-// flags call written in each arm of the walk 536-790; the map read again per channel in SweepFill 665; volatile / equal-arm acc,
-// bn and m_racer reads 449-534. The rows align from end to end; the first difference is the map (game EDI from the start).
-// m12s 449 -> 368: the walks with their reads written in front of the loop and again at its end, the test kept at the top
-// (LOOP_UNROTATED). The flags call in arm 4 as well 457, in arm 8 556, in both 580. cr exposed: slots right, 410 (cr loaded early).
-// Left: the game holds the map in EDI and the segment in EBX over the _ftol2 call (0x16D438), ours the segment in EDI.
-// m65x 355 -> 259: a compiler barrier behind the walk's two ClearAhead calls (355 -> 313: the first half's registers and scalar slots come right) and in both
-// arms of the walk's start (313 -> 259: map EDI, segment EBX). The same barrier in SweepStep: first call no change, the two in its loop + 84.
-// FUNCTION: 0x0016d420 (NONMATCHING 259 (m65x); 357 (m30s); m12s 368; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
+// n1x 259 -> 12 -> MATCH: the last 12 went with the dead assembler in the walks of AILaneLength 0x1742F0 (ai_016.cpp): an exposed node there
+// makes it a memory writer for LTCG, and then the z extent of E0 (0x16E181) is loaded in front of `az * 0.3f`. What each step gave: one set of five vectors, the
+// forward vectors inside the lane helpers 259 -> 218; the fill loop on `lo` itself in both arms, map read plainly 163; t0 for both lengths of the first half 39;
+// E0's factors in locals, b.y before c.y 35; one volatile read at the start for the barrier in both arms 27; the second walk's lane 12.
+// m65x: a compiler barrier behind the walk's two ClearAhead calls (355 -> 313). The same barrier in SweepStep: first call no change, the two in its loop + 84.
+// FUNCTION: 0x0016d420 (MATCH n1x; history: 259 (m65x); 357 (m30s); m12s 368; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
 // input of the second half in its own vector. With cr exposed too all five vector slots agree (d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60), but
 // cr is then loaded in front of d's store (463): cr needs one more reference that emits nothing. The scalar slots of the first half agree
 // with `id` / `n` declared inside the walk's loop (`while (!done) { id = ..; n = ..; if (id == 0xFF) ..`), 469 because n then is a 16-bit
@@ -692,11 +689,9 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     __m128 bn, cn;
     float A, B, E0, E1, t0, t1, acc, s, lenL, lenR;
 
-    // d, cr and pt serve both halves; b and c are block locals. d is exposed so that VC counts all its references as one
-    // variable (highest count = lowest slot, w6a): d 0x20, pt 0x60 as in the game (k2a).
-    CVec4 d, cr, pt;
-    CONV_EXPOSE(d);
-    CB3AIAvoidanceMap *const &mapRef = map;     // m30s 368 -> 357: the walk reads `map` through a reference
+    // n1x: one set of five vectors for both halves, as the game's frame has it (15, 10, 7, 7 and 6 references: d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60).
+    CVec4 d, cr, b, c, pt;
+    CB3AIAvoidanceMap *const &mapRef = map;     // m30s: the walk reads `map` through a reference (n1x: map itself 113, one symbol number fewer)
     SweepKey(mapRef, side, ctx, &seg, &node);
     int found = seg->KeyNodeFlags(node, ctx) == 0;
     if (found) {
@@ -706,8 +701,12 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             rn = start;
         } else {
             found = SweepFind(lane, start, seg, 0, &rn);
-            if (!found)
-                found = SweepFind((CRoadSeg *)map->m_racer->m_lane, map->m_racer->m_seg, seg, 1, &rn);
+            if (!found) {
+                // n1x: `found ? lane :` is decided here (found is 0) and makes no code. Without it the lane is a one-use temporary and takes a step of the
+                // scratch register ring (0x16D744..0x16D764: 15).
+                CRoadSeg *again = found ? lane : (CRoadSeg *)map->m_racer->m_lane;
+                found = SweepFind(again, map->m_racer->m_seg, seg, 1, &rn);
+            }
         }
     }
 
@@ -733,12 +732,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         const CRoadNode *nd = &seg->m_track->m_nodes[rn];
         unsigned char id = nd->m_seg[1];
         unsigned short n = nd->m_next[1];
-        for (;;) {
-            LOOP_UNROTATED();
-            if (id == 0xFF)
-                break;
-            if (!ClearAheadInline(g_roadSegs[id].m_track, n, 1))
-                break;
+        while (LaneIsDriveable(id, n)) {            // n1x
             CRoadSeg *s2 = &g_roadSegs[id];
             acc = ((CAILaneView *)s2)->SegLength(n) + acc;
             nd = &s2->m_track->m_nodes[n];
@@ -746,15 +740,12 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             n = nd->m_next[1];
         }
     }
-    // MATCH_VOLATILE (i7a, twice): the game reads `map` from its stack parameter from here on ([ebp+8]), which leaves the
-    // callee-saved registers to node, seg and box.
-    CVec4 b, c;
-    A = (acc + t0) - (*(CB3AIAvoidanceMap *MATCH_VOLATILE *)&map)->m_44c;
+    A = acc + t0 - map->m_44c;
     {
         seg->Point(node, &b);
         AILaneRight((CAISegHolder *)seg, node, &c);
-        c.y = 0.0f;
         b.y = 0.0f;
+        c.y = 0.0f;
         b.Normalise();
         c.Normalise();
         // h12a: the weights belong to the cosines (0x16DA85..0x16DAA5), not to the finished products.
@@ -771,12 +762,10 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         lenL = ((CAILaneView *)seg)->SegLength(node);
         lenR = ((CAILaneView *)seg)->SegLength(rn);
         if (IsNearZero(lenL) || IsNearZero(lenR))
-            t1 = 0.0f;
+            t0 = 0.0f;                      // n1x: t0 again, no second variable: then both sums have the game's operand order (163 -> 39)
         else
-            t1 = (s / lenL) * lenR;
-        B = acc;                            // k1a: summed in steps (0x16DB47)
-        B += t1;
-        B = B - (*(CB3AIAvoidanceMap *MATCH_VOLATILE *)&map)->m_44c;
+            t0 = (s / lenL) * lenR;
+        B = acc + t0 - map->m_44c;
         {
             float ax = Abs(DotV(bn, *at1));
             float az = Abs(DotV(cn, *at1));
@@ -787,30 +776,22 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     // The racer's lane does not reach the node: step along the road by `side` metres.
     SweepStep(&seg, &node, side);
     AILanePoint((CAISegHolder *)seg, node, 2, &pt);
-    {
-        CVec4 along;
-        seg->Point(node, &along);
-        cr = Vec4Cross(g_vecUp, along);
-    }
+    SweepLeftVec(seg, node, &cr);
     cr.y = 0.0f;
     cr.v = NormalisedV(cr.v);           // h11a: expanded in the game (0x16DD57..), the other four are calls; the whole-program link called it
     d = Vec4Sub(*p0, pt);
     d.y = 0.0f;
     s = d.Dot(cr);
     if (s > map->m_444 * 0.5f) {
-        CVec4 b, c;
-        AILanePoint((CAISegHolder *)seg, node, 1, &b);
-        {
-            CVec4 at;                   // the road's direction in its own vector: fewer references of c (k2a)
-            seg->Point(node, &at);
-            c = Vec4Cross(at, g_vecUp);
-        }
-        c.y = 0.0f;
-        c.Normalise();
-        d = Vec4Sub(*p0, b);
+        CVec4 edge, right;              // n1x: this arm's own pair
+        AILanePoint((CAISegHolder *)seg, node, 1, &edge);
+        SweepRightVec(seg, node, &right);
+        right.y = 0.0f;
+        right.Normalise();
+        d = Vec4Sub(*p0, edge);
         d.y = 0.0f;
-        float s2 = d.Dot(c);
-        float len2 = c.Length();
+        float s2 = d.Dot(right);
+        float len2 = right.Length();
         (void)len2;
         lenL = AILaneLength(node, (CAISegHolder *)seg, node);
         if (IsNearZero(lenL)) {
@@ -830,29 +811,26 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         }
         A = t0 - map->m_44c;
     }
-    {
-        CVec4 b, c;
-        seg->Point(node, &b);
-        seg->Point(node, &c);
-        c = Vec4Cross(c, g_vecUp);
-        b.y = 0.0f;
-        c.y = 0.0f;
-        bn = b.v;
-        cn = c.v;
-    }
+    seg->Point(node, &b);
+    SweepRightVec(seg, node, &c);
+    b.y = 0.0f;
+    c.y = 0.0f;
+    bn = b.v;
+    cn = c.v;
     bn = NormalisedV(bn);
     cn = NormalisedV(cn);
     {
         float ax = Abs(DotV(bn, *at0));
         float az = Abs(DotV(cn, *at0));
-        E0 = (box[0].z - box[1].z) * (az * 0.3f) + (box[0].x - box[1].x) * (ax * 0.5f);
+        float wz = az * 0.3f, ez = box[0].z - box[1].z, wx = ax * 0.5f, ex = box[0].x - box[1].x;       // n1x
+        E0 = ez * wz + ex * wx;
     }
     d = Vec4Sub(*p1, pt);
     d.y = 0.0f;
     s = d.Dot(cr);
     lenL = AILaneLength(node, (CAISegHolder *)seg, node);
     if (IsNearZero(lenL)) {
-        t1 = 0.0f;
+        t1 = 0.0f;                          // t1 here, t0 at the same place of the first half (n1x: t0 here too 3)
     } else {
         lenR = AILaneLength(map->m_racer->m_seg, map->m_racer->m_lane, map->m_racer->m_seg);
         t1 = lenR * (s / lenL);
@@ -861,11 +839,12 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     {
         float ax = Abs(DotV(bn, *at1));
         float az = Abs(DotV(cn, *at1));
-        E1 = (box[0].z - box[1].z) * (az * 0.3f);
-        E1 += (box[0].x - box[1].x) * (ax * 0.5f);
+        E1 = (box[0].z - box[1].z) * (az * 0.3f) + (box[0].x - box[1].x) * (ax * 0.5f);
     }
     }
 
+    // Lowers the free-space and cover values of the channels between the two ends. n1x: as in AddSpan 0x16F400, `lo` itself is the index and the loop stands
+    // in both arms: a helper's parameter or a second variable gives lo and hi each other's register (240 -> 163).
     cover = (8.0f - cover) * map->m_450 + cover;
     dist = (g_k3A2808 - dist) * map->m_450 + dist;
     if (A > B) {
@@ -879,8 +858,17 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
                     lo = 0;
                 if (hi >= 0x100)
                     hi = 0xFF;
-                if (lo <= hi)
-                    SweepFill(map, lo, hi, kind, cover, dist);
+                for (; lo <= hi; lo++) {
+                    if (map->m_b[lo] * (8.0f / 255.0f) > cover) {
+                        float bytes = cover * 255.0f;
+                        map->m_b[lo] = (unsigned char)(bytes * 0.125f);
+                        map->m_a[lo] = (signed char)kind;
+                    }
+                    if (map->m_c[lo] * (500.0f / 32767.0f) > dist * 1.5f) {
+                        float scaled = ClampF(dist * 1.5f, -500.0f, g_k3A2808) * 32767.0f;
+                        map->m_c[lo] = (short)(scaled * 0.002f);
+                    }
+                }
             }
         }
     } else {
@@ -894,8 +882,17 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
                     lo = 0;
                 if (hi >= 0x100)
                     hi = 0xFF;
-                if (lo <= hi)
-                    SweepFill(map, lo, hi, kind, cover, dist);
+                for (; lo <= hi; lo++) {
+                    if (map->m_b[lo] * (8.0f / 255.0f) > cover) {
+                        float bytes = cover * 255.0f;
+                        map->m_b[lo] = (unsigned char)(bytes * 0.125f);
+                        map->m_a[lo] = (signed char)kind;
+                    }
+                    if (map->m_c[lo] * (500.0f / 32767.0f) > dist * 1.5f) {
+                        float scaled = ClampF(dist * 1.5f, -500.0f, g_k3A2808) * 32767.0f;
+                        map->m_c[lo] = (short)(scaled * 0.002f);
+                    }
+                }
             }
         }
     }
