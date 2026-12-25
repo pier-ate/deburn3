@@ -1391,7 +1391,11 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
 // m7s (12 builds): equal arms on whole statements (cover's division, its subtraction, the clamp, `e`), with or without that form: 45-124.
 // m13s 34 unchanged (30 builds): equal arms on `cover > m_dtBetweenEndVehicle` round `cover = cover - dt * 0.5f` score 47 but give dt / right / up
 // the game's XMM4 / 5 / 6; then cover is in XMM7 for XMM3 and the first corner in XMM3 for XMM7.
-// FUNCTION: 0x0016ec70 (NONMATCHING k1a 34 unchanged, 1,290 generated forms of the matrix block, `rel` and `cover`. h15a, link score 179: ai_016's real bodies called from AIAddSweptBox 0x16D420 (0x173C60, 0x174050,
+// t7x 179 -> 26 (31 builds; every instruction now): the two matrices are whole copies (`m1 = *car->m_matrix; .. m2 = m1;`), row 3 taken out of m1 first,
+// both row 3 sums behind the racer position. Left: one XMM rotation: v0 (game XMM7, last) is coloured before cover, dt and rows 0-1. COMPUTED (regorder.py
+// --blocks): N 16, v0 key 256, cover 192, dt 180, rows 128; the game's order needs one more counted use of cover and of each row, two of dt; equal arms
+// there merge too early (26) or add a web (79). And matrix / racer load at the head tie (schedorder.py: EQUAL, seq): reading the matrix first 26, 177.
+// FUNCTION: 0x0016ec70 (NONMATCHING 26; before t7x: k1a 34 unchanged, 1,290 generated forms of the matrix block, `rel` and `cover`. h15a, link score 179: ai_016's real bodies called from AIAddSweptBox 0x16D420 (0x173C60, 0x174050,
 // 0x1742F0, ..) let LTCG see that the row pointers do not escape, which moves the racer position's read (TU alone in the link: 81);
 // it hangs on 0x16D420's body. h5a 34 unchanged: hill climb over statement orders and the forms of the last block. h2a 122 -> 34: the racer car's position through FlowCarPosition (116), the time step read from the tuning at
 // each use (106), then both steps and the racer position computed before the first row 3 add, and row 3 read before the m1.row[2] store (34).
@@ -1443,26 +1447,20 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
             else if (cover > 8.0f)
                 continue;
         }
-        CMatrix *cm = car->m_matrix;
-        CMatrix m1, m2;
-        CVec4 right, up, pos, vel;
-        right.v = cm->row[0].v;
-        up.v = cm->row[1].v;
-        pos.v = cm->row[3].v;                   // read before the m1 store (h2a: then the load stays with the rows)
-        m1.row[2].v = cm->row[2].v;
+        CMatrix m1;
+        m1 = *car->m_matrix;
+        CVec4 pos = m1.row[3];
+        CVec4 vel;
         vel.v = car->m_vel.v;
         CVec4 v0 = vel * cover;
-        m2.row[2] = m1.row[2];
+        CMatrix m2;
+        m2 = m1;
         float e = g_aiTuning.m_dtBetweenEndVehicle + cover;
         CVec4 v1 = vel * e;
         CVec4 racerPos = FlowCarPosition((CAIFlowCar *)r->m_car);
-        m1.row[3].v = _mm_add_ps(pos.v, v0.v);
-        m2.row[3].v = _mm_add_ps(m1.row[3].v, v1.v);
+        m1.row[3] = Vec4Add(pos, v0);
+        m2.row[3] = Vec4Add(m1.row[3], v1);
         float s2 = dir.Dot(Vec4Sub(m1.row[3], racerPos));
-        m1.row[0].v = right.v;
-        m1.row[1].v = up.v;
-        m2.row[0].v = right.v;
-        m2.row[1].v = up.v;
         AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],
                       &g_trafficDrivers[car->m_slot].m_body->boxMin);
         }

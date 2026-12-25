@@ -912,18 +912,40 @@ void CSlotCar::Func_125100(int flags, float scale, void *dirp)
 extern float g_frameTime;                              // 0x0060EA1C
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
-// i1v (141, no change): 498 climb builds over local scopes, declaration order, named products, the clamps and the impulse forms.
-// FUNCTION: 0x00125e20 (NONMATCHING 141)
-// m10s (~125 forms), scratch 141 -> 23, all registers but three groups and all slots but one pair right (not applied, it needs volatile and
-// equal arms): vR written through a helper `DotTo(float &out, a, b)` (_mm_store_ss into the caller's variable) and read back once through
-// volatile for len; `G = c ? X : X`; curve, denom, `mc = curve / denom`, then edge with t1 read through volatile, then
-// `mag = (c ? mc * t2 : mc * t2) * k5 + edge`; t2 computed before t1. Left: the wheel-matrix pointer's store and its
-// first load (order), which of t1 / t2 is the copied product, the slots of k5 and t1 (0x30 / 0x38). `t1` before `t2` 28 (then only
-// XMM6 / XMM7 are exchanged there); walked wheel pointers 23-51, a named wheel matrix 72-163.
-// m11s (86 forms on top of that, 23 holds): with `t1` first the game wants c3 XMM5, frame time XMM6, c2 XMM7; plain gives c2 before the frame
-// time, `inv = c ? 1.0f / ft : 1.0f / ft` gives the frame time before c3 (28 both); nothing found that lands between.
-// h3d (141 holds, 476 toggle combinations): vR / slip / G / len / mag stepped through `float &` locals, const-reference
-// Dot results, MinF in one statement, both row pairs through the car's pointer, cone order: none under 141.
+// The wheels as this function sees them (t7x): two member arrays of the car. Written as m_wheels[i] / m_wheelMatrix[i] at every use, the stores to a
+// wheel are free of the matrix pointers and both loop pointers are set up in the game's order (26 -> 12); a wheel reference or raw offsets do neither.
+struct SCrashWheel                      // 0xC0 bytes
+{
+    float         m_radius;             // +0x00
+    char          pad04[8];
+    float         m_spin;               // +0x0C (at most 999)
+    char          pad10[0x24 - 0x10];
+    float         m_contactY;           // +0x24
+    char          pad28[0x63 - 0x28];
+    unsigned char m_onGround;           // +0x63
+    char          pad64[0xC0 - 0x64];
+};
+struct SCrashWheels
+{
+    char         pad000[0x870];
+    SCrashWheel  m_wheels[4];           // +0x870
+    char         padB70[0xCC8 - 0xB70];
+    CMatrix     *m_wheelMatrix[4];      // +0xCC8
+};
+// A dot product stored straight into the caller's variable.
+static __forceinline void DotTo(float &out, const CVec4 &a, const CVec4 &b)
+{
+    __m128 p = _mm_mul_ps(a.v, b.v);
+    __m128 y = _mm_shuffle_ps(p, p, 0x39);
+    __m128 z = _mm_shuffle_ps(y, y, 0x39);
+    _mm_store_ss(&out, _mm_add_ss(_mm_add_ss(p, y), z));
+}
+
+// FUNCTION: 0x00125e20 (t7x 141 -> MATCH, 40 builds, on m10s's scratch form of 23)
+// The equal arms and the volatile read are needed for the match (without: vR 136, t1 6, mag 167). COMPUTED: slotorder.py: t1's slot stands behind k5's only if
+// `* k5` is evaluated in front of `* t1`, so `mag` is written first and the arms of `mag += edge` keep both statements in place; `edge = 0.0f` numbers
+// edge in front of mag (operand order of the sum); regorder.py: with `stiff` as a web the frame time is coloured before c2.
+// History: i1v 498 climb builds and h3d 476 toggle combinations 141.
 // h2d 280 -> 141: `at = Vec4Add(up, P)` (operand order, the largest step), `G = (-1.0f / len) * mag`, the two impulse scales
 // written inside the product, `up` before `pivot`, fwd assigned before right, vF a const reference to the Dot result.
 // About 700 combinations of term parentheses, orders and named products tried. Left: the home of `right` (see w51i) and the scalar slots.
@@ -958,6 +980,7 @@ extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.
 void Func_125E20(CVehicle *car)
 {
     char *c = (char *)car;
+    SCrashWheels *cw = (SCrashWheels *)car;
     CVec4 axis;
     axis.x = 0.0f; axis.y = 1.0f; axis.z = 0.0f;
     float cone = 0.4f;
@@ -969,19 +992,16 @@ void Func_125E20(CVehicle *car)
     B = CMatrix::Rotation(axis, CarField<float>(c, 0x1164));
     A = B * A;
     for (int i = 0; i < CarField<signed char>(c, 0x1169); i++) {
-        char *w = c + 0x87C + i * 0xC0;
-        CMatrix **wheelM = (CMatrix **)(c + 0xCC8) + i;
-        if (!CarField<unsigned char>(w, 0x57))
+        if (!cw->m_wheels[i].m_onGround)
             continue;
         if (CarField<unsigned char>(CarField<char *>(c, 0xCC4), 0x4AC + i))
             continue;
-        float &spin = CarField<float>(w, 0);
-        spin = speed / CarField<float>(w, -0xC);
-        spin = MinF(spin, 999.0f);
+        cw->m_wheels[i].m_spin = speed / cw->m_wheels[i].m_radius;
+        cw->m_wheels[i].m_spin = MinF(cw->m_wheels[i].m_spin, 999.0f);
         float k5 = CarField<float>(c, 0x1F0) * 5.0f;
         CVec4 P;
-        P = (*wheelM)->row[3];
-        P.y = CarField<float>(w, 0x18);
+        P = cw->m_wheelMatrix[i]->row[3];
+        P.y = cw->m_wheels[i].m_contactY;
         P = TransformPoint(*CarField<CMatrix *>(c, 0x204), P);
         CVec4 V;
         V.v = ((CPlayerCar *)c)->VelocityAt(&P).v;
@@ -994,13 +1014,15 @@ void Func_125E20(CVehicle *car)
             fwd = bm->row[2];
             right = bm->row[0];
         }
-        float vR = right.Dot(V);
+        float vR;
+        DotTo(vR, right, V);
         const float &vF = fwd.Dot(V);
-        float roll = spin * CarField<float>(w, -0xC);
-        spin = vF / CarField<float>(w, -0xC);
-        spin = MinF(spin, 999.0f);
+        float roll = cw->m_wheels[i].m_spin * cw->m_wheels[i].m_radius;
+        cw->m_wheels[i].m_spin = vF / cw->m_wheels[i].m_radius;
+        cw->m_wheels[i].m_spin = MinF(cw->m_wheels[i].m_spin, 999.0f);
         float slip = vF - roll;
-        float len = Sqrt(vR * vR + slip * slip);
+        float vr = *(MATCH_VOLATILE float *)&vR;            // one read of the home, as in the game; a plain read 136 (t7x)
+        float len = Sqrt(vr * vr + slip * slip);
         if (roll == 0.0f)
             roll = 1e-6f;
         if (len == 0.0f)
@@ -1021,7 +1043,8 @@ void Func_125E20(CVehicle *car)
             c2 = x * 6.0f;
         }
         float inv = 1.0f / (g_frameTime * 60.0f);
-        float t1 = inv * c3;
+        float stiff = inv * c3;
+        float t1 = car ? stiff : stiff;                     // equal arms: `stiff` is a web, so its product takes the copy of `inv` (t7x)
         float t2 = inv * c2;
         float ratio = fabsf(t1 * len / (steep * roll * k5));
         float frac = 1.0f;
@@ -1035,9 +1058,15 @@ void Func_125E20(CVehicle *car)
         float sinNeg = Sin(coneNeg);
         float cosNeg2 = Cos(coneNeg);
         float curve = (ang - cone) * cosNeg + (sinCone - sinAng);
-        float edge = ((ang - -0.4f) / roll) * t1 * len * 0.5f;
         float denom = (sinCone2 - sinNeg) - cosNeg2 * 0.8f;
-        float mag = curve / denom * t2 * k5 + edge;
+        float mc = curve / denom;
+        float edge = 0.0f;                                  // numbered in front of `mag` (t7x)
+        float mag = (car ? mc * t2 : mc * t2) * k5;         // equal arms: see the note above (t7x)
+        edge = ((ang - -0.4f) / roll) * t1 * len * 0.5f;
+        if (car)                                            // equal arms (t7x)
+            mag += edge;
+        else
+            mag += edge;
         float G = (-1.0f / len) * mag;
         CVec4 imp = right * (G * vR);
         CCarEntity *e = (CCarEntity *)c;

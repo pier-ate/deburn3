@@ -3717,6 +3717,9 @@ static __forceinline void NormaliseInline(CVec4 *p)
     p->v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
 }
 
+// t7x (34 holds, 14 builds): +0x130 / +0x140 as struct members instead of p130 / p140 60: the late racer read is then joined with the loop's and sits in EAX,
+// as the game has it, but is not read again (4 instructions short); `m_second` through a bool pointer brings the read back, behind that store (62). The
+// game reads it at its place in the argument list. No effect: the pin of AISplineEval's `seg`, `(rc = m_racer)->m_seg` in the argument.
 // m12s (29 builds, 44 holds; 38 in scratch): equal arms on `(int)c0 > (int)e0` around the outer `m_diverted = false` put c0 / e0 in
 // ESI / EDI and make the first half right. Left: the racer pointer at the two late calls has to count twice (first free register) and
 // still be read behind p140's push; every form that counts it twice reads it in front (38-49).

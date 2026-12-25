@@ -1030,6 +1030,8 @@ static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *
         }
     }
 }
+// t7x (51 holds, 11 builds): COMPUTED (regorder.py): z has key 13, the shared zero -8, the game colours the zero first. A store of 0 into a stack slot counts
+// 0, one through a pointer 1 * N, so only m_1558 can raise it; equal arms on it are folded before the count (51). far1 below: zero 6, z 15.
 // l1v lead (51 holds, 33 forms): `bool far1 = a != 1.0f; s->m_1568->m_2198 = far1;` scores 53 but only 20 masked rows against 32: entry,
 // zero register (ECX) and every slot are then the game's. Left with it: the game keeps an int 0/1 (EAX), z in BL and `cmp byte [m],0`.
 // FUNCTION: 0x00105bd0 (NONMATCHING 51; m9v unchanged, 28 forms, 51-157: the inits written in both arms 51-94. m5v unchanged, 14 forms: the +0x2198 flag through an int 104-119, in two arms 70,
