@@ -2266,6 +2266,8 @@ static __forceinline CVec4 SubDirect(const CVec4 &a, const CVec4 &b)
 // m4p (22): 20 more forms of the width test (limit first, in a local, volatile, equal arms, helpers by value and by reference) 22-158;
 // a volatile read of the limit also costs 0x127340 its match.
 // m10l (22): the limit in a local at other places 29, copied out with memcpy 44 (both cost 0x127340 its match), border / equal arms 22; 35 forms.
+// t8x (32 forms, 22 holds): 0.05's colouring key is 86 and must fall between 60 and 80; equal arms on `verts` around s.x / s.z / the q sums leave
+// no code but give 24 (30), 36, 63, 72-103 or 93-136; borders 22-81; the second length in two arms 543-582.
 // FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 22; i1p
 // 80 -> 22: the corner heights through GetY() / SetY() (80 -> 32: the sums keep their written operand order), the dot arguments through
 // SubDirect (32 -> 22). Left: the 0.05 of the width tests is loaded into XMM1 before the first length ends, ours into XMM0 after it (37

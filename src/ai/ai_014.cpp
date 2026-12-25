@@ -1395,6 +1395,7 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
 // both row 3 sums behind the racer position. Left: one XMM rotation: v0 (game XMM7, last) is coloured before cover, dt and rows 0-1. COMPUTED (regorder.py
 // --blocks): N 16, v0 key 256, cover 192, dt 180, rows 128; the game's order needs one more counted use of cover and of each row, two of dt; equal arms
 // there merge too early (26) or add a web (79). And matrix / racer load at the head tie (schedorder.py: EQUAL, seq): reading the matrix first 26, 177.
+// t8x (5 forms, 26 holds): v0's web split by equal arms with a live condition 210-212, row 3's add in arms 77-126, `i ? pv : pv` 96.
 // FUNCTION: 0x0016ec70 (NONMATCHING 26; before t7x: k1a 34 unchanged, 1,290 generated forms of the matrix block, `rel` and `cover`. h15a, link score 179: ai_016's real bodies called from AIAddSweptBox 0x16D420 (0x173C60, 0x174050,
 // 0x1742F0, ..) let LTCG see that the row pointers do not escape, which moves the racer position's read (TU alone in the link: 81);
 // it hangs on 0x16D420's body. h5a 34 unchanged: hill climb over statement orders and the forms of the last block. h2a 122 -> 34: the racer car's position through FlowCarPosition (116), the time step read from the tuning at

@@ -3962,7 +3962,10 @@ struct __declspec(align(16)) CRacerViewRec
 // read back through volatile, a second counter `j` for view[] / the cursor, and the latch's cursor held in `ent`: the loop is right but
 // for the latch's cursor (game EDI, ours ECX) and the last arm's vtable load. Else left: leadProgress shares its slot with the cursor
 // (game: with the counter) and progress[0] is stored before it. A border behind leadProgress moves the whole frame (182).
-// FUNCTION: 0x001a20f0 (NONMATCHING m1w 49 -> 34: CTrafficCar::Advance takes a bool, not an int (`xor edx,edx; mov dl`). Left: with m_69
+// t8x (34 -> 22, 22 forms): the active arm in the game's order, `ent` kept live by equal arms on the position's store; both arms of the racer
+// loop are now the game's. The same arms on m_60 / m_64 / active or with `ent` as the condition fold early (143). Left: leadProgress in the
+// slot of `cursor` (game: the slot of `i`), its store after progress[0]'s, and the vtable load for Velocity below the last matrix row's store.
+// FUNCTION: 0x001a20f0 (NONMATCHING 22; older notes start at 34; m1w 49 -> 34:CTrafficCar::Advance takes a bool, not an int (`xor edx,edx; mov dl`). Left: with m_69
 // stored first and x read before z the active arm is the game's exactly, but the entity pointer then stays in EDX (game EDI) and `i`
 // takes EDI (143; about 25 forms that keep the pointer live or read it per arm: 143-274); the vtable load for Velocity one store
 // late; leadProgress / progress[0] store order. i5v 61 -> 49: the inactive arm reads the physics pointer before the position;
@@ -4036,11 +4039,15 @@ void TrafficUpdate_1A20F0(void *traffic)
         if (*(int *)(car + 0x1920) == 0) {
             CVec4 pos;
             pos = *(const CVec4 *)(ent + 0xB0);
-            const char *phys = *(char **)(car + 0x50);
             view[i].m_69 = car[0x18FD];
-            int z = *(int *)(phys + 0xE88);
+            const char *phys = *(char **)(car + 0x50);
             int x = *(int *)(phys + 0xE80);
-            view[i].m_pos = pos;
+            int z = *(int *)(phys + 0xE88);
+            // t8x: equal arms, no code: they keep `ent` live into this arm, so it takes EDI and `i` its stack slot, as in the game.
+            if ((int)ent > 3)
+                view[i].m_pos = pos;
+            else
+                view[i].m_pos = pos;
             view[i].m_64 = z;
             view[i].active = 1;
             view[i].m_60 = x;

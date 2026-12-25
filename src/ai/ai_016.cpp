@@ -4084,6 +4084,8 @@ static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
 // the zero in XMM5 for XMM4. Testing `r->m_car` before `c = r->m_car` (139) puts the mode in the game's register; about 25
 // equal-arm places do not move the racer to EAX.
 // m17s (8 forms, 60 holds): the else arm's car read volatile gives the game's `mov ecx,[eax+0x2440]` and all 388 instructions, but 67; others 108-150.
+// t8x (20 forms, 60 holds): racer / car take the game's EAX / ECX when m_9d4's store stands in three equal arms on the racer (nested tests), with the volatile
+// `own` for velocity, matrix and the else arm: 129, or 73 with the matrix read first. Left there: the row address in EDX (ours ECX), the zero in XMM4.
 // FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 60; k2a unchanged (~410 forms): with the slide test's car read
 // through a volatile access and the velocity copied first (`CVec4 h = car->m_vel`) the game's row address is formed once (`lea r,[car+0xc0]`,
 // four loads), but racer / car then take ECX / EAX for the game's EAX / ECX (149, whatever the test's form or argument); i8a 72 -> 60, ~600 climbed forms: the car is
