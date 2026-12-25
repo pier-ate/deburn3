@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 189 sections, 585 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 190 sections, 586 KB
 
 | # | Section | File |
 |---|---|---|
@@ -615,6 +615,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 597 | wave h: digest of the 2026-12-22/23 near-miss wave (3,574 -> 3,818 harness matches) | this file |
 | 598 | s1x: how C2.Dll orders stack slots (2026-12-25) | this file |
 | 599 | t2x: register choice, and when a constant gets a register (2026-12-25) | this file |
+| 600 | m31w: the literal pool (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7059,4 +7060,12 @@ the model of points 4 to 6 against the compiler; it agrees on the five functions
 game where ours keeps one register: write one of the stores as an inline member (`void MakeDefault() { g_defaultDevice = this; }`). 0x15F10 34 -> 0
 (also in the link), 0x21790 11 -> 0 (harness; 6 in the link). Casts, references, pointer parameters, static getters, volatile and equal arms all
 give one web. Spilling (0x10722CBB) was not studied.
+
+## m31w: the literal pool (2026-12-25)
+
+In the whole-program link the common float literals were read by earlier functions already. In a harness the function under test is their first
+reader, so their symbols are numbered inside it, which moves reload order and operand order. `harness/common/litpool.h` (include it once in the
+driver) reads about 78 common literals beforehand and gives the link's result. 0x54D90 by number of named constants: link 8 (fewer than 10),
+3 (10, 11), 0 (12 to 18); harness 9 with 13; harness + pool 3 (11, 12), 0 (13). 0xEDDC0 44 -> 9 with the pool, none of the counts moved it without.
+No effect on 0xE84E0, 0x73CE0, 0xCA8F0, 0xCE2B0, 0xE7A70 and most other open functions.
 

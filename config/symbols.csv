@@ -4244,7 +4244,17 @@ address,name,kind,convention,confidence,source,notes
 0x0056EEFC,kMenuWidth,data,float,high,g2,192: width of the online lobby menu (0xA7FF0 and 0xA8679); initialiser 0x29B1C0
 0x0054FD08,kCountHeight,data,float,high,g2,56: height of the takedown count text (0x5A010); initialiser 0x268360
 0x0056E4C0,s_scrollHeight,data,float,high,g2,272: scroll bar height of the online list (C_vt_003ABF94); initialiser 0x295D60
-0x004087B0,s_layout,data,,high,g2,16 pairs of floats: layout table of 0xEDDC0 (widgets_011)
+0x004087B0,s_hdrTextPos,data,,high,g2;m31w,header text position; 0x4087B0-0x40882F are separate pairs of floats read by 0xEDDC0 (widgets_011)
+0x004087B8,s_hdrPos,data,,medium,m31w,header image and cap position (pair of floats; widgets_011)
+0x004087C0,s_textPos,data,,medium,m31w,text row origin (pair of floats; widgets_011)
+0x004087C8,s_textStep,data,,medium,m31w,text row step (pair of floats; widgets_011)
+0x004087D0,s_imgPos,data,,medium,m31w,image row origin (pair of floats; widgets_011)
+0x004087D8,s_imgStep,data,,medium,m31w,image row step (pair of floats; widgets_011)
+0x004087F0,s_hdrUv0,data,,medium,m31w,header image uv0 (pair of floats; widgets_011)
+0x004087F8,s_hdrUv1,data,,medium,m31w,header image uv1 (pair of floats; widgets_011)
+0x00408800,s_rowUv,data,,medium,m31w,bar uv0 / uv1 of rows 0 and 1 (4 pairs of floats; widgets_011)
+0x00408820,s_capUv0,data,,medium,m31w,cap uv0 (pair of floats; widgets_011)
+0x00408828,s_capUv1,data,,medium,m31w,cap uv1 (pair of floats; widgets_011)
 0x0056EF10,g_feScrollHeight,data,,low,p221_fe,float height of the scroll widget Init
 0x00100CD0,CNetPlayer::RegisterMessages,function,custom(this=EAX),medium,p223_net,installs message slots
 0x000FF650,MatrixAxisAngle,function,custom(axis=EAX pos=EDI m=ESI angle stack),medium,p223_net,matrix to axis/angle/translation

@@ -17,39 +17,41 @@
 
 extern float g_fe_571E20;               // 0x00571E20 (right edge the hint text may reach)
 
-// The panel's layout table (.data, file-static in the original): pairs of floats. g2: four x values were 0 here; the game's
-// initialisers set them (they are 0 in the image).
+// The panel's layout (.data 0x4087B0, file-static in the original): pairs of floats. g2: four x values were 0 here; the game's
+// initialisers set them (they are 0 in the image). m31w: separate objects, not one table: the game has one initialiser
+// for each of the four (0x2B3030 on, 0x4087B8 / D0 / E0 / E8).
 struct SPair { float x, y; };
-static SPair s_layout[16] = {           // 0x004087B0
-    { 556.0f, 107.0f },                 // 0x4087B0 header text position
-    { 140.0f, 107.0f },                 // 0x4087B8 header image / cap position
-    { 120.0f, 140.0f },                 // 0x4087C0 text row origin
-    { -30.0f, 33.0f },                  // 0x4087C8 text row step
-    { 140.0f, 140.0f },                 // 0x4087D0 image row origin
-    { 0.0f, 33.0f },                    // 0x4087D8 image row step
-    { 570.0f, 360.0f },                 // 0x4087E0 (unused here)
-    { 640.0f, 360.0f },                 // 0x4087E8 (unused here)
-    { 0.0f, 0.1640625f },               // 0x4087F0 header image uv0
-    { 0.6484375f, 0.3984375f },         // 0x4087F8 header image uv1
-    { 0.0f, 0.4296875f },               // 0x408800 row 0 bar uv0
-    { 0.6484375f, 0.65625f },           // 0x408808 row 0 bar uv1
-    { 0.0f, 0.6875f },                  // 0x408810 row 1 bar uv0
-    { 0.6484375f, 0.9140625f },         // 0x408818 row 1 bar uv1
-    { 0.6640625f, 0.1640625f },         // 0x408820 cap uv0
-    { 1.0f, 0.3984375f },               // 0x408828 cap uv1
+static SPair s_hdrTextPos = { 556.0f, 107.0f };         // 0x4087B0 header text position
+static SPair s_hdrPos     = { 140.0f, 107.0f };         // 0x4087B8 header image / cap position
+static SPair s_textPos    = { 120.0f, 140.0f };         // 0x4087C0 text row origin
+static SPair s_textStep   = { -30.0f, 33.0f };          // 0x4087C8 text row step
+static SPair s_imgPos     = { 140.0f, 140.0f };         // 0x4087D0 image row origin
+static SPair s_imgStep    = { 0.0f, 33.0f };            // 0x4087D8 image row step
+static SPair s_unused7E0  = { 570.0f, 360.0f };         // 0x4087E0 (unused here)
+static SPair s_unused7E8  = { 640.0f, 360.0f };         // 0x4087E8 (unused here)
+static SPair s_hdrUv0     = { 0.0f, 0.1640625f };       // 0x4087F0 header image uv0
+static SPair s_hdrUv1     = { 0.6484375f, 0.3984375f }; // 0x4087F8 header image uv1
+static SPair s_rowUv[2][2] = {                          // 0x408800 the bars of row 0 and 1: uv0, uv1
+    { { 0.0f, 0.4296875f }, { 0.6484375f, 0.65625f } },
+    { { 0.0f, 0.6875f }, { 0.6484375f, 0.9140625f } },
 };
-// The table as the array of CVec2 it is: with a constant index into the array VC multiplies and adds from memory as the
-// game does; a cast of one element's address, or an inline accessor, loads the table value first (h16w).
-#define LAYOUT ((const CVec2 *)s_layout)
+static SPair s_capUv0     = { 0.6640625f, 0.1640625f }; // 0x408820 cap uv0
+static SPair s_capUv1     = { 1.0f, 0.3984375f };       // 0x408828 cap uv1
+#define PAIR(p) (*(const CVec2 *)&(p))
 
-// base + step * i, the product in a local of its own.
-static __forceinline CVec2 LayoutRow(const CVec2 &base, const CVec2 &step, float i)
-{
-    CVec2 off = step * i;
-    return off + base;
-}
+// m31w (rules 200, 208): named constants; the number of names decides the operand order of the row products. Harness: 6
+// to 8 names 9, 9 to 18 names 29. The link turns the same product between 8 and 9 names (seen in scratch copies; this text's
+// own score in the link is not measured).
+static const float kHintTitleHeight = 36.0f;
+static const float kHintTitleSpacing = 1.5f;
+static const float kHintTitleWidth = 400.0f;
+static const float kHintLineHeight = 27.0f;
+static const float kHintBarWidth = 110.0f;
+static const float kHintCapWidth = 500.0f;
+static const float kHintBarHeight = 28.0f;
 
-// FUNCTION: 0x000eddc0 (NONMATCHING m28w 44 unchanged, 27 builds: `off + base` against `base + off` follows the symbol numbers: one named constant or one pool constant less turns more sums the wrong way (70 / 72), none turns the
+// FUNCTION: 0x000eddc0 (NONMATCHING m31w 44 -> 9, 60 builds: names, harness pool (common/litpool.h), the text row without its helper. Left, one product: the text row's
+// x (game a copy of i times s_textStep.x from memory, ours the step loaded first). With 9 or more names x is right and y turns (29). m28w 44 unchanged, 27 builds: `off + base` against `base + off` follows the symbol numbers: one named constant or one pool constant less turns more sums the wrong way (70 / 72), none turns the
 // text row's; the table as one object per value 132, the text row without the helper 69, other forms of the last row's sum 60-161. m20w 46 unchanged, 23 builds: the last row's product through scale helpers or named factors on m6x's 28 form 49-482. m13w 46 unchanged, 7 builds: table rows by template index or read field by field 57-330. m9w: 42 forms on top of m6x's, none below 28. m6x, not applied, 28: both `product + base` sums through an add helper of their own whose
 // left operand is a volatile read, `*(MATCH_VOLATILE const float *)&t.x + o.x`; left then: the last row's product and the two
 // base/index orders. i3x 92 -> 46: the row's end cap is 500 wide, not 110 (behaviour), and the row image's
@@ -85,7 +87,7 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
     w->m_0C = head;
     if (kind == 2) {
         CVec2 pivot(1.0f, 0.5f);
-        head->SetText(&LAYOUT[0], &pivot, &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, g_textBank->strings[textId], 0x33, 400.0f);
+        head->SetText(&PAIR(s_hdrTextPos), &pivot, &g_feTextColour, &g_feTextColour2, kHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], 0x33, kHintTitleWidth);
         return true;
     }
     int base;
@@ -100,25 +102,25 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         CFeSpriteDef *text = g_feTexDict.Alloc(tex, textLayer);
         ((void **)&w->m_18)[i] = text;
         CVec2 textPivot(0.0f, 0.5f);
-        CVec2 anchor = LayoutRow(LAYOUT[2], LAYOUT[3], (float)i);
-        text->SetupFontText(27.0f, g_font, &anchor, &textPivot, (const CVec4 *)g_feCameraTarget, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
+        CVec2 anchor = PAIR(s_textStep) * (float)i + PAIR(s_textPos);
+        text->SetupFontText(kHintLineHeight, g_font, &anchor, &textPivot, (const CVec4 *)g_feCameraTarget, g_textBank->strings[base + 1 + i], g_2dTextDraw[2]);
         *(CVec2 *)&text->textScale = CVec2(1.2f / text->size.x, 1.2f / text->size.y);
 
         CFeSprite *bar = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
         w->m_pairs[i].first = bar;
-        CVec2 imgPos = LAYOUT[4] + LAYOUT[5] * (float)i;
-        CVec2 imgSize(110.0f, 28.0f);
+        CVec2 imgPos = PAIR(s_imgPos) + PAIR(s_imgStep) * (float)i;
+        CVec2 imgSize(kHintBarWidth, kHintBarHeight);
         CVec2 imgPivot(1.0f, 0.5f);
         bar->SetImage(&imgPos, &imgPivot, &imgSize, (const CVec4 *)g_feCameraTarget, bars,
-                      &LAYOUT[10 + 2 * i], &LAYOUT[11 + 2 * i], 0);
+                      &((const CVec2 *)s_rowUv[i])[0], &((const CVec2 *)s_rowUv[i])[1], 0);
 
         CFeSprite *cap = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
         w->m_pairs[i].second = cap;
-        CVec2 capPos = LAYOUT[5] * (float)i + LAYOUT[4];
-        CVec2 capSize(500.0f, 28.0f);       // i3x: 500 wide, like the end image (0xEDF56 loads 0x3A2808), not 110
+        CVec2 capPos = PAIR(s_imgStep) * (float)i + PAIR(s_imgPos);
+        CVec2 capSize(kHintCapWidth, kHintBarHeight);     // i3x: 500 wide, like the end image (0xEDF56 loads 0x3A2808), not 110
         CVec2 capPivot(0.0f, 0.5f);
         cap->SetImage(&capPos, &capPivot, &capSize, (const CVec4 *)g_feCameraTarget, bars,
-                      &LAYOUT[14], &LAYOUT[15], 0);
+                      &PAIR(s_capUv0), &PAIR(s_capUv1), 0);
 
         // The line may not run past the panel's right edge: shrink it to fit and place it again.
         CFeSpriteDef *&line = ((CFeSpriteDef **)&w->m_18)[i];   // h14w: a reference, re-read at each use (346 -> 275)
@@ -129,24 +131,24 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
             sz.x = sz.x * k;
             sz.y = sz.y * k;
             line->size = sz;
-            line->pos = LAYOUT[3] * (float)i + LAYOUT[2] - sz * CVec2(0.0f, 0.5f);
+            line->pos = PAIR(s_textStep) * (float)i + PAIR(s_textPos) - sz * CVec2(0.0f, 0.5f);
         }
     }
     CVec2 headPivot(1.0f, 0.5f);
-    ((CFeSprite *)w->m_0C)->SetText(&LAYOUT[0], &headPivot, &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, g_textBank->strings[base], 0x33, 400.0f);
+    ((CFeSprite *)w->m_0C)->SetText(&PAIR(s_hdrTextPos), &headPivot, &g_feTextColour, &g_feTextColour2, kHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, kHintTitleWidth);
 
     CFeSprite *hdrImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
     w->m_10 = hdrImg;
-    CVec2 hdrSize(110.0f, 28.0f);
+    CVec2 hdrSize(kHintBarWidth, kHintBarHeight);
     CVec2 hdrPivot(1.0f, 0.5f);
-    hdrImg->SetImage(&LAYOUT[1], &hdrPivot, &hdrSize, (const CVec4 *)g_feCameraTarget, bars,
-                     &LAYOUT[8], &LAYOUT[9], 0);
+    hdrImg->SetImage(&PAIR(s_hdrPos), &hdrPivot, &hdrSize, (const CVec4 *)g_feCameraTarget, bars,
+                     &PAIR(s_hdrUv0), &PAIR(s_hdrUv1), 0);
 
     CFeSprite *endImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
     w->m_14 = endImg;
-    CVec2 endSize(500.0f, 28.0f);
+    CVec2 endSize(kHintCapWidth, kHintBarHeight);
     CVec2 endPivot(0.0f, 0.5f);
-    endImg->SetImage(&LAYOUT[1], &endPivot, &endSize, (const CVec4 *)g_feCameraTarget, bars,
-                     &LAYOUT[14], &LAYOUT[15], 0);
+    endImg->SetImage(&PAIR(s_hdrPos), &endPivot, &endSize, (const CVec4 *)g_feCameraTarget, bars,
+                     &PAIR(s_capUv0), &PAIR(s_capUv1), 0);
     return true;
 }

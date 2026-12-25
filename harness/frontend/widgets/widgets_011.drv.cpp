@@ -12,6 +12,7 @@
 #include "core/textbank.h"
 #include "track/texdict.h"
 #include "common/align.h"
+#include "common/litpool.h"             // m31w: the literal pool as the link finds it (0xEDDC0)
 
 CTexDict   *g_hudTextures;
 CTextBank  *g_textBank;

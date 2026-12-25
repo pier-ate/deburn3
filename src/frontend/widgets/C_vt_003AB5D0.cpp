@@ -357,7 +357,7 @@ static __forceinline float LeftEdgeGap(const CFeSpriteDef *text, const CFeSprite
     return other->pos.x - text->pos.x - 5.0f;
 }
 
-// FUNCTION: 0x000d4c80 (NONMATCHING m10w 103 -> 87, 49 builds: all three loop values written out, the end test `prev < 10` (`prev + 1 < 11`
+// FUNCTION: 0x000d4c80 (NONMATCHING m31w 87 -> 85, 8 builds: order of the three steps; the backward search through ord[] 139, the end test on `left` 281, the edge helpers' parameters turned: no change. m10w 103 -> 87, 49 builds: all three loop values written out, the end test `prev < 10` (`prev + 1 < 11`
 // gives a frame 8 too large, 153), prev + 1 for NextHint. Prologue and slots are now the game's, so j, e and limit, unset, read the
 // slot that holds 10 as in the game (behaviour fix; before, they read &kHintOrder when slots 5 and 8 were both skipped). Left: the game's
 // loop end tests prev + 1 against 11; the second forward search starts from prev + 2 and the first one's round count is `left` (both
@@ -399,7 +399,7 @@ void CB3PromptsComponent::Func_D4C80()
     int left = 10;
     int prev = -1;
     const int *ord = kHintOrder;
-    for (; prev < 10; ord++, left--, prev++) {
+    for (; prev < 10; ord++, prev++, left--) {          // m31w: the counts in this order 87 -> 85
         int slot = *ord;
         CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + *ord * 4);   // i8w: read again, not `slot`
         if (!hint || 416.0f > hint->pos.y)

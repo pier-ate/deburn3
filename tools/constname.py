@@ -7,6 +7,8 @@ ranges, and with them the order of reloads behind a call and ties between regist
 
 Scratch builds only (build/constname/, src/ untouched). Every function of the TU is scored: a variant that costs another function its MATCH
 shows it. Rows: va, score now, best score and its N, the scores per N, TU losses -> build/reports/constname.tsv.
+--litpool (m31w) links harness/common/litpool.h with it: the common literals are then read before the function, as in the whole-program
+link; the counts it gives are the link's (0x54D90 0 with 13+, without it 9). Put 0 into --counts "0,.." to see the pool's effect alone.
 --show prints the text of the function for N names, to be given real names by hand. (tests: tools/test_constname.py)"""
 import json, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -104,6 +106,11 @@ def run_tu(tu, vas, want, deadline):
     objs = [f"{w}/c{i}.obj" for i in range(len(cases))]
     for i in range(1, len(cases)):
         comp(i, cases[i], objs[i])
+    # (m31w) the literal pool filled before the function, as in the whole-program link; a driver may already include it
+    if "--litpool" in sys.argv and not any("common/litpool.h" in rd(c) for c in cases[1:]):
+        lp = f"{w}/litpool_case.cpp"
+        open(lp, "w").write('#include "common/litpool.h"\n')
+        objs.append(harness.compile_obj(lp, FLAGS, f"{w}/litpool.obj", extra_includes=(os.path.join(ROOT, "harness"),)))
     sup = harness.build_support(w)
     lf = harness.link_flags(cases)
     first = any("// HARNESS-ORDER: drv-first" in rd(c) for c in cases[1:])

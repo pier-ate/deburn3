@@ -510,6 +510,7 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 }
 
 // FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
+// m31w: 9 unchanged, 6 builds: other spellings of `row` on m4x's 2, one variable for m_scroll and the offset 14.
 // m21w: 9 unchanged, 11 builds: m_scroll and the string offset in one variable, the offset set under a test on a memset zero, does put it in ESI
 // (56: the test stays); no test found that folds late enough (`!keepCursor`, a bool local 14).
 // m17w: 9 unchanged, on m4x's: the compared characters kept live into the loop (45, 69) do not push m_scroll out of EDX.
