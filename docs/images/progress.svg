@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="1393" viewBox="0 0 920 1393" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img">
-<title>Burnout 3: Takedown decompilation progress: 99.4% of game functions, 96.4% of game code matched</title>
+<title>Burnout 3: Takedown decompilation progress: 99.5% of game functions, 97.1% of game code matched</title>
 <defs><linearGradient id="g-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#161b22"/><stop offset="1" stop-color="#0b0f14"/></linearGradient><linearGradient id="g-card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#222a34"/><stop offset="1" stop-color="#141a21"/></linearGradient><linearGradient id="g-block" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c232c"/><stop offset="0.12" stop-color="#0c1116"/><stop offset="1" stop-color="#090d12"/></linearGradient><linearGradient id="g-MATCH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee07f"/><stop offset="0.45" stop-color="#3fb950"/><stop offset="1" stop-color="#238636"/></linearGradient><pattern id="p-MATCH" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="6" rx="1.2" fill="url(#g-MATCH)"/><rect x="0.6" y="0.5" width="4.8" height="1" rx="0.5" fill="#ffffff" opacity="0.35"/></pattern><linearGradient id="g-DRIFT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa8d6"/><stop offset="0.45" stop-color="#f778ba"/><stop offset="1" stop-color="#bf3989"/></linearGradient><pattern id="p-DRIFT" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="6" rx="1.2" fill="url(#g-DRIFT)"/><rect x="0.6" y="0.5" width="4.8" height="1" rx="0.5" fill="#ffffff" opacity="0.35"/></pattern><linearGradient id="g-ERROR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a80"/><stop offset="0.45" stop-color="#f85149"/><stop offset="1" stop-color="#b62324"/></linearGradient><pattern id="p-ERROR" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="6" rx="1.2" fill="url(#g-ERROR)"/><rect x="0.6" y="0.5" width="4.8" height="1" rx="0.5" fill="#ffffff" opacity="0.35"/></pattern><linearGradient id="g-NONMATCHING" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb873"/><stop offset="0.45" stop-color="#f0883e"/><stop offset="1" stop-color="#b85d16"/></linearGradient><pattern id="p-NONMATCHING" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="6" rx="1.2" fill="url(#g-NONMATCHING)"/><rect x="0.6" y="0.5" width="4.8" height="1" rx="0.5" fill="#ffffff" opacity="0.35"/></pattern><linearGradient id="g-unattempted" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56606c"/><stop offset="0.45" stop-color="#454d58"/><stop offset="1" stop-color="#363c45"/></linearGradient><pattern id="p-unattempted" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="6" rx="1.2" fill="url(#g-unattempted)"/><rect x="0.6" y="0.5" width="4.8" height="1" rx="0.5" fill="#ffffff" opacity="0.35"/></pattern><linearGradient id="g-lib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a7e8"/><stop offset="0.45" stop-color="#8b77c9"/><stop offset="1" stop-color="#5f4f99"/></linearGradient><pattern id="p-lib" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="6" rx="1.2" fill="url(#g-lib)"/><rect x="0.6" y="0.5" width="4.8" height="1" rx="0.5" fill="#ffffff" opacity="0.35"/></pattern><linearGradient id="g-gen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb4c9"/><stop offset="0.45" stop-color="#6a8fa6"/><stop offset="1" stop-color="#4a6b80"/></linearGradient><pattern id="p-gen" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="6" rx="1.2" fill="url(#g-gen)"/><rect x="0.6" y="0.5" width="4.8" height="1" rx="0.5" fill="#ffffff" opacity="0.35"/></pattern></defs>
 <rect width="920" height="1393" rx="12" fill="url(#g-bg)" stroke="#30363d"/>
 <text x="28.0" y="46.0" font-size="22" fill="#f0f6fc" font-weight="700" text-anchor="start">Burnout 3: Takedown <tspan fill="#9aa3ad" font-weight="400">Xbox decompilation progress</tspan></text>
-<text x="892.0" y="46.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">Updated 2026-12-25</text>
+<text x="892.0" y="46.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">Updated 2026-12-26</text>
 <text x="28.0" y="68.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start">Goal: source that builds the original default.xbe byte for byte. Matched = identical in its harness build; the full-link SHA-1 is the final proof.</text>
 <rect x="28.0" y="88" width="277.3" height="100" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="44.0" y="114.0" font-size="13" fill="#9aa3ad" font-weight="400" text-anchor="start">Game functions matched</text>
-<text x="44.0" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">99.4%</text>
-<text x="289.3" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">4,227 of 4,254</text>
+<text x="44.0" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">99.5%</text>
+<text x="289.3" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">4,232 of 4,254</text>
 <rect x="42.0" y="160.0" width="249.3" height="12" rx="3" fill="#0b0f14" stroke="#30363d"/>
 <rect x="44.5" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="50.6" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
@@ -52,8 +52,8 @@
 <rect x="283.7" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="321.3" y="88" width="277.3" height="100" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="337.3" y="114.0" font-size="13" fill="#9aa3ad" font-weight="400" text-anchor="start">Game code matched</text>
-<text x="337.3" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">96.4%</text>
-<text x="582.7" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">1,598 of 1,658 KB</text>
+<text x="337.3" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">97.1%</text>
+<text x="582.7" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">1,610 of 1,658 KB</text>
 <rect x="335.3" y="160.0" width="249.3" height="12" rx="3" fill="#0b0f14" stroke="#30363d"/>
 <rect x="337.8" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="344.0" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
@@ -97,8 +97,8 @@
 <rect x="577.0" y="162.0" width="4.9" height="8" rx="1.2" fill="#1b2129"/>
 <rect x="614.7" y="88" width="277.3" height="100" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="630.7" y="114.0" font-size="13" fill="#9aa3ad" font-weight="400" text-anchor="start">Source files finished</text>
-<text x="630.7" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">95.6%</text>
-<text x="876.0" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">499 of 522</text>
+<text x="630.7" y="148.0" font-size="30" fill="#f0f6fc" font-weight="700" text-anchor="start">96.4%</text>
+<text x="876.0" y="148.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="end">503 of 522</text>
 <rect x="628.7" y="160.0" width="249.3" height="12" rx="3" fill="#0b0f14" stroke="#30363d"/>
 <rect x="631.2" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="637.3" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
@@ -138,7 +138,7 @@
 <rect x="845.8" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="852.0" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="858.1" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
-<rect x="864.2" y="162.0" width="4.9" height="8" rx="1.2" fill="#1b2129"/>
+<rect x="864.2" y="162.0" width="4.9" height="8" rx="1.2" fill="url(#g-MATCH)"/>
 <rect x="870.4" y="162.0" width="4.9" height="8" rx="1.2" fill="#1b2129"/>
 <rect x="28.0" y="204.0" width="12" height="12" rx="2.5" fill="url(#g-MATCH)"/>
 <text x="46.0" y="214.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Matched</tspan> identical bytes</text>
@@ -152,7 +152,7 @@
 <text x="46.0" y="236.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Library</tspan> original code, not decompiled</text>
 <rect x="28" y="270" width="864" height="413" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="460.0" y="292.0" font-size="15" fill="#f0f6fc" font-weight="600" text-anchor="middle">Game code</text>
-<text x="460.0" y="309.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">95.6% matched · 968 KB</text>
+<text x="460.0" y="309.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">96.8% matched · 968 KB</text>
 <rect x="38.0" y="320.0" width="223.3" height="72.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="342.0" x2="260.3" y2="342.0" stroke="#30363d"/>
 <text x="149.7" y="335.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
@@ -166,11 +166,10 @@
 <rect x="294" y="378" width="41" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="498.8" y="320.0" width="210.8" height="72.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="499.8" y1="342.0" x2="708.6" y2="342.0" stroke="#30363d"/>
-<text x="604.2" y="335.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Rendering <tspan fill="#9aa3ad" font-weight="400" font-size="11">90%</tspan></text>
-<rect x="511" y="350" width="188" height="20" fill="url(#p-MATCH)"/>
-<rect x="511" y="371" width="181" height="6" fill="url(#p-MATCH)"/>
-<rect x="693" y="371" width="6" height="6" fill="url(#p-NONMATCHING)"/>
-<rect x="511" y="378" width="69" height="6" fill="url(#p-NONMATCHING)"/>
+<text x="604.2" y="335.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Rendering <tspan fill="#9aa3ad" font-weight="400" font-size="11">95%</tspan></text>
+<rect x="511" y="350" width="188" height="27" fill="url(#p-MATCH)"/>
+<rect x="511" y="378" width="27" height="6" fill="url(#p-MATCH)"/>
+<rect x="539" y="378" width="41" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="717.6" y="320.0" width="164.4" height="72.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="718.6" y1="342.0" x2="881.0" y2="342.0" stroke="#30363d"/>
 <text x="799.8" y="335.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Physics <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
@@ -178,10 +177,10 @@
 <rect x="728" y="378" width="55" height="6" fill="url(#p-MATCH)"/>
 <rect x="38.0" y="400.0" width="218.0" height="58.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="422.0" x2="255.0" y2="422.0" stroke="#30363d"/>
-<text x="147.0" y="415.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">AI drivers <tspan fill="#9aa3ad" font-weight="400" font-size="11">89%</tspan></text>
+<text x="147.0" y="415.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">AI drivers <tspan fill="#9aa3ad" font-weight="400" font-size="11">94%</tspan></text>
 <rect x="49" y="427" width="202" height="13" fill="url(#p-MATCH)"/>
-<rect x="49" y="441" width="27" height="6" fill="url(#p-MATCH)"/>
-<rect x="77" y="441" width="48" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="49" y="441" width="48" height="6" fill="url(#p-MATCH)"/>
+<rect x="98" y="441" width="27" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="264.0" y="400.0" width="183.3" height="58.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="265.0" y1="422.0" x2="446.3" y2="422.0" stroke="#30363d"/>
 <text x="355.6" y="415.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">World <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
@@ -189,10 +188,9 @@
 <rect x="273" y="441" width="69" height="6" fill="url(#p-MATCH)"/>
 <rect x="455.3" y="400.0" width="142.2" height="58.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="456.3" y1="422.0" x2="596.4" y2="422.0" stroke="#30363d"/>
-<text x="526.4" y="415.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">HUD <tspan fill="#9aa3ad" font-weight="400" font-size="11">95%</tspan></text>
+<text x="526.4" y="415.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">HUD <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
 <rect x="462" y="427" width="125" height="13" fill="url(#p-MATCH)"/>
-<rect x="462" y="441" width="48" height="6" fill="url(#p-MATCH)"/>
-<rect x="511" y="441" width="13" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="462" y="441" width="62" height="6" fill="url(#p-MATCH)"/>
 <rect x="605.4" y="400.0" width="142.2" height="58.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="606.4" y1="422.0" x2="746.6" y2="422.0" stroke="#30363d"/>
 <text x="676.5" y="415.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Cameras <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
@@ -206,10 +204,9 @@
 <rect x="826" y="441" width="13" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="38.0" y="466.0" width="224.2" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="488.0" x2="261.2" y2="488.0" stroke="#30363d"/>
-<text x="150.1" y="481.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Network play <tspan fill="#9aa3ad" font-weight="400" font-size="11">97%</tspan></text>
+<text x="150.1" y="481.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Network play <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
 <rect x="49" y="497" width="202" height="6" fill="url(#p-MATCH)"/>
-<rect x="49" y="504" width="55" height="6" fill="url(#p-MATCH)"/>
-<rect x="105" y="504" width="6" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="49" y="504" width="62" height="6" fill="url(#p-MATCH)"/>
 <rect x="270.2" y="466.0" width="212.4" height="51.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="271.2" y1="488.0" x2="481.5" y2="488.0" stroke="#30363d"/>
 <text x="376.4" y="481.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Game modes <tspan fill="#9aa3ad" font-weight="400" font-size="11">100%</tspan></text>
