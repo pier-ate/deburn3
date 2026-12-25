@@ -3,6 +3,7 @@
 #ifndef TRACK_SERIES_H
 #define TRACK_SERIES_H
 
+#include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
 #include "frontend/menuflow.h"
 
@@ -90,7 +91,8 @@ const CgsID kStateLoading = 0x94413FA737AAA797ui64;     // "MFS_LOADINGS"
 void SeriesFinish();
 void SeriesAbort();
 
-extern CSeriesInfo *g_seriesInfo;       // 0x00463C08
+extern class CEventRequest g_eventRequest;  // 0x00463AF0
+#define g_seriesInfo IN_OBJECT(g_eventRequest, 0x118, CSeriesInfo **)  // 0x00463C08
 extern int          g_seriesTable[];    // 0x00463C1C
 
 

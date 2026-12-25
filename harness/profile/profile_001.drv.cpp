@@ -24,7 +24,6 @@ float FloorF(float x);
 CgsID __stdcall FindVehicleIdByKey(int key);
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
 void SelectEventOrVehicle(int level, SProfileRecord *record);
-CLobbySlot *g_fe_463C08;
 extern bool g_goalDoneCopy[];
 // esc103: FindEvent 0x157E60 and FindVehicleIndex 0x157720 only read tables (no calls, no stores), so they are
 // read-only lookups here too (an opaque g_fp() stand-in tells LTCG they write memory).
@@ -86,9 +85,8 @@ void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsI
 
 extern int g_profileTrackB;  extern int g_profileTrackA;  extern int g_profileCar;
 extern bool g_trackOpen[];
-bool g_carUnlocked[NUM_CARS];
+bool g_carUnlocked[0x162];
 extern int g_numCarsUnlocked;
-bool g_goalDone[20];
 extern int g_numGoalsDone;
 extern const CgsID g_carIds[NUM_CARS] = { 1 };
 extern const CgsID g_trackVariants[NUM_TRACKS] = { 2 };
@@ -125,8 +123,6 @@ extern const CgsID g_carUnlockEvents[8] = { 0 };
 extern const int g_carClass[NUM_CARS] = { 1, 2, 3 };
 extern const int g_carRank[NUM_CARS] = { 1, 2, 3 };
 // 0x44D1D0/1F8/220 are g_regionSplit[0/2/4].byLevel[3] (below); 0x44D14C/158/168/1BC are g_44D14C, g_numGoalsDone, g_44D168, g_44D1BC
-char g_fe_44D00B[20];
-char g_fe_44D0FA[10];
 
 extern bool g_profileGoalsCopy[];
 extern int g_profileScore;  extern int g_profileCompletion;
@@ -205,7 +201,9 @@ char IsInRegion(int entry, int region)
 }
 CgsID GetEventTrack(CgsID event) { g_fp(); return event + 1; }
 int GetTrackRegion(int index) { g_s4 = index; g_fp(); return g_s5; }
-bool g_44D127;  extern bool g_44D129;  extern bool g_44D128;
+extern bool g_carUnlocked[];  // 0x0044CFC8
+#define g_44D129 IN_OBJECT(g_carUnlocked, 0x161, bool *)  // 0x0044D129
+#define g_44D128 IN_OBJECT(g_carUnlocked, 0x160, bool *)  // 0x0044D128
 // Profile_1D4C0's data (types as src/auto/b3_profile_profile_001.cpp declares them; SRegionCount lives only there).
 struct SRegionCount { int byLevel[4]; int total; };
 extern SRegionCount g_regionCounts[];         // 0x0044D16C
@@ -222,7 +220,6 @@ struct SProfileStats
 };
 extern SProfileStats g_profileStats;           // 0x0044D0F0
 // GLOBAL: 0x0044D0F0 g_profileStats
-bool g_44D0FA[10];  // 0x0044D0FA
 extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };   // 0x0039E880
 extern int g_44D14C;
 extern const int g_goalTypes[];

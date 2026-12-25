@@ -812,7 +812,8 @@ void CFeLobby::SetVariant(int variant)
 #include "cg1/cgsid.h"
 #include "frontend/feicons.h"
 #include "track/texdict.h"
-extern unsigned char g_fe_44D0FA[10];   // 0x0044D0FA the ten flags of list kind 1
+extern bool g_carUnlocked[];  // 0x0044CFC8
+#define g_fe_44D0FA IN_OBJECT(g_carUnlocked, 0x132, unsigned char (*)[10])  // 0x0044D0FA the ten flags of list kind 1
 
 // The unlocked flag of a player car (1 for a car outside the 67-car table); inlined three times in 0xBE250.
 static __forceinline int FeCarIndex(CgsID id)

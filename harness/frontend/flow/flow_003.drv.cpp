@@ -27,7 +27,6 @@ void *volatile g_escape[] = { &g_fe_463D48, &g_fe_463D4B };
 #include "common/align.h"
 bool g_fe_463CE5, g_fe_463D50, g_fe_464015;  extern bool g_fe_4A1D44;  extern bool g_fe_463CE9;  extern bool g_fe_463CE8;
 int g_fe_463C98;
-bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 bool g_profileCopyB[0x58 * 4 + 2];
 SProfileRecord *g_profile;
 CFrontEndRequest g_frontEndRequest;

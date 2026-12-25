@@ -3331,7 +3331,8 @@ struct SModelBlurLights;
 extern CViewCamera *g_currentView;                       // 0x004D6520
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
 #define g_racePlayerRacer73BB8C IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
-extern CModelBlurState g_modelBlurState;                 // 0x004D6C90
+extern char g_blurSlotTable[];  // 0x004D6C90
+#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
 extern unsigned char g_trafficDrawOn;                    // 0x004D61CD
 extern float g_trafficLodFar;                            // 0x004D61E4
 extern float g_trafficLodNear;                           // 0x004D61E8

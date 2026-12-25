@@ -31,7 +31,8 @@ struct SWStrArg
 
 extern int g_gameMode;                  // 0x00463AF4
 extern int g_fe_463AFC;                 // 0x00463AFC
-extern unsigned char g_fe_463C63;       // 0x00463C63
+extern class CEventRequest g_eventRequest;  // 0x00463AF0
+#define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, unsigned char *)  // 0x00463C63
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);   // 0x72290 (below)

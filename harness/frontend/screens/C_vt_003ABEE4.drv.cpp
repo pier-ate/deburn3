@@ -120,7 +120,8 @@ void *volatile g_ee4Escape3[] = { &g_profileScore, &g_44D14C, &g_numCarsUnlocked
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
 const int g_goalCarTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };
-bool g_goalDone[20];
+extern bool g_carUnlocked[];  // 0x0044CFC8
+#define g_goalDone IN_OBJECT(g_carUnlocked, 0x43, bool (*)[20])  // 0x0044D00B
 bool AllGoalsDoneFor(int key)
 {
     int count = 0;

@@ -2,6 +2,7 @@
 #ifndef RENDER_FLARE_H
 #define RENDER_FLARE_H
 
+#include "core/inobject.h"
 #include "core/vec2.h"
 #include "core/vec4.h"
 #include "cg1/twod.h"
@@ -26,7 +27,8 @@ struct CFlareCorner
 };
 
 extern CFlareVertex g_flareVerts[4];    // 0x004D9240
-extern CFlareCorner g_flareCorners[4];  // 0x004D91A8
+extern struct CFlareQuadVertex g_flareQuad[];  // 0x004D9198
+#define g_flareCorners IN_OBJECT(g_flareQuad, 0x10, CFlareCorner (*)[4])  // 0x004D91A8
 extern C2DTexture  *g_flareTex;         // 0x0045D128 (texture drawn by FlushFlareA)
 extern int          g_flareArg;         // 0x0045D138
 extern void        *g_flareTex2;        // 0x0045D164

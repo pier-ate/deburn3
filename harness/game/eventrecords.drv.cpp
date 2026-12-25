@@ -148,7 +148,6 @@ bool CIdList::Contains(CgsID id)       // 0x1571C0 (this=EAX, ret 8): the real b
     }
     return false;
 }
-bool    g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];     // 0x0044CFC8
 #define g_feRandom IN_OBJECT(g_game, 0x2ae38, CRandom *)  // 0x004D1FD8
 extern "C" int __cdecl _strnicmp(const char *a, const char *b, size_t n)    // 0x244BB1
 {

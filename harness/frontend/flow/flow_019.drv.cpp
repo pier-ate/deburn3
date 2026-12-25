@@ -119,7 +119,6 @@ static void *volatile g_scEsc[4];
 STourSetup g_tourSetup;
 extern const int g_fe_38DF64[8]; extern const int g_fe_38DF64[];
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
-bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_clob(); g_sink[6] = m_numPlayers; g_sink[7] = m_localPlayerId; return m_isHost; }
 // 0x29B20 CNetSession::GetHostId: this=EAX.

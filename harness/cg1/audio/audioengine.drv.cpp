@@ -62,7 +62,6 @@ PIN_FUNC(RwStreamSetState);
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
 extern float g_streamBaseVolume;
 extern float g_audio4A1EF0;
-extern SStreamGroupVolume g_streamGroupVolumes[];
 SStreamGroupLevel g_streamGroupLevels[16];
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
 extern "C" void RwStreamSetVolume(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }

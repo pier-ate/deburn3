@@ -118,8 +118,8 @@ void ScoreComboUpdate(CScoreCombo *c);
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 struct CB3FinishedScore { char raw[0xC8]; bool Prepare(short id); };
 struct CB3Score { bool Prepare(int slot); };   // 0x192EA0 (slot=EAX, this=EDI)// Score-event vtables read by CB3Score::Prepare (addresses are masked).
-char g_scoreEvtVt3F7550_[16], g_scoreEvtVt3F7560_[16], g_scoreEvtVt3F7570_[16], g_scoreEvtVt3A4A0C_[16];
-char g_scoreEvtVt3F75A4_[16], g_scoreEvtVt3F758C_[16], g_scoreEvtVt3F7580_[16], g_scoreEvtVt3F7598_[16];
+float g_scoreEvtVt3F7550_[4], g_scoreEvtVt3F7560_[4], g_scoreEvtVt3F7570_[4], g_scoreEvtVt3A4A0C_[4];
+float g_scoreEvtVt3F75A4_[4], g_scoreEvtVt3F758C_[4], g_scoreEvtVt3F7580_[4], g_scoreEvtVt3F7598_[4];
 void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_shuntPoints, &g_frameTime };
 
 // ---- p131_score ----

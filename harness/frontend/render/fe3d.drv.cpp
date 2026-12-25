@@ -46,7 +46,7 @@ RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 #define g_fe_4645B4 IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4
 #define g_fe_4645B0 IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0
 extern unsigned char g_fe_4A1D2C;  extern unsigned char g_fe_4A1D2B;
-unsigned g_rsDefault93;                 // 0x004D6B34
+unsigned long g_rsDefault93;            // 0x004D6B34
 float g_debugQuadAlpha;                 // 0x004A1D34
 CVec4 g_feColourSelected;               // 0x00557890
 static void (*volatile g_fp0)();

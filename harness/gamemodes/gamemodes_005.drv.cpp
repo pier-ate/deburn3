@@ -22,7 +22,6 @@ int  CLink::GetLapCount() { return 0; }
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C
 #define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC
 SProfileRecord *g_profile;              // 0x44CFBC
-bool       g_savedGoalMet[kNumGoals];
 extern CRaceStats g_raceStats;
 void *volatile harness_escape[] = { &g_profile, &g_raceStats, &g_raceState };
 

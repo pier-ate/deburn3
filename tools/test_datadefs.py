@@ -1,6 +1,7 @@
 """Tests of tools/datadefs.py standin_lines (k1). Run: python tools/test_datadefs.py"""
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,6 +30,23 @@ class StandinLines(unittest.TestCase):
             self.assertEqual(len(datadefs.standin_lines(0x400000, t)), 1, t)
         self.assertEqual(len(datadefs.standin_lines(None, "int g_a[4];")), 1)
         self.assertEqual(len(datadefs.standin_lines(0x400000, "const char *g_names[4];")), 5)
+
+
+class OwnDefines(unittest.TestCase):
+    """b7x (m56x merge item 4): a kept name needs OWN_<name> above the header, or its stand-in is the header's macro."""
+
+    def test_kept_names(self):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "keep.txt")
+        with open(p, "w") as f:
+            f.write("# g_c  a comment\ng_b   a/b  # why\ng_a   c/d\ng_z   e/f\n")
+        self.assertEqual(datadefs.own_defines(["CTextBank *g_a;", "extern T g_b[]; T g_b[(4 + sizeof(g_b[0]) - 1) / sizeof(g_b[0])];",
+                                               "int g_c;", "int g_zz;"], p), ["#define OWN_g_a", "#define OWN_g_b"])
+        self.assertEqual(datadefs.own_defines(["int g_c;"], p), [])
+        self.assertEqual(datadefs.own_defines(["int g_a;"], os.path.join(d, "none.txt")), [])
+
+    def test_real_list(self):
+        self.assertEqual(datadefs.own_defines(["CTextBank *g_textBank;"]), ["#define OWN_g_textBank"])
 
 
 if __name__ == "__main__":

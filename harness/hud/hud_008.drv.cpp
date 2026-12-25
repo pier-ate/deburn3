@@ -40,34 +40,27 @@ void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_s
 void CB3HUDComponent::Slot2(bool on, int state, int prevState) { g_sink = state; }
 
 // Stand-ins for globals owned by other TUs (the HUD's static widgets, the views' memory).
-SHudWidgetHdr g_hudWidget3FD4A0;
-SHudWidgetHdr g_hudWidget3FD4F8;
-SHudWidgetHdr g_hudWidget3FD550;
-SHudWidgetHdr g_hudWidget3FDC00;
-SHudWidgetHdr g_hudWidget3FDD48;
-SHudWidgetHdr g_hudWidget3FDD98;
-SHudWidgetHdr g_hudWidget3FDE70;
-SHudWidgetHdr g_hudWidget3FDF10;
-SHudWidgetHdr g_hudWidget3FDF70;
-SHudWidgetHdr g_hudWidget3FDFA8;
-SHudWidgetHdr g_hudWidget3FDFF0;
-SHudWidgetHdr g_hudWidget3FE268;
-SHudWidgetHdr g_hudWidget3FE410;
-SHudWidgetHdr g_hudWidget3FE460;
-SHudWidgetHdr g_hudWidget3FE4B8;
-SHudWidgetHdr g_hudWidget3FE5F0;
-SHudWidgetHdr g_hudWidget3FE648;
-SHudWidgetHdr g_hudWidget3FE6A0;
-SHudWidgetHdr g_hudWidget3FED50;
-SHudWidgetHdr g_hudWidget3FEE98;
-SHudWidgetHdr g_hudWidget3FEEE8;
-SHudWidgetHdr g_hudWidget3FEF88;
-SHudWidgetHdr g_hudWidget3FEFE8;
-SHudWidgetHdr g_hudWidget3FF190;
-SHudWidgetHdr g_hudWidget3FF2C8;
-SHudWidgetHdr g_hudWidget3FF338;
-SHudWidgetHdr g_hudWidget3FF304;
-void *g_hudViewMem[2];
+// (b7x) the widgets themselves (src/hud/hud_009.cpp owns them), as plain blocks of the game's sizes
+#define WIDGET(type, size, names) class type { char m[size]; }; type names
+WIDGET(CB3HUDPos, 84, g_positionWidget0); CB3HUDPos g_positionWidget1;
+WIDGET(CB3HUDLapTimer, 84, g_lapWidget0); CB3HUDLapTimer g_lapWidget1;
+WIDGET(CB3HUDBoostBar, 1712, g_boostWidget0); CB3HUDBoostBar g_boostWidget1;
+WIDGET(CB3HUDScore, 324, g_barWidget0); CB3HUDScore g_barWidget1;
+WIDGET(CB3HUDSpeedo, 80, g_speedWidget0); CB3HUDSpeedo g_speedWidget1;
+WIDGET(CB3HUDTakedowns, 156, g_awardsWidget0); CB3HUDTakedowns g_awardsWidget1;
+WIDGET(CB3HUDCrashStyle, 96, g_crashBreaker0); CB3HUDCrashStyle g_crashBreaker1;
+WIDGET(CB3HUDPrimaryMessage, 424, g_strikeWidget0); CB3HUDPrimaryMessage g_strikeWidget1;
+WIDGET(CMessageWidget, 312, g_messageWidget0); CMessageWidget g_messageWidget1;
+WIDGET(CB3HUDCrashTimer, 52, g_countdownWidget);
+WIDGET(CB3HUDTimer, 72, g_timerWidget);
+WIDGET(CB3HUDScoreList, 628, g_hudWidget3AB3C8);
+WIDGET(CB3HUDEscapeDistance, 76, g_distanceWidget);
+WIDGET(CBlankWidget, 88, g_blankWidget);
+WIDGET(CLetterboxWidget, 60, g_letterbox);
+WIDGET(CB3HUDLap, 52, g_buttonWidget);
+WIDGET(CB3HUDCrashCombo, 48, g_popupBarWidget);
+#define g_hudWidget3FD4A0 IN_OBJECT(g_positionWidget0, 0, SHudWidgetHdr *)  // 0x003FD4A0
+extern void *g_hudViewMem[2];
 void *volatile g_hudEsc008[2] = { &g_hudWidget3FD4A0};
 CB3HUDManager g_hudObj;
 void HudResetSigns() { g_fp(); }                 // 0x4DA90 (src/hud/hudsigns.cpp): no arguments, caller-pop

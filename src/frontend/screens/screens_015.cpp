@@ -9,7 +9,10 @@
 #include "game/input.h"
 #include "core/textbank.h"
 
-extern bool g_44D127, g_44D128, g_44D129;       // 0x0044D127.. (profile block)
+extern bool g_carUnlocked[];  // 0x0044CFC8
+#define g_44D127 IN_OBJECT(g_carUnlocked, 0x15f, bool *)  // 0x0044D127.. (profile block)
+#define g_44D128 IN_OBJECT(g_carUnlocked, 0x160, bool *)    // 0x0044D128
+#define g_44D129 IN_OBJECT(g_carUnlocked, 0x161, bool *)    // 0x0044D129
 extern float g_fe_56B530;                       // 0x0056B530 list width
 
 // The screen's own state (this=EAX): a start position, the list cursor and the eight menu items.

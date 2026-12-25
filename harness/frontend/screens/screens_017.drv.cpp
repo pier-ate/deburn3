@@ -42,7 +42,6 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 SProfileRecord *g_profile;
 unsigned short *g_feTextHeap;
-bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 struct SRecordHead { char data[0x162]; };
 extern bool g_profileCopyB[];  // 0x0044D4B8
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8

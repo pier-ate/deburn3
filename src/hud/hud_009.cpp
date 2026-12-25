@@ -56,9 +56,6 @@ extern CB3HUDTakedowns    g_awardsWidget0;        // 0x003FDE70
 extern CB3HUDTakedowns    g_awardsWidget1;        // 0x003FEEE8
 extern CBlankWidget     g_blankWidget;          // 0x003FE460
 extern CTimeWidget      g_timeWidget;           // 0x003FDD98
-// 0x003FE250: three fields cleared / set by layout 9 (a byte, then dwords at +4 and +8).
-struct SHud3FE250 { char m_00; char pad01[3]; int m_04; int m_08; };
-extern SHud3FE250       g_hud3FE250;            // 0x003FE250
 // b3x: 0x54FA88 / 0x54F8F0 are this file's own copies of core/hconst/h5.h (0x52B3E and 0x5390F read the same address);
 // a second pair of globals would be two more objects in the final link.
 #define g_hudViewWidth  kScreenWidth
@@ -118,9 +115,9 @@ void CB3HUDManager::PrepareNormalComponents()
         break;
     case 9:
         g_barWidget0.Prepare(0, 1, 0, 0);
-        g_hud3FE250.m_00 = 0;
-        g_hud3FE250.m_04 = 1;
-        g_hud3FE250.m_08 = 1;
+        g_hudWidget3AB3C8.m_ready = false;     // (b7x) members of the score list at +0x260, not an object of their own
+        g_hudWidget3AB3C8.m_anchor0 = 1;
+        g_hudWidget3AB3C8.m_flags0 = 1;
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
         g_blankWidget.Init(5, 1, 0);
@@ -594,5 +591,31 @@ bool CB3HUDManager::Setup()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const int g_hudStateMasks[7] = { 0, 1, 2, 4, 8, 15, 0 }; // 0x00388F78
-SHud3FE250 g_hud3FE250;                                  // 0x003FE250
+CB3HUDPos g_positionWidget0;                             // 0x003FD4A0
+CB3HUDLapTimer g_lapWidget0;                             // 0x003FD4F8
+CB3HUDBoostBar g_boostWidget0;                           // 0x003FD550
+CB3HUDScore g_barWidget0;                                // 0x003FDC00
+CB3HUDSpeedo g_speedWidget0;                             // 0x003FDD48
+CTimeWidget g_timeWidget;                                // 0x003FDD98
+CB3HUDTakedowns g_awardsWidget0;                         // 0x003FDE70
+CB3HUDCrashStyle g_crashBreaker0;                        // 0x003FDF10
+CB3HUDCrashTimer g_countdownWidget;                      // 0x003FDF70
+CB3HUDTimer g_timerWidget;                               // 0x003FDFA8
+CB3HUDScoreList g_hudWidget3AB3C8;                       // 0x003FDFF0
+CB3HUDPrimaryMessage g_strikeWidget0;                    // 0x003FE268
+CB3HUDEscapeDistance g_distanceWidget;                   // 0x003FE410
+CBlankWidget g_blankWidget;                              // 0x003FE460
+CMessageWidget g_messageWidget0;                         // 0x003FE4B8
+CB3HUDPos g_positionWidget1;                             // 0x003FE5F0
+CB3HUDLapTimer g_lapWidget1;                             // 0x003FE648
+CB3HUDBoostBar g_boostWidget1;                           // 0x003FE6A0
+CB3HUDScore g_barWidget1;                                // 0x003FED50
+CB3HUDSpeedo g_speedWidget1;                             // 0x003FEE98
+CB3HUDTakedowns g_awardsWidget1;                         // 0x003FEEE8
+CB3HUDCrashStyle g_crashBreaker1;                        // 0x003FEF88
+CB3HUDPrimaryMessage g_strikeWidget1;                    // 0x003FEFE8
+CMessageWidget g_messageWidget1;                         // 0x003FF190
+CLetterboxWidget g_letterbox;                            // 0x003FF2C8
+CB3HUDLap g_buttonWidget;                                // 0x003FF304
+CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
 // ==== end of data ====

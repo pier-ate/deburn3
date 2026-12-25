@@ -11,7 +11,6 @@ void FlushFlareB();
 void FlushFlareC();
 
 CFlareVertex g_flareVerts[4];
-CFlareCorner g_flareCorners[4];
 extern C2DTexture *g_flareTex;
 // g_flareArg: defined in src/render/render_006.cpp (tools/datadefs.py)
 // g_flareTex2: defined in src/render/render_006.cpp (tools/datadefs.py)

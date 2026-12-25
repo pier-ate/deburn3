@@ -30,7 +30,6 @@ PIN_FUNC(IDirectSoundStream_SetHeadroom); PIN_FUNC(IDirectSoundStream_SetMixBins
 PIN_FUNC(IDirectSoundStream_Pause); PIN_FUNC(IDirectSoundStream_FlushEx); PIN_FUNC(WmaCreateInMemoryDecoderEx);
 PIN_FUNC(SetFilePointer);
 
-SStreamGroupVolume g_streamGroupVolumes[4];
 CAudioStreamPool g_pool;
 CAudioStream *g_stream;
 static int (*volatile g_pick)();

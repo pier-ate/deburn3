@@ -39,9 +39,9 @@ void *volatile g_escape4E8[] = { g_feShowCars, &g_feTexDict.m_layers, &g_feNextL
 void *volatile g_escapeSfx = &g_sfx;
 char g_feCameraTarget[16];
 CVec4 g_fe_406B70;
-CViewCamera g_viewCamera;
-float g_invViewWidth;
-void *volatile g_escapeView[] = { &g_fe_406B70, &g_viewCamera, &g_invViewWidth, &g_timeStep };
+class CGraphicsManager { public: char m_members[0x9BC]; };      // render/graphicsmgr.h's size
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (b7x: holds g_viewCamera and g_invViewWidth)
+void *volatile g_escapeView[] = { &g_fe_406B70, &g_graphicsManager, &g_timeStep };
 // 0x1C8A60 CViewCamera::Update (this=EDI, kept), calls out.
 void CViewCamera::Update()
 {

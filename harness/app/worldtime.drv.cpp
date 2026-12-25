@@ -32,7 +32,6 @@ extern int g_raceStartDelay;
 float g_hudSafeBottom, g_hudSafeRight;
 void *g_feCurrentScreen;
 unsigned int g_2dBatchCount;
-float g_invViewWidth;
 
 CB3OnePlayerStage    g_raceTask;                // g_game+0x2D430
 CB3OnlineStage g_netRaceTask;             // g_game+0x2D7C8

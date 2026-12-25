@@ -18,7 +18,8 @@ extern const CStateEntry g_saveMasterStates[];  // 0x00384F68
 
 // The fixed profile blocks the loader refreshes (profile_001).
 struct SRecordHead { char data[0x162]; };
-extern SRecordHead g_records;           // 0x0044CFC8
+extern bool g_carUnlocked[];  // 0x0044CFC8
+#define g_records IN_OBJECT(g_carUnlocked, 0, SRecordHead *)  // 0x0044CFC8
 extern bool g_profileCopyB[];  // 0x0044D4B8
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
 

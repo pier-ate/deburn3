@@ -222,7 +222,7 @@ struct SBlurTune                                                                
     unsigned char b25;
 };
 extern SBlurTune g_blurTune;
-extern int g_modelBlurResetState[6];                                            // 0x004D6C90
+#define g_modelBlurResetState IN_OBJECT(g_blurSlotTable, 0, int (*)[6])  // 0x004D6C90
 void Init2DState();                                                             // 0x1C7150
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480 (font in EDI)
 
@@ -1660,8 +1660,6 @@ bool g_feViewPasses;                                     // 0x004D61D2
 unsigned char g_4D61D4;                                  // 0x004D61D4
 float g_trafficLodFar;                                   // 0x004D61E4
 float g_trafficLodNear;                                  // 0x004D61E8
-float g_invViewWidth;                                    // 0x004D6290
-float g_invViewWidth2;                                   // 0x004D6330
 int g_gm4D64D8;                                          // 0x004D64D8
 CViewCamera *g_currentView;                              // 0x004D6520
 void *g_currentView2;                                    // 0x004D6524

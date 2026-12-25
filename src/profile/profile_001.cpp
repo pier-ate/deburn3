@@ -19,12 +19,12 @@ extern int  g_profileCar;               // 0x0044D12C car index (-1 = none)
 extern int  g_profileTrackA;            // 0x0044D130 track-variant index (-1 = none)
 extern int  g_profileTrackB;            // 0x0044D138
 extern bool g_trackOpen[];              // 0x0044D0CC per track
-extern bool g_carUnlocked[NUM_CARS];    // 0x0044CFC8
+extern bool g_carUnlocked[0x162];       // 0x0044CFC8 (b7x: the first NUM_CARS are the cars, see the names below)
 extern int  g_numCarsUnlocked;          // 0x0044D154
 // (esc694: must stay a second name. Profile_1BFD0 0x1BFD0 stores these 20 bytes twice, once as g_savedGoalMet;
 // under one name the first set of stores is dead and removed, 0 -> 45. In the game the second access path is
 // probably the tail of the g_carUnlocked block, 0x44CFC8 + 67.)
-extern bool g_goalDone[20];             // 0x0044D00B (racestats.h's g_savedGoalMet)
+#define g_goalDone IN_OBJECT(g_carUnlocked, 0x43, bool (*)[20])  // 0x0044D00B (racestats.h's g_savedGoalMet)
 #ifdef B3_WHOLE_PROGRAM
 // g19: one object in the whole-program link (the harness driver does the same the other way round): the
 // compiler still sees two names (no dead-store removal in 0x1BFD0), the linker one address.
@@ -383,7 +383,7 @@ void UpdateGoals(const SProfileRecord *record)
 }
 
 // ApplyProfile helpers not decompiled yet (placeholder names; conventions from the original).
-extern bool g_carUnlocked[NUM_CARS];
+extern bool g_carUnlocked[0x162];
 extern bool g_profileGoalsCopy[20];     // 0x0044D104
 extern int  g_profileCompletion;          // 0x0044D1B8
 extern int  g_profileScore;             // 0x0044D150
@@ -759,7 +759,9 @@ bool Profile_1B3A0(bool *profileBlock)
     return true;
 }
 
-extern bool g_44D127, g_44D128, g_44D129;
+#define g_44D127 IN_OBJECT(g_carUnlocked, 0x15f, bool *)  // 0x0044D127
+#define g_44D128 IN_OBJECT(g_carUnlocked, 0x160, bool *)  // 0x0044D128
+#define g_44D129 IN_OBJECT(g_carUnlocked, 0x161, bool *)  // 0x0044D129
 static inline int FindVehicleSlot(CgsID id)     // inlined copy of the g_vehicleIds search
 {
     for (int i = 0; i < kNumVehicleIds; i++) {
@@ -1425,8 +1427,8 @@ extern int  g_44D1BC;                   // 0x0044D1BC (g_44D14C and g_numGoalsDo
 extern int  g_44D168;                   // 0x0044D168
 struct SRegionCount { int byLevel[4]; int total; };     // 0x14: entries by best level 1..3, all entries
 extern SRegionCount g_regionSplit[6];   // 0x0044D1C4 [2 * region] events, [2 * region + 1] vehicles
-extern char g_fe_44D00B[20];            // 0x0044D00B
-extern char g_fe_44D0FA[10];            // 0x0044D0FA
+#define g_fe_44D00B IN_OBJECT(g_carUnlocked, 0x43, char (*)[20])  // 0x0044D00B
+#define g_fe_44D0FA IN_OBJECT(g_carUnlocked, 0x132, char (*)[10])  // 0x0044D0FA
 
 // The unlock argument of car `car`: the event index for kinds 1/2, else its g_carRank value (0 for no car).
 static inline int CarUnlockArg(int car)
@@ -1620,7 +1622,7 @@ extern int  g_44D15C;                   // 0x0044D15C
 extern int  g_44D160;                   // 0x0044D160
 extern struct SProfileStats g_profileStats;  // 0x0044D0F0
 #define g_44D0F0 IN_OBJECT(g_profileStats, 0, bool (*)[10])  // 0x0044D0F0
-extern bool g_44D0FA[10];               // 0x0044D0FA
+#define g_44D0FA IN_OBJECT(g_carUnlocked, 0x132, bool (*)[10])  // 0x0044D0FA
 extern float g_44D134;                  // 0x0044D134
 extern float g_44D13C;                  // 0x0044D13C
 // The special-event flags and region tallies as one block (0x0044D0F0-0x0044D23B): one object, so a store
@@ -2116,8 +2118,6 @@ SProfileStats g_profileStats;                            // 0x0044D0F0
 bool g_profileGoalsCopy[20];                             // 0x0044D104
 bool g_goalExtraCopy[10];                                // 0x0044D118
 bool g_cupDone[5];                                       // 0x0044D122
-bool g_44D128;                                           // 0x0044D128
-bool g_44D129;                                           // 0x0044D129
 int g_profileCar;                                        // 0x0044D12C
 int g_profileTrackA;                                     // 0x0044D130
 float g_44D134;                                          // 0x0044D134

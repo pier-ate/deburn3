@@ -5,6 +5,7 @@
 #ifndef CG1_AUDIOSTREAM_H
 #define CG1_AUDIOSTREAM_H
 
+#include "core/inobject.h"
 #include <xtl.h>
 #include "cg1/hddfile.h"
 
@@ -79,7 +80,8 @@ struct SStreamGroupVolume
     float m_volume;
     int   m_04;
 };
-extern SStreamGroupVolume g_streamGroupVolumes[];
+extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8
+#define g_streamGroupVolumes IN_OBJECT(g_streamGroupLevels, 0x4, SStreamGroupVolume (*)[])  // 0x004A1BEC
 
 class CAudioStream                  // 0x26C bytes
 {

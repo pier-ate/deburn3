@@ -1790,7 +1790,8 @@ struct CModelBlurState
     char pad00[0x18];
     bool m_blur;                        // +0x18
 };
-extern CModelBlurState g_modelBlurState;        // 0x004D6C90
+extern char g_blurSlotTable[];  // 0x004D6C90
+#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 // 0x303D0 (radialblur.cpp, not decompiled): lod=EAX, three stack args, ret 0xC.
 void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod);

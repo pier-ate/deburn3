@@ -159,10 +159,13 @@ extern char g_modeB[];  // 0x004D5070 (config/inobject_keep.txt)
 
 // ---- callees owned by other modules (declared here until their owners are decompiled) ----
 class CViewCamera;
-extern CViewCamera g_viewCamera;        // 0x004D6200 (g_graphicsManager+0x90)
-extern float g_invViewWidth;            // 0x004D6290 (g_graphicsManager+0x120)
+class CGraphicsManager;
+extern CGraphicsManager g_graphicsManager;  // 0x004D6170 (render/graphicsmgr.h)
+// b7x: the two views' cameras are places in the graphics manager, not objects of their own
+#define g_viewCamera IN_OBJECT(g_graphicsManager, 0x90, CViewCamera *)              // 0x004D6200
+#define g_invViewWidth IN_OBJECT(g_graphicsManager, 0x120, float *)                 // 0x004D6290
 struct CBoostEffectView;
-extern CBoostEffectView g_boostEffectView;  // 0x004D6340 (g_graphicsManager+0x1D0)
+#define g_boostEffectView IN_OBJECT(g_graphicsManager, 0x1D0, CBoostEffectView *)   // 0x004D6340
 struct CRacer;
 // 0x00179FD0 SetupBoostFx (ai_018, score/boostfx.h): racer=EAX, view=EBX, fx on the stack (cdecl).
 // Declared (view, racer, fx) (esc101): the game's call sites set up EAX before EBX (tools/argorder.py).
@@ -188,9 +191,9 @@ public:
 };
 extern CB3World g_world;          // 0x0060EA00
 
-extern CViewCamera g_viewCamera2;       // 0x004D62A0 (split screen, g_graphicsManager+0x130)
-extern float g_invViewWidth2;           // 0x004D6330
-extern CBoostEffectView g_boostEffectView2; // 0x004D63E0
+#define g_viewCamera2 IN_OBJECT(g_graphicsManager, 0x130, CViewCamera *)            // 0x004D62A0 (split screen)
+#define g_invViewWidth2 IN_OBJECT(g_graphicsManager, 0x1C0, float *)                // 0x004D6330
+#define g_boostEffectView2 IN_OBJECT(g_graphicsManager, 0x270, CBoostEffectView *)  // 0x004D63E0
 
 void HudBeginBatch();                   // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30 (2D library)

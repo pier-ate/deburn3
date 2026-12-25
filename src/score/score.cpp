@@ -134,8 +134,8 @@ extern int   g_score4A1E2C, g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_s
 extern int   g_slamPoints[4], g_slamPointsWeak[4], g_score3F7490[], g_oncomingAwards[], g_driftAwards[];
 extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[8];
 extern int   g_3F7530[];
-extern char  g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
-extern char  g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
+extern float g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
+extern float g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
 extern float g_score3F75B4, g_score3F75B8, g_score3F75BC, g_score3F75C0, g_score3F75C4, g_score3F75C8;
 extern float g_comboBoostRate, g_score3F75D0;
 
@@ -374,8 +374,8 @@ extern int   g_score3F7490[], g_oncomingAwards[], g_driftAwards[];  // 0x3F7490,
 extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
 extern int   g_takedownChainPoints[8];                      // 0x3F7508
 extern int   g_3F7530[];                                    // 0x3F7530
-extern char  g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
-extern char  g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
+extern float g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
+extern float g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
 extern float g_score3F75B4, g_score3F75B8, g_score3F75BC, g_score3F75C0, g_score3F75C4, g_score3F75C8;
                                                             // 0x3F75B4 .. 0x3F75C8
 extern float g_comboBoostRate, g_score3F75D0;               // 0x3F75CC, 0x3F75D0
@@ -2243,26 +2243,26 @@ void DetectAndScoreTailgating(CRaceProgress *p)
 #include "game/raceobj.h"
 
 struct CB3Score { bool Prepare(int slot); };   // as vehiclemodel.cpp declares it (the game returns al = 1)
-// The vtables of the score-event slots.
-extern char g_scoreEvtVt3F7550_[];      // 0x003F7550
-extern char g_scoreEvtVt3F7560_[];      // 0x003F7560
-extern char g_scoreEvtVt3F7570_[];      // 0x003F7570
-extern char g_scoreEvtVt3A4A0C_[];      // 0x003A4A0C
-extern char g_scoreEvtVt3F75A4_[];      // 0x003F75A4
-extern char g_scoreEvtVt3F758C_[];      // 0x003F758C
-extern char g_scoreEvtVt3F7580_[];      // 0x003F7580
-extern char g_scoreEvtVt3F7598_[];      // 0x003F7598
+// The category minima of the score-event slots (b7x: floats, not vtables: src/core/gamedata.cpp).
+extern float g_scoreEvtVt3F7550_[];     // 0x003F7550
+extern float g_scoreEvtVt3F7560_[];     // 0x003F7560
+extern float g_scoreEvtVt3F7570_[];     // 0x003F7570
+extern float g_scoreEvtVt3A4A0C_[];     // 0x003A4A0C
+extern float g_scoreEvtVt3F75A4_[];     // 0x003F75A4
+extern float g_scoreEvtVt3F758C_[];     // 0x003F758C
+extern float g_scoreEvtVt3F7580_[];     // 0x003F7580
+extern float g_scoreEvtVt3F7598_[];     // 0x003F7598
 
 #define S_(T, off) (*(T *)((char *)this + (off)))
 
-// One 0x1C-byte score-event slot: vtable, kind, owner (this score block), time base from +0xC.
+// One 0x1C-byte score-event slot: category minima, kind, owner (this score block), time base from +0xC.
 // The game stores the +0x13 byte before the owner / vtable stores when its value already sits in AL
 // (records 0x374, 0x390, 0x564, 0x598, 0x5C4), after them when it is a byte immediate (0x3AC, 0x418): scheduling.
-static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, unsigned char b17)
+static __forceinline void InitScoreEvt(char *base, int at, float *minima, int kind, unsigned char b17)
 {
-    char *e = base + at;                 // e = +0x358-style record start (vt at +0xC)
+    char *e = base + at;                 // e = +0x358-style record start (minima at +0xC)
     *(char **)(e + 0x18) = base;
-    *(char **)(e + 0x0C) = vt;
+    *(float **)(e + 0x0C) = minima;
     e[0x13] = (char)b17;
     *(int *)(e + 0x14) = kind;
     *(float *)(e + 0x00) = 0.0f;

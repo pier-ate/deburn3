@@ -77,8 +77,10 @@ bool g_goalDoneCopy[20], g_profileGoalsCopy[20], g_44D0F0[10], g_44D0FA[10];
 extern bool g_44D5F4[];
 extern bool g_44D5EA[];
 extern bool g_44D5E0[];
-bool g_goalExtraCopy[10], g_cupDone[5], g_44D127[3], g_profileCopyB[0x43];  extern bool g_44D617[];  extern bool g_44D612[];  extern bool g_44D608[];
-bool g_savedGoalMet[kNumGoals], g_vehicleUnlocked[0x43];
+bool g_goalExtraCopy[10], g_cupDone[5], g_44D127[3], g_profileCopyB[0x43];
+extern bool g_44D617[];
+extern bool g_44D612[];
+extern bool g_44D608[];
 int g_tourRaceArgs[16];
 void *volatile g_ldEscFlags[] = { g_goalDoneCopy, g_profileGoalsCopy,g_44D5F4, g_44D0F0, g_44D5E0, g_44D0FA, g_44D5EA, g_goalExtraCopy, g_44D608, g_cupDone, g_44D612, g_44D127, g_44D617, g_profileCopyB, g_savedGoalMet, g_vehicleUnlocked, g_tourRaceArgs };
 // 0x1BDB0 NextOpenCup (cup=ECX, unused EDX, profile on the stack, ret 4).

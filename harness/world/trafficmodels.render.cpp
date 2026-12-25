@@ -23,7 +23,8 @@ static void *volatile g_pR;
 
 CViewCamera *g_currentView;                       // 0x004D6520
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
-CModelBlurState g_modelBlurState;                 // 0x004D6C90
+extern char g_blurSlotTable[];  // 0x004D6C90
+#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
 unsigned char g_trafficDrawOn;                    // 0x004D61CD
 float g_trafficLodFar;                            // 0x004D61E4
 float g_trafficLodNear;                           // 0x004D61E8

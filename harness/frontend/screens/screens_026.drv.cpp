@@ -31,7 +31,7 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
-bool g_fe_463D49, g_fe_463D4A, g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
+bool g_fe_463D4A, g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
 extern signed char g_fe_463D57;
 extern CPromptButtons g_promptButtons[];
 int g_buttonTextIds[10];

@@ -21,7 +21,8 @@ void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
 
 int g_gameMode, g_fe_463AFC;
-unsigned char g_fe_463C63;
+extern class CEventRequest g_eventRequest;  // 0x00463AF0
+#define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, unsigned char *)  // 0x00463C63
 unsigned short *g_feTextHeap;
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[2][18])  // 0x004CFAD4
 // m18w: 0x463B20 is g_eventRequest.m_30, no global of its own (the game takes the request's address)

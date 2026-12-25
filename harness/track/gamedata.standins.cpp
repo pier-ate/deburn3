@@ -14,8 +14,7 @@ static volatile int g_s;
 CB3Game      g_game;
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 const char   *g_gameDataFile = "Gamedata.bgd";
-extern const int g_seriesPoints[8] = { 40, 6, 4, 3, 2, 1, 0 };
-CSeriesInfo  *g_seriesInfo;
+extern const int g_seriesPointTab[6] = { 6, 4, 3, 2, 1, 0 };
 int           g_seriesTable[8];
 CStateMachine *g_flowPtr;
 

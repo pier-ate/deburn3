@@ -2,9 +2,6 @@
 #define B3_DRAWRACEMESSAGES_STANDIN 1    // DrawRaceMessages is in worldtime.cpp, not compiled here (p554)
 #include "worldtime.standins.cpp"
 
-CViewCamera      g_viewCamera2;
-CBoostEffectView g_boostEffectView2;
-
 // 0x2F480 CGraphicsManager::SetSplitViews: this=ESI.
 static volatile int g_splitSink;
 void CGraphicsManager::SetSplitViews()

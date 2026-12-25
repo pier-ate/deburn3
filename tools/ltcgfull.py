@@ -156,7 +156,22 @@ def compile_native(src):
     return compile_one(src, gl=False)
 
 
+MARK = "// WHOLE-PROGRAM: "
+
+
+def tu_mark(src):
+    """(b7x) The word behind MARK in a src file's first line, or None. `native`: the file (constants only) is compiled without /GL,
+    because LTCG must not see the values (0x380D0 and 0xC6720 lose their match when g_k386EF4 is visible)."""
+    try:
+        with open(src, encoding="utf-8", errors="replace") as f:
+            l = f.readline()
+    except OSError:
+        return None
+    return l[len(MARK):].split()[0] if l.startswith(MARK) else None
+
+
 def compile_one(src, gl=True):
+    gl = gl and tu_mark(src) != "native"
     obj = _obj_path(src)
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     renames = [f"/D{k}={k}{OPAQUE_SUFFIX}" for k in opaque_consts(src)]

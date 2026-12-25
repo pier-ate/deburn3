@@ -247,7 +247,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     CFeSpriteDef *rs = (CFeSpriteDef *)g_rowSink[0];
     DrawFeRowText(rs, g_rowSink[1]);
 }
-char g_fe_463D49;
 // 0x17DC40 BreakerKind (a=AL, b=CL, state=EDX): the real body (src/fx/C_vt_003B122C.cpp), which gives
 // FeFindRowSprite's call set-up.
 #include "fx/fxtypes.h"

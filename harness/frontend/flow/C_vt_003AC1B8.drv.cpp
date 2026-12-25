@@ -16,7 +16,6 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 CEventRequest g_eventRequest;
-CLobbySlot *g_fe_463C08;
 bool g_tourPairs;
 
 // 0x5EB90: no arguments, bool in AL, touches only EAX. esc396: the src body (eventrecords.cpp) verbatim;

@@ -15,7 +15,6 @@ void         *g_rwBoundTexture;         // 0x0075DB70
 float         g_shadowMatrix[16];       // 0x004D66F0
 float         g_shadowConst[4];         // 0x004D6730
 SShadowPosVert g_shadowVerts[8];        // 0x0054F058
-SShadowVert   g_shadowQuad[8];          // 0x0054F064
 DWORD         g_debugVertexShader;      // 0x00460764
 static void (*volatile g_s7Fp)();
 static volatile int g_s7Sink;

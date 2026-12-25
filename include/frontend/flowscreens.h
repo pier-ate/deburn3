@@ -73,7 +73,8 @@ struct CLobbySlot
     CgsID id;                           // +0x00
     int   type;                         // +0x08
 };
-extern CLobbySlot *g_fe_463C08;         // 0x00463C08
+extern class CEventRequest g_eventRequest;  // 0x00463AF0
+#define g_fe_463C08 IN_OBJECT(g_eventRequest, 0x118, CLobbySlot **)  // 0x00463C08
 extern bool        g_tourPairs;         // 0x00463C64
 
 

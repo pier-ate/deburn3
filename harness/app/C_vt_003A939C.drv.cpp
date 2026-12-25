@@ -18,7 +18,6 @@ int   g_localOwnerId;
 int   g_raceStartDelay;
 void *g_feCurrentScreen;
 unsigned int g_2dBatchCount;
-float g_invViewWidth, g_invViewWidth2;
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
 
 CB3TwoPlayerSplitScreenStage g_splitTask;             // g_game+0x2D5F8

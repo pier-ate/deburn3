@@ -28,7 +28,6 @@ int   g_language;
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
 extern int g_goalNameIds[];
-bool  g_savedGoalMet[kNumGoals];
 
 // 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)

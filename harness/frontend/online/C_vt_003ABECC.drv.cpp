@@ -22,7 +22,6 @@ CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
 CgsID g_pickOutB;
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
-bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 extern const int g_categoryTextIds[];
 int g_language;
 bool CFeListPos::Next()

@@ -131,7 +131,7 @@ typedef char CheckSize_SGlobeParams[sizeof(SGlobeParams) == 0x18 ? 1 : -1];
 #define g_fe_4645C0 IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0 (g_carSlots + 0x5A8, mode 1)
 extern unsigned char g_fe_4A1D2B;       // 0x004A1D2B (textured pass flag)
 extern unsigned char g_fe_4A1D2C;       // 0x004A1D2C (grid pass flag)
-extern unsigned g_rsDefault93;          // 0x004D6B34
+extern unsigned long g_rsDefault93;     // 0x004D6B34 (b7x: DWORD, as render_009.cpp has it)
 extern float g_debugQuadAlpha;          // 0x004A1D34
 extern CVec4 g_feColourSelected;        // 0x00557890
 void Present2D();                       // 0x001C6B30

@@ -106,7 +106,10 @@ extern SVec2Init g_fe_406B90Data;  // 0x00406B90 (1, 1)
 extern CVec2 g_fe_4A3250;               // 0x004A3250 pivot (0, 0)
 extern CVec2 g_fe_4A3258;               // 0x004A3258 uv0 (0, 0)
 extern const int g_vehicleCategory[];
-extern CViewCamera g_viewCamera;        // 0x004D6200   // 0x0039FEA8
+class CGraphicsManager;
+extern CGraphicsManager g_graphicsManager;      // 0x004D6170
+#define g_viewCamera IN_OBJECT(g_graphicsManager, 0x90, CViewCamera *)  // 0x004D6200 (b7x: as app/racetask.h)
+#define g_invViewWidth IN_OBJECT(g_graphicsManager, 0x120, float *)     // 0x004D6290
 
 // The fade sprite's image set-up (inlined): the colour is built in the helper's own frame.
 static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float alpha)
@@ -415,8 +418,6 @@ void CB3CarViewComponent::Func_C0230()
 #include "core/vec4init.h"
 extern SVec4Init g_fe_406B70Data;  // 0x00406B70
 #define g_fe_406B70 ((CVec4 &)g_fe_406B70Data)
-extern CViewCamera g_viewCamera;        // 0x004D6200
-extern float g_invViewWidth;            // 0x004D6290
 
 // FUNCTION: 0x000c07e0
 // Matching notes. m16w 12 -> 0: only the XMM registers of row 0 (game XMM0) and of the row 1 / 2 copies (XMM1) were

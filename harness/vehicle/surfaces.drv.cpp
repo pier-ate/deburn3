@@ -384,7 +384,8 @@ void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *par
             car->m_wheels[i].m_param = car->m_rear[0];
     }
 }
-char g_vehicleStatsBytes[0xB0 * 40];    // 0x00479560 g_vehicleStats (0xB0-byte records)
+extern struct CVehicleStats g_vehicleStats[];  // 0x00479560
+#define g_vehicleStatsBytes IN_OBJECT(g_vehicleStats, 0, char (*)[0xB0 * 40])  // 0x00479560 g_vehicleStats (0xB0-byte records)
 void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
 #define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 void *volatile harness_escape_flow[] = { &g_hudCarCount };

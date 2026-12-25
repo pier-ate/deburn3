@@ -12,7 +12,8 @@
 #include "track/series.h"
 
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
-extern const int g_seriesPoints[];      // 0x003A49E0 points by finishing place (6 4 3 2 1)
+extern const int g_seriesPointTab[6];   // 0x003A49E4 points by finishing place (6 4 3 2 1 0)
+#define g_seriesPoints (g_seriesPointTab - 1)   // b7x: places count from 1; 0x3A49E0 itself is a float constant
 
 // FUNCTION: 0x0002d270
 // Series over: back to the front end.

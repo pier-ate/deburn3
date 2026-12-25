@@ -21,7 +21,7 @@ void ClearRecordPlayers(SRecords *records);
 bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);
 void __stdcall MergeRecords(SRecords *saved, const SRecords *live);
 
-int g_45B9B0, g_44D678;  extern int g_45B9B4;  extern int g_44D67C;  extern int g_44D670;
+CgsID g_45B9B0, g_44D678;  extern int g_44D670;
 int FindTrackIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32); }   // w49r: both halves (cdecl, id on the stack)
 PIN_FUNC(FindTrackIndex);
 int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32) + 1; }
@@ -55,7 +55,8 @@ bool g_fe_463D4E;
 // esc312: re-escaped g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_raceState, &g_fe_463D4E, &g_session, g_playerNames, &g_fe_463D51, &g_fe_5A3759, &g_73B938 };
 bool SubmitEventResult(int mode, int player, SEventRecords *ev);
-SRecords g_records[2];
+extern bool g_carUnlocked[];  // 0x0044CFC8
+#define g_records IN_OBJECT(g_carUnlocked, 0, SRecords (*)[2])  // 0x0044CFC8
 SResultTable g_table;
 volatile void *g_out;
 

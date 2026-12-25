@@ -74,7 +74,7 @@ void Func_C8A60(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, thi
 extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
 #define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78
 // m18w: 0x463C88 / 0x463C8C are g_frontEndRequest.m_10 / m_14 (frontend/loadscreen.h)
-extern bool g_fe_463D49;                // 0x00463D49
+#define g_fe_463D49 IN_OBJECT(g_frontEndRequest, 0xd1, bool *)  // 0x00463D49
 extern bool g_fe_463D4A;                // 0x00463D4A
 extern bool g_fe_463D4D;                // 0x00463D4D
 extern bool g_fe_463D4E;                // 0x00463D4E

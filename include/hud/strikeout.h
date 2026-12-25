@@ -17,7 +17,8 @@ struct SAwardRow
     unsigned char m_03;
 };
 enum { NUM_AWARD_ROWS = 0xCE };
-extern const SAwardRow g_awardRows[NUM_AWARD_ROWS + 1];   // 0x0038915C
+extern const SAwardRow g_awardRowTab[NUM_AWARD_ROWS];     // 0x00389160
+#define g_awardRows (g_awardRowTab - 1)                 // b7x: the lookup counts from 1; 0x38915C itself is a float constant
 
 struct CStrikeCar
 {

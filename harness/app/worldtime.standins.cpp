@@ -12,12 +12,10 @@ static void (*volatile g_op)();
 static volatile int g_sink;
 
 CGraphicsManager g_graphicsManager;
-CViewCamera      g_viewCamera;
 CViewCamera     *g_currentView;
 void            *g_currentView2;
 CB3World       g_world;
 struct CBoostEffectView { int x[4]; };
-CBoostEffectView g_boostEffectView;
 
 // 0x17450 CTaskLink::StartRace: this=ECX (copied to ESI), returns AL.
 bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681): no pin needed

@@ -88,11 +88,14 @@ extern bool g_profileGoalsCopy[20], g_44D5F4[20];
 extern struct SProfileStats g_profileStats;  // 0x0044D0F0
 #define g_44D0F0 IN_OBJECT(g_profileStats, 0, bool (*)[10])  // 0x0044D0F0
 extern bool g_44D5E0[10];
-extern bool g_44D0FA[10], g_44D5EA[10];
+extern bool g_carUnlocked[];  // 0x0044CFC8
+#define g_44D0FA IN_OBJECT(g_carUnlocked, 0x132, bool (*)[10])  // 0x0044D0FA
+extern bool g_44D5EA[10];
 extern bool g_goalExtraCopy[10];        // 0x0044D118
 extern bool g_44D608[10];
 extern bool g_cupDone[5], g_44D612[5];
-extern bool g_44D127[3], g_44D617[3];
+#define g_44D127 IN_OBJECT(g_carUnlocked, 0x15f, bool (*)[3])  // 0x0044D127
+extern bool g_44D617[3];
 extern bool g_profileCopyB[0x43];       // 0x0044D4B8 the copy of the unlocked tables
 extern int g_tourRaceArgs[];            // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile_001.cpp)

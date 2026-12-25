@@ -5,7 +5,6 @@
 
 static void (*volatile g_gdClob)();
 SProfileRecord *g_profile;
-bool g_savedGoalMet[kNumGoals];
 extern const int g_goalTypes[20];
 extern const int g_goalTargets[20];
 const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3 };

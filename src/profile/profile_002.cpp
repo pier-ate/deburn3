@@ -27,10 +27,12 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev);
 void ClearRecordPlayers(SRecords *records);
 bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags);
 
-extern int g_45B9B0;                    // 0x0045B9B0
-extern int g_45B9B4;                    // 0x0045B9B4
-extern int g_44D678;                    // 0x0044D678
-extern int g_44D67C;                    // 0x0044D67C
+extern unsigned __int64 g_45B9B0;       // 0x0045B9B0 a CgsID (b7x: this file stores its halves)
+extern unsigned __int64 g_44D678;       // 0x0044D678 a CgsID
+#define g_45B9B0 (*(int *)&g_45B9B0)
+#define g_45B9B4 (((int *)&g_45B9B0)[1])
+#define g_44D678 (*(int *)&g_44D678)
+#define g_44D67C (((int *)&g_44D678)[1])
 extern int g_44D670;                    // 0x0044D670
 
 // A wide result row (0x30 bytes) with its ranking value at +0x18.
@@ -601,6 +603,4 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 int g_44D670;                                            // 0x0044D670
-int g_44D67C;                                            // 0x0044D67C
-int g_45B9B4;                                            // 0x0045B9B4
 // ==== end of data ====

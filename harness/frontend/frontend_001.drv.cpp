@@ -5,7 +5,7 @@
 #include "core/random.h"
 #include "frontend/randomunlock.h"
 
-char    g_carUnlocked[67];              // 0x0044CFC8
+bool    g_carUnlocked[0x162];           // 0x0044CFC8
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 
 // 0x158A60 (camera_005).

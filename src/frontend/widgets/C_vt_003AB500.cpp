@@ -2701,7 +2701,8 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 
 // ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----
 #include "fx/fxtypes.h"                 // BreakerKind
-extern char g_fe_463D49;                // 0x00463D49 g_frontEndRequest+0xD1 (series: show the series totals)
+extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
+#define g_fe_463D49 IN_OBJECT(g_frontEndRequest, 0xd1, char *)  // 0x00463D49 g_frontEndRequest+0xD1 (series: show the series totals)
 #define g_seriesTotalA IN_OBJECT(g_game, 0x2e0c0, int *)  // 0x004D5260 g_game+0x2E0C0 (Func_61FC0 adds the result's +0x4C)
 #define g_seriesTotalB IN_OBJECT(g_game, 0x2e0c4, int *)  // 0x004D5264 g_game+0x2E0C4 (Func_61FC0 adds the result's +0x68)
 #define g_739C60 IN_OBJECT(g_world, 0x12b260, char (*)[])  // 0x00739C60 the breaker state BreakerKind reads (EDX)

@@ -19,11 +19,11 @@ DWORD g_blurVSProgram[4];
 extern bool g_blurEffectsOn;
 struct SBlurTune { float f[8]; char pad20[5]; unsigned char b25; };
 SBlurTune g_blurTune;
-int g_modelBlurResetState[6];
+extern char g_blurSlotTable[];          // 0x004D6C90 (b7x: g_modelBlurResetState is its start)
 // esc336: g_blurEffectsOn and g_blurTune escaped again (esc305 had removed them as DIRECT-RW): un-escaped,
 // 0x2EF90 InitGraphicsManager went 56 -> 142 (the tune stores stand for reads in other TUs the harness lacks).
 void *volatile g_pinInit[] = { &g_debugVertexShader,
-                               g_blurVSProgram, (void *)&D3DDevice_CreateVertexShader, &g_blurEffectsOn, &g_blurTune, g_modelBlurResetState };
+                               g_blurVSProgram, (void *)&D3DDevice_CreateVertexShader, &g_blurEffectsOn, &g_blurTune, g_blurSlotTable };
 
 // esc676: Init2DState = the real render2d_006.cpp body (r2d6 case file).
 

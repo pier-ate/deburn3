@@ -288,36 +288,64 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
     }
 }
 
-extern SHudWidgetHdr g_hudWidget3FD4A0;      // 0x003FD4A0
-extern SHudWidgetHdr g_hudWidget3FD4F8;      // 0x003FD4F8
-extern SHudWidgetHdr g_hudWidget3FD550;      // 0x003FD550
-extern SHudWidgetHdr g_hudWidget3FDC00;      // 0x003FDC00
-extern SHudWidgetHdr g_hudWidget3FDD48;      // 0x003FDD48
-extern SHudWidgetHdr g_hudWidget3FDD98;      // 0x003FDD98
-extern SHudWidgetHdr g_hudWidget3FDE70;      // 0x003FDE70
-extern SHudWidgetHdr g_hudWidget3FDF10;      // 0x003FDF10
-extern SHudWidgetHdr g_hudWidget3FDF70;      // 0x003FDF70
-extern SHudWidgetHdr g_hudWidget3FDFA8;      // 0x003FDFA8
-extern SHudWidgetHdr g_hudWidget3FDFF0;      // 0x003FDFF0
-extern SHudWidgetHdr g_hudWidget3FE268;      // 0x003FE268
-extern SHudWidgetHdr g_hudWidget3FE410;      // 0x003FE410
-extern SHudWidgetHdr g_hudWidget3FE460;      // 0x003FE460
-extern SHudWidgetHdr g_hudWidget3FE4B8;      // 0x003FE4B8
-extern SHudWidgetHdr g_hudWidget3FE5F0;      // 0x003FE5F0
-extern SHudWidgetHdr g_hudWidget3FE648;      // 0x003FE648
-extern SHudWidgetHdr g_hudWidget3FE6A0;      // 0x003FE6A0
-extern SHudWidgetHdr g_hudWidget3FED50;      // 0x003FED50
-extern SHudWidgetHdr g_hudWidget3FEE98;      // 0x003FEE98
-extern SHudWidgetHdr g_hudWidget3FEEE8;      // 0x003FEEE8
-extern SHudWidgetHdr g_hudWidget3FEF88;      // 0x003FEF88
-extern SHudWidgetHdr g_hudWidget3FEFE8;      // 0x003FEFE8
-extern SHudWidgetHdr g_hudWidget3FF190;      // 0x003FF190
-extern SHudWidgetHdr g_hudWidget3FF2C8;      // 0x003FF2C8
-extern SHudWidgetHdr g_hudWidget3FF338;      // 0x003FF338
-extern SHudWidgetHdr g_hudWidget3FF304;      // 0x003FF304
+extern class CB3HUDPos g_positionWidget0;  // 0x003FD4A0
+#define g_hudWidget3FD4A0 IN_OBJECT(g_positionWidget0, 0, SHudWidgetHdr *)  // 0x003FD4A0
+extern class CB3HUDLapTimer g_lapWidget0;  // 0x003FD4F8
+#define g_hudWidget3FD4F8 IN_OBJECT(g_lapWidget0, 0, SHudWidgetHdr *)  // 0x003FD4F8
+extern class CB3HUDBoostBar g_boostWidget0;  // 0x003FD550
+#define g_hudWidget3FD550 IN_OBJECT(g_boostWidget0, 0, SHudWidgetHdr *)  // 0x003FD550
+extern class CB3HUDScore g_barWidget0;  // 0x003FDC00
+#define g_hudWidget3FDC00 IN_OBJECT(g_barWidget0, 0, SHudWidgetHdr *)  // 0x003FDC00
+extern class CB3HUDSpeedo g_speedWidget0;  // 0x003FDD48
+#define g_hudWidget3FDD48 IN_OBJECT(g_speedWidget0, 0, SHudWidgetHdr *)  // 0x003FDD48
+extern class CTimeWidget g_timeWidget;  // 0x003FDD98
+#define g_hudWidget3FDD98 IN_OBJECT(g_timeWidget, 0, SHudWidgetHdr *)  // 0x003FDD98
+extern class CB3HUDTakedowns g_awardsWidget0;  // 0x003FDE70
+#define g_hudWidget3FDE70 IN_OBJECT(g_awardsWidget0, 0, SHudWidgetHdr *)  // 0x003FDE70
+extern class CB3HUDCrashStyle g_crashBreaker0;  // 0x003FDF10
+#define g_hudWidget3FDF10 IN_OBJECT(g_crashBreaker0, 0, SHudWidgetHdr *)  // 0x003FDF10
+extern class CB3HUDCrashTimer g_countdownWidget;  // 0x003FDF70
+#define g_hudWidget3FDF70 IN_OBJECT(g_countdownWidget, 0, SHudWidgetHdr *)  // 0x003FDF70
+extern class CB3HUDTimer g_timerWidget;  // 0x003FDFA8
+#define g_hudWidget3FDFA8 IN_OBJECT(g_timerWidget, 0, SHudWidgetHdr *)  // 0x003FDFA8
+extern class CB3HUDScoreList g_hudWidget3AB3C8;  // 0x003FDFF0
+#define g_hudWidget3FDFF0 IN_OBJECT(g_hudWidget3AB3C8, 0, SHudWidgetHdr *)  // 0x003FDFF0
+extern class CB3HUDPrimaryMessage g_strikeWidget0;  // 0x003FE268
+#define g_hudWidget3FE268 IN_OBJECT(g_strikeWidget0, 0, SHudWidgetHdr *)  // 0x003FE268
+extern class CB3HUDEscapeDistance g_distanceWidget;  // 0x003FE410
+#define g_hudWidget3FE410 IN_OBJECT(g_distanceWidget, 0, SHudWidgetHdr *)  // 0x003FE410
+extern class CBlankWidget g_blankWidget;  // 0x003FE460
+#define g_hudWidget3FE460 IN_OBJECT(g_blankWidget, 0, SHudWidgetHdr *)  // 0x003FE460
+extern class CMessageWidget g_messageWidget0;  // 0x003FE4B8
+#define g_hudWidget3FE4B8 IN_OBJECT(g_messageWidget0, 0, SHudWidgetHdr *)  // 0x003FE4B8
+extern class CB3HUDPos g_positionWidget1;  // 0x003FE5F0
+#define g_hudWidget3FE5F0 IN_OBJECT(g_positionWidget1, 0, SHudWidgetHdr *)  // 0x003FE5F0
+extern class CB3HUDLapTimer g_lapWidget1;  // 0x003FE648
+#define g_hudWidget3FE648 IN_OBJECT(g_lapWidget1, 0, SHudWidgetHdr *)  // 0x003FE648
+extern class CB3HUDBoostBar g_boostWidget1;  // 0x003FE6A0
+#define g_hudWidget3FE6A0 IN_OBJECT(g_boostWidget1, 0, SHudWidgetHdr *)  // 0x003FE6A0
+extern class CB3HUDScore g_barWidget1;  // 0x003FED50
+#define g_hudWidget3FED50 IN_OBJECT(g_barWidget1, 0, SHudWidgetHdr *)  // 0x003FED50
+extern class CB3HUDSpeedo g_speedWidget1;  // 0x003FEE98
+#define g_hudWidget3FEE98 IN_OBJECT(g_speedWidget1, 0, SHudWidgetHdr *)  // 0x003FEE98
+extern class CB3HUDTakedowns g_awardsWidget1;  // 0x003FEEE8
+#define g_hudWidget3FEEE8 IN_OBJECT(g_awardsWidget1, 0, SHudWidgetHdr *)  // 0x003FEEE8
+extern class CB3HUDCrashStyle g_crashBreaker1;  // 0x003FEF88
+#define g_hudWidget3FEF88 IN_OBJECT(g_crashBreaker1, 0, SHudWidgetHdr *)  // 0x003FEF88
+extern class CB3HUDPrimaryMessage g_strikeWidget1;  // 0x003FEFE8
+#define g_hudWidget3FEFE8 IN_OBJECT(g_strikeWidget1, 0, SHudWidgetHdr *)  // 0x003FEFE8
+extern class CMessageWidget g_messageWidget1;  // 0x003FF190
+#define g_hudWidget3FF190 IN_OBJECT(g_messageWidget1, 0, SHudWidgetHdr *)  // 0x003FF190
+extern class CLetterboxWidget g_letterbox;  // 0x003FF2C8
+#define g_hudWidget3FF2C8 IN_OBJECT(g_letterbox, 0, SHudWidgetHdr *)  // 0x003FF2C8
+extern class CB3HUDCrashCombo g_popupBarWidget;  // 0x003FF338
+#define g_hudWidget3FF338 IN_OBJECT(g_popupBarWidget, 0, SHudWidgetHdr *)  // 0x003FF338
+extern class CB3HUDLap g_buttonWidget;  // 0x003FF304
+#define g_hudWidget3FF304 IN_OBJECT(g_buttonWidget, 0, SHudWidgetHdr *)  // 0x003FF304
 
 // 0x003EAF28: the two sprite views' memory blocks (one per local player).
 extern void *g_hudViewMem[2];
+extern char  g_hudViewBlock0[0x1880], g_hudViewBlock1[0x1880];      // (b7x) defined at the end of this file
 
 // g21 (esc44 wrapper): Construct holds CVec4 locals (`and esp,-16`, as the game), which takes EBX away as a
 // parameter register from everything it calls directly; the game's CPool::Init 0x1BEF30 below InitSpriteView
@@ -438,6 +466,9 @@ void CB3HUDManager::Construct()
 extern const float g_k388E90 = 112.0f;                   // 0x00388E90
 extern const float g_k388F08 = 22.0f;                    // 0x00388F08
 extern const float g_k3A2928 = 100.0f;                   // 0x003A2928
+void *g_hudViewMem[2] = { g_hudViewBlock0, g_hudViewBlock1 }; // 0x003EAF28
+char g_hudViewBlock1[0x1880];                            // 0x00460950
+char g_hudViewBlock0[0x1880];                            // 0x004621D0
 float g_hudHeight = StartValue(27.0f);                   // 0x0054F8D8
 float g_hudSmall = StartValue(36.0f);                    // 0x0054F898
 // ==== end of data ====

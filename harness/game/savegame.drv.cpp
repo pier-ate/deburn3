@@ -51,7 +51,8 @@ int g_loadedSlot;
 struct SRecordHead { char data[0x162]; };
 extern bool g_profileCopyB[];  // 0x0044D4B8
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
-SRecordHead g_records;
+extern bool g_carUnlocked[];  // 0x0044CFC8
+#define g_records IN_OBJECT(g_carUnlocked, 0, SRecordHead *)  // 0x0044CFC8
 // profile_001: ResetProfile 0x1B5C0 (record=EBX), ApplyProfile 0x1BE60 (record=EAX, EBX saved),
 // Stamp 0x1BD50 (this=ESI).
 static SProfileRecord *volatile g_rec;

@@ -43,7 +43,8 @@ void C_vt_003AC1B8::ShowCar(CgsID car, int colour)
 #include "assets/idlist.h"              // GetVehicleClass
 #include "game/input.h"
 
-extern bool g_fe_463C63;                // 0x00463C63 (g_eventRequest+0x173)
+extern class CEventRequest g_eventRequest;  // 0x00463AF0
+#define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, bool *)  // 0x00463C63 (g_eventRequest+0x173)
 
 // The car the car-selection screen shows (g_screenMgr.m_s02B8 +0x08) and its colour (+0x28).
 static inline CgsID &CarShowCar() { return *(CgsID *)((char *)&g_screenMgr.m_s02B8 + 8); }

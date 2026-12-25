@@ -99,7 +99,9 @@ void *volatile g_keep = &g_taskKeep;
 
 // Tour pick (0x6B380) stand-ins and globals.
 STourSetup g_tourSetup;
-bool g_fe_463C63;  extern bool g_tourPairs;
+extern class CEventRequest g_eventRequest;  // 0x00463AF0
+#define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, bool *)  // 0x00463C63
+extern bool g_tourPairs;
 void *volatile g_escTour[] = { &g_tourSetup, &g_fe_463C63, &g_tourPairs };
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
 bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)

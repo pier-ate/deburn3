@@ -75,6 +75,30 @@ class TestEdits(unittest.TestCase):
             relink.apply_edits(RSP + ['"E:\\y\\ai__ai_001.obj"'], [("add", "A.obj", "ai__ai_001")])
 
 
+class TestDataExports(unittest.TestCase):
+    """(b7x) the /EXPORTs a full run would add for data that new objects define"""
+
+    def test_defined_names_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, obj = os.path.join(d, "x.cpp"), os.path.join(d, "x.obj")
+            with open(src, "w") as f:
+                f.write("extern int g_used;                       // 0x00000010\n"
+                        "int g_a;                                 // 0x00000020\n"
+                        "extern const float g_c[2] = { 1, 2 };    // 0x00000030\n"
+                        "float g_b[2];                            // 0x00000040\n"
+                        "int g_have;                              // 0x00000050\n")
+            with open(obj, "wb") as f:
+                f.write(b"\0?g_used@@3HA\0?g_a@@3HA\0\1?g_c@@3QBMB\0?g_b@@3PAMA\0?g_have@@3HA\0")
+            seen = []
+
+            def decide(vas):
+                seen.extend(sorted(vas))
+                return {0x20, 0x40, 0x50}
+            out = relink.data_exports([(src, obj)], RSP + ["/EXPORT:?g_have@@3HA,DATA"], decide)
+            self.assertEqual(seen, [0x20, 0x30, 0x40, 0x50])
+            self.assertEqual(out, ["/EXPORT:?g_a@@3HA,DATA", "/EXPORT:?g_b@@3PAMA,DATA"])
+
+
 class TestOrder(unittest.TestCase):
     def test_rsp_object_order(self):
         with tempfile.TemporaryDirectory() as d:

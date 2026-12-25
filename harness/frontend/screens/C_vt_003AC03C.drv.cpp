@@ -241,7 +241,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
 #include "camera/cartables.h"
 static void (*volatile g_ac03cFp)();
 static volatile int g_ac03cSink;
-bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 int FindCarIndex(CgsID id) { g_ac03cFp(); return (int)id; }
 bool CIdList::IsEnabled(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(); return g_ac03cSink != 0; }

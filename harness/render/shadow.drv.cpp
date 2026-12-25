@@ -1,6 +1,7 @@
 // Harness driver for src/render/shadow.cpp (run with shadow.rw.cpp).
 // 0x13A9A etc.: plain calls with nothing live.
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include <xtl.h>
 #include "common/conv.h"
 #include "common/pin.h"
@@ -17,7 +18,8 @@ struct SShadowVec3 { float x, y, z; SShadowVec3() {} SShadowVec3(float a, float 
 struct SShadowPosVert { SShadowVec3 pos; float u, v; };
 SShadowPosVert g_shadowVerts[8];       // 0x0054F058
 struct SShadowVert { float u, v, pad[3]; };
-SShadowVert   g_shadowQuad[8];          // 0x0054F064
+extern struct SShadowPosVert g_shadowVerts[];  // 0x0054F058
+#define g_shadowQuad IN_OBJECT(g_shadowVerts, 0xc, SShadowVert (*)[8])  // 0x0054F064
 unsigned int  g_debugVertexShader;      // 0x00460764 (RwUInt32 as src/render/shadow.cpp declares it; esc350: unsigned long left it unresolved)
 void SetupBlobShadow();
 void BeginDebugDraw();

@@ -19,7 +19,8 @@
 extern bool  g_tourPairs;               // 0x00463C64
 
 #include "frontend/toursetup.h"
-extern bool  g_fe_463C63;               // 0x00463C63
+extern class CEventRequest g_eventRequest;  // 0x00463AF0
+#define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, bool *)  // 0x00463C63
 
 // The tour setup screen C_vt_003AC0E0 (g_screenMgr+0xB40, 0x559ED0): the first fields (placeholder view).
 struct CTourSetupView

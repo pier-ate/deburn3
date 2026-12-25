@@ -35,9 +35,10 @@ extern SVec4Init g_feBoxShadowData;  // 0x004094E0 (0 0 0 .35)
 #define g_feBoxShadow ((CVec4 &)g_feBoxShadowData)
 
 // The 2D library's scratch arrays, as this callback lays them out.
-extern CVec4 g_feBoxColours[8];         // 0x0049FAD0 (= g_2dCorners)
-extern CVec2 g_feBoxPts[8];             // 0x0049FB50
-extern CVec2 g_feBoxRect[4];            // 0x0049FB90 (strip order: x0y0 x0y1 x1y0 x1y1)
+extern struct S2dScratch g_2dScratch;  // 0x0049FAD0
+#define g_feBoxColours IN_OBJECT(g_2dScratch, 0, CVec4 (*)[8])  // 0x0049FAD0 (= g_2dCorners)
+#define g_feBoxPts IN_OBJECT(g_2dScratch, 0x80, CVec2 (*)[8])  // 0x0049FB50
+#define g_feBoxRect IN_OBJECT(g_2dScratch, 0xc0, CVec2 (*)[4])  // 0x0049FB90 (strip order: x0y0 x0y1 x1y0 x1y1)
 
 // The text-sprite fields from +0x20 as this callback reads them through ctx.
 struct SFeBoxTail

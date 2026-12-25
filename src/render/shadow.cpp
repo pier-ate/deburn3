@@ -29,7 +29,8 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);
 
 // 0x0054F064: eight 20-byte vertices of the blob-shadow quad strip (only +0/+4 are written here).
 struct SShadowVert { float u, v, pad[3]; };
-extern SShadowVert g_shadowQuad[8];
+extern struct SShadowPosVert g_shadowVerts[];  // 0x0054F058
+#define g_shadowQuad IN_OBJECT(g_shadowVerts, 0xc, SShadowVert (*)[8])  // 0x0054F064
 // 0x0054F058: the same quad strip seen as eight 20-byte {x, y, z, u, v} vertices (the u/v pairs above start 12
 // bytes into it). The segment-pair quad below fills the positions.
 struct SShadowVec3 { float x, y, z; SShadowVec3() {} SShadowVec3(float a, float b, float c) : x(a), y(b), z(c) {} };

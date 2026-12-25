@@ -36,7 +36,9 @@ CFeFade g_feFade;
 void *g_feCurrentScreen;
 bool g_feFlag_55927D;
 extern int g_fe_463AFC;
-bool g_fe_463D49;  extern bool g_fe_463D4F;  extern bool g_fe_463D4E;  extern bool g_fe_463D4A;
+extern bool g_fe_463D4F;
+extern bool g_fe_463D4E;
+extern bool g_fe_463D4A;
 extern unsigned short *g_fe_467730[];
 void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC, &g_fe_463D4F };
 

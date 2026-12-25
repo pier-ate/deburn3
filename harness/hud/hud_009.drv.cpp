@@ -34,24 +34,24 @@ unsigned int   g_2dBatchCount;
 // g_hudManager: defined in src/hud/hud_009.cpp (tools/datadefs.py)
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 
-CB3HUDScoreList g_hudWidget3AB3C8;     // 0x003FDFF0
-CB3HUDEscapeDistance  g_distanceWidget;      // 0x003FE410
-CB3HUDTimer     g_timerWidget;         // 0x003FDFA8
-CMessageWidget   g_messageWidget0, g_messageWidget1;    // 0x003FE4B8, 0x003FF190
-CLetterboxWidget g_letterbox;           // 0x003FF2C8
-CB3HUDCrashCombo g_popupBarWidget;      // 0x003FF338
-CB3HUDLap    g_buttonWidget;        // 0x003FF304
-CB3HUDCrashStyle g_crashBreaker0, g_crashBreaker1;   // 0x003FDF10, 0x003FEF88
-CB3HUDCrashTimer g_countdownWidget;     // 0x003FDF70
-CB3HUDPrimaryMessage    g_strikeWidget0, g_strikeWidget1;      // 0x003FE268, 0x003FEFE8
-CB3HUDScore       g_barWidget0, g_barWidget1;        // 0x003FDC00, 0x003FED50
-CB3HUDSpeedo     g_speedWidget0, g_speedWidget1;    // 0x003FDD48, 0x003FEE98
-CB3HUDPos  g_positionWidget0, g_positionWidget1;  // 0x003FD4A0, 0x003FE5F0
-CB3HUDBoostBar  g_boostWidget0, g_boostWidget1;    // 0x003FD550, 0x003FE6A0
-CB3HUDLapTimer       g_lapWidget0, g_lapWidget1;        // 0x003FD4F8, 0x003FE648
-CB3HUDTakedowns    g_awardsWidget0, g_awardsWidget1;  // 0x003FDE70, 0x003FEEE8
-CBlankWidget     g_blankWidget;                     // 0x003FE460
-CTimeWidget      g_timeWidget;                      // 0x003FDD98
+extern CB3HUDScoreList g_hudWidget3AB3C8;     // 0x003FDFF0
+extern CB3HUDEscapeDistance g_distanceWidget;      // 0x003FE410
+extern CB3HUDTimer g_timerWidget;         // 0x003FDFA8
+extern CMessageWidget g_messageWidget1;  extern CMessageWidget g_messageWidget0;    // 0x003FE4B8, 0x003FF190
+extern CLetterboxWidget g_letterbox;           // 0x003FF2C8
+extern CB3HUDCrashCombo g_popupBarWidget;      // 0x003FF338
+extern CB3HUDLap g_buttonWidget;        // 0x003FF304
+extern CB3HUDCrashStyle g_crashBreaker1;  extern CB3HUDCrashStyle g_crashBreaker0;   // 0x003FDF10, 0x003FEF88
+extern CB3HUDCrashTimer g_countdownWidget;     // 0x003FDF70
+extern CB3HUDPrimaryMessage g_strikeWidget1;  extern CB3HUDPrimaryMessage g_strikeWidget0;      // 0x003FE268, 0x003FEFE8
+extern CB3HUDScore g_barWidget1;  extern CB3HUDScore g_barWidget0;        // 0x003FDC00, 0x003FED50
+extern CB3HUDSpeedo g_speedWidget1;  extern CB3HUDSpeedo g_speedWidget0;    // 0x003FDD48, 0x003FEE98
+extern CB3HUDPos g_positionWidget1;  extern CB3HUDPos g_positionWidget0;  // 0x003FD4A0, 0x003FE5F0
+extern CB3HUDBoostBar g_boostWidget1;  extern CB3HUDBoostBar g_boostWidget0;    // 0x003FD550, 0x003FE6A0
+extern CB3HUDLapTimer g_lapWidget1;  extern CB3HUDLapTimer g_lapWidget0;        // 0x003FD4F8, 0x003FE648
+extern CB3HUDTakedowns g_awardsWidget1;  extern CB3HUDTakedowns g_awardsWidget0;  // 0x003FDE70, 0x003FEEE8
+extern CBlankWidget g_blankWidget;                     // 0x003FE460
+extern CTimeWidget g_timeWidget;                      // 0x003FDD98
 struct SHud3FE250 { char m_00; char pad01[3]; int m_04; int m_08; };
 extern SHud3FE250 g_hud3FE250;                       // 0x003FE250
 float            g_hudViewWidth, g_hudViewHeight;   // 0x0054FA88, 0x0054F8F0

@@ -208,6 +208,42 @@ def follow_libcmt(lines):
         os.environ["B3_LTCGFULL_LIBCMT"] = "1" if on else "0"
 
 
+DEFLINE = re.compile(r"(?:extern\s+(?=.*=))?(?!extern\b|static\b|typedef\b|struct\s+\w+\s*\{)[A-Za-z_].*?\b(g_\w+)\s*(?:\[[^\]]*\]\s*)*"
+                     r"(?:=|;|\().*//\s*0x([0-9A-Fa-f]{8})")
+
+
+def data_exports(pairs, lines, decide=None):
+    """(b7x) The /EXPORT lines ltcgfull.export_data would add in a full run for the data the new objects define: the snapshot's
+    link.rsp cannot have them, because a stand-in carried its own /EXPORT pragma. Without them LTCG takes such an object as
+    unreachable for a store through a pointer and moves its loads (first b7x relink: 0x21C20, 0x5A010, 0xBAB00, 0xC1630, 0xD3060);
+    with an /EXPORT for every one, other functions lose (0x14090, 0x4C390, 0xF24A0). pairs: (source, object); decide: the
+    addresses -> the subset to export (tests)."""
+    if decide is None:
+        import datadefs
+
+        def decide(vas):
+            return datadefs.address_taken_data(set(vas)) - datadefs.block_unexported()
+    have = {l.strip() for l in lines if l.startswith("/EXPORT:")}
+    defs = {}
+    for src, obj in pairs:
+        names = {}
+        with open(src, encoding="utf-8", errors="replace") as f:
+            for l in f:
+                m = DEFLINE.match(l)
+                if m:
+                    names[m.group(1)] = int(m.group(2), 16)
+        if not names or os.path.basename(src).startswith(("standin_", "native_")):
+            continue
+        with open(obj, "rb") as f:
+            data = f.read()
+        for m in re.finditer(rb"\?(g_\w+)@@3[\w@?$]+", data):
+            n = m.group(1).decode()
+            if n in names:
+                defs[m.group(0).decode()] = names[n]
+    take = decide(set(defs.values())) if defs else set()
+    return [l for l in ("/EXPORT:%s,DATA" % s for s, va in sorted(defs.items()) if va in take) if l not in have]
+
+
 def do_link(xdk, out, rsp, timeout):
     dll, mapf = os.path.join(out, "game.dll"), os.path.join(out, "game.map")
     for f in (dll, mapf):
@@ -333,6 +369,10 @@ def main(argv=None):
         print("%d undefined symbols named" % len(undefobj.build(logs[0], stub, text)), flush=True)
         at = max(i for i, l in enumerate(lines) if is_obj_line(l)) + 1
         lines = lines[:at] + ['"%s"' % stub] + lines[at:]
+    new = data_exports([(s, d) for s, (_k, d, _r) in zip(srcs, edits)], lines)
+    if new:
+        print("%d data symbols exported that the snapshot's stand-ins exported themselves" % len(new), flush=True)
+        lines = lines + new
     rsp = os.path.join(out, "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(lines) + "\n")

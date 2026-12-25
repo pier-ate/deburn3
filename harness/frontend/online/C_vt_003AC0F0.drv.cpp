@@ -24,7 +24,7 @@
 #include "common/align.h"
 #include "frontend/flow_p15.h"
 
-const char g_feTextBoxPos[8] = { 0 }, g_feTextBoxSize[8] = { 0 }, g_feTextBoxAlign[8] = { 0 };
+float g_feTextBoxPos[2], g_feTextBoxSize[2], g_feTextBoxAlign[2];
 unsigned short *g_feTextHeap;
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feTextHeap };

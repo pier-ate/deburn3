@@ -34,7 +34,6 @@ bool CIdList::IsEnabled(CgsID id)
     return true;
 }
 
-bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];   // 0x0044CFC8
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 // 0x158A60 (camera_005).
 int FindCarIndex(CgsID id)
@@ -91,7 +90,6 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 // h14w: Func_BE250 reads both; undefined they shared one address (/FORCE:UNRESOLVED) and the function could not match.
 #include "game/savegame.h"
 SProfileRecord *g_profile;                  // 0x44CFBC
-unsigned char g_fe_44D0FA[10];              // 0x44D0FA
 void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked, &g_feLobby, &g_widgetMgr.m_w60C0.m_slotB, g_feShowCars };
 
 int g_feScreenPhase;

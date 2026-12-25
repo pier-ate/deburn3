@@ -239,7 +239,7 @@ void COnlineScreen3AC0F0::CloseWidgets()
     }
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    g_widgetMgr.m_w49D0.Func_ECA20(&g_feTextBoxPos, &g_feTextBoxSize, &g_feTextBoxAlign, m_18);
+    g_widgetMgr.m_w49D0.Func_ECA20(g_feTextBoxPos, g_feTextBoxSize, g_feTextBoxAlign, m_18);
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 

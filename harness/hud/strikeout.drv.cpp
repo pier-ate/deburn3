@@ -25,7 +25,7 @@ static volatile int g_sink;
 
 CB3Game g_game;
 void *volatile harness_escape_strike[] = { &g_game, &g_raceState };
-const SAwardRow g_awardRows[NUM_AWARD_ROWS + 1] = { { 1, 3, 0, 0 } };
+const SAwardRow g_awardRowTab[NUM_AWARD_ROWS] = { { 1, 3, 0, 0 } };
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).
 bool CB3Game::IsShowingReplay()

@@ -13,7 +13,6 @@ static void (*volatile g_c1b8Clob)();
 static volatile int g_c1b8Sink[16];
 
 CB3Game g_game;                         // 0x004A71A0
-bool g_fe_463C63;                       // 0x00463C63 (g_eventRequest+0x173)
 
 // 0x1B4260: this in EBX, id on the stack (ret 8).
 CState *CStateMachine::FindState(CgsID id)
