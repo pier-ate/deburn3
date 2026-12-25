@@ -728,9 +728,19 @@ static __forceinline CGmLinkView *GmLink() { return *(CGmLinkView **)((char *)g_
 // racerPool[0] words the end-of-race scoring reads (0x73B924.. = pool + 0x1754..0x1768).
 #define POOL0(type, off) (*(type *)((char *)&g_raceState.racerPool[0] + (off)))
 
+// The lobby slot of a peer (0 if none).
+static __forceinline SNetSlot *FindPeerSlot(int id)
+{
+    for (int i = 0; i < g_netSession.m_numSlots; i++) {
+        if (id == g_netSession.m_slots[i].id)
+            return &g_netSession.m_slots[i];
+    }
+    return 0;
+}
+
 static __forceinline SNetSlot *FindLocalSlot()
 {
-    int id = g_localPeerRef->id;
+    int id = g_localPeerRef->id;        // matching: its own loop, not a call of FindPeerSlot (0x2A720: 78 with one)
     for (int i = 0; i < g_netSession.m_numSlots; i++) {
         if (id == g_netSession.m_slots[i].id)
             return &g_netSession.m_slots[i];
@@ -780,7 +790,7 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 // search inlined over (*(int *)(ref + 8), count) gives every register of 0x2A817-0x2A855 (count EDX, ref ECX, index EAX); `int back =
 // prog->f98; AddScore(-(back ? back : back))` then keeps the code behind the first AddScore. Left: the id load sinks into the loop's guard, and
 // f98 is in EAX for EDX. Each way to hold the id load up (volatile, a border, equal arms) puts the count in ECX.
-// FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
+// FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (MATCH, m37x 21 -> 0: scratch register rotation, see the comment in the score block; older notes superseded)
 // m13s 21 unchanged, scratch 19 (47 builds): equal arms on the slot index with a volatile id 29; the id load stays late or the registers turn (68-90).
 // h19c 40 -> 21 (about 480 forms of the score block): the two racers' scores in an array, the session read before the
 // slot store, the other racer's block found before the slot search. Left: the slot count / peer reference load order and
@@ -839,14 +849,17 @@ bool Func_2A720()
     }
     CRacerEndBlock *eb = (CRacerEndBlock *)&g_block73B8A0;
     if (eb->Func_198250(true, &g_raceState.racerPool[0])) {
-        CRacerEndBlock *prog =
-            (CRacerEndBlock *)((char *)g_raceState.racers[POOL0(unsigned char, 0x19bc) == 0] + 0x16d0);
-        SNetSlot *slot = FindLocalSlot();
+        // m37x: computed with tools/scratchorder.py. The peer id is read before the racer index; the index is a value of its own
+        // (EAX), and the session is read in place, a scratch temporary (EDX) and not a named local.
+        int id = g_localPeerRef->id;
+        int other = POOL0(unsigned char, 0x19bc) == 0;
+        // matching: equal arms, they only take the index out of the scratch rotation (35 without)
+        CRacerEndBlock *prog = (CRacerEndBlock *)((char *)g_raceState.racers[other ? other : other] + 0x16d0);
+        SNetSlot *slot = FindPeerSlot(id);
         int score[2] = { g_73B938, prog->f98 };     // the first racer's and the other one's
-        void *session = g_session;
         slot->m_44 += score[1] - score[0];
         int old = g_73B938;
-        (*(CGmLinkView **)((char *)session + 0x1b8))->AddScore(-prog->f98);
+        (*(CGmLinkView **)((char *)g_session + 0x1b8))->AddScore(-prog->f98);
         GmLink()->AddScore(old);
         PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);
     }

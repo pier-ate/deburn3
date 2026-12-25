@@ -7135,7 +7135,9 @@ pointers; `ref.member[i]` comes later than `global.member[i]` (0x149B30 6 -> 0 w
 **Other levers found the same day** (one or two functions each): equal exit blocks written out several times are joined only AFTER register choice, so each
 copy's temporaries take their own step of the ring (t5x, 0x1C1060 15 -> 0: returns written out instead of a shared `goto` label). A variable gets its symbol
 number at its FIRST APPEARANCE, even in a dead read: `{ float z = s.x; }` in front turns a crossed operand order (m35x, 0xEDDC0 9 -> 0, 0xB53F0 11 -> 0).
-`d = a > b ? x : x` behind a block keeps a and b live and adds one use to each, without code (m35x, 0xE7A70 20 -> 0).
+`d = a > b ? x : x` behind a block keeps a and b live and adds one use to each, without code (m35x, 0xE7A70 20 -> 0). Of two operand trees of equal cost
+(`s0->m_track->m_nodes + n`) the variable met first in the source is computed LAST: give the pointer its first value in front of the index and the index
+product comes first (m37x, 0x178630 14 -> 0). A pointer read once into a local is a web, read in place it takes a step of the ring (m37x, 0x2A720 21 -> 0).
 
 ## t6x: reload order and the destination of mulps (2026-12-25)
 
