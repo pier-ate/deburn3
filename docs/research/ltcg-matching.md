@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 190 sections, 586 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 191 sections, 587 KB
 
 | # | Section | File |
 |---|---|---|
@@ -616,6 +616,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 598 | s1x: how C2.Dll orders stack slots (2026-12-25) | this file |
 | 599 | t2x: register choice, and when a constant gets a register (2026-12-25) | this file |
 | 600 | m31w: the literal pool (2026-12-25) | this file |
+| 601 | t1x: operand order (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7068,4 +7069,22 @@ reader, so their symbols are numbered inside it, which moves reload order and op
 driver) reads about 78 common literals beforehand and gives the link's result. 0x54D90 by number of named constants: link 8 (fewer than 10),
 3 (10, 11), 0 (12 to 18); harness 9 with 13; harness + pool 3 (11, 12), 0 (13). 0xEDDC0 44 -> 9 with the pool, none of the counts moved it without.
 No effect on 0xE84E0, 0x73CE0, 0xCA8F0, 0xCE2B0, 0xE7A70 and most other open functions.
+
+## t1x: operand order (2026-12-25)
+
+Read from the running C2.Dll 13.10.3077 (base 0x10700000). Tool: `tools/symscan.py 0x<va> [--at start]` (test `tools/test_symscan.py`).
+
+1. 0x1075CC68 walks an expression tree, gives every operand a 32-bit key and sorts the operands of adds and products (opcodes 0x278, 0x27A, 0x27D to
+   0x27F, 0x289, 0x28A) with a stable merge sort (0x1076A2F3, comparison 0x1076A394): LARGER key first.
+2. Key (0x1075D388) = height of the subtree << 24 | size << 16 | 16-bit hash (0x1075D54E). A plain variable is 0x0001hhhh, a constant 0x0000hhhh (last).
+3. Hash of a variable = symbol number N times 32 for a named local, times 64 for a compiler temporary, mod 65536. Two temporaries: the larger N mod 1024
+   is first; two named locals: the larger N mod 2048. A load through a temporary: its hash + 8.
+4. The address builder 0x1077302C takes the add's first operand as BASE, the second as INDEX; three operands: (first + second) + third.
+5. Numbers come in chunks of 32 (0x107603DB) and start at 0 in every function. Named locals, inlined parameters and expression temporaries come first,
+   the optimiser's temporaries (pointers read again, loop offsets, folded loads) in new chunks behind them. So 1 to 31 more symbols may change nothing.
+
+So `[ecx+esi]` against `[esi+ecx]` is decided by the NUMBER of symbols in front, not by how the statement is written, and it does not depend on the
+rest of the file or the link. Case 0x12C860: dead locals in front of the loop -> score: 0 -> 10, 100 -> 2, 192 to 320 -> 0, 384 -> 9.
+`include/core/deadlocals.h` (DEAD_LOCALS_64) is a FITTED stand-in for that number: it shows that the original had about 750 more symbols there, not
+what they were. Prefer real inline helpers. Not sorted this way: mulps from an intrinsic (0x12A210). Register choice is another matter ("t2x").
 
