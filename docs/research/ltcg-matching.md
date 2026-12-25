@@ -11,8 +11,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
-- [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-22; 187 sections, 581 KB
+- [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 188 sections, 583 KB
 
 | # | Section | File |
 |---|---|---|
@@ -613,6 +613,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 595 | ea23e: forceinline helpers with calls, void returns, a reused address-taken result, forwarder argument roles | this file |
 | 596 | ea24e: a result variable with two values stays in a register; a stack slot read in "three uses" is three parameters | this file |
 | 597 | wave h: digest of the 2026-12-22/23 near-miss wave (3,574 -> 3,818 harness matches) | this file |
+| 598 | s1x: how C2.Dll orders stack slots (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5265,6 +5266,8 @@ ltcgfull (default, address order) 3366 -> 3369 on the current tree (+0x76010; +0
 
 ## w6a: stack slot order (2026-11-18)
 
+Corrected by "s1x: how C2.Dll orders stack slots": rules 1, 2, 4 and 5.
+
 Toy-proven rules for where VC 7.1 (harness flags) places address-taken aggregate locals in the frame. Report:
 docs/research/batches/w6a.md (probe table and spec labels). Tool: `tools/slotrefs.py` (per-slot reference table of a
 game or harness listing).
@@ -7011,4 +7014,26 @@ independent choices [h2f, h5b, h11w]; read every winner before using it, since s
 **Bugs a match can hide.** 0x7CF30 matched with two statements in the wrong order, and 0x5CA10's 0.51 for 0.48 was
 invisible to constset because both values occur in the function [h18d]: compare a comiss / subss pair that shares one
 register by hand, and run argroles, switchcheck, constset and fieldcheck on every landing.
+
+## s1x: how C2.Dll orders stack slots (2026-12-25)
+
+Read from C2.Dll 13.10.3077 (base 0x10700000) with a debugger on our own compiles; tool `tools/slotorder.py` (trace, model,
+what-if), test `tools/test_slotorder.py`. Model and compiler agree, order and offsets, on 20 functions with 4 to 106 slots
+(all ESP frames; the EBP order is read from the code, not tested). Corrects "w6a: stack slot order" rules 1, 2, 4 and 5.
+
+1. The frame layout driver is 0x107855AF. It counts, lists, builds conflicts, shares slots, sorts, and gives offsets.
+2. **Count** (0x10785D05, 0x10788642): the final tuples in code order, +1 for each operand that names the object (load, store,
+   address). Loops do not weight. This runs BEFORE equal tails are merged, so a call written in two arms counts twice though
+   the final code has one. A memory-form `__asm` block counts 2 for every address-taken object still in scope at it.
+3. **List** (head 0x108A78A4): size ascending, then count descending; of equal counts the object that REACHED the count first.
+4. **Sharing** (0x10791426): each object goes into the last slot without a conflict and at least half its size, else a new one.
+   The slot's count is the SUM of its members (w6a rule 4 said the maximum).
+5. **Sort** (0x107AE0C4, comparator 0x107AE9C2), only when the slots total more than 0x80 bytes: by count * 1000 / size (integer),
+   high first. A Kernighan & Ritchie quicksort with a middle pivot, not stable: one slot more or fewer permutes all slots of
+   equal density (this is m27p-2). A frame of 0x80 bytes or less keeps the list order.
+6. **Offsets** (0x10790E34): in an ESP frame the first slot gets the lowest address.
+
+Use: `python tools/slotorder.py 0x<va> --refs`, then `--what "a+1,merge b c,.."` until the order is the game's, then look for source
+with those counts. Cases: 0x12B390 70 -> MATCH (a two-vector struct had to be two objects), 0x54700 13 -> 0 (a call in two arms),
+0x2C640 4 -> 0 (another grouping of six vectors into structs).
 

@@ -103,8 +103,8 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
 }
 
 // m20r: named constants, not literals: they move the symbols of the pool constants and with them the order of the reloads
-// behind the trail's second draw (harness: 10 names 0, 8 names or literals 8, 11 or 12 names 10, all 13 names 9). In the
-// whole-program link it is still 8 with these 10 names: the right number of names there is not known.
+// behind the trail's second draw. m31w: every literal of the function has a name (13). Whole-program link: 12 to 18 names 0,
+// 10 or 11 names 3, fewer 8; the harness agrees since its literal pool is filled as in the link (common/litpool.h).
 static const float kPipFull = 1.0f;
 static const float kPipZero = 0.0f;
 static const float kPipLife = 1.5f;
@@ -115,8 +115,11 @@ static const float kPipCopies = 7.0f;
 static const float kPipBothSides = 2.0f;
 static const float kPipSideA = 3.125f;
 static const float kPipSideB = 6.25f;
+static const float kPipPopRate = 1.6f;              // m31w: how fast the shrink-back's factor falls
+static const float kPipPopScale = 3.0f;             // m31w: size factor the shrink-back starts from
+static const float kPipIconTime = 0.95f;            // m31w: from here on the finishing icon is drawn
 
-// FUNCTION: 0x00054d90 (m20r 8 -> 0, constants named. m18r 8 unchanged, 24 forms: reload order after the calls (game u, alpha, t, 0; ours 0, t, u, alpha) the same with
+// FUNCTION: 0x00054d90 (m31w: 0 in the whole-program link too, all 13 constants named. m20r 8 -> 0, constants named. m18r 8 unchanged, 24 forms: reload order after the calls (game u, alpha, t, 0; ours 0, t, u, alpha) the same with
 // real earlier definitions, references, structs, inline arguments and the other link order; m9h 8 unchanged, 15 forms 8-110 (equal-arm float stores). m8h 8 unchanged, 12 forms: values through `* one` / `+ zero` locals 8-122, the reload order never moves. m3c 8 unchanged, 17 forms: equal arms on u / alpha 8, the two steps inside the arms 47-80, 0.8f as g_k3A5600 35. h2k 29 -> 8: the trail's fading alpha and the shrink-back's factor are ONE local (`alpha`: the game's
 // `movss xmm4,[col.w]; mulss xmm4,alpha`) and the two size factors are written in the products (permuter's merge_locals;
 // the merge with q/p named: 37). Left: only the reload order after the trail's second draw (game u, alpha, t, zero;
@@ -177,15 +180,15 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
         col = spr->colour;
         Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
         if (t < kPipFull) {
-            alpha = kPipTrailEnd - (t - kPipHalf) * 1.6f;
-            float m = 3.0f - alpha * alpha * kPipBothSides;
+            alpha = kPipTrailEnd - (t - kPipHalf) * kPipPopRate;
+            float m = kPipPopScale - alpha * alpha * kPipBothSides;
             col.w = col.w * alpha;
             corners[0] = spr->size * ((kPipFull - m) * kPipHalf);
             corners[1] = spr->size * ((m + kPipFull) * kPipHalf);
             Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
         }
     }
-    if (ctx->flag && t >= 0.95f) {
+    if (ctx->flag && t >= kPipIconTime) {
         Set2DTexture(g_hudTextures->Find("HUD_Strikeout"));
         col = spr->colour;
         Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
@@ -212,7 +215,7 @@ static __forceinline void AwardCue(int kind, int award, int extra)
     g_sfx.PlayAward(kind, award, extra);
 }
 
-// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING m10h 13 unchanged, 20 forms: pivot / share as own locals 13-37, flagA set in each arm or later 21-61, `row` through a reference 13. m9h 13 unchanged, 26 forms: equal arms on arg / extra / pos / kind with `row` in the condition 17-183, `row` stays at slot 0x20. m8h 13 unchanged, 56 forms: one more reference to `row` puts every slot right, but every form without its extra load goes back to 13. m4c 13 unchanged, 51 forms: a volatile store of `row` puts every stack slot right (score 54, one extra reload), so `row` needs one more reference; i3p 171 -> 13: flagB is set by the first if and tested by a second one that
+// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (MATCH s1x 13 -> 0: Free written in both arms, tools/slotorder.py. Older: m10h 13 unchanged, 20 forms: pivot / share as own locals 13-37, flagA set in each arm or later 21-61, `row` through a reference 13. m9h 13 unchanged, 26 forms: equal arms on arg / extra / pos / kind with `row` in the condition 17-183, `row` stays at slot 0x20. m8h 13 unchanged, 56 forms: one more reference to `row` puts every slot right, but every form without its extra load goes back to 13. m4c 13 unchanged, 51 forms: a volatile store of `row` puts every stack slot right (score 54, one extra reload), so `row` needs one more reference; i3p 171 -> 13: flagB is set by the first if and tested by a second one that
 // places the icon; VC threads the jumps, which puts the kind 4 / 3 arm after the layout arm's kind 3 case, as in the game. Left: only
 // row's stack slot (game [esp+0x10], ours the hole at [esp+0x20]; extra and replay 4 bytes higher); no gain from ~150 forms and 499 climbed.
 // h18d 171: the icon in a local, the owner read again in the layout arm (~600 forms). h8d 270 -> 171: the harness's prompt-text and icon
@@ -252,9 +255,14 @@ void CB3HUDPrimaryMessage::Refresh()
     } else {
         if (m_icon.tex0) {
             CB3HUDPrimaryMessageHandler *icon = &m_icon;
-            if (!replay && !(char)icon->IsDone())   // the game tests AL
+            // s1x: matching: Free is written in both arms; the compiler merges them, but the row counts one use more,
+            // which gives the game's stack slots
+            if (replay)
+                icon->Free();
+            else if ((char)icon->IsDone())          // the game tests AL
+                icon->Free();
+            else
                 return;
-            icon->Free();
         }
         flagB = true;
     }
