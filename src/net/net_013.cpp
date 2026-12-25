@@ -100,15 +100,14 @@ struct CNetMsgData : CNetMsgHeader
     bool Receive(void *out);
 };
 
-// 0x004D5148: the incoming snapshot buffer.
-extern char *g_snapshotInData;
+#include "game/snapshotin.h"        // k2x: g_snapshotIn.data (0x004D5148), the incoming snapshot buffer
 
 // FUNCTION: 0x000fe170
 // Copies a snapshot block into the shared buffer, once per newer offset from the sender.
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
 {
     CNetPlayer *player = FindSender(session, msg->seq);
-    char *buf = g_snapshotInData;
+    char *buf = g_snapshotIn.data;
     if (buf && player) {
         int off = msg->offset;
         if (off > player->m_4FC) {

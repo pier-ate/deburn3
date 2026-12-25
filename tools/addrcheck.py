@@ -118,6 +118,10 @@ class Link:
                 continue
             for va, deco, name, _ in ann:
                 c = tuscore.candidates(self.syms, deco, name)
+                if len(c) > 1:                        # (b4x) overloads, or a static copy beside it: the one with the game's code
+                    g = [i.mnemonic for i in self.gimg.func(va) or []]
+                    same = [s for s in c if [i.mnemonic for i in self.oimg.func(self.syms[s]) or []] == g]
+                    c = same if len({self.syms[s] for s in same}) != 1 else same[:1]
                 if len(c) != 1:
                     if st.get(va) == "MATCH":
                         self.skipped.append((va, t, name, "%d map symbols" % len(c)))
@@ -388,7 +392,10 @@ def check(ln, names, vas, tables=True, statics=True):
                 row("WRONG-VALUE", o, "%#x = %s" % (p, xcuvals.show(bytes(gm[p:p + 4]))), s, "float literal")
             elif not datacheck.FLOAT_POOL[0] <= p < datacheck.FLOAT_POOL[1]:
                 row("LITERAL" if p >= 0x3B2360 else "CONST", o, "%#x %s" % (p, names.data(p, o.tu)), "%s (%s)" % (s, xcuvals.show(bytes(gm[p:p + 4]))),
-                    "the game reads an object, we a literal of the same start value")
+                    "the game reads an object, we a literal of the same start value" + (    # (b4x) all n bytes were compared above
+                        "" if p >= 0x3B2360 else "; the TU names it" if any(re.search(r"\b%s\b" % re.escape(n), names.text(o.tu))
+                                                                            for n in names.by.get(p, ())) else
+                        "; the TU does not name it" if names.by.get(p) else "; the address has no name"))
             continue
         if s.startswith("??_C@") and off < 0x400:
             t = cstring(img, q, s.startswith("??_C@_1"))
@@ -519,6 +526,10 @@ def check(ln, names, vas, tables=True, statics=True):
         good = [q for q in m if any(names.exp.get(datacheck.ident(sn)) is not None and names.exp[datacheck.ident(sn)] + q - sa == p
                                     for sa, sn in img.before(q, 8)) or any(-0x40 <= q - sa <= 0x200000 for sa, _d in shift.get(q - p, ()))]
         rest = [q for q in m if q not in good]
+        # (b4x) `cmp reg, imm32` is the loop end of the object in front, which happens to be the address of this one
+        ends = [q for q in m if all(gm[o.place] == 0x3D or gm[o.place] == 0x81 and gm[o.place + 1] >= 0xF8 for o in m[q])]
+        if ends and len(m) - len(ends) == 1:
+            continue
         first = min((o for l in m.values() for o in l), key=lambda o: o.place)
         if not rest:
             continue                                                 # tools/aliasscan.py lists these

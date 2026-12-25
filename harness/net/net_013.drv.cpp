@@ -21,7 +21,6 @@ void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
 struct CNetMsgData : CNetMsgHeader { int size; int offset; char data[1]; bool Receive(void *out); };
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session);
 void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session);
-char *g_snapshotInData;
 
 CNetSession g_netSession;
 int g_netClock;

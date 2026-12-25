@@ -14,7 +14,7 @@ struct SEntRec40 : SEntRec { char d[0x40]; };
 // and then the vtables. The stores are invented: matching compiler only (ENT_PLACEHOLDER, debug/entitymgr.h).
 struct SEntCarBase                      // vtable 0x3B1188
 {
-    virtual void V0() { ENT_PLACEHOLDER(pad004[0] = 1;) }
+    virtual void V0() { ENT_PLACEHOLDER(pad004[0] = 8;) }       // b4x: 8, not CEntTypeB's 1: the two tables were folded into one
     char      pad004[0x820 - 4];
     SEntRecC0 wheels[6];                // +0x820
     char      padA[0x40];

@@ -301,7 +301,6 @@ extern bool  g_flareGhosts;             // 0x0041A4A4
 extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
 extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
 extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
-extern void *g_pD3DDevice;              // 0x0035FB48
 // 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
 // its library name so that the whole-program link binds it (f41b / f41c).
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
@@ -452,7 +451,7 @@ void FlushFlareC()
     RwXbSetRenderStateOOL(0x3f, 0x303);
     g_2dBoundTexture = 0;
     g_rwXbStageTexture1 = 0;
-    char *dev = (char *)g_pD3DDevice;
+    char *dev = (char *)D3D__pDevice;       // 0x0035FB48 (b4x: the library's own name, one object)
     unsigned int *res = *(unsigned int **)(dev + 0xf98);
     if (res) {
         res[2] = *(unsigned int *)(dev + 0x2c);
@@ -495,9 +494,9 @@ void FlushFlareA()
     if (g_flareBehind)
         return;
     float hw = g_flareSizeY;
-    float cx = g_flareScreenW * g_flareProjX;
+    float cx = g_flareProjX * g_flareScreenW;       // b4x: the operands in the order the game loads them (the harness masks it)
     float hh = g_flareAspect * hw;
-    float cy = g_flareScreenH * g_flareProjY;
+    float cy = g_flareProjY * g_flareScreenH;
     float left = cx - hw;
     float right = cx + hw;
     float top = cy - hh;

@@ -1,5 +1,6 @@
 // Stand-ins for BoostFlameSide2 (0x49FD0): the tuning floats, the texture table, the 2D library batch flush
 // (inlined in the game) and the textured strip draw.
+#include <xtl.h>
 #include "render/boostwidget.h"
 #include "cg1/twod.h"
 #include "core/conv.h"
@@ -23,12 +24,19 @@ static void (*volatile g_stripFp)();
 static volatile int g_stripSink;
 
 // 0x34F9A0 (reg=ECX, data=EDX, count on the stack, ret 4)
-void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count)
+extern "C" void D3DFASTCALL D3DDevice_SetVertexShaderConstantNotInlineFast(INT reg, CONST void *data, DWORD count)
 {
     g_stripSink = reg + (int)data + count;
     g_stripFp();
 }
-PIN_FUNC(D3D_SetVSConstNotInlineFast);
+PIN_FUNC(D3DDevice_SetVertexShaderConstantNotInlineFast);
+// (b4x) d3d8ltcg's body, which LTCG expands at the calls (as in harness/cg1/render2d/render2d_006.drv.cpp)
+extern "C" extern __forceinline void D3DFASTCALL D3DDevice_SetVertexShaderConstantNotInline(INT reg, CONST void *data, DWORD count)
+{
+    if (!(g_d3dDirtyFlags & 0x10))
+        memcpy(g_d3dVSConstShadow + (reg - 0xBE) * 4, data, count * 4);
+    D3DDevice_SetVertexShaderConstantNotInlineFast(reg, data, count);
+}
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {
     g_stripSink = mode + b + a + size;

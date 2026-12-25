@@ -228,7 +228,7 @@ void COnlineScreen3AC0F0::CloseWidgets()
     if (g_widgetMgr.m_w0AC4.m_active)
         g_widgetMgr.m_w0AC4.Release();
     if (g_widgetMgr.m_w49D0.m_active)
-        g_widgetMgr.m_w49D0.Release();
+        g_widgetMgr.m_w49D0.Func_ED140();
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {

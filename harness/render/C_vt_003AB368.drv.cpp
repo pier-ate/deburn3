@@ -148,8 +148,9 @@ float g_bf3FC = 0.5f;
 float g_bf3BC = 1.0f;
 float g_bf454 = 1.0f;
 C2DTexture *g_boostPipTex;
-float g_bfSignStyle[8];
+#include "hud/signstyle.h"
+SHudSignStyle g_signStyle[3];           // 0x0054F510
 CB3HUDManager g_hudManager;             // 0x0054F900
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_bf3BC, g_bf3F8, g_bf3FC, g_bf454
 // esc567 (tools/escprune.py): &g_boostPipTex no longer escaped: 0x4B4D0 973 -> 971, no MATCH lost.
-void *volatile g_drawGlowEsc[] = { g_bfSignStyle, &g_hudManager };
+void *volatile g_drawGlowEsc[] = { g_signStyle,&g_hudManager };

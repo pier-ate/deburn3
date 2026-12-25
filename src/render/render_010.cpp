@@ -146,9 +146,6 @@ static __forceinline void TransformPointsForced(const CMatrix *m, CVec4 *dst, co
 #endif
 }
 
-extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8
-extern unsigned      g_d3dVSConstShadow64[12];  // 0x00360438 (shadow of VS registers 0x64..0x66)
-
 // FUNCTION: 0x0003AAD0
 // i6b 101 -> MATCH: the copy C is made once in each arm of `hasMatrix` (VC hoists it, but the two copies count as uses of
 // M.row[3] and keep it in XMM2 over the joins); the axes are three separate CVec4 (a CMatrix leaves a 16-byte hole for its
@@ -262,9 +259,7 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
             k[0].w = 0.0f;
             k[0] = k[0] * 0.5f;
             k[1] = k[0] * 0.5f;
-            if (!(g_d3dDirtyFlags & 0x10))
-                memcpy(g_d3dVSConstShadow64, k, sizeof(k));
-            D3DDevice_SetVertexShaderConstantNotInlineFast(0x64, k, 12);   // raw register (public 4..6)
+            D3DDevice_SetVertexShaderConstant(4, k, 3);     // (b4x) d3d8ltcg's body expands here (the shadow copy at 0x360438)
         } else {
             float pc[4] = { M.row[0].w, M.row[1].w, M.row[2].w, 0.0f };
             D3DDevice_SetPixelShaderConstant(2, pc, 1);

@@ -8,6 +8,7 @@
 #include "core/maths.h"
 #include "cg1/wstring.h"
 #include "hud/countdownwidget.h"
+#include "hud/signstyle.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 
 // FUNCTION: 0x0004f990
@@ -124,5 +125,5 @@ void CB3HUDCrashTimer::Refresh()
         ((CFeSpriteDef *)spr)->SetupFontText(size, (CFont *)g_hudFont, &anchor, &pivot, &colour, (const unsigned short *)m_text, DrawFeCaptionTextB);
     }
     spr->textScale = CVec2(1.0f / spr->size.x, 1.0f / spr->size.y);
-    *(char **)((char *)spr + 0x2C) = g_hudFontStyle;
+    *(SHudSignStyle **)((char *)spr + 0x2C) = &g_signStyle[1];  // 0x54F530
 }

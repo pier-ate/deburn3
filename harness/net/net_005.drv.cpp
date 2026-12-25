@@ -30,11 +30,10 @@ void *volatile g_escBar[] = { g_2dCorners, g_feBarUV, g_feArrowTexture };
 // esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).
 // 0xFB900 DrawFeBar is real source now (p554); its data:
 C2DTexture *g_feBarTexture;             // 0x00464654
-float g_barTipWidth = 12.5f;            // 0x00409880
 float g_feBarUv[11];                    // 0x0057284C
 // esc284: g_barTipWidth/g_barHeight are never written or address-taken in the game, but without the escape
 // 0xFB810 loses its MATCH (7: the g_barHeight load is scheduled after `mov eax,[ebp+8]`, the game loads it first).
-void *volatile g_escBar2[] = { &g_feBarTexture, &g_barTipWidth, g_feBarUv, &g_barHeight };
+void *volatile g_escBar2[] = { &g_feBarTexture, g_feBarUv, &g_barHeight };
 
 CFeSpriteSetup g_spr[2];
 CVec4 g_colour;

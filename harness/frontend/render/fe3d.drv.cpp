@@ -17,31 +17,20 @@ extern const float g_k39922C = 0.875f;      // 0x0039922C (rdataconst.h)
 struct CWidgetStub { char pad[0x20]; CSprite *sprite; char pad2[0x60 - 0x24]; float v60; float v64; };
 CWidgetStub g_widgets[4];
 float g_f[4];
-CVec4 g_unitZ;  // g_unitX: defined in src/frontend/render/fe3d.cpp (tools/datadefs.py)  // g_unitY: defined in src/frontend/render/fe3d.cpp (tools/datadefs.py)
 CVec4 g_feWhite;
 int g_localOwnerId;
 CLock g_scratchLock;
 CGlobeMesh *g_globeMesh;
 CFeSpriteDef g_sprites[2];
 // The 2D batch flush DrawGlobe expands at its tail (stand-ins as harness/render/C_vt_003AB368.strip.cpp).
-unsigned char g_d3dDirtyFlags;          // 0x0035D6A8
-unsigned g_d3dVSConstShadow[8];         // 0x003609D8
 unsigned g_2dVSConst[8];                // 0x004A1AE0
 int g_2dPrimTable[8][3];                // 0x003A7C28
 int g_2dPrim;                           // 0x004A1AD0
 struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];               // 0x00752F78
-// 0x34F9A0 (reg=ECX, data=EDX, count on the stack, ret 4)
-static void (*volatile g_fpVS)();
-static volatile int g_sinkVS;
-void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count)
-{
-    g_sinkVS = reg + (int)data + count;
-    g_fpVS();
-}
-PIN_FUNC(D3D_SetVSConstNotInlineFast);
+// (b4x) SetVertexShaderConstantNotInline and 0x34F9A0 come from d3d8ltcg.lib.
 // Both are addressed from other TUs in the final link, so a store through the sprite pointer may alias them.
-void *volatile g_fe3dEsc[] = { &g_localOwnerId, &g_scratchLock, &g_d3dDirtyFlags, g_d3dVSConstShadow, g_2dVSConst,
+void *volatile g_fe3dEsc[] = { &g_localOwnerId, &g_scratchLock, g_2dVSConst,
                                g_2dPrimTable, g_2dVerts };
 // DrawGlobe (0xF31E0) is the real body in src/frontend/render/fe3d.cpp; its externals:
 bool g_2dState8F;                       // 0x004A1B98

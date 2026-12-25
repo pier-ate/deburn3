@@ -11,7 +11,7 @@ extern "C" int __cdecl strncmp(const char *a, const char *b, unsigned int n)
     g_fp();
     return g_r;
 }
-extern "C" long __cdecl atol(const char *s)
+extern "C" int __cdecl atoi(const char *s)
 {
     g_a = s;
     g_fp();

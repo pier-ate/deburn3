@@ -69,7 +69,7 @@ void COnlineScreen3AC094::Slot0()
                     goto fail;
                 if (lobby->GetRequestStatus() == 1)
                     goto fail;
-                *value = atol(buf);
+                *value = atoi(buf);
                 value++;
             }
             m_c1c = 1;

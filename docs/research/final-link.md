@@ -2428,4 +2428,25 @@ Batch report: docs/research/batches/m9l.md. New baseline build/ltcgfull_i17: 406
 - **0x14B600** differed in the link only because its callee BuildLangDir 0x1CC130 had two registers exchanged; the
   match of 0x1CC130 (ltcg-matching: one more use of a pointer inside the loop, by equal arms) cures both.
 
+## b4x: start values of our data, D3D shadow copies, callbacks that close a call cycle (2026-12-25)
+
+- **Static vectors.** `CVec4` has a constructor, so `CVec4 g = CVec4(..)` is made by start-up code; where the game has static bytes the
+  object is `SVec4Init gData = {..}` behind the macro `((CVec4 &)gData)` (include/core/vec4init.h): 13 objects (g_unitX 0x408F10,
+  g_netWorldMargin 0x40A200, g_skidLift 0x3FBD10, kTagOrange 0x416830 ..). `tools/initcheck.py LINKDIR` compares the start value of every
+  data object of a finished link with the XBE. Open: 1307 rows STANDIN (globals and tables with no definition in src).
+- **Hand-written D3D state copies.** `if (!(dirty & 0x10)) memcpy(shadow, k, n); D3D..NotInlineFast(reg, k, n)` is d3d8ltcg's body of
+  `D3DDevice_SetVertexShaderConstant`, `mov [0x3609FC],..; mov [0x360A00],..` that of `Direct3D_SetPushBufferSize`. Write the call:
+  LTCG expands it, and the library's own globals are used instead of a second set (0x3AAD0, 0x1C6B30, 0x156400).
+- **A callback under its real name can cost matches.** xblserver.cpp and C_vt_003ABE7C.cpp store 0xFD710 / 0xFD720. With the real names
+  (Func_FD710 / NotifyLobbyEvent) there, 29 session functions lose their register parameters in the link (NetPlayerAddSlot 0x1B7160 takes
+  `player` on the stack): each of the two files alone does it. With a second name tied by `#pragma comment(linker, "/alternatename:A=B")`
+  (netsession.cpp) LTCG does not see the edge, and the address in the image is the right one (relinks b4x1: 29 lost, b4x2: 0 of them).
+  An extra first-visited root (tools/rootorder.py; four functions tried) does not help. tools/undefobj.py leaves aliased names alone.
+- **Sublinks.** Such a loss shows in a link of the net, cg1, frontend, gamemodes, assets, app, core and online objects alone (330 objects,
+  30 s) with single objects exchanged for the snapshot's: 7 links found the two files.
+- **`--name-undefined` is neutral.** A null relink of ltcgfull_i22 with the stub object: 0 gained; lost only 0x6FDA0 and 0x7A1C0, whose
+  slots were named the wrong way round in i22 (corrected since). 0x5F4A0 and 0xBA6A0 in b3x's links came from the replaced objects.
+- **`cmp reg, imm32` against a data address** is the loop end of the object in FRONT: 0x3EB058 (0x979AE) and 0x3F7368 (0x18BB07) are not
+  second names of what starts there. addrcheck.py knows this now.
+
 

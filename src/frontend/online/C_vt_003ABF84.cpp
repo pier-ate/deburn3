@@ -32,7 +32,7 @@ void COnlineScreen3ABF84::Slot2(int arg)
 // FUNCTION: 0x00096b30 ?Slot3@COnlineScreen3ABF84@@
 void COnlineScreen3ABF84::Slot3(int arg)
 {
-    ApplyIncrease(arg);
+    ((C_vt_003ABF04 *)this)->C_vt_003ABF04::Slot3(arg);     // 0x8A2F0: a sibling's slot 3 (`this` unused; b4x: was ApplyIncrease, defined nowhere)
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareOnlineRows);
     Refresh();
 }

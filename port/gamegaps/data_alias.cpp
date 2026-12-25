@@ -12,11 +12,6 @@
 // event list, ...
 extern float g_feBarUV[12];  // 0x0057284C
 
-// g_bfSignStyle: DrawBoostGlow 0x4B4D0's text-shadow style (src/render/C_vt_003AB368.cpp; the game reads
-// 0x54F510..0x54F52C) is the first entry of src/hud/hudsigns.cpp's `s_signStyle[3]` (0x54F510), which the HUD fills at
-// run time. As a zero stand-in the boost pop-up's shadow offsets, size and colour were all 0.
-extern float g_bfSignStyle[8];  // 0x0054F510
-
 // C_vt_003AB5A0::Slot0 0xCC440's prompt-row stagger: the game reads 0x570D04 (0.1, built by .CRT$XCU) and 0x570CD4
 // (its inverse, ~10); src defines them as `static float kRowWindow = 0.4f;` / `1.0f / 0.4f` without addresses (values
 // inferred), so the rows slid in four times slower. 0x570C88 (2.5) is the hold pulse's scale.

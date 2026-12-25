@@ -899,6 +899,12 @@ bool Func_FD710(void *, CNetSession *session)
     return true;
 }
 
+#ifdef B3_WHOLE_PROGRAM
+// b4x: the online screens name the two lobby callbacks NetSessionLobbyCallbackA / B (frontend/online/onlinefe.h says why).
+#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?Func_FD710@@YA_NPAXPAUCNetSession@@@Z")
+#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
+#endif
+
 // Copies a C string (the original's inlined strcpy loop).
 static __forceinline void CopyText(char *dst, const char *src)
 {

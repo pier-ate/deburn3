@@ -813,7 +813,7 @@ typedef char CheckEaDobM_e6[offsetof(SEaDobScreen, m_e6) == 0xE6 ? 1 : -1];
 
 // The terms text box (0x404C70-0x404C84, initialised data) and the TU's dynamically initialised values
 // derived from it (0x56E370, 0x56E398).
-static CVec2f s_boxPos   = { 48.0f, 96.0f };
+static CVec2f s_boxPos   = { 48.0f, 96.0f };            // 0x00404C70
 static CVec2f s_boxSize  = { 544.0f, 304.0f };
 static CVec2f s_boxPivot = { 0.5f, 0.0f };
 static CVec2f s_scrollAnchor = { s_boxSize.x + s_boxPos.x + 8.0f, s_boxPos.y };

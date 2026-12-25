@@ -4,7 +4,7 @@
 static void (*volatile g_lbFp)();
 static const void *volatile g_lbPtr[2];
 static volatile int g_lbR;
-extern "C" long __cdecl atol(const char *s)
+extern "C" int __cdecl atoi(const char *s)
 {
     g_lbPtr[0] = s;
     g_lbFp();

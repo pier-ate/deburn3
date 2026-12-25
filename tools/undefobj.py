@@ -60,7 +60,8 @@ def in_source(s, text):
 
 
 def build(log, out, text=""):
-    names = [n for n in undefined(log) if not in_source(n, text)]
+    alias = set(re.findall(r'"/alternatename:([^=\s"]+)=', text))       # (b4x) a stub would win over the source's alias
+    names = [n for n in undefined(log) if not in_source(n, text) and n not in alias]
     with open(out, "wb") as f:
         f.write(coff(names))
     return names

@@ -3,6 +3,7 @@
 #define FRONTEND_FE3D_H
 
 #include "core/matrix.h"
+#include "core/vec4init.h"
 #include "game/locks.h"
 #include "core/colour.h"
 
@@ -23,9 +24,13 @@ struct CSprite
 };
 
 // The unit axes in .data (0x00408F10, 0x00408F20, 0x00408F30).
-extern CVec4 g_unitX;                   // 0x00408F10
-extern CVec4 g_unitY;                   // 0x00408F20
-extern CVec4 g_unitZ;                   // 0x00408F30
+// (b4x) static bytes in the game: see core/vec4init.h; defined in fe3d.cpp.
+extern SVec4Init g_unitXData;           // 0x00408F10
+extern SVec4Init g_unitYData;           // 0x00408F20
+extern SVec4Init g_unitZData;           // 0x00408F30
+#define g_unitX ((CVec4 &)g_unitXData)
+#define g_unitY ((CVec4 &)g_unitYData)
+#define g_unitZ ((CVec4 &)g_unitZData)
 
 // The globe the front end draws: a 33 x 65 lat/long grid of per-vertex vectors, generated into the
 // scratch buffer held by the lock at 0x003FA5C4 (CLock::value).

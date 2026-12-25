@@ -131,12 +131,18 @@ static __forceinline void SetupBarHere(CFeSpriteSetup *bar, const CVec2 *anchor,
                                        float width, float a, float b, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);
-    bar->invSize = CVec2(1.0f / width, 1.0f / g_barHeight);
-    *(float *)&bar->m_28 = a;
+    // m39x: x stored before y is computed, both as words, the way CVec2 copies itself (one CVec2 assignment: 6)
+    CVec2 inv;
+    inv.x = 1.0f / width;
+    *(int *)&bar->invSize.x = *(int *)&inv.x;
+    inv.y = 1.0f / g_barHeight;
+    *(int *)&bar->invSize.y = *(int *)&inv.y;
+    float *lo = (float *)&bar->m_28;        // m39x: a store through a pointer of its own stays in front of the later ones
     bar->m_2C = b;
+    *lo = a;
     bar->pos = *anchor - size * *pivot;
     bar->size = size;
-    bar->colour = *colour;
+    bar->colour.v = colour->v;
     bar->draw = DrawFeBar;
 }
 
@@ -206,11 +212,12 @@ static __forceinline bool ShowPromptBox(C_vt_003AB550 *w, int flags, const CVec2
 
 // m4p (16): the bar's stores through a range pointer 25, AssignRef 33, other orders 76-164, eight places for BLOCK_BORDER 62-95.
 // m10l (16): 46 more forms of SetupBarHere's stores and arguments (volatile, border, AssignRef, order) 16-164.
-// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING i6o 918 -> 16, with one behaviour fix (the down
+// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (MATCH m39x 14 -> 0, three changes in SetupBarHere computed with
+// tools/schedorder.py: priority = height + number of successors, ties by source order. History: i6o 918 -> 16, with one behaviour fix (the down
 // arrow's y): the set-up of the matched Setup 0xE2D80, block takes with the early return, the row sprite through a
 // pointer array, no Raw<T> calls, the box width by value, the reciprocals from the parameters; harness: the real
-// SetupTextBox (XMM0-5 only) and Func_E3140's clobbers. Left, both in the bar: `divss xmm6,xmm5` one row later than the
-// game, `[eax+0x28] = a` later (about 60 forms of SetupBarHere, none below 16). Older: 942 (w34a, was 1133; skeleton 366 -> 314, insns 533 -> 579, game 613): SetupPanelEx (ShowPromptBox) and SetupBar (SetupBarHere) expanded in place as the game does (1133 -> 1042), the five-text heap loop as `int n = 0; do {..} while (n < 5)` (a for loop is fully unrolled, the game's stays rolled `mov esi,5 .. dec esi; jne`: 1042 -> 982), the six list items through their own `SItem *` locals (950), the row sprites through a `CFeSpriteDef **` base (the game indexes [edi*4+abs], not a walked pointer: 942); left: the heap-loop / list-pos stores order (game stores m_pos/m_count first), `lea eax,&m_pos` before `lea ecx,m_items`, the first arrow image's colour/y evaluation order, the shared panel tail of the two ShowPromptBox arms. Earlier: structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feTextHeap += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
+// SetupTextBox (XMM0-5 only) and Func_E3140's clobbers. Then left, both in the bar: the place of `divss xmm6,xmm5`
+// and of `[eax+0x28] = a`. Older: 942 (w34a, was 1133; skeleton 366 -> 314, insns 533 -> 579, game 613): SetupPanelEx (ShowPromptBox) and SetupBar (SetupBarHere) expanded in place as the game does (1133 -> 1042), the five-text heap loop as `int n = 0; do {..} while (n < 5)` (a for loop is fully unrolled, the game's stays rolled `mov esi,5 .. dec esi; jne`: 1042 -> 982), the six list items through their own `SItem *` locals (950), the row sprites through a `CFeSpriteDef **` base (the game indexes [edi*4+abs], not a walked pointer: 942); left: the heap-loop / list-pos stores order (game stores m_pos/m_count first), `lea eax,&m_pos` before `lea ecx,m_items`, the first arrow image's colour/y evaluation order, the shared panel tail of the two ShowPromptBox arms. Earlier: structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feTextHeap += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
 // Makes this the current screen: the five room names (from the lobby, or the account form's name when `a`),
 // the list widget over them and the text box on its panel (`b` picks the prompt text). this = EBX.
 bool COnlineScreen3ABFAC::Activate(bool a, bool b)

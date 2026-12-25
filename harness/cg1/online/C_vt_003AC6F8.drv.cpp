@@ -43,7 +43,7 @@ int  LobbyListAdvance(void *list, int advance) { ESC(list); g_lib(advance + 43);
 int  LobbyRequestGetId(void *request) { ESC(request); g_lib(44); return (int)g_escape; }
 int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value) { g_lib(50); buf[size] = *tag; return value; }
 void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter) { ESC(list); g_lib(a + b + (int)filter); }
-long atol(const char *s) { g_lib(33); return *s; }
+int atoi(const char *s) { g_lib(33); return *s; }
 char *strtok(char *s, const char *d) { g_lib(34); return s + *d; }
 char *strncpy(char *d, const char *s, size_t n) { ESC(d); ESC(s); g_lib((int)n); d[0] = *s; return d; }
 void LobbyApiUpdate(LobbyApiRefT *lobby) { ESC(lobby); g_lib(70); }
@@ -79,7 +79,7 @@ PIN_FUNC(LobbyTrackerFree);
 PIN_FUNC(LobbyListUpdate);
 PIN_FUNC(LobbyListCount);
 PIN_FUNC(LobbyListGet);
-PIN_FUNC(atol);
+PIN_FUNC(atoi);
 PIN_FUNC(strtok);
 PIN_FUNC(strncpy);
 PIN_FUNC(LobbyApiUpdate);

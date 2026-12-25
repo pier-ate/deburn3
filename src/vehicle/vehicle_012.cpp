@@ -5,6 +5,7 @@
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"
 #include "core/matrix.h"
+#include "core/vec4init.h"
 #include "camera/cartables.h"
 #include "frontend/fetext.h"
 #include "core/textbank.h"
@@ -276,11 +277,17 @@ static __forceinline CVec4 TagV4(float x, float y, float z, float w)
     r.v = _mm_set_ps(w, z, y, x);
     return r;
 }
-static const CVec4 kTagOrange = TagV4(0.49f, 0.25f, 0.0f, 1.0f);       // 0x416830
-static const CVec4 kTagRed = TagV4(0.5f, 0.0f, 0.0f, 1.0f);            // 0x416840
-static const CVec4 kTagGrey = TagV4(0.5f, 0.5f, 0.5f, 1.0f);           // 0x416850
-static const CVec4 kTagBlue = TagV4(0.125f, 0.25f, 0.5f, 1.0f);        // 0x416860
-static const CVec4 kTagDim = TagV4(0.5f, 0.5f, 0.5f, 1.0f);            // 0x416870
+// (b4x) static bytes in the game: core/vec4init.h.
+static SVec4Init kTagOrangeData = { 0.49f, 0.25f, 0.0f, 1.0f };        // 0x416830
+static SVec4Init kTagRedData = { 0.5f, 0.0f, 0.0f, 1.0f };             // 0x416840
+static SVec4Init kTagGreyData = { 0.5f, 0.5f, 0.5f, 1.0f };            // 0x416850
+static SVec4Init kTagBlueData = { 0.125f, 0.25f, 0.5f, 1.0f };         // 0x416860
+static SVec4Init kTagDimData = { 0.5f, 0.5f, 0.5f, 1.0f };             // 0x416870
+#define kTagOrange ((const CVec4 &)kTagOrangeData)
+#define kTagRed ((const CVec4 &)kTagRedData)
+#define kTagGrey ((const CVec4 &)kTagGreyData)
+#define kTagBlue ((const CVec4 &)kTagBlueData)
+#define kTagDim ((const CVec4 &)kTagDimData)
 
 template <class T> static inline T &TagAt(void *p, int off) { return *(T *)((char *)p + off); }
 

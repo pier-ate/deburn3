@@ -38,7 +38,10 @@ static __forceinline const CVec2 &UVPair(int i)
 static __forceinline CVec2 ArrowSize(const CVec2 &s)
 {
     CVec2 r;
-    r.x = s.x * 12.5f;                  // b3x: 0xFB94A reads the object 0x409880 (never written); by name it scores 14
+    // 0xFB94A reads the object 0x409880 (never written). b4x, 9 builds: a float, a const extern, a static or a pair defined here,
+    // unescaped, either operand order: 14 (the load goes first); s.x in a local or `x *=` 144. So a literal, and an open point of
+    // the final image.
+    r.x = s.x * 12.5f;
     r.y = s.y * g_barHeight;
     return r;
 }

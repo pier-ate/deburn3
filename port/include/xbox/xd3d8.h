@@ -319,6 +319,7 @@ typedef struct _D3DPRESENT_PARAMETERS_ {
 
 extern "C" {
 void *WINAPI Direct3DCreate8(UINT SDKVersion);
+void WINAPI Direct3D_SetPushBufferSize(DWORD PushBufferSize, DWORD KickOffSize);
 UINT WINAPI Direct3D_GetAdapterModeCount(UINT Adapter);
 HRESULT WINAPI Direct3D_EnumAdapterModes(UINT Adapter, UINT Mode, D3DDISPLAYMODE *pMode);
 HRESULT WINAPI Direct3D_CreateDevice(UINT Adapter, DWORD DeviceType, void *pUnused, DWORD BehaviorFlags,

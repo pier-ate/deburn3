@@ -259,9 +259,6 @@ void HandleModeValue(CNetMsgHeader *, int, CNetSession *) { g_hd[8]++; g_fp(); }
 struct CNetMsgJoin;
 void HandleJoinInfo(CNetMsgJoin *, int, CNetSession *) { g_hd[9]++; g_fp(); }
 void NullFunction() {}
-struct CSnapHeader;
-CSnapHeader *g_snapshotInHeader;                // 0x004D5144, read by HandleFE100
-void *volatile harness_escape_snapheader[] = { &g_snapshotInHeader };
 extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { g_escape = s; g_escape = f; g_fp(); return g_sink; }
 PIN_FUNC(sscanf);
 

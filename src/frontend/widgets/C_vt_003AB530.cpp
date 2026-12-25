@@ -284,8 +284,11 @@ typedef char CheckSize_SGlobeData[sizeof(SGlobeData) == 0x18 ? 1 : -1];
 
 static const float kGlobePitch[3] = { 25.0f, 30.0f, 12.0f };      // 0x3967B4
 static const float kGlobeYaw[3]   = { 245.0f, 0.0f, 95.0f };      // 0x3967C0
-static CVec4 kGlobeCamA(_mm_set_ps(0.0f, 500.0f, -10.0f, 75.0f)); // 0x4070D0
-static CVec4 kGlobeCamB(_mm_set_ps(0.0f, 101.0f, 0.0f, 0.0f));    // 0x4070E0
+// (b4x) static bytes in the game: core/vec4init.h (through frontend/fe3d.h).
+static SVec4Init kGlobeCamAData = { 75.0f, -10.0f, 500.0f, 0.0f };  // 0x4070D0
+static SVec4Init kGlobeCamBData = { 0.0f, 0.0f, 101.0f, 0.0f };     // 0x4070E0
+#define kGlobeCamA ((CVec4 &)kGlobeCamAData)
+#define kGlobeCamB ((CVec4 &)kGlobeCamBData)
 
 float FloorF(float x);                      // 0x0001AF40 (out-of-line Floor)
 

@@ -179,11 +179,11 @@ void Func_77BC0()
     } else {
         if (strncmp(name, "CARS", 4) == 0) {
             textId = 0x8CC;
-            arg = kTextIdsCars[atol(name + 4)];
+            arg = kTextIdsCars[atoi(name + 4)];
             kind = 3;
         } else {
             textId = 0x8CC;
-            arg = kTextIdsA[atol(name + 4)];
+            arg = kTextIdsA[atoi(name + 4)];
             kind = 2;
         }
     }

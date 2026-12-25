@@ -38,7 +38,9 @@ int CLock::TryAcquire(int id)
         return 0;
     if (busy != 0)
         return 0;
-    busy = -1;
+    // k2x: volatile (needed for a match): the lock word is shared with the loader. The whole-program link then takes the
+    // call as a possible write to every escaping object, which ReceiveSnapshot 0x2AEA0 needs (2 -> 0 there).
+    *(volatile int *)&busy = -1;
     return value;
 }
 

@@ -51,8 +51,7 @@ void __stdcall Func_61FC0(const void *request);         // 0x00061FC0 (frontend/
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;
 static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;
-extern CSnapHeader *g_snapshotInHeader;         // 0x004D5144
-extern char        *g_snapshotInData;           // 0x004D5148 (bytes: net_013's HandleSnapBlock writes at buf + offset)
+#include "game/snapshotin.h"                    // k2x: g_snapshotIn (0x004D5144, was two globals)
 
 // The player's last-heard-from time (CNetPlayer +0x4D7C, in the padding of netsession_min.h).
 inline float PlayerLastSeen(const CNetPlayer *p) { return *(const float *)((const char *)p + 0x4D7C); }
@@ -887,7 +886,7 @@ bool Func_2A720()
                 break;
             }
             POOL0(int, 0x175c) = m;
-            g_73B938 = GmBreakerScale(POOL0(int, 0x1760), m, POOL0(int, 0x1754));
+            g_73B938 = GmBreakerScale(POOL0(int, 0x1754), m, POOL0(int, 0x1760));   // b4x: the order the game loads them (masked in the harness)
             slot->m_40 = GmBreakerScale(slot->m_38, slot->m_34, slot->m_2C);
             GmLink()->AddScore(slot->m_40);
             GmLink()->AddScore(g_73B938);
@@ -1007,7 +1006,7 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
                     if (*((char *)p + 0x4F8) == 0)
                         ok = false;
                     else
-                        ok = p->m_4FC + 1000 >= (int)g_snapshotInHeader->size;
+                        ok = p->m_4FC + 1000 >= (int)g_snapshotIn.header->size;
                     *(bool *)(m + 0x48) = ok;
                     return false;
                 }
@@ -1073,8 +1072,8 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
 void ReceiveSnapshot()
 {
     CSnapHeader &h = g_snapshot.hdr;
-    h = *g_snapshotInHeader;
-    memcpy(g_snapshot.data, g_snapshotInData, h.size);
+    h = *g_snapshotIn.header;           // k2x: g_game members (see game/snapshotin.h): 2 -> 0 in the whole-program link
+    memcpy(g_snapshot.data, g_snapshotIn.data, h.size);
     g_snapshot.Prepare();
     unsigned size = g_snapshot.hdr.size;
     unsigned base = g_snapshot.base;

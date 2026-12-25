@@ -1,5 +1,6 @@
 // Harness driver for src/hud/hud_002.cpp (countdown widget).
 #include "hud/countdownwidget.h"
+#include "hud/signstyle.h"
 #include "frontend/feicons.h"
 
 // Stand-ins for globals owned by other TUs.
@@ -23,7 +24,7 @@ unsigned int   g_2dBatchCount;
 
 CRacerTimer    g_racerTimers[8];        // 0x0064AE18
 CPlayerSlot    g_playerSlots[8];        // 0x0064B380
-char           g_hudFontStyle[16];      // 0x0054F530
+SHudSignStyle  g_signStyle[3];          // 0x0054F510
 void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx) { ((CHudSprite *)spr)->v = 4.0f; }   // 0x1C5500
 
 CB3HUDCrashTimer g_countdownWidget;     // 0x003FDF70

@@ -126,9 +126,10 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
             ER_(int, 0xE0) = SCR_(int, 8);
             CgsID want = g_widgetMgr.m_w0070.SelectedId();
             char *db = *(char **)g_eventDb4D1FE8_;
-            int n = *(int *)(db + 8);
             int i, k, j;                        // k, j unset when the list is empty (the game reads i's slot)
-            for (i = 0; i < n; i++) {
+            // k2x: the bound in the condition here too. As a named local it is numbered beside i, and the two reloads at the
+            // latch then follow the symbols in front of the file (tools/padscan.py: right at 41 of 64 pads, now at 58)
+            for (i = 0; i < *(int *)(db + 8); i++) {
                 // matching (i3s): the bound in the condition, no local: the outer latch's two reloads then keep the
                 // game's order in the whole-program link too (`mov edi,[esp+0x14]; mov edx,[esp+0x38]` 0x66D38)
                 for (k = 0; k < *(int *)(*(char **)(db + 4) + i * 8 + 4); k++) {

@@ -2,6 +2,7 @@
 // is main(), called by the XAPI start-up code at 0x1D27EF with three zero arguments.
 // TODO(split): the file is probably main.cpp.
 #include <float.h>
+#include <xtl.h>                        // Direct3D_SetPushBufferSize
 #include "game/raceobj.h"
 #include "audio/soundmgr.h"
 #include "core/vec2.h"
@@ -18,8 +19,6 @@ void UnregisterScoreTuning();           // 0x00192320 (score.cpp)
 void UnregisterBoostBarTuning();        // 0x0017A320
 void UnregisterRumbleTuning();          // 0x000201A0
 
-extern int   g_heapSize360A00;          // 0x00360A00
-extern int   g_heapSize3609FC;          // 0x003609FC
 extern bool  g_feClearedFlag;       // 0x004D6B30
 extern void *g_rwCamera;              // 0x004D64D8 (RwCamera *)
 extern int   g_3F9CD4;                  // 0x003F9CD4
@@ -47,8 +46,8 @@ int main()
     CONV_ALIGN_NEED();
     _controlfp(_PC_24, _MCW_PC);
     _controlfp(_DN_FLUSH, _MCW_DN);
-    g_heapSize360A00 = 0x200000;
-    g_heapSize3609FC = 0x80000;
+    // (b4x) d3d8ltcg's body expands here: CDevice::m_PushBufferSize 0x360A00 and m_PushSegmentSize 0x3609FC
+    Direct3D_SetPushBufferSize(0x200000, 0x80000);
 
     CB3Game *game = &g_game;
     CRaceObjMainView *race = (CRaceObjMainView *)&g_game;

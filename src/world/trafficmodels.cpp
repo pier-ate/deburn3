@@ -908,6 +908,8 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 // k1: 2 in the whole-program link: LTCG sees every callee there and that none writes g_breakerRandScale, and exchanges the two reloads at
 // the latch. A write that emits nothing (`*(int *)&g_breakerRandScale = *(int *)&g_breakerRandScale;` in the loop) gives 0, but its `&` lets the
 // scale escape: 0x183140 and 0x184BE0 (physics/corona.cpp) are lost then. ~100 forms without an address: 2 or worse.
+// k2x: the link has one split variable more, #38: nobody writes the scale, so it is held over the loop. That moves the border in the free
+// list of live-range numbers, and flo / fhi pop theirs the other way round. A volatile store in a callee does not help (the scale does not escape).
 // f39f 17 -> MATCH, two steps: (1) 17 -> 2: the car behind is looked up with GetTrafficCar in EACH arm of the
 // lane-car if/else (`sc = GetTrafficCar(path->firstCar)` / `sc = GetTrafficCar(car's +0x45)`) and null-tested after
 // the join: the test block then has two predecessors, so the game's explicit `test ecx,ecx` after

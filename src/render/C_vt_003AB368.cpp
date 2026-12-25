@@ -13,6 +13,7 @@
 #include "core/textbank.h"
 #include "game/racers.h"
 #include "audio/sfxplayer.h"
+#include "hud/signstyle.h"
 
 // b3x: one object, 0x54F46C: H1's kRandScale of this file is what every inlined CRandom::Float reads (0x4878E).
 extern float g_breakerRandScale;
@@ -668,21 +669,16 @@ extern C2DTexture *g_boostFlameTexTable[41];   // 0x00460848 (textures of the si
 
 // The 2D library's batch flush, inlined here (0x1C69C0; render2d_006.cpp keeps the out-of-line copy).
 struct C2DVertex;
-extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8
-extern unsigned      g_d3dVSConstShadow[8];     // 0x003609D8
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
 extern int           g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0
 extern C2DVertex     g_2dVerts[];               // 0x00752F78
-void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count);   // 0x0034F9A0
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 
 // The count is read once: the game keeps it in a register over the constant upload (0x4BB59, 0x4A190).
 static __forceinline void FlushBatchInline(unsigned count)
 {
-    if (!(g_d3dDirtyFlags & 0x10))
-        memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
-    D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
+    D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // (b4x) d3d8ltcg's body expands here: shadow copy, then 0x34F9A0
     RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], count, (int)g_2dVerts, 0x18);
     g_2dBatchCount = 0;
 }
@@ -1063,7 +1059,20 @@ void CB3HUDBoostBar::Animate(float dt)
 
 extern float g_bf47C;                  // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
 
-// FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING 62; m12r unchanged, 17 forms: equal-arm statements 62, a block border 68-145;m9r unchanged, 39 forms: everything follows from ONE row, corners[2].x loaded before k is formed. Equal arms on addresses, on components, on k, `* one`: 62; volatile reads of one to four corner components with scalar operators 63-87; k behind the difference 90-119; m4b unchanged, 26 forms: 62-184, ctr through a reference 85-124;m2b unchanged, 12 forms: ternaries on ctr / k 62, volatile corner reads 201-212, ctr by component 224; m1b unchanged, 11 forms: the corner components read into locals before k 233-264, k after ctr 119, k written out in both lines 88. l1b:y subtracted first through a helper 56 with registers masked no better, not kept; add / subtract order and by-value reads 62, `+=` 206. h9b: 62 holds, 170 climber builds with lerp / scale-about-a-point helpers, the corners through references, copies or pointers, k in four places. h2f: 62 holds, two climbs over statement order and operand forms (125 builds in the second) found nothing lower. Older: score 76 (esc348; the old note's convention/frame differences are gone): 47 regalloc in the glow block only: the game loads corners[3].x, corners[2].x, corners[3].y before computing k = 5 - glow*4, ours loads corners[2].x after k, so XMM2/3/4/5 roles shift; tried (esc348): ctr before k (133); esc534, no gain: `CVec2 d = corners[3] - corners[2]` after k (76, same code), d before k,
+// m40x: point - centre; the compare with equal arms is for the match only (see BoostFlameFrame).
+static __forceinline CVec2 SubFromCentre(const CVec2 &point, const CVec2 &centre)
+{
+#if defined(_M_IX86) && _MSC_VER < 1400
+    CVec2 r;
+    r.x = point.y > centre.x ? point.x - centre.x : point.x - centre.x;
+    r.y = point.y - centre.y;
+    return r;
+#else
+    return point - centre;
+#endif
+}
+
+// FUNCTION: 0x000488a0 BoostFlameFrame (m40x 62 -> MATCH in 19 builds, computed with regorder.py; before: m12r unchanged, 17 forms: equal-arm statements 62, a block border 68-145;m9r unchanged, 39 forms: everything follows from ONE row, corners[2].x loaded before k is formed. Equal arms on addresses, on components, on k, `* one`: 62; volatile reads of one to four corner components with scalar operators 63-87; k behind the difference 90-119; m4b unchanged, 26 forms: 62-184, ctr through a reference 85-124;m2b unchanged, 12 forms: ternaries on ctr / k 62, volatile corner reads 201-212, ctr by component 224; m1b unchanged, 11 forms: the corner components read into locals before k 233-264, k after ctr 119, k written out in both lines 88. l1b:y subtracted first through a helper 56 with registers masked no better, not kept; add / subtract order and by-value reads 62, `+=` 206. h9b: 62 holds, 170 climber builds with lerp / scale-about-a-point helpers, the corners through references, copies or pointers, k in four places. h2f: 62 holds, two climbs over statement order and operand forms (125 builds in the second) found nothing lower. Older: score 76 (esc348; the old note's convention/frame differences are gone): 47 regalloc in the glow block only: the game loads corners[3].x, corners[2].x, corners[3].y before computing k = 5 - glow*4, ours loads corners[2].x after k, so XMM2/3/4/5 roles shift; tried (esc348): ctr before k (133); esc534, no gain: `CVec2 d = corners[3] - corners[2]` after k (76, same code), d before k,
 // c2/c3 copies before k, c2 copy only, k inlined into both corner lines (all worse); untried: explicit component statements)
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
 // width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the
@@ -1101,9 +1110,18 @@ void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
     CVec4 col = g_boostFlameTint * spr->colour;
     Draw2DRects((const C2DColour *)&col, (const CVec2 *)spr, corners, n, uvs);
     if (glow > 0.0f) {
+        // m40x: the compares with equal arms (here and in SubFromCentre) are there for the match only, 62 -> 0: they give corners[3].y,
+        // corners[2].y and ctr.x one use more, so the register allocator takes them in the game's order (y before x, ctr.x before
+        // corners[3]; tools/regorder.py). One level here scores 8, none 30.
+#if defined(_M_IX86) && _MSC_VER < 1400
+#define GLOW_SCALE (5.0f - glow * 4.0f)
+        float k = corners[3].y > glow ? (glow > corners[3].y ? GLOW_SCALE : GLOW_SCALE) : (glow > corners[3].y ? GLOW_SCALE : GLOW_SCALE);
+#undef GLOW_SCALE
+#else
         float k = 5.0f - glow * 4.0f;
+#endif
         CVec2 ctr = (corners[3] - corners[2]) * 0.6f + corners[2];
-        corners[0] = (corners[2] - ctr) * k + ctr;
+        corners[0] = SubFromCentre(corners[2], ctr) * k + ctr;
         corners[1] = (corners[3] - ctr) * k + ctr;
         uvs[2].y += 0.125f;
         uvs[3].y += 0.125f;
@@ -1395,7 +1413,6 @@ extern float g_bf3F8;                   // 0x0054F3F8 1/210 (glow sprite width)
 extern float g_bf3FC;                   // 0x0054F3FC 1/26 (glow sprite height)
 extern float g_bf454;                   // 0x0054F454 pip width (pixels at 210)
 extern C2DTexture *g_boostPipTex;       // 0x00460940 the pips (left half) and the star (right half)
-const float *Mvp_SignStyle0();          // hudsigns.cpp (MVP): s_signStyle[0] 0x54F510
 
 // FUNCTION: 0x0004b280 BoostGlowLayout (matches with the ddc drivers; the older match_m22 pass differed in the pts/uvs homes)
 // msg=EAX (the glow sprite's context), pos/scale on the stack, caller-pop. One rectangle per visible glyph of
@@ -1443,7 +1460,6 @@ static __forceinline CVec2 Negate(const CVec2 &a)
 // as a 4-point strip shaded left to right from the HUD text colour to the low colour. Then, with a level > 0,
 // one pip per level after the text (the last one scaled by m_1C) and, while m_24 > 0, a star spinning at angle
 // m_20 after the pips (alpha * m_24).
-extern float g_bfSignStyle[8];
 extern const float g_k388458;   // 0x00388458 0.4921875 (the pip's right uv)
 extern const float g_k38845C;   // 0x0038845C 0.984375
 void DrawBoostGlow(CHudSprite *spr, void *ctx)
@@ -1454,10 +1470,13 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
     int n;
     {
         CVec2 zero(0.0f, 0.0f);
-        CVec2 off = scale * *(const CVec2 *)&g_bfSignStyle[4];
-        CVec2 sprd = *(const CVec2 *)&g_bfSignStyle[6] * scale;
+        // b4x: entry 0 of hud/signstyle.h's table (was g_bfSignStyle, a second object of the link), read as eight floats:
+        // through the members 159 -> 210
+        const float *style = &g_signStyle[0].colour.x;
+        CVec2 off = scale * *(const CVec2 *)&style[4];
+        CVec2 sprd = *(const CVec2 *)&style[6] * scale;
         {
-            CVec4 shadow = *(const CVec4 *)g_bfSignStyle;
+            CVec4 shadow = *(const CVec4 *)style;
             CVec4 black;
             black.x = 0.0f;
             black.y = 0.0f;

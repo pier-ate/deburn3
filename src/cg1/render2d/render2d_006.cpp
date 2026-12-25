@@ -80,8 +80,6 @@ struct CFeCameraCtx
 };
 
 // The 2D library's helpers as the camera sprite draw expands them (forward copies of the declarations below).
-extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8
-extern unsigned      g_d3dVSConstShadow[8];     // 0x003609D8
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
 extern int           g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0
@@ -90,14 +88,11 @@ extern int           g_rsCount;                 // 0x0075DB60
 extern int           g_rsList[];                // 0x0075DE20
 extern int           g_rsQueuedTab[];           // 0x0075DB80 + id * 4
 extern int           g_rsValueTab[];            // 0x0075D4A0 + id * 4
-void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count);   // 0x0034F9A0
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 
 static __forceinline void Flush2DInline()
 {
-    if (!(g_d3dDirtyFlags & 0x10))
-        memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
-    D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
+    D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // (b4x) d3d8ltcg's body expands here: shadow copy, then 0x34F9A0
     RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], g_2dBatchCount, (int)g_2dVerts, 0x18);
     g_2dBatchCount = 0;
 }
@@ -339,10 +334,6 @@ void Set2DTexelBias(float x, float y)
 }
 
 // ---- 2D library internals (names are placeholders) ----------------------------------------
-// D3D8 LTCG (XDK 5849): SetVertexShaderConstantNotInlineFast, register in ECX, data in EDX.
-void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count);   // 0x0034F9A0
-extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8 (bit 4: constants already shadowed)
-extern unsigned      g_d3dVSConstShadow[8];     // 0x003609D8
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
 extern int           g_2dPrimTable[][3];        // 0x003A7C28, 12 bytes per primitive kind
 extern int           g_2dPrim;                  // 0x004A1AD0
@@ -371,9 +362,7 @@ extern PFN_FeSpriteDraw g_2dRectDraw[];         // 0x003A7BCC
 // Submits the queued 2D vertices and resets the batch.
 void Flush2D()
 {
-    if (!(g_d3dDirtyFlags & 0x10))
-        memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
-    D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
+    D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // (b4x) d3d8ltcg's body expands here: shadow copy, then 0x34F9A0
     RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], g_2dBatchCount, (int)g_2dVerts, 0x18);
     g_2dBatchCount = 0;
 }
@@ -837,7 +826,6 @@ extern int g_2dModeTab1[];              // 0x004A1AB0
 extern int g_2dModeTab2[];              // 0x004A1B00
 extern int g_2dModeTab3[];              // 0x004A1B34
 extern unsigned long g_2dVSHandle;      // 0x004A1B94
-extern unsigned char g_d3dDirtyFlags;   // 0x0035D6A8
 // 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource=EDI under LTCG). Declared by
 // its library name (f41b): a plain `D3D_DestroyResource` is unresolved in the whole-program link, an opaque cdecl
 // call (`push eax; call; add esp,4`, Present2D link 46 -> 0).
@@ -861,10 +849,7 @@ void Present2D()
             D3D::DestroyResource(res);
     }
     *(D3DResource **)(dev + 0xF98) = NULL;
-    // MATCH_VOLATILE: plain read differs (0x1C6B30); only form found
-    if (!(*(MATCH_VOLATILE unsigned char *)&g_d3dDirtyFlags & 0x10))
-        memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
-    D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
+    D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // (b4x) as in Flush2D; the MATCH_VOLATILE of the hand-written copy is gone
     if (!g_blurSlotQueued[0xE * 4]) {
         g_blurSlotQueued[0xE * 4] = 1;
         g_blurSlotList[g_blurSlotCount[0] * 4] = 0xE;
@@ -1315,7 +1300,13 @@ static __forceinline int MinIR(const int &a, const int &b)
 // width ECX; the clamp in equal arms on `lim > 0` around it gives the copy (98 of 98 instructions, 19). Left: X in EDX, left + X in EAX (game the reverse).
 // m21s (13 forms on m15v's, 18 holds): references to the viewport's X / Height or to bottom, X read at each use, x += right 18-20: a reference to a
 // global's member folds like a plain read.
-// FUNCTION: 0x001c8510 (NONMATCHING 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
+// t7x (71 unchanged, 30 builds; 11 in scratch, 97 of 98 instructions, not kept). COMPUTED with regorder.py: x (viewport X) gets EAX only if `right`
+// is coloured first and Y starts behind the last use of `right`. So on m21s's 18: r.x2 = x + right BEFORE `int y = ..Y`, and r.x1 = left + x in equal arms
+// on `x > 0`. Only `mov eax,esi` (a copy of bottom that the clamp compares with) is left. A copy that lives past the clamp (used in later equal
+// arms) appears, but the compare still reads bottom itself, and bottom's key (24) then rises above x1's (21) and turns the registers (66-92).
+// t8x (71 -> 11, t7x's form, now in src; 28 builds on the copy): Height read again at the clamp is not joined with bottom (it is unsigned): `cmp ebp,[..]` 13-23;
+// lim by memcpy, as unsigned, in equal arms, at the top beside bottom: all folded (11); const-reference Min helpers 57-153; clamp in equal arms 87-92.
+// FUNCTION: 0x001c8510 (NONMATCHING 11; older notes start at 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
 // left's zero volatile fields of one struct, Height read (volatile) between the two stores, y1 re-read into a local in the test, D3DRECT
 // declared first, CONV_ALIGN_NEED dropped. Left there: x1 in ECX (game EDX), left's cmovl (a branch), a copy of Height before bottom's cmovle. m3c 71 unchanged, 34 forms: edges as struct / array / constructor 72-132; `left = x0; if (x0 < 0) left = 0` with volatile y0 / y1 66 at 98/98 instructions. m1c 71 unchanged, 20 forms: y0 / y1 written by volatile stores with the clamps in the game's order (left, right, top, bottom) 56, both spilled as in the game; left's zero in memory too gives 62 and 8 more frame bytes; not kept, volatile without a match. h15d 78 -> 71: the clamps against `top` / `left`, the bottom through MinIR, x1 before y is read
 // (~300 forms climbed). Left: eight values live, the game spills y0, y1 and left's zero. h13d 88 -> 78: the order of the edges and clamps climbed, ~470 forms (the mode store stays after
@@ -1323,32 +1314,43 @@ static __forceinline int MinIR(const int &a, const int &b)
 // game's aligned entry contradicts: not kept. h3g (88 unchanged): 9 Min / Max / ternary spellings of the clamps 109-148. esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); esc237: the game's frame is exactly y0, y1, a zero and the D3DRECT (0x1C bytes) and it sets up `xor edi,edi` (top) and the memory zero before the first test: `zero`/`top` declared before the if 108-113, `left = x0 < zero ? zero : x0` 140; esc385: rect stores in the game's x1, x2, y1, y2 order 115, `volatile int zero` 123; best score 108; f12c 108 -> 88: the four clipped edges declared BEFORE the visibility test as the viewport's own edges (`bottom = Height, right = Width, left = 0, top = 0`) and each replaced by the corner inside its own `if`: right/top/bottom are then cmov'd in place on the viewport / zero registers as in the game (`cmovle ecx,edx`, `cmovge edi,eax`, `cmovle esi,ebp`). Left: the game keeps y0, y1 and left's zero in MEMORY ([esp+0x10/0x14/0x18]) while EBX/EBP are still free, and clamps left as `mov ebx,eax; cmovl ebx,[esp+0x18]`; ours keeps them in registers (two `xor`s). Tried f12c: `left = x0; if (x0 < 0) left = zero` with a zero local (109), `left = x0 < 0 ? left : x0` (88), rect stores x1, x2, y1, y2 (99), X/Y operands swapped (88), vpW/vpH locals beside right/bottom (98), in-place clamps of x0..y1 (138), const-reference MaxRef/MinRef helpers again (152-160, frame 0x34))
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 {
-    CONV_ALIGN_NEED();
     if (g_2dBatchCount > 0)
         Flush2D();
     int x0 = (int)(lo->x + 0.5f);
     int x1 = (int)(hi->x - 0.5f);
     int y0 = (int)(lo->y + 0.5f);
     int y1 = (int)(hi->y - 0.5f);
+    int zero;                           // (t8x) y0, y1 and left's zero live on the stack in the game
+    memset(&zero, 0, sizeof(zero));
+    CONV_EXPOSE(y1);
+    CONV_EXPOSE(y0);
+    CONV_EXPOSE(zero);
     // The clipped edges start as the viewport's (0, 0, width, height) and take the corner where it lies inside.
-    int left = 0;
     int right = g_2dViewport.Width;
     int bottom = g_2dViewport.Height;
     int top = 0;
-    if (x0 < right && x1 > 0 && y0 < bottom && y1 > 0) {
-        if (y0 >= top)
-            top = y0;
+    if (x0 < right) {
+    BLOCK_BORDER(edges)
+    if (x1 > 0 && y0 < bottom && y1 > 0) {
+        int left = x0;
+        if (x0 < 0)
+            left = zero;
         if (x1 <= right)
             right = x1;
-        if (x0 >= left)
-            left = x0;
-        bottom = MinIR(y1, bottom);
+        int t = *(MATCH_VOLATILE int *)&y0;     // one read of y0 for the test and the clamp, as in the game
+        if (t >= 0)
+            top = t;
+        if (y1 <= bottom)
+            bottom = y1;
         if (left != right && top != bottom) {
             D3DRECT r;
             int x = g_2dViewport.X;
-            r.x1 = left + x;
+            if (x > 0)                  // equal arms (t7x): x gets the game's EAX
+                r.x1 = left + x;
+            else
+                r.x1 = left + x;
+            r.x2 = x + right;
             int y = g_2dViewport.Y;
-            r.x2 = right + x;
             r.y1 = top + y;
             r.y2 = bottom + y;
             D3DDevice_SetScissors(1, FALSE, &r);
@@ -1358,6 +1360,7 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
         g_2dModeB = 2;
         D3DDevice_SetScissors(0, FALSE, NULL);
         return;
+    }
     }
     D3DDevice_SetScissors(0, FALSE, NULL);
     g_2dModeB = 2;

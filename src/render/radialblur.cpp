@@ -838,7 +838,6 @@ extern inline void BlurSlotSet(int slot, int id, int value)
     g_blurSlotValue[slot + id * 4] = value;
 }
 
-extern void *g_pD3DDevice;              // 0x0035FB48
 // 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
 // its library name so that the whole-program link binds it (f41b / f41c: a plain `D3D_DestroyResource` stays
 // unresolved there, an opaque cdecl call).
@@ -849,7 +848,7 @@ namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 // states back to the plain (untextured) defaults after the radial blur pass.
 void ResetBlurDeviceState()
 {
-    char *device = (char *)g_pD3DDevice;
+    char *device = (char *)D3D__pDevice;    // 0x0035FB48 (b4x: the library's own name, one object)
     // Release the bound index buffer (D3D refcount lives in the top bits of the resource flags;
     // the decrement is tested in place to match the game's code).
     unsigned int *indexBuffer = *(unsigned int **)(device + 0xf98);

@@ -96,6 +96,7 @@ static const D3DFORMAT kModeFormats[] = {D3DFMT_LIN_A8R8G8B8, D3DFMT_LIN_X8R8G8B
 static const UINT kModeCount = 2 * 8 * 4;
 
 extern "C" void *WINAPI Direct3DCreate8(UINT) { return (void *)&g_xd3d; }
+extern "C" void WINAPI Direct3D_SetPushBufferSize(DWORD, DWORD) {}  // the PC renderer has no Xbox push buffer
 extern "C" UINT WINAPI Direct3D_GetAdapterModeCount(UINT) { return kModeCount; }
 extern "C" HRESULT WINAPI Direct3D_EnumAdapterModes(UINT, UINT mode, D3DDISPLAYMODE *out)
 {

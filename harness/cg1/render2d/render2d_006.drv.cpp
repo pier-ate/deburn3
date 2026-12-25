@@ -1,4 +1,6 @@
 // Harness driver for src/cg1/render2d/render2d_006.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
+// (b4x: d3d8.h's inline SetVertexShaderConstant names ..Constant1 and ..Constant4 in arms that fold away)
 #include "cg1/twod.h"
 #include "rw/rwcore.h"
 #include "frontend/feheap.h"
@@ -58,13 +60,21 @@ int g_2dStateATab0[4], g_2dStateATab1[4], g_2dStateBTab[4];
 int g_blurSlotValue[0x100], g_blurSlotQueued[0x100], g_blurSlotCount[4], g_blurSlotList[0x400];
 PFN_FeSpriteDraw g_2dRectDraw[4];
 
-// 0x34F9A0 D3DDevice_SetVertexShaderConstantNotInlineFast (reg=ECX, data=EDX, count on the stack, ret 4)
-void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count)
+// 0x34F9A0 (reg=ECX, data=EDX, count on the stack, ret 4)
+extern "C" void D3DFASTCALL D3DDevice_SetVertexShaderConstantNotInlineFast(INT reg, CONST void *data, DWORD count)
 {
     g_sink = reg + (int)data + count;
     g_hook();
 }
-PIN_FUNC(D3D_SetVSConstNotInlineFast);
+PIN_FUNC(D3DDevice_SetVertexShaderConstantNotInlineFast);
+void *volatile g_escDirtyFlags = &g_d3dDirtyFlags;      // part of the device object: a store through D3D__pDevice may change it
+// (b4x) d3d8ltcg's body, which LTCG expands at the calls: the shadow copy of the constants (D3D__Device + 8 bit 4, 0x35FDF8 + reg * 16)
+extern "C" extern __forceinline void D3DFASTCALL D3DDevice_SetVertexShaderConstantNotInline(INT reg, CONST void *data, DWORD count)
+{
+    if (!(g_d3dDirtyFlags & 0x10))
+        memcpy(g_d3dVSConstShadow + (reg - 0xBE) * 4, data, count * 4);
+    D3DDevice_SetVertexShaderConstantNotInlineFast(reg, data, count);
+}
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {
     g_sink = mode + b + a + size;

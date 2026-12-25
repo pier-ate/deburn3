@@ -14,7 +14,7 @@ char *SkipBlockHeader(char *text);                      // 0x00104800 (include/v
 
 // The text box (0x4057B0-0x4057C8, initialised data) and the TU's dynamically initialised values
 // derived from it (0x56EE18-0x56EE44).
-static CVec2f s_boxPos   = { 48.0f, 96.0f };
+static CVec2f s_boxPos   = { 48.0f, 96.0f };            // 0x004057B0
 static CVec2f s_boxSize  = { 544.0f, 224.0f };
 static CVec2f s_boxPivot = { 0.5f, 0.0f };
 static float  s_listY    = 368.0f;

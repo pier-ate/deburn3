@@ -43,7 +43,7 @@ void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
         Utf8ToUnicode(fieldText, dst, 0x20);
         return;
     }
-    int value = atol(fieldText);
+    int value = atoi(fieldText);
     switch (column) {
     case 0:
     case 2:
@@ -120,7 +120,7 @@ void COnlineScreen3ABF9C::Func_B1A70()
         entry = lobby->FindOwnRankEntry();
         if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery)) {
             if (RankQueryGetField(lobby->m_rankQuery, 3, entry, field, 0x20)) {
-                int carIndex = atol(field);
+                int carIndex = atoi(field);
                 if (carIndex >= 0 && carIndex < 0x43)
                     RawAt<CgsID>(this, 0xBA0) = GetCarId(carIndex);
             }
@@ -290,7 +290,7 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
                     cb[9] = 0;
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery)) {
                         if (RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 3, first, field, 0x20)) {
-                            int id = atol(field);
+                            int id = atoi(field);
                             if (id >= 0 && id < 0x43) {
                                 RawAt<CgsID>(icon, 0) = GetCarId(id);
                                 cb[8] = (void *)DrawFeIconBox;

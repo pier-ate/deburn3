@@ -1,6 +1,7 @@
 // skids (config/tu_split.csv tu 70, 0x3B0B0-0x3BFB0, .CRT$XCU segment 64).
 // Skid marks: allocation, point laying, expiry and drawing (see include/render/skids.h).
 #include "core/conv.h"
+#include "core/vec4init.h"
 #include "core/ftoi.h"
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
@@ -12,8 +13,9 @@
 
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
 
-// 0x003FBD10: skid points sit 8.5 cm above the contact point.
-CVec4 g_skidLift = _mm_setr_ps(0.0f, 0.0854f, 0.0f, 0.0f);
+// Skid points sit 8.5 cm above the contact point. (b4x) Static bytes in the game, no start-up code: core/vec4init.h.
+SVec4Init g_skidLiftData = { 0.0f, 0.0854f, 0.0f, 0.0f };    // 0x003FBD10
+#define g_skidLift ((CVec4 &)g_skidLiftData)
 
 // FUNCTION: 0x0003b0b0
 inline void CSkidMgr::CopyPoint(CSkidPoint *dst, int to, const CSkidPoint *src, int from)

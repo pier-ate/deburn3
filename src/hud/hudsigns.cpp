@@ -3,6 +3,7 @@
 // AdjustScalingForSplitScreen) are shared by every widget in vtables 0x3AB2FC-0x3AB3C8.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/hudwidget.h"
+#include "hud/signstyle.h"
 
 #include "core/conv.h"
 #include <string.h>
@@ -13,13 +14,7 @@ static float kSlideDistance = 80.0f;    // 0x0054F4E4 (seg 85's TU-local initial
 // The sign style table (TU-local bss at 0x0054F510, three 0x20-byte entries) and the sign
 // state arrays the reset below clears (.data 0x00460770-0x00460938, owned elsewhere in this TU;
 // their members are not identified yet, so they are plain dword arrays).
-struct SHudSignStyle
-{
-    CVec4 colour;       // +0x00
-    CVec2 size;         // +0x10 (2.2 / 3.0 / 4.0)
-    CVec2 pad;          // +0x18 (1.2)
-};
-static SHudSignStyle s_signStyle[3];            // 0x0054F510
+SHudSignStyle g_signStyle[3];                   // 0x0054F510 (b4x: hud/signstyle.h, the countdown points into it too)
 extern int g_signA[20];                         // 0x00460770
 extern int g_signTex[30];                       // 0x004607C8..0x00460840 (the sign textures, 0x4DD00: 30 slots; the last, [29], is at 0x46083C; g_signHealth / g_signFlare follow it at their own addresses)
 extern int g_signMem[41];                     // 0x00460848
@@ -47,15 +42,15 @@ void HudResetSigns()
     colour.w = 0.25f;
     CVec2 pad(1.2f, 1.2f);
     for (int i = 0; i < 3; i++) {
-        s_signStyle[i].colour = colour;
-        s_signStyle[i].pad = pad;
+        g_signStyle[i].colour = colour;
+        g_signStyle[i].pad = pad;
     }
-    s_signStyle[0].size.x = 2.2f;
-    s_signStyle[0].size.y = 2.2f;
-    s_signStyle[1].size.x = 3.0f;
-    s_signStyle[1].size.y = 3.0f;
-    s_signStyle[2].size.x = 4.0f;
-    s_signStyle[2].size.y = 4.0f;
+    g_signStyle[0].size.x = 2.2f;
+    g_signStyle[0].size.y = 2.2f;
+    g_signStyle[1].size.x = 3.0f;
+    g_signStyle[1].size.y = 3.0f;
+    g_signStyle[2].size.x = 4.0f;
+    g_signStyle[2].size.y = 4.0f;
     for (int i = 0; i < 30; i++)
         g_signTex[i] = 0;
     memset(g_signMem, 0, sizeof(g_signMem));
@@ -224,12 +219,6 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 }
 
 #ifdef B3_MVP
-// MVP only (mvploop47): DrawBoostGlow 0x4B4D0 (C_vt_003AB368.cpp) reads s_signStyle[0] (0x54F510: the pop-up
-// shadow colour, then its offset and spread) by absolute address; the table is TU-local here.
-const float *Mvp_SignStyle0()
-{
-    return &s_signStyle[0].colour.x;
-}
 // (esc230) The MVP forwarders that were here (CSpriteLayer::CreateNode, CHudSprite::SetImage/SetText,
 // HudFlush) are __forceinline views in hud/hudwidget.h now: the final link called traps for them.
 #endif

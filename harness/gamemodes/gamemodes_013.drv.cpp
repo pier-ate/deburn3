@@ -74,8 +74,6 @@ char g_menuFlowStorage[0x970];
 int g_3FA5B4, g_3FA5C4, g_3FA0F4, g_3FA104, g_3F9DD4, g_3F9DE4;
 int g_localOwnerId;
 CSnapshotBuffer g_snapshot;
-CSnapHeader *g_snapshotInHeader;
-char *g_snapshotInData;
 struct CFrontEndRequest { int m_data[0x100]; };
 CFrontEndRequest g_frontEndRequest;
 extern "C" char g_frontEndFlowStorage[0x100];
@@ -651,7 +649,7 @@ int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRan
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
                                      &g_localOwnerId, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_localPlayerKey, &g_snapshotInHeader, &g_snapshotInData };
+                                     g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
 {

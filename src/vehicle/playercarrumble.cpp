@@ -1737,6 +1737,10 @@ static __forceinline void ApplyImpulseOutOfLine(CCarEntity *e, const CVec4 &impu
 }
 #pragma inline_depth()
 
+// (b4x) The spin (rad/s) above which a push adds no more turn, .data of the game (0x120645 / 0x12077D read them from there).
+float g_forceCapSpin = 3.0f;            // 0x003EBF64
+float g_impulseCapSpin = 2.0f;          // 0x003EBF68
+
 // FUNCTION: 0x001205e0 (w61c: Abs / SameSign are the header / file inlines; TorqueAt and ApplyImpulse go through depth-0 wrappers, still 0)
 // esc180: the add-then-call layout needs the bool flag, the one-slot sign round trip the in-memory union.
 // esc519: `extern inline` (esc514/esc516): 0x1121F0 spills XMM values across both its calls (a COMDAT).
@@ -1750,7 +1754,7 @@ extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CV
     TorqueAtOutOfLine(this, t, point, impulse);
     bool plain = v->m_1524 == 2 || v->m_1524 == 1;
     if (!plain)
-        plain = Abs(d.y) > 2.0f && SameSign(d.y, t.y);
+        plain = Abs(d.y) > g_impulseCapSpin && SameSign(d.y, t.y);
     if (plain)
         m_impulse.v = _mm_add_ps(m_impulse.v, impulse.v);
     else
@@ -1821,7 +1825,7 @@ void ApplyForceCapped(CCarForceView *car, const CVec4 &point, const CVec4 &force
     CVec4 pos = car->m_matrix->row[3];
     int state = car->m_1524;
     CVec4 t = Vec4Cross(Vec4Sub(point, pos), force);
-    bool plain = state == 2 || state == 1 || (Abs(d.y) > 3.0f && SameSign(d.y, t.y));
+    bool plain = state == 2 || state == 1 || (Abs(d.y) > g_forceCapSpin && SameSign(d.y, t.y));
     if (plain)
         car->m_force = Vec4Add(car->m_force, force);
     else

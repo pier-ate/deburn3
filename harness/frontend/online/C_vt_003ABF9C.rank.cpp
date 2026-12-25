@@ -61,10 +61,10 @@ int RankQueryGetField(RankQueryT *q, int column, int entry, char *buf, int size)
 }
 PIN_FUNC(RankQueryCount);
 PIN_FUNC(RankQueryGetField);
-// The CRT atol (0x243A41), cdecl.
-long (__cdecl *volatile g_rkAtol)(const char *);
-extern "C" long __cdecl atol(const char *s) { g_rkSink2[3] = (int)s; return g_rkAtol(s); }
-PIN_FUNC(atol);
+// The CRT atoi (0x243A41, a jump to atol 0x2439E9; b4x: was atol here and in src), cdecl.
+int (__cdecl *volatile g_rkAtol)(const char *);
+extern "C" int __cdecl atoi(const char *s) { g_rkSink2[3] = (int)s; return g_rkAtol(s); }
+PIN_FUNC(atoi);
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {

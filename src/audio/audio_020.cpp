@@ -951,6 +951,10 @@ bool CMusicPlayerImpl::Func_1543B0()
     return true;
 }
 
+// (b4x) Plain floats behind g_sfxScaleDefaults (0x154703 / 0x1549E5 read them; as array elements their loads move: 0 -> 6).
+float g_musicCueVolume = 0.75f;             // 0x003EC95C
+float g_musicCueVolumeSurround = 0.75f;     // 0x003EC960
+
 // FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ
 // (dds1: matches with the volume scale read as extern const g_k3EC95C, as ddc does; history: was NONMATCHING only B28: the game loads m_5e0 into ECX between the movss and the mulss of the volume, ours after the mulss (the same in 0x154800); esc125 fixed: `flags618 & 0x80` byte test gives jns, PickTrackBank declared (path, b, a) gives the game's set-up order, the volume scale is g_sfxScaleDefaults[9] (0x3EC95C), not [0]; tried esc125: vol local, vol *= k, k *= vol, stream pointer local, SetVolume helper, unescaping g_sfxScaleDefaults - all 6; best score 6)
 // Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
@@ -1004,7 +1008,7 @@ void CMusicPlayerImpl::Func_1544C0()
                             m_flags618 |= 2;
                             m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
                             m_streamObj2->Resume();
-                            m_streamObj2->m_volume = g_k3EC95C * MP_RAW(float, 0x620);
+                            m_streamObj2->m_volume = g_musicCueVolume * MP_RAW(float, 0x620);
                             m_streamObj2->m_group = 14;
                             MP_RAW(bool, 0x62D) = true;
                         }
@@ -1239,7 +1243,7 @@ void CMusicPlayerImpl::Func_154800()
         m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
         m_streamObj2->Resume();
         m_streamObj2->m_group = 14;
-        m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_k3EC960;
+        m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_musicCueVolumeSurround;
         m_flags618 |= 2;
         MP_RAW(int, 0x5F4) = 8;
     case 8 :

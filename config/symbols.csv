@@ -4265,7 +4265,7 @@ address,name,kind,convention,confidence,source,notes
 0x00052AB0,CB3HUDManager::Setup,func,thiscall(ebx),likely,src/hud/hud_009.cpp,
 0x000568A0,StrikeIconBurstOut,func,cdecl,likely,src/hud/strikeout.cpp,stage callback
 0x0004DA90,HudResetSigns,func,cdecl,likely,src/hud/hudsigns.cpp,called from 0x526C0
-0x0054F510,s_signStyle,data,,likely,src/hud/hudsigns.cpp,3 x 0x20 entries
+0x0054F510,g_signStyle,data,,likely,src/hud/hudsigns.cpp,3 x 0x20 entries
 0x00071F30,FeSetScreenHeader,function,fastcall(mode=ECX; CgsID id on stack; ret 8),medium,p228_fe,sets the header text of g_widgetMgr+0xA98 by g_gameMode / lobby page; called by C_vt_003AC044::Show 0x717B0
 0x000B3340,COnlineScreen3ABE34::Func_B3340,function,thiscall(this on stack; ret 4),medium,p228_fe,build the signed-in user menu then show it
 0x000B4100,OnlineReadPadChar,function,custom(no args; returns EAX),low,p228_fe,polls the pads for a typed character (0 = none); not decompiled

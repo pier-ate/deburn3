@@ -3,6 +3,7 @@
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include "camera/tracktables.h"
+#include "camera/trackpointslot.h"
 
 // FUNCTION: 0x001586f0
 void GetTrackInfo(CgsID id, CTrackInfo *out)
@@ -35,7 +36,7 @@ float GetTrackValue(CgsID id)
 const CVec2 *GetTrackPoint(CgsID id)
 {
     int i = FindTrackIndex(id);
-    static CVec2 s_point;               // 0x007547F0 (guard 0x007547F8)
+    CVec2 &s_point = TrackPointSlot();  // 0x007547F0 (guard 0x007547F8)
     s_point.x = g_trackPoints[i].x;
     s_point.y = g_trackPoints[i].y;
     return &s_point;

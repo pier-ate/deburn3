@@ -27,6 +27,8 @@ initialiser (address, `image` when no code writes it), address source, definitio
 per object at most, then a count). Classes:
   DIFF      ours has a value, the game another one         ULP   the same float up to 4 units in the last place
   ZERO      our definition is bare / zero, the game's is not (fine in the harness; the PC port reads the original's value)
+  CTOR      (b4x) the right value, but made by our start-up code where the game has bytes in the file (include/core/vec4init.h)
+  INFILE    the reverse: a constant initialiser of ours where the game computes the value at start-up (another section in the image)
   PTR / STR a pointer to another known object / another string            TAIL  only trailing dwords we leave zero (size?)
   FOUND / NOTFOUND   an object of 8 bytes or more WITHOUT a known address: its bytes are / are not somewhere in the game's
             data (address = the first place). NOTFOUND = a wrong value, or the compiler folded the object away in the game.
@@ -507,7 +509,19 @@ def scan_object(path, rel, lines=None):
                 else:
                     ga = c["func"].get(ident_of(t["name"])) if t["typ"] & 0x20 else where(t)[0]
                     here[off] = (ident_of(t["name"]) or t["name"], ga + add if ga else None, None)
-        for cls, off, x, y, init in compare(ours, g[va:va + size], here, end, by, va, g, None):
+        diff = compare(ours, g[va:va + size], here, end, by, va, g, None)
+        if not diff and kind != "const" and any(ours[:end]) and not here:
+            # (b4x) the same value, made at start-up on one side only: `CVec4 g_x(..)` where the game has bytes in the file
+            base = next(x for x in o.secs if x["base"] <= a < x["base"] + max(x["size"], 1)) if "common" not in s else None
+            file = base["data"][a - base["base"]:a - base["base"] + end] if base else b"\0" * end
+            code = [k for k in range(va, va + end) if k in by]
+            if not any(file) and not code:
+                rows.append(("CTOR", "0x%06X" % va, n, rel, kind, "static" if s["cls"] == 3 else "global", "+0x0", show(ours[:4]),
+                             show(g[va:va + 4]), "image", how, defline.get(n, 0)))
+            elif any(file) and len(code) == end and not any(a + k in ptrs for k in range(0, end, 4)):
+                rows.append(("INFILE", "0x%06X" % va, n, rel, kind, "static" if s["cls"] == 3 else "global", "+0x0", show(ours[:4]),
+                             show(g[va:va + 4]), "0x%06X" % by[va], how, defline.get(n, 0)))
+        for cls, off, x, y, init in diff:
             rows.append((cls, "0x%06X" % va, n, rel, kind, "static" if s["cls"] == 3 else "global", "+%#x" % off, x, y,
                          "0x%06X" % init if init else "image", how, defline.get(n, 0)))
     return rows, seen, notes
