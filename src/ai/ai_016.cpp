@@ -2600,68 +2600,33 @@ void CB3AIDriver::UpdateTargetSpeed()
     }
 }
 
-// The two inlined copies of CRoadSeg::DistanceAtNode in RoadSpanBetween.
-static __forceinline float RoadDistanceAt(CRoadTrack *tr, float t)
+// CRoadSeg::DistanceAtNode as RoadSpanBetween expands it. The low distance and the result are one variable (esc89).
+// m54x: it reads the track through its own `s`, so each expansion loads s->m_track again, as the game does.
+static __forceinline float SegDistanceAt(CRoadSeg *s, float t)
 {
-    int count = tr->m_count;
-    const CRoadDist *d = (const CRoadDist *)tr->m_04;
+    int n = s->m_track->m_count;
+    const CRoadDist *d = (const CRoadDist *)s->m_track->m_04;
     unsigned short k = (unsigned short)(unsigned)t;
-    if (k > count)
-        k = (unsigned short)count;
+    if (k > n)
+        k = (unsigned short)n;
     int i = k;
     int im1 = i - 1;
-    float lo = (im1 >= 0) ? d[im1].m_d : 0.0f;
-    float r = lo;
-    if (i < count)
-        r = lo + (d[i].m_d - lo) * (t - (float)i);
+    float r = (im1 >= 0) ? d[im1].m_d : 0.0f;
+    if (i < n)
+        r = r + (d[i].m_d - r) * (t - (float)i);
     return r;
 }
 
 // FUNCTION: 0x00174be0
-// (formerly not matching: second inlined DistanceAtNode had lo in XMM1 and an extra jmp; esc89: lo and the result
-// are one variable (`db = lo-or-0; if (i < n) db = db + (d[i] - db) * t;`): the game computes into a fresh XMM and
-// copies back with movaps, and the else arm disappears)
 // Track distance travelled from node b to node a (fractional nodes); a looped track adds a full lap
 // when b is past a.
+// m54x: no volatile reads of seg->m_track any more: they made this function a memory writer for its callers (0x178E10).
 float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
 {
     CONV_STACK(seg);
-    // MATCH_VOLATILE (3 reads of seg->m_track below): the game reloads it each time; plain loses MATCH 0x174BE0
-    CRoadTrack *t1 = *(CRoadTrack *MATCH_VOLATILE *)&seg->m_track;
-    float count = (float)t1->m_count;
-    float da;
-    {
-        int n = t1->m_count;
-        const CRoadDist *d = (const CRoadDist *)t1->m_04;
-        unsigned short k = (unsigned short)(unsigned)a;
-        if (k > n)
-            k = (unsigned short)n;
-        int i = k;
-        int im1 = i - 1;
-        if (im1 >= 0)
-            da = d[im1].m_d;
-        else
-            da = 0.0f;
-        float lo = da;
-        if (i < n)
-            da = lo + (d[i].m_d - lo) * (a - (float)i);
-    }
-    float db;
-    {
-        CRoadTrack *t2 = *(CRoadTrack *MATCH_VOLATILE *)&seg->m_track;
-        int n = t2->m_count;
-        const CRoadDist *d = (const CRoadDist *)t2->m_04;
-        unsigned short k = (unsigned short)(unsigned)b;
-        if (k > n)
-            k = (unsigned short)n;
-        int i = k;
-        int im1 = i - 1;
-        db = (im1 >= 0) ? d[im1].m_d : 0.0f;
-        if (i < n)
-            db = db + (d[i].m_d - db) * (b - (float)i);
-    }
-    float r = da - db;
-    if ((*(CRoadTrack *MATCH_VOLATILE *)&seg->m_track)->m_loops && b > a)
+    float count = (float)seg->m_track->m_count;
+    float r = SegDistanceAt(seg, a) - SegDistanceAt(seg, b);
+    if (seg->m_track->m_loops && b > a)
         r += seg->DistanceAtNode(count);
     return r;
 }
@@ -3718,16 +3683,9 @@ static __forceinline void NormaliseInline(CVec4 *p)
     p->v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
 }
 
-// t7x (34 holds, 14 builds): +0x130 / +0x140 as struct members instead of p130 / p140 60: the late racer read is then joined with the loop's and sits in EAX,
-// as the game has it, but is not read again (4 instructions short); `m_second` through a bool pointer brings the read back, behind that store (62). The
-// game reads it at its place in the argument list. No effect: the pin of AISplineEval's `seg`, `(rc = m_racer)->m_seg` in the argument.
-// m12s (29 builds, 44 holds; 38 in scratch): equal arms on `(int)c0 > (int)e0` around the outer `m_diverted = false` put c0 / e0 in
-// ESI / EDI and make the first half right. Left: the racer pointer at the two late calls has to count twice (first free register) and
-// still be read behind p140's push; every form that counts it twice reads it in front (38-49).
-// m51x (34 kept, 43 builds): the late racer must be a named value in EAX loaded between the pushes. The racer passed as one more AISplineEval
-// argument that the callee never reads (LTCG drops it) does that: 35 with only p140's register, one reload and a pad left; not kept.
-// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING 34; t3x 44 -> 34: ESI / EDI right, left: m12s's racer pointer at the two late calls and the scratch registers behind it; i3a, 463 generated forms; i1a unchanged: 173 climbed forms (the spline
-// evaluation through inlined wrappers, pointer locals per arm / late / as expressions, a switch on the mode, a cross helper); h6a unchanged: ~480 climbed forms (vector locals, statement order). h2a unchanged: the block's vectors as typed members instead of the pointer locals 90-95 (4 forms), permuter 1535 variants nothing; f16b lead: `CVec4 *e0` declared ABOVE the GetSplineIndices call gives the game's c0=ESI/e0=EDI everywhere (e0's web then overlaps the idx argument in ESI) but emits `lea edi,[ebx+0xe0]` before that call and moves one shufps: 48, 26 rows instead of 32, not kept; the game's lea sits at the push, so the real cause is another overlap with ESI. f16b also tried without change (44): a CVec4 copy for the first cross too (49), e0 / c0 as member expressions in the cross, the normalise or the call, `*p110 = *c0`, p140 declared before p130, a `view` local for the seg argument; worse: p140 or p130+p140 as expressions at the calls (70), `m_second = true` after the call (140), c0 declared above the call (57), all pointer locals at the top (48). esc532 65 -> 44:mode-2 arm `int n2 = car->m_n2;` before the span call (unsigned short local: 60; int: movzx + cvtsi2ss as the game), c0 read into a CVec4 copy for the second cross (55); left: c0=EDI/e0=ESI swap (p110 copy through a member expression, e0 declared first: no change) and the m_racer load before AISplineEval placed before the p140 push in both arms; esc390 119 -> 65: a `track` local read before the GetSplineIndices call (the game loads seg->track before node; arguments evaluate right to left, so an inline `this` expression is read last); left: c0=EDI/e0=ESI where the game has c0=ESI/e0=EDI (c0/e0 declaration order and member expressions instead of pointer locals are identical), the 1.0 address register (ECX vs EDX), the second cross's load order and the mode-2 arm's m_n2 load placement; earlier notes: all ops, branches, calls and the two arm bodies match; register homes differ: the game keeps c0=ESI/e0=EDI (ours swapped), racer in ECX at entry (ours EAX), and the 1.0 constant address in ECX/EDX; tried: out-of-line Normalise (game expands 4 inline, so NormaliseInline), operator= vs .v vs _mm_store_ps for the cross stores (only the store form reproduces the reload), decl order of e0/c0, car local vs m_racer, local n for node/float; permuter candidate)
+// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (MATCH; m54x 34 -> 0: RoadSpanBetween without volatile reads no
+// longer counts as a memory writer, so the racer pointer lives across the loops' calls, finds no callee-saved register and is read again from its
+// field at each use; +0x140 written in the argument, not through a pointer local. t3x: the p110 copy. esc532: `c`, `int n2`. esc390: `track`.)
 // Builds the six control points through the car's current segment/node (the six nodes from GetSplineIndices)
 // and derives the edge directions m_e0/m_c0 (tangents at the ends of the middle span, normalised), their right
 // vectors m_f0/m_d0 (up x dir) and the extra position m_100. While a diversion is active (car mode 1 or 2) it
@@ -3748,7 +3706,6 @@ void CAISplineBlock::CalculateSplineVectors()
     CVec4 *p110 = (CVec4 *)((char *)this + 0x110);
     CVec4 *p120 = (CVec4 *)((char *)this + 0x120);
     CVec4 *p130 = (CVec4 *)((char *)this + 0x130);
-    CVec4 *p140 = (CVec4 *)((char *)this + 0x140);
     float lane = ((CSplineVecRacer *)m_racer)->m_lane;
     m_second = false;
     lanes[0] = lane; lanes[1] = lane; lanes[2] = lane; lanes[3] = lane; lanes[4] = lane; lanes[5] = lane;
@@ -3778,7 +3735,7 @@ void CAISplineBlock::CalculateSplineVectors()
                 lanes[i] = (1.0f - x) * d + ((CSplineVecRacer *)m_racer)->m_lane * x;
             }
             m_second = true;
-            AISplineEval(this, idx, (CAILaneView *)((CSplineVecRacer *)m_racer)->m_seg, lanes, 0, 0, p130, p140);
+            AISplineEval(this, idx, (CAILaneView *)((CSplineVecRacer *)m_racer)->m_seg, lanes, 0, 0, p130, (CVec4 *)((char *)this + 0x140));
             p130->Normalise();
             m_diverted = true;
         } else if (car->m_mode == 2) {
@@ -3794,7 +3751,7 @@ void CAISplineBlock::CalculateSplineVectors()
                 lanes[i] = (1.0f - x) * d + ((CSplineVecRacer *)m_racer)->m_lane * x;
             }
             m_second = true;
-            AISplineEval(this, idx, (CAILaneView *)((CSplineVecRacer *)m_racer)->m_seg, lanes, 0, 0, p130, p140);
+            AISplineEval(this, idx, (CAILaneView *)((CSplineVecRacer *)m_racer)->m_seg, lanes, 0, 0, p130, (CVec4 *)((char *)this + 0x140));
             p130->Normalise();
             m_diverted = true;
         } else {
@@ -4089,6 +4046,10 @@ static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
 // m17s (8 forms, 60 holds): the else arm's car read volatile gives the game's `mov ecx,[eax+0x2440]` and all 388 instructions, but 67; others 108-150.
 // t8x (20 forms, 60 holds): racer / car take the game's EAX / ECX when m_9d4's store stands in three equal arms on the racer (nested tests), with the volatile
 // `own` for velocity, matrix and the else arm: 129, or 73 with the matrix read first. Left there: the row address in EDX (ours ECX), the zero in XMM4.
+// m54x lead (77 builds, 60 holds): the racer in a pinned local (`racer = d->m_racer; CONV_STACK(racer);`, the slide test still on d->m_racer) makes VC load the
+// car again in both arms, as the game does, without volatile (98). Register keys then: the test's car 38, the racer 24 - 8 + 2 * (values alive in the body's first
+// block) + 4 * (values alive in the else arm); at 38 the racer goes first = the game's EAX / ECX. With the else arm's car named, the matrix pointer pinned and
+// `sa != s.f` for `sy` (zero in XMM4) test and body have the game's shape; left there (95): every scratch register one step on, two sums' operand order.
 // FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 60; k2a unchanged (~410 forms): with the slide test's car read
 // through a volatile access and the velocity copied first (`CVec4 h = car->m_vel`) the game's row address is formed once (`lea r,[car+0xc0]`,
 // four loads), but racer / car then take ECX / EAX for the game's EAX / ECX (149, whatever the test's form or argument); i8a 72 -> 60, ~600 climbed forms: the car is

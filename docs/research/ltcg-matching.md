@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 208 sections, 623 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 209 sections, 625 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,17 +623,18 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
-| 609 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 610 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 611 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 612 | m45x: the operand key of a load (2026-12-25) | this file |
-| 613 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 614 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 615 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 616 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 617 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 618 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 608 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
+| 609 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 610 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 611 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 612 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 613 | m45x: the operand key of a load (2026-12-25) | this file |
+| 614 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 615 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 616 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 617 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 618 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 619 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7221,6 +7222,20 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25)
+
+0x178E10 34 -> MATCH, plain C++, also in a relink; evidence in batches/m54x.md.
+1. **A volatile read in a callee's body makes the callee a memory writer for its callers.** 0x174BE0 matched with three volatile reads; without them its caller 0x178E10 keeps the racer in
+   one web over the calls, finds no callee-saved register and reads the field again at each use, as the game does. So a near miss can come from a function that is finished.
+2. **"Read again each time" without volatile**: an expanded helper reads the field through its own parameter. The compiler shares a load only through the same base symbol
+   (0x174BE0: helper on the segment 0, the same helper with a local for the track 48, both look-ups in the body 62). For a test and two arms: a pinned local in the arms, the member in the
+   test (0x171E30: 98 without volatile).
+3. Register keys can be counted in advance: per block N x (2 per use and definition), - N where the value only passes; N = values used or defined in the block (regorder --blocks).
+4. `CVec4 h = p->m_vel;` keeps the row's address out of the web pass; `const CVec4 &r = p->m_vel;` makes it the block's highest key. A pinned copy that starts where the value ends adds
+   nothing to N; a pinned local that holds a load adds one.
+5. An argument the callee never reads is dropped, but counts in the caller: 0x176290 needs one equal arm instead of five with the PS2 signature's fifth parameter of 0x173CB0.
+6. ClearAhead 0x173C60 stores nothing, yet all six of 0x176290's sites need it counted as a writer; only 0x176AF0 speaks against it (open).
 
 ## m56x: functions that match alone and differ in the whole-program link (2026-12-25)
 
