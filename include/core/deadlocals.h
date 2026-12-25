@@ -9,5 +9,6 @@
 #define DEAD_LOCALS_8()  { int s; int a = s * 3; int b = a * 3 + s; int c = b * 3 + s; int d = c * 3 + s; int e = d * 3 + s; int f = e * 3 + s; int g = f * 3 + s; }
 #define DEAD_LOCALS_64() DEAD_LOCALS_8() DEAD_LOCALS_8() DEAD_LOCALS_8() DEAD_LOCALS_8() DEAD_LOCALS_8() DEAD_LOCALS_8() DEAD_LOCALS_8() DEAD_LOCALS_8()
 #else
+#define DEAD_LOCALS_8()
 #define DEAD_LOCALS_64()
 #endif
