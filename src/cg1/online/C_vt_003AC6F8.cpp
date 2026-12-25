@@ -1705,78 +1705,82 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
     return GetRequestStatus();
 }
 
-// t8x (49 -> 31, 32 forms, 206 of 206 instructions): m7c's BLOCK_BORDER after the row pointer in both loops (the second alone 33). Left: the
-// row offset is built in the address's register ESI (game ECX, then `lea esi`) and the first loop's test uses the address (game: [ecx+edx+1C0h],
-// lea after it). Typed first loop with any second loop, used-flag local, border or late row pointer: 74, always `lea` first; equal arms on the row 47.
-// m51x (31 kept, 27 builds): the test folds to [off + game + 1C0h] only with a NAMED row pointer made in front of it, or in the second loop when the
-// first has one (94); typed rows in both loops 74-76 never do. Needed: the fold and one more EAX / ECX / EDX step before the first loop.
-// n9x (31 kept): the fold is a consequence of that step alone (offset ECX, game EDX, id EAX: all different, so the address is built after the test): look for the one scratch
-// temporary that is missing in front of the loop, not for a row form. None of about 1,900 forms (tests, rows, scopes, inlined report helpers; plain compile, some repeated)
-// makes it (ltcg-matching.md "n9x").
-// FUNCTION: 0x001bb6b0 (NONMATCHING 31; older notes start at 49; t7x unchanged, 40 forms: both loops written with game->m_players[i] and no pointer local 74 = the whole second loop and
-// all but one ring temporary right; left: the first loop's `lea esi` is used by its first test (game: test [ecx+edx+1c0], then the lea). A named row pointer in the
-// FIRST loop gives exactly that shape, but in the SECOND loop (94), and the reverse; 0 to 88 dead symbols and seven other forms of the first test change nothing;m16v unchanged, 45 forms: a shared inline report body 49-134, record views 49-94, `id` in a local, volatile,
-// borders or equal arms on the typed form 71-175; m10h unchanged, 10 forms: an inlined `row or null` accessor 98-137, id read through its own accessor 76-136; m9h unchanged, 60 forms 69-175: typed rows in both loops (74) make the second loop exact and give the first the
-// second's shape (lea, then test [esi+0x1c0]); the game's first loop tests [ecx+edx+0x1c0] and forms the row after it, which only came out in the
-// second loop when that one alone was typed (94). `last` read as (i + 1) * 0x64 off the game pointer 69-99. m8h unchanged, 83 forms: typed rows in both loops 74, in one loop 94 (gives the other loop's shape), memcpy
-// copies no effect, a volatile test with the border 47; m7c unchanged, 44 forms: a BLOCK_BORDER between `player` and its test in both loops 31 (the offset then
-// shares ESI with the address: game imul in ECX, lea esi); equal arms on `player` with the +0x1C0 test as condition give the first loop's
-// shape, but in the second loop (74-136). m5c unchanged, 37 forms: equal arms on the second loop's pointer with the callback as the condition
-// 44, but they leave a dead load of it (not kept); the first loop's address split 128-194. i4s 49 unchanged, 56 forms: typed rows with an `SLobbyRows *g` local give the second loop exactly but rotate the first (74). History: address split in the connected loop: the original loads m_game into EDX, tests [ecx+edx+0x1c0] and only then lea esi,[ecx+edx]; the second list loop also tail-differs (jmp to its test); tried: raw char* offsets, memset values, call inline in args, typed m_players test, off local, integer address arithmetic i*0x64+(int)game (no change), SLobbyPlayer* = &game->m_players[i] (129, worse); suspect: both player loops were one shared inline helper or the game pointer had another type; best score 49)
+// One player of a game seen from the start of the game: a row of the player table with the table's offset in front (n12x; the game's row pointer in 0x1BB6B0
+// is game + i * 0x64, without the table's 0x1C0).
+struct SLobbyGameRow
+{
+    char     m_pad00[0x1c0];
+    int      m_id;                          // +0x1C0
+    char     m_name[0x10];                  // +0x1C4
+    unsigned m_addr;                        // +0x1D4
+    char     m_pad1d8[0x200 - 0x1d8];
+    char     m_params[0x24];                // +0x200
+    int      m_nextId;                      // +0x224
+};
+
+// FUNCTION: 0x001bb6b0 (n12x 31 -> MATCH, plain C++. "No game" calls GetRequestStatus() and returns on its own: that call's scratch register (EAX) is the ring step
+// n9x looked for in front of the first loop; the block is merged with the function's last one only after the registers are given out, so it leaves no instruction. The search
+// leaves its two loops by `break` and the result is tested behind them; with `goto found` the "not found" call comes after the second report loop in the ring (74 in the
+// plain compile). The row's id is tested through the table, the row pointer is made after it. docs/research/ltcg-matching.md "n12x"; older forms (31 to 194): docs/research/batches/n12x.md)
 // Slot 19: reports the players of game `id` to `cb` (the callback of ListPlayers). While connected
 // that is our own game, otherwise the game with that id in the request's or the buddy's list.
 void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)
 {
     LobbyPlayerListCb report = (LobbyPlayerListCb)cb;
     if (m_connected) {
-        if (m_game) {
-            for (int i = 0; i < 8; i++) {
-                char *player = (char *)m_game + i * 0x64;
-                BLOCK_BORDER(ownRow);
-                if (*(int *)(player + 0x1c0)) {
-                    bool last;
-                    if (i == 7)
-                        last = true;
-                    else
-                        last = *(int *)(player + 0x224) == 0;
-                    int values[3];
-                    memset(values, 0, sizeof values);
-                    LobbyParseInts3(values, player + 0x200);
-                    report(player + 0x1c4, *(int *)(player + 0x1c0), _stricmp(m_userName, player + 0x1c4) == 0,
-                           values[0], values[1], values[2], SocketInAddrGetText(*(unsigned *)(player + 0x1d4)), last, ctx);
-                }
-            }
+        if (!m_game) {
+            GetRequestStatus();
+            return;
         }
-    } else {
-        SLobbyGame *game;
-        LobbyListUpdate(m_request);
-        for (int i = 0; i < LobbyRequestGetId(m_request); i++) {
-            game = (SLobbyGame *)LobbyListGet(m_request, i);
-            if (game && *(int *)game == id)
-                goto found;
-        }
-        for (int i = 0; i < LobbyRequestGetId(m_3ec); i++) {
-            game = (SLobbyGame *)LobbyListGet(m_3ec, i);
-            if (game && *(int *)game == id)
-                goto found;
-        }
-        GetRequestStatus();
-        return;
-    found:
         for (int i = 0; i < 8; i++) {
-            char *player = (char *)game + i * 0x64;
-            BLOCK_BORDER(foundRow);
-            if (*(int *)(player + 0x1c0)) {
+            if (m_game->m_players[i].m_id) {
+                SLobbyGameRow *player = (SLobbyGameRow *)((char *)m_game + i * 0x64);
                 bool last;
                 if (i == 7)
                     last = true;
                 else
-                    last = *(int *)(player + 0x224) == 0;
+                    last = player->m_nextId == 0;
                 int values[3];
                 memset(values, 0, sizeof values);
-                LobbyParseInts3(values, player + 0x200);
-                report(player + 0x1c4, *(int *)(player + 0x1c0), _stricmp(m_userName, player + 0x1c4) == 0,
-                       values[0], values[1], values[2], SocketInAddrGetText(*(unsigned *)(player + 0x1d4)), last, ctx);
+                LobbyParseInts3(values, player->m_params);
+                report(player->m_name, player->m_id, _stricmp(m_userName, player->m_name) == 0,
+                       values[0], values[1], values[2], SocketInAddrGetText(player->m_addr), last, ctx);
+            }
+        }
+    } else {
+        SLobbyGame *game = 0;
+        LobbyListUpdate(m_request);
+        for (int i = 0; i < LobbyRequestGetId(m_request); i++) {
+            game = (SLobbyGame *)LobbyListGet(m_request, i);
+            if (game && *(int *)game == id)
+                break;
+            game = 0;
+        }
+        if (!game) {
+            for (int i = 0; i < LobbyRequestGetId(m_3ec); i++) {
+                game = (SLobbyGame *)LobbyListGet(m_3ec, i);
+                if (game && *(int *)game == id)
+                    break;
+                game = 0;
+            }
+        }
+        if (!game) {
+            GetRequestStatus();
+            return;
+        }
+        for (int i = 0; i < 8; i++) {
+            if (game->m_players[i].m_id) {
+                SLobbyGameRow *player = (SLobbyGameRow *)((char *)game + i * 0x64);
+                bool last;
+                if (i == 7)
+                    last = true;
+                else
+                    last = player->m_nextId == 0;
+                int values[3];
+                memset(values, 0, sizeof values);
+                LobbyParseInts3(values, player->m_params);
+                report(player->m_name, player->m_id, _stricmp(m_userName, player->m_name) == 0,
+                       values[0], values[1], values[2], SocketInAddrGetText(player->m_addr), last, ctx);
             }
         }
     }

@@ -139,7 +139,7 @@ SEventEntry *volatile g_found;
 
 // ---- PickEventCar (0x5EC40): picks=EAX, stage=ECX, request and slot on the stack, ret 8.
 struct SCarPick;
-SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);
+CgsID __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);     // n12x: the 64-bit id (was SCarId)
 bool CIdList::Contains(CgsID id)       // 0x1571C0 (this=EAX, ret 8): the real body
 {
     for (int i = 0; i < count; i++) {
@@ -162,7 +162,7 @@ void *volatile g_pickAddrs[] = { &g_vehicleList, g_vehicleUnlocked, &g_feRandom 
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    g_sink = (int)PickEventCar(g_picks, 0, &g_eventRequest, g_slot).lo;    // 0x5F1EE: push 0; push ebx; xor ecx,ecx; mov eax,esi
+    g_sink = (int)PickEventCar(g_picks, 0, &g_eventRequest, g_slot);       // 0x5F1EE: push 0; push ebx; xor ecx,ecx; mov eax,esi
     g_eventRequest.Start();                 // 0x2816b: mov eax,0x463af0
     g_sink = SetupMultiRace(&g_eventRequest)->m_id;
     g_sink = SetupTeamRace(&g_eventRequest)->m_id;

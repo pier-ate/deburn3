@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 230 sections, 680 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 231 sections, 685 KB
 
 | # | Section | File |
 |---|---|---|
@@ -656,6 +656,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 638 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
 | 639 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
 | 640 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 641 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7847,7 +7848,7 @@ No match (0xEFF90 1, 0x1C340 23, 0xF2010 6, 0x11D460 6 in the link). Evidence, t
    inlined report helpers; some repeated) do not make that step. A statement `p0 = (char *)m_game + a; if (*(int *)(p0 + 4)) ..` in front does, and gives the shapes of both loop heads. All of this in the plain compile only.
 4. **A load that ought to be hoisted out of an inner loop and is not: a counter in that loop is a memory object.** 0x5F0A0: with the car compared first the slot car's low half moves in front of the loop into a
    stack slot; with `uses` exposed the plain compile keeps `cmp r,[request+slot*8+80h]` in the loop, increments `uses` in memory and gives `i` its home [esp+20h], all as in the game. Under /GL the same
-   `CONV_EXPOSE(uses)` does not stop the hoisting (113 to 119 against 59; with colour, best, bestUses and i exposed too 78, 257 instructions as in the game). That a real escape would is a guess. Open.
+   `CONV_EXPOSE(uses)` does not stop the hoisting (113 to 119 against 59; with colour, best, bestUses and i exposed too 78, 257 instructions as in the game). That a real escape would is a guess. Wrong, see "n12x": nothing is exposed there; the load is moved out and then split back into the loop.
 
 ## n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26)
 
@@ -7871,4 +7872,29 @@ Both functions are in src/game/game_010.cpp: 0x5B670 PromptDrawB 239 -> 222, 0x5
    of the use lists. Only one set of classes mod 4 gives every operand order of the game there (it stands above the function). Three distances between neighbours depend on the source; two forms leave only one of them wrong:
    the tail's second copy through a reference (`const CVec2 &q = c[1]; pts[1] = q;`), and a dot product in two statements (`r = a.x * b.x; r += a.y * b.y;`) with tex[0] copied member by member.
    Both keep c[2].y to c[1].x at 5 or 6 numbers; 4 or 8 are wanted. The components must be 1Eh to 4Eh higher at the same time (one band's cut statements written out: 405h / 3D4h). About 1,600 forms, none exact.
+
+## n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26)
+
+0x5F0A0 SetupSingleRace 59 -> MATCH (src/game/eventrecords.cpp), 0x1BB6B0 CLobbyClient::QueryPlayers 31 -> MATCH (src/cg1/online/C_vt_003AC6F8.cpp), both plain C++ with the old pins gone. Tools: build/agent_n12x/
+(fail.py = which values are split and why, ratup.py = the tuples at the start of register allocation, sq.py = ring picks of two forms side by side, mh.py / hl.py = many forms in one harness link / forms in place).
+
+1. **When the compiler splits a value (C2.Dll 13.10.3077, base 0x10700000).** Values are coloured by key, high first. After every register it hands out it walks that value's range: at each instruction it counts the values
+   that have a register and live there plus the instruction's own operands that have none yet (test 0x10782DC0). When that equals the class's registers (7 general ones) the point is FULL, and 0x107A88A0 splits EVERY value
+   without a register that lives across it, all at once: stored where it is written, a memory operand in the loop, loaded again at the loop's exit. That holds even if a register then stays free in the loop. Afterwards a new round
+   starts with new keys. So what matters in an inner loop is which value is the LAST to be coloured before the full point, not how many registers are free. 0x5F0A0's search: request, count, cars pointer, colours pointer and the
+   opponent's slot have registers, the compare of one word of the id needs two more = 7; colour, uses, i, picks, stage, best, bestUses and k are split together.
+2. **A load the game does not move out of an inner loop may have been moved and put back.** A split value that was loaded from memory is read from its ORIGINAL address again when the address registers live in the loop
+   (`cmp edx,[ebx+edi*8+80h]`), and from a stack slot otherwise. n9x's rule 4 (a counter must be a memory object) is wrong: nothing is exposed in the game. An exposed counter stops the hoisting of indexed loads
+   both in the plain compile and under /GL (traced: 0x1079AE6F, refused at 0x1073DE17), it is just not what happened here. Look for the value that took the register of the address instead.
+3. **A function that returns an id: struct of two words or 64-bit integer?** The caller sees the difference: an 8-byte struct result is TWO named values, a 64-bit integer one temporary. Every value named in a block counts in the
+   keys of all values of that block, so with `SCarId PickEventCar(..)` the loop index had key 92 against the slot's 84 and took its register; with `CgsID PickEventCar(..)` about 60. That one return type, plus the search comparing
+   whole ids (the car first, then the colour), is the whole match. PickEventCar itself (0x5EC40) is the same code either way. Check this whenever a caller stores an EDX:EAX result and its registers are off.
+   The id read through an inlined `CgsID &RequestCar(request, slot)` instead of `((CgsID *)request->m_cars)[slot]`: 110.
+4. **A ring step without an instruction = a return path of its own.** `if (!m_game) { GetRequestStatus(); return; }`: the call loads the vtable into the next register of the EAX / ECX / EDX ring where the block stands; after the registers
+   are given out the block equals the function's last one (same register by luck of the count) and the two are joined, so all that is left is `test; je <last block>`. Sign: the ring is one step off behind a test that jumps to the
+   function's common end, and that end holds a call or a load. A copy that got another register stays in the code (0x1BB82F, EDX against EAX). It was this step that n9x looked for in 1,900 forms of rows and tests.
+5. **`break` and a test of the result against `goto found`.** The ring runs through the blocks in the compiler's order. With `goto found` the "not found: call; return" block comes after the found loop, with `game = 0` / `break` / `if (!game) { call; return; }`
+   in front of it, although the finished code puts it in the same place in both. 0x1BB6B0 in the plain compile: 74 against 18; linked 0. With the entry in a second variable (`if (entry && ..) { game = entry; break; }`) 55.
+6. **Open: a tie on the symbol pad.** The order of the two reloads behind 0x5F0A0's search (uses, colour) follows the number of symbols in front of the file modulo 64: 0 at pads 14 to 36 of tools/padscan.py, 2 at the others and in the
+   whole-program link. Same file, same kind of tie as 0x5F4A0 (0 at pads 1 to 14, 26 to 36, 55, 56) and 0x5FD30 (0 to 10, 46 to 49, 55 to 63). Five other forms (declaration order, where `uses` is declared, a slot variable) keep it. 0x1BB6B0 is 0 at all pads tried.
 

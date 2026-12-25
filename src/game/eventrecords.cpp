@@ -254,12 +254,6 @@ static inline int CarIndexOf(CgsID id)
     return -1;
 }
 
-static inline SCarId AsCarId(CgsID id)
-{
-    SCarId car = { (unsigned)id, (unsigned)(id >> 32) };
-    return car;
-}
-
 static inline CgsID CarIdAt(int index)
 {
     if (index == -1 || index >= NUM_CARS)
@@ -309,7 +303,8 @@ static __forceinline bool IsUnlocked(CgsID id)
 // A random car for slot `slot`: the event's own car (a car and a class prefix make one id), else a
 // random unlocked car of the stage's class that fewer than three slots use, then any car of the
 // class, then any unlocked car, then any car outside categories 5 and 6.
-SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
+// n12x: returns the 64-bit id, not a struct of two words: that is what SetupSingleRace 0x5F0A0 needs to match.
+CgsID __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
 {
     // One struct: as three separate arrays the compiler lets `joined` and `prefix` share a slot, the game does not.
     struct { char name[16]; char prefix[16]; char joined[32]; } text;
@@ -370,7 +365,7 @@ SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *r
     result = list[g_feRandom.Int() % n];
 picked:
     if (result != 0)
-        return *(const SCarId *)&result;
+        return result;
 
     n = 0;
     for (int i = 0; i < NUM_CARS; i++) {
@@ -387,7 +382,7 @@ picked:
     if (n > 0) {
         result = list2[g_feRandom.Int() % n];
         if (result != 0)
-            return *(const SCarId *)&result;
+            return result;
     }
     n = 0;
     for (int i = 0; i < NUM_CARS; i++) {
@@ -397,50 +392,16 @@ picked:
         list2[n++] = CarIdAt(i);
     }
     if (n > 0)
-        return AsCarId(list2[g_feRandom.Int() % n]);
-    return *(const SCarId *)&result;
+        return list2[g_feRandom.Int() % n];
+    return result;
 }
 
-// m49x (59 unchanged, 53 builds): plain colour searches, the car first, nothing exposed. The slot's car on the RIGHT of the compare: its lo
-// half is hoisted into a stack slot the game does not have (113 with a member operator==, 119 by halves, 164 as one 64-bit compare). On the
-// LEFT, or as a value: nothing is hoisted and the loop's shape, count and base are the game's, but the slot's side is loaded (143). Webs
-// (tools/regorder.py): `i` is coloured before the slot (keys 76 / 68), so i takes EDI; the game has the slot in EDI and i in EBP with a home.
-// n9x (59 unchanged): `uses` is a memory object in the game: exposed and with the car first, a build without /GL gives the game's inner loop (nothing hoisted, the
-// slot's halves compared in memory, i's home); here the exposure does not stop the hoisting (113-119; colour, best, bestUses and i exposed as well 78 with the game's 257 instructions).
-// FUNCTION: 0x0005f0a0 (NONMATCHING 59; m18r unchanged, 32 forms on m16r's 24: the slots of colour / uses turn right with one reference more
-// to colour (volatile read in `best = colour`, 38) or one less to uses (one `uses++` behind both arms, 82: the arms then stay); equal arms
-// elsewhere, swapped or volatile halves 24-172; m16r unchanged, 60 forms: 24 in scratch with the game's 257 instructions and frame: the car
-// tested first (lo, hi, then the colour), that test in equal arms on `i`, `const SCarId &c = request->m_cars[j]`, no CONV_EXPOSE(colour), a
-// volatile read of i in front of `uses < bestUses`. Left: EAX / ECX exchanged in the j loop, the lo compare's sides, slots of uses / colour. 58 until include/game/input.h read g_k384148 / g_k384150 by name: either of the two alone gives
-// 59, both as literals 58 (m5c): an accident of numbering, not a cause to look for here. m9h unchanged, 69 forms: closest 55, not kept (volatile + equal
-// arms, not 0): no CONV_EXPOSE, the car first, both halves and the colours read as volatile, `i ? hi : hi` on the slot's hi, and a dropped volatile read of i
-// after the j loop, which gives the spill of i to [esp+0x20], every other slot and the 0x1c frame; left there: the j loop's registers only (game EDX for the
-// loaded half and EAX for the counter; ours ECX and ESI) and the hi compare's operand order. m4c unchanged, 51 forms: closest `c.lo == *(volatile int *)&slot.lo && c.hi == slot.hi` with CONV_EXPOSE, same score but fewer edits, not kept; m1c unchanged, ~100 forms. Best structure (63, not kept): no CONV_EXPOSE, the car first as in the
-// game, `const SCarId &c = request->m_cars[j]; if (c.lo == slot.lo && c.hi == (i ? slot.hi : slot.hi) && colours[j] == colour)`: every
-// slot, i / slot in EBP / EDI and the order of the tests are then the game's; left: the inner loop loads the slot's side into
-// ECX (game: the j side into EDX), and i is not spilled to [esp+0x20] (frame 0x18 for 0x1c). Without the equal arms the slot's lo is
-// hoisted out of the inner loop (119). i3p 69 -> 58: i not exposed, the colour compared
-// before the car's two halves (the game tests the car first: that order costs 119, open), 1,900 climbed forms. h8d 77 -> 68: the car compare on whole 64-bit ids (168 before the pins); a climb over
-// 575 forms of the colour search gives nothing lower. h5h: 77 holds; without either CONV_EXPOSE 93-112, seven forms of the car compare and three of the
-// colour step 77-141. Older: h2k 122 -> 77: PickEventCar's stand-in takes picks in EAX and stage in ECX as the game's (118), the opponent index and the colour live in stack slots (CONV_EXPOSE: the game stores both at every write; stage EDI and index EBP now agree, 98 -> 82) and the picked car is compared through a reference (77); left: extra re-reads of the index, slot numbering (game colour 0xc, uses 0x10, bestUses 0x14, k 0x18, best 0x1c, i 0x20), the inner compare's registers; no gain: index copies, nested compares, exposing slot too (141), permuter 600 s 72 (`short best`: not applied); earlier: structure and instruction shapes agree; only the register homes of stage/picks/loop index differ (game EDI/ESI/EBP with picks and the index spilled around the colour loop, here rotated); tried: slot local vs recomputed m_used+i, PickEventCar as SCarId __stdcall; esc411: the PickEventCar stand-in took request in EDX (game: on the stack): CONV_STACK(request) in the driver (172 -> 160, picks now ESI as in the game); the j-loop bound written `request->m_used + i` (the game recomputes it for the down-counter) while `slot` stays for the cars/colour indexing (160 -> 122); left: stage/slot EBP vs the game's EDI and i EDI vs EBP (one swap), which also makes ours hoist cars[slot].lo into a stack temp where the game keeps i's spill slot; class: regalloc, permuter; best score 122)
-// w50g (122 kept): regwebs.py shows the cause of the EDI/EBP swap: the game's stage web is EDI and STARTS AFTER the
-// memset (`mov edi,[esp+0x2c]` follows the rep stosd, which owns EDI), ours starts at the prologue (`mov ebp,[esp+0x24]`
-// between push ebp and push esi), so EDI conflicts with the stosd and stage takes EBP and i EDI; the game's 8th "use"
-// is `mov edi,edi` padding. Tried: no CONV_STACK(stage) (same code), `int stage = stageArg;` declared after the
-// memset (VC sees through it, same code). Lead: something that makes the param load start after the memset in the IL.
-// f12b (122, nothing kept): by the w16a count the game's stage has 8 uses (EDI, loaded after the memset that
-// clobbers EDI) and i 7 (EBP, with a memory home [esp+0x20] reloaded after the j loop); ours 7 and 8. The game
-// compares the j car's lo/hi (EDX) with [request + slot*8 + 0x80/0x84] in memory; ours hoists the slot's lo
-// into a stack temp. The game calls PickEventCar with picks=EAX, stage=ECX (ours ECX/EAX: the driver stub).
-// Tried: CONV_STACK_ASM(stage) (same code); the car compare as one 64-bit CgsID compare (168: both halves
-// hoisted to the stack); the stub reading stage first (same); PickEventCar(request, slot, stage, picks) (142).
-// f19a (122, nothing kept): the car compare through a `SameCar(const SCarId &, const SCarId &)` forceinline helper
-// scores 117 but costs SetupMultiRace 0x5F4A0 its MATCH (the layout flipper); by value 130, pointers 117, slot
-// first 147. The colour search as a forceinline helper taking (request, i) by value / const / reference, one
-// shared `int i` for the three loops, the nested-if compare: all exactly 122. `slot` computed before the random
-// colour 138, the j bound as `slot` 160. Extra stage uses do not flip the EDI/EBP pair (diagnostic stores of
-// stage at the end 126 / 130, after m_used 129): not a plain use-count tie. Passing `stage` instead of 0 to the
-// loop's PickEventCar compiles to the same code (stage == 0 is known there).
+// FUNCTION: 0x0005f0a0 (n12x 59 -> MATCH, plain C++: PickEventCar returns the 64-bit id, not a struct of two words, and the colour search
+// compares whole ids, the car first; nothing is exposed. The two words of a struct result are two values in the block of the call: they put
+// the key of `i` above the opponent slot's, and `i` took the search loop's last register. The slot's car, which the game reads again in every
+// turn, IS moved out of the loop and then split back into it: docs/research/ltcg-matching.md "n12x". Written through an inlined
+// `CgsID &RequestCar(request, slot)` 110. Open: the order of the two reloads behind the search (uses, colour) follows the number of symbols in front of the
+// file, like 0x5F4A0 and 0x5FD30: 0 in the harness and at pads 14 to 36 of tools/padscan.py, 2 in the whole-program link. Older forms (59 to 172): docs/research/batches/n12x.md)
 // The single-event set-up (mode 0) for stage `stage` of the request: the event's own cars first
 // (a car without its own car takes the first record's), random colours for the opponents.
 CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
@@ -483,25 +444,23 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
     request->m_track = StageTable(request)[5 + stage]->id;
     data->track = StageTable(request)[5 + stage]->id;
     if (StageTable(request)[5 + stage]->kind == 6)
-        data->cars[0] = PickEventCar(picks, 0, request, 0);
+        *(CgsID *)&data->cars[0] = PickEventCar(picks, 0, request, 0);
     else
         data->cars[0] = request->m_cars[0];
     data->colours[0] = request->m_colours[0];
     if (stage == 0) {
         for (int i = 0; i < data->numB; i++) {
-            request->m_cars[request->m_used + i] = PickEventCar(picks, 0, request, request->m_used + i);
+            ((CgsID *)request->m_cars)[request->m_used + i] = PickEventCar(picks, 0, request, request->m_used + i);
             request->m_colours[request->m_used + i] = picks[request->m_used + i].colour;
             if (request->m_colours[request->m_used + i] < 0) {
+                // n12x: the colour that the fewest earlier slots with the same car use, from a random one on.
                 int colour = g_feRandom.Int() % 3;
-                CONV_EXPOSE(colour);        // h2k: and colour (game [esp+0xc], stored 0x5F2D5 / 0x5F34E / 0x5F356)
                 int best = colour;
                 int bestUses = 8;
-                int slot = request->m_used + i;
                 for (int k = 3; k > 0; k--) {
                     int uses = 0;
                     for (int j = 0; j < request->m_used + i; j++) {
-                        if (request->m_colours[j] == colour && request->m_cars[j].lo == request->m_cars[slot].lo
-                            && request->m_cars[j].hi == request->m_cars[slot].hi)
+                        if (((const CgsID *)request->m_cars)[j] == ((const CgsID *)request->m_cars)[request->m_used + i] && request->m_colours[j] == colour)
                             uses++;
                     }
                     if (uses < bestUses) {
@@ -512,7 +471,7 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
                     if (colour >= 3)
                         colour = 0;
                 }
-                request->m_colours[slot] = best;
+                request->m_colours[request->m_used + i] = best;
             }
         }
     }
