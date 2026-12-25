@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 105 sections, 302 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 106 sections, 303 KB
 
 | # | Section | File |
 |---|---|---|
@@ -653,19 +653,20 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | o3x: an aligned entry whose aligned caller left no code; constant flag arguments keep a loop rolled (2026-12-26) | this file |
-| 638 | o2x: a pin in a matched callee keeps its caller open (2026-12-26) | this file |
-| 639 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
-| 640 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
-| 641 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
-| 642 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
-| 643 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
-| 644 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 645 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
-| 646 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
-| 647 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
-| 648 | o4x: one game object, one object of ours: the event request; ties on symbol numbers in a relink (2026-12-26) | this file |
-| 649 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
+| 637 | p1x: the EA SDK's last function; native objects compared byte by byte (2026-12-26) | this file |
+| 638 | o3x: an aligned entry whose aligned caller left no code; constant flag arguments keep a loop rolled (2026-12-26) | this file |
+| 639 | o2x: a pin in a matched callee keeps its caller open (2026-12-26) | this file |
+| 640 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
+| 641 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
+| 642 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
+| 643 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
+| 644 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 645 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 646 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 647 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
+| 648 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
+| 649 | o4x: one game object, one object of ours: the event request; ties on symbol numbers in a relink (2026-12-26) | this file |
+| 650 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3450,6 +3451,16 @@ docs/research/batches/m64x.md.
    front of the `if`) it is a new value with a later number, and `mov ecx,[last]` / `mov edi,[spr]` change places (6 -> 0).
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
+
+## p1x: the EA SDK's last function; native objects compared byte by byte (2026-12-26)
+
+0x213280 TagFieldSetRaw 212 -> MATCH, plain C (no /GL): src/eaonline is 433 / 433. Evidence in batches/p1x.md.
+1. **Block order decides whether two equal tails are joined.** C2 joins them late, after register allocation (C2.Dll 0x1075C99B), and only where that costs no extra jump. When the game keeps two equal tails
+   apart with another arm between them, write the search as ONE `for (;;)` with its ends in source order, each left by `break`: 94; `while (*p) {..}` with the end of the record behind the loop: joined, 386.
+2. **A datum that one file reads and nobody writes is a file-level `static`.** Of a public one a pass (0x1077C08E) makes one early load in front of several uses: 94 -> 0. Neither change is enough alone.
+3. EA's objects are native code and can be compared without address masking: build/agent_p1x/rawcmp.py checks every byte outside the relocation fields, where each relocation points (one symbol = one game
+   address) and the data. It sees a wrong constant such as 0x100000, which looks like an address to the harness. Whole folder: 450 functions, 0 code bytes differ.
+4. The buddy functions' names were guesses that say something else ("Block" sends a friend request, "Invite" removes a friend); the game's own texts settle the meanings (table in batches/p1x.md M5).
 
 ## o3x: an aligned entry whose aligned caller left no code; constant flag arguments keep a loop rolled (2026-12-26)
 

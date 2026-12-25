@@ -211,7 +211,9 @@ static const unsigned char _TagField_aClass[256] =
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-char g_cTagDelim = '\n';    // 0x3C5DA0: the character that ends a field in a record
+// (p1x) static: only this file knows it, and nothing ever writes it. A public byte is loaded early for both uses at the
+// end of TagFieldSetRaw (94 -> MATCH)
+static char _TagField_cDelim = '\n';    // 0x3C5DA0: the character that ends a field in a record
 
 // The index of a name character in the class table. The original indexes with the plain (signed) char, so a name byte
 // of 0x80 or more reads in front of the table; only the matching compiler gets that form.
@@ -221,27 +223,24 @@ char g_cTagDelim = '\n';    // 0x3C5DA0: the character that ends a field in a re
 #define TAGFIELD_NAME_CHAR(c) ((unsigned char)(c))
 #endif
 
-// FUNCTION: 0x00213280 _TagFieldSetRaw (NONMATCHING l2s, written afresh from the listing, 398 -> 214: p stays the field's
-// place up to iDelta and is then the end scan (pDst EBX, iNew EBP as in the game); pTail / pDst set in every arm; the
-// second delimiter append stored as p[0] / p[1], which keeps VC from merging it with the first.
-// l4t, 214 -> 212: the name compare is ONE loop whose condition reads both classes: VC copies the condition in front of
-// the loop after its common subexpressions are done, which gives the game's second read of the class of *p. Same with
-// walked pointers (283, pField gets a register) or a comma operator (227).
-// Left: the shared `pTail = pDst = p` block stands behind the first append in the game, behind the second in ours; the
-// second append is `*p++` in the game and still not merged with the first, although both are the same instructions.
-// Ours merges them whenever p has the same register in both (386), also with own set statements per arm in any order,
-// a shared label in the first branch, a volatile store, an inlined append helper, a separate walker in the first
-// branch (334 when it gets another register: then the layout is the game's). iNew / pDst sit in EBX / EBP, game EBP /
-// EBX. ~160 forms in all; a volatile delimiter in the second append also stops the merge (280))
-// set the field pField ("NAME=value", at most one line) in pRecord: replaces the field of that name, else appends
-// it; a pField starting with '~' only appends the field separator. Returns the length written, or -1
+// the last field of the record that ends at p has no delimiter yet, and there is room for one
+#define TAGFIELD_NEEDS_DELIM(pRecord, iLength, p)                                                               \
+    (((p) != (pRecord)) && ((unsigned char)(p)[-1] >= ' ') && ((unsigned char)(p)[-1] != _TagField_cDelim)      \
+     && ((p) < (pRecord) + (iLength) - 1))
+
+// FUNCTION: 0x00213280 _TagFieldSetRaw (p1x, 212 -> MATCH: one search loop with its three ends written in it and left by
+// `break`. With `while (*p != '\0')` and the end of the record behind the loop, VC lays "found" out in front of it and
+// then joins the two delimiter appends (386); see also _TagField_cDelim)
+// set the field pField ("NAME=value", at most one line) in pRecord: replaces the field of that name, else adds it at
+// the end; a pField that starts with '~' is added (with the '~') without looking for its name. Returns the length
+// written (0 when the field is there already), or -1
 int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
 {
-    char *p;            // walks the record; after the field is placed, to the record's end
+    char *p;            // walks the record: the field's place, later behind the record's end
     char *pDst;         // where the field goes
     char *pTail;        // the first byte behind the field that is replaced
-    int iNew;
-    int iDelta;
+    int iNew;           // the field's length with its delimiter
+    int iDelta;         // how much longer the record gets
     int i;
     unsigned char cNew;
     unsigned char cOld;
@@ -254,6 +253,8 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
     {
         return -1;
     }
+
+    // find the place
     p = pRecord;
     if (*pField == '~')
     {
@@ -261,89 +262,90 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
         {
             ++p;
         }
-        if ((p != pRecord) && ((unsigned char)p[-1] >= ' ') && ((unsigned char)p[-1] != g_cTagDelim)
-            && (p < pRecord + iLength - 1))
+        if (TAGFIELD_NEEDS_DELIM(pRecord, iLength, p))
         {
-            *p++ = g_cTagDelim;
+            *p++ = _TagField_cDelim;
             *p = '\0';
         }
-        pTail = p;
-        pDst = p;
+        pDst = pTail = p;
     }
     else
     {
-        while (*p != '\0')
+        for (;;)
         {
+            // not there: at the end
+            if (*p == '\0')
+            {
+                if (TAGFIELD_NEEDS_DELIM(pRecord, iLength, p))
+                {
+                    *p++ = _TagField_cDelim;
+                    *p = '\0';
+                }
+                pDst = pTail = p;
+                break;
+            }
             if ((unsigned char)*p <= ' ')
             {
                 ++p;
                 continue;
             }
+            // in front of a line without a name
             if (_TagField_aClass[(unsigned char)*p] == 1)
             {
-                pTail = p;
-                pDst = p;
-                goto Replace;
+                pDst = pTail = p;
+                break;
             }
-            for (i = 0; ((cOld = _TagField_aClass[(unsigned char)p[i]]) ==
-                         (cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(pField[i])])) && (cOld >= 2); ++i)
+            // compare the names; both have to end with a separator (class 1)
+            for (i = 0;; ++i)
             {
+                cOld = _TagField_aClass[(unsigned char)p[i]];
+                cNew = _TagField_aClass[TAGFIELD_NAME_CHAR(pField[i])];
+                if ((cOld != cNew) || (cOld < 2))
+                {
+                    break;
+                }
             }
             if (cNew + cOld == 2)
             {
-                goto Found;
+                // in place of the old line and its delimiter
+                pDst = pTail = p;
+                while ((unsigned char)*pTail >= ' ')
+                {
+                    ++pTail;
+                }
+                if ((unsigned char)*pTail > 0)
+                {
+                    ++pTail;
+                }
+                break;
             }
+            // the next line
             do
             {
                 ++p;
             } while ((unsigned char)*p >= ' ');
         }
-        if ((p != pRecord) && ((unsigned char)p[-1] >= ' ') && ((unsigned char)p[-1] != g_cTagDelim)
-            && (p < pRecord + iLength - 1))
-        {
-            p[0] = g_cTagDelim;
-            p[1] = '\0';
-            ++p;
-        }
-        pTail = p;
-        pDst = p;
-        goto Replace;
-    Found:
-        pTail = p;
-        pDst = p;
-        while ((unsigned char)*pTail >= ' ')
-        {
-            ++pTail;
-        }
-        if ((unsigned char)*pTail > 0)
-        {
-            ++pTail;
-        }
     }
-Replace:
+
     for (iNew = 0; (unsigned char)pField[iNew] >= ' '; ++iNew)
     {
     }
     ++iNew;
-    iDelta = iNew - (int)(pTail - p);
+    iDelta = iNew - (pTail - pDst);
     for (p = pTail; *p != '\0'; ++p)
     {
     }
     ++p;
-    if (iDelta > 0)
+    if ((iDelta > 0) && (pRecord + iLength - p < iDelta))
     {
-        if (pRecord - p + iLength < iDelta)
-        {
-            return -1;
-        }
+        return -1;
     }
-    if (iDelta == 0)
+    if ((iDelta == 0) && (memcmp(pDst, pField, iNew) == 0))
     {
-        if (memcmp(pDst, pField, iNew) == 0)
-        {
-            return 0;
-        }
+        return 0;
     }
+
+    // make room, or close the gap
     if (iDelta > 0)
     {
         memmove(pTail + iDelta, pTail, p - pTail);
@@ -353,13 +355,13 @@ Replace:
         memmove(pDst, pDst - iDelta, p - pDst + iDelta);
     }
     memcpy(pDst, pField, iNew);
-    if ((pDst[iNew] == '\0') && (g_cTagDelim != '\n'))
+    if ((pDst[iNew] == '\0') && (_TagField_cDelim != '\n'))
     {
         pDst[iNew - 1] = '\0';
     }
     else
     {
-        pDst[iNew - 1] = g_cTagDelim;
+        pDst[iNew - 1] = _TagField_cDelim;
     }
     return iNew - 1;
 }
