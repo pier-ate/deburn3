@@ -14,8 +14,8 @@ Which original object a src symbol is:
     identifier); size from the decoration, build/map/sizeof_cache.json, else the gap to the next map symbol;
   - string literal (`??_C@_0`/`??_C@_1`): our bytes up to the terminator, found once in the original .rdata at a
     string start (the byte before is NUL); the LTCG string area (from 0x383000) is preferred when it holds a copy;
-  - float literal (`__real@<hex>`): the value, found once in the original float pool 0x3B1684-0x3B2354 (else once in
-    all of .rdata), aligned to its size;
+  - float literal (`__real@<hex>`): the address the game's own code reads that value from (float_reads), else the value
+    found once in the original float pool 0x3B1684-0x3B2354 (else once in all of .rdata), aligned to its size;
   - vtable (`??_7`): its slots translated to original function addresses (src functions by src_va.csv, blob
     functions by `_f_<va>`), found once in the original .rdata.
 Ambiguous or unknown objects are left where LTCG put them and counted.
@@ -36,6 +36,7 @@ import mvplink  # noqa: E402
 MAPLINE = re.compile(r"\s*([0-9a-f]{4}):([0-9a-f]{8})\s+(\S+)\s+([0-9a-f]{8})\s+(f\s+)?(i\s+)?(\S+)\s*$")
 FLOAT_POOL = (0x3B1684, 0x3B2354)
 LTCG_STRINGS = 0x383000
+GAME_CODE_END = 0x1CF100        # end of the game's compiled functions (RenderWare and the CRT follow)
 LTCG_LIBS = ("d3d8ltcg:", "xgraphicsltcg:")
 
 
@@ -122,9 +123,26 @@ def definition_addresses():
     return out
 
 
+def float_reads(x):
+    """{4 bytes: va}: the .rdata address the game's compiled code reads each float value from. (p2x) Every value has
+    exactly one (795 values, 7986 reads: 597 in the float pool, 186 among the header constants, 12 behind the strings),
+    so a literal src holds once has one place in the original even where the value occurs many times there."""
+    import repo_paths
+    seen = collections.defaultdict(collections.Counter)
+    for r in csv.DictReader(open(repo_paths.build_map("relocs.csv"))):
+        s, t = int(r["site_va"], 16), int(r["target_va"], 16)
+        if not (0x11000 < s < GAME_CODE_END and LTCG_STRINGS <= t < FLOAT_POOL[1]) or t % 4:
+            continue
+        b = x.read_va(s - 4, 4)     # an SSE instruction with a plain [abs] operand: F3 0F op modrm, or 0F 2E/2F modrm
+        if b[3] & 0xC7 == 5 and (b[:2] == b"\xf3\x0f" or b[1:3] in (b"\x0f\x2e", b"\x0f\x2f")):
+            seen[bytes(x.read_va(t, 4))][t] += 1
+    return {v: next(iter(c)) for v, c in seen.items() if len(c) == 1}
+
+
 def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
     """Rewrite default.exe in out_dir (see the module docstring). -> summary dict."""
     datas = dict(datas)
+    reads = float_reads(x)
     for k, v in definition_addresses().items():
         datas.setdefault(k, v)
     exe = Pe(os.path.join(out_dir, "default.exe"))
@@ -198,7 +216,10 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
             h = s[7:]
             size = len(h) // 2
             needle = int(h, 16).to_bytes(size, "little")
-            va, n = find_unique(rdata, rd["va"], needle, size, *FLOAT_POOL)
+            va = reads.get(needle) if size == 4 else None
+            n = 1
+            if va is None:
+                va, n = find_unique(rdata, rd["va"], needle, size, *FLOAT_POOL)
             if va is None:
                 va, n = find_unique(rdata, rd["va"], needle, size)
                 why = "" if va is not None else ("ambiguous" if n > 1 else "absent")
@@ -229,7 +250,8 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
         dst = blob_addr(va) if va is not None else None
         if va is not None and dst is None:
             why, va = why or "original address outside the data blob", None
-        if va is not None and va in seen_orig:
+        # (p2x) a float literal and src's `g_k<addr>` of the same value are one object in the game: both may claim it
+        if va is not None and va in seen_orig and not (kind == "float" and size == 4):
             why, va = "original object already claimed by another symbol", None
         if va is not None:
             seen_orig.add(va)

@@ -25,6 +25,11 @@ Blob code calls src functions with the original's custom conventions; LTCG choos
 the src callers it sees. That boundary is measured (tools/finaldiff.py), not solved.
 
   --relink    reuse build/finallink/obj        --no-order   no /ORDER file (the linker's natural order)
+  --snapshot DIR   (p2x) link the objects of a FINISHED tools/ltcgfull.py run instead of compiling: its link.rsp's own
+              object order (root-order object, data stand-ins, native data definitions), its explicit CIL-library
+              members, and its /EXPORT list and native references as address references from a discardable native
+              object. This is ltcgfull's present recipe, so a function that matches there keeps its code here.
+              Implies --relink. The snapshot is only read. Always give --out too.
 Outputs (build/finallink/): default.exe/.map, default.xbe, default.retail.xbe, order.txt, src_va.csv,
 blob_funcs.csv, traps.csv/aliases.csv (mvplink.write_tables), link_pass*.log, summary.json.
 """
@@ -79,9 +84,49 @@ def game_functions():
     nfp = os.path.join(ROOT, "config", "not_functions.txt")
     nf = {int(l.split()[0], 16) for l in open(nfp, encoding="utf-8") if l.strip() and not l.startswith("#")} \
         if os.path.exists(nfp) else set()
-    starts = sorted(v for v in harness.original_function_starts()
-                    if GAME[0] <= v < GAME[1] and v % 16 == 0 and v not in nf)
+    starts = {v for v in harness.original_function_starts()
+              if GAME[0] <= v < GAME[1] and v % 16 == 0 and v not in nf}
+    # (p2x) and what src/ annotates: 11 starts the list lacks (0x4B4D0, 0x94DD0, 0xA4BC0, 0xCF510, 0xCFC70, 0xF2570,
+    # 0xF9850, 0xFD7D0, 0xFE100, 0x18E860, 0x1BE740) stood in no /ORDER line and made the function in front too long
+    starts = sorted(starts | annotated_starts())
     return list(zip(starts, starts[1:] + [GAME[1]]))
+
+
+_ANNOTATED = None
+
+
+def annotated_starts():
+    """(p2x) The game addresses with a `// FUNCTION:` annotation in src/ (read once per process)."""
+    global _ANNOTATED
+    if _ANNOTATED is None:
+        srcs = [s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
+                if not os.path.basename(s).startswith("_")]
+        vas = {int(v, 16) for v, _n in harness.find_targets(srcs)}
+        _ANNOTATED = {v for v in vas if GAME[0] <= v < GAME[1] and v % 16 == 0}
+    return _ANNOTATED
+
+
+def custom_convention(vas, extra=()):
+    """(p2x) The functions of `vas` that take an argument in a register no standard convention uses: the test of
+    ltcgfull.export_names (esc595). No data word can point at them; a dword that looks like it is a coincidence.
+    extra: more registers that count (EDX for calls from the initialiser bodies: those are LTCG code too)."""
+    import convprobe
+    img, out = convprobe.xbe_image(), set()
+    for va in vas:
+        c = convprobe.analyse(img, va)
+        regs = set(c["reg_in"]) & ({"eax", "ebx", "esi", "edi", "ebp"} | set(extra)) if c else set()
+        if regs and all((c["why"].get(r) or (0, 1))[1] is None for r in regs):
+            out.add(va)
+    return out
+
+
+def vtable_targets():
+    out = set()
+    for line in open(os.path.join(ROOT, "config", "vtable_slots.csv")).read().splitlines()[1:]:
+        f = line.split(",")
+        if len(f) >= 3 and f[2].startswith("0x"):
+            out.add(int(f[2], 16))
+    return out
 
 
 def tu_of():
@@ -99,14 +144,14 @@ def tu_of():
 class FinalBlobs(mvplink.Blobs):
     """mvplink's blobs plus one COMDAT region per undecompiled game function and the initialiser bodies."""
 
-    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False):
+    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False, init_cut=0):
         super().__init__(x, hits)
         self.regions += [dict(name=f"g_{a:06x}", sec=".text", start=a, end=b, chars=Coff.CODE, align=16, comdat=2)
                          for a, b in game_ranges]
         if init_blob:
             # LTCG puts dynamic initialisers in .text$yc, which sorts after every .text contribution (the src ones
             # land there in our map): the original's bodies at the end of .text are that group
-            self.regions.append(dict(name="xcu_init", sec=".text$yc", start=INIT_CODE[0], end=INIT_CODE[1],
+            self.regions.append(dict(name="xcu_init", sec=".text$yc", start=INIT_CODE[0], end=INIT_CODE[1] - init_cut,
                                      chars=Coff.CODE, align=16))
         # .data's zero-fill tail (the original's .bss, after its raw size) as an uninitialised section, so it is
         # not stored in the file
@@ -140,6 +185,25 @@ class FinalBlobs(mvplink.Blobs):
         self._starts = [r["start"] for r in self._sorted]
         self._ends = {r["end"]: r for r in self._sorted}
         self._game_starts = {va for va, _ in game_functions()}
+        self.drop_false_references(init_blob)
+
+    def drop_false_references(self, init_blob):
+        """(p2x) A blob's reference to a src function is a native reference: LTCG then keeps the function's declared
+        convention. Two kinds of it do not exist in the game and are left out (the bytes stay as they are, counted in
+        `dropped_refs`): a data dword that equals the address of a function with register arguments (0x300A0 in .rdata,
+        0x60EE0 in .data: coincidences, as in ltcgfull.export_names), and the calls of the initialiser blob to functions
+        with register arguments (constructors, 0x4D990, ..: in the game both sides are LTCG code)."""
+        init = lambda s: init_blob and INIT_CODE[0] <= s < INIT_CODE[1]
+        data = lambda s: 0x36B7C0 <= s < 0x76B940
+        src = annotated_starts()
+        cand = {t for s, _t, t, _k, _c in self.relocs if t in src and data(s)} - vtable_targets()
+        icand = {t for s, _t, t, _k, _c in self.relocs if t in src and init(s)}
+        bad, ibad = custom_convention(cand), custom_convention(icand, ("edx",))
+        keep, self.dropped_refs = [], []
+        for r in self.relocs:
+            s, t = r[0], r[2]
+            (self.dropped_refs if (t in bad and data(s)) or (t in ibad and init(s)) else keep).append(r)
+        self.relocs = keep
 
     def region_of(self, va, end_ok=False):
         i = bisect.bisect_right(self._starts, va) - 1
@@ -325,12 +389,60 @@ def blob_libraries(objs):
     return left, libs
 
 
+def coff_externs(path):
+    """(p2x) Names of the undefined external symbols of an i386 COFF object."""
+    d = open(path, "rb").read()
+    symptr, nsym = struct.unpack_from("<II", d, 8)
+    strtab, out, i = symptr + 18 * nsym, [], 0
+    while i < nsym:
+        o = symptr + 18 * i
+        value, sec, _typ, cls, naux = struct.unpack_from("<IhHBB", d, o + 8)
+        if cls == 2 and sec == 0 and value == 0:
+            if d[o:o + 4] == b"\0\0\0\0":
+                s = strtab + struct.unpack_from("<I", d, o + 4)[0]
+                out.append(d[s:d.index(b"\0", s)].decode("latin-1"))
+            else:
+                out.append(d[o:o + 8].rstrip(b"\0").decode("latin-1"))
+        i += 1 + naux
+    return out
+
+
+def read_snapshot(snap):
+    """(p2x) A finished ltcgfull run's link.rsp -> (object paths in link order, CIL-library member objects, names the
+    link must treat as referenced by native code: the /EXPORT list plus nativerefs.obj / nativepins.obj)."""
+    objs, members, refs, seen_support = [], [], [], False
+    for line in open(os.path.join(snap, "link.rsp")):
+        u = line.strip().strip('"')
+        base = os.path.basename(u.replace("\\", "/")).lower()
+        if not u:
+            continue
+        if u.startswith("/EXPORT:"):
+            n = u[8:].split(",")[0]
+            refs.append(n if n.startswith("?") else "_" + n)
+        elif u.startswith("/"):
+            print(f"  snapshot: linker option not carried over: {u}")
+        elif base == "support.lib":
+            seen_support = True         # the CRT stubs: libcmt is linked here
+        elif base in ("nativerefs.obj", "nativepins.obj"):
+            refs += coff_externs(u)
+        elif base.endswith(".obj"):
+            (members if seen_support else objs).append(u)
+    missing = [o for o in objs + members if not os.path.exists(o)]
+    if missing:
+        sys.exit(f"snapshot {snap}: {len(missing)} objects are gone, e.g. {missing[0]}")
+    return objs, members, list(dict.fromkeys(refs))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--relink", action="store_true")
     ap.add_argument("--no-order", action="store_true")
     ap.add_argument("--passes", type=int, default=4)
+    ap.add_argument("--init-cut", type=lambda s: int(s, 0), default=0, metavar="BYTES",
+                    help="(p2x) leave out the last BYTES of the initialiser blob: src's own initialisers stand in front "
+                         "of it a second time, and with --data-at-orig .rdata must not start behind the original's "
+                         "address (the pad step prints the number to give)")
     ap.add_argument("--no-init-blob", dest="init_blob", action="store_false",
                     help="don't carry the original .CRT$XCU initialiser bodies over (only src's initialisers remain; "
                          "pointers into the original bodies are zeroed, as in mvplink)")
@@ -354,16 +466,27 @@ def main():
                     help="esc64 measurement: compile the src files whose path contains one of these substrings with "
                          "-DB3_MVP, so their MVP-only drafts replace the blobs (also turns on those files' other "
                          "MVP-only code); use with a private --obj-root")
+    ap.add_argument("--snapshot", default=None, metavar="DIR",
+                    help="(p2x) link a finished ltcgfull run's objects, in its order and with its library members and "
+                         "native references (see the docstring); implies --relink")
     a = ap.parse_args()
     global OUT
     ltcgfull.OUT = OUT          # objects: build/finallink/obj
     if a.obj_root:
         ltcgfull.OUT = os.path.abspath(a.obj_root)
+    if a.snapshot:
+        if not a.out or a.mvp_tus:
+            ap.error("--snapshot needs --out and cannot be combined with --mvp-tus")
+        a.relink = True
+        ltcgfull.OUT = os.path.abspath(a.snapshot)
     if a.out:
         OUT = os.path.abspath(a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out))
     os.makedirs(OUT, exist_ok=True)
     # mvplink's helpers write under its OUT; DEFAULT_OUT too, so no MVP xcu_snapshot overlay is applied
     mvplink.OUT = mvplink.DEFAULT_OUT = OUT
+    # (p2x) esc655 gave xcu_snapshot_path() a fallback to the main checkout's build/mvp, which brought the MVP overlay
+    # back in here (and failed with --init-blob: INIT is (0, 0) below). The final link's data is the file's own.
+    mvplink.xcu_snapshot_path = lambda: os.path.join(OUT, "no_xcu_snapshot.bin")
     mvplink.LIBS = LIBS
     if a.init_blob:
         mvplink.INIT = (0, 0)   # keep pointers to the initialiser bodies: they are carried over as a blob here
@@ -409,13 +532,34 @@ def main():
     # tu_split.csv order; src files with no annotated function go after them
     src_key = {o: min((int(v, 16) for v, _n in harness.find_targets([s])), default=GAME[1]) for s, o in objs}
     src_objs = sorted(src_objs, key=lambda o: src_key[o])
+    natrefs = []
+    if a.snapshot:
+        # ltcgfull's object order is part of its result (alignment walk, symbol-number ties): take it as it stands
+        snap_objs, cil, refs = read_snapshot(ltcgfull.OUT)
+        norm = lambda p: os.path.normcase(os.path.abspath(p))
+        ours = {norm(o): o for o in src_objs}
+        src_objs = [ours.get(norm(o), o) for o in snap_objs]
+        for i, o in enumerate(src_objs):
+            src_key[o] = i
+        src_objs += cil
+        src_key.update({o: len(src_objs) + i for i, o in enumerate(cil)})
+        nr = Coff()
+        ni = nr.section(".idref", bytes(4 * len(refs)), 0x40 | 0x40000000 | 0x02000000)
+        for i, s in enumerate(refs):
+            nr.reloc(ni, 4 * i, s)
+        natrefs = [os.path.join(OUT, "native_refs.obj")]
+        nr.write(natrefs[0])
+        print(f"snapshot: {len(snap_objs)} objects, {len(cil)} library members, {len(refs)} native references",
+              flush=True)
     print(f"game functions: {len(gfuncs)}; annotated in compiled src: {len(annotated)}", flush=True)
 
     # pass 1: blobs for every function src doesn't annotate; learn which annotated ones our link really defines
     blobs = FinalBlobs(x, hits, [(va, end) for va, end in gfuncs if va not in annotated], a.init_blob,
-                       a.data_at_orig)
+                       a.data_at_orig, a.init_cut)
     blob_objs = blobs.build({va for va, _ in gfuncs if va not in annotated})
-    rc, log, unres, dups, ok = mvplink.link(src_objs + blob_objs, {}, True, "pass1")
+    # ltcgfull links with /FORCE:MULTIPLE (one stand-in object defines g_fe_56C850 twice for LTCG); LNK4006 counts them
+    multi = ["/FORCE:MULTIPLE"] if a.snapshot else []
+    rc, log, unres, dups, ok = mvplink.link(src_objs + natrefs + blob_objs, {}, True, "pass1", multi)
     print(f"pass 1: rc={rc} unresolved={len(unres)} duplicates={len(dups)} image={'yes' if ok else 'no'}", flush=True)
     if not ok:
         sys.exit("pass 1 produced no image; see build/finallink/link_pass1.log")
@@ -423,7 +567,7 @@ def main():
     p1syms = harness.map_symbols(os.path.join(OUT, "default.map"))
     for va, sym in COMPILER_GENERATED.items():
         if sym in p1syms:
-            src_va.setdefault(va, sym)
+            src_va[va] = sym        # (p2x) also over a source copy written for the harness (VectorConstructorIterator)
     blob_ranges = [(va, end) for va, end in gfuncs if va not in src_va]
     blob_vas = {va for va, _ in blob_ranges}
     print(f"src defines {sum(1 for va, _ in gfuncs if va in src_va)} game functions; blobs carry {len(blob_ranges)} "
@@ -461,9 +605,9 @@ def main():
     orderf = os.path.join(OUT, "order.txt")
     with open(orderf, "w") as f:
         f.write("\n".join(order_name(s) for s in order) + "\n")
-    extra_args = [] if a.no_order else [f"/ORDER:@{orderf}"]
+    extra_args = multi + ([] if a.no_order else [f"/ORDER:@{orderf}"])
 
-    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig)
+    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig, a.init_cut)
     # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
     # original order, linked first, reproduces it (tools/delink.py, phase3-relink.md)
     imp = Coff()
@@ -489,7 +633,9 @@ def main():
             if s in aliases:
                 bad.add(s)
                 del aliases[s]
-            target, va, how = mvplink.resolve(s, blobs, fnames, dnames, hits, src_va, False, bad)
+            # (p2x) `g_kXXXXXX__opaque` (ltcgfull.opaque_consts) is the game's constant at XXXXXX
+            plain = s.replace(ltcgfull.OPAQUE_SUFFIX, "")
+            target, va, how = mvplink.resolve(plain, blobs, fnames, dnames, hits, src_va, False, bad)
             if target:
                 aliases[s], why[s] = target, how
                 if target.startswith(("_f_", "_d_")):
@@ -503,11 +649,27 @@ def main():
             # the linker resolves an alias only after a whole library sweep, so a member reached through one is
             # pulled in the next sweep (xvoice's codec, which EA's and the data blob's _f_ names reach, landed after
             # libcmt instead of between EA and XHV)
-            blobs.rename = {s: t for s, t in aliases.items() if why.get(s) in ("libhits", "lib-data")}
+            blobs.rename = {s: t for s, t in aliases.items() if why.get(s) in ("libhits", "lib-data")
+                            or (why.get(s) == "src" and t not in aliases)}
+        # (p2x) a src name of blob code or data (_g_rwXbStageTexture 0x75DB70, _RwCameraSetViewWindow) is defined by the
+        # blob object itself, as RenderWare's own object will define it, not through an /ALTERNATENAME (to LTCG a name no
+        # object defines: final-link.md "b5x"). Measured neutral on c60933818: the same functions differ either way.
+        blobs.extra_names = {s: int(t[3:], 16) for s, t in aliases.items() if why.get(s) in ("blob-func", "blob-data")
+                             and re.match(r"_[fd]_[0-9a-f]{8}$", t) and blobs.region_of(int(t[3:], 16))}
+        link_aliases = {s: t for s, t in aliases.items() if s not in blobs.extra_names}
         blob_objs = blobs.build(extra | blob_vas | {int(t[3:], 16) for t in aliases.values()
                                                     if t.startswith(("_f_", "_d_"))})
-        stub = mvplink.stubs_obj(sorted(traps), [(n, mvplink.zero_size(n)) for n in sorted(zeros)])
-        sup = [mvplink.support_obj()] if traps else []
+        # (p2x) one int3 run for all traps, a byte each (finaldata.py tells vtables apart by their slots' addresses): the
+        # image never runs, and 275 bodies of 16 bytes moved all that follows
+        stub = mvplink.stubs_obj([], [(n, mvplink.zero_size(n)) for n in sorted(zeros)])
+        sup = []
+        if traps:
+            tc = Coff()
+            ti = tc.section(".text", b"\xcc" * (len(traps) + 15 & ~15), Coff.CODE)
+            for i, n in enumerate(sorted(traps)):
+                tc.symbol(n, ti, i)
+            sup = [os.path.join(OUT, "mvp_traps.obj")]
+            tc.write(sup[0])
         # the initialiser blob last: in the original the bodies follow RenderWare and the CRT
         init = [o for o in blob_objs if o.endswith("xcu_init.obj")]
         gblob = [o for o in blob_objs if os.path.basename(o).startswith("g_")]
@@ -517,13 +679,40 @@ def main():
         key = dict(src_key)
         key.update({o: int(os.path.basename(o)[2:8], 16) for o in gblob})
         game_objs = sorted(src_objs + gblob, key=lambda o: key[o])
-        rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub], aliases, False,
+        rest = natrefs + rest
+        if a.data_at_orig:
+            # (p2x) the data run stands directly behind the IAT: src's native objects (`// WHOLE-PROGRAM: native`
+            # constants, config/data_native.csv) are plain .rdata contributions too and came in front of it
+            run = [o for b in ("rdata", "data", "bss") for o in rest if os.path.basename(o) == b + ".obj"]
+            game_objs = run + game_objs
+            rest = [o for o in rest if o not in run]
+        rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub], link_aliases, False,
                                                 f"pass{p}",
                                                 extra_args)
         print(f"pass {p}: rc={rc} unresolved={len(unres)} duplicates={len(dups)} aliases={len(aliases)} "
               f"traps={len(traps)} zero-data={len(zeros)} image={'yes' if ok else 'no'}", flush=True)
         if (ok and rc == 0 and not unres) or p == a.passes + 1:
             break
+    folded = []
+    if ok and rc == 0 and not a.no_order:
+        # (p2x) identical-code folding may keep the copy /ORDER does not name (a second name of the same function:
+        # FlowStepDEnter for FlowStepD 0x6C720): list the other names of the address right behind the function's own
+        syms = harness.map_symbols(os.path.join(OUT, "default.map"))
+        at = {}
+        for s, v in syms.items():
+            at.setdefault(v, []).append(s)
+        inorder, names = set(order), []
+        for s in order:
+            twins = [t for t in sorted(at.get(syms.get(s), [])) if t not in inorder and not t.startswith("_f_")]
+            names += [s] + twins
+            inorder |= set(twins)
+            folded += [(s, t) for t in twins]
+        if folded:
+            with open(orderf, "w") as f:
+                f.write("\n".join(order_name(s) for s in names) + "\n")
+            rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub], link_aliases,
+                                                    False, "folded", extra_args)
+            print(f"order: {len(folded)} second names of folded functions added; rc={rc}", flush=True)
     pad = 0
     if a.data_at_orig and ok and rc == 0:
         # pad .text (a .text$ya group: after every .text contribution, before the initialiser bodies) until the
@@ -538,7 +727,9 @@ def main():
             if rd_ours == rd_orig:
                 break
             if pad + rd_orig - rd_ours < 0:
-                print("  .rdata is already past the original's address: no pad can fix it", flush=True)
+                print("  .rdata is already past the original's address: no pad can fix it"
+                      + (f"; run again with --init-cut {a.init_cut - (pad + rd_orig - rd_ours):#x}" if a.init_blob
+                         else ""), flush=True)
                 break
             pad += rd_orig - rd_ours
             pc = Coff()
@@ -546,7 +737,7 @@ def main():
             padobj = os.path.join(OUT, "textpad.obj")
             pc.write(padobj)
             rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub, padobj],
-                                                    aliases, False, f"pad{k}", extra_args)
+                                                    link_aliases, False, f"pad{k}", extra_args)
             if not (ok and rc == 0):
                 break
     redir = None
@@ -562,8 +753,11 @@ def main():
                    annotated_not_defined=sorted(f"0x{v:08X}" for v in annotated - set(src_va)),
                    aliases=len(aliases), traps=len(traps), zero_data=len(zeros), link_rc=rc,
                    unresolved=len(unres), duplicates=sorted(dups)[:50], errors=errs[:50], blob_stats=blobs.stats,
-                   order=not a.no_order, order_missing_lnk4037=warn4037,
-                   data_at_orig=a.data_at_orig, data_redirect=redir, text_pad=pad, blob_libs=a.blob_libs,
+                   order=not a.no_order, order_missing_lnk4037=warn4037, snapshot=a.snapshot,
+                   folded_second_names=folded,
+                   dropped_blob_references=[f"{s:#x} -> {t:#x}" for s, _y, t, _k, _c in blobs.dropped_refs],
+                   multiply_defined_lnk4006=sum(1 for l in log.splitlines() if "LNK4006" in l),
+                   data_at_orig=a.data_at_orig, data_redirect=redir, text_pad=pad, init_cut=a.init_cut, blob_libs=a.blob_libs,
                    libs=[os.path.basename(l) for l in mvplink.LIBS],
                    alias_kinds={k: sum(1 for v in why.values() if v == k) for k in set(why.values())})
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)

@@ -2472,4 +2472,121 @@ Batch report: docs/research/batches/m9l.md. New baseline build/ltcgfull_i17: 406
 - **Escapes.** ltcgfull.export_data must treat a new definition as it treated the stand-in: datadefs.block_unexported() leaves out the objects
   only .cpp files declare.
 
+## p2x: where the final link stands (2026-12-26)
+
+Tree: main c60933818. The image is still a hybrid: RenderWare, EA, the start-up code and all data the game was built with come from the XBE as
+blobs. Its SHA-1 is not the original's. "Equal" below means tools/finaldiff.py found the same bytes at the function's place in OUR image; that is
+a count, not a proof. Everything is measured unless it says *guess*.
+
+### How to repeat it
+
+```sh
+python tools/ltcgfull.py                      # with B3_LTCGFULL_OUT=build/ltcgfull_NAME
+python tools/finallink.py --snapshot build/ltcgfull_NAME --out build/finallink_NAME --data-at-orig --data-redirect --blob-libs --init-cut 0xA00
+python tools/finaldiff.py --dir build/finallink_NAME
+```
+
+`--snapshot` links the objects, object order, library members and native references of that finished run, so both links measure the same code.
+`--data-redirect` is a measuring aid: it points our code at the original's copy of each object we can name. It shows what would be equal IF
+our data lay where the game's lies. It hides wrong placement, it does not repair it.
+
+### Numbers
+
+| run | what changed | equal bytes | equal but for addresses | differ | not emitted |
+|---|---|---|---|---|---|
+| old | last figures in this file | 1,006 | 1,623 | | |
+| p2a | the present ltcgfull recipe (4,246 functions known) | 785 | 3,415 | 38 | 8 |
+| p2b | 11 function starts, false blob references dropped, folded names in /ORDER (4,257 functions) | 816 | 3,410 | 21 | 10 |
+| p2d | our .rdata at the original address, data blob first behind the import table | 1,424 | 2,802 | 21 | 10 |
+| p2f | a float literal goes to the address the game reads that value from | **1,727** (340,224 B) | 2,499 (1,452,302 B) | 21 (32,896 B) | 10 (1,488 B) |
+
+4,226 of 4,257 functions have the game's instructions. 4,250 of 4,257 match in ltcgfull on the same objects.
+
+| what still moves in the 2,499 (p2f) | functions | bytes |
+|---|---|---|
+| only code addresses (a callee or a library function lies elsewhere) | 1,972 | 1,013,504 |
+| .bss objects | 136 | 109,520 |
+| const block (0x383000-0x3AA000) | 120 | 114,752 |
+| nothing at a relocation (padding or own jump table; not looked into) | 109 | 32,430 |
+| .data objects | 45 | 35,504 |
+| strings and vtables | 26 | 16,352 |
+| float pool | 25 | 26,720 |
+| several of these, or other | 66 | 103,520 |
+
+Sections (p2f, size against the original): .text +0x880, XMV +0x88, DSOUND -0x2C, WMADEC 0, XONLINE +0xFC, XNET -0x118, D3D -0x338, XGRPH -0x10,
+XPP -0x554, XON_RD +0x58, .XTLID -0x20. DOLBY and .data1 equal. XNET comes before XONLINE in ours, behind it in the game.
+
+### What the numbers mean
+
+- **Function order is solved by /ORDER**: 4,247 of 4,247 emitted functions are in the game's order, 579 of them at the game's address. The drift
+  starts at 0x33740 and has 17 steps, all but one (0x68620: 16 bytes of padding) at functions that differ or are missing. Without /ORDER only 2,760 are in order, because 151 of 522
+  source files do not define their functions in address order (1,367 functions). .text does not mind; strings, float pool and
+  function-local statics follow the source order, so they do.
+- **One float value, one address.** The game's functions read 795 float values from .rdata, and each value from exactly one address (7,986 reads):
+  597 in the float pool, 186 in the const block, 12 behind the strings. So a literal and a named constant of the same value are one object to the
+  code. Of the 186, 77 are the only copy in the block, 37 the last, 17 the first and 55 some copy in between; which copy it is, is not explained.
+- **The const block is mostly one header, repeated.** 108,560 of its 159,744 bytes are the same float runs in about 519 files (2.236936, 0.44704,
+  3.28084, .. 22, 27, 36, 0.125, 0.875). The same headers give 13,151 of the 13,958 entries of the initialiser table.
+- **Which header constants leave a copy per file** (experiment build/agent_p2x/hc, vc71, /GL): a plain `const float` stays in .rdata once per
+  including file if another header variable's start value reads it, or an inline function in the header does, even one nobody calls. One that
+  nothing in the header reads leaves nothing; nor do static const, selectany, products, quotients, int or double literals. So the repeated run
+  lists the inputs of the header's other constants and inline functions, in definition order.
+- **Initialisers.** The game has 13,958 bodies but only 416 different ones (addresses masked). Ours: 76 bodies; 27 equal some body of the game, 16
+  the one for the same object. Many of ours fill a table in one body where the game has one per element.
+- **EA.** Compiled plain, 449 of 450 functions of src/eaonline equal the XBE outside relocations (90,235 bytes; 0x213280 open on that tree). Not
+  in the link yet: tools/finallink.py still uses the extracted b3ea blob.
+- **Libraries.** Placed from the real .lib files, but in another member order: XMV has 3 runs of constant shift, WMADEC 5, D3D 9, XPP 33, XNET 37,
+  XONLINE 40, DSOUND 73, the .text part 198. All known functions of XMV, WMADEC, D3D and XGRPH are there; the 33 names missing elsewhere are
+  mostly second names of folded bodies.
+
+### Functions that differ or are missing (31)
+
+| functions | state | cause |
+|---|---|---|
+| 0x5C380 0x5CA10 0x5F4A0 0x8A730 0xF2010 0xF31E0 | differ | open in ltcgfull too |
+| 0xA66A0 | not emitted | its caller names it `Activate@C_vt_003ABFA4`, the body is `Activate@COnlineScreen3ABFA4` |
+| 0x43EC0 0x16C370 0x16C390 | not emitted | the only callers, 0x2C640 and 0x16C4B0, use a second body (DrawRoadStrip in track_002.cpp, GetFreeSpace / GetCoverValue in ai_014.cpp) |
+| 0xFC3D0 0x1A9930 0x1A99F0 | not emitted | constructors; the start-up blob calls the first two, 0x1A9930 the third; they come with item 5 |
+| 0x10FC30 0x11A7B0 0x11A7E0 | not emitted | expanded in their callers 0x113960, 0x11ECF0, 0x11FFA0, which therefore differ; cause open |
+| 0x33130 0x33740 0x3C390 0x3D500 0x3D620 0x3D890 0x42BC0 0x1891F0 0x151D0 0x1C9200 0x1C92C0 | differ | cause open: right in ltcgfull, and still right in a relink of it with /OPT:REF. Defining the RenderWare globals in the blob object instead of through a linker alias changed nothing |
+| 0xA59A0 | differs | two addresses of the game (0x56ED58, 0x405660) are one object in ours |
+
+The relink with /OPT:REF alone (tools/relink.py; 4,242 of 4,257 match) no longer emits nine functions: 0xA66A0, the six above that no call
+reaches, and 0x1ADA40, which water.cpp calls under the name Mvp_RenderStreamCube_1ADA40, with 0x1AD5E0, which only 0x1ADA40 calls.
+
+### Work list, by yield
+
+| # | item | evidence | blocks | first step | one agent, in parallel? |
+|---|---|---|---|---|---|
+| 1 | Close the 31 functions above | table above; 17 drift steps | their 34,384 B, and the drift of the 1,972 functions that differ only in code addresses | the second names (0xA66A0, 0x43EC0, 0x16C370, 0x16C390); then bisect 0x3D620 (112 B) between relink.py and finallink.py, one input at a time | yes: names, and bisecting, are two jobs |
+| 2 | The shared header: constants, inline readers, derived constants | 108,560 B of the const block; 13,151 initialisers, about 420 KB of .text$yc; 52.6 KB table; 52.6 KB .bss | no function's instructions; the largest part of the blobs | write the run of ONE include profile as a header, include it in two files, compare with config/xcu/xcu_segments.csv and xcu_blocks.csv | one agent designs it (names decide .bss order: bss-order.md); then batches |
+| 3 | Library placement | the first XAPI function (0x1CF537) lies 0x498 late in p2f; 634 functions use moved addresses in the library part of .text, 208 in the library sections | part of the 1,972 | /ORDER the library members of XMV (3 runs) and D3D (9 runs) as a trial; then why XPP lacks 0x554 B and D3D 0x338 B | yes |
+| 4 | Data without an original address | 129 globals (about 14 of them the D3D library's C names) could not be tied to an address, 35 strings are ambiguous; .bss moves in 167 functions, .data in 61 | up to 228 functions | many names carry the address (g_ps3E8288, g_vsDecl38756C): teach tools/finaldata.py to read it; then symbols.csv rows | yes |
+| 5 | File-local initialisers | 807 bodies of the game, 16 of our 76 right | the start-up blob; 0xFC3D0, 0x1A9930, 0x1A99F0 | split the table fills into one variable per element, one file at a time | yes, per file |
+| 6 | Definition order | 1,367 functions in 151 files (ai_016 63, gamemodes_007 59, audioengine 58, score 50) | string order (1,050 of 1,334 in order), float pool (346 of 812 in order) | move functions in one file, check with ltcgfull (order can turn register ties) | yes, per file; not while others edit the file |
+| 7 | Tables src/ does not define | our objects cover 30 KB of the 160 KB const block and 82 KB of the 371 KB .data; the largest gap in .data is about 82 KB of fonts (0x3C9BB8, 0x3DA2B8, 0x3E3A98) | no function; blob bytes | tools/gentables.py for the fonts | yes |
+| 8 | Second names and vtable placeholders | 27 aliases to another src name, 194 traps without an address, 44 vtables with unmapped slots | vtable order (47 of 184 in order), vtable bytes | the list below | yes |
+| 9 | Texts the game keeps as `const char x[]` | 36 texts, 31 functions, 178 moved reads; 156 of them the Score.cfg path in 0x190430 (0x3A4990), 7 in 0x17A0F0 (0x3A2E48) | 14 functions | turn the literal into a file-level const array at the game's place in the block | yes, small |
+| 10 | EA objects instead of the b3ea blob | 449 of 450 equal | 90 KB of blob | add the plain objects as a library behind xonlines in tools/finallink.py; `_EaDnsPoll` must be the function at 0x2268C0 (calls at 0x2225FA, 0x2226F6) | yes |
+
+Items 1, 3 and 4 raise the count of equal functions; 2, 5, 7 and 10 replace blobs. *Guess*: with 1 and 3 done, the 1,972 functions follow without
+further work, since nothing else in them moves.
+
+**Second names (item 8).** `Slot0` / `Slot1` / `Release` of C_vt_003AB4B8, 003ABE2C, 003ABEFC, 003ABFFC, 003AC084 = NullFunction 0x20CD0; `Slot0` of
+C_vt_003AB498, 003AB528, 003AB548, 003AB568, 003AB580, 003AB5B0 and CB3ChatDisplayComponent = 0x249B0; C_vt_003A9AEC::* = CChildGroup
+0x1C8720-0x1C8850; Slot0 of C_vt_003AC084 / 003AC094 = 0x968F0 / 0xAE320; CStatusTable::V00 = 0x22F60; LobbyRequestGetId = DvdFTell 0x1B35F0 (*guess*:
+folded in the game, two bodies in the source); CHddFile::Cancel = 0x24B90. Written twice and folded by the linker (the game's address): FlowStepDEnter
+0x6C720, RejoinResult 0x6E060, FlowState130_PromptResult2 0x6F0C0, ShowMenuMode2 0x8D490, CRaceTaskBase::Slot6 0x2D300, LengthOf / CrashLengthOf /
+ResultLengthOf 0x13C10.
+
+### Repairs in the tools
+
+- tools/finallink.py: `--snapshot`, `--init-cut`, 11 function starts taken from src/ annotations, data pointers and start-up calls of the blobs
+  to functions with register arguments dropped (each made LTCG keep the declared convention; the data words that look like 0x300A0, 0x40310,
+  0x60EE0 and 0x142910 are in no vtable and taken for plain numbers; `dropped_blob_references` in summary.json lists all 16), folded second
+  names in the order file, one run of trap bytes. It also stopped on the MVP's initialiser overlay since esc655; that overlay is off here.
+- tools/finaldata.py: float literals by the address the game reads (`float_reads`).
+- `--init-cut 0xA00` drops the end of the start-up blob, because our own 76 initialisers stand in front of it. Without it .rdata starts 0x8A0
+  bytes late and no data address is right.
+
 

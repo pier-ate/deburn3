@@ -491,6 +491,8 @@ class Blobs:
             rt = self.region_of(va)
             if rt is not None:
                 defs[id(rt)][self.sym(va)] = va
+        for name, va in getattr(self, "extra_names", {}).items():     # tools/finallink.py (p2x); empty for the MVP
+            defs[id(self.region_of(va))][name] = va
         objs = []
         for r in self.regions:
             base = r["start"] - r["start"] % r["align"]
