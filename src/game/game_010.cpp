@@ -136,12 +136,12 @@ static __forceinline void StripAt(const CVec4 *colour, const CVec2 &origin, cons
     Draw2DTexturedStrip(colour, &o, quad, 4, uvs);
 }
 
-// The two colours of a prompt's gradient. A struct, not `CVec4 cols[2]`: in the whole-program link a local array
-// of vectors is constructed through the vector constructor iterator (0x11000), which the game does not call here.
-struct SPromptColours
-{
-    CVec4 mid, lo;
-};
+// The prompt callbacks' constants by name (n14x), as in the game's list of this file at 0x389D90: 0.4, 0.5, -0.2, 0.036, 0.1, 0.5, .., 1.6, 1.5, ..
+// 0x5AC20, 0x5B670 and 0x5C380 all read 0.036f from there (0x389D9C), the others from the literal pool.
+// The list also has the far shadow's 0.1 and 0.5 (0x389DA0) and the swell's radius 1.6 (0x389DD4); they stay literals or kPromptHalf here: every name with file scope that is
+// used in this file moves the index of g_2dScratch by one, and 0x5C380's two loads at the loop end stand in the game's order only while (index & 3Fh) is 2Ah..3Fh.
+static const float kPromptShadow = 0.036f;          // 0x389D9C: the drop shadow's distance
+static const float kPromptSwell = 1.5f;             // 0x389DD8
 
 // FUNCTION: 0x0005c380 StrikeSpriteDraw (m10h 122 -> MATCH: the two colours are two vectors, not one struct. Slots of locals with equal
 // use counts per byte are ordered by an unstable sort, so one more or one fewer local in memory permutes all of them. History:
@@ -190,7 +190,7 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     lo = LerpCall(lo, g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
 
     const CVec2 &size = spr->size;
-    CVec2 edge(view->scale * 0.036f, 0.036f);   // i2d: a vector, 137 -> 124
+    CVec2 edge(view->scale * kPromptShadow, kPromptShadow);     // i2d: a vector, 137 -> 124
     CVec2 s2(size.x * edge.x, size.y * edge.y);
     CVec2 e2 = s2 * 2.77777791f;            // 0x4031C71D at 0x3B1FD0 (esc208: 2.7777777f is 0x4031C71C)
     float shear = spr->size.x / spr->size.y;
@@ -846,9 +846,13 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
 // quads moved, copy each junction's ends again (vertex 4 = 3, vertex 5 = 6, ...), last junction first.
 // cos of each lane: radialblur.h's CosV (0x45910) expanded, maths.h's asm Cos per lane (the game's
 // `movss [arg],xmm; fld [arg]; fcos; fstp [r]` per lane; the result is copied back over the argument)
-static __forceinline float PromptEase(float t)
+// 2t - t^2 in steps and by reference (n14x): the copy `r = t` costs the register allocator nothing, so the loop's 0.5f comes before this t (XMM3 and XMM4, 0x5BBC0).
+static __forceinline float PromptEase(const float &t)
 {
-    return t * 2.0f - t * t;
+    float r = t;
+    r *= 2.0f;
+    r -= t * t;
+    return r;
 }
 
 static __forceinline CVec4 PromptCos4(const CVec4 &a)
@@ -899,39 +903,20 @@ static __forceinline float SquaredLength(const CVec2 &a)
     return a.x * a.x + a.y * a.y;
 }
 
-// Both reciprocals of a size; the caller then divides x by the text scale (n7x). x is two values for the compiler that way and stays in memory, as in the game
-// (0x5B906); in one expression (`1.0f / size.x / scale`) it takes XMM5 from the vertex loop's 1.5f.
-static __forceinline CVec2 RecipU(const CVec2 &a)
-{
-    return CVec2(1.0f / a.x, 1.0f / a.y);
-}
+// Accessors for the components of a vector (n14x). A component that PromptDrawB names itself gets an early symbol number, one that only inlined functions touch a late one,
+// and the numbers decide which operand of a sum or product is loaded first ("n5x"): offB, inv and uv go through these.
+static __forceinline float XOf(const CVec2 &v) { return v.x; }
+static __forceinline float YOf(const CVec2 &v) { return v.y; }
+static __forceinline void AddX(CVec2 &v, float f) { v.x += f; }
+static __forceinline void DivX(CVec2 &v, float f) { v.x /= f; }
+static __forceinline void DivY(CVec2 &v, float f) { v.y /= f; }
 
-// n7x (239 -> 222): START HERE. The statements are m64x's form s2 and the registers are the game's (0.5f XMM3, 1.5f XMM5, 2.0f XMM6, 1.0f XMM7, c and inv in memory),
-// all but the sum of ang.z and ang.w's t. 2.5f is really the pool's literal (34 functions of many files read 0x3A2D50); written so it scores 233 with one swap left:
-// 0.5f in XMM4 and ang.w's t in XMM3 (key of t 768, of 0.5f 710: two webs fewer in that block would turn it). Left besides: the game ends inv.x (0x5B906) before it
-// starts inv.y, and loads wh.y first; 1.5f in front of 1.0f at the loop heads; offB first in o2, offA first in o3; about 90 rows of slots (offB is at 0x8C, ours 0x6C).
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 222; m25p 281 -> 239, 57 builds: `g` in one expression with (t + 1) written out in it (alone 288:
-// it raises g's reference count, so the slot group of `a` / o1..o5 / g lands at 0x10 as in the game) and the ghost corner as `g + *p * k`.
-// Left: inv through a temporary, ang.z's sum turned (two statements turn it back but put 0.5 in XMM4: 255), about 25 rows that are not
-// slots. m14r unchanged, 14 forms: block scopes from c, inv, wh or g to the end 281, one-statement g with k first 310 (slots 0x10..0x34), with inv direct 360. m12r unchanged, 78 forms: 262 with volatile reads in nx, c.x and ang.z and AddXY for o2 / o3; `g = spr->size * grow * 0.5f * (1.0f - k)` with k formed first puts the slots 0x10..0x34 right (307);m10h unchanged, 27 forms: ang.z in two statements gives the game's order of that sum and the early view->m_0c load but
-// moves 0.5f (297); with inv's two stores volatile also the direct store of inv (372); two CVec4 instead of SPromptColours 304; `* one` 383-406; m5c 291 -> 281: 2.5f is the const object at 0x3A2D50 (m3b). In the game `a`, the
-// five origins and `g` share one slot (raw 0x18), the products' temporaries sit at 0x20; one vector for all of them
-// 370-451, `const CVec2 &size` 410, inv written directly 295, exposed 492. History: l1s 415 -> 291: the ghost offset in three statements on one variable (its
-// slot group: -73), both cosine averages in a vector before the sway, p written through Set after both sums, uv from MulInv.
-// Left: `inv` copied through a temporary (written directly it goes into registers, 313-542; the game stores it directly and still
-// reads it from memory), 0.5 in XMM4 for the game's XMM3, the slot of `a` / o1..o4 below the product temporaries (~130 rows).
-// i9p 420 -> 415, ~3,700 annealed forms: one corner counter j for both
-// loops, passed to PromptFixStripJoins (the game reads the slot set to 4, 0x5BD36 and 0x5C24E: `count` was wrong).
-// Left: ~200 of the 415 are stack-slot rows; the products of the wobble and lens blocks in the other operand order.
-// i5p 437 -> 420, ~1,800 climbed forms: the edge factors in a vector, inv before wh, products and sums by value.
-// h18d 526 -> 437: offB sheared in place as in PromptDrawA, inv / d / *p forms (~205 climbed). h15d 579 -> 526: the two colours in a struct (see SPromptColours; the array called
-// the constructor iterator in the whole-program link only, 654 there), the cosines written back into the angle vector, HalfSum
-// (the game's four products by 0.5), the edge widths from ShadowEdge, d / uv / g assigned, ~550 forms
-// climbed. Frame size agrees now. Left: the game keeps inv and c in memory and 2.0 / 1.5 / 1.0 in XMM6 / XMM5 / XMM7.
-// False form: `MinF(t15, 1.0f)` for grow, and ey before size.x in shear (other rounding than the game's). h9d 642 -> 579: the cosines in a vector of their own, `count` before `amp`, `wh`
-// before `inv`; about 180 forms. Left: the game keeps two products per cosine average (`y * 0.5 + x * 0.5`), ours folds them to
-// one (`(y + x) * 0.5`) in every form tried (statements, vectors, a mix helper, a halved CVec4), keeps `inv` in memory, and
-// counts the four corners in EAX from a slot set to 4. h2k 720 -> 626: the ghost offset in two statements (`g = size * grow * 0.5f; g = g * (1.0f - k)`: -74), the two cosine averages in a CVec2 before either p store (the game computes both, 0x5BC90..0x5BCF4, then loads p->x) with the corner loop as a count-down `for`, offB before offA and ey before ex; left: the lens block computes nx before ny in the game, `count - 4` still CSE'd between the join loops, `offB + pos` loads the offset first in the game, the 0.5 / 1.0 / 2.5 constant registers; no gain: d * inv as a vector (662+), s * n + c through operators (695+), `*p += a * wobble` (646+); w39b 740 -> 724: PromptFixStripJoins writes the two copies through the array indices (`g[k - 1] = g[k]; g[k - 2] = g[k - 3];`) instead of a `CVec2 *v = &g[k - 3]` pointer: the loop body and its IV (&g[k - 3], offsets 0x18/0x10/0/8) are now the game's; left from that loop: ours CSEs `count - 4` between the two join loops (stores it at [esp+0x80]; the game reloads count and adds -4 at both sites, `mov eax,[esp+0x3c]; add eax,-4`); tried w39b, no gain: the lens bulge as a `static __forceinline PromptLens(p, c, inv, wh)` helper (same code, 746), `c = (t15 * size.x, ..)` operand order (canonicalised, same), inv built field by field (773), the two cosine-average terms as four separate `x * 0.5f` floats (722 insns instead of 718, game 730, but 755: the 0.5 constant moves to xmm4 and the allocation shifts; VC folds `ang.y * 0.5f + ang.x * 0.5f` to `(y + x) * 0.5f`, the game keeps four mulss: the game's 0.5 lives in xmm3 for the whole loop), `CVec2 sway(..); *p = *p + a * sway` (772: copies), the ghost g as `CVec2(grow * size.x, size.y * grow) * 0.5f * (1 - k)` (840, 708 insns: elides a temp copy the game has), g as three named CVec2 steps (847); register state still left: the game keeps inv and c entirely in memory ([esp+0x50/0x54], [esp+0xa8/0xac]) and hoists 2.0/1.5/1.0 into xmm6/xmm5/xmm7 for the loop (re-materialised at both back-edge entries), ours keeps inv.x in xmm6 and c.y in xmm7 and reloads 2.0/1.5. Earlier: w29b 805 -> 740: `t * 2 - t * t` is a forceinline helper per use (PromptEase(view->m_0c) in ang.x and ang.w: each call loads t itself; written twice inline VC CSE'd the second one, the game does not: 718 insns vs 711), the bulge multiplier a named float (`float bulge = f * f * 1.5f + 1.0f; CVec2 s = wh * bulge;`: 757 -> 740); left: the game keeps 2.0/1.5/1.0 in xmm6/xmm5/xmm7 over the deform loop (ours re-loads them), the frame (0x174 vs 0x134), the first size.y read is [esi+4] (esi = &spr->size) where ours reads [ebx+0xc]; tried w29b: PromptFixStripJoins with an explicit walking pointer (`v -= 6`, for or do-while: 837/872; the game's IV is &g_2dCorners[k-3] and ours biases it by +8), the ghost g as CVec2(grow * size.x, size.y * grow) (840); esc497 892 -> 801: ex and shear one statement per product in the existing order (scale / size.y * size.x * ey * -0.4; PromptDrawA's ey-first order scored 905), o1..o5 each in its own block (esc474 slot sharing); esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
+// FUNCTION: 0x0005b670 PromptDrawB (n14x 222 -> MATCH, plain C++. Do not add or remove a local, a named constant or an inlined call: the symbol numbers of the whole
+// function hang on them. What it took: the two colours as two vectors (every stack slot, 222 -> 112), 2.5f from the pool (90), PromptEase in steps and by reference,
+// c and inv filled one lane after the other (35), offB / inv / uv through accessors and the sums o1..o3 through AddXY (4), and the constants by name: a named constant
+// takes a symbol number of its own; with the names used here the pool symbol of 1.5f no longer fits below 40h and becomes a late one, and then its reload stands in
+// front of 1.0f's where the loop starts (0x5B995). False forms: `MinF(t15, 1.0f)` for grow, and ey before size.x in shear (other rounding than the game's).
+// Earlier work, 1779 -> 222: docs/research/batches/m25p.md, n7x.md and the file's git history.)
 // Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
 // is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
@@ -947,46 +932,48 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         PromptDrawA(spr, ctx);
         return;
     }
-    SPromptColours cols;
+    CVec4 mid, lo;                          // n14x: two vectors, as in StrikeSpriteDraw: every stack slot is the game's (222 -> 90)
     switch (view->m_10) {
     case 0:
-        cols.mid.v = g_colourWhite.v;
-        cols.lo.v = g_colourWhite.v;
+        mid.v = g_colourWhite.v;
+        lo.v = g_colourWhite.v;
         break;
     case 4:
-        cols.mid.v = g_hudManager.colourMid.v;
-        cols.lo.v = g_hudManager.colourLo.v;
+        mid.v = g_hudManager.colourMid.v;
+        lo.v = g_hudManager.colourLo.v;
         break;
     case 5:
-        cols.mid.v = g_strikeColours[0].v;
-        cols.lo.v = g_strikeColours[1].v;
+        mid.v = g_strikeColours[0].v;
+        lo.v = g_strikeColours[1].v;
         break;
     }
-    cols.mid.v = LerpCall(g_colourWhite, cols.mid, view->m_0c).v;
-    cols.lo.v = LerpCall(g_colourWhite, cols.lo, view->m_0c).v;
-    CVec2 offB(view->scale * 0.036f, 0.036f);       // n7x: from here to inv, sizes multiplied in place
+    mid.v = LerpCall(g_colourWhite, mid, view->m_0c).v;
+    lo.v = LerpCall(g_colourWhite, lo, view->m_0c).v;
+    CVec2 offB(view->scale * kPromptShadow, kPromptShadow);
     offB *= spr->size;
-    CVec2 far2 = offB * 2.777778f;
+    CVec2 far2 = offB * 2.777778f;          // 0.1f / kPromptShadow; written as the division it takes one symbol number too many (76)
     float shear = view->scale / spr->size.y * spr->size.x;
-    shear = shear * offB.y * -0.4f;
-    CVec2 offA(shear - offB.x, offB.y);
-    offB.x += shear;
+    shear = shear * YOf(offB) * -kPromptShear;
+    CVec2 offA(shear - XOf(offB), YOf(offB));
+    AddX(offB, shear);
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
-    CVec4 halfBlack = black * 0.5f;
-    float t15 = view->m_0c * 1.5f;
+    CVec4 halfBlack = black * kPromptHalf;
+    float t15 = view->m_0c * kPromptSwell;
     float grow;
     grow = MinF(1.0f, t15);
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
     if (quads <= 0)
         return;
-    CVec2 c(t15, 0.5f);
-    c *= spr->size;
+    CVec2 c(spr->size.x, 0.5f);             // n14x: c and inv in place, one lane after the other (0x5B894..0x5B914)
+    c.x *= t15;
+    c.y *= spr->size.y;
     count = quads * 6 - 2;
     float amp = MaxF(0.8f - view->m_0c, 0.0f);
-    CVec2 inv = RecipU(spr->size);
-    inv.x /= view->scale;
+    CVec2 inv(1.0f / spr->size.x, 1.0f);
+    DivX(inv, view->scale);
+    DivY(inv, spr->size.y);
     CVec2 wh(view->scale * spr->size.x, spr->size.y);
     CVec2 *p = g_2dCorners;
     int j;      // the corner counter: the join fix-ups below take it (4 after either loop), see 0x5BD36 / 0x5C24E
@@ -998,19 +985,19 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 d.x *= inv.x;       // n7x: by component; through the operator the products are stored and read again
                 d.y *= inv.y;
                 float r2 = SquaredLength(d);
-                if (r2 < 2.5600002f) {
+                if (r2 < 2.5600002f) {              // 1.6f * 1.6f and its reciprocal
                     float f = 1.0f - r2 * 0.390625f;
-                    f = f * f * 1.5f + 1.0f;
+                    f = f * f * kPromptSwell + 1.0f;
                     CVec2 s = wh * f;
                     s *= d;
                     *p = s + c;
                 }
                 CVec2 uv = MulInv(*p, inv);
                 CVec4 ang;
-                ang.x = PromptEase(view->m_0c) * 23.0f + uv.x * 1.5f;
-                ang.y = view->m_0c * 9.0f + uv.y * 4.0f;
-                ang.z = view->m_0c * 7.0f + uv.x * g_k3A2D50;      // 2.5f; the const object (m3b: 291 -> 281)
-                ang.w = PromptEase(view->m_0c) * 19.0f + uv.y;
+                ang.x = PromptEase(view->m_0c) * 23.0f + XOf(uv) * kPromptSwell;
+                ang.y = view->m_0c * 9.0f + YOf(uv) * 4.0f;
+                ang.z = view->m_0c * 7.0f + XOf(uv) * 2.5f;
+                ang.w = PromptEase(view->m_0c) * 19.0f + YOf(uv);
                 ang = PromptCos4(ang);  // back into the angles, as in the game (0x5BC75..0x5BCF0)
                 CVec2 avg(HalfSum(ang.y, ang.x), HalfSum(ang.w, ang.z));
                 CVec2 wobble(Get(a.x) * avg.x, Get(a.y) * avg.y);
@@ -1025,11 +1012,11 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     Set2DTexture(((CPromptFont *)view->font)->texture);
     // (esc497: each origin in its own block, so the slots can be shared: esc474)
     {
-        CVec2 o1 = AddXY(far2, spr->pos);
+        CVec2 o1 = AddXY(spr->pos, far2);
         Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o2 = spr->pos + offB;
+        CVec2 o2 = AddXY(spr->pos, offB);
         Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
     }
     {
@@ -1048,8 +1035,9 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         if (view->m_10 > 3 && view->m_10 <= 5) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
+            float fade = (float)view->m_12 * 0.003921569f;
             // BEHAVIOUR FIX (0x5BFCA): dir and span exchanged, as PromptDrawA's call (0x5B63F)
-            DrawFadeQuads(&spr->colour, &cols.mid, &cols.lo, &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, (float)view->m_12 * 0.003921569f);
+            DrawFadeQuads(&spr->colour, &mid, &lo, &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, fade);
         }
     } else {
         Draw2DTexturedStrip(&spr->colour, &spr->pos, g_2dCorners, count, g_2dUVs);
@@ -1075,8 +1063,9 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         if (view->m_10 > 3 && view->m_10 <= 5) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
+            float fade = (float)view->m_12 * 0.003921569f;
             // BEHAVIOUR FIX (0x5C334): dir and span exchanged, as above
-            DrawFadeQuads(&ghost, &cols.mid, &cols.lo, &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, (float)view->m_12 * 0.003921569f);
+            DrawFadeQuads(&ghost, &mid, &lo, &spr->pos, g_2dCorners, g_2dUVs, count, &dir, &span, fade);
         }
     } else {
         Draw2DTexturedStrip(&ghost, &spr->pos, g_2dCorners, count, g_2dUVs);

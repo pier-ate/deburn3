@@ -1797,22 +1797,23 @@ extern const float g_k3A795C;  // 0x003A795C
 extern SVec4Init g_boostGlowTintData;  // 0x003FCB00
 #define g_boostGlowTint ((CVec4 &)g_boostGlowTintData)
 static __forceinline void PutPair(CVec2 &d, float x, float y) { d.x = x; d.y = y; }
-// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING 106; m14r unchanged, 10 forms: `* one` on yT, uScale's sum in an accumulator 106, fade first 157, yT / yB from one read of g_bf430 196. m12r unchanged, 10 forms: block borders in the head and fade-first orders 125-242;m9r unchanged, 58 forms: uScale read volatile in the product at n - 4 gives the game's two memory products, 90 (not kept); with it and a volatile fade in the `2.0f * fade` test, fade can be formed first as in the game, 94. ~35 other prologue orders 122-229, c or yT raised by equal arms 180-288; m4b unchanged, 15 forms: 1.0f in a local 106, volatile g_bf430 111;m2b unchanged, 12 forms: uvs / pts in one array 122, all three in a struct 178, fade first 157, ternaries on fade / uScale 106. l3b 109 -> 106: every store of the else arm and of the tail is now in the game's order; left is only the prologue's order and the XMM rotation (c / yT / 1.0f). About 45 forms: common stores written in both arms 133-171 (that puts c in XMM7 but swaps uvs and pts), 20 prologue orders with fade first 140-261 (frame 0x134). i4b 120 -> 109: whole corner pairs written by one helper, `clear` first, the colour as an _mm_mul_ps assigned after yB, u at n - 3 read back from n - 4 (~2,300 climber builds, vertex by vertex forms 158). Left: the game has c / yT / the 1.0f temporary in XMM7 / 6 / 4, ours 6 / 4 / 7. h2f 222 -> 120:the colour first, the per-vertex stores in the order a hill climb over their positions found (~400 builds), the x of the cut fade kept in `x` itself; the frame is the game's 0x124 now. The same statements in tidy per-vertex x, y, u, v, colour orders (8 orders per vertex group, ~150 builds) reach only 210. w49ac (222, no change): the game's statement order is exactly the source's (fade, xEnd, yT, yB, uScale, c, clear, xs); tried `cols[k].v = c.v` for the four c stores and four per-use `.v = _mm_setzero_ps()` stores with no `clear` local (222 / 222, 154 insns): c is still spilled at its definition (frame 0x134) while the game spills uScale ([esp+8]) and fade ([esp+0xc]) and keeps c in XMM7; ours keeps the 1.0 constant (xmm7) and uScale (xmm4) in registers, i.e. the allocation order, not the source order or operator=, decides; w26a 228 -> 222: `CVec4 c` assigned after uScale and before `clear` (the game's `mulps xmm7,xmm0` comes right after the uScale divss and before the zero store); clear before c: 224; left: the game keeps c in XMM7 and `clear` in a stack slot (the slot below cols), ours the reverse (c in [esp+0x98]), so ours reloads clear (xmm4) for cols[n-2]/[n-1]; pts/uvs slots still swapped; older: structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores; esc425 at 228: ours now puts pts at +0x20 and uvs at +0x60 (game the reverse) whatever the declaration order (`CVec2 pts[8], uvs[8];` unchanged 228), and c is still spilled to +0x98 where the game keeps the zero temp)
+// FUNCTION: 0x0004a470 BoostFlameSide3 (n11x 106 -> 0, plain C++: u written in both arms, seen from the game's slot order: uScale in front of fade)
 // One coloured strip over the bar from -g458 widths to the fill's end + g470, fading in and out over g4AC widths
 // at both ends (transparent ends; 6 points when the strip is shorter than two fades, else 8), texture
 // g_boostGlowTex[(int)(v * 25) % 20]. cdecl.
 void BoostFlameSide3(CHudSprite *spr, float y, float v)
 {
+    // n11x: the statement order is the game's, read off its registers; u stands in both arms (the compiler joins the two)
     CVec2 uvs[8], pts[8];
     CVec4 cols[8];
-    const CVec4 clear(_mm_setzero_ps());
-    float yT = g_bf430 * spr->size.y;
-    float yB = (g_bf430 + g_bf4B8) * spr->size.y;
-    float xs = (0.0f - g_bf458) * spr->size.x;
-    float xEnd = (y + g_bf470) * spr->size.x;
     CVec4 c;
     c.v = _mm_mul_ps(g_boostGlowTint.v, spr->colour.v);
+    const CVec4 clear(_mm_setzero_ps());
+    float xs = (0.0f - g_bf458) * spr->size.x;
+    float xEnd = (y + g_bf470) * spr->size.x;
+    float yT = g_bf430 * spr->size.y;
     float fade = g_bf4AC * spr->size.x;
+    float yB = (g_bf430 + g_bf4B8) * spr->size.y;
     float uScale = (g_bf458 + g_bf470 + 1.0f) / spr->size.x;
     PutPair(pts[0], xs, yT);
     PutPair(pts[1], xs, yB);
@@ -1822,35 +1823,35 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v)
     cols[1] = clear;
     float len = xEnd - xs;
     int n;
-    float x;
-    if (2.0f * fade >= len) {
+    float x, u;
+    if (2.0f * fade >= len) {       // too short for two full fades: one point in the middle
         x = (xEnd + xs) * 0.5f;
         n = 6;
+        u = (x - xs) * uScale;
     } else {
         float x0 = xs + fade;
         float u0 = (x0 - xs) * uScale;
-        uvs[2].x = u0;
-        uvs[3].x = u0;
-        uvs[3].y = 1.0f;
-        x = xEnd - fade;
         PutPair(pts[2], x0, yT);
         PutPair(pts[3], x0, yB);
-        uvs[2].y = 0.0f;
+        PutPair(uvs[2], u0, 0.0f);
+        PutPair(uvs[3], u0, 1.0f);
         cols[2] = c;
         cols[3] = c;
+        x = xEnd - fade;
         n = 8;
+        u = (x - xs) * uScale;
     }
     PutPair(pts[n - 4], x, yT);
-    uvs[n - 4].y = 0.0f;
-    uvs[n - 4].x = (x - xs) * uScale;
-    PutPair(uvs[n - 3], uvs[n - 4].x, 1.0f);
-    cols[n - 4] = c;
     PutPair(pts[n - 3], x, yB);
+    PutPair(uvs[n - 4], u, 0.0f);
+    PutPair(uvs[n - 3], u, 1.0f);
+    cols[n - 4] = c;
     cols[n - 3] = c;
+    float uEnd = len * uScale;
     PutPair(pts[n - 2], xEnd, yT);
-    PutPair(uvs[n - 2], len * uScale, 0.0f);
     PutPair(pts[n - 1], xEnd, yB);
-    PutPair(uvs[n - 1], len * uScale, 1.0f);
+    PutPair(uvs[n - 2], uEnd, 0.0f);
+    PutPair(uvs[n - 1], uEnd, 1.0f);
     cols[n - 2] = clear;
     cols[n - 1] = clear;
     Set2DTexture(g_boostGlowTex[(int)(v * 25.0f) % 20]);

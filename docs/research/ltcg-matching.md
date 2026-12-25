@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 234 sections, 692 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 235 sections, 694 KB
 
 | # | Section | File |
 |---|---|---|
@@ -652,14 +652,15 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
-| 638 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
-| 639 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
-| 640 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
-| 641 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 642 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
-| 643 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
-| 644 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and register keys from block counts (2026-12-26) | this file |
+| 637 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
+| 638 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
+| 639 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
+| 640 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
+| 641 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 642 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 643 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 644 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
+| 645 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7808,6 +7809,22 @@ docs/research/batches/m64x.md.
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
 
+## n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26)
+
+0x5B670 PromptDrawB 222 -> MATCH, plain C++, also in a relink. Evidence in batches/n14x.md; tools in build/agent_n14x/.
+1. **Whether two like vectors are one struct or two objects can be read from the slot order**: slots are sorted by references * 1000 / size, and an asm block with a memory operand counts 2 for EACH
+   address-escaped object in scope, so two vectors get a higher density than the struct of both. Run the slot model with structs split and joined before building any form (7 of 30 slots -> 30 of 30).
+2. `const float &t; float r = t; r *= 2.0f; r -= t * t;` : the copy costs the allocator nothing, which lowers t's key (768 -> 576). `t * 2 - t * t` by reference loads t twice.
+3. A vector of quotients that the game builds in place and keeps in memory: start values in the constructor, then one lane after the other.
+4. **Symbol numbers can be solved without a link**: measure the shift of each neutral change once per operand order (compile only); the shifts add up; compute the combinations that satisfy every order,
+   check a few, link once (13 orders, 35 -> 4 at the first link).
+5. Two constants reloaded side by side at a loop entry in the wrong order: "n15x" 1, found independently; the NUMBER of file-scope names counts, and the compile-only build shows it.
+6. **The address chains.** Immediate constants and addresses of globals get provisional live ranges in a table of 64 chains: a constant in (value & 3Fh), a global's address in (its index among the program's symbols
+   & 3Fh). Those without a register give their numbers back in chain order, and the function's first variables take them. So one global symbol more or less ANYWHERE can exchange a pair of loads
+   (0x5C380: 22 of 64 indices of g_2dScratch are right). A place in a global stands in the chain of the GLOBAL: names that are places in one object in the game must not be objects of their own
+   (0x5F4A0, 0x5F0A0, 0x5FD30: the set-ups and rules objects in g_game). build/agent_n14x/hz.py prints the table.
+7. `[esi+4]` against `[ebx+0Ch]` for the same field tells a reference parameter (operator *=) from direct access through the object's pointer.
+
 ## n15x: named constants fill the globals' chunk; look at the third value (2026-12-26)
 
 0x11D460 6 -> 0 in the whole-program link, 0xB0AC0 32 -> MATCH (harness and link), plain C++. 0xF2010 (6) open. Evidence in batches/n15x.md; it answers the open question about 0x11D460 in m61x, n4x, n10x.
@@ -7929,10 +7946,10 @@ Both functions are in src/game/game_010.cpp: 0x5B670 PromptDrawB 239 -> 222, 0x5
 6. **Open: a tie on the symbol pad.** The order of the two reloads behind 0x5F0A0's search (uses, colour) follows the number of symbols in front of the file modulo 64: 0 at pads 14 to 36 of tools/padscan.py, 2 at the others and in the
    whole-program link. Same file, same kind of tie as 0x5F4A0 (0 at pads 1 to 14, 26 to 36, 55, 56) and 0x5FD30 (0 to 10, 46 to 49, 55 to 63). Five other forms (declaration order, where `uses` is declared, a slot variable) keep it. 0x1BB6B0 is 0 at all pads tried.
 
-## n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and register keys from block counts (2026-12-26)
+## n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26)
 
-0x16D420 AIAddSweptBox: 0 in the harness, 141 in the whole-program link -> 0 in both (the link with one line in audio_014.cpp; relink n11x_a: gained 1, lost 0). 0x4A470 BoostFlameSide3 stays at 106; what its
-registers need is computed (4). Evidence in batches/n11x.md, tools in build/agent_n11x/.
+0x16D420 AIAddSweptBox: 0 in the harness, 141 in the whole-program link -> 0 in both (the link with one line in audio_014.cpp; relink n11x_a: gained 1, lost 0). 0x4A470 BoostFlameSide3 106 -> MATCH.
+Evidence in batches/n11x.md, tools in build/agent_n11x/.
 1. **Wrong only in the link and no object is guilty: the inliner's thresholds.** Exchanging stand-ins for real bodies led nowhere: the score followed the AMOUNT of code (ai_014 + ai_016 alone 4, 141 from the 94th object
    on; 8,000 synthetic loop functions do it as well, 128,000 data symbols or 8,000 empty functions do not). The thresholds fall with the size of the program (esc27), and this driver had no `/d2` line. First test for such a
    function: one harness build with `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"`. If it shows the link's score, keep the line and repair the source against it.
@@ -7942,9 +7959,11 @@ registers need is computed (4). Evidence in batches/n11x.md, tools in build/agen
 3. **The order of two neighbouring reloads can hang on a literal in another file** (0x16D7EE, 2 in the link only). A float value has one home in the program, given by the first function compiled that needs it in memory:
    a named constant or a literal `__real@..`. SoundCurveSetDefaults in audio_014.cpp wrote 500.0f, the game reads the named 0x3A2808 there. The literal is one symbol more in front, 0.015258789's component moved from
    #3f to #40, its live-range number changed and the reloads changed places. fl.py lists the game's readers of a value with the address each one uses, homes.py the function that gives a value its home in a link.
-4. **Register keys solved from block counts (0x4A470, open).** With w16a's key (sum over the blocks of N * raw saving, minus N for a block only passed through; N = values referenced in the block) and the raw savings read
-   from a trace, the wanted order of registers turns into inequalities for N. Here x > u > zero >= yT > c gives N = (k + 1, 3, k, k + 3) with k at most 9 for head, short arm, long arm and tail; ours is (14, 3, 12, 13).
-   So the source has to lose references, not to change their order: 29,480 forms with other orders never gave the registers. Check of the reading: values made volatile are not counted; with fade, uScale, two more in
-   the head and one more in the long arm taken out, (10, 3, 9, 12), a plain compile gives exactly the game's registers. Which plain C++ does that is not known. Searches and traces of this kind need no link: about 2,000
-   forms of a 150-instruction function in 13 s and 100 MB (cc11.py, shp.py, tr11.py, lst11.py; n9x's method).
+4. **A slot order that the final code's references contradict shows code written in both arms** (0x4A470 106 -> MATCH, plain C++). References are counted before equal tails are joined (s1x rule 2). The game's 4-byte slots
+   are uScale, fade, len, x0; uScale and fade have four references each in the final code, and fade reaches its fourth first, so the sort would put fade in front. uScale must have been counted at least five times: one of
+   its uses stood in both arms. `u = (x - xs) * uScale` at the end of each arm gives the slots and, with them, all registers. Method: list the game's slots with their references, sort them by s1x's rules, and ask
+   at each disagreement which reference is missing (build/agent_n11x/gs.py prints game and ours side by side).
+5. **Do this before any search over statement orders.** 29,480 forms with that use behind the join never had the registers. Solving w16a's keys for the block counts gave a true condition on them, but my reading of it
+   (two values that are memory objects) was wrong: moving one use into the arms changes counts and savings of several blocks at once. Compile-only searches stay useful for the last step: 120 head orders in 2 s found the
+   one with no wrong row (cc11.py, shp.py, tr11.py, lst11.py; about 2,000 forms of a 150-instruction function in 13 s and 100 MB; n9x's method).
 
