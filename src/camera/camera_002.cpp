@@ -21,9 +21,14 @@ void GetTrackInfo(CgsID id, CTrackInfo *out)
 }
 
 // FUNCTION: 0x00158770
+// m33x: written through a pointer, as GetTrackNameId 0x158680: LTCG then does not treat the call as pure. Its only caller
+// 0xDB4E0 159 -> 89 (the game calls it in front of the argument pushes, 0xDC059); same bytes here.
 float GetTrackValue(CgsID id)
 {
-    return g_trackValues[FindTrackIndex(id)];
+    float value;
+    float *result = &value;
+    *result = g_trackValues[FindTrackIndex(id)];
+    return value;
 }
 
 // FUNCTION: 0x00158790

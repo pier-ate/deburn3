@@ -3464,9 +3464,9 @@ static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
 // ... and take the new entry's place (`at` = the layout call's result).
 static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
 {
-    CVec2 b = at;               // m20w: a box of its own, copied by component (95 -> 89)
+    CVec2 b = at;               // m33x: with `place` below the plain copy gives the game's slots
     b += g_fe4131C8[pl->m_04] / w->Raw<CVec2>(0x18);
-    g_fe57173C_14 = CVec2(b.x, b.y);
+    g_fe57173C_14 = b;
     g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
     return sc;
 }
@@ -3489,7 +3489,7 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
         : (sc = CVec2(1.0f, 1.0f)));
 }
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m20w 95 -> 89, 35 builds: SatNavArrive's own box copied by component; left: its sum lands in a temporary's slot, `b = at` in place gets the quotient's slot (97), a struct of both 91; the copy of x. m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m33x 159 -> 91 with the real GetTrackValue (0x158770, camera_002: writes through a pointer, so its call stays in place). The entry's place is a point of its own (`place`), the box in SatNavArrive copied plainly: every slot is the game's now (89 with the old fitted copy, slots wrong). Left: the first sum loads the box before the place (0xDB5E4), the copy of x (0xDB641), one loop pad. No gain: the x compare through helpers (91-118), the sum written out 111-252. Older, against a wrong stand-in: m20w 95 -> 89, 35 builds: SatNavArrive's own box copied by component; left: its sum lands in a temporary's slot, `b = at` in place gets the quotient's slot (97), a struct of both 91; the copy of x. m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
 // other order. A box of its own in SatNavArrive puts two other slots right but exchanges it with the quotient: 97; ten forms
 // of `x == g_fe57173C_4.x` never copy x. m5x 223 -> 99: both zoom chains are one long
 // expression handed to a helper that covers the rest (SatNavOutRest / SatNavInRest), and the out arm has a size of its own:
@@ -3527,8 +3527,9 @@ void CB3SatNavComponent::Func_DB4E0()
         SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
         float x = (float)((short *)pl)[0];
         float y = (float)((short *)pl)[1];
-        anchor = CVec2(x, y);
-        anchor += GetLayoutBoxPosAt(region, pos);           // the game reads the result through EAX (0xDB5E4)
+        CVec2 place;                // m33x: the entry's place is a point of its own, not `anchor` again
+        place = CVec2(x, y);
+        place += GetLayoutBoxPosAt(region, pos);            // the game reads the result through EAX (0xDB5E4)
         int mode;
         if (!IsLocked(entry))
             mode = pl->m_08;
@@ -3588,7 +3589,7 @@ void CB3SatNavComponent::Func_DB4E0()
         // layout box (slot 0x40, stored at 0xDB5B6; i5w: until then this passed the unit); the pulse rect's anchor is the
         // entry's point pt2 (EDX, 0xDBDE6), its size the unit. Earlier drafts had both crossed: the Crash Nav event
         // screen drew this marker 300-500 px wide over the top-left corner.
-        ((CFeFlashSprite *)g_fe4A1D50)->Init(&anchor, &half, &sc, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
+        ((CFeFlashSprite *)g_fe4A1D50)->Init(&place, &half, &sc, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
                                              0xFF);
         float tt2 = FeBlend(g_fe4A1D64 - 0.5f, 0);
         CVec2 pt2((float)((short *)pl)[0], (float)((short *)pl)[1]);

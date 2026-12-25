@@ -36,12 +36,9 @@ void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *s
 // 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 // 0x1C7C90: four corners (EAX), one colour (ECX), an origin and the count.
-#if defined(B3_MVP)
-// MVP link: this is Draw2DStrip (cg1/render2d/render2d_006.cpp); under this name it was an unresolved trap
-// and the crash screen's DrawFeBar drew nothing (mvploop72).
-#define DrawFeSolidQuad Draw2DStrip
-#endif
-void DrawFeSolidQuad(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count);   // the game's order (esc100)
+// m33x: declared under its real name (cg1/render2d/render2d_006.cpp); as `DrawFeSolidQuad` it was unresolved in the harness and in
+// the whole-program link alike (three pushes instead of ECX and two).
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // the game's order (esc100)
 
 // The two quad calls with their origin as a by-reference temporary (the game builds a fresh (0, 0) per call).
 static __forceinline void ColouredQuad(const CVec2 &origin, const CVec2 *corners, const CVec4 *colours)
@@ -50,7 +47,7 @@ static __forceinline void ColouredQuad(const CVec2 &origin, const CVec2 *corners
 }
 static __forceinline void SolidQuad(const CVec4 &colour, const CVec2 &origin, const CVec2 *corners)
 {
-    DrawFeSolidQuad(&colour, &origin, corners, 4);
+    Draw2DStrip(&colour, &origin, corners, 4);
 }
 
 // a + b + c added in the order written: VC keeps by-reference operands in source order.
@@ -62,7 +59,10 @@ static __forceinline float SumInOrder(const float &a, const float &b, const floa
     return sum;
 }
 
-// FUNCTION: 0x000b53f0 (NONMATCHING m21w 33 unchanged, 35 builds on `ci` first (56): what puts the products right is the value SolidQuad gets: with co there 23, with cols[2] 34 (neither is the game's), so the vector
+// FUNCTION: 0x000b53f0 (NONMATCHING m33x 127 -> 11, 30 builds + 32 pads: Draw2DStrip under its real name, ci before co. Left: the third quad's bottom y, game
+// `movaps xmm2,xmm0; addss xmm2,[side.y]`, ours loads side.y first (the last operand order of m16w / l2x). Same 11: `side + q[0]`, the end by
+// component or through a helper adding in order, q declared first, every number of symbols. Worse: plain sums for the x 20, no CONV_EXPOSE 51, side / mid built by a
+// constructor 261+. The notes below were made against wrong callees. m21w 33 unchanged, 35 builds on `ci` first (56): what puts the products right is the value SolidQuad gets: with co there 23, with cols[2] 34 (neither is the game's), so the vector
 // passed by address always ranks second; ci / cols / co in one struct 67, a copy for the call, both exposed, fill orders 56-68. m17w 33 unchanged, 12 builds on `ci` first (56): co exposed or its second copy taken from the first 56, ci / co in one struct or array 64-76; co takes XMM0 in every order.
 // m16w 33 unchanged, 39 builds on `ci` first (56): intrinsics or helpers for the two products 56-128, products in equal arms 87-239, the cols fill in equal arms 67-203. m14w 33 unchanged, 34 forms on `ci` before `co` (the game's order: its first product goes to cols[2..3]; 56 = the colour in XMM0, game
 // XMM1, plus the third quad): equal arms on colour, scale, inner or a stored colour 67-72, named products / `*=` / a Tint helper 56, a colour copy 224-294. m12w 33 unchanged, 10 forms: outer / q declared first, const references 33, equal arms on inner / outer 44, inner exposed 91. m10w 33 unchanged, 13 forms: ci before co (slots right, products turned) 56, with the factors turned round
@@ -82,10 +82,11 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     outer.z = (float)data->outer[2];
     outer.w = (float)data->outer[3];
     CVec4 cols[4];
-    CVec4 co;
-    co = outer * (bar->colour * (1.0f / 255.0f));
+    // m33x: the centre colour first, as in the game (33 -> 11 with the real Draw2DStrip)
     CVec4 ci;
     ci = inner * (bar->colour * (1.0f / 255.0f));
+    CVec4 co;
+    co = outer * (bar->colour * (1.0f / 255.0f));
     float fadeFrac = data->fadeFrac;    // h14w: read into a local (81 -> 70)
     float fadeW = bar->size.x * fadeFrac;
     float margin = (bar->size.x - fadeW) * 0.5f;

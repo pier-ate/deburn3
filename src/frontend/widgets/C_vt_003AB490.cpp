@@ -819,7 +819,9 @@ void CB3HeadingComponent::Release()
     }
 }
 
-// FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z (NONMATCHING m21w 2 unchanged, 11 builds: `x ? x : x` on img, icon or &at 2 with the img local, 42-62 without it. m16w 2 unchanged, 48 builds: the texture would take EDX if one more single-use value took ECX between Alloc and the
+// FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z
+// m33x: 21 -> 0 with the plain code, after c1x had linked the real SetupTextSprite 0xF8590. All forms below were tuned against
+// the wrong stand-in and are not needed. (History: m21w 2 unchanged, 11 builds: `x ? x : x` on img, icon or &at 2 with the img local, 42-62 without it. m16w 2 unchanged, 48 builds: the texture would take EDX if one more single-use value took ECX between Alloc and the
 // texture load (seen in a wrong form that sign-extends the icon there, 18); index / address / 64-bit / struct spellings, equal arms and changes in the other cases do not supply it (2-66). m12w 2 unchanged, 52 forms: icon kept alive past the load (an equal-arm store on `icon > (int)spr`) moves the texture from EDI to ECX (5-11), nothing gives EDX. m10w 2 unchanged, 8 forms: the texture by memcpy, volatile, equal arms 2-9. m9w 2 unchanged, 13 forms. f38s 17 -> 2: case 6-9 stores m_14 first and reads the icon texture through a `CTexture **icons = &g_feArrowTexture` local, `img = icons[icon]`; the m_14 store, the texture load, the &at lea and every push now sit as in the game. Left: the texture lands in EDI, the dead icon index's register, game EDX: `mov edx,[edi*4+0x464654]; push edx`. Still 2: icons / img / icon declared at function scope or on top of the case, icons shared with case 4, `*(icons + icon)`, `icons += icon`, unsigned icon, a uv or colour pointer local beside it, m_14 read back for spr; worse: img inline in the call 42, a `where = &at` pointer 42, `at` before the texture read 42, a slot pointer taken before Alloc 11, signed char icon 38; without the icons local the same order gives 21, with a real array declaration too. History: f6b 17 -> 17: with the m_14 store before the texture read the store and the read sit as in the game, but the texture takes ECX (game EDX) and that pushes &at's lea from before the colour push (game, ECX) to after it (EDX): 21 for img read inline in the call, img local after m_14 with size/pv after it, img local read after `at` with a named `const CVec2 *where = &at`; the sprite re-read as `w->m_14` for the call 52. The game has one more scratch temp between Alloc's this (ECX) and the texture; not found. esc627: 17; case 6-9's m_14 store sinks below the size/at stores (game: right after the uv1 push, img loaded after it into EDX); m_14 before the img read places the store but img takes ECX and the &at lea/colour push move (21), img inline in the call 21, img/at/m_14 order 17, m_14 through a `CFeSpriteDef **` slot 17 (does not pin it); older: XMM numbering and store schedule: game keeps zero in XMM4 and extra in XMM5 (ours XMM3/XMM4, SetupFull here is itself NONMATCHING and clobbers fewer XMMs), pushes esi/edi after the field stores, stores the pivot (0,0) pair at [ebp-8] before the (0,y) pair; the case bodies follow the disassembly and the byte-index table/dword table are reproduced; tried: FeTitleEventTextId stand-in as a clobber (spilled extra) vs a leaf, anchor/pivot declaration order. esc331: by 2026-11-02 only the case 6-9 tail differed (21): the game loads the icon texture into EDX after the m_14 store and computes &at (lea ecx) before pushing the colour; the `img` local loaded before the m_14 store gets the lea order right (17: the texture lands in EDI and the m_14 store sinks); img after the m_14 store or inline in the call 21. Class: register/schedule tie)
 // f38t (2, unchanged). Game argument order at 0xC9198: push 0, push uv1, m_14 store, texture load into EDX,
 // push, then &at into ECX before the colour push: the texture is an expression temporary there, with &at numbered
@@ -907,12 +909,10 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         w->m_14 = spr;
         CVec2 size(100.0f, 100.0f);
         CVec2 pv(0.0f, 0.0f);
-        // f38s: the texture table through a pointer local, read after the m_14 store (17 -> 2)
-        CTexture **icons = g_feArrowTexture;
-        CTexture *img = icons[icon];
         CVec2 at(g_fe_5707BC, g_fe_5707FC);
+        // m33x: the texture as a plain argument, like case 4 (21 -> 0; no icons / img locals)
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, (const CVec4 *)g_feCameraTarget,
-                                     img, &g_feIconUVs[0].uv0,
+                                     g_feArrowTexture[icon], &g_feIconUVs[0].uv0,
                                      &g_feIconUVs[0].uv1, 0);
         break;
     }
