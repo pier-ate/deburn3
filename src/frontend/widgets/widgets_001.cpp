@@ -59,7 +59,7 @@ static __forceinline float SumInOrder(const float &a, const float &b, const floa
     return sum;
 }
 
-// FUNCTION: 0x000b53f0 (NONMATCHING m33x 127 -> 11, 30 builds + 32 pads: Draw2DStrip under its real name, ci before co. Left: the third quad's bottom y, game
+// FUNCTION: 0x000b53f0 (matched m35x 11 -> 0, 6 builds: the dead read of side.y below. Older: m33x 127 -> 11, 30 builds + 32 pads: Draw2DStrip under its real name, ci before co. Left: the third quad's bottom y, game
 // `movaps xmm2,xmm0; addss xmm2,[side.y]`, ours loads side.y first (the last operand order of m16w / l2x). Same 11: `side + q[0]`, the end by
 // component or through a helper adding in order, q declared first, every number of symbols. Worse: plain sums for the x 20, no CONV_EXPOSE 51, side / mid built by a
 // constructor 261+. The notes below were made against wrong callees. m21w 33 unchanged, 35 builds on `ci` first (56): what puts the products right is the value SolidQuad gets: with co there 23, with cols[2] 34 (neither is the game's), so the vector
@@ -91,6 +91,11 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     float fadeW = bar->size.x * fadeFrac;
     float margin = (bar->size.x - fadeW) * 0.5f;
     CVec2 side;                         // size of each fading end
+    // m35x, needed for the match: a dead read, no code. side.y gets its symbol number here, below q[0].y's, so the third quad's bottom edge
+    // `q[0].y + side.y` takes q[0].y first, as in the game (11 -> 0)
+#if defined(_M_IX86) && _MSC_VER < 1400
+    { float z = side.y; }               // not set yet: only for the matching compiler
+#endif
     CONV_EXPOSE(side);                  // matching: its address escapes in the game (70 -> 37)
     side = CVec2(margin, bar->size.y);
     CVec2 mid;                          // size of the solid middle

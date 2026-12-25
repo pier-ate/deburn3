@@ -50,7 +50,7 @@ static const float kHintBarWidth = 110.0f;
 static const float kHintCapWidth = 500.0f;
 static const float kHintBarHeight = 28.0f;
 
-// FUNCTION: 0x000eddc0 (NONMATCHING m31w 44 -> 9, 60 builds: names, harness pool (common/litpool.h), the text row without its helper. Left, one product: the text row's
+// FUNCTION: 0x000eddc0 (matched m35x 9 -> 0, 13 builds: the dead read of s_textStep.x in front. Older: m31w 44 -> 9, 60 builds: names, harness pool (common/litpool.h), the text row without its helper. Left, one product: the text row's
 // x (game a copy of i times s_textStep.x from memory, ours the step loaded first). With 9 or more names x is right and y turns (29). m28w 44 unchanged, 27 builds: `off + base` against `base + off` follows the symbol numbers: one named constant or one pool constant less turns more sums the wrong way (70 / 72), none turns the
 // text row's; the table as one object per value 132, the text row without the helper 69, other forms of the last row's sum 60-161. m20w 46 unchanged, 23 builds: the last row's product through scale helpers or named factors on m6x's 28 form 49-482. m13w 46 unchanged, 7 builds: table rows by template index or read field by field 57-330. m9w: 42 forms on top of m6x's, none below 28. m6x, not applied, 28: both `product + base` sums through an add helper of their own whose
 // left operand is a volatile read, `*(MATCH_VOLATILE const float *)&t.x + o.x`; left then: the last row's product and the two
@@ -76,6 +76,9 @@ static const float kHintBarHeight = 28.0f;
 // (textId) as header plus two lines, each with a bar behind it and an end cap.
 bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
 {
+    // m35x, needed for the match: a dead read, no code. It gives s_textStep.x a lower symbol number than the row loop would, so the
+    // row's `x * i` takes i first and `y * i` takes y first, as in the game (operand order follows these numbers).
+    { float z = s_textStep.x; }
     int tex = g_feTexDict.m_textureId;
     CTexDict *hud = g_hudTextures;
     int layer = w->m_layer;
