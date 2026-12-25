@@ -360,7 +360,9 @@ CTrafficCar *CB3TrafficSystem::AdvanceRouteCursor()
 // expression (bool local, ternary, inside the sum: 30) is scheduled after the modulo; an int sum gives dword ops
 // (19). With the if/else the plain byte read is loaded first (f10a's one-member struct copy is not needed) and
 // both parameters stay on the stack without CONV_STACK. The result must stay if/return true/return false (`!= 0`: 18).
-bool CB3TrafficSystem::TestEdgeBit(int side, unsigned short index)
+// k3x: the inline copy (`extern inline`, as CRandom::Float): RunLink 0x1A6070 reaches it through CanUse, and only a callee that LTCG does not
+// see through makes its two latch reloads come in the game's order (whole-program link 2 -> 0, also with 5, 20, 41 symbols in front).
+extern inline __declspec(noinline) bool CB3TrafficSystem::TestEdgeBit(int side, unsigned short index)
 {
     if (m_hasEdgeBits == 0)
         return false;
@@ -905,11 +907,8 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 // FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z
-// k1: 2 in the whole-program link: LTCG sees every callee there and that none writes g_breakerRandScale, and exchanges the two reloads at
-// the latch. A write that emits nothing (`*(int *)&g_breakerRandScale = *(int *)&g_breakerRandScale;` in the loop) gives 0, but its `&` lets the
-// scale escape: 0x183140 and 0x184BE0 (physics/corona.cpp) are lost then. ~100 forms without an address: 2 or worse.
-// k2x: the link has one split variable more, #38: nobody writes the scale, so it is held over the loop. That moves the border in the free
-// list of live-range numbers, and flo / fhi pop theirs the other way round. A volatile store in a callee does not help (the scale does not escape).
+// k3x: 0 in the whole-program link since TestEdgeBit 0x1A4150 is the inline copy (k1, k2x: 2). LTCG saw that no callee writes g_breakerRandScale, held it
+// over the loop as one more split variable, and the latch reloads of flo / fhi popped their live-range numbers the other way round.
 // f39f 17 -> MATCH, two steps: (1) 17 -> 2: the car behind is looked up with GetTrafficCar in EACH arm of the
 // lane-car if/else (`sc = GetTrafficCar(path->firstCar)` / `sc = GetTrafficCar(car's +0x45)`) and null-tested after
 // the join: the test block then has two predecessors, so the game's explicit `test ecx,ecx` after
@@ -3867,7 +3866,7 @@ struct CRacerCalls
     virtual void v0C();
     virtual void v10();
     virtual CVec4 Velocity();                       // +0x14
-    virtual unsigned short Progress();              // +0x18
+    virtual int Progress();                         // +0x18 (k3x: a 32-bit result, 0x1A20F0's store order)
 };
 
 // esc43: Update holds 16-aligned objects (the CTrafficRacer view[], the CVec4 velocity temporary) and an `and esp`
@@ -3965,7 +3964,8 @@ struct __declspec(align(16)) CRacerViewRec
 // t8x (34 -> 22, 22 forms): the active arm in the game's order, `ent` kept live by equal arms on the position's store; both arms of the racer
 // loop are now the game's. The same arms on m_60 / m_64 / active or with `ent` as the condition fold early (143). Left: leadProgress in the
 // slot of `cursor` (game: the slot of `i`), its store after progress[0]'s, and the vtable load for Velocity below the last matrix row's store.
-// FUNCTION: 0x001a20f0 (NONMATCHING 22; older notes start at 34; m1w 49 -> 34:CTrafficCar::Advance takes a bool, not an int (`xor edx,edx; mov dl`). Left: with m_69
+// FUNCTION: 0x001a20f0 (k3x: 22 -> MATCH: Progress() returns 32 bits (the store of the full EAX then does not wait six cycles); 0x1A6B40's stand-in
+// only reads `view`, so the vtable load does not wait for the stores into it; leadProgress's slot, see the equal arms. Older notes: m1w 49 -> 34:CTrafficCar::Advance takes a bool, not an int (`xor edx,edx; mov dl`). Left: with m_69
 // stored first and x read before z the active arm is the game's exactly, but the entity pointer then stays in EDX (game EDI) and `i`
 // takes EDI (143; about 25 forms that keep the pointer live or read it per arm: 143-274); the vtable load for Velocity one store
 // late; leadProgress / progress[0] store order. i5v 61 -> 49: the inactive arm reads the physics pointer before the position;
@@ -4013,9 +4013,17 @@ void TrafficUpdate_1A20F0(void *traffic)
     } else {
         char *rc = em + 0x12B7D0;
         racers = 1;
-        leadProgress = ((CRacerCalls *)rc)->Progress();
-        progress[0] = leadProgress;
+        int p = ((CRacerCalls *)rc)->Progress();
+        // k3x: three equal arms, no code: one more counted reference puts leadProgress in the stack slot of `i`, as in
+        // the game (two arms fold too early to count).
+        if (p > 7)
+            leadProgress = p;
+        else if (p > 3)
+            leadProgress = p;
+        else
+            leadProgress = p;
         leadLap = (unsigned char)(*(unsigned char *)(rc + 0x10E4) + 1);
+        progress[0] = p;
     }
     float now = g_worldTime;
     if (TW_AT(char, 0x363BD)) {
@@ -4066,8 +4074,8 @@ void TrafficUpdate_1A20F0(void *traffic)
             int z = *(int *)(phys + 0xE88);
             view[i].active = 0;
             view[i].m_pos = pos;
-            view[i].m_64 = z;
             view[i].m_60 = x;
+            view[i].m_64 = z;
             view[i].m_69 = 0;
             view[i].m_matrix = *(CMatrix *)(car + 0x10);
             view[i].m_vel = ((CRacerCalls *)car)->Velocity();

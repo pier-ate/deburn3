@@ -93,7 +93,9 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
             _MM_TRANSPOSE4_PS(a[0], a[1], a[2], a[3]);
             out[i].v = _mm_add_ps(a[0], _mm_add_ps(a[1], _mm_add_ps(a[2], a[3])));
         }
-        D3DDevice_SetVertexShaderConstant4(0x70, out);
+        // k3x: the public call, here and in the Lit draw below: LTCG compiles the functions layer by layer (call depth), and with the d3d8.h
+        // wrapper in both they stand in one layer. Else the Lit draw comes right before 0x38200 and leaves it without EBX (link: 57 rows).
+        D3DDevice_SetVertexShaderConstant(16, out, 4);
         const char *vb = (const char *)lv->vertexBuffer;
         LightDraw(6, F<int>(vb, 0xC), F<int>(vb, 0x10));
     }
@@ -224,7 +226,7 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
         W.row[3].w = 1.0f;
         XGMatrixMultiply(&P, (XGMATRIX *)&W, (XGMATRIX *)(gm + 0x580));
         XGMatrixTranspose(&P, &P);
-        D3DDevice_SetVertexShaderConstant4(0x70, &P);
+        D3DDevice_SetVertexShaderConstant(16, &P, 4);
         if (*lv->type == 9) {
             CVec4 light = *(const CVec4 *)((const char *)&g_environment + 0xB0 + F<int>(&g_environment, 0x130) * 0x40);
             CVec4 xAxis;

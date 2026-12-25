@@ -12,6 +12,8 @@
 static void (*volatile g_upFp)();
 static volatile int g_upSink;
 static volatile float g_upFSink;
+static void (*volatile g_upVec)(CVec4 *);
+static void *volatile g_upOther;
 
 float g_worldTime;                      // 0x0060EA20
 int g_hudCarCount;                      // 0x00731F9C
@@ -25,11 +27,32 @@ void *volatile harness_escape_update[] = { &g_worldTime, &g_hudCarCount, &g_traf
 // 0x1A6B40: this=EAX, racers and count on the stack (ret 8).
 void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
 {
-    CONV_STACK(racers);
-    CONV_STACK(count);
-    g_upSink = (int)this;
-    g_upFp();
-    g_upSink = (int)racers + count;
+    // k3x: aligned like the game's and shaped like its first loops, which gives its convention without a pin. It only READS
+    // racers: a stand-in that stores the pointer, or pins it (CONV_STACK, CONV_STACK_ASM), lets `view` escape in 0x1A20F0,
+    // whose stores then hold back the vtable load. The second value of `f` keeps `this` in EAX (else ESI).
+    unsigned char *f = (unsigned char *)this;
+    if (count == 77)
+        f = (unsigned char *)g_upOther;
+    f[0xC8] = 0xD;
+    for (int i = 0; i < count; i++) {
+        const char *r = (const char *)&racers[i];
+        if (!r[0x68])
+            continue;
+        CVec4 d;
+        d = *(const CVec4 *)(r + 0x50);
+        g_upFSink = d.x;
+        if (f[0x174] & 2)
+            f[0x17B] |= 1 << i;
+        else
+            f[0x17B] &= ~(1 << i);
+    }
+    for (int j = 0; j < count; j++) {
+        CVec4 d;
+        d = *(const CVec4 *)&racers[j];
+        g_upVec(&d);
+        g_upFSink = d.y;
+        f[0x17C + j] = (unsigned char)j;
+    }
 }
 
 // 0x1A8640: this=EDI (a later local q takes ESI, so `this` arrives directly in EDI: recipe 5).

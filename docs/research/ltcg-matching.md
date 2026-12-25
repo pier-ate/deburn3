@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 196 sections, 600 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 197 sections, 602 KB
 
 | # | Section | File |
 |---|---|---|
@@ -622,6 +622,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 607 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7201,4 +7202,23 @@ Read from the running C2.Dll (base 0x10700000), in the harness and inside the wh
    first load: (a) a global that nothing in the program stores into is taken out of the memory order: g_snapshotInHeader / g_snapshotInData are members of
    g_game (game/snapshotin.h); (b) a callee whose writes are all known does not order loads of other objects; a `volatile` store in it does
    (CLock::TryAcquire's lock word). Both are needed: 2 -> 0. `python tools/linktrace.py DIR schedorder 0x<va> --all --edges` shows the missing edge.
+
+## k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25)
+
+Harness matches that differed in the whole-program link (1 to 3; relink of ltcgfull_i23: 4192 -> 4195, 0 lost) and one near miss (4 to 6, 0x1A20F0 22 -> MATCH).
+
+1. LTCG compiles functions layer by layer (call depth, bottom up), inside a layer in descending link order, and the register allocator's set of usable
+   registers (0x108A7B40, class 0; read with a debugger in C2.Dll) is NOT reset between functions. After an aligned function with an EBX frame
+   (`mov ebx,esp; and esp,-10h`: LightVolumeDrawInstancesLit 0x3AAD0) the next one starts its first round without EBX. That was 0x38200's link score of 57. 7 of about
+   7000 traced functions leave EBX out. The public `D3DDevice_SetVertexShaderConstant(reg, p, n)` is an inline wrapper and adds one layer of call depth
+   over the raw `..Constant4(0x70, p)`: with it in render_010.cpp another function precedes 0x38200. `tools/allocstate.py 0x<va> --drop ebx` scores a function in that state.
+2. An inline-copy callee (`extern inline`, COMDAT) is opaque and counts as a possible writer of globals. If only the link keeps a global in a register over
+   a loop, look for the callee on the call chain that is an inline copy in the game (0x1A6070: TestEdgeBit 0x1A4150, found by 17 single trials).
+3. An address comment on an `extern` in a header makes ltcgfull's stand-in export, so escape, the global (0x13E980: rows in config/data_noescape.csv).
+4. Scheduler (schedorder.py --edges): after a call that returns 16 bits, a store of the full EAX waits 6 cycles (partial register), a store of AX does not. In 0x1A20F0 the game
+   stores EAX at once, so the virtual at +0x18 returns 32 bits.
+5. A load through an unknown pointer waits for the stores into a local array only if the array's address escapes. A stand-in that stores the pointer, or pins it with
+   CONV_STACK or CONV_STACK_ASM, makes it escape. The stand-in of 0x1A6B40 now has the shape of the game's first loops, which gives its convention without a pin.
+6. The slot pass counts references before equal tails are merged. Two equal arms with one store fold too early to count; three (`if (a) x = p; else if (b) x = p;
+   else x = p;`) or a nested pair count one more and leave no code. `slotorder.py --what "5+1"` said beforehand that one reference was missing.
 

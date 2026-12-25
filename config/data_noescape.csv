@@ -1,4 +1,6 @@
 address,name,evidence
+0x003EC970,g_audio3EC970,k3x: not address-taken (one load and one store in the image; both in 0x13E980); sublink on ltcgfull_i23 without its export: 0x13E980 30 -> 0
+0x003EC24C,g_audio3EC24C,k3x: not address-taken (one compare and one store; both in 0x13E980); same sublink as g_audio3EC970
 0x003EC410,g_audio3EC410,wave i (i1a): only loaded in the game (never address-taken); deny relink on ltcgfull_i1: 0x151D30 27 -> 10 / 0x151B70 39 -> 10 and the same total as the null relink (3812)
 0x003EC40C,g_audio3EC40C,wave i (i1a): same relink as g_audio3EC410
 0x004A1D14,g_fxListNext,m22p: not address-taken (one load and one store in 0x17E8A0); relink m22p_2 on ltcgfull_i18 without its export: +1 -0 (0x17E8A0)
