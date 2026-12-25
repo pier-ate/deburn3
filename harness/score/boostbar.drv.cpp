@@ -1,11 +1,12 @@
 // Harness driver for src/score/boostbar.cpp: call sites shaped like the originals.
+#include "core/inobject.h"
 #include "score/boostbar.h"
 #include "game/raceobj.h"
 #include "core/rdataconst.h"
 extern const float g_k3A7F34 = 10.0f;
 #include "game/racers.h"
 
-float      g_frameTime;                 // 0x0060EA1C
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 CB3Game   g_game;                      // 0x004A71A0
 void *volatile g_pins[] = { &g_frameTime, &g_game };
 static void (*volatile g_fp)();

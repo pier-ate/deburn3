@@ -35,16 +35,12 @@ CValueEntry *CValueRegistry::Find(void *var)
     return 0;
 }
 
-CVec4 g_feWhite;
-CFeShowCar g_feShowCars[5];
 void *volatile g_escape4E8[] = { g_feShowCars, &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
-CSfxPlayer g_sfx;
 void *volatile g_escapeSfx = &g_sfx;
 char g_feCameraTarget[16];
 CVec4 g_fe_406B70;
 CViewCamera g_viewCamera;
 float g_invViewWidth;
-float g_timeStep;
 void *volatile g_escapeView[] = { &g_fe_406B70, &g_viewCamera, &g_invViewWidth, &g_timeStep };
 // 0x1C8A60 CViewCamera::Update (this=EDI, kept), calls out.
 void CViewCamera::Update()
@@ -80,7 +76,6 @@ extern "C" int __cdecl _purecall() { return 0; }
 #include "vehicle/vehiclemodel.h"
 #include "audio/ambientaudio.h"
 #include "frontend/felobby.h"
-CFeLobby g_feLobby;
 void *volatile g_escapeLobby = &g_feLobby;
 int FindCarIndex(CgsID id);
 extern const int g_vehicleCategory[8];
@@ -171,8 +166,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
 static volatile int g_bfSink[8];
 CVec2 g_fe_406B50, g_fe_406B58, g_fe_406B90;  extern CVec2 g_fe_4A3258;  extern CVec2 g_fe_4A3250;
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
-CTexDict *g_feTextures;
-CB3FrontEnd g_frontEnd;
 void *volatile g_escapeBF[] = { &g_fe_406B50, &g_fe_406B58, &g_fe_406B90, &g_fe_4A3250, &g_fe_4A3258,
                                 &g_feTextures, &g_frontEnd, &g_feTexDict.m_textureId };
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).

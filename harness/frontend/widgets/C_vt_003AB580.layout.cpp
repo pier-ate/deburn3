@@ -1,4 +1,5 @@
 // Stand-ins for src/frontend/widgets/C_vt_003AB580.cpp's LayoutTexts (p243_fe; 0xCD5E0).
+#include "core/inobject.h"
 #include "frontend/C_vt_003AB580.h"
 #include "cg1/wstring.h"
 #include "render/eatrax.h"
@@ -10,7 +11,7 @@
 static void (*volatile g_lyClob)();
 static volatile int g_lySink[8];
 
-UTF16 g_playerNames[4][18];
+#define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[4][18])  // 0x004CFAD4
 CB3Game g_game;                         // 0x004A71A0 (f42d: the two numbers are g_game.crashSetup2P + 0x1C8)
 CVec4 g_feColourSelected;
 CVec4 g_feCaptionColour;

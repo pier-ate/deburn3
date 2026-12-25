@@ -4,9 +4,10 @@
 #ifndef NET_SESSIONHOST_H
 #define NET_SESSIONHOST_H
 
+#include "core/inobject.h"
 #include "net/netsession_min.h"
 
-extern bool g_fe_5A375A;                // 0x005A375A (in a game; cleared when leaving the online lobby)
+#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A (in a game; cleared when leaving the online lobby)
 
 // The game calls IsGameOwner through the lobby's vtable, so `lobby` is a pointer (a CLobbyClient,
 // or the game modes' CLobbyIface view of the same object): a direct call devirtualises. Inlined,

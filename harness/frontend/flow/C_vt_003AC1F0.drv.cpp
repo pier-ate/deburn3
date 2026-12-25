@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/C_vt_003AC1F0.cpp.
+#include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "frontend/flow.h"
 #include "vehicle/netsnapshot.h"
@@ -56,8 +57,8 @@ bool C_vt_003ABF1C::Start(int mode)
 CgsID g_tourEvent, g_tourTrack;
 extern int g_fe_463C3C;  extern int g_fe_463B08;
 STourSetup g_tourSetup;
-int g_fe_55BD84[4];
-unsigned g_fe_55B6D8[5];
+#define g_fe_55BD84 IN_OBJECT(g_screenMgr, 0x29f4, int (*)[4])  // 0x0055BD84
+#define g_fe_55B6D8 IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8
 void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_tourSetup,
                                &g_fe_463C3C, g_fe_55BD84, g_fe_55B6D8, &g_gameSubMode };
 

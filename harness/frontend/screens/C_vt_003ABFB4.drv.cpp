@@ -15,12 +15,8 @@
 
 // ---- CExtrasCredits::Show 0x80BD0 (i1d) ----
 // The lobby is the carousel widget of g_widgetMgr: one storage, as in C_vt_003AC044.drv.cpp (esc527).
-#pragma section(".fel$a", read, write)
-#pragma section(".fel$b", read, write)
-#pragma section(".fel$c", read, write)
-extern "C" __declspec(allocate(".fel$a")) __declspec(align(16)) char g_widgetMgrStorage[0x61C0] = { 1 };
-__declspec(allocate(".fel$b")) __declspec(align(16)) CFeLobby g_feLobby = { { 1 } };
-extern "C" __declspec(allocate(".fel$c")) char g_widgetMgrStorageTail[0x7640 - 0x61C0] = { 1 };
+// (b6x) g_feLobby is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
+extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
 char g_feCameraTarget[0x40];
 void *volatile g_showEscape[] = { &g_feLobby, &g_textBank, &g_widgetMgr, &g_feCurrentScreen, &g_feFlag_55927F, &g_feFlag_55927D,
                                   &g_feScreenTimer, &g_feScreenPhase, g_feCameraTarget };

@@ -16,7 +16,6 @@ CB3ScrollVSelectComponent g_w588;
 int g_feScreenPhase;                    // 0x00557A64
 float g_fe_557A60;                      // 0x00557A60
 extern float g_fe_571940;  extern float g_fe_5718C0;  extern float g_fe_5718B4;  extern float g_fe_571888;
-CSfxPlayer g_sfx;                       // 0x00411560
 static int g_sfxSink588[2];
 static void (*volatile g_sfxClob588)();
 // 0x141400 CSfxPlayer::Func_141400: this=EAX, calls out.

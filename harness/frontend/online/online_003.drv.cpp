@@ -3,9 +3,6 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
-bool g_fe_57BD1C;
-unsigned char g_fe_57C390;
 void *volatile g_escape57C390[] = { &g_fe_57C390 };    // esc286: the game reads it after item 4's stores
 #define ONL_WIDGETMGR
 #define ONL_WIDGETS

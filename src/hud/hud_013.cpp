@@ -26,7 +26,8 @@ float MeasureFeText(const unsigned short *text, unsigned char flags);   // 0xF67
 struct CFeSprite;
 struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
-extern void *g_fe_4608F4;                                              // 0x4608F4 icon texture
+extern int g_strikePipLayers[17];                                      // 0x004608F0 the HUD's icon textures
+#define g_fe_4608F4 ((void *)g_strikePipLayers[1])                     // 0x004608F4 icon texture (b6x)
 
 // CFeTexDict::Alloc (0x1C6850, render2d_006) expanded: the game inlines it into Init's three sprite
 // allocations and calls the out-of-line copy from Func_58F80 (w32c: one `inline` definition could not do

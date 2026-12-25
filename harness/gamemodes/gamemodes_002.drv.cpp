@@ -10,10 +10,7 @@ struct CFrontEndRequest { int m_data[8]; };
 
 // Stand-ins for globals owned by other TUs.
 CB3Game         g_game;
-bool             g_noFrontEndReturn;
 CFrontEndRequest g_frontEndRequest;
-CStateMachine    g_frontEndFlow;
-float            g_frameTime;
 int              g_sink;
 
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}

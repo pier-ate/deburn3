@@ -3420,7 +3420,7 @@ address,name,kind,convention,confidence,source,notes
 0x00197180,ScorePositionAwards,function,stdcall,medium,p107_score,awards points per position gained; p on stack ret 4
 0x00195CE0,ScoreWindowAwards,function,custom(edi=progress),medium,p107_score,pays takedown window awards B/C
 0x00198390,ProgressReplayHook,function,custom(eax=progress),low,p107_score,not decompiled; called by Func_1986A0
-0x003F74F0,g_positionPoints,data,,low,p107_score,int table indexed by position gained
+0x003F74F4,g_positionPoints,data,int[5],low,p107_score,points for taking position n: entry n - 1
 0x00146360,NextHornSoundId,func,custom(bl=high;esi=state),high,src/audio/audio_014.cpp,picks next horn variant id (traff_horn14 / truck_horn12)
 0x00148080,AmbientSlotStartHorn,func,stdcall,high,src/audio/audio_014.cpp,starts horn voice of an ambient slot
 0x00149150,AccumulateVoiceJitter,func,custom(edi=racer;ecx=state;ebx=acc),high,src/audio/audio_014.cpp,sine jitter of engine voice level
@@ -5322,13 +5322,13 @@ address,name,kind,convention,confidence,source,notes
 0x0017B690,FxTrackSlide,func,fx=ECX,medium,mvp_loop72,"slide distance per orientation; records 0xE..0x12"
 0x0017B980,FxTrackAir,func,fx=ESI,medium,mvp_loop72,"airborne/landing tracker via Func_125D70(car,1,30)"
 0x0017BBC0,FxCrashSummaryEnd,func,fx=ECX,low,mvp_loop72,"end-of-crash classification -> ScoreEvent 0x199E10 (not drafted)"
-0x003A4AEB,g_comboRepeatMsg,data,u8[],medium,mvp_loop68,"ScoreComboStep repeat-combo message ids, index Min(count,2)+kind*2 (kind 2..4)"
-0x003A4AF7,g_comboRepeatMsgSlam,data,u8[],medium,mvp_loop68,"as g_comboRepeatMsg after a slam (combo +0xEC)"
+0x003A4AF0,g_comboRepeatMsg,data,u8[6],medium,mvp_loop68,"ScoreComboStep repeat-combo message ids, index Min(count,2)+kind*2-5 (kind 2..4)"
+0x003A4AFC,g_comboRepeatMsgSlam,data,u8[6],medium,mvp_loop68,"as g_comboRepeatMsg after a slam (combo +0xEC)"
 0x003A4B04,g_comboEventMsg,data,u8[],medium,mvp_loop68,"ScoreComboStep event message ids [event + kind*3]; 0x40 = takedown (0x40-0x43 by the +0x11EE flag)"
 0x003A4B18,g_slamMsgOwn,data,u8[16],medium,mvp_loop68,"slam message for the attacker [kind*4 + weak + bonus*2]"
 0x003A4B28,g_slamMsgVictim,data,u8[16],medium,mvp_loop68,"slam message for the victim, same index"
-0x003F75D8,g_comboRepeatPoints,data,int[],medium,mvp_loop68,"repeat-combo bonus points, same index as g_comboRepeatMsg"
-0x003F7600,g_comboRepeatPointsSlam,data,int[],medium,mvp_loop68,"repeat-combo bonus points after a slam"
+0x003F75EC,g_comboRepeatPoints,data,int[6],medium,mvp_loop68,"repeat-combo bonus points, same index as g_comboRepeatMsg"
+0x003F7614,g_comboRepeatPointsSlam,data,int[6],medium,mvp_loop68,"repeat-combo bonus points after a slam"
 0x003F740C,g_takedownContactMin,data,float,medium,mvp_loop68,"0.5: contact time that credits a rival in UpdateTakeDownStats"
 0x001121F0,Func_1121F0,function,stdcall ret4 aligned,medium,mvploop66,"plain car-vs-car contact (pair on the stack): push-apart, 0x10F8D0 impulse, side push, 150 mph crash, rules slot 25 kinds 1/3/4/5/6"
 0x003EBE3C,g_carCarRestitution,data,float,low,mvploop66,"0.1: e of the car-vs-car impulse (0x1121F0)"

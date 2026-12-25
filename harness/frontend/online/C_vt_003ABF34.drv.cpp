@@ -1,11 +1,10 @@
 // Harness driver for src/frontend/online/C_vt_003ABF34.cpp.
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #define FE_STANDIN_PLAY
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 extern int g_fe_4A1D4C;
-bool g_fe_5A3759, g_fe_5A375A;
 #define ONL_POLL
 #define ONL_CCC90
 #define ONL_WIDGETMGR
@@ -49,12 +48,11 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 }
 
 void *volatile g_onlEsc2[5];
-struct CTexture *g_feArrowTexture[32];  // 0x464654 ([18] = the rows' second icon)
 CFeUVRect g_feIconUVs[9];               // 0x5576B0 (icon sheet UVs; escaped so the loads stay; 0xA1AC0 reads [0]..[8])
 __declspec(align(16)) char g_feCameraTarget[0x20];   // 0x00557990 (Func_A1AC0 copies its first 16 bytes)
 struct CFont;
 CFont *g_fontSmall;                     // 0x004D6188
-extern int g_fe_464618;                      // 0x00464618 (g_carSlots+0x600)
+#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 void *volatile g_onlEscIcon[] = { g_feArrowTexture, g_feIconUVs, &g_feFade, &g_fontSmall };   // w34a: &g_fontSmall (the game reloads [0x4D6188] per label)
 CB3OnlineLobbyPage g_screenLobby;
 // 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
@@ -81,9 +79,7 @@ void CNetSession::Func_FD6B0()
     g_onlSink[21] = m_numPlayers;
     g_onlClob();
 }
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
-int g_fe_463B0C, g_fe_5A3740;
+int g_fe_463B0C;
 // 0x1BD8F0 CLobbyClient::LockGame: this=ESI (kept), calls out.
 int CLobbyClient::LockGame() { g_onlClob(); g_onlSink[23] = m_error; g_onlSink[22] = m_busy; return 1; }
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
@@ -102,7 +98,6 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 }
 #include "gamemodes/modec.h"            // g_localPlayerKey (its m_32 was g_fe_57C3CA, esc132)
 // ---- 0x9FA60's callees ----
-CNetComms g_netComms;
 // EA's voice module (non-LTCG, cdecl; pointer arguments escape).
 extern "C" int VoipLocal(VoipRefT *v) { g_onlEsc2[3] = v; g_onlClob(); return g_onlSink[24]; }
 extern "C" int VoipControl(VoipRefT *v, int c, int val) { g_onlEsc2[3] = v; g_onlSink[22] = c + val; g_onlClob(); return g_onlSink[23]; }

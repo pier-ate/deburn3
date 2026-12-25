@@ -25,10 +25,8 @@ static void (*volatile g_fp)();
 CViewCamera *g_currentView;                 // 0x004D6520
 extern CB3EffectsManager g_effectsManager;                             // 0x005A9A00
 CGraphicsManager g_graphicsManager;         // 0x004D6170
-bool g_hudHidden;                           // 0x0073BACA
 void *volatile harness_escape[] = {&g_effectsManager, &g_currentView, &g_graphicsManager, &g_hudHidden};
 volatile int g_s1, g_s2, g_s3, g_s4;
-CTrackAudio g_trackAudio;                   // 0x0040F270
 // g_fxTable60DFD0: defined in src/physics/corona.cpp (tools/datadefs.py)
 void *volatile harness_escape2[] = {&g_trackAudio};
 SFxSurfaceKind g_fxSurfaceKinds[27];          // 0x003A3BF8 (.rdata table)
@@ -52,11 +50,6 @@ void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x183
 // 0x185360: the real draft is in src/physics/corona.cpp since p570 (the p551 stand-in is gone).
 struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
 struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
-SFxCueSlot g_fxCueSlots[256];               // 0x00731FA0
-int g_fxContactCount;                       // 0x00734FA0
-SFxHitSlot g_fxHitSlots[256];               // 0x0064B380
-int g_numEntities;                       // 0x00667E80
-SFxBurstReq g_fxBurstReqs[20];              // 0x00734FC0
 // 0x3C2A0, 0x3C790: no arguments.
 void BeginShapeParticleDraw() { g_s3 = 1; g_fp(); }
 void EndShapeParticleDraw() { g_s3 = 2; g_fp(); }
@@ -102,8 +95,6 @@ void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
     g_fp();
     g_s2 = (int)dt;
 }
-float g_frameTime;                          // 0x0060EA1C
-float g_worldTime;                          // 0x0060EA20
 // 0x44E70: this=EBX.
 void CScrapeMgr::Render()
 {
@@ -241,10 +232,6 @@ char g_playerFlowsStorage[0xC50 * 2];
 void *volatile harness_escape9[] = {g_playerFlowsStorage};
 CVec4 g_placeOut;
 CVec4 g_vecUp;                          // 0x0040A8C0 (owned by the ai TU)
-int g_fxJoltMode0;                              // 0x004A1CB0
-float g_fxJoltFade0;                            // 0x004A1CB4
-float g_fxJoltScale0 = 1.0f;                    // 0x003C846C
-float g_fxJoltTime0 = 0.05f;                    // 0x003C8470
 CVec4 g_fxHitShift;                             // 0x00416190
 // esc567 (tools/escprune.py): &g_fxJoltFade0 no longer escaped: 0x183EF0 129 -> 99, no MATCH lost.
 void *volatile g_p363_escape[] = { &g_fxJoltMode0, &g_fxJoltScale0, &g_fxJoltTime0 };
@@ -312,7 +299,6 @@ static __declspec(noinline) void CallHitContact(CTrackCue *cue) { FxHitContact(&
 // 0x183ab5-ish: the type-4 hit slot case: push car; fx=EBX.
 static __declspec(noinline) void CallCar186030(CCueCar *car) { FxCar186030(&g_effectsManager, car); }
 // 0x183b8e: lea ecx,[esi-9] (req); push fx.
-CRacerSlotRec g_slotCars[8];                // 0x0064B380
 SFxBurstReq g_burstReq;
 static __declspec(noinline) void CallBurst186E70(SFxBurstRec *rec, int slot)
 {
@@ -365,7 +351,6 @@ extern int g_fxMemOff[];                         // 0x003F731C
 STrailCamHist g_trailCamHist[2][18];        // 0x005492B0
 extern CRandom g_fxRng;                            // 0x0060E2F0
 CEnvironment g_environment;                 // 0x0060E040
-CTexDict *g_hudTextures;                    // 0x004D1FE0
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack, ret 4.
 CTexture *volatile g_findRet;
 CTexture *CTexDict::Find(const char *name)

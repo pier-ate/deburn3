@@ -1,5 +1,6 @@
 // Stand-ins for the callees and data of Func_112E70 (car vs traffic contact), shaped like the game's
 // conventions at its call sites.
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "vehicle/carentity.h"
 #include "gamemodes/modes007.h"
@@ -10,7 +11,7 @@ static volatile int g_tS[8];
 extern float g_carTrafficCrashMph;             // 0x003EBE44
 extern float g_carTrafficCrashMphRep;          // 0x003EBE48
 extern float g_carTrafficImpulseScale;         // 0x003EBE6C
-void *g_raceMode4D5370;
+#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
 // 0x0064ACE8 the crash record table: g_64ACE8, defined (and escaped) in surfaces.drv.cpp.
 void *volatile g_tEscape[] = { &g_raceMode4D5370 };   // esc284: CrashMph/CrashMphRep/ImpulseScale unescaped (game W0 A0)
 

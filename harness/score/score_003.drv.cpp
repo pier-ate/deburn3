@@ -1,9 +1,9 @@
 // Harness driver for src/score/score_003.cpp.
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include "core/defs.h"
 #include "vehicle/carentity.h"
 #include "camera/cartables.h"
 
-CgsID g_trafficCarIds[254];             // 0x00647B70
 extern const int g_trafficNameText[];
 static void (*volatile g_lib)();
 volatile int g_sink;

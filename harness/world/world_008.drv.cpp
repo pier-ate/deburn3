@@ -5,10 +5,6 @@
 #include "world/trafficnode.h"
 #include "../../src/world/world_012.cpp"        // CDistancePath::DistanceBetween (matching)
 
-CTrafficCar    g_trafficCars[254];      // 0x0063DCB0
-CTrafficPath   g_trafficPaths[64];      // 0x0060EC2C
-unsigned char *g_laneCars;              // 0x00649B7C
-CLaneEntry     g_laneEntries[8];        // 0x00625BAC
 
 static void (*volatile g_fp)();
 volatile int g_sink;

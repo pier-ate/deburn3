@@ -1,5 +1,6 @@
 // Camera tuning and replay keyframes (config/tu_split.csv tu 447, 0x15DC60-0x163DF0). Only the
 // small functions are decompiled so far. Placeholder names.
+#include "core/inobject.h"
 #include <xmmintrin.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "audio/sound3d.h"
@@ -32,7 +33,7 @@
 int FindVehicleIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
 extern CgsID g_tourEvent;               // 0x00463C30 (include/frontend/online/screens_C_vt_003ABF34.h)
 extern int g_replayCameraBase;          // 0x0047A134
-extern int g_pickupState[10];           // 0x0073A164
+#define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 
 // FUNCTION: 0x0015dc60
 bool C_vt_003A975C::Prepare(CShotParams *p)

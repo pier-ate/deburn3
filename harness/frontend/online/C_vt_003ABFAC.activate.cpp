@@ -178,7 +178,6 @@ unsigned short *g_feTextHeap;
 void *volatile g_actEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34),
                                  &g_font, &g_feTextBoxParams, &g_feTextHeap };
 #include "textpanel_stubs.h"
-CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 CFeTexDict g_feTexDict;
@@ -208,7 +207,6 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 
-CTexture *g_feArrowTexture[32];         // 0x00464654
 void *volatile g_actEscape3[] = { &g_feArrowTexture };      // re-read for the second arrow (0x9146D)
 CVec4 g_feColourHighlight;              // 0x005578A0
 extern float g_fe_56E3E8;

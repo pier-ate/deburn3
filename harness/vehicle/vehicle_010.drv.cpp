@@ -1,7 +1,6 @@
 // Harness driver for src/vehicle/vehicle_010.cpp.
 #include "vehicle/vehiclemodelset.h"
 
-CVehicleModelSet g_vehicleModelSet;
 struct CCarRecord { char pad[0x13B0]; int alt; int altName; };
 int  g_stats[3];
 void UseStats(int a, int b, int c) { g_stats[0] = a + b * c; }

@@ -161,8 +161,8 @@ void CVoice::SetParams(const CSoundParams *params)
 
 #ifdef SOUNDCORE_MGR
 // ---- Manager-level callees (only for the CSoundMgr TUs).
-float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_timeStep, g_audio4A1EF0, g_sfxGainCScale;
-int   g_audio4D53AC, g_audio3F9D04;
+float g_sfxVolumeScale, g_audio3EBFD0, g_audio4A1EF0, g_sfxGainCScale;
+int g_audio3F9D04;
 // g_sfxGainCScale (0x3EC424, .data 0.3) is not escaped: the game never writes it or takes its address,
 // so VC may hoist its load above member stores; escaped, it re-homed 0x135740's XMM registers (esc38).
 void *volatile harness_escape_mgrglobals[] = {&g_sfxVolumeScale, &g_audio3EBFD0, &g_audioTime,

@@ -7,8 +7,6 @@
 #include "common/conv.h"
 
 extern CSkidType g_skidTypes[];
-float g_frameTime;
-float g_worldTime;
 void *volatile g_pinClock[] = { &g_frameTime, &g_worldTime };
 
 struct CEffects

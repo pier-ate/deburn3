@@ -1,5 +1,6 @@
 // An online settings screen C_vt_003ABF9C (config/tu_split.csv tu 272, 0xB0460-0xB2520, .CRT$XCU
 // segment 257: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -203,7 +204,8 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
     FormatRankField(rank, dst, column);
 }
 
-extern CVec4 g_feItemColour;  // 0x00557880
+extern struct CFeFade g_feFade;  // 0x00557880
+#define g_feItemColour IN_OBJECT(g_feFade, 0, CVec4 *)  // 0x00557880
 
 // The leaderboard's grid as Func_B1EA0 fills it: rows 0 and 1 are the header, 2 to 6 the visible ranks (offsets from the screen object, the
 // arrays Func_B1660 sets up below; placeholder names).
@@ -369,7 +371,8 @@ void COnlineScreen3ABF9C::ShowResultPrompt(int second)
         FeSetPrompt(2, g_textBank->strings[0x4DA], 0, false);
 }
 
-extern int g_fe_3EB098;                 // 0x003EB098 (.data, 0x2A2): the help text id of the open settings page
+extern int g_settingsCaptionIds[5];     // 0x003EB094
+#define g_fe_3EB098 g_settingsCaptionIds[1]     // 0x003EB098 (b6x: an entry of the caption table): the help text id of the open settings page
 
 // FUNCTION: 0x000b0460 OnlineSettingsOpen
 // Makes the settings screen the current screen: the 7x5 text slots and the name buffer come from the
@@ -1102,7 +1105,6 @@ void COnlineScreen3ABF9C::PollBack()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 int g_settingsCaptionIds[5] = { 670, 674, 671, 672, 646 }; // 0x003EB094
-int g_fe_3EB098 = 674;                                   // 0x003EB098
 int g_rankBoardIds[10] = { 0, 1, 2, 3, 4, 7, 6, 8, 9, 0 }; // 0x003EB0A8
 SVec2Init g_fe_405D40Data = { 600.0f, 160.0f };          // 0x00405D40
 SVec2Init g_fe_405D48Data = { 0.5f, 0.0f };              // 0x00405D48

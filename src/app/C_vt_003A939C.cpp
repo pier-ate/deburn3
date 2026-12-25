@@ -1,5 +1,6 @@
 // The split-screen race task (vtable 0x3A939C, g_game+0x2D5F8; config/tu_split.csv tu 23,
 // 0x20930-0x20CD0), headed by the text bank relocation. include/app/racetask.h describes the class.
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "core/textbank.h"
 #include "app/racetask.h"
@@ -42,7 +43,7 @@ void CB3TwoPlayerSplitScreenStage::Reset()
     m_1cc = 0;
 }
 
-extern float g_audioTime; // 0x004AE200
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 // FUNCTION: 0x000209a0 ?Start@CB3TwoPlayerSplitScreenStage@@
 bool CB3TwoPlayerSplitScreenStage::Start()
 {

@@ -1,4 +1,5 @@
 // Prompt screen C_vt_003ABFEC (config/tu_split.csv tu 201, 0x780D0-0x787C0).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -126,7 +127,7 @@ extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
 extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
 extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
 extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
-extern int   g_fe_4D4248;               // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 extern float g_feMovieFadeA;           // 0x0056B0E8
 extern float g_feMovieFadeB;            // 0x0056B0F4
 extern float g_feMovieFadeC;            // 0x0056B0E0

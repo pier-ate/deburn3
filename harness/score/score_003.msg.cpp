@@ -1,4 +1,5 @@
 // Stand-ins for CScoreMessage::GetText's callees (0x17A720) and its globals.
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include <stdio.h>
 #include "common/conv.h"
 #include "common/pin.h"

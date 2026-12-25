@@ -1,5 +1,6 @@
 // Harness driver for src/vehicle/surfaces.cpp. Call sites shaped like the originals.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20" /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -24,8 +25,6 @@
 bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
 int g_collideKind[7][7];                    // 0x0039AE88 (.rdata in the game)
 CEntityTable g_entityTable;                      // 0x0064B310
-CRaceState g_raceState;                     // 0x0073A184
-CSnapSession *g_session;                    // 0x004D5370
 CDebugShape *volatile g_shapeOut;
 volatile int g_sink;
 static int g_s;
@@ -53,8 +52,6 @@ bool CVehicle::Func_11F890(bool a, int b)
 }
 // 0x111AC0 (LinkSlot) is real now (src/vehicle/surfaces.cpp).
 
-CB3TrafficVehicle g_trafficDrivers[4];
-bool g_fe_5A3759;
 static volatile int g_t2, g_t3, g_t4, g_t5;
 // 0x1084E0: the real body (surfaces.bind.cpp).
 // 0x197A20: progress=EDI (score.cpp). Shaped like the real body: the boost bar's Add (0x17A530, this=ESI, amount
@@ -92,7 +89,6 @@ void ScoreTakedownEvent(CRaceProgress *p)
     }
 }
 // 0x11A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4; aligned frame): not decompiled.
-SCueTable g_crashCueTable;                  // 0x00737680 (count) + 0x00737690 (handles): one object
 static CVec4 *volatile g_v4Sink;
 // CCrashObj::Init 0x11A020: the real body (with its callees) in surfaces.crashobj.cpp.
 void CCrashObj::v0() {}
@@ -107,7 +103,6 @@ static void (__fastcall *volatile g_fsink)(int, int) = FSink;
 int __cdecl CompareFloatsDescending(const float *a, const float *b);
 PIN_FUNC(CompareFloatsDescending);
 
-CBreakerState g_breakerState;               // 0x00739C60
 // 0x17DAB0: player=EBX, car=EDI, state=ESI (callee-saved, used after an opaque call).
 void BreakerHit(char *player, char *car, CBreakerState *state)
 {
@@ -238,8 +233,6 @@ extern "C" __declspec(dllexport) void HarnessEntry41()
 }
 
 // 0x111750 callers (0x26ADB...): racer=EBX, mgr=ESI (g_carMgr), other and zero pushed.
-CSlotPair g_slotPairs[8];                   // 0x0064AF64
-CFlowCar     *g_flowCars[8];                // 0x00731E90
 void *volatile harness_escape_pairs[] = { g_slotPairs, g_flowCars, &g_raceState };
 // 0x114910: this=ECX, six stack arguments, ret 0x18.
 // (0x114910 is real now: src/vehicle/surfaces.cpp)
@@ -337,9 +330,6 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 }
 
 // ---- callees of 0x114910 ----
-unsigned char g_trafficFrozen;              // 0x00649B97
-CB3TrafficSystem g_trafficSystem;               // 0x006137E0
-char g_64ACE8[0x100];                       // 0x0064ACE8
 void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficSystem, g_64ACE8, &g_breakerState, &g_session };
 struct CPoolCar;
 // 0x120BA0 InitCrashRecord is the real body now (src/vehicle/surfaces.cpp, p552); its callees:
@@ -396,7 +386,7 @@ void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *par
 }
 char g_vehicleStatsBytes[0xB0 * 40];    // 0x00479560 g_vehicleStats (0xB0-byte records)
 void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
-int g_hudCarCount;                          // 0x00731F9C
+#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 void *volatile harness_escape_flow[] = { &g_hudCarCount };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
 void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index)
@@ -409,7 +399,6 @@ void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index)
 }
 // 0x17DA40 (state=EAX, car=EDI, obj and hit on the stack, ret 8).
 // The real body (src/fx/C_vt_003B122C.cpp) with its inlined BreakerFindCar.
-int g_breakerIdBase[0x100];                 // 0x00647C00
 void *volatile harness_escape_breaker[] = { g_breakerIdBase };
 void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit)
 {
@@ -450,16 +439,12 @@ bool Func_122710(CVehicle *car)
     g_t3 += (int)car;
     return true;
 }
-unsigned char g_cueRows;
-unsigned char **g_cueCounts;
+#define g_cueRows IN_OBJECT(g_world, 0x128c86, unsigned char *)  // 0x00737686
+#define g_cueCounts IN_OBJECT(g_world, 0x128c88, unsigned char ***)  // 0x00737688
 struct SCueRec;
-SCueRec ***g_cueRecs;
-char *g_cueMatrices;
-CLocalSlot g_localSlotA;
-int g_localCountA;
-CWorldStream g_worldStreams[2];
-SStreamIndex *g_streamIndex;
-int *g_netPlayers[8];
+#define g_cueRecs IN_OBJECT(g_world, 0x128c8c, SCueRec ****)  // 0x0073768C
+#define g_cueMatrices IN_OBJECT(g_world, 0x128c78, char **)  // 0x00737678
+#define g_netPlayers IN_OBJECT(g_netSession, 0x8, int *(*)[8])  // 0x00572988
 void *volatile harness_escape_110420[] = { &g_raceState, &g_localSlotA, g_worldStreams, g_netPlayers, &g_streamIndex, &g_cueRows, &g_cueCounts,&g_cueRecs, &g_cueMatrices };
 struct CVehicleBank;
 bool ResetEntityTable(CVehicleBank *bank);

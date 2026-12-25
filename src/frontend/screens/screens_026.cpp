@@ -1,5 +1,6 @@
 // Front-end screen g_screenMgr.m_s0D28 (C_vt_003ABE3C) and neighbours (config/tu_split.csv tu 235,
 // 0x87600-0x89950). Only the small helpers are decompiled so far.
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A1234
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -373,7 +374,8 @@ void Func_88720()
 }
 
 // The pick-list help text of the screen (0x46889C, one entry).
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // esc538: the flag goes through a setter so the `ready || m_48` value is materialised (AL) and stored once.
 static __forceinline void SetW0D80Flag(bool b) { RawAt<bool>(&g_widgetMgr.m_w0D80, 0xAC) = b; }
@@ -911,9 +913,9 @@ void C_vt_003ABEA4::Slot2(int arg)
         g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 
-// Layout constants of the leaderboard (the cell widths/heights are game data at 0x3EAFEC, the four
+// Layout constants of the leaderboard (the cell widths/heights are game data at 0x3EAFF4, the four
 // screen-rect floats are file-statics of this TU's data).
-extern float g_fe_3EAFEC_tune[11];                              // 0x003EAFEC (items 2..10 are the cell sizes)
+extern float g_boardCellSizes[9];  // 0x003EAFF4 (b6x: a table of its own, not g_fe_3EAFEC's [2]-[10])
 extern float g_fe_56C570, g_fe_56C59C, g_fe_56C5BC, g_fe_56C5C4;   // 0x0056C570, 0x0056C59C, 0x0056C5BC, 0x0056C5C4
 struct SFeCell026 { float a; float b; bool c; };                // 12 bytes
 extern SFeCell026 g_fe_467980[14];                              // 0x00467980
@@ -950,7 +952,7 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
 {
     InitBoardLayout();
     g_fe_467980[0].a = 0.0f;
-    g_fe_467980[1].a = g_fe_3EAFEC_tune[2];
+    g_fe_467980[1].a = g_boardCellSizes[0];
     g_fe_467980[2].a = 13.0f;
     g_fe_467980[3].a = 13.0f;
     g_fe_467980[4].a = 13.0f;
@@ -958,14 +960,14 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
     g_fe_467980[6].a = 13.0f;
     g_fe_467980[9].a = 0.0f;
     g_fe_467980[9].b = 40.0f;
-    g_fe_467980[10].b = g_fe_3EAFEC_tune[3];
-    g_fe_467980[10].a = g_fe_3EAFEC_tune[7];
-    g_fe_467980[11].b = g_fe_3EAFEC_tune[4];
-    g_fe_467980[11].a = g_fe_3EAFEC_tune[8];
-    g_fe_467980[12].b = g_fe_3EAFEC_tune[5];
-    g_fe_467980[12].a = g_fe_3EAFEC_tune[9];
-    g_fe_467980[13].b = g_fe_3EAFEC_tune[6];
-    g_fe_467980[13].a = g_fe_3EAFEC_tune[10];
+    g_fe_467980[10].b = g_boardCellSizes[1];
+    g_fe_467980[10].a = g_boardCellSizes[5];
+    g_fe_467980[11].b = g_boardCellSizes[2];
+    g_fe_467980[11].a = g_boardCellSizes[6];
+    g_fe_467980[12].b = g_boardCellSizes[3];
+    g_fe_467980[12].a = g_boardCellSizes[7];
+    g_fe_467980[13].b = g_boardCellSizes[4];
+    g_fe_467980[13].a = g_boardCellSizes[8];
     *(int *)(g_fe_56D810 + 8) = g_raceState.numRacers + 1;
 
     {
@@ -1042,6 +1044,7 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
+float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, 115.0f, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4
 CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
     { 15, 15 }, { 15, 15 }, { 0, 15 }, { 1, 15 }, { 0, 1 }, { 2, 1 }, { 2, 3 }, { 4, 5 }, { 15, 15 }, { 13, 14 },
 };

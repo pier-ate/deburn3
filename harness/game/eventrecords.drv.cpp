@@ -1,4 +1,9 @@
 // Harness driver for src/game/eventrecords.cpp.
+#define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
+#define OWN_g_eventList
+#define OWN_g_onlineSetup
+#define OWN_g_raceOver
+#include "core/inobject.h"
 #include "game/eventrequest.h"
 #include "game/raceobj.h"
 #include "frontend/menuflow.h"
@@ -15,15 +20,13 @@ volatile int g_sink;
 CEventRequest g_eventRequest;
 CCarSlots     g_carSlots;
 SEventList   *g_eventList;
-CRaceSetup    g_tracker;
 CRaceSetup    g_setups[5];
-int  g_735540, g_73553C;
-bool g_73554B, g_raceOver;
-char g_raceSetupPlayer;
+#define g_735540 IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
+#define g_73553C IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
+#define g_73554B IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
+bool g_raceOver;
 // The game takes these globals' addresses elsewhere (store order in Start).
 void *volatile g_addrs[] = { &g_735540, &g_73553C, &g_73554B, &g_raceOver };
-int  g_netCars[8];
-int  g_netNumPlayers;
 struct CFrontEndRequest { int m_data[0x34]; };
 CFrontEndRequest g_frontEndRequest;
 
@@ -64,7 +67,6 @@ int FindCarIndex(CgsID id)              // 0x158A60 (camera_005)
     }
     return -1;
 }
-CB3GameData g_gameData;
 void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EAX, kind=ECX, value=EDX)
 {
     m_580 = value;
@@ -145,9 +147,8 @@ bool CIdList::Contains(CgsID id)       // 0x1571C0 (this=EAX, ret 8): the real b
     }
     return false;
 }
-CIdList g_vehicleList;                  // 0x004D2000
 bool    g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];     // 0x0044CFC8
-CRandom g_feRandom;                     // 0x004D1FD8
+#define g_feRandom IN_OBJECT(g_game, 0x2ae38, CRandom *)  // 0x004D1FD8
 extern "C" int __cdecl _strnicmp(const char *a, const char *b, size_t n)    // 0x244BB1
 {
     g_fp();

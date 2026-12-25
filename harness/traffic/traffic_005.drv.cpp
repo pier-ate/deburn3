@@ -1,14 +1,13 @@
 // Harness driver for src/traffic/traffic_005.cpp: call sites shaped like the originals.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // (esc27: the game link's inliner thresholds, T 71 / fcsw 30, minus the +15/+10 a small harness gets)
+#include "core/inobject.h"
 #include "traffic/trafficcar.h"
 #include "common/conv.h"
 
-float          g_worldTime;                         // 0x0060EA20 (in the 0x60EA00 world object)
-CTrafficFrame  g_trafficFrames[254];                // 0x00642C10
-float          g_trafficRacerDist[6][TRAFFIC_MAX_CARS];  // 0x00647C34
-unsigned char  g_trafficHornCycle;                  // 0x00499D20
-const float    g_trafficDodgeTime[6] = { 1.0f, 4.0f, 3.0f, 1.5f, 1.5f, 1.5f };
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (in the 0x60EA00 world object)
+extern unsigned char g_trafficHornCycle;                  // 0x00499D20
+extern const float g_trafficDodgeTime[];
 void *volatile g_pins[] = { &g_worldTime };
 
 static void (*volatile g_fp)();

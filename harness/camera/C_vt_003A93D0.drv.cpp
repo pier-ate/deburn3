@@ -70,7 +70,6 @@ const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                                          // 0x004A1F70
-CFlowRecord g_flowRecords[2];                               // 0x00737710 (two records end at 0x7397B0: g_streamIndex 0x7397B4, g_worldStreams 0x7397C8 follow; esc315 was [3])
 volatile int g_sink2, g_sink3;
 // 0x162EF0: this in ESI (forwarded to Emit), s in EAX; an 8-aligned frame.
 void CCamCtl::Select(CShotSubject *s)

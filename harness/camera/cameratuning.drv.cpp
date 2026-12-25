@@ -1,5 +1,6 @@
 // Harness driver for src/camera/cameratuning.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+#include "core/inobject.h"
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "score/scoregate.h"
@@ -46,9 +47,7 @@ const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                      // 0x004A1F70
 CVec4 g_camUp;                          // 0x00414AE0
 int g_replayCameraBase;                 // 0x0047A134
-int g_pickupState[10];                  // 0x0073A164
-CRacerSlotRec g_slotCars[8];            // 0x0064B380
-CRoadSeg g_roadSegs[8];                 // 0x0060EA2C
+#define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 
 void C_vt_003A975C::V00() { g_sink = m_racer; }
 void C_vt_003A975C::V03() { g_sink = m_carId; }
@@ -94,10 +93,6 @@ extern "C" __declspec(naked) void _CIpow()
 }
 bool g_pal50Hz;                         // 0x0045B9C0
 extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_camMountFovHigh;  extern float g_camFramesPerSec;   // 0x3F720C/10/18/1C
-CFlowCar *g_flowCars[8];                // 0x00731E90
-int g_hudCarCount;                      // 0x00731F9C
-CB3TrafficSystem g_trafficSystem;           // 0x006137E0
-CB3TrafficVehicle g_trafficDrivers[4];     // 0x00625FB0
 // 0x40AE0 (ret 4).
 // esc416: render/normaliselook_real.h here took 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143: kept opaque.
 static void *volatile g_normEscape;
@@ -167,8 +162,6 @@ CValueEntry *CValueRegistry::Find(void *var)
 // 0x161DE0 callees: the file device, the tour event, the race state's ids, FindVehicleIndex (cdecl),
 // CFileDevice::OpenFile (this=ESI, path/flags on the stack, ret 8).
 CgsID g_tourEvent;                      // 0x00463C30
-CRaceState g_raceState;                 // 0x0073A184
-CFileDevice *g_fileDevice;              // 0x004AED9C
 int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }
 CFile *g_openResult;
 // esc362: the src/cg1/fs/filedevice.cpp body (score 10 there); the g_fp() + store form had this on the stack.
@@ -303,7 +296,6 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     }
     return -1;
 }
-CWorldStream g_worldStreams[2];         // 0x007397C8
 // 0x1AFC90: this in EDI, three stack args, ret 0xC, an 8-aligned frame.
 void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *range)
 {

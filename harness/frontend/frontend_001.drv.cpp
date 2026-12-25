@@ -5,8 +5,6 @@
 #include "core/random.h"
 #include "frontend/randomunlock.h"
 
-CIdList g_vehicleList;                  // 0x004D2000
-CRandom g_feRandom;                     // 0x004D1FD8
 char    g_carUnlocked[67];              // 0x0044CFC8
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 

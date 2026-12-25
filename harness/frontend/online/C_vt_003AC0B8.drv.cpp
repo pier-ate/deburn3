@@ -16,7 +16,6 @@ extern const float g_k398CC0 = 240.0f;
 #include "core/textbank.h"
 
 #include "frontend/online/screens_C_vt_003ABF34.h"
-COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
 float g_fe_572104[16];
 void *volatile g_0B8Escape[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer,
                                  &g_feFlag_55927D, &g_textBank, g_fe_572104, g_onlinePlayers };

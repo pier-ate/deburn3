@@ -24,7 +24,6 @@ char g_xnetLinkStorage[0x100];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-bool g_fe_57BD1C;
 void *volatile g_flowEscape[] = { &g_game, &g_fe_57BD1C, &g_xnetLink, &g_netSession, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();
@@ -153,7 +152,6 @@ bool COnlineScreen3ABE44::Activate2()
     g_sink[1] = (int)this;      // p590: `this + 1` wrote EBX, so the stand-in took this in EAX
     return true;
 }
-char g_fe_55FC44;
 C_vt_003AC170 g_state630;
 static CState *volatile g_stateP = &g_state630;
 

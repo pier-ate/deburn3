@@ -1,5 +1,6 @@
 // Harness driver for src/assets/assets_001.cpp (main).
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include <float.h>
 #include "common/conv.h"
 #include "common/pin.h"
@@ -14,7 +15,8 @@ CB3Game g_game;
 CSoundMgr g_soundMgr;
 extern int g_3F9CD4;
 bool g_feClearedFlag;
-void *g_rwCamera;
+extern int g_gm4D64D8;  // 0x004D64D8
+#define g_rwCamera IN_OBJECT(g_gm4D64D8, 0, void **)  // 0x004D64D8
 
 #include "net/netsession_min.h"
 char g_netSessionStorage[sizeof(CNetSession)];

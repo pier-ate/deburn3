@@ -2,6 +2,7 @@
 // picker reads per layout row (raw storage keeps the loads), IsSpecialEvent
 // (cdecl), FormatInt (value=EAX, dst/fmt on the stack), the badge texture pointer at 0x464504 and
 // Utf8ToUnicodeChecked's real body (dst=EAX, src=EDX). sprintf is in the .sprintf.nogl.cpp file.
+#include "core/inobject.h"
 #include "frontend/C_vt_003AB4D0.h"
 #include "assets/events.h"
 #include "camera/tracktables.h"
@@ -27,7 +28,8 @@ int g_pickKindModeStorage[64] = { 0x2F, 0, 0x30 };
 void *volatile g_dfEsc[] = { g_pickReverseStorage, g_pickTitleTextStorage, g_pickKindIdxStorage,
                              g_pickKindModeStorage };
 
-struct CTexture *g_feTexture464504;
+struct CTexture;
+#define g_feTexture464504 IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504
 void *volatile g_dfEscTex[] = { &g_feTexture464504 };   // i1w: inside g_carSlots (+0x4EC), whose address the game takes
 
 // 0x158610: cdecl, the id's two dwords on the stack.

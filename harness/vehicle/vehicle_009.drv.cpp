@@ -8,7 +8,6 @@
 #include "common/pin.h"
 
 CB3Game   g_game;
-CRaceState g_raceState;
 static void (*volatile g_fp)();
 static volatile int g_sink;
 

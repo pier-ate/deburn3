@@ -1,5 +1,6 @@
 // Harness driver for src/net/net_004_panelex.cpp (DrawFePanelEx 0xFAE00, a sprite draw callback: cdecl, address taken).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#define OWN_g_feArrowTexture            // (b6x) config/inobject_keep.txt
 #include "net/fesprites.h"
 #include "frontend/fetextures.h"
 #include "cg1/twod.h"

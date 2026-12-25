@@ -30,7 +30,8 @@ struct CBreakerState
     void Func_17DD20(char *car, float a, float b, char *other);
 };
 
-extern CBreakerState g_breakerState;     // 0x00739C60
+#include "core/inobject.h"
+#define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
 
 int BreakerScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=ECX, b=EDX)
 int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b);   // 0x0017DC40 (a=AL, b=CL, state=EDX)
@@ -140,21 +141,25 @@ struct SFxObj
 // pointer elsewhere: esc562); FxContactsAddAll 0x17AAC0 walks the same records from +4 (0x731FC4) as SFxContact.
 struct SFxEnt { unsigned char type; char pad[0xb]; char *owner; };   // owner at +0xC
 struct SFxContactRec { int m_stamp; SFxEnt *e0, *e1; bool active; char pad[0x30 - 0x0D]; };
-extern SFxContactRec g_fxContactTable[];        // 0x00731FC0
+#define g_fxContactTable IN_OBJECT(g_world, 0x1235c0, SFxContactRec (*)[])  // 0x00731FC0
 // One record seen from +4 (each view record ends with the next record's stamp).
 struct SFxContact { SFxEnt *e[2]; bool active; char pad[0x30 - 9]; };
 // 0x00731FC4: not a separate object, the table's +4 view (one definition for the final link; esc564).
 #define g_fxContacts ((SFxContact *)((char *)g_fxContactTable + 4))
-extern int g_fxContactCount;            // 0x00734FA0
+#ifndef OWN_g_fxContactCount
+#define g_fxContactCount IN_OBJECT(g_world, 0x1265a0, int *)  // 0x00734FA0
+#else
+extern int g_fxContactCount;  // 0x00734FA0 (config/inobject_keep.txt)
+#endif
 void FxContactsAddAll();
 #include "core/anglebetween.h"   // AngleBetween 0x000FF160 (a=EAX, b=ECX, result XMM0): a header inline (COMDAT)
 
 
 // ---- added by batch p3_fx (src/fx/C_vt_003B122C.cpp) ----
 struct SLaneKey { int lo, hi; };
-extern SLaneKey g_laneKeys[128];        // 0x004D2408 (inside g_game)
-extern int      g_laneValues[128];      // 0x004D2A08 (inside g_game)
-extern int      g_breakerIdBase[];      // 0x00647C00 (indexed by byte at car+0x176)
+#define g_laneKeys IN_OBJECT(g_game, 0x2b268, SLaneKey (*)[128])  // 0x004D2408 (inside g_game)
+#define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08 (inside g_game)
+#define g_breakerIdBase IN_OBJECT(g_world, 0x39200, int (*)[])  // 0x00647C00 (indexed by byte at car+0x176)
 extern float    g_breakerRandScale;     // 0x0054F46C
 void BreakerAddCar(CBreakerState *state, char *car);                              // 0x0017D980 (state=EAX, car=EBX)
 void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit);     // 0x0017DA40 (state=EAX, car=EDI, ret 8)
@@ -195,7 +200,7 @@ public:
 };
 typedef char CheckSize_C_vt_003B122C[sizeof(C_vt_003B122C) == 0x4fc ? 1 : -1];
 
-extern int g_breakerTotals[2];                   // 0x0055A288, 0x0055A28C (crash 2P running totals, player 0/1)
+#define g_breakerTotals IN_OBJECT(g_screenMgr, 0xef8, int (*)[2])  // 0x0055A288, 0x0055A28C (crash 2P running totals, player 0/1)
 void BreakerAddHit(C_vt_003B122C *state, char *car);   // 0x0017E150 (state=EAX, car=ECX)
 
 #endif

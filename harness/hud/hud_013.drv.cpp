@@ -24,7 +24,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 int g_language;
 UTF16 g_minusSign, g_decimalPoint;
 CB3HUDManager g_hudManager;
-void *g_fe_4608F4;
+int g_strikePipLayers[17];
 static volatile int g_fmtSink;
 static volatile float g_fmtF;
 // 0x1B2EF0 IntToWStr: out=EAX, value=ECX, minDigits and separator on the stack (caller pops).
@@ -36,9 +36,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fmtSink = (int)spr + (int
 void *volatile g_pinDraw2D = (void *)&Draw2DImage;
 
 // ---- stand-ins for Init (0x58AD0) ----
-CRaceState g_raceState;
 float g_hudGridRight, g_hudGridLeft;
-CTextBank *g_textBank;
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape13[] = { &g_hudManager.barColour, &g_hudManager.colourHi,
                                       &g_hudManager.white, &g_hudManager.colourMid, &g_textBank, &g_raceState };

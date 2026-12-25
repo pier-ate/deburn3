@@ -1,5 +1,6 @@
 // Player-car engine sound and the shared engine-layer code (provisional; config/tu_split.csv
 // tu 395, 0x135F40-0x13E640, .CRT$XCU segment 376; header blocks H1 H2 H3 H5 H4).
+#include "core/inobject.h"
 #include <string.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -663,7 +664,7 @@ void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
 }
 
 // Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
-extern float g_engineDuckTime;
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // FUNCTION: 0x00137600
 // The tail of 0x137460 (racer=EAX, va on the stack, ret 4): turns the racer's boost fill into the

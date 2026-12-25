@@ -8,7 +8,6 @@
 #include "../../../src/game/game_002.cpp"
 #include "../../../src/app/app_006.cpp"
 
-float volatile g_timeNow;
 static void (*volatile g_s0Fp)();
 static volatile int g_s0Sink[8];
 

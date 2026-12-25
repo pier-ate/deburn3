@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/flow_019.cpp.
+#include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "frontend/online/lobbyflow.h"
 #include "common/conv.h"
@@ -114,14 +115,11 @@ void CB3OnlineLobbyPage::Slot1() {}
 
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];
-bool g_fe_5A3759, g_fe_5A375A;
 #include "gamemodes/modec.h"
-CPlayerKey g_localPlayerKey;            // 0x57C398 (+0x32 m_32 was g_fe_57C3CA, esc132)
 STourSetup g_tourSetup;
 extern const int g_fe_38DF64[8]; extern const int g_fe_38DF64[];
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
-CIdList g_vehicleList;
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_clob(); g_sink[6] = m_numPlayers; g_sink[7] = m_localPlayerId; return m_isHost; }
 // 0x29B20 CNetSession::GetHostId: this=EAX.
@@ -161,7 +159,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
 void *volatile g_ocsPin = (void *)&OpenCarShow;     // h11c: all ten arguments on the stack, as in the game (0x6DE50 -> 0)
 
 // ---- 0x6D100 (C_vt_003AC1A8::OnMessage) callees ----
-unsigned char g_fe_564900[0x1000];
+#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[0x1000])  // 0x00564900
 extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag) { g_sink[0] = (int)lobby + tag; g_clob(); return (LobbyInfoT *)g_sink[1]; }
 void SetTitleKey(const char *key) { g_sink[2] = (int)key; g_clob(); }
 // 0x1B7AB0: this=ECX, id on the stack (ret 4).
@@ -227,7 +225,6 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
 #include "game/eventrequest.h"
 #include "frontend/flow_p15.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
-int g_fe_463AF0;
 extern bool g_fe_463C67;
 // 0xFE4D0: this=EAX, full on the stack (ret 4).
 void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_sink[2] = (int)this; g_clob(); g_sink[3] = full; }
@@ -270,12 +267,8 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings)
 #include "w4a_align.h"
 static volatile int g_s6[24];
 static void *volatile g_e6[8];
-CSfxPlayer g_sfx;
-CTextBank *g_textBank;
-CFeObject g_feObject;
 CFeFade g_feFade;
 void *g_feCurrentScreen;
-bool g_fe_57BD1C;
 int g_language;
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];

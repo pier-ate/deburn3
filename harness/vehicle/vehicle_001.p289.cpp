@@ -45,7 +45,6 @@ void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best)
     g_p289 = out.x + out.y + out.z + (int)out.a + (int)out.b;
 }
 
-CWorldStream g_worldStreams[2];         // 0x007397C8
 // 0x1AD4A0 (stream, pos on the stack, ret 8) and the point-in-box leaf it calls: the real bodies' shape, with raw
 // offsets (h7v: 0x105BD0 -20 against the short read-only stand-in; src/world/worldstream.cpp has the source).
 struct SBlockBoundsH { CVec4 x, z, offset; };

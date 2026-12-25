@@ -3,7 +3,6 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 #include "cg1/wstring.h"
-CTextBank *g_textBank;
 extern const int g_onlineRowTexts[]; extern const int g_onlineRowTexts[];
 #define ONL_WIDGETMGR
 #define ONL_LOBBY
@@ -74,7 +73,6 @@ int CLobbyClient::ListGames(void *callback, void *user)
     return g_onlSink[30];
 }
 
-SOnlineServiceId g_lobbyServiceId = { 5, 6 };
 void *volatile g_idEscape = &g_lobbyServiceId;     // address-taken in the game (recipe 7)
 extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[] = "x";
 bool Func_FD710(void *, CNetSession *) { g_onlSink[3] = 1; return true; }          // 0x FD710 (address only)

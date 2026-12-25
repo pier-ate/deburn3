@@ -1,5 +1,6 @@
 // Front-end 3D helpers (config/tu_split.csv tu 336, 0xF2E70-0xF67B0, .CRT$XCU segment 317:
 // headers H1 H2 H3 H5 H4).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
@@ -26,7 +27,7 @@ static inline CVec4 MakeVec4(float x, float y, float z, float w)
     c.w = w;
     return c;
 }
-extern void *g_fe_4645C4;  // 0x004645C4
+#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 
 // FUNCTION: 0x000f3170
 // The two multiplies stay separate statements (written as one expression the compiler folds them
@@ -124,10 +125,10 @@ struct SGlobeParams
 };
 typedef char CheckSize_SGlobeParams[sizeof(SGlobeParams) == 0x18 ? 1 : -1];
 
-extern void *g_fe_4645B0;               // 0x004645B0 (g_carSlots + 0x598: the grid's texture)
-extern void *g_fe_4645B4;               // 0x004645B4 (g_carSlots + 0x59C, mode 0)
-extern void *g_fe_4645BC;               // 0x004645BC (g_carSlots + 0x5A4, mode 2)
-extern void *g_fe_4645C0;               // 0x004645C0 (g_carSlots + 0x5A8, mode 1)
+#define g_fe_4645B0 IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0 (g_carSlots + 0x598: the grid's texture)
+#define g_fe_4645B4 IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4 (g_carSlots + 0x59C, mode 0)
+#define g_fe_4645BC IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC (g_carSlots + 0x5A4, mode 2)
+#define g_fe_4645C0 IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0 (g_carSlots + 0x5A8, mode 1)
 extern unsigned char g_fe_4A1D2B;       // 0x004A1D2B (textured pass flag)
 extern unsigned char g_fe_4A1D2C;       // 0x004A1D2C (grid pass flag)
 extern unsigned g_rsDefault93;          // 0x004D6B34
@@ -520,9 +521,9 @@ static inline void DrawGlobeQuad()
 // DrawGlobeQuads' textured twin: the quad around `where` is split into four quarters (half extents hw, hh scaled by
 // 500 / where->z); when `angle` >= 180 the two left quarters are built through a rotation of (angle - 270) degrees
 // (0 from 270 on) about Y, the right quarters are always flat. Every vertex is offset by `where`.
-extern void *g_fe_4645C4;               // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindShadowTexture)
+#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindShadowTexture)
 
-extern void *g_fe_4645C4;
+#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 
 void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
 {
@@ -750,11 +751,6 @@ SVec4Init g_unitZData = { 0.0f, 0.0f, 1.0f, 0.0f };      // 0x00408F30
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const float g_k39922C = 0.875f;                   // 0x0039922C
 extern const float g_k3A69D0 = 65535.0f;                 // 0x003A69D0
-void *g_fe_4645B0;                                       // 0x004645B0
-void *g_fe_4645B4;                                       // 0x004645B4
-void *g_fe_4645BC;                                       // 0x004645BC
-void *g_fe_4645C0;                                       // 0x004645C0
-void *g_fe_4645C4;                                       // 0x004645C4
 unsigned char g_fe_4A1D2B;                               // 0x004A1D2B
 unsigned char g_fe_4A1D2C;                               // 0x004A1D2C
 // ==== end of data ====

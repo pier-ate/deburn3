@@ -5,7 +5,6 @@
 #define FE_STANDIN_PLAY
 #define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_WIDGETS
 #define ONL_CDDD0

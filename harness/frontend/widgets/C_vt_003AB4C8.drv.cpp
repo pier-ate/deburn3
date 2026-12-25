@@ -38,7 +38,6 @@ CFeWidget *g_feWidgets;
 // scores. Not escaped: escaping them gives 144.
 float g_fe_557A60;  extern float g_fe_5720FC;  extern float g_fe_5720D0;  extern float g_fe_5720A4;  extern float g_fe_572090;  extern float g_fe_572060;
 extern float g_fe_408A38[];  extern float g_fe_408A30[];       // 0xEF600 339 -> 335
-CTexDict *g_hudTextures;                    // 0xEF600 335 -> 333
 void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCameraTarget, &g_feFade,
                               &g_feNextLayer, &g_feWidgets, &g_font, &g_fontSmall, &g_fe_408A28 };
 
@@ -122,7 +121,6 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     g_sink[11] = a + b + (int)this;
     return true;
 }
-CTexture *g_feArrowTexture[32];
 unsigned short *g_feTextHeap;
 extern float g_fe_5720F0;
 int g_fe_572044;

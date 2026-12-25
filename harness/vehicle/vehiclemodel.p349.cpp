@@ -1,4 +1,5 @@
 // p349_vehi stand-ins: callees and globals of 0x18D0E0.
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
@@ -12,9 +13,7 @@
 static void (*volatile g_fp349)();
 static int g_s349;
 static volatile int g_s349b;
-CVehicleModelSet g_vehicleModelSet;     // 0x00734FC0
-CIdList g_vehicleList;                  // 0x004D2000
-bool g_raceOver;                        // 0x00752D32
+#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #include "vehicle/netsnapshot.h"
 void *volatile harness_escape_p349[] = { &g_vehicleModelSet, &g_vehicleList, &g_raceOver, &g_session };
 

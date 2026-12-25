@@ -186,7 +186,6 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 #ifdef FE_SETUPTEXT
 // 0xF9C00 CFeSpriteDef::SetupText (render_010, matched): this on the stack, anchor=ESI,
 // pivot=EDX, size=ECX, ret 0xC. The real body.
-CVec4 g_feWhite;
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx) { g_feSink[1] = (int)spr; }
 void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a,
                              float b)

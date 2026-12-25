@@ -5,10 +5,8 @@
 #include "app/feloadtask.h"
 #include "core/conv.h"
 
-CRandom g_feRandom;                     // 0x004D1FD8
 static void (*volatile g_lsClob2)();
 static void *volatile g_lsSink2;
-CFileDevice *g_fileDevice;
 CFileDevice **volatile g_lsFileDeviceAddr = &g_fileDevice;
 
 // 0x1B33A0: this=ESI, path/flags on the stack (ret 8).

@@ -1,4 +1,5 @@
 // Harness driver for src/vehicle/crashprops.cpp. Call sites shaped like the originals.
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/crashprops.h"
@@ -17,7 +18,7 @@ extern const float g_k3A7964 = 30.0f;
 #include "traffic/carview.h"
 #undef g_carMgr
 
-CEntityTable g_carMgr;                  // 0x0064B310
+#define g_carMgr IN_OBJECT(g_world, 0x3c910, CEntityTable *)  // 0x0064B310
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];      // g_netSession (0x572980): CLobbyClient is polymorphic
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
@@ -27,11 +28,8 @@ void __stdcall Func_114D10(CEntityTable *table, int index)
     CONV_STACK(table); CONV_STACK(index);
     g_s += (int)table + index;
 }
-int g_hudCarCount;                      // 0x00731F9C
 float g_breakerRandScale;               // 0x0054F46C
 CB3Game g_game;
-char g_modeA[0x74];
-CSnapSession *g_session;                // 0x004D5370
 static void (*volatile g_fp)();
 static int g_sink, g_sink2;
 // 0x10DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8): esc685, the real body in
@@ -40,7 +38,6 @@ static int g_sink, g_sink2;
 // re-homes EBX parameters on the stack: e43_ebxaligned.cpp).
 int g_zeroA, g_zeroB;
 CSlotCar *volatile g_car;
-float g_worldTime;                      // 0x0060EA20
 CPartVec3 *volatile g_target;
 CVehicle *volatile g_vehicle;
 static CVec4 g_vecOut;
@@ -75,7 +72,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
 }
 
 // 0x10EC10: vel=EAX, car=EBX; callers 0x10EB18 / 0x101790.
-bool g_fe_5A3759;                       // 0x005A3759
 CVec4 g_40ADF0;                         // 0x0040ADF0
 CPartVec3 *volatile g_velArg;
 float g_limitArg;
@@ -123,7 +119,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5(CRecordTable *tbl)
 
 // ---- p313_vehi: 0x10D490 (caller 0x10D1C0: eax=car, edi=mark, push dt, push rng) and 0x10E690 (caller 0x111CD0: esi=g_64ACE8) ----
 extern float g_flowTune[];     // 0x0041A4B0
-CgsID g_trafficCarIds[64];                              // 0x00647B70
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[64])  // 0x00647B70
 void *volatile harness_escape_p313[] = { g_trafficCarIds };
 static CFlowCarView *volatile g_flowCar;
 static CFlowMark *volatile g_flowMark;

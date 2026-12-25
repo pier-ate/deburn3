@@ -94,7 +94,6 @@ void *volatile g_d63EscTex = &g_feTexDict.m_textureId;
 static C2DTexture *volatile g_d63Icon;
 // 0xF91D0 GetFeIcon: id=EAX, kind=ECX; a leaf. esc522: the real body (MATCH in
 // src/frontend/render/render_007.cpp); the symmetric `id + kind` sink let LTCG swap the two registers.
-C2DTexture *g_feIconTextures[200];
 int g_feIconRemap[64];
 C2DTexture *GetFeIcon(int id, int kind)
 {

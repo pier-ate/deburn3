@@ -10,8 +10,6 @@
 static void (*volatile q4_fp)();
 static volatile int q4_s1, q4_s2;
 
-float g_audioTime;                      // 0x004AE200
-bool g_fe_57BD1C;                       // 0x0057BD1C
 
 // 0x1BD970: this=EDI, id=EBX (the real body, src/cg1/online/online_006.cpp).
 void *CLobbyClient::FindListEntry(int id)

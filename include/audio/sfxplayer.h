@@ -3,6 +3,7 @@
 #ifndef AUDIO_SFXPLAYER_H
 #define AUDIO_SFXPLAYER_H
 
+#include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
 
 struct RwSound;                         // RenderWare audio voice handle
@@ -12,7 +13,7 @@ struct CVec4;                           // core/vec4.h
 
 // The first local racer's car (0x0073C610 = g_raceState.racerPool[0] + 0x2440, i.e. its
 // CRaceProgress + 0x1370). TODO(merge): a field of game/racers.h's CRaceProgress.
-extern CCarEntity *g_playerCar;
+#define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610
 
 // A playing looped voice (+0x04 of the player).
 struct CSfxVoice
@@ -148,7 +149,7 @@ struct CSfxPlayer
     void PlayBoostGain();                   // 0x00140DF0 (this=EAX) boost bar cue played twice
 };
 
-extern CSfxPlayer g_sfx;                // 0x00411560
+#define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 
 // esc683: g_sfx.Play through an inline candidate, for callers with a realigned (`and esp`) frame. Such a caller
 // calling Play (or a cue member) directly takes FindSound 0x1C9E50's id out of EBX in the whole-program link

@@ -1,5 +1,6 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB4C0.cpp.
+#include "core/inobject.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
@@ -29,8 +30,9 @@ extern const float g_k3A7F34 = 10.0f;
 CB3HelpBarComponent g_w4C0;
 int g_feScreenPhase;
 float g_fe_557A60;  extern float g_fe_570814;
-bool g_752D80;
-CFeHelpText g_fe_46889C;
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 float g_fe_570848, g_fe_570868, g_fe_57087C;  extern float g_fe_570820;
 unsigned short *g_feTextHeap;
 CVec4 g_fe_5578B0;
@@ -57,9 +59,8 @@ static volatile int g_sk[16];
 static volatile float g_sf[16];
 
 // Callees of 0xCA700.
-float g_worldTime, g_audioTime, g_engineDuckTime;
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 CB3HUDManager g_hudManager;
-CSfxPlayer g_sfx;
 void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_engineDuckTime, &g_hudManager, &g_sfx };   // g_hudManager: its colourLo/colourHi
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 void __fastcall FmSink(int a, int b) { g_feSink[11] = a + b; }

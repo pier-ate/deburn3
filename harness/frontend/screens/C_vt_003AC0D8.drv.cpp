@@ -11,13 +11,15 @@
 #define SS_REFRESH
 #define SS_D4700
 #define SS_F0EA0                        // Slot0's CB3VSelectComponent::Setup (this=ESI, flag=CL; esc251, as ddc)
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/C_vt_003AB4D0.h"
 #include "assets/events.h"
 #include "camera/tracktables.h"
 #include "core/textbank.h"
 
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern const unsigned short g_feBlankText[];     // 0x38F358
 void *volatile g_74750Escape[] = { &g_fe_46889C };
 

@@ -49,7 +49,6 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[2] = (
 void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[3] = (int)spr; }
 int g_feScreenPhase;
 CFeFade g_feFade;
-CTextBank *g_textBank;
 extern CFeTextBoxParams g_feTextBoxParams;
 char g_feCameraTarget[16];
 // g_font is g_graphicsManager+0x10 (address-taken in the game): escaped, so the a10 arm's m_30 store stays

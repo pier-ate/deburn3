@@ -5,6 +5,7 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/felobby.h"
 #include "frontend/C_vt_003AB4C8.h"
@@ -23,9 +24,9 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 
-char g_fe_559F8C[8];
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[8])  // 0x00559F8C
 extern char g_fe_3EAFD8[];
-signed char g_onlineActivePlayer;
+#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 float g_fe_572104[16];
 
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).

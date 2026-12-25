@@ -27,7 +27,6 @@ extern "C" void Rw20C2D0(void *obj, int arg) { g_c8dspfp(); (void)obj; (void)arg
 extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level) { g_c8dspfp(); (void)voice; (void)channel; (void)level; }
 PIN_FUNC(RwDspSetValueF); PIN_FUNC(Rw20BC60); PIN_FUNC(Rw20BC40); PIN_FUNC(Rw20B450); PIN_FUNC(Rw1F6370);
 PIN_FUNC(Rw1F63B0); PIN_FUNC(Rw1F5AA0); PIN_FUNC(Rw20C2D0); PIN_FUNC(RwVoiceSetChannelLevel);
-CRacerSlotRec g_slotCars[8];
 
 // Externals of the real CDspFilter::Commit (0x152CC0): 0x20A1B0 (RW DSP, cdecl) and its globals.
 #include "common/pin.h"

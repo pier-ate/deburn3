@@ -1,5 +1,6 @@
 // Stand-ins for 0xC8F10 (FeTitleSetStyle): globals, the icon textures, the event-text lookup and the
 // text sprite set-up (non-LTCG-free, leaf shapes).
+#include "core/inobject.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include <wchar.h>
 struct CTextSprite;
@@ -11,8 +12,7 @@ static void (*volatile g_c8f10Clob)();
 static volatile int g_c8f10Sink[8];
 extern float g_fe_5707FC;  extern float g_fe_5707EC;  extern float g_fe_5707BC;  extern float g_fe_5707B0;  extern float g_fe_5707A8;  extern float g_fe_570798;  extern float g_fe_570748;
 extern signed char g_feTitleIconIdx[];
-CTextBank *g_textBank2;
-extern struct CTexture *g_feArrowTexture[];
+#define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
 CFeUVRect g_feIconUVs[2];
 int g_feScreenPhase;
 float g_fe_557A60;  extern float g_fe_570808;  extern float g_fe_5707F0;  extern float g_fe_5707CC;  extern float g_fe_5707A4;  extern float g_fe_57070C;

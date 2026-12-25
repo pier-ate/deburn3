@@ -4,6 +4,7 @@
 #ifndef HUD_COUNTDOWNWIDGET_H
 #define HUD_COUNTDOWNWIDGET_H
 
+#include "core/inobject.h"
 #include "hud/hudwidget.h"
 #include "vehicle/carentity.h"          // g_playerSlots
 #include "audio/sfxplayer.h"            // g_sfx
@@ -31,7 +32,7 @@ struct CRacerTimer
     float timeLeft;                     // +0x00
     char  pad04[0x3C - 0x04];
 };
-extern CRacerTimer g_racerTimers[];     // 0x0064AE18
+#define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[])  // 0x0064AE18
 
 // The part of a player's car the countdown reads (CCarEntity+0x210; the car's own header has it
 // in padding).

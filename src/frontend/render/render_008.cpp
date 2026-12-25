@@ -1,5 +1,6 @@
 // Front-end quad draw callbacks (config/tu_split.csv tu 341, 0xF9650-0xF9C00, .CRT$XCU segment
 // 322: headers H1 H2 H3 H5 H4).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 #include "cg1/twod.h"
@@ -69,8 +70,8 @@ void DrawFeQuad(CFeQuad *quad, void *ctx)
 // globals in definition order: the zero ones are in .bss (0x4A35E0..), the others in .data (0x409300..).
 // Per size: the texture size, then the uv corners of the left cap (top-left, bottom-right), the middle
 // (bottom, top: only .x of the bottom one is used as u) and the right cap (bottom, top).
-extern C2DTexture *g_feTabTexLarge;     // 0x004645CC (g_carSlots+0x5B4)
-extern C2DTexture *g_feTabTexSmall;     // 0x004646C4 (g_carSlots+0x6AC)
+#define g_feTabTexLarge IN_OBJECT(g_carSlots, 0x5b4, C2DTexture **)  // 0x004645CC (g_carSlots+0x5B4)
+#define g_feTabTexSmall IN_OBJECT(g_carSlots, 0x6ac, C2DTexture **)  // 0x004646C4 (g_carSlots+0x6AC)
 extern CVec4 g_fePanelColourWide;       // 0x005579D0 (net_004.cpp: g_fePanelColourWide)
 extern CVec4 g_fePanelColourA;          // 0x005579A0 (net_004.cpp: g_fePanelColourA)
 extern CVec2 g_feTabOrigin;             // 0x004A35E0 (0, 0)
@@ -207,8 +208,6 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
 SVec2Init g_feTabEndBData = { 1.0f, 1.0f };              // 0x00409318
 SVec2Init g_feTabCapTLLData = { 0.171875f, 0.0f };       // 0x00409328
 SVec2Init g_feTabEndBLData = { 0.828125f, 1.0f };        // 0x00409340
-C2DTexture *g_feTabTexLarge;                             // 0x004645CC
-C2DTexture *g_feTabTexSmall;                             // 0x004646C4
 CVec2 g_feTabOrigin;                                     // 0x004A35E0
 CVec2 g_feTabCapTL;                                      // 0x004A35E8
 SVec2Init g_feTabCapBRData = { StartValue(0.59375f), 1.0f }; // 0x00409308

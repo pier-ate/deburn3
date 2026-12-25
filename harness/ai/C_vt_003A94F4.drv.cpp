@@ -1,5 +1,6 @@
 // Harness driver for src/ai/C_vt_003A94F4.cpp.
 extern const float g_k3925A4 = 1.4f;        // 0x003925A4 (rdataconst.h)
+#include "core/inobject.h"
 #include "ai/C_vt_003A94F4.h"
 #include "game/racers.h"
 #include "common/conv.h"
@@ -9,8 +10,7 @@ extern const float g_k3925A4 = 1.4f;        // 0x003925A4 (rdataconst.h)
 static void (*volatile g_fp)();
 volatile int g_sink;
 const void *volatile g_esc;
-CRaceState g_raceState;                 // 0x0073A184
-float g_raceFrameTime;                  // 0x004D53B0 (inside g_game)
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (inside g_game)
 void *volatile g_pins[] = { &g_raceFrameTime, &g_raceState };
 
 // xapilib.lib: ordinary stdcall machine code.

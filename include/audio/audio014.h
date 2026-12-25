@@ -4,6 +4,7 @@
 #ifndef AUDIO_AUDIO014_H
 #define AUDIO_AUDIO014_H
 
+#include "core/inobject.h"
 #include "audio/audiogame.h"
 #include "audio/soundparams.h"
 #include "assets/idlist.h"
@@ -81,7 +82,7 @@ void __stdcall AmbientLoopStart(CAmbientLoop *loop);
 // 0x00142CD0 (loop on the stack, ret 4; p155_aud): starts one skid voice (+0x18) with a random length (+0x28).
 void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop);
 struct CRandom;
-extern CRandom g_random40FBB8;          // 0x0040FBB8 (inside g_soundMgr; the Int() step is inlined)
+#define g_random40FBB8 IN_OBJECT(g_soundMgr, 0x48a8, CRandom *)  // 0x0040FBB8 (inside g_soundMgr; the Int() step is inlined)
 
 // An ambient sound slot (0x130 bytes, sixteen at CAudioGame1A90 +0xF0).
 struct CAmbientSlot

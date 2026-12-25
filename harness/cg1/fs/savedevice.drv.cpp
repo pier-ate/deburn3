@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/fs/savedevice.cpp.
+#include "core/inobject.h"
 #include "cg1/savedevice.h"
 #include "common/pin.h"
 
@@ -55,7 +56,7 @@ PIN_FUNC(GetDiskFreeSpaceExA);
 
 // The game object holds the device at +0x2A220 (0x4D13C0).
 struct CSaveBuffer { int m_00; void *m_data; DWORD m_size; int m_0C; int m_state; };
-CSaveDevice  g_saveDevice;
+#define g_saveDevice IN_OBJECT(g_game, 0x2a220, CSaveDevice *)  // 0x004D13C0
 CSaveBuffer *g_saveBuffer;
 const char  *g_saveName;
 int          g_result;

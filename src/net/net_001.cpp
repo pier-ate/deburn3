@@ -1,5 +1,6 @@
 // A front-end segmented meter sprite (config/tu_split.csv tu 344, 0xFA4E0-0xFA780). Filed under
 // net/ by the split, but it is front-end 2D code (see include/net/fesprites.h). Placeholder names.
+#include "core/inobject.h"
 #include "net/fesprites.h"
 
 // Meter draw callback context (the sprite from +0x20): the inverse size, how many segments each
@@ -34,7 +35,7 @@ void CFeSpriteSetup::SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, 
     draw = DrawFeMeter;
 }
 
-extern C2DTexture *g_promptIconTex[];   // 0x004645EC (one texture per row; the meter uses [4])
+#define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, C2DTexture *(*)[])  // 0x004645EC (one texture per row; the meter uses [4])
 extern CVec2 g_meterUV0[4];             // 0x00409590 (top-left UV of each row's segment)
 extern CVec2 g_meterUV1[4];             // 0x004095B0 (bottom-right UV)
 

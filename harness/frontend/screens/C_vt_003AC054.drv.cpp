@@ -10,7 +10,6 @@
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-volatile float g_timeNow;
 
 void C_vt_003AC054::Slot1() { g_feClob1(); }
 C_vt_003AC054 g_screen;

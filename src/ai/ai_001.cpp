@@ -2,11 +2,12 @@
 // the per-player owners (race/playerflow.h), installed by 0x15900 at owner+0x120 (0x3A9C3C),
 // +0x190 (0x3AA0DC) and +0x238 (0x3A9044), plus the replay-camera start they share.
 // Names are placeholders.
+#include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "race/playerflow.h"
 #include "core/conv.h"
 
-extern bool g_752D80;                   // 0x00752D80
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 extern bool g_replayCamera;             // 0x0047A132
 extern int  g_replayCameraBase;         // 0x0047A134
 

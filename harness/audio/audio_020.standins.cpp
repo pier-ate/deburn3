@@ -1,4 +1,5 @@
 // Stand-ins for src/audio/audio_020.cpp's callees outside the TU (music player at 0x4115E8).
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/musicplayerdata.h"
@@ -12,7 +13,6 @@ volatile int g_mpSink;
 const void *volatile g_mpEscape;
 volatile CgsID g_mpTrack;
 
-CAudioStreamPool g_audioStreamPool;
 CRandom g_rand4A1BE0;
 extern const char *g_bankDjWww;  extern const char *g_bankDjRace;  extern const char *g_bankDjGen;
 extern const char *g_bankRegion[];  extern const char *g_bankLanguage[];  extern const char *g_bankExt;  extern const char *g_bankDir;
@@ -151,7 +151,7 @@ void CMusicStream::OpenSong(int song) { g_mpSink = song; g_mpFp(); g_mpSink = m_
 
 extern const char *g_eaTraxMatch;
 extern const char *g_eaTraxSuffix;  extern const char *g_eaTraxLow;  extern const char *g_eaTraxHigh;  extern const char *g_eaTraxExt;  extern const char *g_eaTraxDir;
-signed char g_audioVolumeA;
+#define g_audioVolumeA IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5
 void *volatile harness_escape_ea[] = {&g_audioVolumeA};
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
@@ -193,7 +193,6 @@ bool CInput::StartPressed() { StartSink(1, this); g_mpFp(); return g_mpSink != 0
 // p129_hot: globals read by CMusicPlayerImpl::Func_1530D0 (0x1530D0).
 #include "core/textbank.h"
 #include "render/eatrax.h"
-CTextBank *g_textBank;
 CB3EATraxDisplay g_eaTraxDisplay;
 void *volatile harness_escape_ea2[] = { &g_textBank, &g_eaTraxDisplay };
 
@@ -238,10 +237,10 @@ void CAudioStream::Resume() { g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; 
 void CMusicStream::Update() { g_mpSink = m_state; g_mpFp(); }
 typedef void (CMusicStream::*PFN_MsUpdate)();
 PIN_METHOD(CMusicStream, Update, PFN_MsUpdate);
-int g_numLocalRacers;   // 0x73A1C0 (read by Func_152F30)
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x73A1C0 (read by Func_152F30)
 
 // p237_aud: globals and callees of CMusicPlayerImpl::Func_154800 (0x154800).
-bool g_fe_5A3759;       // 0x5A3759
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x5A3759
 int g_gameMode;         // 0x463AF4
 // esc312: re-escaped g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_154800[] = {&g_fe_5A3759, &g_numLocalRacers, &g_gameMode };
@@ -295,8 +294,7 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
 {
     return (float)Int() * kRandScale;
 }
-float g_frameTime;                      // 0x60EA1C
-bool g_hudHidden;                       // 0x73BACA (+ i * 0x27E0)
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x73BACA (+ i * 0x27E0)
 // g_playerFlows 0x4CFB20 holds polymorphic objects: raw storage under the symbol (f42k: 0x154A70 reads
 // g_playerFlows[0].m_current, 0x4CFB24, the old g_musicFlowTarget).
 extern "C" char g_playerFlowsStorage[0xC50 * 2];

@@ -2,6 +2,7 @@
 #ifndef FRONTEND_FEICONS_H
 #define FRONTEND_FEICONS_H
 
+#include "core/inobject.h"
 #include "cg1/twod.h"
 #include "core/vec4.h"
 
@@ -9,7 +10,7 @@
 enum { FEICON_MISSING = 167,            // 0x4646B4
        FEICON_VEHICLE_FALLBACK = 162 }; // 0x4646A0
 
-extern C2DTexture *g_feIconTextures[];  // 0x00464418
+#define g_feIconTextures IN_OBJECT(g_carSlots, 0x400, C2DTexture *(*)[])  // 0x00464418
 extern int       g_feIconRemap[];       // 0x0039EA68 (kind 2: id -> icon)
 
 // 0xF91D0: the icon for id (-1 = none) in one of four sets (id=EAX, kind=ECX).
@@ -116,7 +117,7 @@ struct CFeSpriteDef
     // straight from the caller: declared as a third float after two unused leading floats (LTCG
     // gives the first two XMM0/XMM1, the third XMM2).
     void SetupStyledText(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *scale, int style, const CVec4 *colour, CFont *font);
-    void SetupStyledTextB(float u0, float u1, float height, const unsigned short *text, const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot, int style, const CVec4 *colour, CFont *font);
+    void SetupStyledTextB(float u0, float u1, float height, const CVec2 *anchor, const CVec2 *pivot, const unsigned short *text, const CVec2 *scale, int style, const CVec4 *colour, CFont *font);
     // 0x1C1C50 / 0x1C4F40: SetupFontText with the draw callback 0x1C23E0 / 0x1C5500, then
     // textScale = 1 / size and m_2C = extra. text=EAX, colour=ECX, the rest on the stack (ret 0x14).
     // esc561: colour (ECX) is declared after anchor/pivot, as in SetupStyledText: the callers evaluate it
@@ -156,11 +157,12 @@ struct CFeButtonCtx
     CVec2 scale;                        // +0x00 per-axis scale of the glyph padding
     int   glyph;                        // +0x08 index into the glyph tables
 };
-extern C2DTexture *g_feButtonTexture;   // 0x00464684 (placeholder name; shown as g_carSlots+0x66C)
+#define g_feButtonTexture IN_OBJECT(g_carSlots, 0x66c, C2DTexture **)  // 0x00464684 (placeholder name; shown as g_carSlots+0x66C)
 extern CVec4 g_feFadeColour2;           // 0x00557950 (g_feFade+0xD0)
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9410
 
-extern CVec4 g_feWhite;                 // 0x00557990
+extern char g_feCameraTarget[];  // 0x00557990
+#define g_feWhite IN_OBJECT(g_feCameraTarget, 0, CVec4 *)  // 0x00557990
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9CE0
 
 

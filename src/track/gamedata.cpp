@@ -3,6 +3,7 @@
 //
 // A series runs a list of stages; the task keeps each racer's points and running order.
 // Placeholder names throughout.
+#include "core/inobject.h"
 #include <string.h>
 #include "assets/idlist.h"
 #include "frontend/menuflow.h"
@@ -10,7 +11,7 @@
 #include "game/racers.h"
 #include "track/series.h"
 
-extern bool  g_raceOver;                  // 0x00752D32
+#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 extern const int g_seriesPoints[];      // 0x003A49E0 points by finishing place (6 4 3 2 1)
 
 // FUNCTION: 0x0002d270

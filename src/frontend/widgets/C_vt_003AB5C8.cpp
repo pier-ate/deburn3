@@ -1,5 +1,6 @@
 // Front-end widget C_vt_003AB5C8 (config/tu_split.csv tu 311, 0xD2C40-0xD3AF0, .CRT$XCU segment
 // 296: headers H1 H2 H3 H5 H4 H6): a 3 x 3 grid of labelled settings. (W4D)
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
@@ -23,7 +24,8 @@ static float kPanelX      = 240.0f;     // 0x57119C
 static float kPanelY      = 96.0f;      // 0x571170
 static CVec2 s_titlePos(610.0f, 76.0f); // 0x407D60 (x: initialiser 0x2ACB40)
 
-extern struct CTexture *g_feSettingsTexture;    // 0x00464600
+struct CTexture;
+#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
 
 extern unsigned short *g_feTextHeap;            // 0x00559278 (screens_C_vt_003ABF04.h)
 
@@ -204,7 +206,8 @@ extern SVec4Init g_feBarCentreAData;  // 0x00407D30
 #define g_feBarCentreA ((CVec4 &)g_feBarCentreAData)
 extern float g_settingsRowX[3];                 // 0x00571214
 extern float g_settingsRowY[3];                 // 0x00571220
-extern CVec4 g_feItemColour;                    // 0x00557880
+extern struct CFeFade g_feFade;  // 0x00557880
+#define g_feItemColour IN_OBJECT(g_feFade, 0, CVec4 *)  // 0x00557880
 
 // FUNCTION: 0x000d3060 (m26w MATCH 6 -> 0: the columns through their own member arrays, `value` named before `label`: the order of the references picks the array VC bases the loop pointer on. History: m15w 6 unchanged, 32 builds: `cell = &m_b[row]` inside the loop puts the lea in the game's place but bases it on m_f (31-33). m8w 6 unchanged, 10 forms: BLOCK_BORDERs and equal arms 11-127. h18w 15 -> 6: the value text's end point named. Left: `lea ebx,[esi+0x1c]` (cell)
 // stands one row early, in front of the store of row * 3's zero; 40 loop / declaration-order forms, an explicit
@@ -364,7 +367,6 @@ void C_vt_003AB5C8::LayoutMeters()
 SVec4Init g_feBarCentreAData = { 0.25882354f, 0.37254903f, 0.5568628f, 1.0f }; // 0x00407D30
 SVec4Init g_feBarOuterAData = { 0.36862746f, 0.53333336f, 0.7921569f, 1.0f }; // 0x00407D40
 SVec4Init g_feBarOuterBData = { 0.0f, 0.0f, 0.0f, 0.6f }; // 0x00407D50
-CTexture *g_feSettingsTexture;                           // 0x00464600
 CVec4 g_feBarCentreB;                                    // 0x004A33F0
 float g_fe_571174 = StartValue(47.5f);                   // 0x00571174
 float g_settingsRowX[3] = { StartValue(280.0f), StartValue(384.0f), StartValue(496.0f) }; // 0x00571214

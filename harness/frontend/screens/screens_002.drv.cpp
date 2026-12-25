@@ -24,8 +24,6 @@ int FindVehicleIndex(CgsID id)
 }
 PIN_FUNC(FindVehicleIndex);
 
-bool g_fe_5A3759;
-CFeHelpText g_fe_46889C;
 volatile int g_drvSink;
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).

@@ -2,6 +2,7 @@
 // the options-style menu with up to 9 items per column. Init (0xEF060) heads the TU (moved from
 // C_vt_003AB528.cpp by consolidation4); the virtuals (0xEFF90/0xF0910) and SetItem (0xEF600) aren't decompiled yet.
 // (p12_fe)
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/rdataconst.h"
 #include "core/hconst/h6.h"
@@ -466,7 +467,7 @@ void CB3VSelectComponent::Init()
 #include "audio/sfxplayer.h"
 #include "core/maths.h"                 // ClampF (the staggered slide-in clamp)
 
-extern CTexDict *g_hudTextures;         // 0x004D1FE0 (hud/hudwidget.h)
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
 extern float g_fe_408A30[2];            // 0x00408A30 (248, 16) the volume bar frame
 extern float g_fe_408A38[2];            // 0x00408A38 (0, 16) a volume bar notch
 extern float g_fe_408A40[2];            // 0x00408A40 (48, 24) the on/off value box

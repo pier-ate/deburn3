@@ -34,7 +34,6 @@ bool CIdList::IsEnabled(CgsID id)
     return true;
 }
 
-CIdList g_vehicleList;                  // 0x004D2000
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];   // 0x0044CFC8
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 // 0x158A60 (camera_005).
@@ -60,7 +59,6 @@ extern float g_fe_570064;
 CVec2 g_fe_406900(0.5f, 0.5f), g_fe_406908(96.0f, 0.0f), g_fe_406910(96.0f, 0.0f), g_fe_406918(24.0f, 24.0f);
 CVec2 g_fe_406920(0.3125f, 0.0f), g_fe_406928(0.0f, 0.0f), g_fe_406930(0.3125f, 0.65625f);  extern CVec2 g_fe_4A3210;
 char g_feCameraTarget[16];
-CTexDict *g_feTextures;
 // esc690: _stricmp is in C_vt_003AB4E0.stricmp.nogl.cpp (was a naked /GL leaf here; neutral for this TU's scores).
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 #include "track/texdict.h"
@@ -76,7 +74,6 @@ CTexture *CTexDict::Find(const char *name)
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 CVec4 g_feTextColour, g_feTextColour2;
-CTextBank *g_textBank;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FFCC, g_fe_570064, g_fe_56FFD8
 void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_57004C, &g_feCameraTarget, &g_feTextures, &g_fe_406938, &g_fe_406940, &g_fe_406948, &g_fe_406950, &g_fe_406958, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
@@ -91,8 +88,6 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     this->colour = *colour;
     this->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
-CFeLobby g_feLobby;                     // 0x005560F0
-CFeShowCar g_feShowCars[5];             // 0x0073F190
 // h14w: Func_BE250 reads both; undefined they shared one address (/FORCE:UNRESOLVED) and the function could not match.
 #include "game/savegame.h"
 SProfileRecord *g_profile;                  // 0x44CFBC

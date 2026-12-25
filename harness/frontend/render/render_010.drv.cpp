@@ -2,7 +2,6 @@
 // Harness driver for src/frontend/render/render_010.cpp.
 #include "frontend/feicons.h"
 
-CVec4 g_feWhite;
 // DrawFeTextSprite 0xF9CE0: the real draft body is in the source (p566); the stand-in is gone.
 
 CFeSpriteDef g_spr[2];

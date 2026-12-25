@@ -1,5 +1,6 @@
 // Widget C_vt_003AB510 (g_widgetMgr+0x4AD0) (config/tu_split.csv tu 329, 0xEE710-0xEEFD0,
 // .CRT$XCU segment 310: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/rdataconst.h"            // g_k39BF24
@@ -108,7 +109,7 @@ extern float     g_fe_571F38;           // 0x00571F38 (logo centre y)
 #include "core/vec4init.h"
 extern SVec4Init g_fe_4088D0Data;  // 0x004088D0 (the inner node's pos and size)
 #define g_fe_4088D0 ((CVec4 &)g_fe_4088D0Data)
-extern CTexture *g_feTitleLogo4645D0;   // 0x004645D0 (the BURNOUT 3 logo texture)
+#define g_feTitleLogo4645D0 IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0 (the BURNOUT 3 logo texture)
 extern CVec2     g_feTitleLogoUV[2];    // 0x00557760 (uv0, uv1)
 
 // 0x1C1530 CGt2dFrame::AddChild inlined (as in C_vt_003AB4C8.cpp): the free-list take with the
@@ -298,7 +299,6 @@ bool C_vt_003AB510::Func_EE710()
 #include "core/vec4init.h"
 SVec4Init g_fe_4088D0Data = { 0.0f, 384.0f, 640.0f, 32.0f }; // 0x004088D0
 float g_fe_4088DC = 32.0f;                               // 0x004088DC
-CTexture *g_feTitleLogo4645D0;                           // 0x004645D0
 float g_fe_571F34 = StartValue(320.0f);                  // 0x00571F34
 float g_fe_571F2C = StartValue(580.0f);                  // 0x00571F2C
 float g_fe_571F40 = g_fe_571F34;                         // 0x00571F40

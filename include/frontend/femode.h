@@ -4,11 +4,16 @@
 #ifndef FRONTEND_FEMODE_H
 #define FRONTEND_FEMODE_H
 
+#include "core/inobject.h"
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
 
 inline CB3GameMode *FeCurrentMode() { return g_game.current->mode; }
 
-extern bool g_fe_5A3759;                // 0x005A3759
+#ifndef OWN_g_fe_5A3759
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#else
+extern bool g_fe_5A3759;  // 0x005A3759 (config/inobject_keep.txt)
+#endif
 
 #endif

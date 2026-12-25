@@ -1,6 +1,7 @@
 // Harness driver for src/audio/audio_020.cpp.
 extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
+#include "core/inobject.h"
 #include "audio/musicplayerdata.h"
 #include "audio/soundmgr.h"
 #include "game/racers.h"
@@ -8,21 +9,17 @@ extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "frontend/widgetmgr.h"
 #include "vehicle/netsnapshot.h"
 
-CMusicPlayer g_musicPlayer;
-bool g_musicFlag_40FBAE;char g_path[64];
+char g_path[64];
 CMusicEntry g_musicEntries[44];
-SGameOptions g_options;
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-CRaceState g_raceState;
 CB3Game g_game;
 // Func_153BE0 (0x153BE0): the race mode compared against two mode objects, the random scale and two volume scales.
-void *g_raceMode4D5370;
-CB3FrontEnd g_frontEnd;     // 0x004D4008
+#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
 extern "C" char g_specialStorage[sizeof(CLink)];    // 0x004D4798 g_special (CLink's virtuals stay undefined here)
 char g_specialStorage[sizeof(CLink)];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
@@ -39,7 +36,6 @@ static struct { void **vtbl; } g_sessionInfo = { g_sessionVtbl };
 static struct { char pad[8]; struct { char pad[0x38]; int v; } *sub; } g_sessionRecBody = { {0, 0, 0, 0, 0, 0, 0, 0}, 0 };
 struct SessionStorage { char pad[0x1B8]; void *info; void *rec; };
 static SessionStorage g_sessionStorage;
-CSnapSession *g_session = (CSnapSession *)&g_sessionStorage;
 void *volatile harness_escape_session[] = {&g_session, &g_sessionStorage, &g_sessionInfo, &g_sessionRecBody};
 static void InitSession()
 {

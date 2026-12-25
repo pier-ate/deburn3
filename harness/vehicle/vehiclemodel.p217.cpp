@@ -12,8 +12,6 @@ static void (*volatile g_fpP)();
 static volatile int g_sP;
 static void *volatile g_pP;
 
-int g_pickupState[10];                                  // 0x0073A164
-char g_64ACE8[0x40];                                    // 0x0064ACE8
 CB3Game g_game;                                        // 0x004A71A0
 void *volatile harness_escape217[] = { g_pickupState, g_64ACE8, &g_game };
 

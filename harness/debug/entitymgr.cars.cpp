@@ -22,7 +22,6 @@ char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
 
 CViewCamera *g_currentView;                       // 0x004D6520
-CWorldStream g_worldStreams[2];                   // 0x007397C8
 char g_blurSlotTable[0x20];                       // 0x004D6C90
 // esc312: re-escaped g_currentView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h18v: storage for the globals the driver left undefined: /FORCE:UNRESOLVED put them all at one address, which hid

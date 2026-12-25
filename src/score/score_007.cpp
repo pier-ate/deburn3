@@ -1,5 +1,6 @@
 // Score light/shadow view (config/tu_split.csv score_007, 0x19A3E0-0x19A9E0; partial: only
 // 0x19A3E0 so far). See include/score/scoreshadow.h.
+#include "core/inobject.h"
 #include "score/scoreshadow.h"
 #include "game/racers.h"
 #include "render/graphicsmgr.h"
@@ -11,10 +12,10 @@
 #include "world/trafficnet.h"
 
 class CWorldStream;
-extern CWorldStream g_worldStreams[];   // 0x007397C8 (world/worldstream.h; stride 0x1CC)
+#define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (world/worldstream.h; stride 0x1CC)
 struct CHudCar;
-extern int      g_hudCarCount;          // 0x00731F9C (vehicle_012.cpp)
-extern CHudCar *g_hudCars[];            // 0x00731E90 (vehicle_012.cpp)
+#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C (vehicle_012.cpp)
+#define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90 (vehicle_012.cpp)
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
 

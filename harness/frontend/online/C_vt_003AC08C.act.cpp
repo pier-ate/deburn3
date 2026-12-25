@@ -1,6 +1,7 @@
 // Stand-ins for the callees of COnlineScreen3AC08C::Activate (0xA4900) and the 0xA4BC0 callback;
 // conventions from convprobe on the original (shapes copied from C_vt_003ABF94.act.cpp and
 // C_vt_003AC0C0.drv.cpp).
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003AC08C.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/C_vt_003AB4C0.h"
@@ -24,8 +25,8 @@ char g_a8NetSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_a8NetSessionStorage")
 void *volatile g_a8NetEsc = &g_a8NetSessionStorage;
 unsigned short *g_feTextHeap;
-bool g_fe_57BD1C;
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_a8Escape[] = { &g_feTextHeap, &g_fe_57BD1C, &g_fe_46889C };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.

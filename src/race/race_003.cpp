@@ -1,4 +1,5 @@
 // Race flow: per-player state machine helpers (config/tu_split.csv tu 450, 0x166F80-0x1682A0).
+#include "core/inobject.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
 #include "core/rdataconst.h"
@@ -9,9 +10,9 @@
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 
 // TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
-extern float         g_raceFrameTime;   // 0x004D53B0
-extern bool          g_camFlag1;        // 0x004D53BD
-extern bool          g_camFlag2;        // 0x004D53BE
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
+#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
+#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 
 // FUNCTION: 0x00166f80
 // Starts the track: positions it at the key for the current progress (this=EBX).
@@ -234,10 +235,10 @@ float CPlayerFlow::ProgressPercent()
 
 // Placeholder names for the split-screen mode switch.
 struct CModeObject { char pad[4]; };
-extern CModeObject *g_activeMode;       // 0x004D5370
-extern CModeObject  g_splitMode;        // 0x004D4798
-extern int g_score0;                    // 0x00738748
-extern int g_score1;                    // 0x00739798
+#define g_activeMode IN_OBJECT(g_game, 0x2e1d0, CModeObject **)  // 0x004D5370
+#define g_splitMode IN_OBJECT(g_game, 0x2d5f8, CModeObject *)  // 0x004D4798
+#define g_score0 IN_OBJECT(g_world, 0x129d48, int *)  // 0x00738748
+#define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
 
 // FUNCTION: 0x00167ec0
 // Tells the two flows which player leads in split-screen (flow 0 gets message 0xC alone otherwise).
@@ -254,7 +255,8 @@ void NotifyLeader()
 }
 
 extern int g_47A100;                    // 0x0047A100 camera mode (2/3 = the flow camera runs)
-extern int g_47A134;                    // 0x0047A134 g_replayCameraBase
+extern int g_replayCameraBase;  // 0x0047A134
+#define g_47A134 IN_OBJECT(g_replayCameraBase, 0, int *)  // 0x0047A134 g_replayCameraBase
 extern int g_47A10C, g_47A110, g_47A0D4;
 extern int g_raceCamStep;               // 0x0047A12C 0 intro clip, 1 after clip, 2 done, 3 idle
 
@@ -386,7 +388,7 @@ struct CRaceCamData
     char          pad2B28[0x108];
     char          m_tuning[4];        // +0x2C30 camera tuning (InitCamTuning)
 };
-extern CRaceCamData *g_raceCamData;   // 0x0047A134 (= g_47A134 / g_replayCameraBase)
+#define g_raceCamData IN_OBJECT(g_replayCameraBase, 0, CRaceCamData **)  // 0x0047A134 (= g_47A134 / g_replayCameraBase)
 extern CLock         g_raceCamLock;   // 0x003F9D14
 extern CKfsLoad      g_raceKfsLoad;   // 0x0047A0D0
 extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
@@ -603,7 +605,7 @@ void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 
-extern int   g_audio4D53AC;     // 0x004D53AC (frame count of the last step)
+#define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC (frame count of the last step)
 extern char *g_flow47A134;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
 extern bool  g_flow47A105;      // 0x0047A105
 
@@ -686,7 +688,7 @@ struct CMvpFlowContext                  // +0x250: slots 0, 2
     }
 };
 
-extern char  g_raceRec737710[];         // 0x00737710 per player records (stride 0x1050)
+#define g_raceRec737710 IN_OBJECT(g_world, 0x128d10, char (*)[])  // 0x00737710 per player records (stride 0x1050)
 extern bool  g_flow47A104;              // 0x0047A104
 
 static inline unsigned __int64 MvpRacerId(int racer)

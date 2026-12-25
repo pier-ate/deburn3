@@ -1,4 +1,5 @@
 // Stand-ins for CAwardTracker::Credit 0x1994D0 (src/score/score.cpp, mvploop82): its callees and data.
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "camera/tracktables.h"
@@ -11,9 +12,7 @@ volatile int g_sinkCredit;
 extern void (*volatile g_fpCredit)();
 void (*volatile g_fpCredit)();
 
-CWorldStream g_worldStreams[2];
-CB3TrafficSystem g_trafficSystem;
-CB3TrafficVehicle g_trafficDrivers[2];
+#define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
 extern int g_takedownPoints;
 extern int g_revengePoints;
 extern int g_aftertouchPoints;

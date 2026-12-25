@@ -12,7 +12,6 @@
 
 bool __stdcall Func_72A30(void *screen);
 
-CSnapSession *g_session;
 void *volatile g_s005Esc[] = { &g_session, &g_game.crashSetup2P, &g_feFlag_55927D };   // the flag is written by other screens too
 
 static CVec4 *volatile g_s005Align16;

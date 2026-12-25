@@ -39,7 +39,6 @@ extern char g_profileBuf44CB20[];
 extern char g_eaTraxMem[];
 extern const CStateEntry g_menuStateTable[];
 extern const CStateEntry g_menuStateTable[];
-CStateClock g_stateClock;
 extern float g_frameStep;
 extern CCarSlots g_carSlots;
 extern CB3EATraxDisplay g_eaTraxDisplay;

@@ -8,9 +8,10 @@
 // The file device and its files are cg1/hddfile.h's CFileDevice and IFile (the DVD device,
 // cg1/filedevice.h, in practice). The queue uses IFile's Read (slot 2), Close (1), Update(wait) (5),
 // Cancel (6) and Poll (7, the EFileState), and the device's GetStatus/m_status.
+#include "core/inobject.h"
 #include "cg1/hddfile.h"
 
-extern CFileDevice *g_fileDevice;                   // 0x004AED9C (g_game+0x7BFC)
+#define g_fileDevice IN_OBJECT(g_game, 0x7bfc, CFileDevice **)  // 0x004AED9C (g_game+0x7BFC)
 __declspec(noreturn) void ShowDiscError(int drive, int arg); // 0x000214B0, never returns
 
 struct CLoadRequest                                 // 0x50 bytes

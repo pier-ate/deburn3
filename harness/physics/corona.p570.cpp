@@ -1,5 +1,6 @@
 // p570_promote: data and callee stand-ins that FxCarEffects185360 (0x185360, src/physics/corona.cpp) needs now that it is
 // harness-visible: the pad-rumble / skid tuning globals, 0x14D0F0 CTrackCar::Func_14D0F0 and 0x179F30 CBoostBar::GetFlame.
+#include "core/inobject.h"
 #include "physics/corona.h"
 #include "audio/trackaudio.h"
 #include "score/boostbar.h"
@@ -12,13 +13,13 @@ static volatile int g_s570;
 
 extern float g_fxSkidStep;                  // 0x0041A528
 extern float g_fxRumbleRoll;               // 0x0041A524
-signed char g_fxPadIndex[8];                // 0x004AED45
-bool g_fxPadEnabled[8];                     // 0x004AED49
-float g_fxPadSmall[8];                      // 0x004AED68
-float g_fxPadLargeTime[8];                  // 0x004AED70
-float g_fxPadLargeLevel[8];                 // 0x004AED78
-float g_fxPadLargeFade[8];                  // 0x004AED80
-bool g_fxPadBlocked;                        // 0x004AED88
+#define g_fxPadIndex IN_OBJECT(g_game, 0x7ba5, signed char (*)[8])  // 0x004AED45
+#define g_fxPadEnabled IN_OBJECT(g_game, 0x7ba9, bool (*)[8])  // 0x004AED49
+#define g_fxPadSmall IN_OBJECT(g_game, 0x7bc8, float (*)[8])  // 0x004AED68
+#define g_fxPadLargeTime IN_OBJECT(g_game, 0x7bd0, float (*)[8])  // 0x004AED70
+#define g_fxPadLargeLevel IN_OBJECT(g_game, 0x7bd8, float (*)[8])  // 0x004AED78
+#define g_fxPadLargeFade IN_OBJECT(g_game, 0x7be0, float (*)[8])  // 0x004AED80
+#define g_fxPadBlocked IN_OBJECT(g_game, 0x7be8, bool *)  // 0x004AED88
 CVec4 g_vecOrigin;                        // 0x004A1F70
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110 (esc459: 0x1871E0's identity rows)
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120

@@ -16,10 +16,8 @@ static volatile int g_dcSink[8];
 CVec4 g_feTextColour, g_feTextColour2;  // 0x005578C0, 0x005578D0
 // 0xFAE00 DrawFePanelEx: only its address is taken.
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_dcSink[7] = (int)spr; }
-CTexDict *g_feTextures;                 // 0x004D41D0
 CVec4 g_fePanelColourA;                 // 0x005579A0
 CVec4 g_fe557970;                       // 0x00557970
-struct CTexture *g_feArrowTexture[32];  // 0x00464654
 void *volatile g_dcEscape[] = { &g_feTextures, &g_fePanelColourA, &g_fe557970, &g_feTexture464658, &g_fe464660 };
 
 // 0x2DDF0 CTexDict::Find: this=ESI (used after the call), name on the stack.

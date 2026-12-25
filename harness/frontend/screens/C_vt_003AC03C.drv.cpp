@@ -39,10 +39,7 @@ float g_feScreenTimer;
 int g_feScreenPhase;
 bool g_feFlag_55927D;
 bool g_feFlag_55927F;
-CTextBank *g_textBank;
-CFeLobby g_feLobby;
 CB3Game g_game;
-CSfxPlayer g_sfx;
 int g_fe_557A68;
 float g_fe_557838;
 void *volatile g_escape[] = { &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer,
@@ -244,7 +241,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
 #include "camera/cartables.h"
 static void (*volatile g_ac03cFp)();
 static volatile int g_ac03cSink;
-CIdList g_vehicleList;
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 int FindCarIndex(CgsID id) { g_ac03cFp(); return (int)id; }
 bool CIdList::IsEnabled(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
@@ -255,13 +251,11 @@ int g_feNextLayer;
 CFeWidget *g_feWidgets;
 
 // p120_fe: externals of the lobby page/slot functions (never called by this TU).
-CFeShowCar g_feShowCars[5];
 void __stdcall Func_BE250(CB3CarouselComponent *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 // Func_BCF50: now defined in the included C_vt_003AB4E0.cpp (p229_fe); its externals (never called by this TU):
 extern float g_fe_57004C;  extern float g_fe_56FFC4;
 CVec2 g_fe_406938, g_fe_406940, g_fe_406948, g_fe_406950, g_fe_406958;
 char g_feCameraTarget[16];
-CTexDict *g_feTextures;
 #include "track/texdict.h"
 CTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(); return (CTexture *)g_ac03cSink; }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ac03cSink = (int)spr; g_ac03cFp(); }

@@ -1,4 +1,5 @@
 // Game object TU (provisional; config/tu_split.csv tu 6, 0x15510-0x17750, .CRT$XCU segment 0).
+#include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "game/raceobj.h"
 #include "game/gameobj.h"
@@ -346,7 +347,7 @@ static struct SRaceObjInit
 struct SThreadHandle { void *handle; unsigned id; };
 extern SThreadHandle g_threads[4];      // 0x0049FA54 (duplicated pseudo-handle + id of the main thread)
 extern CStatusTable g_statusTable;      // 0x003F9CC0 (really C_vt_003AAE48)
-extern int          g_idBlock[32];      // 0x00420BE0 (FillInvalidIds block)
+extern int          g_idBlock[31];      // 0x00420BE0 (FillInvalidIds block)
 extern int          g_frameCountNext;   // 0x004A1EB8 (g_frameCount + 4)
 extern bool         g_flag3F7B14;       // 0x003F7B14
 extern int          g_frameInterval;    // 0x0049C11C 20 (50 Hz) or 16 frames per second step
@@ -355,7 +356,7 @@ extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
 extern char         g_profileBuf44CB20[];       // 0x0044CB20 (esc287: was misnamed g_saveSpaceFree = 0x44CB18)
 extern char         g_eaTraxMem[];      // 0x0045B9E0
 extern const CStateEntry g_menuStateTable[];    // 0x0038A8F0
-extern CStateClock  g_stateClock;       // 0x004AE1E0
+#define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 void FillInvalidIds(int *p);            // 0x13B20 (src/app/app_001.cpp)
 // Placement construction without the null check (the game constructs the queue in place).
 inline void *operator new(size_t, void *p, int) throw() { return p; }
@@ -521,9 +522,9 @@ void CB3Game::Init()
 // ---- p308_game: the load state machine (0x15F10) and the per-frame step (0x165F0) -----------------
 // Callees and globals whose owners have no header yet (placeholder names; addresses in the comments).
 extern int          g_netClock32;           // 0x004D6B2C (copied to g_frameCountNext each step)
-extern bool         g_fe_5A3749;        // 0x005A3749 (frontend/online/screens_xblserver.h)
+#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
 extern float        g_3EAD58;           // 0x003EAD58 (a countdown, -1 = off)
-extern bool         g_feFlag555D5A;     // 0x00555D5A (g_widgetMgr+0x5E2A)
+#define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern void        *g_feSprites557A50;  // 0x00557A50
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 extern bool         g_app25F4;          // 0x004A7184 (g_app+0x25F4)
@@ -536,8 +537,8 @@ extern CB3World   g_world;        // 0x0060EA00
 // so in this TU the clock is a view of g_world.
 #define g_raceClock (*(CRaceClock *)&g_world)
 extern CFeFade      g_feFade;           // 0x00557880
-extern char         g_activePadTable[]; // 0x004AED45
-extern char         g_onlinePlayersTable[];  // 0x004AE724 (stride 0x188)
+#define g_activePadTable IN_OBJECT(g_game, 0x7ba5, char (*)[])  // 0x004AED45
+#define g_onlinePlayersTable IN_OBJECT(g_game, 0x7584, char (*)[])  // 0x004AE724 (stride 0x188)
 
 bool  WaitDiscReady(CB3Game *race);                // 0x00021790 (race=EBX)
 void  EntityMgr_Release(CB3World *mgr);           // 0x001AA990 (mgr=EAX)
@@ -1323,7 +1324,7 @@ struct SCarSlotView
 };
 template <int SIZE> struct SCarSlot : SCarSlotView { char tail[SIZE - sizeof(SCarSlotView)]; };
 
-extern CB3GameData g_gameData;            // 0x00734FC0 (the same address as g_vehicleModelSet)
+#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
 // 0x1AACB0 (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4): clears the entity
 // manager's slot lists and counts the race's cars (not decompiled yet).
 void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA);
@@ -1525,7 +1526,7 @@ bool g_flag3F7B14 = true;                                // 0x003F7B14
 void *g_audioBufA;                                       // 0x003FA6AC
 void *g_audioBufB;                                       // 0x003FA6B0
 void *g_audioBufC;                                       // 0x003FA6B4
-int g_idBlock[32];                                       // 0x00420BE0
+int g_idBlock[31];                                       // 0x00420BE0 (b6x: 31, g_420C5C follows)
 char g_profileBuf44CB20[1180];                           // 0x0044CB20
 SProfileRecord *g_profile;                               // 0x0044CFBC
 int g_profileResets;                                     // 0x0044CFC0
@@ -1544,17 +1545,12 @@ CValueDB *g_valueDB;                                     // 0x004A1E94
 int g_frameCount;                                        // 0x004A1EB4
 int g_frameCountNext;                                    // 0x004A1EB8
 CAppState g_app;                                         // 0x004A4B90
-CTextBank *g_textBank2;                                  // 0x004D5330
-int g_fe_4D537C;                                         // 0x004D537C
-bool g_4D538C;                                           // 0x004D538C
-bool g_race2E1ED;                                        // 0x004D538D
-bool g_race2E1EE;                                        // 0x004D538E
-int g_race2E1F0;                                         // 0x004D5390
-void *g_textBankBuffer;                                  // 0x004D539C
-void *g_headBankBuffer;                                  // 0x004D53A0
-int g_audio4D53AC;                                       // 0x004D53AC
-float g_raceFrameTime;                                   // 0x004D53B0
-char g_4D53BC;                                           // 0x004D53BC
-bool g_camFlag1;                                         // 0x004D53BD
-bool g_camFlag2;                                         // 0x004D53BE
+#define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
+#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
+#define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C
+#define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
+#define g_4D53BC IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC
+#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
+#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 // ==== end of data ====

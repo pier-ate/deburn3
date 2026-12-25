@@ -13,11 +13,7 @@ extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 
 struct CSlotEase;
 void Func_104890(CSlotEase *s);
-float g_frameTime;
-CNetComms g_netComms;
-CTuningBank g_tuningBank;
 char       *g_text;
-float       g_worldTime;                // 0x0060EA20
 static bool TalkCb(int id, char talking, void *user) { g_text = (char *)user + id + talking; return id != 0; }
 // 0x104840 / 0x104CA0 are reached through other TUs (several callers): keep them out of line.
 // 0x104840 not pinned: the game's callers never set ECX (LTCG dropped the unused first param, car stays EDX).
@@ -44,7 +40,6 @@ extern CSlotRecord g_slotRec[];               // 0x00478950
 extern int g_slotFlagA[];             // 0x004789F8
 extern CRandom g_slotRand;                 // 0x00478A10
 extern int g_slotFlagB[];             // 0x00478A18
-CRacerSlotRec g_slotCars[16];           // 0x0064B380
 // esc329: re-escaped g_slotTables (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, g_slotRec, (void *)&CPlayerCar::Func_104E20 };
 

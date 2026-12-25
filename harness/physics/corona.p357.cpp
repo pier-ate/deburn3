@@ -57,15 +57,6 @@ void CTrail::Init(int type)
 // ---- 0x184590 (FxHitEffects) ----
 #include "game/raceobj.h"
 CB3Game g_game;                            // 0x004A71A0 (input at +0x706C)
-bool g_noFrontEndReturn;                              // 0x00752D33
 void *g_feCurrentScreen;                               // 0x00557A70
-int g_fxJoltModeA;                          // 0x004A1CB8
-float g_fxJoltFadeA;                        // 0x004A1CBC
-int g_fxJoltModeB;                          // 0x004A1CC0
-float g_fxJoltFadeB;                        // 0x004A1CC4
-float g_fxJoltScaleA = 1.0f;                // 0x003C8474
-float g_fxJoltTimeA = 0.05f;                // 0x003C8478
-float g_fxJoltScaleB = 1.0f;                // 0x003C847C
-float g_fxJoltTimeB = 0.1f;                 // 0x003C8480
 // esc567 (tools/escprune.py): &g_fxJoltFadeA and &g_fxJoltFadeB no longer escaped: 0x184590 172 -> 153 (each alone 161 / 157).
 void *volatile g_p357_escape2[] = { &g_game, &g_noFrontEndReturn, &g_feCurrentScreen, &g_fxJoltModeA, &g_fxJoltModeB, &g_fxJoltScaleA, &g_fxJoltTimeA, &g_fxJoltScaleB, &g_fxJoltTimeB };

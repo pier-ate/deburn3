@@ -5,8 +5,9 @@
 #ifndef DEBUG_ENTITYMGR_H
 #define DEBUG_ENTITYMGR_H
 
-extern float g_frameTime;               // 0x0060EA1C (+0x1C) frame time, seconds
-extern float g_worldTime;               // 0x0060EA20 (+0x20) world clock
+#include "core/inobject.h"
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C (+0x1C) frame time, seconds
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (+0x20) world clock
 
 
 // ---- src/debug/entitymgr.cpp (placeholder names; MERGE ITEM: added by batch p1_dbg) ----

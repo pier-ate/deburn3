@@ -23,7 +23,6 @@ extern const float g_k398CC0;
 // Real callees: CgsIDToString 0x1AECC0 (valuedb_001), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
-CRandom g_feRandom;                     // 0x004D1FD8
 bool    g_trackOpen[36];                // 0x0044D0CC
 float   g_fe_572104[9];                 // 0x00572104
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
@@ -98,7 +97,6 @@ COption g_items[8];
 // Stand-ins for the callees of 0x79360 (p355_fron). 0x17790 CInput::MenuAccept: this=ESI (kept),
 // player=AL; 0x17810.. MenuBack/Up/Down/Left/Right: this=EDX through a pinned __fastcall sink.
 #include "frontend/online/screens_C_vt_003ABF34.h"
-COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
 void *volatile g_escape79360[] = { g_onlinePlayers };
 static volatile int g_inSink[16];
 bool CInput::MenuAccept(char player)
@@ -161,7 +159,6 @@ CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
 CgsID g_pickOut;
-char g_fe_559F8C[4];                    // 0x00559F8C
 char g_unlocked[100];                   // 0x0044D068
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };   // 0x0039D870
 void *volatile g_escape78DD0[] = { g_unlocked, (void *)g_vehicleIds };

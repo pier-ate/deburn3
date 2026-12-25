@@ -1,6 +1,7 @@
 // Harness driver for src/race/race_001.cpp: call sites shaped like the originals.
 extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
 // esc203: the other .rdata const objects the TU's functions read are in race_001.rdata.nogl.cpp (opaque).
+#include "core/inobject.h"
 #include "race/flowrecord.h"
 #include "camera/C_vt_003A93D0.h"
 #include "race/playerflow.h"
@@ -11,14 +12,11 @@ extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
-extern float g_raceFrameTime;
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
 CB3Game g_game;                        // 0x004A71A0
 CB3Game *volatile g_racePin = &g_game;
-CFlowRecord g_flowRecords[2];           // 0x00737710
-CFlowCar   *g_flowCars[16];             // 0x00731E90
-int         g_hudCarCount;              // 0x00731F9C
-float       g_raceFrameTime;            // 0x004D53B0
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 volatile int g_sink;
 void *volatile harness_escape[] = { g_flowRecords, g_flowCars, &g_hudCarCount, &g_raceFrameTime };
 
@@ -33,7 +31,6 @@ void FlowResetWeights(CFlowRecord *rec);
 CFlowEntry *FlowFastestEntry(CFlowRecord *rec);
 void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node);
 int FlowScanEntries(CFlowRecord *rec, float t0, float dt);
-CBreakerState g_breakerState;           // 0x00739C60
 void __fastcall FlowProjectCars(int unused, struct CFlowPathV *path, struct CFlowRecordV *rec, float *lo, float *hi);
 volatile float g_projLo, g_projHi;
 float __stdcall FlowEntryScore(struct CFlowEntryS *e, struct CFlowRecordS *rec);
@@ -49,10 +46,6 @@ float CRaceProgress::LapDistance()
     XmmBusy4();
     return g_lapScale;
 }
-CRaceState g_raceState;
-CRacerSlotRec g_slotCars[8];            // 0x0064B380
-SFxContactRec g_fxContactTable[8];      // 0x00731FC0 (fx/fxtypes.h; g_fxContacts 0x731FC4 is its +4 view, esc564)
-int g_fxContactCount;                   // 0x00734FA0
 static void (*volatile g_fpd)();
 // 0x1BF040 CSphereTree::Init: this=ECX, a leaf that keeps ECX (real body, src/cg1/online/online_010.cpp).
 bool CSphereTree::Init()
@@ -80,7 +73,6 @@ bool CSphereTree::Init()
     return true;
 }
 volatile float g_fsink3;
-int g_pickupState[10];
 void *volatile harness_escape2[] = { g_slotCars, g_fxContacts, &g_fxContactCount, &g_raceState };                  // 0x0073A164
 static CFlowRecord *volatile g_nRec;
 static const CVec4 *volatile g_nV;

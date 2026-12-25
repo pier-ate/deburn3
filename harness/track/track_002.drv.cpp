@@ -17,11 +17,6 @@ void DrawTrafficDebug2C640();           // 0x0002C640
 static void (*volatile g_opaque)();
 static volatile int g_sink;
 
-CB3TrafficSystem g_trafficSystem;           // 0x006137E0
-unsigned char g_trafficFrozen;          // 0x00649B97
-CRaceState    g_raceState;              // 0x0073A184
-CRoadSeg      g_roadSegs[256];          // 0x0060EA2C
-int           g_pickupState[10];        // 0x0073A164
 
 extern "C" {
 RwUInt32 g_rwXbRenderState[168];        // 0x0075D4A0

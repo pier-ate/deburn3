@@ -1,7 +1,6 @@
 // Harness driver for src/camera/camera_009.cpp.
 #include "audio/sound3d.h"
 
-CRacerSlotRec g_slotCars[8];
 void *volatile harness_escape = g_slotCars;
 
 // 0x1CCDD0 (this=EAX, ret AL) and 0x1CC3E0 (this=EAX, params=EDI): leaf-like stand-ins.

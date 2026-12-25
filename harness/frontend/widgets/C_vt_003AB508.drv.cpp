@@ -22,7 +22,6 @@ CVec4 g_feColourSelected;
 CVec2 g_fe_406850;
 extern float g_fe_56FF78;  extern float g_fe_56FF00;
 extern CFeTextBoxParams g_fe_56FF58;
-CTextBank *g_textBank;
 CFeFade g_feFade;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FF78, g_fe_56FF00
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -37,7 +36,6 @@ void *volatile g_esc508b[] = { &g_textBank, &g_fontSmall, &g_font };
 CFeSpriteDef *volatile g_tbSprite;
 
 // 0xFAD30 SetupPanelEx: the real body.
-CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[5] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // 0x1B2CE0 Utf8ToUnicodeChecked: the real body gives the real convention.

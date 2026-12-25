@@ -6,7 +6,6 @@
 #include "cg1/xnetlink.h"
 #include "frontend/online/screens_xblserver.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
-CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_WIDGETMGR
 #define ONL_CCC90
@@ -89,7 +88,6 @@ PIN_FUNC(XlUserFn_210C40);
 // 0x3EB0D0: the message table (filled by a dynamic initialiser, or LTCG folds it).
 struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];
-COnlinePlayerInput g_onlinePlayers[8];
 static int InitMessages() { for (int i = 0; i < 16; i++) { g_onlineMessages[i].textId = 3 + i; g_onlineMessages[i].prompt = (i * 5) & 9; } return 0; }
 static int g_onlineMsgInit = InitMessages();
 // 0xB4350: this=EDI (0xB3C40 and 0xB34F0 are decompiled in src).

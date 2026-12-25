@@ -1,4 +1,5 @@
 // Harness driver for src/world/environment.cpp.
+#include "core/inobject.h"
 #include "common/pin.h"
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "common/xmmparam.h"
@@ -98,7 +99,6 @@ void *volatile harness_escape_flare[] = { &s_flareBehind, &s_flareSizeX, &s_flar
 
 // g_environment: defined in src/world/environment.cpp (tools/datadefs.py)
 CScreenFade g_screenFade;
-CRaceState g_raceState;
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;
 int g_localOwnerId;
@@ -169,8 +169,6 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     g_sink = (int)colour->x + mode;
     g_fp();
 }
-int g_audio4D53AC;
-float g_timeStep;
 
 // Keeps an out-of-line CVec4::Normalise (0x11640) alive: the game's ResetLighting calls it.
 CVec4 g_normVec;
@@ -184,7 +182,6 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
 #include "world/worldenv.h"
 D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
 extern float g_envSkyBandVLo;  extern float g_envSkyBandVHi;
-int g_pickupState[10];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dBoundTexture;
 // esc553: the game stores g_2dBoundTexture before reading the texture's palette byte (+0x69) at 0x18927C, so in
@@ -212,7 +209,7 @@ static int g_sinkB;
 // esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
 static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
-CTexDict *g_hudTextures;
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 extern int g_sunTexC;  extern int g_sunTexB;  extern int g_sunTexA;
 __declspec(align(16)) char g_statusTableStorage[0x990];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")

@@ -110,7 +110,6 @@ PIN_FUNC(RwMatrixMul);
 extern D3DSurface *g_effectTarget;
 D3DSurface *g_effectSavedTarget;
 unsigned char g_fe_4A1D2B;
-int g_unk3F9D24;
 extern int g_cullTotals[][6];
 unsigned char g_texturedFlag;
 int g_blendMode;

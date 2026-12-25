@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/online/C_vt_003AC0F0.cpp.
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003AC0F0.h"
 #include "cg1/fenode.h"
 #include "frontend/fedraw.h"
@@ -6,7 +7,6 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_WIDGETS
@@ -26,16 +26,14 @@ CTextBank *g_textBank;
 
 const char g_feTextBoxPos[8] = { 0 }, g_feTextBoxSize[8] = { 0 }, g_feTextBoxAlign[8] = { 0 };
 unsigned short *g_feTextHeap;
-unsigned char g_fe_57C390;
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_onlEscapeFr[] = { &g_fe_57C390, &g_feTextHeap };
 // 0xACB90 (Func_ACB90) is the real body in src/frontend/online/C_vt_003AC0F0.cpp; the globals and
 // callbacks it uses:
-int g_fe_464618;                        // 0x00464618 (g_carSlots+0x600)
-struct CTexture *g_feArrowTexture[32];  // 0x00464654
+#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 CFeUVRect g_feIconUVs[9];               // 0x005576B0
 CFont *g_fontSmall;                     // 0x004D6188
-char g_fe_57C2F0[0x100];                // 0x0057C2F0 the friends' names
+#define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[0x100])  // 0x0057C2F0 the friends' names
 void *volatile g_onlEscapeIcon[] = { &g_fe_464618, g_feIconUVs, g_fe_57C2F0, &g_fontSmall };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
 static volatile int g_onlSinkCell[4];
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSinkCell[0] = 1; g_onlClob(); }   // 0x1C3750
@@ -108,7 +106,6 @@ PIN_FUNC(BuddyApiSendText);
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyApiNamedRequest);
 PIN_FUNC(BuddyRosterSetMark);
-bool g_fe_5A3759, g_fe_5A375A;
 void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
 void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 PIN_FUNC(BuddyRosterIsBlocked);
@@ -190,8 +187,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 }
 #include "frontend/online/screens_C_vt_003ABF34.h"
 // p376: callees of Func_AC170 / Func_AC440.
-COnlinePlayerInput g_onlinePlayers[4];      // 0x004AE724
-signed char g_onlineActivePlayer;
 // 0x1BE5E0 CBuddyClient::Block: the real body (src/cg1/online/online_008.cpp) over a stubbed library call.
 extern "C" int BuddyApiBlock(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[26] = (int)r + (int)cb; g_onlClob(); return g_onlSink[26]; }

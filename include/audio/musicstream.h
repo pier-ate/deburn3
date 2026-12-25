@@ -4,6 +4,7 @@
 #ifndef AUDIO_MUSICSTREAM_H
 #define AUDIO_MUSICSTREAM_H
 
+#include "core/inobject.h"
 #include <xtl.h>
 #include "cg1/filedevice.h"
 #include "core/random.h"
@@ -100,6 +101,6 @@ extern int   g_localOwnerId;            // 0x003FA644
 extern CRandom g_musicRandom;           // 0x0047A080 song shuffle (seeded by Init)
 extern float g_musicVolumeScale;        // 0x004A1C54
 // The file device (0x004AED9C), also declared by core/loadqueue.h (the same cg1/hddfile.h class).
-extern CFileDevice *g_fileDevice;
+#define g_fileDevice IN_OBJECT(g_game, 0x7bfc, CFileDevice **)  // 0x004AED9C
 
 #endif

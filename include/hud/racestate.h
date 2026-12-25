@@ -5,6 +5,7 @@
 #ifndef HUD_RACESTATE_H
 #define HUD_RACESTATE_H
 
+#include "core/inobject.h"
 #include "game/racers.h"
 
 // The human players' cars: 2 x 0x4AD0 at 0x0060EA00+0x59490 (vtable 0x3B1160, classes.md 4.1).
@@ -23,8 +24,8 @@ struct CPlayerCar
 
     float GetSpeed() const;             // 0x00059840 (hud_013; this=EAX, ret XMM0; called from 0x16CE12)
 };
-extern CPlayerCar g_playerCars[2];      // 0x00667E90
-extern int        g_numPlayers;         // 0x00731F90
+#define g_playerCars IN_OBJECT(g_world, 0x59490, CPlayerCar (*)[2])  // 0x00667E90
+#define g_numPlayers IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90
 
 // The vehicle manager at 0x0064B310 (inside the entity manager, 0x60EA00+0x3C910) that holds the
 // player cars (+0x1CB80) and their count (+0xE6C80). Out-of-line copy of GetPlayerCar at
@@ -43,7 +44,7 @@ struct CCarMgr
         return 0;
     }
 };
-extern CCarMgr g_carMgr;                // 0x0064B310
+#define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
 
 inline CPlayerCar *GetPlayerCar(int player)
 {

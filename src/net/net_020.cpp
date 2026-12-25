@@ -1,5 +1,6 @@
 // 0x104410: receive side of a variable-length net message (payload size at +0x10, data at +0x18).
 // 0x104440: voice chat start-up for the online manager.
+#include "core/inobject.h"
 #include <string.h>
 #include "net/netmsg.h"
 #include "net/netvoice.h"
@@ -18,7 +19,7 @@ struct SActivePad
         return pad;
     }
 };
-extern SActivePad g_activePad;
+#define g_activePad IN_OBJECT(g_game, 0x7ba5, SActivePad *)  // 0x004AED45
 
 struct CNetMsgData : CNetMsgHeader
 {

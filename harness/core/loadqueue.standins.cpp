@@ -2,7 +2,6 @@
 #include "core/loadqueue.h"
 #include "common/conv.h"
 
-CFileDevice *g_fileDevice;
 int          g_discErrorShown;
 CFile       *g_streams[4];
 int          g_numStreams;

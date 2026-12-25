@@ -4,7 +4,6 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_CDDD0
 #define ONL_WIDGETS
@@ -20,8 +19,6 @@ CTextBank *g_textBank;
 
 extern const unsigned g_eaMonthDays[13];
 extern const unsigned g_eaMonthDays[];
-void *g_fe_57C1C4;
-ProtoHttpRefT *g_fe_57C1B8;
 void *(*g_onlineAlloc)(int size, int flags);
 void (*g_onlineFree)(void *mem);
 static void *volatile g_crtEsc[8];

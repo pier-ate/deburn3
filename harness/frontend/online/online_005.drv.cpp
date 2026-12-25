@@ -4,7 +4,6 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #define FE_STANDIN_FADE
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 bool g_fe_4D617E;
 CVec4 g_feColourHighlight;
 #define ONL_WIDGETMGR

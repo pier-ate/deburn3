@@ -24,12 +24,6 @@ extern const float g_k3A1A00 = 120.0f;
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-CB3FrontEnd g_frontEnd;
-CTextBank *g_textBank;
-float g_timeStep;
-bool  g_4D538C;
-bool  g_fe_5A3759;
-bool  g_fe_5A375A;
 // The fields of g_game and the screen manager are reached through pointers in the game.
 // esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_flowEscape[] = { &g_game, &g_fe_5A3759, &g_fe_5A375A, &g_timeStep, &g_menuFlow, &g_netSession, &g_4D538C };
@@ -98,7 +92,6 @@ void Func_87830()
 extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-char g_463C78[0x100];
 signed char g_fe_463D57;
 // 0x76010: this=ESI.
 bool C_vt_003ABE6C::Activate()
@@ -188,11 +181,6 @@ void PackPeer(SPeerMsg *m, const SPeerRec *r)
 }
 extern const char g_cpuNames[][10];
 const char g_cpuNames[][10] = { "CPU 1", "CPU 2" };     // 0x39213C
-CSnapSession *g_session;
-CPlayerKey g_localPlayerKey;
-SBlock200 g_block73B8A0;
-int g_73B8A8;
-CRaceState g_raceState;
 void *volatile g_drv6A480Esc[] = { &g_session, &g_localPlayerKey, &g_block73B8A0, &g_73B8A8, &g_raceState };
 // 0x6B130 Func_6B130: defined in src (the target).
 // 0x8A060: this=ESI (used twice after an opaque call), mask on the stack, ret 8.

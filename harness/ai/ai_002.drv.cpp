@@ -5,7 +5,6 @@
 // Stand-ins for globals owned by other TUs. g_worldTime and g_aiRandom get their addresses
 // taken (they are members of larger objects in the game), g_aiTuning doesn't: with it pinned,
 // VC reloads m_startTime after the m_aggressionStartDelay load.
-float     g_worldTime;                  // 0x0060EA20
 CAITuning g_aiTuning;                   // 0x0047A140
 extern CRandom g_aiRandom;                   // 0x0047A138
 void *volatile g_pins[] = { &g_worldTime, &g_aiRandom, &g_aiTuning };

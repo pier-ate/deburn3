@@ -1,5 +1,6 @@
 // Game-mode rules: race reset and goals (provisional; config/tu_split.csv tu 37, 0x241E0-0x243A0,
 // .CRT$XCU segment 31; header blocks H1 H2 H3 H5 H4).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "game/raceobj.h"
 #include "core/rdataconst.h"
@@ -8,9 +9,9 @@
 #include "game/savegame.h"              // g_profile
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
-extern CB3GameMode g_teamRules2;        // 0x004D4CF4 (g_game+0x2DB54)
-extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
-extern CB3GameMode g_teamRules3;        // 0x004D4DFC (g_game+0x2DC5C)
+#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)  // 0x004D4CF4 (g_game+0x2DB54)
+#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C (g_game+0x2DBAC)
+#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x000241e0
 void CB3GameMode::ResetForRace()

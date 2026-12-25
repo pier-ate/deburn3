@@ -1,5 +1,6 @@
 // Menu-flow state C_vt_003AC1C0 (g_menuFlow+0x398) (config/tu_split.csv tu 137, 0x68620-0x68980): the
 // profile screen (g_screenMgr.m_s1810, C_vt_003ABEF4) after SELECT OPTION -> NEW PROFILE.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -10,7 +11,7 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 #include "core/conv.h"
 
-extern bool g_race_2D09C;               // 0x004D423C (g_game+0x2D09C: profile reset pending)
+#define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C (g_game+0x2D09C: profile reset pending)
 
 // FUNCTION: 0x00068620 ?OnMessage@C_vt_003AC1C0@@UAEXHHHH@Z
 // Enter: starts the profile screen. Update: runs the save flow's current state. Results: 3 = back (to state

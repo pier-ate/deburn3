@@ -4,6 +4,7 @@
 #ifndef FRONTEND_FECOMMON_H
 #define FRONTEND_FECOMMON_H
 
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "core/textbank.h"
 #include "app/feloader.h"
@@ -31,7 +32,7 @@ struct CFeCamera                        // 0x4D41D8
     // 0x1C57C0 is FeCameraSetup below (esc263: the camera is its last parameter, not `this`).
     // 0x1C58A0 is FeCameraSetupScaled below (esc263, as FeCameraSetup).
 };
-extern CFeCamera g_feCamera;            // 0x004D41D8
+#define g_feCamera IN_OBJECT(g_game, 0x2d038, CFeCamera *)  // 0x004D41D8
 
 // 0x1C58A0 (render2d_006; placeholder name): FeCameraSetup plus scale/size at +0x28; camera=ESI, size=ECX,
 // scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC). esc263: the game's 3 call sites set ESI first
@@ -55,7 +56,7 @@ extern float     g_fe_56FD58;           // 0x0056FD58 (shared by many front-end 
 extern float     g_fe_557A60;           // 0x00557A60
 extern int       g_fe_557A68;           // 0x00557A68
 extern int       g_fe_557A6C;           // 0x00557A6C
-extern bool      g_fe_4D4239;           // 0x004D4239
+#define g_fe_4D4239 IN_OBJECT(g_game, 0x2d099, bool *)  // 0x004D4239
 extern float     g_fe_557838;           // 0x00557838 (the screen timer's restart value)
 
 // The front-end sound object at 0x411560 is CSfxPlayer g_sfx (include/audio/sfxplayer.h).

@@ -1,4 +1,5 @@
 // Harness driver for src/world/world_005.cpp.
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "world/staticworld.h"
 
@@ -24,7 +25,7 @@ void CMeshRenderer::RenderGroup(CMeshGroup *group)
     g_meshSink += group->pad00[0x14];
 }
 
-CMeshRenderer g_meshRenderer;           // 0x007397B0
+#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0
 
 extern "C" __declspec(dllexport) void HarnessEntry(CMeshGroupList *lists, int k)
 {

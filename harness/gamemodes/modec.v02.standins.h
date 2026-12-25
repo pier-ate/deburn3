@@ -1,5 +1,6 @@
 // Callee and global stand-ins for the three group C state machines (V02 of 0x3A9280 / 0x3A9EA0 / 0x3A98A0;
 // gamemodes_009 / 011 / 013 drivers). HAVE_V02_<name> skips one (the TU or the driver already has it).
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "audio/musicplayer.h"
 #include "game/eventrequest.h"
@@ -14,16 +15,9 @@
 static int g_v02s;
 
 #ifndef HAVE_V02_GLOBALS
-bool g_hudHidden;
-int  g_73B8A8;
-bool g_noFrontEndReturn;
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
-CRaceState g_raceState;
-CB3FrontEnd g_frontEnd;
+#define g_73B8A8 IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8
 CEventRequest g_eventRequest;
 int g_netClock;
-CMusicPlayer g_musicPlayer;
 void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_73B8A8, &g_noFrontEndReturn, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
 #endif
 

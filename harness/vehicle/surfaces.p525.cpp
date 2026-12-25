@@ -1,4 +1,5 @@
 // p525_mix: stand-ins and data for the callees of 0x115130 CarMgrCall that no other file in the surfaces harness provides.
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -31,7 +32,7 @@ SBlastTune g_blastTable[8];                 // 0x005A8D18
 CVec4 g_40ADE0;                             // 0x0040ADE0
 CVec4 g_40ADF0;                             // 0x0040ADF0
 float g_breakerRandScale = RtF(2.3283064e-10f);   // 0x0054F46C
-float g_worldTime;                          // 0x0060EA20
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 void *volatile harness_escape_p525[] = { &g_40ADE0, &g_40ADF0, &g_worldTime, &g_breakerRandScale, g_blastTable };
 
 // 0x158A60 FindCarIndex: the real body (src/camera/camera_005.cpp). It only reads, so 0x115130 keeps the racer's id over

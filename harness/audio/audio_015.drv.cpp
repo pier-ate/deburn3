@@ -6,6 +6,7 @@
 // esc375: the shared real-shaped FindSound body (soundcore.standins.h) now takes id in EBX like the game, since
 // 0x14E960 calls 0x14E510 through the CueStart wrapper (esc57); the own body below scores worse (0x14E510 16 vs 6).
 //#define SOUNDCORE_OWN_FINDSOUND
+#include "core/inobject.h"
 #include "soundcore.standins.h"
 // 0x1C9E50: this=EAX, id=EBX, flags on the stack, ret 4 (id read after the loop too, as in audio_022's harness).
 // (The shared real-shaped body without the after-loop use takes id on the stack here, also with Func_14B600
@@ -52,7 +53,6 @@ extern const float g_k3A69C4 = 0.1f;
 extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A55F8 = 0.75f;
 extern const float g_k3A2928 = 100.0f;
-CTrackAudio g_trackAudio;
 float g_breakerRandScale;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
 void *volatile harness_escape_ta[] = {&g_trackAudio};
@@ -73,9 +73,9 @@ void *volatile harness_escape_vdb[] = { 0 };
 // 0x3EC414 is only ever read in the game (initialised data): not escaped, so LTCG knows no call writes it and
 // callers keep it in a register across calls (EBP in 0x14D5F0/0x14D8A0) (esc32).
 extern float g_trackAudioConeCos;
-int g_numLocalRacers;
-bool g_hudHidden;
-float g_engineDuckTime;
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_hudHidden, &g_engineDuckTime};
 // 0x12ACA8: push ebx; mov ebx,[esi+0x10]; add ebx,0x30; mov eax,0x40F270. A helper with no aligned locals,
 // so pos keeps EBX (R7d).
@@ -88,7 +88,6 @@ __declspec(noinline) void FadeCaller(CCarEntity *car, float t, bool flag)
 {
     g_trackAudio.Func_150480(flag, &car->m_matrix->row[3], t);
 }
-const unsigned char *g_cueTable;
 CTrackCue *volatile g_cue;
 float g_sinkF;
 int g_sinkI;

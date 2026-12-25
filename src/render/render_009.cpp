@@ -17,7 +17,6 @@
 #include "world/texanim.h"                 // g_texAnimPhase
 #include "cg1/viewcamera.h"
 
-extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
 
 // FUNCTION: 0x00038c60
 // A header inline (include/render/lightvolume.h): the game's Setup (0x3A740) keeps `rotate` in BL

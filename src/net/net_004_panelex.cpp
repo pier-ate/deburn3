@@ -1,6 +1,7 @@
 // The draw callback of SetupPanelEx's framed panel (config/tu_split.csv tu 347, 0xFAD30-0xFB810). It belongs to
 // src/net/net_004.cpp; it has its own file because some twenty harness drivers include net_004.cpp beside their own
 // DrawFePanelEx stand-in (only its address is taken there).
+#define OWN_g_feArrowTexture            // (b6x) config/inobject_keep.txt
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 #include "frontend/fetextures.h"

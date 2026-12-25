@@ -1,4 +1,6 @@
 // Harness driver for src/frontend/screens/C_vt_003ABEBC.cpp.
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "frontend/vehiclepick.h"
 #include "frontend/randomunlock.h"
 #include "assets/vehicledb.h"
@@ -22,7 +24,7 @@
 #include "frontend/fesprite.h"
 
 UTF16        *g_feTextHeap;
-char          g_fe_559F8C[4];           // 0x00559F8C
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[4])  // 0x00559F8C
 char          g_unlocked[100];          // 0x0044D068
 int           g_gameMode, g_fe_463AFC;  // 0x00463AF4, 0x00463AFC
 // esc312: re-escaped g_gameMode, g_fe_463AFC, g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -65,7 +67,6 @@ float g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C, g_fe_571950, g_fe_5718
 char      g_feCameraTarget[16];         // 0x00557990
 float     g_barHeight;                  // 0x00409884
 CVec4     g_feColourHighlight;          // 0x005578A0
-CTexture *g_feArrowTexture[32];         // 0x00464654
 CFeUVRect g_feIconUVs[16];              // 0x00557700
 // 0xFB900 DrawFeBar / 0x1C1A60 Draw2DImage: only their addresses are stored.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }

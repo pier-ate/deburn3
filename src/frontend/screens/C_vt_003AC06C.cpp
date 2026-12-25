@@ -2,6 +2,7 @@
 // config/tu_split.csv share this file for now: screens_025 (0x86F70-0x871D0, Show) and C_vt_003AC06C
 // (0x871D0-0x87600, Slot0). Shown by the menu-flow states C_vt_003AC1E0 (0x67880) and others with text 0xF90
 // (the intro movies) or a message text id.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/conv.h"
@@ -18,8 +19,8 @@
 #include "game/raceobj.h"
 #include "core/textbank.h"
 
-extern int         g_fe_4D4248;         // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
-extern signed char g_fe_4AED44;         // 0x004AED44 (g_game+0x7BA4)
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
+#define g_fe_4AED44 IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
 extern CVec4       g_feListColour;      // 0x00557980 (placeholder name)
 extern float       g_fe_56FDE8;         // 0x0056FDE8
 

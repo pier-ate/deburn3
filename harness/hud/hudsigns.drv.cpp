@@ -6,26 +6,21 @@ static CVec4 *volatile g_aligned4;
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;
-CTextBank     *g_textBank;
-CFont         *g_hudFont;
-CRaceState     g_raceState;
-CPlayerCar     g_playerCars[2];
-int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexDict      *g_hudTextures;
 void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhere in the game (the HUD set-up loads it)
-CPlayerInput **g_playerInputs;
-float          g_padTime, g_worldTime;
-bool           g_hudShowIcon;
 CTexture *g_2dTexture, *g_2dBoundTexture;  extern CTexture *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-int g_signA[20], g_signTex[30], g_signMem[41];  extern int g_strikePipLayers[];
-CTexture *g_signCore, *g_signBits, *g_signElement, *g_signStars;  extern CTexture *g_signHud;  extern CTexture *g_signHealth;  extern CTexture *g_signFlare;
+int g_signA[20], g_signTex[30], g_signMem[41];
+extern int g_strikePipLayers[];
+CTexture *g_signCore, *g_signBits, *g_signElement, *g_signStars;
+extern CTexture *g_signHud;
+extern CTexture *g_signHealth;
+extern CTexture *g_signFlare;
 extern const char *const g_signNames[17];
 extern const char *const g_signNames[];
 static void (*volatile g_fp4dd)();

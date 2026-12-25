@@ -15,16 +15,11 @@ static volatile int g_s131, g_s131b;
 extern float g_takedownWindow;          // 0x3F7400
 extern int g_comboValues[];   // 0x3F74D8
 extern float g_parallelAngle;          // 0x41A798
-char g_64ACE8[8];
-CSfxPlayer g_sfx;
 void *volatile harness_escape_p131[] = { &g_takedownWindow, g_comboValues, g_64ACE8 };
 
 // 0x19A050: five stack arguments, ret 0x14.
 // (p553: now the real draft body in src/score/score.cpp; the stand-in is gone.) Its tables:
-extern const unsigned char g_comboRepeatMsg[16] = { 0, 0, 0x65, 0x66, 0x67, 0x68 };          // 0x3A4AEB
-extern const unsigned char g_comboRepeatMsgSlam[16] = { 0, 0, 0x69, 0x6A, 0x6B, 0x6C };      // 0x3A4AF7
-int g_comboRepeatPoints[16] = { 0, 0, 20, 30, 20, 30 };                                      // 0x3F75D8
-int g_comboRepeatPointsSlam[16] = { 0, 0, 40, 50, 30, 40 };                                  // 0x3F7600
+// (b6x: g_comboRepeatMsg.. are defined there too)
 extern const unsigned char g_comboEventMsg[]; // 0x3A4B04
 extern const unsigned char g_slamMsgOwn[];                    // 0x3A4B18
 extern const unsigned char g_slamMsgVictim[];                 // 0x3A4B28

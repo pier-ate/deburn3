@@ -5,6 +5,7 @@
 #ifndef ASSETS_VEHICLEDB_H
 #define ASSETS_VEHICLEDB_H
 
+#include "core/inobject.h"
 #include "core/defs.h"                // CgsID
 
 struct CVehicleInfo
@@ -46,7 +47,7 @@ enum
     kNumVehicleIds = 100,
 };
 
-extern CVehicleDb *g_vehicleDb;                     // 0x004D1FE8
+#define g_vehicleDb IN_OBJECT(g_game, 0x2ae48, CVehicleDb **)  // 0x004D1FE8
 extern const CgsID g_vehicleIds[kNumVehicleIds];    // 0x0039D870 (index = save/unlock slot)
 
 // The id search: the index of id in g_vehicleIds, -1 = unknown. FindVehicle 0x157760 and

@@ -1,5 +1,9 @@
 // Stand-ins for savegame.cpp: SetState (0x146E0, this and id on the stack, arg in EDI, ret 0xC),
 // CStateMachine::Update (0x15570) and the matched cg1 base methods (FindState 0x1B4260, ...).
+#define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
+#define OWN_g_eventList
+#define OWN_g_onlineSetup
+#define OWN_g_raceOver
 #include "cg1/statemachine.h"
 #include "common/conv.h"
 

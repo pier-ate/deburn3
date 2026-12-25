@@ -20,16 +20,12 @@ int        g_feScreenPhase;
 bool       g_feFlag_55927D;
 bool       g_feFlag_55927F;
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
-CB3FrontEnd  g_frontEnd;
-CFeCamera  g_feCamera;
 CFeTexDict g_feTexDict;
 char       g_feCameraTarget[0x40];
 float      g_fe_56FD58;
 float      g_fe_557A60;
 int        g_fe_557A68;
 int        g_fe_557A6C;
-bool       g_fe_4D4239;
-CSfxPlayer g_sfx;
 int        g_sink[8];
 
 static void (*volatile g_efOp)();

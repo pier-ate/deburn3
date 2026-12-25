@@ -1,9 +1,10 @@
 // Per-frame rumble update (config/tu_split.csv tu 9, 0x17C50-0x17EC0). See include/game/input.h.
+#include "core/inobject.h"
 #include "game/input.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
 
-extern bool g_752D80;                   // 0x00752D80
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x00017c50
 // The frame step is g_game's member (0x4AE1FC = g_game+0x705C), reloaded after the `this`

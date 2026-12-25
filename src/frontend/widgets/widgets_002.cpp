@@ -1,5 +1,6 @@
 // Front-end widgets, second group (config/tu_split.csv tu 283, 0xB5D80-0xB8850, .CRT$XCU segment
 // 268: headers H1 H2 H3 H5 H4 H6). The tally widget C_vt_003AB488's helpers. (p13_fe)
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include <float.h>
@@ -26,8 +27,8 @@
 #include "core/rdataconst.h"            // g_k3B1684
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
-extern CB3HelpBarComponent g_feWidget550C38;  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
-extern float g_engineDuckTime;          // 0x0040E12C
+#define g_feWidget550C38 IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // The tally's sprite state bytes as the row play-out writes them (TODO(merge): CFeSprite +0x2C/+0x2D are padding).
 // The animation block at +0x20 (case 4 of TallyStartRow addresses it through its own pointer, `add edi,0x20`).

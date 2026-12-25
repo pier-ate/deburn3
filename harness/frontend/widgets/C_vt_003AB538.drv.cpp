@@ -25,7 +25,6 @@ static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static void *volatile g_crtEsc[8];
 
-CTextBank *g_textBank;
 CFont     *g_font;
 CFeFade    g_feFade;
 char       g_feCameraTarget[16];
@@ -146,8 +145,6 @@ void *volatile g_esc538b[] = { &g_game };
 
 
 // Stand-ins for 0xD19F0: the save device / save game / FormatInt callees and their globals.
-CSaveDevice g_saveDevice;
-SGameOptions g_options;
 void *g_feCurrentScreen;
 int g_saveSpaceNeeded;          // 0x44CB14
 extern "C" char g_screenMgrStorage[0xDD70];
@@ -156,7 +153,6 @@ char g_screenMgrStorage[0xDD70];
 // esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // i8x: &g_saveSpaceNeeded escaped again (esc567 had dropped it on an older draft): the link exports it, and 0xD19F0 then
 // scores the link's 10 here as well (30 without; found with grow.py on the link's own objects).
-CVec4 g_feWhite;                            // h14w: undefined it shared an address with SetupPanelEx (0xD2020 40 -> 38, the link's)
 void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_feCurrentScreen, &g_saveSpaceNeeded };
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)

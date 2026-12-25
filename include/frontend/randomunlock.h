@@ -2,6 +2,7 @@
 #ifndef FRONTEND_RANDOMUNLOCK_H
 #define FRONTEND_RANDOMUNLOCK_H
 
+#include "core/inobject.h"
 #include "core/random.h"
 
 #include "core/defs.h"                // CgsID
@@ -14,7 +15,7 @@ enum { kNumUnlockables = kNumVehicleIds };
 // SProfileRecord at 0x44CB20, not a field of the record; see game/savegame.h).
 extern char         g_unlocked[kNumUnlockables];
 // 0x004D1FD8: the front end's random generator.
-extern CRandom      g_feRandom;
+#define g_feRandom IN_OBJECT(g_game, 0x2ae38, CRandom *)  // 0x004D1FD8
 
 // Index -1 means "none" and is never locked.
 inline bool IsLocked(int index)

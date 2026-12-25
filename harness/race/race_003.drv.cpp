@@ -1,5 +1,6 @@
 // Harness driver for src/race/race_003.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "race/playerflow.h"
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 #include "common/pin.h"
@@ -13,8 +14,6 @@ extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
-CRaceState g_raceState;
-CEntitySlot g_entitySlots[32];
 static void (*volatile g_fp)();
 volatile int g_sink;
 
@@ -22,9 +21,7 @@ bool FlowsPaused();
 int NoFlowActive();
 void CPlayerFlow_Stop(CPlayerFlow *f);
 // Tick 0x167940 globals (owned by other TUs).
-bool  g_paused;                         // 0x004A4B90
-float g_timeStep;                       // 0x004AE1FC
-int   g_audio4D53AC;                    // 0x004D53AC
+#define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
 char *g_flow47A134;                     // 0x0047A134
 extern bool g_flow47A105;                     // 0x0047A105
 float g_tickDt;
@@ -35,7 +32,6 @@ void *volatile harness_escape_tick[] = { &g_audio4D53AC, &g_flow47A105 };
 #include "game/locks.h"
 #include "camera/cameratuning.h"
 struct CRaceCamData;
-CRaceCamData *g_raceCamData;            // 0x0047A134
 CLock         g_raceCamLock;            // 0x003F9D14
 extern CKfsLoad g_raceKfsLoad;            // 0x0047A0D0
 extern int g_raceCamStep;            // 0x0047A12C
@@ -131,8 +127,8 @@ int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
 }
 
 static volatile float g_fret;
-float g_raceFrameTime;
-bool  g_camFlag1, g_camFlag2;
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
+#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 static unsigned __int64 (*volatile g_fp64)();
 // 0x15D090: this and two more on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
 void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
@@ -174,9 +170,7 @@ CDummyOwner g_dummyOwner;
 void CPlayerFlow::Init(int c, const CStateEntry *, CStateClock *) { g_sink = c; g_fp(); }   // 0x15560 (game/gameobj.cpp)
 CPlayerFlow g_flowDummy;   // keeps the vtable (and Shutdown) alive
 struct CModeObject { char pad[4]; };
-CModeObject *g_activeMode;
-CModeObject  g_splitMode;
-int g_score0, g_score1;
+#define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
 #include "render/graphicsmgr.h"
 char g_graphicsManagerStorage[sizeof(CGraphicsManager)];
 #pragma comment(linker, "/alternatename:?g_graphicsManager@@3VCGraphicsManager@@A=?g_graphicsManagerStorage@@3PADA")
@@ -230,7 +224,7 @@ public:
     CgsID m_prevId;
 };
 C_vt_003A94F8 g_stateDummy;
-int g_47A134;  extern int g_47A110;  // 0x47A12C is g_raceCamStep (above)  // g_47A100: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A10C: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A0D4: defined in src/race/race_003.cpp (tools/datadefs.py)
+extern int g_47A110;  // 0x47A12C is g_raceCamStep (above)  // g_47A100: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A10C: defined in src/race/race_003.cpp (tools/datadefs.py)  // g_47A0D4: defined in src/race/race_003.cpp (tools/datadefs.py)
 extern const CStateEntry g_flowStateTable[1];
 extern const CStateEntry g_flowStateTable[];
 CB3World g_world;

@@ -6,7 +6,6 @@
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 
-CVec4 g_feWhite;
 float g_fe_557A60;
 int   g_feScreenPhase;
 void *volatile g_escape4B0[] = { &g_feWhite, &g_fe_557A60, &g_feScreenPhase };

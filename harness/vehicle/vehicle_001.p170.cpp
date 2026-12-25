@@ -1,4 +1,5 @@
 // Stand-ins for the callees of 0x106150 / 0x105FC0 (p170_veh).
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/entitytable.h"
@@ -17,8 +18,7 @@ void __stdcall Func_114D10(CEntityTable *table, int index)
     g_p170 = (int)table + index;
     g_p170fp();
 }
-CRacerTimerRec g_racerTimers[8];           // 0x0064AE18
-CSnapSession *g_session;                // 0x004D5370
+#define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimerRec (*)[8])  // 0x0064AE18
 
 
 // g_carMgr (0x0064B310) holds polymorphic cars: raw storage.

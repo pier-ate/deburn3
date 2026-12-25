@@ -24,7 +24,6 @@ void CSaveJob::Start(const unsigned short *name, int resetProfile, int slot)
 #include "gamemodes/savestate.h"
 #include <xtl.h>
 #include "common/pin.h"
-CSaveDevice g_saveDevice;
 DWORD WINAPI XGetDiskClusterSizeA(LPCSTR p)
 {
     const void *volatile esc = p;

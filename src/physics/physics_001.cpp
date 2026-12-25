@@ -1,6 +1,7 @@
 // Car debris/effects helpers (config/tu_split.csv tu 383, 0x127080-0x127340). Placeholder names.
 // CarOwnerId, 0x1270D0 (spawns one debris piece, this=ESI, a=EAX, two stack arguments) and 0x127180
 // (five pieces).
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "vehicle/carentity.h"
 #include "game/racers.h"
@@ -9,7 +10,7 @@
 #include "core/rdataconst.h"
 
 // Traffic vehicles' ids, by traffic index (CCarEntity +0x242A). TODO(merge): CCarEntity field.
-extern CgsID g_trafficCarIds[];         // 0x00647B70
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 
 // FUNCTION: 0x00127080
 // The id of the car's owner: the racer's for player/AI cars (control 1-3), the traffic slot's for

@@ -314,7 +314,6 @@ bool CGearbox::Init(CCarView *owner)
     return true;
 }
 
-extern float g_frameTime;               // 0x0060EA1C
 extern float g_breakerRandScale;        // 0x0054F46C
 // g4: the generator step with a read back from the object (0x121560: 0; r.Int() 2). No reference to g_breakerRandScale: one
 // `const T &` read of a global escapes it for the whole program (it cost 0x183140 and 0x184BE0 in the link).

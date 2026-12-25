@@ -11,6 +11,7 @@
 // 900:1/rt:600. A scripted run ignores the host's devices unless $B3_HOSTINPUT=1. `frame:key<scancode>` is a keyboard
 // key for the PC SETTINGS bindings screen's capture (e.g. 9000:key9 = F).
 // The keyboard map comes from the settings (port/include/port/settings.h: deburn3.ini [keys]).
+#include "core/inobject.h"
 #include <port/settings.h>
 #include <port/testscript.h>
 #include <port/window.h>
@@ -54,7 +55,7 @@ struct ScriptPress {
 };
 ScriptPress s_script[256];
 }  // namespace
-extern float g_worldTime;   // 0x0060EA20 (debug/entitymgr.h: the world clock)
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (debug/entitymgr.h: the world clock)
 namespace {
 int s_numScript = -1;
 

@@ -19,10 +19,7 @@
 #include "common/pin.h"
 #include "vehicle/vtcar.h"
 
-CRaceState g_raceState;                 // 0x0073A184
-float g_worldTime;                      // 0x0060EA20
 float *volatile g_worldTimePin = &g_worldTime;
-CSnapSession *g_session;                // 0x004D5370
 extern "C" char g_trackerStorage[0x100];
 char g_trackerStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
@@ -68,9 +65,7 @@ bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **ou
 }
 // 0x18E3E0: self on the stack, ret 4.
 void __stdcall Func_18E3E0(CB3PlayerCar *self) { CONV_STACK(self); g_fp(); g_sink = (int)self; }
-CRoadSeg g_roadSegs[256];               // 0x0060EA2C
 void *volatile g_roadSegsEsc = g_roadSegs;
-int g_pickupState[10];
 
 // 0x179760 (ai_017), the real body (this=EAX); needs ResetLanes (ai_016 0x176090).
 void CAIPlanner::ResetLanes()
@@ -98,7 +93,6 @@ void CAIPlanner::ResetLanes()
 #include "../../src/ai/ai_017.cpp"
 
 // Slot1 (0x170820) callees.
-float g_frameTime;                      // 0x0060EA1C
 CAITuning g_aiTuning;                   // 0x0047A140
 void *volatile harness_escape8[] = { &g_frameTime };
 // esc680: 0x18D790 is the family base's own slot 1 (virtual, so thiscall without a pin).

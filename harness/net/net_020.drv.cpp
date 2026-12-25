@@ -14,8 +14,6 @@ struct CNetMsgData : CNetMsgHeader
 };
 
 struct SActivePad { char pad; char unk; bool valid; };
-SActivePad g_activePad;
-CNetComms g_netComms;
 
 struct CPlayerStandIn
 {

@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/flow/C_vt_003AC1C0.cpp (0x68620 C_vt_003AC1C0::OnMessage).
 // Shaped like C_vt_003AC1EC's driver (same g_saveFlow update, SetState and Release callees).
+#include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screens_016.h"
@@ -25,7 +26,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[24];
 
-bool g_race_2D09C;
+#define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C
 void *volatile g_escape1C0[] = { &g_race_2D09C };
 
 // 0x7CD40 FeProfileScreenStart: screen=ESI (kept).

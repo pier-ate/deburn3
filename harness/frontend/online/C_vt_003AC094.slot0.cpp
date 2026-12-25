@@ -18,8 +18,6 @@
 #define ONL_REL_AB558
 #include "online_standins.h"
 
-COnlinePlayerInput g_onlinePlayers[2];      // 0x4AE724
-signed char g_onlineActivePlayer;           // 0x4AED45
 extern float g_fe_56F20C;                          // 0x56F20C
 
 // 0x17810/0x17850/0x17890: this=EDX, player=AL, returns AL.
@@ -69,7 +67,6 @@ extern const CgsID g_carIds[67] = { 1 };    // 0x39FC90
 extern float g_fe_56F208;  extern float g_fe_56F1F4;        // 0x56F208, 0x56F1F4
 char g_feCameraTarget[16];              // 0x557990
 CFont *g_font;                          // 0x4D6180
-CTexDict *g_feTextures;                 // 0x4D41D0
 // i4o: escaped: Func_AE800 (0xAE800) loads it only after the icon's stores (42 -> MATCH).
 void *volatile g_s0TexEscape[] = { &g_feTextures };
 // Address-only draw callbacks (0x1C4030, 0x1C4950, 0x1C4320, 0x1C4A00).

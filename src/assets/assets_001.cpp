@@ -1,6 +1,7 @@
 // The program entry point (config/tu_split.csv tu 418, 0x156400-0x156510). Not asset code: 0x156400
 // is main(), called by the XAPI start-up code at 0x1D27EF with three zero arguments.
 // TODO(split): the file is probably main.cpp.
+#include "core/inobject.h"
 #include <float.h>
 #include <xtl.h>                        // Direct3D_SetPushBufferSize
 #include "game/raceobj.h"
@@ -20,7 +21,8 @@ void UnregisterBoostBarTuning();        // 0x0017A320
 void UnregisterRumbleTuning();          // 0x000201A0
 
 extern bool  g_feClearedFlag;       // 0x004D6B30
-extern void *g_rwCamera;              // 0x004D64D8 (RwCamera *)
+extern int g_gm4D64D8;  // 0x004D64D8
+#define g_rwCamera IN_OBJECT(g_gm4D64D8, 0, void **)  // 0x004D64D8 (RwCamera *)
 extern int   g_3F9CD4;                  // 0x003F9CD4
 
 // The race object fields main() touches. TODO(merge): CB3Game members (game/raceobj.h).

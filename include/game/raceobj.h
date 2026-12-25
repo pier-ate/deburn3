@@ -9,6 +9,7 @@
 #ifndef GAME_RACEOBJ_H
 #define GAME_RACEOBJ_H
 
+#include "core/inobject.h"
 #include "core/defs.h"                 // CgsID
 #include "assets/idlist.h"              // CIdList (trackList)
 #include "game/eventrequest.h"          // CRaceSetup (crashSetup2P)
@@ -207,8 +208,9 @@ typedef char CRaceObj_check_current[((unsigned)&((CB3Game *)0)->current == 0x2E1
 typedef char CRaceObj_check_frameDt[((unsigned)&((CB3Game *)0)->frameDt == 0x2e210) ? 1 : -1];
 typedef char CRaceObj_check_state[((unsigned)&((CB3Game *)0)->state == 0x2e214) ? 1 : -1];
 
-extern bool     g_paused;               // 0x004A4B90 (first byte of another global)
-extern CLink    g_special;              // 0x004D4798
+extern struct CAppState g_app;  // 0x004A4B90
+#define g_paused IN_OBJECT(g_app, 0, bool *)  // 0x004A4B90 (first byte of another global)
+#define g_special IN_OBJECT(g_game, 0x2d5f8, CLink *)  // 0x004D4798
 extern CB3Game g_game;                 // 0x004A71A0
 
 #endif

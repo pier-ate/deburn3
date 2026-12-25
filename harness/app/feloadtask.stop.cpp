@@ -1,4 +1,5 @@
 // Stand-ins and globals for CB3FrontEnd::Stop (0x14D80); the music-player ones are in feloadtask.music.cpp.
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -20,7 +21,7 @@ int g_rsCount;                          // 0x0075DB60
 int g_rsList[0x100];                    // 0x0075DE20
 int g_rsQueuedTab[0x100];               // 0x0075DB80
 int g_rsValueTab[0x100];                // 0x0075D4A0
-CTrackBloom g_trackBloom7397B0;         // 0x007397B0
+#define g_trackBloom7397B0 IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
 int g_raceStartDelay;                   // 0x003FA648
 CEnvironment g_environment;             // 0x0060E040
 extern "C" char g_netSessionStorage[sizeof(CNetSession)];

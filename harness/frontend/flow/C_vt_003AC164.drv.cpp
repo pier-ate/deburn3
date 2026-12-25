@@ -80,7 +80,6 @@ void COnlineScreen3ABDFC::Slot0() {}
 void COnlineScreen3ABDFC::Slot1() {}
 
 // p346: OnMessage (0x6E730) callees.
-CTextBank *g_textBank;
 int g_language;
 const char *const g_onlineLocales[8] = { 0 };
 extern "C" char g_buddyClientStorage[0x124];

@@ -13,7 +13,6 @@
 #include "game/racers.h"
 #include "game/raceobj.h"
 #include "game/savegame.h"
-CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_POLL
 #define ONL_CCC90
@@ -50,7 +49,6 @@ static void FreeImpl(void *p) { g_statClob((int)p); }
 void *(*g_onlineAlloc)(int size, int flags) = AllocImpl;
 void (*g_onlineFree)(void *mem) = FreeImpl;
 CB3Game g_game;
-CRaceState g_raceState;
 SProfileRecord *g_profile;
 // (esc682: the full table is src/camera/carids.inc, written by tools/gentables.py; see camera_005.cpp)
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };

@@ -1,6 +1,8 @@
 // Network player record (vtable 0x003AC6E8, 8 live instances at g_netSession+0x9A60, 0x4DB0 bytes)
 // and the message helpers around it (config/tu_split.csv tu 364, 0xFF090-0x104410). Only the
 // small functions are decompiled here so far. Names are placeholders.
+#define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include <string.h>
 #include <math.h>
 #include "net/netsession_min.h"
@@ -35,7 +37,7 @@
 #include "vehicle/collisionhull.h"   // Vec4Min, Vec4Max
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
-extern int g_netClockBase;
+#define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
 unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window);   // 0xFBE60 (net_009.cpp)
 
 // 16-byte record copied out of a player (and out of other objects with the same field order).
@@ -134,7 +136,7 @@ void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap)
 // lobby, g_fe_5A375A). No direct callers.
 void ClearPlayerFlag4B0(CNetPlayer *p)
 {
-    extern bool g_fe_5A375A;
+#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
     if (g_fe_5A375A) {
         unsigned char *b = (unsigned char *)p + 0x4b0;
         if (*b) {
@@ -632,7 +634,8 @@ void SSampleRing::Add(unsigned short now, unsigned short last)
 extern SVec4Init g_boundsMarginData;  // 0x0040A210
 #define g_boundsMargin ((CVec4 &)g_boundsMarginData)
 extern CVec4 g_boundsMin0, g_boundsMin1, g_boundsMax1, g_boundsMax0;    // 0x5A38E0, 0x5A3910, 0x5A3920, 0x5A3940
-extern int g_420C18;            // 0x00420C18 (-1 = unset)
+extern int g_idBlock[31];       // 0x00420BE0 (b6x)
+#define g_420C18 g_idBlock[14]  // 0x00420C18 (-1 = unset)
 
 // FUNCTION: 0x001042a0
 // Picks the first of five bit slots that is set in either mask at `idx` and encodes it in the
@@ -1042,7 +1045,7 @@ changed:
 
 // 0x003EBDB8 (.data, 4): lead subtracted from the clock difference.
 extern int g_netStampLead;
-extern float g_audioTime;       // 0x004AE200
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 // Link-only escape (p572, esc229 linkctx.py kind 2): six harnesses escape g_audioTime. /OPT:REF drops the array.
 __declspec(selectany) void *volatile g_linkEscapeAudioTime[] = { &g_audioTime };
 
@@ -1515,7 +1518,8 @@ void CMatrix::Orthonormalise()
 #pragma inline_depth()
 
 // World bounds used to unpack positions (0x00752D60 / 0x00752D70) and the margin added (0x0040A200).
-extern CVec4 g_netWorldMin, g_netWorldMax;
+#define g_netWorldMin IN_OBJECT(g_world, 0x144360, CVec4 *)  // 0x00752D60
+#define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)  // 0x00752D70
 extern SVec4Init g_netWorldMarginData;                   // 0x0040A200  (b4x) static bytes in the game: core/vec4init.h
 #define g_netWorldMargin ((CVec4 &)g_netWorldMarginData)
 
@@ -2154,7 +2158,6 @@ void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned short id)
 #undef RACE
 }
 
-extern char g_64ACE8[];                                 // 0x0064ACE8 (placeholder; passed to 0x10EC10)
 
 // Is traffic driver `id` live and a car (slot kind 4)? Returns its car object, else 0 (inlined twice in 0x101790).
 static __forceinline CCarObject *DriverCar(int id)
@@ -2908,7 +2911,6 @@ extern const float g_k39BF24 = 3.1415927f;               // 0x0039BF24
 int g_sampleRingSize = 30;                               // 0x003EBDB4
 int g_netStampLead = 4;                                  // 0x003EBDB8
 SVec4Init g_boundsMarginData = { 0.01f, 0.01f, 0.01f, 0.0f }; // 0x0040A210
-int g_420C18;                                            // 0x00420C18
 CVec4 g_vecOrigin;                                       // 0x004A1F70
 float g_netAngleToByte = StartValue(40.58451f);          // 0x005A3900
 float g_netAngleScale = 1.0f / g_netAngleToByte;         // 0x005A3964

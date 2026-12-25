@@ -22,18 +22,8 @@ volatile int g_sink;
 static volatile int g_s;
 int g_x, g_sh;
 
-CRaceState      g_raceState;            // 0x0073A184
 extern CAITuning g_aiTuning;             // 0x0047A140
-CRacerSlotRec   g_slotCars[8];          // 0x0064B380
-CB3TrafficVehicle  g_trafficDrivers[64];   // 0x00625FB0
-CTrafficFrame   g_trafficFrames[64];    // 0x00642C10
-unsigned char   g_aiNearCarIds[6][25];  // 0x006499F8
-unsigned char   g_aiNearCarCount[8];    // 0x00649B36
 // g_aiRiskScale: defined in src/ai/ai_014.cpp (tools/datadefs.py)
-int g_pickupState[10];                  // 0x0073A164
-CFlowCar       *g_flowCars[64];         // 0x00731E90
-int             g_hudCarCount;          // 0x00731F9C
-CRoadSeg        g_roadSegs[256];        // 0x0060EA2C
 CVec4           g_vecUp;                // 0x0040A8C0
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 // esc690 (tools/escadd.py --each): g_aiTuning escapes as in the whole-program link (AddBox 0x16E5E0 96 -> 80,

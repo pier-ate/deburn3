@@ -1,5 +1,6 @@
 // Front-end screen C_vt_003ABEE4 (g_screenMgr+0x2F0) and its text helpers (config/tu_split.csv tu 212,
 // 0x7BDD0-0x7CD40). Only the formatting wrapper is decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/C_vt_003ABEE4.h"
@@ -41,7 +42,8 @@ static inline bool ListPrev(CFeListPos *l)
 
 extern bool g_carUnlocked[0x58 * 4 + 2];    // 0x0044CFC8 start of the profile blocks
 extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 their copy
-extern CFeHelpText g_fe_46889C;             // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x0007be00 (f7d 52 -> MATCH: all seven entries through their own CMenuItem pointers (items, second .. seventh; 1 pointer 51, 3: 42, 5: 35, 6: 27, 7: 9) and the help string read into a local stored between list.pos and list.count (0x80290's form; 9 -> MATCH). History: esc404 149 -> 52: the game's frame is `and esp,-8` (a provider, alignscan realign8+pad): the driver now reaches Activate through ALIGN_UNTRUSTED_CALL so it is not AE in the harness either; that gave the game's prologue, this=EBX from [ebp+8], immediate zero stores (no xor ebx,ebx zero register) and the tail. Left: scheduling only: the game computes lea ecx,&m_list / lea eax,m_items between item[1]/item[2] stores and pushes &m_list after the item[5] stores, ours swaps the two lea registers and pushes earlier. Before: body and stores follow the game but the game loads `this` (EBX) only after the Reset block and interleaves the Setup argument pushes and the lea of the list/items among the item stores, while ours loads it first and keeps the pushes after the items; the final SetHelp/Func_7CB90 tail also reuses EBX differently; tried: SS_ stand-ins with R7B, escaped globals, named class members instead of a view pointer (fixed the zero-in-EBX), CONV_STACK_THIS before/after SetCurrentScreen)
 // Makes the screen current, snapshots the profile, fills in its seven entries and lays the menu out.
@@ -179,7 +181,8 @@ typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1
 
 extern int g_profileScore, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0, g_goalExtraCount;
                                         // 0x44D150, 0x44D14C, 0x44D154, 0x44D148, 0x44D168, 0x44D1C0, 0x44D23C
-extern CVec4 g_fe_557990;               // 0x00557990 icon colour
+extern char g_feCameraTarget[];  // 0x00557990
+#define g_fe_557990 IN_OBJECT(g_feCameraTarget, 0, CVec4 *)  // 0x00557990 icon colour
 extern CVec4 g_fe_4A2C70;               // 0x004A2C70 shadow colour
 #include "core/vec2init.h"
 extern SVec2Init g_fe_403698Data;  // 0x00403698 list size
@@ -190,7 +193,7 @@ extern SVec2Init g_fe_4036D0Data[];  // 0x004036D0
 #define g_fe_4036D0 ((CVec2 *)g_fe_4036D0Data)
 extern SVec2Init g_fe_4036A8Data[];  // 0x004036A8
 #define g_fe_4036A8 ((CVec2 *)g_fe_4036A8Data)
-extern CTexture *g_feTexture464634;           // 0x00464634
+#define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750

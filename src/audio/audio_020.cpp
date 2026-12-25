@@ -1,6 +1,7 @@
 // Music player (CMusicPlayer at 0x004115E8; provisional; config/tu_split.csv tu 415,
 // 0x152E00-0x155720, .CRT$XCU segment 396; header blocks H1 H2 H3 H5 H4).
 // Only the small methods are decompiled so far. The layout is include/audio/musicplayerdata.h.
+#include "core/inobject.h"
 #include "core/rdataconst.h"            // g_k3A7F34 g_k3A7ED8
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
@@ -43,8 +44,8 @@ struct SMusicSongs
 
 #define MP_RAW(T, off) (*(T *)((char *)this + (off)))
 
-extern int g_numLocalRacers;            // 0x0073A1C0
-extern bool g_fe_5A3759;                // 0x005A3759 (frontend/femode.h; app/racetask.h)
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
 // FUNCTION: 0x00152f30
 // h4h 25 -> MATCH: the dead g_numLocalRacers load is `if (a && b) X; else X;` with X = the Allocate statement (h2l rule 1), and
@@ -1261,8 +1262,8 @@ void CMusicPlayerImpl::Func_154800()
     }
 }
 
-extern float g_frameTime;               // 0x0060EA1C
-extern bool  g_hudHidden;               // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
 
 // The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24; f42k: was a
 // separate g_musicFlowTarget pointer) during which the race soundtrack stays quiet, stopped like a
@@ -1413,7 +1414,7 @@ void CMusicPlayerImpl::Func_154A70()
         m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
         m_streamObj2->Resume();
         if (g_soundMgr.m_surround)
-            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[10];
+            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_musicCueVolumeSurround;     // 0x3EC960 (b6x: was g_sfxScaleDefaults[10], behind the table's end)
         else
             m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[8];
         m_streamObj2->m_group = 14;
@@ -1526,8 +1527,7 @@ template <class T> static __forceinline T &MP(CMusicPlayer *mp, int off) { retur
 // The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). State at +0x5F0:
 // 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
 // 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
-extern void *g_raceMode4D5370;                  // 0x004D5370 (g_game's current mode)
-extern signed char g_audioVolumeA;              // 0x004AE1D5 (percent)
+#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
 extern float g_breakerRandScale;                // 0x0054F46C
 
 bool CMusicPlayer::Func_153BE0(int a)
@@ -1617,7 +1617,7 @@ const char *g_bankDjGen = "djgen";                       // 0x003EC8E0
 const char *g_bankDjRace = "djrace";                     // 0x003EC8E4
 const char *g_bankExt = ".xwb";                          // 0x003EC8E8
 const char *g_bankRegion[3] = { "DJUS", "DJEU", "DJAS" }; // 0x003EC8EC
-const char *g_bankLanguage[9] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_", "E_" }; // 0x003EC8F8
+const char *g_bankLanguage[12] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_", "E_", "E_", "E_", "E_" }; // 0x003EC8F8 (b6x: 12 pointers up to 0x3EC928)
 float g_sfxScaleA = 1.0f;                                // 0x003EC928
 float g_sfxScaleB = 0.85f;                               // 0x003EC92C
 float g_sfxScaleC = 0.455f;                              // 0x003EC930

@@ -5,6 +5,7 @@
 #ifndef PHYSICS_CORONA_H
 #define PHYSICS_CORONA_H
 
+#include "core/inobject.h"
 #include "core/vec4.h"
 #include "render/shapeparticles.h"
 #include "render/skids.h"
@@ -422,14 +423,22 @@ struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // +0x00 conta
 // from decompdecomp): with its one call site (no driver call), (src, car) gave src=ECX/car=EAX.
 void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e);
 extern SFxSpeedRamp g_fxTable60DFC0;    // 0x0060DFC0 {15 mph, 100 mph, 90, 360} (XCU 0x2C7560); 0x184188, 0x184790
-extern int   g_fxJoltModeA;             // 0x004A1CB8 (0 small motor, 1 large)
-extern float g_fxJoltFadeA;             // 0x004A1CBC
-extern int   g_fxJoltModeB;             // 0x004A1CC0
-extern float g_fxJoltFadeB;             // 0x004A1CC4
-extern float g_fxJoltScaleA;            // 0x003C8474
-extern float g_fxJoltTimeA;             // 0x003C8478
-extern float g_fxJoltScaleB;            // 0x003C847C
-extern float g_fxJoltTimeB;             // 0x003C8480
+extern int g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large;  // 0x004A1CB8
+#define g_fxJoltModeA IN_OBJECT(g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large, 0, int *)  // 0x004A1CB8 (0 small motor, 1 large)
+extern float g_rumbleCarVTrafficCarVTrafficFadeTimeS;  // 0x004A1CBC
+#define g_fxJoltFadeA IN_OBJECT(g_rumbleCarVTrafficCarVTrafficFadeTimeS, 0, float *)  // 0x004A1CBC
+extern int g_rumbleCarVTrafficCrashingCarVCarJoltType0Samll1Large;  // 0x004A1CC0
+#define g_fxJoltModeB IN_OBJECT(g_rumbleCarVTrafficCrashingCarVCarJoltType0Samll1Large, 0, int *)  // 0x004A1CC0
+extern float g_rumbleCarVTrafficCrashingCarVCarFadeTimeS;  // 0x004A1CC4
+#define g_fxJoltFadeB IN_OBJECT(g_rumbleCarVTrafficCrashingCarVCarFadeTimeS, 0, float *)  // 0x004A1CC4
+extern float g_rumbleCarVTrafficCarVTrafficJoltAmount00To10;  // 0x003C8474
+#define g_fxJoltScaleA IN_OBJECT(g_rumbleCarVTrafficCarVTrafficJoltAmount00To10, 0, float *)  // 0x003C8474
+extern float g_rumbleCarVTrafficCarVTrafficJoltTimeS;  // 0x003C8478
+#define g_fxJoltTimeA IN_OBJECT(g_rumbleCarVTrafficCarVTrafficJoltTimeS, 0, float *)  // 0x003C8478
+extern float g_rumbleCarVTrafficCrashingCarVCarJoltAmount00To10;  // 0x003C847C
+#define g_fxJoltScaleB IN_OBJECT(g_rumbleCarVTrafficCrashingCarVCarJoltAmount00To10, 0, float *)  // 0x003C847C
+extern float g_rumbleCarVTrafficCrashingCarVCarJoltTimeS;  // 0x003C8480
+#define g_fxJoltTimeB IN_OBJECT(g_rumbleCarVTrafficCrashingCarVCarJoltTimeS, 0, float *)  // 0x003C8480
 
 
 // ---- added by p363_phys ----
@@ -444,10 +453,14 @@ struct SFxHitSrcB
     char        pad2c;
     unsigned char type;                 // +0x2D (1: steam only, 2: shifted burst)
 };
-extern int   g_fxJoltMode0;             // 0x004A1CB0 (0 small motor, 1 large)
-extern float g_fxJoltFade0;             // 0x004A1CB4
-extern float g_fxJoltScale0;            // 0x003C846C
-extern float g_fxJoltTime0;             // 0x003C8470
+extern int g_rumbleCarVCarCarVCarJoltType0Samll1Large;  // 0x004A1CB0
+#define g_fxJoltMode0 IN_OBJECT(g_rumbleCarVCarCarVCarJoltType0Samll1Large, 0, int *)  // 0x004A1CB0 (0 small motor, 1 large)
+extern float g_rumbleCarVCarCarVCarFadeTimeS;  // 0x004A1CB4
+#define g_fxJoltFade0 IN_OBJECT(g_rumbleCarVCarCarVCarFadeTimeS, 0, float *)  // 0x004A1CB4
+extern float g_rumbleCarVCarCarVCarJoltAmount00To10;  // 0x003C846C
+#define g_fxJoltScale0 IN_OBJECT(g_rumbleCarVCarCarVCarJoltAmount00To10, 0, float *)  // 0x003C846C
+extern float g_rumbleCarVCarCarVCarJoltTimeS;  // 0x003C8470
+#define g_fxJoltTime0 IN_OBJECT(g_rumbleCarVCarCarVCarJoltTimeS, 0, float *)  // 0x003C8470
 extern CVec4 g_fxHitShift;              // 0x00416190
 
 // 0x183EF0 (src=EAX, carA=EBX, fx and carB on the stack, ret 8; caller 0x183CAE): hit effects between two cars.

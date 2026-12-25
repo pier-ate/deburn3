@@ -4,9 +4,7 @@
 CgsID g_tourEvent;
 CgsID g_tourTrack;
 bool  g_tourPairs;
-CgsID g_tourRaceIds[16];
 int   g_tourRaceArgs[16];
-CLink g_special;
 void CLink::V00() {}
 void CLink::V01() { pad004[1] = 1; }
 void CLink::V02() { pad004[2] = 2; }

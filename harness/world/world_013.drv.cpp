@@ -2,16 +2,11 @@
 #include "world/roadnet.h"
 #include "world/trafficlight.h"
 
-CRoadNode      g_roadNodes[64];
-CRoadNetwork   g_roadNet;
-CTrafficCar    g_trafficCars[64];
 CTrafficLights g_trafficLights;
 CRoadNode     *g_out[4];
 int            g_sink;
 
-CTrafficPath   g_trafficPaths[64];
 CTraffic       g_traffic;
-unsigned char *g_laneCars;
 
 struct CWorldStub
 {

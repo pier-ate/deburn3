@@ -1,5 +1,6 @@
 // Online screen C_vt_003AC0F0 (config/tu_split.csv tu 267, 0xAB850-0xADFE0, .CRT$XCU segment 253:
 // headers H1 H2 H3 H5 H4 H6).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "audio/sfxplayer.h"
@@ -693,11 +694,11 @@ void COnlineScreen3AC0F0::Func_AC9A0()
 
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (placeholder name; non-LTCG, caller-pop)
-extern int g_fe_464618;                 // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
+#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
 #include "frontend/fetextures.h"        // g_feTexture46469C
 struct CFont;
 extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C_vt_003AC094.h)
-extern char g_fe_57C2F0[];              // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
+#define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[])  // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
 
 // One axis entry of the table (a row or a column): the two extents and a flag (0xC bytes).
 struct SOnlineAxis3AC0F0

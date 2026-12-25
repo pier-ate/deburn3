@@ -1,5 +1,6 @@
 // Race timer ticks (provisional; config/tu_split.csv tu 398, 0x1418A0-0x1419F0, .CRT$XCU segment
 // 379; header blocks H1 H2 H3 H5 H4).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
@@ -8,7 +9,7 @@
 static const CgsID kTimerSound = 0xBD69B91E81C00000ui64;   // "TIMER"
 
 // The game-mode rules object whose single-player game skips the timer tick (placeholder).
-extern CB3GameMode g_mode4D4BD8;          // 0x004D4BD8
+#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3GameMode *)  // 0x004D4BD8
 
 // A racer's flag at +0x18FA (CRaceProgress + 0x82A) that silences the tick (placeholder).
 // TODO(merge): a field of game/racers.h's CRaceProgress.

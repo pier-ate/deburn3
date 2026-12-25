@@ -1,6 +1,7 @@
 // Widget CB3BackgroundComponent (g_widgetMgr+0x0000), the screen fader/overlay (config/tu_split.csv
 // tu 285, 0xB9620-0xBAB00, .CRT$XCU segment 270: headers H1 H2 H3 H5 H4 H6). Only Release is
 // decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
@@ -86,7 +87,11 @@ void CB3BackgroundComponent::Start(int mode)
 extern float g_fe_56FD0C, g_fe_56FD20, g_fe_56FD54, g_fe_56FD64;      // 0x0056FD0C .. 0x0056FD64
 extern float g_fe_56FDA8, g_fe_56FDC4, g_fe_56FE18, g_fe_56FDCC;
 extern CVec2 g_fe_56FD68, g_fe_56FD70;                                  // uv0 / uv1 of the fader image
-extern int   g_fe_56FD98[4], g_fe_56FDB0[4], g_fe_56FD30[4], g_fe_56FE08[4];   // uv pairs / icon uvs
+extern float g_fe56FDB0[];  // 0x0056FDB0
+#define g_fe_56FDB0 IN_OBJECT(g_fe56FDB0, 0, int (*)[4])    // 0x0056FDB0 uv pairs / icon uvs
+extern float g_fe56FE08[];  // 0x0056FE08
+#define g_fe_56FE08 IN_OBJECT(g_fe56FE08, 0, int (*)[4])    // 0x0056FE08 uv pairs / icon uvs
+extern int g_fe_56FD98[4], g_fe_56FD30[4];  // uv pairs / icon uvs
 
 // The textured sprites of the fader: texture, flags, two uv pairs, then placement at (0, y) with
 // a zero pivot (CFeSprite::SetImage's body, inlined).
@@ -310,10 +315,10 @@ void CB3BackgroundComponent::Slot0(int arg)
 // ---- the boot loop: the intro movie screen opens the fader in mode 2 (Open was an MVP draft until p563) ----
 #include "app/feloader.h"
 #include "frontend/femisc.h"
-extern int     g_fe_4D4248;             // 0x004D4248 (g_frontEnd+0x240)
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
 extern CVec4   g_feListColour;          // 0x00557980 (placeholder name)
 extern CVec2   g_feUnitUV5576B0[2];     // 0x005576B0 (uv0, uv1 of the unit rectangle)
-extern CTexture *g_feTexture464718;     // 0x00464718
+#define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
 // The game calls CVec4's operator= (0x116A0) out of line in Open.
 #pragma inline_depth(0)
@@ -619,7 +624,6 @@ void CB3BackgroundComponent::Close()
 #include "core/vec4init.h"
 SVec4Init g_fe_406670Data = { 1.0f, 1.0f, 1.0f, 0.5f };  // 0x00406670
 SVec4Init g_fe_406680Data = { 1.0f, 1.0f, 1.0f, 1.0f };  // 0x00406680
-CTexture *g_feTexture464718;                             // 0x00464718
 float g_fe_56FDE8 = StartValue(480.0f);                  // 0x0056FDE8
 float g_fe_56FD78 = StartValue(656.0f);                  // 0x0056FD78
 float g_fe_56FDEC = StartValue(496.0f);                  // 0x0056FDEC

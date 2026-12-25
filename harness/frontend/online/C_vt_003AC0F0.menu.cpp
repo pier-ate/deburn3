@@ -37,7 +37,6 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
 #include "../../../src/net/net_004.cpp"
-CVec4 g_feWhite;
 static void *volatile g_menuSink;
 #include "common/pin.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_menuSink = spr; }

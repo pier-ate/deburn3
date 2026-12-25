@@ -8,7 +8,6 @@
 // and the real CgsIDToString (shared with CB3SatNavComponent's 0xD80E0 case).
 #include "C_vt_003AB4D0.d80e0.cpp"
 #include "assets011_syms.h"
-CVehicleDb *g_vehicleDb;                // 0x004D1FE8 (the d80e0 stand-ins read it since esc250)
 
 const CgsID g_events[kNumEvents] = { 1 };
 const CgsID g_ev0[2] = { 5, 6 };

@@ -6,7 +6,6 @@
 #define SS_F1160
 #include "screen_standins.h"
 
-volatile float g_timeNow;
 C_vt_003ABE1C g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

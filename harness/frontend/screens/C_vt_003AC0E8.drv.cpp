@@ -17,7 +17,6 @@
 
 unsigned short *g_feTextHeap;
 unsigned short *g_fe_467730[2];
-CSaveDevice g_saveDevice;
 void *volatile g_escapeP[] = { &g_feTextHeap, &g_fe_467730 };
 
 // 0x1B4520: this in ECX, root in EAX.
@@ -34,7 +33,6 @@ void ResetSaveFlows() { g_ssClob(); g_ssSink[22] = 1; g_ssClob(); }
 extern int g_saveSpaceNeeded;          // 0x44CB14
 int g_saveSpaceFree;            // 0x44CB18
 void *volatile g_escapeS[] = { &g_saveSpaceNeeded, &g_saveSpaceFree };
-COnlinePlayerInput g_onlinePlayers[4];
 void *volatile g_escapeP2[] = { &g_onlinePlayers };
 static void *volatile g_acPtr[4];
 // 0x1CFF88 XLaunchNewImageA: __stdcall, ret 8.

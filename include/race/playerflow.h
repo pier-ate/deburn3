@@ -5,6 +5,7 @@
 #ifndef RACE_PLAYERFLOW_H
 #define RACE_PLAYERFLOW_H
 
+#include "core/inobject.h"
 #include "cg1/statemachine.h"
 
 struct CPlayerFlow;
@@ -168,6 +169,6 @@ struct CPlayerFlow : CStateMachine
 };
 typedef char CheckSize_CPlayerFlow[sizeof(CPlayerFlow) == 0xC50 ? 1 : -1];
 
-extern CPlayerFlow g_playerFlows[2];    // 0x004CFB20 (g_game+0x28980)
+#define g_playerFlows IN_OBJECT(g_game, 0x28980, CPlayerFlow (*)[2])  // 0x004CFB20 (g_game+0x28980)
 
 #endif

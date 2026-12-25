@@ -86,7 +86,6 @@ CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
     return out;
 }
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
-CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink9[5] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // 0x48430: the bar draw callback (only its address is used).

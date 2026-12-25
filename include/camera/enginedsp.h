@@ -3,6 +3,7 @@
 #ifndef CAMERA_ENGINEDSP_H
 #define CAMERA_ENGINEDSP_H
 
+#include "core/inobject.h"
 #include "audio/dspfilter.h"
 
 // One player's filter slot: 0x74 bytes, two of them at 0x00411CD8 (= manager 0x411C20 + 0xB8;
@@ -33,7 +34,7 @@ struct CEngineDsp
     char           pad00[0xB8];
     SDspFilterSlot m_filters[2];        // +0xB8 one per player (0x411CD8)
 };
-extern CEngineDsp g_engineDsp;          // 0x00411C20
+#define g_engineDsp IN_OBJECT(g_soundMgr, 0x6910, CEngineDsp *)  // 0x00411C20
 
 // Settings record handed to UpdateEngineDsp by the engine-sound update (0x149730), from its
 // entry table (kind 1).

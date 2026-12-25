@@ -11,10 +11,5 @@ extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
 
-CFeObject   g_feObject;
-CRaceClock  g_raceClock;
-int         g_race2E1F0;
-bool        g_752D30, g_752D31, g_752D80;
-float       g_frameTime;
 static int  g_modecSink;
 static void (*volatile g_fp)();

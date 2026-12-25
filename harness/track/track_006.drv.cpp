@@ -1,7 +1,6 @@
 // Harness driver for src/track/track_006.cpp: call sites shaped like the originals.
 #include "hud/hudwidget.h"
 
-CTexDict *g_hudTextures;                // 0x004D1FE0
 
 // The CRT's _stricmp (0x244C51) is outside LTCG: a naked cdecl stand-in, so LTCG cannot see
 // which registers it leaves alone (copied from harness/hud/hud_standins.h).

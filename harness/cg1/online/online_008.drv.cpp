@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/online/online_008.cpp.
+#include "core/inobject.h"
 #include <stdio.h>
 #include <string.h>
 #include "cg1/buddyclient.h"
@@ -51,7 +52,7 @@ PIN_FUNC(BuddyRosterIsInGame); PIN_FUNC(BuddyRosterClearFlags); PIN_FUNC(NetTime
 void *volatile g_callbacks[] = { (void *)BuddyErrorCallback, (void *)BuddyF0Callback, (void *)BuddyF8Callback,
                                  (void *)BuddyCompareEntries };
 
-CBuddyClient g_buddyClient;     // 0x57C1CC
+#define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x57C1CC
 static int (*volatile g_pick)();
 static void Done(bool ok, void *user) { g_sink += ok; }
 char *g_name;

@@ -1,4 +1,9 @@
 // p517_mix stand-ins for the callees of CPlayerCar::Func_11ECF0 (0x11ECF0) that live in other TUs.
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
 #include "core/conv.h"
 #include "traffic/carview.h"
 

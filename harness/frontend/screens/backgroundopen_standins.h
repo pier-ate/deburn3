@@ -10,10 +10,8 @@ float g_fe_56FD58;
 #endif
 float     g_fe_56FDE8;
 #ifndef BGO_NO_4D4248
-int       g_fe_4D4248;
 #endif
 #ifndef BGO_NO_4D4244
-int       g_fe_4D4244;
 #endif
 #ifndef BGO_NO_LISTCOLOUR
 CVec4     g_feListColour;
@@ -22,13 +20,13 @@ CVec4     g_feListColour;
 CVec2     g_feUnitUV5576B0[2];
 #endif
 #ifndef BGO_NO_464718
-CTexture *g_feTexture464718;
 #endif
 #ifndef BGO_NO_ARROW
+#ifdef OWN_g_feArrowTexture
 CTexture *g_feArrowTexture[32];
 #endif
+#endif
 #ifndef BGO_NO_CAMERA
-CFeCamera g_feCamera;
 #endif
 #ifndef BGO_NO_CAMERATARGET
 char      g_feCameraTarget[0x40];
@@ -37,7 +35,6 @@ char      g_feCameraTarget[0x40];
 // The callees of the cases that fold away: they only have to link.
 void (*volatile g_bgoOpaque)();
 #ifndef BGO_NO_FRONTEND
-CB3FrontEnd g_frontEnd;
 void CB3FrontEnd::Func_154A0() { g_bgoOpaque(); }
 #endif
 #ifndef BGO_NO_WIDGET

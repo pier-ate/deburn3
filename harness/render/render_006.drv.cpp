@@ -29,7 +29,6 @@ CVec4 g_flareA, g_flareP;
 float g_flareH, g_flareS;
 C2DTexture *g_2dBoundTexture;
 int g_rsCount, g_rsList[64], g_rsQueuedTab[256], g_rsValueTab[256];
-float g_frameTime;                      // 0x0060EA1C (esc350: was unresolved; read by 0x367C0)
 static void (*volatile g_fp)();
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);
 // esc336: g_2dBoundTexture escaped again (esc305 had removed it as DIRECT-RW; with harness_escape_c's
@@ -145,7 +144,6 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CB3EffectsManager *fx, int v
 extern float g_flareFade; extern int g_flareAlpha; extern bool g_flareNoZ;  extern bool g_flareGhosts;
 CFlareVertex g_flareSunVerts[4];
 CTexture *g_rwXbStageTexture1;
-float g_worldTime;
 float g_flareSizeY_unused;
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
 struct SFlareUVSet { int w[8]; };       // defined in front of the ghost table (m9r): behind it, the table's loop end is an address in here
@@ -181,11 +179,6 @@ void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, 
 // ---- 0x38200 (Mvp_TrailHistory) data: the game's globals it reads, with their real types ----
 #include "game/raceobj.h"
 CB3Game g_game;
-bool g_paused;
 struct STrailCamHist { CVec4 row[4]; float time; };    // as src/auto/b3_render_render_006.cpp
 STrailCamHist g_trailCamHist[2][18];
-float g_raceFrameTime;                                  // 0x004D53B0 (g_game+0x2E210)
-int g_fe_4D537C;                                         // 0x004D537C (g_game+0x2E1DC)
-char g_4D53BC;                                          // 0x004D53BC (g_game+0x2E21C)
-unsigned char g_flowFlagsC20[2 * 0xC50];                // 0x004D0740 (g_game+0x295A0; per view 0xC50)
 extern const CVec4 g_549280 = CVec4(_mm_set1_ps(0.0f)); // 0x00549280 (just before g_trailCamHist)

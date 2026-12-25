@@ -11,13 +11,10 @@
 
 static void (*volatile g_s0Clob)();
 static volatile int g_s0Sink[8];
-COnlinePlayerInput g_onlinePlayers[8];
-signed char g_onlineActivePlayer;
 int g_fe_557A6C;
 int g_fe_557A68;
 float g_fe_557838;
 bool g_fe_4A1D44;
-CSfxPlayer g_sfx;
 CB3Game g_game;                 // 0x004A71A0 (Slot0 reads g_game.input.m_b38)
 void *volatile g_s0Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_557A6C, &g_fe_557A68,
                                 &g_fe_557838, &g_fe_4A1D44, &g_sfx, &g_game };

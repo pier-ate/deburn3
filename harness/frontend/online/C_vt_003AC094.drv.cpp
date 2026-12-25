@@ -6,7 +6,6 @@
 #include "../fe_standins.h"
 #include "common/conv.h"
 #include "common/align.h"
-CTextBank *g_textBank;
 // g_fe_56F230: defined in src/frontend/online/C_vt_003AC094.cpp (tools/datadefs.py)
 static void (*volatile g_acClob)();
 static volatile int g_acSink[8];

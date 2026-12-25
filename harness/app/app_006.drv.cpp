@@ -1,7 +1,6 @@
 // Harness driver for src/app/app_006.cpp: call sites shaped like the originals.
 #include "game/input.h"
 
-volatile float g_timeNow;               // 0x004AE200 (timer TU)
 
 CPad *g_padList[4];
 unsigned char g_buttons;

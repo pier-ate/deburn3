@@ -27,7 +27,6 @@ float g_feScreenTimer;
 int g_feScreenPhase;
 bool g_feFlag_55927D;
 bool g_feFlag_55927F;
-CTextBank *g_textBank;
 unsigned short *g_feTextHeap;
 extern float g_fe_56B3D8;
 void *volatile g_adEscape[] = { &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer,

@@ -189,5 +189,4 @@ void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-C2DTexture *g_feButtonTexture;                           // 0x00464684
 // ==== end of data ====

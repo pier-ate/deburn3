@@ -1,11 +1,11 @@
 // Harness driver for src/score/score_007.cpp: call sites shaped like the originals.
+#include "core/inobject.h"
 #include "score/scoreshadow.h"
 #include "game/racers.h"
 #include "render/graphicsmgr.h"
 #include "world/environment.h"
 #include "core/conv.h"
 
-CRaceState g_raceState;
 CGraphicsManager g_graphicsManager;
 CEnvironment g_environment;
 CScoreShadowView g_scoreView;
@@ -46,11 +46,10 @@ void *volatile harness_escape_p226c[] = { &g_caster, &g_fwdVec };
 #include "world/trafficnet.h"
 #include "world/worldstream.h"
 CB3Game g_game;
-CB3TrafficSystem g_trafficSystem;
-CWorldStream g_worldStreams[2];
+#define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
 struct CHudCar;
-int g_hudCarCount;
-CHudCar *g_hudCars[8];
+#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[8])  // 0x00731E90
 void *volatile harness_escape_blob[] = { &g_game, &g_trafficSystem, &g_worldStreams, &g_hudCarCount, &g_hudCars };
 // 0x15D6C0 (this=ECX): the real body (src/camera/C_vt_003AA0C4.cpp).
 float CFlowTimer::Elapsed()

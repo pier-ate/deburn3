@@ -8,6 +8,7 @@
 #ifndef GAMEMODES_GAMEMODE_H
 #define GAMEMODES_GAMEMODE_H
 
+#include "core/inobject.h"
 #include "debug/entitymgr.h"
 
 #include "game/racers.h"
@@ -375,7 +376,7 @@ struct CRacerSlot
     CRacerSlotObject *m_object;         // +0x0C (0x0064B38C for slot 0); its +0xCC0 is read by 0x23CF0
     char              m_pad10[0x30 - 0x10];
 };
-extern CRacerSlot g_racerSlots[];       // 0x0064B380
+#define g_racerSlots IN_OBJECT(g_world, 0x3c980, CRacerSlot (*)[])  // 0x0064B380
 
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 

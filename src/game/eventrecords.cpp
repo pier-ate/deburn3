@@ -1,5 +1,10 @@
 // Starting an event from the front end's request: one race set-up per game mode
 // (config/tu_split.csv tu 114, 0x5E8C0-0x5FFD0, .CRT$XCU segment 108). Placeholder names.
+#define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
+#define OWN_g_eventList
+#define OWN_g_onlineSetup
+#define OWN_g_raceOver
+#include "core/inobject.h"
 #include <string.h>
 #include <stdio.h>
 #include "game/eventrequest.h"
@@ -19,8 +24,8 @@
 #include "frontend/randomunlock.h"      // g_feRandom
 
 // The online session's player table (CNetSession +0x08, one entry per player) and player count (+0x28).
-extern int g_netCars[];                 // 0x00572988
-extern int g_netNumPlayers;             // 0x005729A8
+#define g_netCars IN_OBJECT(g_netSession, 0x8, int (*)[])  // 0x00572988
+#define g_netNumPlayers IN_OBJECT(g_netSession, 0x28, int *)  // 0x005729A8
 
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
@@ -31,36 +36,36 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int player);  // 0
 CRaceSetup *SetupMultiRace(CEventRequest *request);    // 0x5F4A0
 CRaceSetup *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 
-extern int  g_735540;                   // 0x00735540
-extern int  g_73553C;                   // 0x0073553C
-extern bool g_73554B;                   // 0x0073554B
+#define g_735540 IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
+#define g_73553C IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
+#define g_73554B IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
 extern bool g_raceOver;                   // 0x00752D32
-extern char g_raceSetupPlayer;          // 0x004D426B
+#define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 // The team-crash rules objects for one and two players (F01 game modes inside g_game).
 class CB3GameMode;
-extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C
-extern CB3GameMode g_crashRules2P;        // 0x004D4DA4
+#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C
+#define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3GameMode *)  // 0x004D4DA4
 
 // The race rules objects (F01 game modes inside g_game) of the multi-car and team races, by the
 // request's rule (m_rules[0] for the first, m_rules[1] for the second); placeholder names.
 extern CB3GameMode g_multiRules0;         // 0x004D4B40
 extern CB3GameMode g_multiRules1;         // 0x004D4B8C
-extern CB3GameMode g_multiRules2;         // 0x004D4C28
-extern CB3GameMode g_multiRules3;         // 0x004D4C9C
-extern CB3GameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
-extern CB3GameMode g_teamRules0;          // 0x004D4E54
-extern CB3GameMode g_teamRules1;          // 0x004D4EA0
-extern CB3GameMode g_teamRules2;          // 0x004D4CF4
-extern CB3GameMode g_teamRules3;          // 0x004D4DFC
-extern CB3GameData g_gameData;            // 0x00734FC0 (the same address as g_vehicleModelSet)
+#define g_multiRules2 IN_OBJECT(g_game, 0x2da88, CB3GameMode *)  // 0x004D4C28
+#define g_multiRules3 IN_OBJECT(g_game, 0x2dafc, CB3GameMode *)  // 0x004D4C9C
+#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3GameMode *)  // 0x004D4BD8 the single race's second rules object
+#define g_teamRules0 IN_OBJECT(g_game, 0x2dcb4, CB3GameMode *)  // 0x004D4E54
+#define g_teamRules1 IN_OBJECT(g_game, 0x2dd00, CB3GameMode *)  // 0x004D4EA0
+#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)  // 0x004D4CF4
+#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC
+#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
 
 // The online rules objects, by the request's online rule (m_rules[2]).
 extern CB3GameMode g_onlineRules0;        // 0x004D4F14
-extern CB3GameMode g_onlineRules1;        // 0x004D4F78
-extern CB3GameMode g_onlineRules2;        // 0x004D4FFC
-extern CB3GameMode g_onlineRules3;        // 0x004D5070
-extern CB3GameMode g_onlineRules4;        // 0x004D50E4
+#define g_onlineRules1 IN_OBJECT(g_game, 0x2ddd8, CB3GameMode *)  // 0x004D4F78
+#define g_onlineRules2 IN_OBJECT(g_game, 0x2de5c, CB3GameMode *)  // 0x004D4FFC
+#define g_onlineRules3 IN_OBJECT(g_game, 0x2ded0, CB3GameMode *)  // 0x004D5070
+#define g_onlineRules4 IN_OBJECT(g_game, 0x2df44, CB3GameMode *)  // 0x004D50E4
 extern char      g_onlineOwner[];       // 0x004D5208 (g_game+0x2E068) the online set-up's owner
 extern CgsID     g_tourEvent;           // 0x00463C30 (frontend/online/screens_C_vt_003ABF34.h)
 char g_onlineRaceEvent[] = "OnSgRcF";   // 0x003EC9F8

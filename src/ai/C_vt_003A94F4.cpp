@@ -1,5 +1,6 @@
 // A per-player flow state (vtable 0x3A94F4, config/tu_split.csv tu 455, 0x168FC0-0x169490).
 // Only 0x169390 is decompiled here. Names are placeholders.
+#include "core/inobject.h"
 #include "ai/C_vt_003A94F4.h"
 #include "core/rdataconst.h"            // g_k3925A4
 #include "game/racers.h"
@@ -12,7 +13,7 @@ static inline int &FlowInt(CPlayerFlow *f, int off)             { return *(int *
 static inline float &FlowFloat(CPlayerFlow *f, int off)         { return *(float *)((char *)f + off); }
 
 // TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
-extern float g_raceFrameTime;           // 0x004D53B0
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
 // FUNCTION: 0x00169390
 // Enters the crash state: seeds a random generator from the performance counter, picks a random

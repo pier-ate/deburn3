@@ -1,4 +1,5 @@
 // Stand-ins for the callees of 0x9EA20 CB3OnlineLobbyPage::Open (src/frontend/online/C_vt_003ABF34.cpp).
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/C_vt_003AB4C0.h"
@@ -13,7 +14,7 @@ static volatile int g_opSink[16];
 static CVec4 *volatile g_opV16;
 
 unsigned short *g_feTextHeap;
-char g_fe_559F8C[4];
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[4])  // 0x00559F8C
 extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[4] = "";
 void *volatile g_opEscape[] = { &g_feTextHeap, g_fe_559F8C };
 

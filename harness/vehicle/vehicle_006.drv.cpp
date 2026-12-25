@@ -1,4 +1,6 @@
 // Harness driver for src/vehicle/vehicle_006.cpp.
+#define OWN_g_fxContactCount            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/debugdisplay.h"
 #include "assets/skeldebug.h"
@@ -14,13 +16,15 @@
 #include "fx/fxtypes.h"
 
 // g_debugDisplay5A7F9C: defined in src/vehicle/vehicle_006.cpp (tools/datadefs.py)
-SFxContactRec g_fxContactTable[64];     // 0x00731FC0; g_fxContacts (0x731FC4) is its +4 view (fx/fxtypes.h, esc564)
 int g_fxContactCount;                   // 0x00734FA0
-float g_debugPlaneY;
 void DrawEntityBoxes();
-int g_numEntities, g_hudCarCount;  extern int g_maxSlotsC;  extern int g_maxMaskB;  extern int g_maxMaskA;  extern int g_maxEntities;  extern int g_maxContacts;
-unsigned __int64 g_maskA, g_maskB;
-CEntitySlot g_entitySlots[64];
+#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+extern int g_maxSlotsC;
+extern int g_maxMaskB;
+extern int g_maxMaskA;
+extern int g_maxEntities;
+extern int g_maxContacts;
+#define g_maskB IN_OBJECT(g_world, 0x1265a8, unsigned __int64 *)  // 0x00734FA8
 void UpdateDebugMaxima();
 
 // 0x156D50: this=ESI, model=EAX, labels on the stack (ret 4).
@@ -45,8 +49,6 @@ void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVe
 }
 
 // ---- DrawStreamDebug (0x116CB0) stand-ins ----
-CRaceState g_raceState;
-CWorldStream g_worldStreams[8];
 CGraphicsManager g_graphicsManager;
 extern CRandom g_random478A38;
 extern int g_debugVertCountB;  extern int g_debugVertCount;

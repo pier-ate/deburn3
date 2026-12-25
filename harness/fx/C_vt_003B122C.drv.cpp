@@ -21,13 +21,11 @@ static volatile int g_sink, g_sink2;
 #include "common/align.h"
 #include "core/conv.h"
 #include "vehicle/netsnapshot.h"
-CSnapSession *g_session;
 C_vt_003B122C g_vtObj;
 C_vt_003B122C *volatile g_vtp = &g_vtObj;
 CEnvChannel g_envChannel;
 extern CEnvSlot g_envSlot;              // defined in C_vt_003B122C.envslot.cpp
 float g_envA, g_envB;
-CBreakerState g_breakerState;
 char g_netStorage[0x31000];
 #define g_netSession (*(CNetSession *)g_netStorage)
 char g_player[0x20000];
@@ -43,8 +41,6 @@ bool CB3Game::IsShowingReplay()
 }
 
 // p419_mix: CEnvChannel::Update (0x17D0F0) and its callee 0x125790 (flag=AL, ch=EDI, car=ESI, target on the stack).
-CRacerSlotRec g_slotCars[5];
-int g_envSlotValue[8];
 void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
 {
     ALIGN_NEED();
@@ -61,11 +57,6 @@ void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *
 }
 
 CB3Game g_game;
-CRaceState g_raceState;
-CLapSource *g_735524;
-SLaneKey g_laneKeys[128];
-int g_laneValues[128];
-int g_breakerIdBase[0x100];
 float g_breakerRandScale;
 
 int g_scaleMode, g_scaleA, g_scaleB;

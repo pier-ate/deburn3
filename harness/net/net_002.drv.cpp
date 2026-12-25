@@ -6,7 +6,6 @@
 #include "common/align.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-CVec4 g_feWhite;
 float g_barHeight;
 static volatile int g_sink;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink = (int)spr - (int)ctx; }
@@ -25,12 +24,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, float t)
 // Stand-ins for the 2D library and the 3D passes the view end calls.
 static void (*volatile g_clob)();
 static volatile int g_sink2;
-CFeView       *g_feView;
-CFeViewRecord *g_feViewRecord;
 bool           g_feViewPasses;
 unsigned int   g_feViewHeader[2];
 CB3Game       g_game;
-CLink          g_special;
 CGraphicsManager g_graphicsManager;
 C2DTexture    *g_2dTexture;
 unsigned int   g_2dBatchCount;
@@ -97,7 +93,6 @@ static void *volatile g_esc2;
 CVec4 g_feListColour, g_fePanelColourA, g_fePanelColourB;
 extern CVec2 g_fePanelUV[];
 CFeUVRect g_feIconUVs[16];
-C2DTexture *g_feIconTextures[256];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;

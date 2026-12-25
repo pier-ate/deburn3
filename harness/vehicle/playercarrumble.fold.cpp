@@ -1,5 +1,10 @@
 // esc333: callees of 0x123000 (the crashed-car wreck step) that were undefined under /FORCE:UNRESOLVED and so
 // shared one address (tools/foldaudit.py FOLD/CALL/unres). All call out in the game: opaque bodies.
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
 #include "traffic/carview.h"
 #include "gamemodes/carparts.h"
 #include "audio/trackaudio.h"

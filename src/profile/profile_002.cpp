@@ -1,6 +1,7 @@
 // Leaderboards: best times and results per track and event (config/tu_split.csv tu 20,
 // 0x1E5F0-0x1F7C0, .CRT$XCU segment 14). Only the table walkers are decompiled so far.
 // Placeholder names.
+#include "core/inobject.h"
 #include "profile/records.h"
 #include "game/racers.h"
 #include "gamemodes/modec.h"
@@ -62,7 +63,7 @@ struct SSessionView
 // The session from +8 on: car ids at +8, colours at +0x70 (4 bytes per player). FillRecordRow reads
 // both through one session+8 pointer (the game's `add edi,8` scheduled after the car-id loads).
 struct SSessionBase8 { char pad00[8]; CgsID car[2]; char pad18[0x70 - 0x18]; char colour[2][4]; };
-extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
+#define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
 // WStrNCpy(dst, src, 9) expanded inline (the game calls the plain function in one place).
 static __forceinline void CopyName(UTF16 *dst, const UTF16 *src)

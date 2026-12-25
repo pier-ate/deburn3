@@ -8,7 +8,6 @@
 #include "audio/trackaudio.h"
 
 extern const float g_k39BF24 = 3.1415927f;      // 0x0039BF24 (rdataconst.h)
-CTrackAudio g_trackAudio;                       // 0x0040F270
 extern SFxFlameTune g_fxFlameTune;   // 0x0041A570
 SFxCarVec30 g_carVecs;                          // car+0x204 target (0x30 basis bytes + position)
 // g_fxFireSys (0x60E200) is the effects object whose generator sits at +0xF0: raw storage.

@@ -8,7 +8,6 @@
 #include "gamemodes/moderules.standins.h"
 extern const float g_k3A7964 = 30.0f;   // 0x003A7964 (rdataconst.h)
 
-CRaceState g_raceState;                 // 0x0073A184
 void *volatile harness_escape[] = { &g_raceState };
 
 // The base reset (0x241E0) is a real function with stores, so the tail call stays a call.

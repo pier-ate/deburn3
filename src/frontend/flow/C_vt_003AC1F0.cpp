@@ -1,4 +1,5 @@
 // Menu-flow state C_vt_003AC1F0 (g_menuFlow+0xE0) (config/tu_split.csv tu 156, 0x69E40-0x6A130).
+#include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -13,8 +14,8 @@
 // Placeholder tour-pick globals (.data; owners elsewhere).
 extern int g_fe_463B08;                 // 0x00463B08
 extern int g_fe_463C3C;                 // 0x00463C3C (g_tourEvent + 0xC)
-extern int g_fe_55BD84[4];              // 0x0055BD84
-extern unsigned g_fe_55B6D8[5];         // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
+#define g_fe_55BD84 IN_OBJECT(g_screenMgr, 0x29f4, int (*)[4])  // 0x0055BD84
+#define g_fe_55B6D8 IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
 
 // FUNCTION: 0x00069e40 ?OnMessage@C_vt_003AC1F0@@UAEXHHHH@Z
 void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c)

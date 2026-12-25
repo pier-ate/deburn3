@@ -1206,15 +1206,17 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
         if (level <= 2.0f) {
             if (level < 0.0f)
                 level = 0.0f;
-            CVec2 sizeL;                // m29r: assigned after its declaration, 257 -> 256
-            sizeL = spr->size * level;
+            // m52x (256 -> 165): the centre of the row's first quad and uv come in front of the size: uv then holds XMM1 while
+            // size * level and c are formed, so they take XMM3, w40 XMM5 and the zero XMM3, as in the game
             CVec2 org(run - w40 * 0.5f, slideY * level * level);
             org.y += h3 * 0.5f;
+            float uv = g_k388380;       // the .rdata object, as in 0x4AE40 (m3b 463 -> 462)
+            CVec2 sizeL;                // m29r: assigned after its declaration
+            sizeL = spr->size * level;
             float a = level * 0.5f + 1.0f;
             float c = a * w40;
             float b = a * h3;
             float range = g_bfEdge410 * 2.0f;
-            float uv = g_k388380;       // the .rdata object, as in 0x4AE40 (m3b 463 -> 462)
             const CVec2 &sl = sizeL;    // matching (m4b): both jitters read the size through the reference
             CVec2 *q = pts;
             CVec2 *t = uvs;
@@ -1836,9 +1838,9 @@ float g_boostFlameParamsA[20] = {                        // 0x003FCB10
     1.0f, 0.8f, 0.4f, 0.0f, 1.0f, 0.15f, 0.05f, 0.4f, 1.0f, 0.1f, 0.0f, 0.0f, 0.6f, 0.4f, 12.0f, 32.0f, 12.0f, -7.0f,
     0.0f, 0.0f,
 };
-float g_boostFlameParamsB[32] = {                        // 0x003FCB60
+float g_boostFlameParamsB[20] = {                        // 0x003FCB60 (b6x: 20 as A; six pairs of another object follow, 0x3FCBB0)
     0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.2f, 0.2f, 0.2f, 0.0f, 0.6f, 0.3f, 12.0f, 32.0f, 64.0f, -1.0f,
-    0.0f, 0.0f, 64.0f, 32.0f, 64.0f, 32.0f, 7.0f, 29.0f, 4.0f, 4.0f, 1.0f, 21.0f, 6.0f, 21.0f,
+    0.0f, 0.0f,
 };
 unsigned int g_2dBatchCount;                             // 0x004A1B9C
 float g_bf47C = StartValue(0.16666667f);                 // 0x0054F47C

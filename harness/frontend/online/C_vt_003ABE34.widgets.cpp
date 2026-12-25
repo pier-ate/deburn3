@@ -10,11 +10,13 @@
 #define SS_CA090
 #define SS_CA090_HELPEBX        // esc143: this=EAX, help=EBX as the game (with Activate called unaligned)
 #define SS_R7B
+#include "core/inobject.h"
 #include "../screens/screen_standins.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 
 unsigned short *g_feTextHeap;
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_b34WEsc[] = { &g_feTextHeap, &g_fe_46889C };
 // 0xC97F0 CB3HeadingComponent::Release (slot 1, called directly): this=ECX.
 void CB3HeadingComponent::Release() { ((CSsPinned *)this)->Touch(); }

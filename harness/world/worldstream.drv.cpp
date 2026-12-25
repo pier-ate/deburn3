@@ -1,4 +1,5 @@
 // Harness driver for src/world/worldstream.cpp.
+#include "core/inobject.h"
 #include "world/staticworld.h"
 #include "cg1/math_001.h"
 #include "world/worldstream.h"
@@ -14,8 +15,6 @@
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-CStreamPool   g_streamPool;
-SStreamIndex *g_streamIndex;
 extern int g_streamOwner;
 // In the game both lie inside the world object (0x60EA00+...), whose address escapes: take theirs.
 SStreamIndex **volatile g_streamIndexAddr = &g_streamIndex;
@@ -25,9 +24,6 @@ CWorldStream  g_streams[4];
 __declspec(align(16)) char g_statusTableStorage[0x990];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
 CB3Game      g_game;                   // 0x004A71A0 (current, 0x4D5370)
-CLink         g_special;                // 0x004D4798
-CIdList       g_vehicleList;            // 0x004D2000
-CFileDevice  *g_fileDevice;             // 0x004AED9C
 CFileDevice **volatile g_fileDeviceAddr = &g_fileDevice;
 void CLink::V00() {}
 void CLink::V01() {}
@@ -36,10 +32,9 @@ void CLink::V03() {}
 void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
-CRaceState    g_raceState;              // 0x0073A184
 // 0x18CAF0 (racer=EAX): the section of a racer's stream position
 // h5p: the game's body and its callee 0x1AD4A0 only read memory, so Follow keeps m_owner in a register across the call.
-bool g_752D80;                          // 0x00752D80
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 char g_flowPool[0xC50 * 3];             // 0x004CFD70
 int  g_numLocalSlots;                   // 0x00731F90
 char g_localSlotPool[0x4AD0 * 2];       // 0x00667E90

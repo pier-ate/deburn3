@@ -4,7 +4,6 @@
 #include "gamemodes/moderules.standins.h"
 
 CB3GameMode  g_mode;
-CRacerSlot g_racerSlots[8];
 int        g_sink;
 
 void CRacerSlotObject::Slot0() {}

@@ -29,7 +29,6 @@ char g_screenMgrStorage[0xDD70];
 void *g_feCurrentScreen;                // 0x00557A70
 CB3World g_world;                 // 0x0060EA00
 bool g_feClearedFlag;                   // 0x004D6B30
-CB3FrontEnd g_frontEnd;                   // 0x004D4008
 void *volatile harness_escape[] = { &g_feCurrentScreen, &g_world, &g_screenMgrStorage, &g_frontEnd };
 
 // 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
@@ -99,13 +98,10 @@ extern const int g_feMovieFlags[];    // 0x383A10
 extern const int g_feMovieSizes[];    // 0x383C18
 extern const char *const g_feMovieNames[];   // 0x383600
 extern char g_feMovieName[];                                     // 0x420C64
-unsigned g_feStreamBytes = 0x1000;                          // 0x3FA62C
 bool g_pal50Hz;                                             // 0x45B9C0
 extern const char *g_feVoiceFile;           // 0x3C837C
 extern const char *g_feMovieBank;               // 0x3C8378
 extern float g_feMovieGain;                                 // 0x3C8380
-signed char g_audioVolumeA, g_audioVolumeB;                 // 0x4AE1D5, 0x4AE1D4
-CMusicPlayer g_musicPlayer;                                 // 0x4115E8
 extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310 (has virtuals: raw storage)
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")

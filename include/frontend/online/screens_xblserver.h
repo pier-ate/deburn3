@@ -3,6 +3,7 @@
 #ifndef FRONTEND_ONLINE_SCREENS_XBLSERVER_H
 #define FRONTEND_ONLINE_SCREENS_XBLSERVER_H
 
+#include "core/inobject.h"
 #include "frontend/online/onlinescreens.h"
 #include "cg1/xnetlink.h"
 
@@ -22,7 +23,12 @@ public:
 };
 
 
-extern bool g_fe_5A3749;                // 0x005A3749
-extern class CXNetLink g_xnetLink;     // 0x0057BC28 (= g_netSession+0x92A8)
+#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
+class CXNetLink;
+#ifndef OWN_g_xnetLink
+#define g_xnetLink IN_OBJECT(g_netSession, 0x92a8, class CXNetLink *)  // 0x0057BC28 (= g_netSession+0x92A8)
+#else
+extern class CXNetLink g_xnetLink;  // 0x0057BC28 (config/inobject_keep.txt)
+#endif
 
 #endif

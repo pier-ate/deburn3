@@ -6,7 +6,6 @@
 #include "common/conv.h"
 #include "gamemodes/racestats.h"
 
-CRaceState g_raceState;                 // 0x0073A184
 void *volatile harness_escape[] = { &g_raceState };
 
 // 0x197750 stand-in: result=EAX (copied to EDI), progress on the stack, ret 4; uses EBX/EBP/ESI.

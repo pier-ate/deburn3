@@ -7,8 +7,6 @@
 #include "common/pin.h"
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../frontend/fe_standins.h"
-CTextBank *g_textBank;
-COnlinePlayerInput g_onlinePlayers[8];
 #define ONL_WIDGETMGR
 #define ONL_POLL
 #define ONL_LOBBY

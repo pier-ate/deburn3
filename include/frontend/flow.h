@@ -2,6 +2,7 @@
 #ifndef FRONTEND_FLOW_H
 #define FRONTEND_FLOW_H
 
+#include "core/inobject.h"
 #include "game/raceobj.h"             // feLocalPlayer, fe2E1E4
 
 #include "frontend/menuflow.h"
@@ -86,7 +87,8 @@ struct CFlowMessage
 extern CFlowMessage g_flowMessage;      // 0x00463C48
 
 extern int g_language;                  // 0x0045B9BC
-extern int g_fe_463AF0;                 // 0x00463AF0 (3 = the race ended with a result to show?)
+extern class CEventRequest g_eventRequest;  // 0x00463AF0
+#define g_fe_463AF0 IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 (3 = the race ended with a result to show?)
 
 // CStateMachine::Update (0x15570, vtable slot 2) as the flow states inline it on g_saveFlow.
 // MERGE ITEM (cg1/statemachine.h owner): define Update inline in CStateMachine instead.

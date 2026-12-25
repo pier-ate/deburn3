@@ -215,7 +215,6 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_tcSink[7] = b;
 }
 
-CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_tcSink[12] = (int)spr; }
 #include "textpanel_stubs.h"
 #include "../../../src/net/net_004.cpp"

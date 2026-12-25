@@ -8,7 +8,6 @@
 static void (*volatile g_vaFp)();
 volatile int g_vaSink;
 
-CTrackAudio g_trackAudio;
 void *volatile harness_escape_trackaudio = &g_trackAudio;
 
 // 0x1512C0: this on the stack, ret 4; reads only its argument.

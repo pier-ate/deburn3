@@ -9,11 +9,8 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "common/conv.h"
 #include "common/pin.h"
 
-CRaceState g_raceState;                 // 0x0073A184
 
-float          g_worldTime;             // 0x0060EA20
 CAITuning      g_aiTuning;              // 0x0047A140
-CRacerSlotRec  g_slotCars[6];           // 0x0064B380
 CVec4          g_vecUp;                 // 0x0040A8C0
 
 // 0x194380 LapDistance: the real body (src/score/score.cpp), so callers see its clobbers (EAX, EDX, XMM0-3).

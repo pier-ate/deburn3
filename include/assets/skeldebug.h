@@ -3,6 +3,7 @@
 #ifndef ASSETS_SKELDEBUG_H
 #define ASSETS_SKELDEBUG_H
 
+#include "core/inobject.h"
 #include "core/matrix.h"
 
 struct CSkeleton
@@ -28,7 +29,8 @@ struct CLine3D
 };
 
 struct CFont;
-extern CFont g_debugFont;               // 0x004A4B90
+extern struct CAppState g_app;  // 0x004A4B90
+#define g_debugFont IN_OBJECT(g_app, 0, CFont *)  // 0x004A4B90
 // 0x000141D0: text at a point (this=EAX), ret 0x14.
 struct CText3D
 {
@@ -38,7 +40,8 @@ struct CText3D
 
 struct CCamera { char pad[0x20]; CQuatPos view; };
 struct CCameraHolder { char pad[0x68]; CCamera *camera; };
-extern CCameraHolder *g_cameraHolder;   // 0x004D6520
+extern class CViewCamera *g_currentView;  // 0x004D6520
+#define g_cameraHolder IN_OBJECT(g_currentView, 0, CCameraHolder **)  // 0x004D6520
 
 // 0x00038C00 (cdecl; render_008): transforms `count` points by a matrix (SSE asm); the skeleton
 // code uses it to pose the bones in world space.

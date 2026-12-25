@@ -3,7 +3,6 @@
 
 struct CVehicleTables { char *t[5]; char data[0x4F8 - 0x14]; void Init(); };
 
-CIdList g_vehicleList;                  // 0x004D2000
 volatile int g_sink;
 char g_obj[0x1000];
 

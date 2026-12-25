@@ -3,8 +3,6 @@
 #include "audio/sfxplayer.h"
 #include "vehicle/carentity.h"
 
-CSfxPlayer g_sfx;
-CCarEntity *g_playerCar;
 void *volatile harness_escape_sfx[] = {&g_sfx, &g_playerCar};
 
 int g_sink;

@@ -989,7 +989,6 @@ extern SVec4Init g_feKbIconColourData;  // 0x00407950 (white)
 extern SVec2Init g_feKbIconSizeData[];  // 0x00407A40 (21x23.8, 21x23.8, 21x21, 21x21)
 #define g_feKbIconSize ((CVec2 *)g_feKbIconSizeData)
 extern const char g_feKbCursor[];               // 0x003AC6C8 "|"
-extern CTexDict *g_hudTextures;                 // 0x004D1FE0 (hud/hudwidget.h)
 
 static __forceinline SFeKeyCell &KeyCell(CB3OnScreenKeyboardComponent *w, int i)
 {
@@ -1335,7 +1334,6 @@ extern const char g_feKbCursor[2] = { 124, 0 };          // 0x003AC6C8
 SVec4Init g_feKeyHighlightData = { 0.39215687f, 0.07058824f, 0.101960786f, 1.0f }; // 0x00407930
 SVec4Init g_feKbIconColourData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x00407950
 SVec2Init g_feKbIconSizeData[4] = { { 21.0f, 23.8f }, { 21.0f, 23.8f }, { 21.0f, 21.0f }, { 21.0f, 21.0f } }; // 0x00407A40
-bool g_fe_411C18;                                        // 0x00411C18
 CVec4 g_fe_4A33A0;                                       // 0x004A33A0
 float g_feTextRightEdge = StartValue(502.0f);            // 0x00570E18
 // ==== end of data ====

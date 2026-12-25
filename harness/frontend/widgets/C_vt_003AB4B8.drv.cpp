@@ -16,7 +16,6 @@ static void (*volatile g_clob)();
 static volatile int g_sk[8];
 static void *volatile g_ptrEsc;
 static volatile float g_fl, g_fl2;
-CTextBank *g_textBank;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 extern float g_fe_570394;

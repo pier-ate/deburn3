@@ -3,7 +3,6 @@
 #include "audio/trackaudio.h"
 #include "game/raceobj.h"
 
-CTrackAudio g_trackAudio;
 CB3Game g_game;
 void *volatile harness_escape_ta[] = {&g_trackAudio, &g_game};
 

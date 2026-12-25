@@ -2,6 +2,7 @@
 // segment 133: headers H1 H2 H3 H5 H4 H6 H7). Vtable 0x3AC1EC slot 0 is 0x68D00: the OnMessage that the MVP
 // play session trapped as va=? (bugs 14/15). This state is the name-entry (profile creation) prompt: it
 // drives the flow object at 0x55AB74 (g_screenMgr.m_s17E4) through its key states.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -11,7 +12,7 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 #include "core/conv.h"
 
-extern bool g_fe_4D423D;                // 0x004D423D (g_game+0x2D09D)
+#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
 void FlowPickNext();                    // 0x64500 (flow_003.cpp)
 
 // FUNCTION: 0x00068d00 ?OnMessage@C_vt_003AC1EC@@UAEXHHHH@Z

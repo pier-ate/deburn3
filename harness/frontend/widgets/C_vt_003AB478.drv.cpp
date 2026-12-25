@@ -7,14 +7,12 @@
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 
-int g_fe_4D4244;
 
 // Data read by 0xB8BC0 (the function itself is real source now).
 extern const int g_fe395710[][2];
 extern const int g_fe395728[];
 extern const int g_carTextIds[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
 CVec2 g_fe4065A0[5];
-CTextBank *g_textBank;
 CFont *g_font;
 CVec4 g_feTextColour, g_feTextColour2;
 extern float g_fe_56FCA4;

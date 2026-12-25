@@ -5,6 +5,7 @@
 #ifndef FRONTEND_C_VT_003AB4E8_H
 #define FRONTEND_C_VT_003AB4E8_H
 
+#include "core/inobject.h"
 #include "frontend/feheap.h"
 #include "frontend/component.h"
 #include "frontend/C_vt_003AB5D8.h"     // CFeSprite
@@ -19,7 +20,7 @@ struct CFeShowCar
     unsigned char flag;                 // +0x69
     char   m_6a[0x2470 - 0x6a];
 };
-extern CFeShowCar g_feShowCars[];       // 0x0073F190
+#define g_feShowCars IN_OBJECT(g_world, 0x130790, CFeShowCar (*)[])  // 0x0073F190
 // MERGE ITEM (esc4): the same storage as game/racers.h g_raceState.aiDrivers[5] (the AI drivers,
 // vtable 0x3B1204); code that must see the aliasing with the race counts uses that member.
 // The showroom car seen through its vtable (the objects are raw storage here).

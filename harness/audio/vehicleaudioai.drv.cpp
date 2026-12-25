@@ -9,8 +9,6 @@
 #include "common/conv.h"
 int g_numVehicleCfgs;
 
-CRaceState g_raceState;
-CPlayerSlot g_playerSlots[6];
 void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots,&g_numVehicleCfgs};
 
 // Virtual slots this TU doesn't define (standard thiscall, clobber the scratch registers).

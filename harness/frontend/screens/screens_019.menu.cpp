@@ -7,7 +7,6 @@
 #include "../../../src/game/game_001.cpp"
 #include "../../../src/game/game_002.cpp"
 #include "../../../src/app/app_006.cpp"
-float volatile g_timeNow;
 static void (*volatile g_pgClob)();
 static volatile int g_pgSink[16];
 

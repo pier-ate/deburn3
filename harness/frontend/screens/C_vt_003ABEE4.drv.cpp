@@ -9,6 +9,7 @@
 #define SS_F0EA0
 #define SS_CA090
 #define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/C_vt_003ABEE4.h"
 #include "frontend/felist.h"
@@ -34,7 +35,8 @@ bool CB3BackgroundComponent::Open(int mode)
 SProfileRecord *g_profile;
 bool g_carUnlocked[0x58 * 4 + 2];
 bool g_profileCopyB[0x58 * 4 + 2];
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 // esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_profile, g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_ee4Escape2[] = { g_carUnlocked, g_profileCopyB, &g_fe_46889C,
@@ -76,8 +78,6 @@ bool CFeListPos::Next()
     return true;
 }
 // p174_fe: the screen's Slot0 (0x7C060) and its icon refresh (0x7CB90).
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
 extern float g_fe_4A2C60[];  extern float g_fe_403690[];  extern float g_fe_403680[];  extern float g_fe_403670[];  extern float g_fe_403668[];  extern float g_fe_403660[];
 void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feScreenPhase,
                                  &g_feFlag_55927F, &g_feScreenTimer, g_fe_403680, g_fe_403660, g_fe_403668,
@@ -104,10 +104,12 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
 }
 // 0x7C210 is now real source (src/frontend/screens/C_vt_003ABEE4.cpp); its callees and data follow.
 int  g_profileScore, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0, g_goalExtraCount;
-CVec4 g_fe_557990;  extern CVec4 g_fe_4A2C70;
+extern char g_feCameraTarget[];  // 0x00557990
+#define g_fe_557990 IN_OBJECT(g_feCameraTarget, 0, CVec4 *)  // 0x00557990
+extern CVec4 g_fe_4A2C70;
 CVec2 g_fe_403698, g_fe_4036A0;
 CVec2 g_fe_4036A8[5], g_fe_4036D0[5];
-CTexture *g_feTexture464634;
+#define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CFont *g_font;

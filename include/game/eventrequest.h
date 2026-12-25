@@ -3,6 +3,7 @@
 #ifndef GAME_EVENTREQUEST_H
 #define GAME_EVENTREQUEST_H
 
+#include "core/inobject.h"
 #include "core/defs.h"
 
 enum { kMaxEventCars = 8 };
@@ -137,15 +138,27 @@ struct SEventKey
 
 extern CEventRequest g_eventRequest;    // 0x00463AF0
 extern CCarSlots     g_carSlots;        // 0x00464018
-extern SEventList   *g_eventList;       // 0x004D41D4
-extern CRaceSetup    g_tracker;         // 0x004D4290 (= g_game+0x2D0F0)
+#ifndef OWN_g_eventList
+#define g_eventList IN_OBJECT(g_game, 0x2d034, SEventList **)  // 0x004D41D4
+#else
+extern SEventList   *g_eventList;  // 0x004D41D4 (config/inobject_keep.txt)
+#endif
+#define g_tracker IN_OBJECT(g_game, 0x2d0f0, CRaceSetup *)  // 0x004D4290 (= g_game+0x2D0F0)
 
 // The team-crash set-ups for one and two local players (0x004D45D0; 0x004D4798, which is also
 // game/raceobj.h's g_special) and their rules objects; the online set-up (0x004D4968).
 // esc131: the two-player set-up is the member g_game.crashSetup2P (game/raceobj.h), as in the
 // game; the one-player set-up stays its own symbol (0x5F4A0 matches only that way, esc130).
-extern CRaceSetup g_crashSetup1P;       // 0x004D45D0
-extern CRaceSetup g_onlineSetup;        // 0x004D4968
+#ifndef OWN_g_crashSetup1P
+#define g_crashSetup1P IN_OBJECT(g_game, 0x2d430, CRaceSetup *)  // 0x004D45D0
+#else
+extern CRaceSetup g_crashSetup1P;  // 0x004D45D0 (config/inobject_keep.txt)
+#endif
+#ifndef OWN_g_onlineSetup
+#define g_onlineSetup IN_OBJECT(g_game, 0x2d7c8, CRaceSetup *)  // 0x004D4968
+#else
+extern CRaceSetup g_onlineSetup;  // 0x004D4968 (config/inobject_keep.txt)
+#endif
 extern const char *g_gameDataFile;      // 0x003EAF30 "Gamedata.bgd"
 
 CRaceSetup  *SetupTeamCrash(CEventRequest *request);    // 0x5FB20 (request=EAX)

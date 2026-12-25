@@ -4,8 +4,6 @@
 #include "game/racers.h"
 #include "debug/entitymgr.h"
 
-CRaceState g_raceState;
-float g_worldTime;
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_pickups_update[] = {&g_worldTime, &g_raceState };
 static void (*volatile g_upFp)();

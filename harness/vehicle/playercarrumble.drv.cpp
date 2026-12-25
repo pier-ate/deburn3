@@ -2,6 +2,11 @@
 // HARNESS-LINK: /d2:"-inlT57 -inlfcsw20" /FORCE:UNRESOLVED
 // (esc193: near the game's inliner thresholds, so TransformPoint 0x13CA0 is called out of line in 0x11AEF0 and
 // 0x11D460 as in the game; -inlT56 also out-lines CVec4::Length in 0x11A330, which the game expands: T57 keeps it.)
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
 #include "common/pin.h"
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k39B2B0 = 0.35f;
@@ -33,22 +38,15 @@ extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CB3Game g_game;                            // 0x004A71A0
-CSnapSession *g_session;                    // 0x004D5370
 char g_modeA[0x74], g_modeB[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_game; p544 0x11D460)
-CSfxPlayer g_sfx;                           // 0x00411560
 float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };      // 0x0041A4EC
-CTuningBank g_tuningBank;                   // 0x00478A50
-CWorldStream g_worldStreams[4];             // 0x007397C8
-float       g_frameTime;                    // 0x0060EA1C
 float       g_5A8070;                       // 0x005A8070
 char        g_contactLock;                  // 0x00478A30
 CVec4       g_va, g_vb;
 CVehicleTuning *g_tuning;
 int         g_netStampLead8 = -1;           // 0x003EBDC0
 bool        g_netClockFlag;                 // 0x004A1D8C
-int g_60EA24;                               // 0x0060EA24
 float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
-CCarMgr g_carMgr;                           // 0x0064B310
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_audio3EBFD0
 // esc316: g_60EA24 escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
 // object whose address the game takes (the esc310 rule); un-escaped, 0x119C00 went 1 -> 9.

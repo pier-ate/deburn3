@@ -1,5 +1,6 @@
 // Score / award helpers (config/tu_split.csv tu 495, 0x190220-0x199D60; partial: n2_score).
 // The CRaceProgress sub-object (racer+0x10D0) keeps a back pointer to its CRacer at +0xC8.
+#include "core/inobject.h"
 #include "game/racers.h"
 #include "core/rdataconst.h"            // g_k38994C (2.2369363f)
 #include "score/scorenet.h"
@@ -206,7 +207,7 @@ void RegisterScoreTuning()
     RegisterScoreInt(g_score3F74CC, "Rubbing Category BP", "Score/Burnout Points", 3);
     RegisterScoreInt(g_comboValues, "Grinding Category BP", "Score/Burnout Points", 3);
     RegisterScoreInt(g_score3F74E4, "Near Miss Category BP", "Score/Burnout Points", 4);
-    RegisterScoreInt(&g_positionPoints[1], "Take Race Position BP", "Score/Burnout Points", 5);
+    RegisterScoreInt(g_positionPoints,"Take Race Position BP", "Score/Burnout Points", 5);
     RegisterScoreInt(g_takedownChainPoints, "Double Takedown BP", "Score/Burnout Points", 4);
     RegisterScoreInt((char *)g_takedownChainPoints + 0x10, "Takedown Spree BP", "Score/Burnout Points", 4);
     RegisterScoreInt((char *)g_takedownChainPoints + 0x20, "Double Revenge BP", "Score/Burnout Points", 2);
@@ -370,7 +371,7 @@ extern int   g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_l
                                                             // 0x3F7488, 0x3F748C, 0x3F747C, 0x3F7480, 0x3F7484
 extern int   g_slamPoints[4], g_slamPointsWeak[4];          // 0x3F7448, 0x3F7458
 extern int   g_score3F7490[], g_oncomingAwards[], g_driftAwards[];  // 0x3F7490, 0x3F74A0, 0x3F74B0
-extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F0
+extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
 extern int   g_takedownChainPoints[8];                      // 0x3F7508
 extern int   g_3F7530[];                                    // 0x3F7530
 extern char  g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
@@ -445,7 +446,7 @@ void UnregisterScoreTuning()
     UnregisterValue(g_score3F74CC);
     UnregisterValue(g_comboValues);
     UnregisterValue(g_score3F74E4);
-    UnregisterValue(&g_positionPoints[1]);
+    UnregisterValue(g_positionPoints);
     UnregisterValue(g_takedownChainPoints);
     UnregisterValue((char *)g_takedownChainPoints + 0x10);
     UnregisterValue((char *)g_takedownChainPoints + 0x20);
@@ -879,9 +880,9 @@ public:
 };
 static inline ISessionScoring *SessionScoring() { return RawAt<ISessionScoring *>(g_session, 0x1B8); }
 
-extern int g_positionPoints[];                  // 0x3F74F0
+extern int g_positionPoints[];                  // 0x003F74F4
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390 (this=EAX)
-extern bool g_64B30C;                           // 0x0064B30C
+#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 
 // FUNCTION: 0x00197180
 // Awards the points for each position gained since the last update. progress=stack, ret 4.
@@ -890,7 +891,7 @@ void __stdcall ScorePositionAwards(CRaceProgress *p)
     while (RawAt<int>(p, 0x44) > p->rank) {
         int n = --RawAt<int>(p, 0x44);
         if (g_raceState.numRemote > 0 || g_raceState.numLocal > 1) {
-            int value = g_positionPoints[n];
+            int value = g_positionPoints[n - 1];
             if (SessionScoring()->CountsScore() & 1) {
                 int pts = (int)(float)value;
                 ProgressPointsA(p) += pts;
@@ -2112,10 +2113,9 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
 
 // ---- 0x1959A0 DetectAndScoreTailgating and its tuning ---------------------------------------------------------
 #include "ai/aituning.h"            // g_aiRandom 0x47A138
-extern char  g_racerSlotObjs64B38C[];                   // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
-extern char  g_racerSlots73A1A8[];                      // 0x0073A1A8 racer pointers
-extern int   g_scoreRacerCount73A19C;                   // 0x0073A19C (g_raceState+0x18)
-extern float g_frameTime;                               // 0x0060EA1C
+#define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
+#define g_racerSlots73A1A8 IN_OBJECT(g_world, 0x12b7a8, char (*)[])  // 0x0073A1A8 racer pointers
+#define g_scoreRacerCount73A19C IN_OBJECT(g_world, 0x12b79c, int *)  // 0x0073A19C (g_raceState+0x18)
 extern float g_score3F75B4;        // 0x003F75B4 (15.0) tailgating: maximum distance (m)
 extern float g_score3F75BC;        // 0x003F75BC (15.0) tailgating: maximum angle off the car ahead (deg)
 extern float g_score3F75C0;        // 0x003F75C0 (15.0) tailgating: boost per second
@@ -2470,17 +2470,15 @@ bool CB3Score::Prepare(int slot)
 struct CB3HUDManager;
 extern CB3HUDManager  g_hudManager;                                     // 0x0054F900
 void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (hud_009.cpp)
-extern float g_worldTime;                               // 0x0060EA20 world clock
-extern float g_frameTime;                               // 0x0060EA1C
 extern float g_scoreStartArg60E5CC;                     // 0x0060E5CC (the float 0x1204C0 gets at the start)
-extern char  g_racerSlotObjs64B38C[];                   // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
-extern char  g_racerSlots73A1A8[];                      // 0x0073A1A8 racer pointers
-extern int   g_scoreRacerCount73A19C;                   // 0x0073A19C (g_raceState+0x18)
-extern int   g_scoreRacerCount73A188;                   // 0x0073A188 (g_raceState+0x04) racers in the race
-extern int   g_scoreNumPlayers731F90;                   // 0x00731F90 local player cars
-extern char  g_scorePlayerCars667E90[];                 // 0x00667E90 CPlayerCar[2], stride 0x4AD0
-extern char  g_scorePlayerFlows4CFB20[];                // 0x004CFB20 CPlayerFlow[2], stride 0xC50
-extern char  g_scoreMode4D4B8C[];                       // 0x004D4B8C the mode object the air bonus is paid in
+#define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
+#define g_racerSlots73A1A8 IN_OBJECT(g_world, 0x12b7a8, char (*)[])  // 0x0073A1A8 racer pointers
+#define g_scoreRacerCount73A19C IN_OBJECT(g_world, 0x12b79c, int *)  // 0x0073A19C (g_raceState+0x18)
+#define g_scoreRacerCount73A188 IN_OBJECT(g_world, 0x12b788, int *)  // 0x0073A188 (g_raceState+0x04) racers in the race
+#define g_scoreNumPlayers731F90 IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90 local player cars
+#define g_scorePlayerCars667E90 IN_OBJECT(g_world, 0x59490, char (*)[])  // 0x00667E90 CPlayerCar[2], stride 0x4AD0
+#define g_scorePlayerFlows4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 CPlayerFlow[2], stride 0xC50
+#define g_scoreMode4D4B8C IN_OBJECT(g_game, 0x2d9ec, char (*)[])  // 0x004D4B8C the mode object the air bonus is paid in
 extern int   g_scoreAirPoints3A4A00[];                  // 0x003A4A00 points per air level
 
 // Undefined slot views (LTCG keeps the calls virtual).
@@ -2603,6 +2601,8 @@ static __forceinline SNearVec2 PlaceNear(const SNearVec2 &c, const SNearVec2 &a,
     return SNearVec2(rx, ry);
 }
 
+// m51x (147 kept, 24 builds): one `centre` for both cars, PlaceNear reading the position from memory, tw initialised by it and C *= thalf.x,
+// D *= thalf.y give the game's frame and all slots, but 294: own.x is then computed before own.y and C.x / D.x sit one XMM register on.
 // FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 147; m15r 159 -> 147, 56 forms: DotYX's y product and own.y in accumulators.
 // LEAD 294 with the GAME'S FRAME AND SLOTS (build/agent_m15r/n6.py r1): one `centre` for both cars, PlaceNear(c, a, b, const char *m) reads at.x / at.y as
 // m + 0x40 / + 0x48 and places the traffic car too (`tw = PlaceNear(cr, cx, dr, tc + 0x60)`), `C *= thalf.x; D *= thalf.y;` without `th`. Left there: own.y
@@ -2876,7 +2876,6 @@ void DetectAndScoreNearMiss(char *p)
 #define P_(T, off) (*(T *)(p + (off)))
 
 // ---- mvploop56: the takedown and crash-escape detectors (0x193A04 / 0x193A10) ------------------------------
-extern float g_timeStep;                // 0x004AE1FC frame time
 extern float g_score3F73D4;             // 0x003F73D4 (8.0) crash near miss: corner distance (m)
 extern float g_score3F73D8;             // 0x003F73D8 (1.0) crash escape: time after leaving the wreck (s)
 extern float g_score3F73DC;             // 0x003F73DC (3.0) crash escape: time between two escapes of one slot (s)
@@ -2886,9 +2885,9 @@ extern float g_score3F73F0;             // 0x003F73F0 (0.3) takedown: time befor
 extern float g_score3F73F4;             // 0x003F73F4 (15.0) takedown: boost per second
 extern float g_score3F7408;             // 0x003F7408 (0.5) takedown: timer reset after the rival recovers (s)
 extern int   g_score3F74CC[];           // 0x003F74CC (5, 10, 15) takedown points by grade
-extern unsigned char g_mvpProx64B310[]; // 0x0064B310 per-slot near lists (16 ids per slot), counts at +0x60
-extern char  g_mvpSlotCars64B380[];     // 0x0064B380 racer slot records (0x30 each), car at +0xC
-extern char *g_mvpFlowCars731E90[];     // 0x00731E90 flow (traffic) cars by id
+#define g_mvpProx64B310 IN_OBJECT(g_world, 0x3c910, unsigned char (*)[])  // 0x0064B310 per-slot near lists (16 ids per slot), counts at +0x60
+#define g_mvpSlotCars64B380 IN_OBJECT(g_world, 0x3c980, char (*)[])  // 0x0064B380 racer slot records (0x30 each), car at +0xC
+#define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, char *(*)[])  // 0x00731E90 flow (traffic) cars by id
 
 // h11a: __forceinline: the game has no copy of it, and the whole-program link called it out of line (0x194A80).
 static __forceinline bool MvpModePaysBoost()
@@ -3066,7 +3065,7 @@ void DetectNonSlamTakedowns(char *p)
 // (DetectCrashNearMiss 0x1965F0 below is harness-visible, p553.)
 
 #define P_(T, off) (*(T *)(p + (off)))
-extern char  g_mvpSlotCars64B380[];     // 0x0064B380 racer slot records (0x30 each), car at +0xC
+#define g_mvpSlotCars64B380 IN_OBJECT(g_world, 0x3c980, char (*)[])  // 0x0064B380 racer slot records (0x30 each), car at +0xC
 
 // Record the nearest crash distance of slot idx (+0x4A0[idx], -1 = none).
 static __forceinline bool MvpCrashNearRecord(char *p, int idx, float d)
@@ -3572,7 +3571,7 @@ extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
 extern float g_lapAwardBoostB;          // 0x003F7428 (240.0) boost of the lap award at +0x2D6
 extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
 extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
-extern CB3GameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
+#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3GameMode *)  // 0x004D4BD8 the single race's second rules object
 
 // One lap award: a boost, points when the mode scores, and the best-award message id kept at +0x254..+0x25C.
 // esc246 (ddc): the message goes through the combo's Post (inlined), message ids 0x77/0x78 (game: mov edi,0x77 at
@@ -3844,10 +3843,11 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
 
 // The combo tables ScoreComboStep reads (.rdata messages, .data points; indexed from Min(count, 2) + kind * 2,
 // kind 2..4, so the bases sit before the first used entry).
-extern const unsigned char g_comboRepeatMsg[];      // 0x003A4AEB (repeat combo messages 0x65..0x68)
-extern const unsigned char g_comboRepeatMsgSlam[];  // 0x003A4AF7 (the same after a slam: 0x69..0x70)
-extern int g_comboRepeatPoints[];                   // 0x003F75D8 (20/30)
-extern int g_comboRepeatPointsSlam[];               // 0x003F7600 (40/50/30)
+extern const unsigned char g_comboRepeatMsg[];      // 0x003A4AF0 (repeat combo messages 0x65..0x68)
+extern const unsigned char g_comboRepeatMsgSlam[];  // 0x003A4AFC (the same after a slam: 0x69..0x70)
+extern int g_comboRepeatPoints[];                   // 0x003F75EC (20/30)
+extern int g_comboRepeatPointsSlam[];               // 0x003F7614 (40/50/30)
+#define COMBO_REPEAT(level, kind) ((level) + (kind) * 2 - 5)     // (b6x) level 1-2, kind 2-4: entry 0-5
 extern const unsigned char g_comboEventMsg[];       // 0x003A4B04 (event + kind * 3; 0x40 = the takedown message)
 extern const unsigned char g_slamMsgOwn[];          // 0x003A4B18 (slam kind * 4 + weak + bonus * 2)
 extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28 (the victim's message for the same slam)
@@ -3908,11 +3908,11 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
             int level = Min(RawAt<int>(c, 0xE8), 2);
             int bonus;
             if (RawAt<bool>(c, 0xEC)) {
-                msg = g_comboRepeatMsgSlam[level + RawAt<int>(c, 0xE4) * 2];
-                bonus = g_comboRepeatPointsSlam[level + RawAt<int>(c, 0xE4) * 2];
+                msg = g_comboRepeatMsgSlam[COMBO_REPEAT(level, RawAt<int>(c, 0xE4))];
+                bonus = g_comboRepeatPointsSlam[COMBO_REPEAT(level, RawAt<int>(c, 0xE4))];
             } else {
-                msg = g_comboRepeatMsg[level + RawAt<int>(c, 0xE4) * 2];
-                bonus = g_comboRepeatPoints[level + RawAt<int>(c, 0xE4) * 2];
+                msg = g_comboRepeatMsg[COMBO_REPEAT(level, RawAt<int>(c, 0xE4))];
+                bonus = g_comboRepeatPoints[COMBO_REPEAT(level, RawAt<int>(c, 0xE4))];
             }
             if (msg)
                 MvpComboAward(combo, combo->m_racer, msg, value + bonus);
@@ -3959,10 +3959,10 @@ done:
 }
 
 extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a rival that counts for a takedown
-extern char  g_racerSlots73A1A8[];      // 0x0073A1A8 racer pointers
-extern int   g_scoreRacerCount73A19C;   // 0x0073A19C (g_raceState+0x18)
-extern int   g_scoreNumPlayers731F90;   // 0x00731F90 local player cars
-extern char  g_scorePlayerCars667E90[]; // 0x00667E90 CPlayerCar[2], stride 0x4AD0
+#define g_racerSlots73A1A8 IN_OBJECT(g_world, 0x12b7a8, char (*)[])  // 0x0073A1A8 racer pointers
+#define g_scoreRacerCount73A19C IN_OBJECT(g_world, 0x12b79c, int *)  // 0x0073A19C (g_raceState+0x18)
+#define g_scoreNumPlayers731F90 IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90 local player cars
+#define g_scorePlayerCars667E90 IN_OBJECT(g_world, 0x59490, char (*)[])  // 0x00667E90 CPlayerCar[2], stride 0x4AD0
 
 // Credit a crash of the racer owning `progress` to every rival that had it in contact (the contact timer
 // +0x528[i] over 0.5 s, or the takedown flag +0x5B8 and the rival targeting it), within 160 units (25600 = 160^2):
@@ -4048,7 +4048,6 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
 #include "world/trafficnet.h"           // g_trafficWorld 0x6137E0
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
 
-extern CWorldStream g_worldStreams[];   // 0x007397C8 (stride 0x1CC)
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
 extern int   g_aftertouchPoints;        // 0x003F7474 (150) an aftertouch takedown (message 0xA9)
@@ -4265,7 +4264,9 @@ extern const unsigned g_flashPatterns[16] = {            // 0x003A2638
     0x1d4e8e27, 0xf680bd1d, 0xa0e08104, 0xfe78fe7d, 0x8d275659, 0xaa48e76f, 0x968cd67, 0xa2a80144, 0xf079ceff,
     0xa6024301, 0xd3b84fbb, 0xa35973df, 0xace24141, 0x12094208, 0xff387e00, 0xa5434220,
 };
-extern const unsigned char g_comboEventMsg[6] = { 55, 56, 57, 58, 59, 60 }; // 0x003A4B04
+extern const unsigned char g_comboRepeatMsg[6] = { 101, 102, 102, 102, 103, 104 }; // 0x003A4AF0
+extern const unsigned char g_comboRepeatMsgSlam[6] = { 105, 107, 109, 110, 111, 112 }; // 0x003A4AFC
+extern const unsigned char g_comboEventMsg[15] = { 55, 56, 57, 58, 59, 60, 61, 62, 63, 68, 68, 68, 64, 64, 64 }; // 0x003A4B04 (b6x: event + kind * 3, kind 0-4)
 extern const unsigned char g_slamMsgOwn[16] = {          // 0x003A4B18
     69, 70, 71, 72, 85, 86, 87, 88, 93, 94, 95, 96, 77, 78, 79, 80,
 };
@@ -4376,6 +4377,9 @@ int g_tailgatePoints[3] = { 5, 10, 15 };                 // 0x003F74C0
 int g_score3F74CC[3] = { 5, 10, 15 };                    // 0x003F74CC
 int g_comboValues[3] = { 5, 10, 15 };                    // 0x003F74D8
 int g_score3F74E4[4] = { 5, 10, 15, 25 };                // 0x003F74E4
+int g_positionPoints[5] = { 500, 400, 300, 200, 100 };   // 0x003F74F4 (b6x: entry 0 is position 1)
+int g_comboRepeatPoints[6] = { 20, 30, 20, 30, 20, 50 }; // 0x003F75EC
+int g_comboRepeatPointsSlam[6] = { 40, 50, 30, 40, 50, 75 }; // 0x003F7614
 int g_3F7530[8] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000 }; // 0x003F7530
 float g_score3F75B4 = 15.0f;                             // 0x003F75B4
 float g_score3F75B8 = 7.0f;                              // 0x003F75B8

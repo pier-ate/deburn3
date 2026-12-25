@@ -1,5 +1,7 @@
 // Stand-ins for the callees and data of 0x759F0 LayoutResultCells (p458_fe, src/frontend/screens/screens_008.cpp).
 // The real operator= (0x75950) and the CFeTextRecord tables are in the driver / the source file.
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fetextrecord.h"
@@ -70,7 +72,6 @@ struct SModeObj { void **vt; };
 static SModeObj g_modeObj;
 struct SSessionStandin { char pad[0x1B8]; SModeObj *mode; char pad2[0x100]; };
 static SSessionStandin g_sessionStandin;
-CSnapSession *g_session = (CSnapSession *)&g_sessionStandin;
 static void SetupSession()
 {
     g_modeVtable[6] = ModeSlot6;
@@ -88,13 +89,14 @@ extern "C" char g_netSessionStorage[sizeof(CNetSession)];
 char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
-int g_numLocalRacers;
-bool g_fe_5A3759;
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 char g_fe_467738[16];
 extern float g_fe_56AA74;  extern float g_fe_56AA6C;  extern float g_fe_56AA44;  extern float g_fe_56AA20;
 extern UTF16 g_fe_467A28[9][5][35];    // f40b: defined in screens_008.drv.cpp; the score cell's text is [0][2] (was g_fe_467AB4)
 struct SResultStyle { CVec4 colour; CVec2 m_10; CVec2 m_18; float m_20; int m_24; const UTF16 *text; int m_2c, m_30; };
-SResultStyle g_fe_56D660, g_fe_56D730;
+extern struct SBoardStyle g_fe_56D6B0[];  // 0x0056D6B0
+#define g_fe_56D730 IN_OBJECT(g_fe_56D6B0, 0x80, SResultStyle *)  // 0x0056D730
+SResultStyle g_fe_56D660;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 SFeStep g_fe_467760[9][5];             // esc491: the shared type (frontend/online/screens_C_vt_003ABF04.h)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D660

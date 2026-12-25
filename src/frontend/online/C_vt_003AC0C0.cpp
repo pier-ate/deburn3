@@ -1,5 +1,6 @@
 // Online terms-of-service screen C_vt_003AC0C0 (config/tu_split.csv tu 260, 0xA52F0-0xA6140,
 // .CRT$XCU segment 247: headers H1 H2 H3 H5 H4 H6).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include <math.h>
@@ -11,7 +12,8 @@
 
 extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
 extern unsigned short *g_feTextHeap;            // 0x00559278 (screens_C_vt_003ABF04.h)
-extern CFeHelpText g_fe_46889C;                 // 0x0046889C (screens_C_vt_003ABE4C.cpp)
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (screens_C_vt_003ABE4C.cpp)
 char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesim.h)
 
 // Initialised data at 0x405630-0x405660 (the terms text box and its prompt panel).

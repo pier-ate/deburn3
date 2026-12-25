@@ -1,4 +1,5 @@
 // Entity-table queries and crashed-car slots (config/tu_split.csv tu 375, 0x10F8D0-0x115FC0).
+#include "core/inobject.h"
 #include <string.h>
 #include <stddef.h>
 #include "core/defs.h"
@@ -375,11 +376,11 @@ struct CPeerView
 };
 struct CSessionView { char pad000[0x1B8]; CPeerView *m_peer; };   // +0x1B8: object with vtable slots 36 (Mode), 37 (SubMode), 44 (Active)
 struct SCueRec { unsigned short m_id; unsigned char m_vec; unsigned char pad03; };    // 4 bytes
-extern int *g_netPlayers[];                     // 0x00572988 (g_netSession.m_players)
-extern unsigned char g_cueRows;                 // 0x00737686
-extern unsigned char **g_cueCounts;             // 0x00737688
-extern SCueRec ***g_cueRecs;                    // 0x0073768C
-extern char *g_cueMatrices;                     // 0x00737678 (0x40 bytes per matrix)
+#define g_netPlayers IN_OBJECT(g_netSession, 0x8, int *(*)[])  // 0x00572988 (g_netSession.m_players)
+#define g_cueRows IN_OBJECT(g_world, 0x128c86, unsigned char *)  // 0x00737686
+#define g_cueCounts IN_OBJECT(g_world, 0x128c88, unsigned char ***)  // 0x00737688
+#define g_cueRecs IN_OBJECT(g_world, 0x128c8c, SCueRec ****)  // 0x0073768C
+#define g_cueMatrices IN_OBJECT(g_world, 0x128c78, char **)  // 0x00737678 (0x40 bytes per matrix)
 struct CStreamIndexView { char pad00[0x3C]; char *m_vectors; };    // +0x3C (0x70 bytes per vector)
 struct CSlot5 { char type, dirty, index, pad03; const void *model, *vec; void *obj; char pad10[0x20]; };
 struct CNetRacerSlot { char pad0000[0x19BC]; signed char m_player; char pad19BD[0x1AB0 - 0x19BD]; };
@@ -390,7 +391,6 @@ struct CNetRacerSlot { char pad0000[0x19BC]; signed char m_player; char pad19BD[
 extern int g_netStampWords[28];                 // 0x003EBDCC (image: all -1)
 #define NetStamp(i) (g_netStampWords[(i) - 3])  // i counts from 0x003EBDC0
 bool Func_122710(CVehicle *car);                // 0x00122710 (car=ESI; src/traffic/C_vt_003B1188.cpp)
-extern CRaceState g_raceState;
 
 static __forceinline void Clear6(int *p)
 {
@@ -1427,7 +1427,7 @@ struct CTrafficHitRules
 };
 #undef TRAF_DUMMY_VSLOT
 
-extern void *g_raceMode4D5370;  // 0x004D5370
+#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
 
 // h9v 222 -> 215: the racer test of the crash path through SlotIsRacer(pair->a). About 230 other builds (the six points
 // through helpers, box and model read again at each use, no slotB local, other orders): none better.
@@ -2644,7 +2644,7 @@ void CSlotContact::Func_114F30(CVec4 *vecA, CVec4 *vecB)
 #include "camera/cartables.h"
 #include "debug/entitymgr.h"
 // TODO(merge): local views of the car, the manager and its pools; the fields belong in CCarView / the entity table.
-extern CgsID g_trafficCarIds[];         // 0x00647B70
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 struct SBlastRacerId { char pad000[0x1970]; CgsID m_id; };                  // +0x1970
 // A body the wave pushes: crash-effect pool objects (0x780 bytes) and manager objects (0x4E0 bytes).
 struct SBlastObj
@@ -2985,7 +2985,7 @@ static __forceinline void SwapSlots(CSlotContact *c)
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2);
-extern CgsID g_trafficCarIds[];         // 0x00647B70
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 
 // The object the session keeps at +0x1B8; slot 42 (+0xA8) tells whether the replay is a network one.
 #define SESSION_DUMMY_VSLOT(n) virtual void s##n();

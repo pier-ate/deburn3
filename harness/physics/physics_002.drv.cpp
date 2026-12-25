@@ -1,8 +1,9 @@
 // Harness driver for src/physics/physics_002.cpp: call sites shaped like the originals.
-extern const float g_k384208 = 1.5258789e-05f; // 0x00384208 (rdataconst.h)
-extern const float g_k3A7950 = 20.0f;      // 0x003A7950 (rdataconst.h)
-extern const float g_k3A69BC = 0.05f;       // 0x003A69BC (rdataconst.h)
-extern const float g_k3925A4 = 1.4f;        // 0x003925A4 (rdataconst.h)
+extern const float g_k384208; // 0x00384208 (rdataconst.h)
+extern const float g_k3A7950;      // 0x003A7950 (rdataconst.h)
+extern const float g_k3A69BC;       // 0x003A69BC (rdataconst.h)
+extern const float g_k3925A4;        // 0x003925A4 (rdataconst.h)
+#include "core/inobject.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
 #include "audio/ambientaudio.h"
@@ -14,16 +15,14 @@ extern const float g_k3925A4 = 1.4f;        // 0x003925A4 (rdataconst.h)
 #include "physics/physicsdebug.h"
 
 static void (*volatile g_fp2)();
-CTrackAudio g_trackAudio;                   // 0x0040F270
-void *g_ambientBank;                        // 0x0040FAF0
-int g_partSlotTable[8];                     // 0x003EBFAC
-int g_partPairTable[8];                     // 0x003EBF8C
+extern int g_partSlotTable[];                     // 0x003EBFAC
+extern int g_partPairTable[];                     // 0x003EBF8C
 void __stdcall Func_12EBA0(SCarPartFx *fx);     // 0x12EBA0 (fx on the stack, ret 4)
 PIN_FUNC(Func_12EBA0);
 void __stdcall Func_12B390(void *record);       // 0x12B390 (record = fx on the stack, ret 4)
 PIN_FUNC(Func_12B390);
 float g_breakerRandScale;                   // 0x0054F46C
-float g_partWearHi, g_partWearLo;           // 0x005A8284, 0x005A82A4
+extern float g_partWearLo;  extern float g_partWearHi;           // 0x005A8284, 0x005A82A4
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
@@ -120,7 +119,7 @@ static __declspec(noinline) void CallProbe(CPartProbe *pr, int type)
 
 CVec4 g_partProbeAxis[4];                   // 0x0040AFA0
 CVec4 g_partProbeT[7];                      // 0x0040B050
-CVec4 g_partProbeTZero;                     // 0x004A38F0
+extern CVec4 g_partProbeTZero;                     // 0x004A38F0
 void *volatile harness_escape3[] = {g_partProbeT, &g_partProbeTZero, g_partProbeAxis};
 float g_probeOut[4];
 CVec4 g_bp[16];
@@ -172,9 +171,9 @@ static __declspec(noinline) void CallGetBox(CPhysicsDebug *d, int part)
     d->GetBox(part, &g_boxOut);
 }
 
-SPartVertRefEx g_partVerts;                 // 0x00478A48 (first dword: the vertex array)
+extern SPartVertRefEx g_partVerts;                 // 0x00478A48 (first dword: the vertex array)
 SPartBoxPts g_partBoxOut;
-extern float g_frameTime;                   // h2e: written every frame by the game loop, so escaped (0x12A8B0 136 -> 81)
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)    // 0x0060EA1C
 void *volatile harness_escape_box[] = {&g_partVerts, &g_frameTime};
 static __declspec(noinline) void CallBox()
 {

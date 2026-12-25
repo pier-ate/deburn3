@@ -9,10 +9,7 @@
 static void (*volatile g_fp521)();
 static volatile int g_sink521;
 
-CSfxPlayer g_sfx;
-CRaceState g_raceState;
 SGameProgress g_progress;
-CTextBank *g_textBank;
 CB3HUDManager g_hudManager;
 extern float g_hudSmall;  extern float g_hudHeight;
 

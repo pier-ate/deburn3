@@ -28,7 +28,6 @@ char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-bool g_fe_57BD1C;
 
 void *volatile g_flowEscape[] = { &g_screenMgr, &g_menuFlow, g_widgetMgrStorage, g_buddyClientStorage };
 

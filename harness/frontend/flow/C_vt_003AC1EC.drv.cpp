@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/flow/C_vt_003AC1EC.cpp (0x68D00 C_vt_003AC1EC::OnMessage).
 // Shaped like C_vt_003AC200's driver (same g_saveFlow update, SetState and Release callees).
+#include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/nameentryflow.h"
@@ -24,7 +25,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[24];
 
-bool g_fe_4D423D;
+#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 void *volatile g_escape1EC[] = { &g_fe_4D423D };
 
 // 0x64500 FlowPickNext: no arguments.

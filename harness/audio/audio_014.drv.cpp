@@ -1,4 +1,5 @@
 // Harness driver for src/audio/audio_014.cpp.
+#include "core/inobject.h"
 #include "audio/audio014.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
@@ -22,12 +23,10 @@ extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 
-extern CEngineDsp g_engineDsp;
 void *volatile harness_escape_dsp[] = {&g_engineDsp};
 static int (*volatile g_abPick)();
 float *volatile g_updVol;
 volatile float g_curveB;
-CIdList g_vehicleList;
 extern const char *g_modelSuffixLow;  extern const char *g_modelSuffixHigh;
 void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_modelSuffixHigh};
 
@@ -36,22 +35,20 @@ static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
 extern const CgsID kFallbackSound;
 extern const CgsID kFallbackSound;
-bool g_752D80;
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 extern int g_activeAmbientSlots;
-CVoiceRec g_voiceRecords[158];
-unsigned char g_freeVoiceList[256];
-unsigned int g_numFreeVoices;
 void *volatile harness_escape_slot[] = { &g_752D80, &g_voiceRecords, &g_freeVoiceList, &g_numFreeVoices};
 static char g_bankObjStorage[0xC8];
 static CVehicleSoundBank *volatile g_bankObj;
-CRacerSlotRec g_slotCars[16];
-float g_trafficRacerDist[6][254];
+#define g_trafficRacerDist IN_OBJECT(g_world, 0x39234, float (*)[6][254])  // 0x00647C34
 int g_frameCount;
-float g_frameTime, g_breakerRandScale;  extern float g_voiceJitterPeriod;  extern float g_voiceJitterBase;  extern float g_voiceJitterAmp;
+float g_breakerRandScale;
+extern float g_voiceJitterPeriod;
+extern float g_voiceJitterBase;
+extern float g_voiceJitterAmp;
 CRandom g_rand4A1BE0;
-CRandom g_random40FBB8;
 // 0x148EE0 CVehicleSoundSet::Load's data.
-char *g_racerModels73A1A8[8];
+#define g_racerModels73A1A8 IN_OBJECT(g_world, 0x12b7a8, char *(*)[8])  // 0x0073A1A8
 // esc644: it reads g_slotStepBlend/PeriodMin/PeriodMax (defined and escaped below, harness_escape_step), once the
 // alias names g_vehSnd*.
 void *volatile harness_escape_load[] = { g_racerModels73A1A8 };

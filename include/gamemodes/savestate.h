@@ -2,6 +2,7 @@
 #ifndef GAMEMODES_SAVESTATE_H
 #define GAMEMODES_SAVESTATE_H
 
+#include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "cg1/savedevice.h"
 
@@ -9,7 +10,7 @@
 extern CStateMachine g_saveFlow;        // 0x003F9BA0
 // The save device lives in the game object g_game (+0x2A220). The former g_saveMode (0x4D1FC0,
 // g_game+0x2AE20) is its m_error (+0xC00).
-extern CSaveDevice   g_saveDevice;      // 0x004D13C0 (g_game+0x2A220)
+#define g_saveDevice IN_OBJECT(g_game, 0x2a220, CSaveDevice *)  // 0x004D13C0 (g_game+0x2A220)
 
 // Results the state reports to the owner (Notify's first argument).
 enum

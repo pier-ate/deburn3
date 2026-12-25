@@ -7,6 +7,7 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #define SS_ALLOC
 #define SS_FADE
 #define SS_SETUPRECT
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/flow.h"
 #include "game/eventrequest.h"
@@ -14,7 +15,6 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #include "core/random.h"
 
 bool g_feFlag_55927C;
-int g_fe_463AF0;
 CCarSlots g_carSlots;
 // esc329: re-escaped g_feFlag_55927C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_p19Escape[] = { &g_fe_463AF0, &g_carSlots, &g_feFlag_55927C };
@@ -31,7 +31,7 @@ bool CCarSlots::Func_62EE0()
     return g_ssSink[1] != 0;
 }
 // ---- 0x77BC0 callees ----
-CRandom g_feRandom;
+#define g_feRandom IN_OBJECT(g_game, 0x2ae38, CRandom *)  // 0x004D1FD8
 float g_fe_56FD58;
 char g_feCameraTarget[16];
 CFeUVRect g_feIconUVs[16];
@@ -79,7 +79,7 @@ void C_vt_003AB4B8::Slot0(int arg) { g_ssSink[4] = arg; }
 void C_vt_003AB4B8::Release() { g_ssClob(); }
 
 // ---- 0x778D0 callees ----
-CgsID g_raceMusicId;
+#define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 float g_fe_56FDE8;
 CVec4 g_feListColour;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FDE8

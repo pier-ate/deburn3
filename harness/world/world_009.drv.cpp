@@ -8,8 +8,6 @@ static void (*volatile g_fp)();
 volatile int g_axleSink;
 volatile int g_axleSink2;
 
-CTrafficPath   g_trafficPaths[64];
-CB3TrafficVehicle g_trafficDrivers[16];
 
 // 0x1B2230 IntersectSegmentTriangle: the real body (world_009.math001.cpp). The stand-in that was here stored seg and v0,
 // so 0x19DDF0's segment escaped; its score then was 9 here and 19 in the whole-program link (i5v). What math_001.cpp needs:

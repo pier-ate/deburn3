@@ -5,6 +5,7 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
+#define OWN_g_netComms            // (b6x) config/inobject_keep.txt
 #include "screen_standins.h"
 #include "game/eventrequest.h"
 #include "score/scoremessage.h"
@@ -31,8 +32,6 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 }
 
 // The pad answer's handlers (not yet decompiled).
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
 void *volatile g_eecEsc[] = { &g_onlinePlayers, &g_onlineActivePlayer };
 // 0x863F0 is the real body in src/frontend/screens/C_vt_003ABEEC.cpp; its callees and data:
 #include "net/netsession_min.h"
@@ -41,10 +40,8 @@ static void (*volatile g_e63Clob)();
 static volatile int g_e63Sink[8];
 CPromptButtons g_promptButtons[16];             // 0x003EBC98
 int            g_buttonTextIds[10];             // 0x003EBC5C
-int            g_fe_5A3740;                     // 0x005A3740
 // esc329: re-escaped g_feFlag_55927E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFlag_55927E };  // written elsewhere in the game
-float          g_audioTime;                     // 0x004AE200
 // g_netSession (0x00572980) has virtual members: raw storage.
 extern "C" { char g_netSessionStorage[0x1000]; }
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
@@ -75,7 +72,6 @@ void CRacer::Retire(int reason)
     g_ssClob();
     g_ssSink[7] = reason;
 }
-CRaceState g_raceState;
 void *volatile g_raceStateEsc = &g_raceState;
 C_vt_003ABEEC g_screen;
 // 0x86B50: this is pushed by Slot0's tail (0x86D53).
@@ -124,14 +120,12 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 // Is370 has many callers in the game (thiscall, this=ECX): its address escapes so LTCG keeps that convention.
 bool (CB3Game::*volatile g_eecIs370)() = &CB3Game::Is370;
 #include "vehicle/netsnapshot.h"
-CSnapSession *g_session;
 void *volatile g_eecEsc2[] = { &g_session };
 
 // ---- 0x86D90 / 0x86E70's callees ----
 // 0xF1DB0 CB3VSelectComponent::Release: this=ECX.
 void CB3VSelectComponent::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[20] = 1; }
 CNetComms g_netComms;
-CBuddyClient g_buddyClient;
 void *volatile g_eecEsc3[] = { &g_netComms, &g_buddyClient };
 static void *volatile g_eecCrt[8];
 // EA's voice module and buddy API (non-LTCG, cdecl; pointer arguments escape).

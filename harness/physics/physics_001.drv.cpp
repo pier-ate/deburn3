@@ -9,7 +9,6 @@ extern const float g_k3A69B4 = 0.2f;
 extern const float g_k3A69C0 = 0.9f;
 extern const float g_k3A69C4 = 0.1f;
 
-CgsID g_trafficCarIds[254];             // 0x00647B70
 CgsID CarOwnerId(const CCarEntity *car);
 volatile CgsID g_sink;
 

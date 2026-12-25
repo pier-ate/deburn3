@@ -1,6 +1,7 @@
 // The entity manager at 0x0060EA00 (config/tu_split.csv tu 517, 0x1A98C0-0x1AEAA0): debug / tweak
 // overlays. Xbox build only. The manager is a huge object whose layout is unknown; members are
 // reached through Field<T>(this, offset) until it is understood. Names are placeholders.
+#include "core/inobject.h"
 #include <string.h>
 #include "core/rdataconst.h"            // g_k3A5FF0
 #include <stddef.h>
@@ -55,8 +56,8 @@ enum
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
 void ResetBlurPassStates();                                     // 0x39140 (src/render/render_009.cpp; tail-called)
-extern CMeshRenderer g_meshRenderer;                            // 0x007397B0 (g_flowRecords[2])
-extern int g_numLocalRacers;                                    // 0x0073A1C0
+#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 // The object at g_session+0x1B8 (an interface; only slot 41 is used).
 struct ISessionObj
 {
@@ -416,7 +417,8 @@ extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 // in the final link it is a plain extern whose load LTCG would hoist. Removed by /OPT:REF (no image bytes).
 __declspec(selectany) void *volatile g_linkEscapeEntityMgr[] = { &g_effectTarget };
 extern unsigned char g_fe_4A1D2B;              // 0x004A1D2B
-extern int g_unk3F9D24;                         // 0x003F9D24
+extern struct CLock g_snapBufferLock;  // 0x003F9D24
+#define g_unk3F9D24 IN_OBJECT(g_snapBufferLock, 0, int *)  // 0x003F9D24
 extern int g_cullTotals[2][6];                  // 0x00479530 / 0x00479548 (interleaved zeroing)
 extern CLightVolume g_lightVolume;              // 0x00549E50
 
@@ -1296,7 +1298,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 // the instanced scenery (gm+0x59): per type of g_streamIndex (+0x38 records) set up its near mesh (and its far
 // LOD when flags & 1) and draw the instances of every visible row-2 block (stream+0x10C): forward when the
 // material has flag 0x10, else from block 16 down; then the crash props (gm+0x5B).
-extern SCrashPropTable g_crashPropTable;        // 0x00737674
+#define g_crashPropTable IN_OBJECT(g_world, 0x128c74, SCrashPropTable *)  // 0x00737674
 
 // (h18v: takes the material number, not its byte offset: the game multiplies the 16-bit field itself, 0x1ADE96)
 static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStreamIndex *index, short material)
@@ -1479,11 +1481,12 @@ void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
 #ifdef B3_ENTITYMGR_PREPARE_BODY
 // ---- EntityMgr_Prepare (0x1AE340): one view's frame ----
 // Callees are named by address until they are decompiled (stand-ins in the harness).
-extern char g_corona[];                                        // 0x005A9A00 (CB3EffectsManager)
+extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
+#define g_corona IN_OBJECT(g_effectsManager, 0, char (*)[])  // 0x005A9A00 (CB3EffectsManager)
 extern bool  g_viewHasWorld;                                // 0x004D61C4 (g_graphicsManager+0x54)
-extern bool  g_playersDrawn;                                // 0x005A3759
-extern int   g_fe_4D537C;                                    // 0x004D537C (g_game+0x2E1DC)
-extern unsigned char g_flowFlagC46[];                       // 0x004D0766 (g_playerFlows[n]+0xC46, stride 0xC50)
+#define g_playersDrawn IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C (g_game+0x2E1DC)
+#define g_flowFlagC46 IN_OBJECT(g_game, 0x295c6, unsigned char (*)[])  // 0x004D0766 (g_playerFlows[n]+0xC46, stride 0xC50)
 extern bool  g_envFlag14C, g_envFlag13C;                    // 0x0060E18C / 0x0060E17C
 extern int   g_envView;                                     // 0x0060E170 (g_environment+0x130)
 extern char  g_hudBuf[];                                    // 0x0060E680
@@ -1845,14 +1848,14 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx);                     // 0x001
 bool EntityMgr_LoadRaceFlow();                                  // 0x00167220 (not decompiled)
 bool EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; race_003.cpp; returns true)
 void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
-extern CAudioGame g_audioGame40E120;                            // 0x0040E120
+#define g_audioGame40E120 IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 extern bool  g_feFlag_55927C;                                   // 0x0055927C
-extern void *g_raceMode4D5370;                                 // 0x004D5370 (g_game's current mode)
-extern char  g_mode4D4290[];                                    // 0x004D4290
+#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
+#define g_mode4D4290 IN_OBJECT(g_game, 0x2d0f0, char (*)[])  // 0x004D4290
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
-extern short g_racerNames4CFAD4[];                              // 0x004CFAD4 (stride 0x24 bytes)
-extern char  g_flow4CFB20[];                                    // 0x004CFB20 (player flows, stride 0xC50)
-extern char  g_name57C398[];                                    // 0x0057C398
+#define g_racerNames4CFAD4 IN_OBJECT(g_game, 0x28934, short (*)[])  // 0x004CFAD4 (stride 0x24 bytes)
+#define g_flow4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
+#define g_name57C398 IN_OBJECT(g_netSession, 0x9a18, char (*)[])  // 0x0057C398
 extern char  g_name3B1268[];                                    // 0x003B1268
 struct IFlowNotify { virtual void S0(); virtual void S1(); virtual void S2(); virtual void Notify(int a, int b) = 0; };
 struct IViewPrepare { virtual bool Prepare() = 0; };
@@ -2087,18 +2090,22 @@ finish:
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
 #include "world/trackbloom.h"
-extern CAudioGame g_audioGame40E120;                            // 0x0040E120
-extern char  g_flow4CFB20[];                                    // 0x004CFB20 (player flows, stride 0xC50)
+#define g_audioGame40E120 IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
+#define g_flow4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #include "vehicle/surfaces.h"
 #include "camera/cameratuning.h"
 struct CPlayerFlow;
 void CPlayerFlow_Stop(CPlayerFlow *f);                          // 0x00167AA0 (f=ESI; src/race/race_003.cpp)
 void __stdcall TrafficReset_1A1E10(void *traffic);              // 0x001A1E10 (traffic on the stack; not decompiled)
-extern char *g_raceCamData47A134;                               // 0x0047A134 (src/race/race_003.cpp)
+extern int g_replayCameraBase;  // 0x0047A134
+#define g_raceCamData47A134 IN_OBJECT(g_replayCameraBase, 0, char **)  // 0x0047A134 (src/race/race_003.cpp)
 extern int   g_raceCamStep;                                     // 0x0047A12C
-extern int   g_lock3F9D14;                                      // 0x003F9D14 the race camera data lock
-extern int   g_lock3FA4D4;                                      // 0x003FA4D4 (owner 2)
-extern int   g_lock3FA014;                                      // 0x003FA014
+extern struct CLock g_raceCamLock;  // 0x003F9D14
+#define g_lock3F9D14 IN_OBJECT(g_raceCamLock, 0, int *)  // 0x003F9D14 the race camera data lock
+extern struct CLock g_lockOwner2;  // 0x003FA4D4
+#define g_lock3FA4D4 IN_OBJECT(g_lockOwner2, 0, int *)  // 0x003FA4D4 (owner 2)
+extern struct CLock g_lockOther;  // 0x003FA014
+#define g_lock3FA014 IN_OBJECT(g_lockOther, 0, int *)  // 0x003FA014
 extern int   g_5B93A4, g_5C74F4, g_5D5644, g_5E3794, g_5E38BC;  // 0x005B93A4.. (placeholders)
 extern int   g_5E39AC, g_5E3A9C, g_5E3B8C, g_5E3C7C, g_5E3D6C;  // ..0x005E3D6C
 struct IEntRelease { virtual void v0(); virtual void v1(); virtual void Release(); };   // the entities at +0x12B7A8, slot 2
@@ -2220,7 +2227,7 @@ void EntityMgr_ComputeBounds(CB3World *mgr)
 }
 
 // ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
-extern char  g_racerInfo4CFAD0[];                               // 0x004CFAD0 (stride 0x24; the racer names are at +4)
+#define g_racerInfo4CFAD0 IN_OBJECT(g_game, 0x28930, char (*)[])  // 0x004CFAD0 (stride 0x24; the racer names are at +4)
 
 struct SRaceEntityList                 // CB3World +0x12B79C
 {
@@ -2731,12 +2738,7 @@ int g_effectDrawArg;                                     // 0x004A1CFC
 int g_effectDrawArg2;                                    // 0x004A1D00
 D3DSurface *g_effectTarget;                              // 0x004A1D04
 CB3World g_world;                                        // 0x0060EA00
-bool g_752D30;                                           // 0x00752D30
-bool g_752D31;                                           // 0x00752D31
-bool g_raceOver;                                         // 0x00752D32
-bool g_noFrontEndReturn;                                 // 0x00752D33
-CVec4 g_netWorldMin;                                     // 0x00752D60
-CVec4 g_netWorldMax;                                     // 0x00752D70
-bool g_752D80;                                           // 0x00752D80
-bool g_752D81;                                           // 0x00752D81
+#define g_netWorldMin IN_OBJECT(g_world, 0x144360, CVec4 *)  // 0x00752D60
+#define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)  // 0x00752D70
+#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81
 // ==== end of data ====

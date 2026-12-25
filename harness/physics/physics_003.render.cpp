@@ -13,7 +13,6 @@ static void *volatile g_p3Sink;
 SShadowVert   g_shadowQuad[8];          // 0x0054F064
 SShadowPosVert g_shadowVerts[8];        // 0x0054F058 (the same strip as {x,y,z,u,v}; ShadowDrawSegments 0x43570)
 DWORD         g_debugVertexShader;      // 0x00460764 (DWORD as shadow.cpp/radialblur.cpp declare it: esc350; esc355)
-CTexDict     *g_hudTextures;            // 0x004D1FE0
 CTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); return 0; }
 
 // 0x43BF0 BindShadowTexture (texture in EAX): the real one, from shadow.cpp above.

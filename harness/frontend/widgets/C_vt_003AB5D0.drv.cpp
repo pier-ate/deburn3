@@ -39,16 +39,13 @@ PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 
 CFeTexDict g_feTexDict;
-CTextBank *g_textBank;
 CFeFade    g_feFade;
 CVec4      g_feFadeColour2;
-CVec4      g_feWhite;
 CVec2      g_feButtonSizes[16];
 CVec2      g_feLayoutPos[8];
 // p194: render_001.cpp now also holds DrawFeButtonSprite and the glyph UV set-up: stand-ins for what they use.
 CVec2      g_feGlyphSizeA[16], g_feGlyphPosA[16], g_feGlyphSizeB[16], g_feGlyphPosB[16];
 CFeUvRect  g_feGlyphUvA[16], g_feGlyphUvB[16];
-extern C2DTexture *g_feButtonTexture;
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
@@ -64,7 +61,6 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }
 #include "cg1/buddyclient.h"
 int   g_feScreenPhase;
 float g_fe_557A60;
-CBuddyClient g_buddyClient;
 void *volatile g_feEscapeB[] = { &g_feScreenPhase, &g_fe_557A60, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
 float g_fe_571318, g_fe_571394, g_fe_571348, g_fe_571368;  extern float g_fe_57134c;  extern float g_fe_57131c;
@@ -73,7 +69,6 @@ float g_hintScale[11];
 // callback DrawFeFlagBox 0xF2570 since p560 promoted it out of B3_MVP; its data is defined here.
 float g_feFlagBoxSize = 32.0f;          // 0x00572428
 // DrawFeFlagBox's data (render_001.cpp declares them; their own harness leaves them unresolved)
-C2DTexture *g_feFlagBoxTexture;
 CVec2 g_feFlagUv0[2], g_feFlagUv1[2], g_feFlagUv2[2], g_feFlagUv3[2];
 CVec2 g_feFlagCellK0, g_feFlagCellK1, g_feFlagCellK2, g_feFlagCellK3;
 CVec4 g_feFadeColour3;

@@ -1,10 +1,10 @@
 // Harness driver for src/frontend/online/xblserver.cpp.
+#include "core/inobject.h"
 #include "frontend/online/screens_xblserver.h"
 #define FE_STANDIN_PLAY
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 #define ONL_WIDGETS
 #define ONL_ALIGNED_CALLEE
 #define ONL_LOBBY
@@ -21,7 +21,7 @@ static void *volatile g_xblEsc4[4];
 void COnlineScreen3ABE44::Slot1() {}
 // w56b: 0x96520 PollAuth is the src body now (its this=EBX comes from the 0x1B7A40 stand-in below taking link in
 // EDI); the old this=EBX stand-in is gone.
-float g_audioTime;                      // 0x004AE200
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 static float *volatile g_xblEscAudio = &g_audioTime;
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
 void CFeTexDict::Free(int layer, void *mem)
@@ -57,7 +57,8 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     g_onlSink[17] = x + y + (int)help;
     return true;
 }
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_xblEscape2[] = { &g_fe_46889C };
 // 0x1BA970 CLobbyClient::OpenSession: this=ECX, two stack arguments, ret 8; calls out.
 int CLobbyClient::OpenSession(const char *name, int port)
@@ -84,9 +85,7 @@ bool CBuddyClient::Create(const char *user, const char *password, const char *lo
     g_onlSink[8] = ((int *)this)[1];
     return true;
 }
-bool g_fe_5A3749;
 int g_netClock;
-volatile float g_timeNow;
 extern "C" char g_xnetLinkStorage[0x100];
 char g_xnetLinkStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")

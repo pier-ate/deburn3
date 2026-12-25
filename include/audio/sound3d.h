@@ -2,6 +2,7 @@
 #ifndef AUDIO_SOUND3D_H
 #define AUDIO_SOUND3D_H
 
+#include "core/inobject.h"
 #include <float.h>
 
 #include "core/vec4.h"
@@ -77,7 +78,11 @@ struct CRacerSlotRec                    // 0x30 bytes (0x0064B380)
     CSlotCar *car;                      // +0x0C
     char      pad10[0x30 - 0x10];
 };
-extern CRacerSlotRec g_slotCars[];      // 0x0064B380 (= gamemode.h's g_racerSlots)
+#ifndef OWN_g_slotCars
+#define g_slotCars IN_OBJECT(g_world, 0x3c980, CRacerSlotRec (*)[])  // 0x0064B380 (= gamemode.h's g_racerSlots)
+#else
+extern CRacerSlotRec g_slotCars[];  // 0x0064B380 (config/inobject_keep.txt)
+#endif
 
 // The vehicle-audio owner of a racer's engine voices (0x149730/0x14A0D0 call it per voice).
 struct CEngineVoice

@@ -11,7 +11,6 @@ extern const int kPickerBackTex[6];
 extern const int kPickerFrontTex[6];
 extern const int kPickerBackTex[];
 extern const int kPickerFrontTex[];
-extern C2DTexture *g_feIconTextures[];
 CFeUVRect g_feIconUVs[16];
 
 static volatile int g_ddcf0Sink;

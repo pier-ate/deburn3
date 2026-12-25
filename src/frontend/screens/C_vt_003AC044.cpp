@@ -1,5 +1,6 @@
 // Front-end screens (config/tu_split.csv tu 178, 0x717B0-0x722C0: headers H1 H2 H3 H5 H4 H6 H7).
 // Only small pieces are decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -32,7 +33,7 @@ extern int g_gameMode;                  // 0x00463AF4
 extern int g_fe_463AFC;                 // 0x00463AFC
 extern unsigned char g_fe_463C63;       // 0x00463C63
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
-extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
+#define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);   // 0x72290 (below)
 // esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0x71AF0 and OpenCarShow 0x717B0,
 // FeVehicleIndexInClass 0xBCA70's callee CIdList::CountOfClass 0x1574A0 lost EBX in the final link.

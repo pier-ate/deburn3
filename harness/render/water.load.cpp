@@ -10,8 +10,6 @@ static void (*volatile g_loadFp)();
 static const void *volatile g_loadSink;
 static volatile DWORD g_loadSinkN;
 
-CTexDict *g_hudTextures;
-CFileDevice *g_fileDevice;
 void *volatile g_pinLoad[] = { &g_hudTextures, &g_fileDevice };
 
 // 0x3613E0: format in EAX. The library's body, a leaf that writes no memory (its caller 0x40820 depends on it).

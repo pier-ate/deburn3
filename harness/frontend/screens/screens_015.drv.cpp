@@ -21,7 +21,6 @@ int        g_feScreenPhase;
 bool       g_feFlag_55927D;
 bool       g_feFlag_55927F;
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
-CTextBank *g_textBank;
 int        g_feSink[16];
 bool       g_44D127, g_44D128, g_44D129;
 extern float g_fe_56B530;
@@ -38,7 +37,6 @@ void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8
 // esc515: the real AnyComboHeld + GetPads bodies (game_002.cpp, MATCH there) over an IsComboHeld stand-in that
 // reads through this (ECX) and writes the game's XMM0-3/EDX set.
 #include "../../../src/game/game_002.cpp"
-MATCH_VOLATILE float g_timeNow;         // 0x004AE200 (timer TU; game_002's inline pad helpers read it)
 bool CPad::IsComboHeld() { ASM_OPAQUE(); g_feSink[10] = (int)this; return g_feSink[11] != 0; }
 
 // 0xF0EA0: this ESI, flag CL, eight stack arguments.

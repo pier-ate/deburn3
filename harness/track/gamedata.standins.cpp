@@ -1,4 +1,5 @@
 // Stand-ins for gamedata.cpp's callees and globals in other TUs.
+#include "core/inobject.h"
 #include <string.h>
 #include "assets/idlist.h"
 #include "frontend/menuflow.h"
@@ -11,9 +12,7 @@ static void (*volatile g_fp)();
 static volatile int g_s;
 
 CB3Game      g_game;
-CB3FrontEnd     g_frontEnd;
-CRaceState    g_raceState;
-bool          g_raceOver;
+#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 const char   *g_gameDataFile = "Gamedata.bgd";
 extern const int g_seriesPoints[8] = { 40, 6, 4, 3, 2, 1, 0 };
 CSeriesInfo  *g_seriesInfo;

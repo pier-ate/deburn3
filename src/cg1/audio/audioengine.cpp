@@ -3050,4 +3050,5 @@ SStreamGroupVolume g_streamGroupVolumes[13];             // 0x004A1BEC
 float g_musicVolumeScale;                                // 0x004A1C54
 int g_channelSerial;                                     // 0x004A1EE8
 float g_streamBaseVolume;                                // 0x004A1EEC
+float g_audio4A1EF0;                                     // 0x004A1EF0
 // ==== end of data ====

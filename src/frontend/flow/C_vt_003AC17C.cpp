@@ -2,6 +2,7 @@
 // .CRT$XCU segment 162: headers H1 H2 H3 H5 H4 H6 H7). The Xbox Live lobby-link flow: +0x18 is the
 // sub-state. OnMessage (0x6EE00, not decompiled yet) dispatches the result code to the
 // per-sub-state handlers below.
+#define OWN_g_xnetLink            // (b6x) config/inobject_keep.txt
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"

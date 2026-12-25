@@ -1,4 +1,5 @@
 // Harness driver for src/world/trafficmodels.cpp.
+#include "core/inobject.h"
 #include "world/trafficnet.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
@@ -8,7 +9,8 @@ extern const float g_k3A5A58 = 0.28f;   // 0x003A5A58 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 extern const float g_k3A3408 = 5000.0f; // 0x003A3408 (rdataconst.h; CVehicleSprings::SetDefaults, f39d)
 // Streak's (0x1A55D0) glow owner, escaped so LTCG keeps the loads.
-char g_corona[0x40];                    // 0x005A9A00
+extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
+#define g_corona IN_OBJECT(g_effectsManager, 0, char (*)[0x40])  // 0x005A9A00
 void *volatile harness_escape_streak[] = { g_corona };
 #include "core/matrix.h"
 CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
@@ -19,7 +21,7 @@ void __stdcall TrafficReset_1A1E10(void *traffic);   // 0x1A1E10
 void TrafficUpdate_1A20F0(void *traffic);            // 0x1A20F0 (traffic=EBX)
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
-CLock g_trafficModelLocks[12 + 0x4C + 1];   // 0x3FA024
+extern CLock g_trafficModelLocks[];   // 0x3FA024
 CVehicleStats g_vehicleStats[8];            // 0x479560
 static volatile int g_unregSink;
 static void (*volatile g_unregFp)();
@@ -29,18 +31,11 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t);   // 0x1A3AE0
 static void (*volatile g_fp)();
 static volatile float g_fsink;
 volatile int g_sink;
-unsigned char g_edgeBits[4000];
-bool g_752D80;
-unsigned char g_trafficLaneMask[0x3E80];
-CB3TrafficSystem g_trafficSystem;
-CTrafficCar g_trafficCars[8];
-CTrafficFrame g_trafficFrames[8];
-unsigned char *g_laneCars;
+extern unsigned char g_edgeBits[];
+extern unsigned char g_trafficLaneMask[];
 void *volatile harness_escape[] = { &g_laneCars };
 
 
-char g_trafficFrozen2;
-char g_driverMgr[0x100];
 // 0x111680: mgr=EAX, car=EBX direct (esc15 recipe: car used twice after a call, never inside the loop; the
 // loop's two locals take ESI/EDI, leaving EBX for car).
 static int g_rdArr[8];
@@ -60,18 +55,10 @@ void RestartDriver(void *mgr, CB3TrafficVehicle *car)
     g_sink = ((int *)car)[2];
     g_sink = ((int *)car)[3];
 }
-float g_frameTime;                      // 0x0060EA1C
-unsigned char g_trafficFrozenFlag;
-unsigned char g_trafficFrozen;
-unsigned char g_trafficNoBlink;
 extern const float kTrafficFixedStep;
-const float kTrafficFixedStep = 45.0f;      // the game's value at 0x3B1770 (esc62: tools/datacheck.py compares it)
-CTrafficPath g_trafficPaths[64];
-CLaneEntry g_laneEntries[16];
-CRoadNetwork g_roadNet;
-int g_laneKeys[128][2];
-int g_laneValues[128];
-CRandom g_trafficRandom;
+extern const float kTrafficFixedStep;      // the game's value at 0x3B1770 (esc62: tools/datacheck.py compares it)
+#define g_laneKeys IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
+#define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
 void (*volatile g_addfn)(CB3TrafficVehicle *, int, CDriverBatch *) = AddDriverToBatch;
 int (*volatile g_cmp)(const void *, const void *);
 
@@ -84,8 +71,6 @@ static __declspec(noinline) void AxisHelper(CTrafficCar *c, CB3TrafficVehicle *d
 struct CTrafficWorldView;
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);
 void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, int idx);
-int g_numLocalRacers;
-char g_racers[0x27E0 * 4];
 CTrafficPath *g_findLink;
 float g_findDist, g_findPos;
 

@@ -1,12 +1,12 @@
 // Road callees of Func_170B30 (0x170B30): real bodies for the small matched ones (copied from ai_016.cpp, which
 // can't be included: it redefines the driver's stand-ins), a stand-in for SideFlags.
+#include "core/inobject.h"
 #include "ai/airoad.h"
 #include "common/conv.h"
 #include "common/align.h"
 #include "common/pin.h"
 
-extern int g_pickupState[10];
-extern CRoadSeg g_roadSegs[];
+#define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 extern CVec4 g_vecUp;
 static void (*volatile g_fpRoad)();
 static volatile int g_sinkRoad;

@@ -47,7 +47,6 @@ extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 static volatile float g_beF[4];
-CTextBank   *g_textBank;
 float        g_fe_572104[9];
 void *volatile g_escapeBE84[] = { &g_textBank, g_fe_572104, g_widgetMgrStorage };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).

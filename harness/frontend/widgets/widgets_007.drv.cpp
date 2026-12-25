@@ -30,7 +30,6 @@ extern float g_fe_571BAC;  extern float g_fe_571B7C;  extern float g_fe_571B78; 
 #include "gamemodes/racestats.h"
 #include "frontend/fetitle.h"
 bool g_savedGoalMet[kNumGoals];
-CTexture *g_feArrowTexture[32];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571B78, g_fe_571B7C, g_fe_571BAC, g_fe_571ADC, g_fe_571B00, g_fe_571B60, g_fe_571B20
 // esc312: re-escaped g_fe_557A60 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_feScreenPhase, &g_fe_557A60 };
@@ -91,7 +90,6 @@ void *volatile g_flEscape[] = { &g_fePanelColourWide };
 // esc512: XMM0-7 clobbers at the end of the real IntToWStr cost 0xEAC60 437 -> 478 here; esc514's `extern inline`
 // IntToWStr (src, a COMDAT: clobber-all) leaves it at 437.
 #include "../../../src/cg1/string/string_001.cpp"
-CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[11] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 
@@ -137,7 +135,6 @@ __declspec(noinline) void EceCaller(int a, int b)
     g_widgetMgr.m_w49D0.Func_ECE60(g_eceList, &anchor, &pivot, &size, a, g_eceSprites);
 }
 
-CTexDict *g_feTextures;
 // 0x2DDF0 CTexDict::Find: widgets_007.texdict.cpp (the real track_006.cpp).
 void *volatile g_iconBoxEscape[] = { &g_feTextures };
 // DrawFeIconBox (0xED280) is a draw callback: five stack arguments, reached through a pointer.

@@ -10,9 +10,6 @@ extern const float g_k3A7950 = 20.0f;
 #include "debug/entitymgr.h"
 #include "common/pin.h"
 
-COnlinePlayerInput g_onlinePlayers[4];  // 0x004AE724
-signed char g_onlineActivePlayer;       // 0x004AED45
-volatile float g_timeNow;               // 0x004AE200
 int g_raceStartDelay;                   // 0x003FA648
 volatile int g_sink;
 volatile float g_fsink;
@@ -41,9 +38,6 @@ bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681
 
 int g_localOwnerId;                     // 0x003FA644
 extern int g_bootKeepView;                     // 0x004A1C70
-bool g_raceViewReset;                   // 0x004CFAF0
-bool g_raceViewFlag;                    // 0x004CFB14
-float g_frameTime;                      // 0x0060EA1C
 struct SBootFadeA { char pad[0x40]; struct SBootFadeSrc *src; };
 struct SBootFadeB { char pad[0xF60]; float out[8]; };
 // g_bootKeepView not escaped: the game hoists its load above the m_step store in Start 0x12790 (esc33)

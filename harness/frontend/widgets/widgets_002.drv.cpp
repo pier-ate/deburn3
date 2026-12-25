@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/widgets_002.cpp (the tally widget's helpers).
+#include "core/inobject.h"
 #include "frontend/fetally.h"
 #include "frontend/feicons.h"
 #include "common/conv.h"
@@ -15,7 +16,7 @@ static CVec2 *volatile g_al;
 
 CFeTexDict    g_feTexDict;
 extern float g_fe_56FB98, g_fe_56FBC4, g_fe_56FBE8, g_fe_56FC40;
-float         g_audioTime;              // 0x004AE200
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 CFont        *g_font;
 CVec4         g_feColourOne;
 CB3HUDManager g_hudManager;
@@ -30,7 +31,6 @@ void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne,
 
 // 0x5AA60 CHudSprite::SetPromptText: the real body (widgets_002.prompt.cpp, h8w: 0xB7E60 225 -> 210).
 
-CSfxPlayer g_sfx;                       // 0x00411560
 void *volatile g_escapeSfx002[] = { &g_sfx };
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
@@ -56,7 +56,6 @@ void CSfxPlayer::PlayHBreak()
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dTexture, *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
-CTexDict *g_hudTextures;
 void *volatile g_escape2d002[] = { g_2dCorners, g_2dUVs, &g_hudTextures };
 // esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)

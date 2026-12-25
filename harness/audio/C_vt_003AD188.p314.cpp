@@ -12,7 +12,6 @@ static void (*volatile g_p3Fp)();
 static volatile int g_p3Sink;
 float g_sfxScaleD = 0.6f;
 float g_sfxScaleC = 0.455f;     // 0x3EC930 (esc549: CMusicPlayer::SetMode's other fade; folded away for mode 5)
-bool g_musicFlag_40FBAE;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_sfxScaleD
 // esc329: re-escaped g_musicFlag_40FBAE (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_p314[] = { &g_sfxScaleD, &g_musicFlag_40FBAE };   // esc336: g_sfxScaleD escaped again

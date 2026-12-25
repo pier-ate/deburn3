@@ -32,7 +32,6 @@ bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // the base's own virtual sl
 #include "ai/aidriver.h"
 #include "vehicle/vtcar.h"
 CB3Game g_game;                        // 0x004A71A0
-CRaceState g_raceState;                 // 0x0073A184
 void *volatile harness_escape_p140[] = { &g_game, &g_raceState };
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL).

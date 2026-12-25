@@ -1,5 +1,6 @@
 // Stand-ins for src/frontend/widgets/C_vt_003AB560.cpp: CInput menu reads (this=EDX), the sound
 // player, the buddy library (non-LTCG) and the list helper.
+#include "core/inobject.h"
 #include <string.h>
 #include "frontend/C_vt_003AB560.h"
 #include "cg1/buddyclient.h"
@@ -14,8 +15,7 @@ static volatile int g_s560Sink[32];
 static void *volatile g_s560Esc[8];
 
 CB3Game g_game;
-CSfxPlayer g_sfx;
-CBuddyClient g_buddyClient;
+#define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 CVec2 g_fe_406788(536.0f, 272.0f);
 void *volatile g_s560Globals[] = { &g_game, &g_sfx, &g_buddyClient, &g_fe_406788 };
 
@@ -33,7 +33,6 @@ bool CFeListPos::Prev() { g_s560Sink[3] = pos; g_s560Clob(); return g_s560Sink[4
 #include "core/textbank.h"
 #include "cg1/unicode.h"
 #include "frontend/screenmgr.h"
-CTextBank *g_textBank;
 CVec4 g_feColourHighlight;              // 0x5578A0
 CVec4 g_feColourSelected;               // 0x557890
 CFeFade g_feFade;                       // 0x557880
@@ -82,7 +81,6 @@ CVec2 g_fe_406780(544.0f, 272.0f), g_fe_406790(48.0f, 112.0f);
 __declspec(align(16)) char g_feCameraTarget[16];            // 0x557990
 CVec4 g_feListColour;                                       // 0x557980
 CFeUVRect g_feIconUVs[8];                                   // 0x5576B0
-CTexture *g_feArrowTexture[32];                             // 0x464654
 CFont *g_fontSmall;                                         // 0x4D6188
 CCarSlots g_carSlots;                                       // 0x464018
 void *volatile g_s560Esc3[] = { g_feCameraTarget, &g_feListColour, g_feIconUVs, g_feArrowTexture, &g_fontSmall, &g_carSlots,

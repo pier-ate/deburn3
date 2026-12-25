@@ -8,7 +8,6 @@ static volatile int g_voipSink;
 // i4s: 0xFC710's three floats were undefined and shared one address under /FORCE:UNRESOLVED (the score's last 4 points)
 float g_net478928;      // 0x00478928
 float g_net468924;      // 0x00468924
-float g_timeStep;       // 0x004AE1FC
 
 extern "C" {
 int VoipLocal(VoipRefT *pVoip) { return ((int *)pVoip)[0x60 / 4]; }                     // 0x00242740

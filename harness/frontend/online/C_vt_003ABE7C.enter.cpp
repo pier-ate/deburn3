@@ -1,4 +1,5 @@
 // Stand-ins for the callees of 0x9C360 COnlineScreen3ABE7C::Func_9C360 and 0x9E160 (p415_fron).
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003ABE7C.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #include "frontend/online/onlinefe.h"
@@ -21,10 +22,11 @@ static void *volatile g_e7Esc[8];
 static CVec4 *volatile g_e7V16;
 
 unsigned short *g_feTextHeap;
-char g_fe_559F8C[4];
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[4])  // 0x00559F8C
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[4] = "";
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -157,7 +159,6 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_e7Sink[27] = b;
 }
 // 0xFAD30 SetupPanelEx: the real body.
-CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_e7Sink[21] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // esc153 (as sv36_05 in C_vt_003ABE54.help.cpp): another of SetupPanelEx's game callers writes a CVec2 in its

@@ -9,6 +9,7 @@
 #ifndef GAME_RACERS_H
 #define GAME_RACERS_H
 
+#include "core/inobject.h"
 #include "score/boostbar.h"           // CBoostBar (embedded at +0xCC)
 
 struct CRacerAI
@@ -157,7 +158,7 @@ struct CRaceState
     CRacer   racerPool[2];              // 0x4C (0x73A1D0) indexed by local player
     CAIDriverSlot aiDrivers[5];         // 0x500C (0x73F190) the AI drivers (also frontend g_feShowCars)
 };
-extern CRaceState g_raceState;          // 0x0073A184
+#define g_raceState IN_OBJECT(g_world, 0x12b784, CRaceState *)  // 0x0073A184
 
 inline float CRaceProgress::SplitDistance()
 {

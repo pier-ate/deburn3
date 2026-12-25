@@ -11,6 +11,7 @@ extern const float g_k3A1234 = 115.0f;      // 0x003A1234 (rdataconst.h)
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_R7B
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/screens_026.h"
 #include "frontend/C_vt_003AC150.h"
@@ -30,11 +31,6 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
-CSnapSession *g_session;
-bool g_fe_5A3759;
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
-char g_463C78[0x100];
 bool g_fe_463D49, g_fe_463D4A, g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
 extern signed char g_fe_463D57;
 extern CPromptButtons g_promptButtons[];
@@ -61,7 +57,6 @@ bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSi
 // 0x2B220 MarkPlayersPending4, 0xFEEE0 NetAllPlayersFinished (no arguments, calls out).
 void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
 bool NetAllPlayersFinished() { g_ssClob(); g_ssSink[25] = 1; return g_ssSink[26] != 0; }
-float g_timeStep;
 // 0xCCC90 (this=ECX), 0xCD190 (this=EAX, text=EDX), 0x8A700 (three stack arguments, ret 0xC).
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[27] = 1; }
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
@@ -185,7 +180,8 @@ void C_vt_003ABEA4::Slot3(int) {}
 C_vt_003ABEA4 g_screenA4;
 
 // --- 0x87DE0 (C_vt_003ABE3C::Slot0) ---
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern CFrontEndRequest g_frontEndRequest;
 void *volatile g_026Escape2[] = { &g_fe_46889C, &g_frontEndRequest, &g_game, &g_onlinePlayers, &g_onlineActivePlayer };
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.

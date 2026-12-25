@@ -1,6 +1,7 @@
 // Stand-ins and globals for RenderLoadingFrame (0x2F650, src/render/radialblur.cpp), shaped for the originals'
 // conventions (as b3_app_discerror.screen.cpp / b3_game_gameobj.update.cpp). HudFontTextWidth and DrawFontString
 // are the real ones (render2d_005, included by radialblur.init.cpp).
+#include "core/inobject.h"
 #include <xtl.h>
 #include "core/conv.h"
 #include "common/pin.h"
@@ -15,7 +16,7 @@ static void (*volatile g_ldFp)();
 static volatile int g_ldS[4];
 
 CB3Game g_game;                         // 0x004A71A0 (b2CE62; input at +0x706C = 0x004AE20C)
-bool g_fe_5A3749;                       // 0x005A3749
+#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
 struct CFont;
 extern CFont *g_font;                          // 0x004D6180
 extern bool g_feClearedFlag;               // 0x004D6B30

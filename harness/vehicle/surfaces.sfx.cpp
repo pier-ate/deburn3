@@ -6,7 +6,6 @@
 static void (*volatile g_fpSfx350)();
 static volatile int g_sSfx350a, g_sSfx350b;
 
-CSfxPlayer g_sfx;                       // 0x00411560
 
 // 0x141700: this and other on the stack, car=EDX, ret 8.
 static void __fastcall FSinkSfx350(int a, int b) { g_sSfx350a = a; g_sSfx350b = b; }

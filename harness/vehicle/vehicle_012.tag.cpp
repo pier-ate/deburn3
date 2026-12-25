@@ -18,7 +18,6 @@ static void (*volatile g_tagFp)() = TagClob;
 
 extern float g_tagRangeA;             // 0x0060E540
 extern float g_tagRangeB;             // 0x0060E560
-bool  g_fe_5A3759;                      // 0x005A3759
 CB3HUDManager g_hudManager;
 CFont *g_font;                          // 0x004D6180
 CGraphicsManager g_graphicsManager;     // 0x004D6170

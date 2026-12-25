@@ -15,7 +15,6 @@ static void (*volatile g_s0Clob2)();
 static volatile int g_s0Sink[48];
 
 CSaveGame g_saveGame;                   // 0x00420C88
-float g_timeStep;                       // 0x004AE1FC
 void *volatile g_s0Escape[] = { &g_saveGame, &g_timeStep };
 
 // 0x17790 CInput::MenuAccept and 0x17850/0x17890/0x178D0/0x17910/0x17A70/0x17AB0: the real bodies

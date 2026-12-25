@@ -22,7 +22,6 @@ CStateMachine g_saveFlow;               // 0x003F9BA0
 // g_menuFlow (0x567170): plain storage under the CMenuFlow symbol (only its CStateMachine part is used).
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
-CSaveDevice   g_saveDevice;             // 0x004D13C0
 int           g_saveSpaceNeeded;        // 0x0044CB14
 C_vt_003AAE44 g_s44; C_vt_003AAE40 g_s40; C_vt_003AAE24 g_s24; C_vt_003AAE20 g_s20; C_vt_003AAE1C g_s1c;
 void *volatile harness_escape[] = { &g_saveDevice, &g_saveFlow, &g_saveFlowMaster, &g_saveFlowMasterObj, g_menuFlowStorage };

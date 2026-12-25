@@ -4,6 +4,7 @@
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABF34_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABF34_H
 
+#include "core/inobject.h"
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
@@ -73,7 +74,7 @@ extern CgsID g_tourEvent;               // 0x00463C30
 extern CgsID g_tourTrack;               // 0x00463BD8
 extern int   g_fe_463B00;               // 0x00463B00 the game's mode
 extern bool  g_fe_463C65;               // 0x00463C65 ranked
-extern int   g_fe_4D4B34;               // 0x004D4B34 set when the chosen track is available
+#define g_fe_4D4B34 IN_OBJECT(g_game, 0x2d994, int *)  // 0x004D4B34 set when the chosen track is available
 
 void OnlineLoadGameInfo();              // 0xA3AA0
 
@@ -85,7 +86,11 @@ bool OnlineConfirmPressed();
 void OnlineCheckLobbyReady();           // 0xA19B0            // 0xA41B0
 bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback, cdecl)
 bool OnPlayerName(const char *tag, const char *name);                           // 0x9F790 (callback, cdecl)
-extern bool g_fe_5A3759;                // 0x005A3759
+#ifndef OWN_g_fe_5A3759
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#else
+extern bool g_fe_5A3759;  // 0x005A3759 (config/inobject_keep.txt)
+#endif
 // C_vt_003AB590's Release as the game inlines it: frees the widget's block on its layer.
 inline void FeReleaseBlockWidget(C_vt_003AB590 &w)
 {
@@ -247,10 +252,10 @@ struct COnlinePlayerInput
     short m_88;                         // +0x88 (0xA0BF0)
     char  m_pad8a[0x188 - 0x8a];
 };
-extern COnlinePlayerInput g_onlinePlayers[];    // 0x004AE724
-extern signed char g_onlineActivePlayer;        // 0x004AED45
+#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724
+#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 extern int g_fe_463B0C;                         // 0x00463B0C (placeholder: the lobby screen's m_5000)
-extern int g_fe_5A3740;                         // 0x005A3740 (placeholder: the lobby's host id)
+#define g_fe_5A3740 IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (placeholder: the lobby's host id)
 
 // Colours of the list rows (0x4054B0: normal, highlighted, own; placeholders). The front end's item
 // colours are g_feFade.colour (0x557880), g_feColourSelected (+0x10) and g_feColourHighlight (+0x20).

@@ -240,7 +240,7 @@ void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsi
 }
 
 // FUNCTION: 0x001c4ee0
-void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, const unsigned short *text, const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot, int style, const CVec4 *colour, CFont *font)
+void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, const CVec2 *anchor, const CVec2 *pivot, const unsigned short *text, const CVec2 *scale, int style, const CVec4 *colour, CFont *font)
 {
     SetupFontText(height, font, anchor, pivot, colour, text, g_2dTextDrawB[style]);
     CVec2 ts(scale->x / size.x, scale->y / size.y);
@@ -979,7 +979,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         break;
     case 1:
     case 2:
-        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, text, &cell->scale, &at, pivot, cell->style, &cell->colour, cell->font);
+        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, &at, pivot, text, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
@@ -1081,7 +1081,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
         break;
     case 1:
     case 2:
-        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, text, &cell->scale, &anchor, &pivot, cell->style, &cell->colour, cell->font);
+        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, &anchor, &pivot, text, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionTextB(zero, zero, cell->height, text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);

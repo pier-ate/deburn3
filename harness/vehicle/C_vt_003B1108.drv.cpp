@@ -4,6 +4,7 @@
 // T 71 / fcsw 30, a harness gets +15/+10, so 56/20 reproduces the game: TransformDirection 0x31330 out of
 // line from 0x1072A0, CVec4 operator*= / Dot / operator* / operator= out of line in 0x106D00)
 extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "vehicle/vtcar.h"
 #include "vehicle/vehiclesim.h"
@@ -14,8 +15,6 @@ extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
 #include "traffic/carview.h"
 
 extern char g_contactLock;                         // 0x00478A30
-CWorldStream g_worldStreams[2];             // 0x007397C8
-CSnapSession *g_session;                    // 0x004D5370
 CB3Game g_game;
 
 typedef void (CVtCar::*PFN_v)();
@@ -122,7 +121,7 @@ extern "C" __declspec(dllexport) void HarnessEntryBind(int part, CCarObject *car
 }
 
 // 0x106F20 (this=EAX; callers 0x12320A, 0x125A9B, 0x125B08).
-char g_64ACE8[0x10];                    // 0x0064ACE8 (the random generator state a, b)
+#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[0x10])  // 0x0064ACE8 (the random generator state a, b)
 float g_breakerRandScale;               // 0x0054F46C
 void *volatile harness_escape_box[] = { g_64ACE8, &g_breakerRandScale };
 extern "C" __declspec(dllexport) void HarnessEntryBox(CCarView *v)

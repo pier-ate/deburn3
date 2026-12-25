@@ -5,6 +5,7 @@
 #ifndef VEHICLE_NETSNAPSHOT_H
 #define VEHICLE_NETSNAPSHOT_H
 
+#include "core/inobject.h"
 #include "game/racers.h"
 
 enum { SNAP_MAX_RACERS = kMaxRacers };
@@ -46,12 +47,16 @@ struct CSnapshotBuffer
     bool Prepare();                     // 0x190220, this in ESI (flags_memcpy case)
 };
 
-extern CSnapshotBuffer g_snapshot;      // 0x0064B288
+#ifndef OWN_g_snapshot
+#define g_snapshot IN_OBJECT(g_world, 0x3c888, CSnapshotBuffer *)  // 0x0064B288
+#else
+extern CSnapshotBuffer g_snapshot;  // 0x0064B288 (config/inobject_keep.txt)
+#endif
 
 // --- Other modules' state read by FillHeader -----------------
 // The race state (counts at 0x73A1C0/4, racers) is include/game/racers.h.
 struct CSnapSession { char pad[0x70]; __int64 id; };
-extern CSnapSession *g_session;         // 0x004D5370
+#define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 
 extern int g_gameMode;                  // 0x00463AF4 (1, 3, ...)
 extern int g_gameSubMode;               // 0x00463AF8 (0..3)

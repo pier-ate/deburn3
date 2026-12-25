@@ -5,6 +5,7 @@
 #ifndef WORLD_TRAFFICLIGHT_H
 #define WORLD_TRAFFICLIGHT_H
 
+#include "core/inobject.h"
 #include "world/distancetable.h"
 
 struct CTrafficFrame;
@@ -57,7 +58,7 @@ struct CTrafficCar
     void UpdateFrame();              // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[m_49])
     void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8; not decompiled)
 };
-extern CTrafficCar g_trafficCars[];     // 0x0063DCB0
+#define g_trafficCars IN_OBJECT(g_world, 0x2f2b0, CTrafficCar (*)[])  // 0x0063DCB0
 
 enum { TRAFFICCAR_DRIVING = 1, TRAFFICCAR_STOPPING = 2, TRAFFICCAR_NONE = 0xFF };
 
@@ -90,7 +91,7 @@ public:
     // The neighbour (behind or ahead) closest to `car` along `path`. `this` is unused (ret 8).
     CTrafficCar *NearestNeighbour(const CTrafficPath *path, const CTrafficCar *car);  // 0x0019E430
 };
-extern CTrafficPath    g_trafficPaths[];    // 0x0060EC2C
+#define g_trafficPaths IN_OBJECT(g_world, 0x22c, CTrafficPath (*)[])  // 0x0060EC2C
 
 inline CTrafficPath *GetTrafficPath(unsigned char index)
 {
@@ -98,7 +99,7 @@ inline CTrafficPath *GetTrafficPath(unsigned char index)
         return 0;
     return &g_trafficPaths[index];
 }
-extern unsigned char  *g_laneCars;          // 0x00649B7C: car at each path point, 0xFF = none
+#define g_laneCars IN_OBJECT(g_world, 0x3b17c, unsigned char **)  // 0x00649B7C: car at each path point, 0xFF = none
 
 // Lanes controlled by one light.
 struct CLightLanes

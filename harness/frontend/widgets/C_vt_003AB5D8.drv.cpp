@@ -37,7 +37,6 @@ void CFeTexDict::Free(int layer, void *mem)
 
 // Init (0xE2880) and SetupArrow (0xE2A60) callees, as in widgets_006's former harness.
 CFeUVRect  g_feIconUVs[20];
-CTexture  *g_feArrowTexture[32];
 static volatile int g_sink5D8[4];
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink5D8[0] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"

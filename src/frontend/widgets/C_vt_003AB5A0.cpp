@@ -1,6 +1,7 @@
 // Button-prompt bar widget C_vt_003AB5A0 (g_widgetMgr+0xE70; config/tu_split.csv tu 305,
 // 0xCBE40-0xCD350, .CRT$XCU segment 290: headers H1 H2 H3 H5 H4 H6, then this file's statics).
 // p20_fe: the row layout helpers (0xCCF00, 0xCCFF0, 0xCD0A0) and the cursor poll (0xCD2A0).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/rdataconst.h"
@@ -19,7 +20,7 @@ float g_promptPadY = 4.0f;              // 0x004077D4
 // aggregate rather than CVec2, whose constructor would make it a dynamic (.CRT$XCU) initialiser.
 struct SPromptIconSize { float w; float h; };
 SPromptIconSize g_promptIconSize = { 42.0f, 32.0f };    // 0x004077D8 (h, at 0x004077DC, is also the row pitch)
-extern CTexture *g_promptIconTex[];     // 0x004645EC (one texture per row)
+#define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CTexture *(*)[])  // 0x004645EC (one texture per row)
 
 // Per-TU statics (.CRT$XCU dynamic initialisers: 0x570CC4, 0x570C84, 0x570C8C).
 static float kPromptScale = 0.6f;
@@ -677,6 +678,5 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CTexture *g_promptIconTex[5];                            // 0x004645EC
 float g_promptBoxTextH = StartValue(481.0f);             // 0x00570C64
 // ==== end of data ====

@@ -1,10 +1,10 @@
 // Harness driver for src/frontend/online/C_vt_003AC0C0.cpp.
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #define FE_STANDIN_PLAY
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_WIDGETMGR
@@ -44,8 +44,6 @@ void CFeTexDict::Free(int layer, void *mem)
 }
 CFeTexDict g_feTexDict;
 void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
-void *g_fe_57C1C4;
-ProtoHttpRefT *g_fe_57C1B8;
 // The online library: cdecl, outside LTCG; pointers escape.
 void *(*g_onlineAlloc)(int size, int flags);
 static void *volatile g_crtEsc[8];
@@ -120,7 +118,8 @@ CFont *g_font;
 
 #include "net/netvoice.h"
 // p346: OnlineTermsShow (0xA52F0) and its callees.
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 unsigned short *g_feTextHeap;
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_onlTosEscape3[] = { &g_fe_46889C, &g_feTextHeap };

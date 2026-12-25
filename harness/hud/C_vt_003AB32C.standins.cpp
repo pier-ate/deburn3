@@ -53,7 +53,6 @@ static CVec2 *volatile g_aligned;
 #define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_aligned = &al_v
 static volatile float g_initF;
 static volatile int g_initI;
-CVec4 g_feWhite;
 
 // 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
 bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)

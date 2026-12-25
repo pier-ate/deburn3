@@ -23,7 +23,6 @@ char g_eventRequestStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_eventRequest@@3VCEventRequest@@A=_g_eventRequestStorage")
 
 CB3Game g_game;
-CSnapSession *g_session;
 struct SProfileRecord;
 SProfileRecord *g_profile;
 // h10c: storage for the globals of 0x66C40 (undefined, they all shared one address: 34 -> 24).

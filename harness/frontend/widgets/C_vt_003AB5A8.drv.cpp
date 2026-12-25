@@ -1,4 +1,5 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "common/pin.h"
 // Harness driver for src/frontend/widgets/C_vt_003AB5A8.cpp.
 #include "frontend/C_vt_003AB5A8.h"
@@ -11,7 +12,7 @@
 #include "frontend/screenmgr.h"
 #define FE_WIDGETMGR_STORAGE
 
-extern bool g_fe_411C18;
+#define g_fe_411C18 IN_OBJECT(g_soundMgr, 0x6908, bool *)  // 0x00411C18
 void *volatile g_escape5A8 = &g_fe_411C18;
 CB3OnScreenKeyboardComponent g_w5A8;
 
@@ -22,7 +23,6 @@ extern const CFeIdPair g_fePageIds[];
 
 // p389_fron: 0xCED80 is decompiled (src); the text bank it reads.
 #include "core/textbank.h"
-CTextBank *g_textBank;
 void *volatile g_escapeTextBank[] = { &g_textBank };
 
 // 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8) is decompiled in src (match_m11);
@@ -193,7 +193,6 @@ unsigned short *g_feTextHeap;
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escapeCD7F0[] = { &g_feTextHeap };
 // w40b: the game takes the address of the two texture dictionary pointers (the icon cells' Find calls load them after the stores)
-CTexDict *g_hudTextures;
 void *volatile g_escapeTex5A8[] = { &g_feTextures, &g_hudTextures };
 static __declspec(noinline) void ProviderCD7F0()
 {

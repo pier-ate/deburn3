@@ -3,6 +3,7 @@
 // Decompiled: CAudioGame::Init, GetGameBankName, the listener control (vtable 0x3AD188),
 // LoadBanks, PlayTakedownHit and the cue tail. Not yet: 0x13EA20-0x13FE10 bodies, 0x1401F0-0x140D30.
 // Sound ids are base-40 names (build/agent_w3d/cgs.py).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/sfxplayer.h"
 #include "audio/sound3d.h"
@@ -337,8 +338,8 @@ void CAudioGame::UpdateTakeLoop()
     }
 }
 
-extern signed char g_audioVolumeA;      // 0x004AE1D5 (percent)
-extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
+#define g_audioVolumeA IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5 (percent)
+#define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
 extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 
 // FUNCTION: 0x0013f610
@@ -696,7 +697,7 @@ const char *GetGameBankName()
 
 // Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
 // Really a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h) that is not declared there yet.
-extern float g_engineDuckTime;
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // Sets the current listener's level and marks it changed. The dirty word is read and written through volatile (m48x, 0x13FA60 2 -> 0): the
 // word is then a value of its own, takes its step in the EAX / ECX / EDX rotation in each arm, and the two equal updates are joined only
@@ -976,7 +977,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     return true;
 }
 
-extern char g_mode_4D4C28[];            // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_mode_4D4C28 IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
 
 // (mvploop61: a trap hit at every award cue; MVP-tested.) Harness-visible since esc59: it used to cost Play
 // 0x141010 and StartTakeLoop 0x13F2C0 their match only because the driver's aligned caller held a CVec4 (EBX
@@ -1397,7 +1398,7 @@ void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
 }
 
 
-extern char g_mode_4D4C28[];            // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_mode_4D4C28 IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
 
 // FUNCTION: 0x001401f0
 // Per-frame tick of the cue player (this on the stack, ret 4): counts every cue's cooldown down, plays
@@ -1602,3 +1603,15 @@ void CSfxPlayer::PlayBoostGain()
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+extern const float g_k387C04 = 0.06f;                    // 0x00387C04
+extern const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;  // 0x0039C358
+extern const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64; // 0x0039C360
+float g_audio3EC22C = 2.0f;                              // 0x003EC22C
+float g_streamNearDist = 10.0f;                          // 0x003EC240
+int g_audio3EC24C = -1;                                  // 0x003EC24C
+int g_audio3EC970 = -1;                                  // 0x003EC970
+float g_audio5A8558 = StartValue(1.0f);                  // 0x005A8558
+// ==== end of data ====

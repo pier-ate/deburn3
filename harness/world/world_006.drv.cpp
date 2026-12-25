@@ -2,7 +2,6 @@
 #include "common/pin.h"
 #include "world/texanim.h"
 
-float g_worldTime;
 int   g_texAnimTick;
 int   g_texAnimPhase;
 int   g_sink;

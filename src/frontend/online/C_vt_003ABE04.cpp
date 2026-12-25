@@ -1,5 +1,6 @@
 // The "report player" screen C_vt_003ABE04 (g_screenMgr+0x6BE0) (config/tu_split.csv tu 252,
 // 0x977D0-0x98050, .CRT$XCU segment 240: headers H1 H2 H3 H5 H4 H6).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
@@ -13,7 +14,8 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
 #include "cg1/unicode.h"
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern float g_fe_56E788;               // 0x0056E788 (the menu width)
 extern float g_fe_56E78C;               // 0x0056E78C (the text box height)
 

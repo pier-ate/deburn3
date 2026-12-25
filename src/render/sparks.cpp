@@ -1,6 +1,7 @@
 // sparks (config/tu_split.csv tu 83, 0x44BF0-0x458C0, .CRT$XCU segment 77).
 // Scrape trails (include/render/sparks.h): allocation, point laying, expiry and drawing. A copy of
 // the skid-mark code (src/render/skids.cpp) for one type of 32 trails.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include <d3dx8math.h>
@@ -11,7 +12,7 @@
 #include "cg1/twod.h"
 #include "core/ftoi.h"
 
-extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
 CScrapeType g_scrapeTypes[SCRAPE_NUM_TYPES];   // 16-aligned through the type (render/sparks.h, mvp_loop57)
 CRandom     g_scrapeRandom;

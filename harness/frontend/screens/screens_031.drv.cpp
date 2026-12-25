@@ -3,7 +3,6 @@
 
 char        g_unlocked[kNumUnlockables];
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
-CRandom     g_feRandom;
 
 struct CScreenStub
 {

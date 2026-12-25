@@ -1,4 +1,5 @@
 // p247: stand-ins for the callees of CVehicleAudioMgr::Func_13EF40 (0x13EF40).
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/audiogame.h"
@@ -11,7 +12,7 @@
 static void (*volatile g_ufFp)();
 volatile int g_ufSink, g_ufA, g_ufB;
 float g_sfxVolumeScale, g_audio4A1EF0, g_sfxGainCScale;
-bool g_4D538C;
+#define g_4D538C IN_OBJECT(g_game, 0x2e1ec, bool *)  // 0x004D538C
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_audio4A1EF0
 // esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc567 (tools/escprune.py): g_audio4A1EF0 un-escaped again: 0x13EF40 189 -> 181, no MATCH lost (dropping

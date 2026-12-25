@@ -6,7 +6,6 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../frontend/fe_standins.h"
-CTextBank *g_textBank;
 #define ONL_WIDGETS
 #define ONL_SETUP_F0EA0
 #define ONL_ESCAPE_SCREEN_GLOBALS

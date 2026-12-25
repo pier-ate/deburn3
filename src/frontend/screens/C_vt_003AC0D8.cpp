@@ -4,6 +4,7 @@
 // 0x74940's inlined SetMode(1) jumps from the default/m_state==1 paths straight past the `m_mode == 4`
 // test: the compiler forwarded the just-stored m_mode, which it can't with the header's volatile field
 // (CMusicPlayer::SetModeForwarded).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -23,7 +24,8 @@
 #include "frontend/menuflow.h"
 #include "core/conv.h"
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern bool g_fe_4A1D46;                // 0x004A1D46
 extern const unsigned short g_feBlankText[];    // 0x0038F358  L" " (an object: a literal scores 5 in 0x74750, esc245)
 // 0x1E3D0 (flag=EAX, record=EBX, region on the stack, ret 4): whether a vehicle (flag) or event of

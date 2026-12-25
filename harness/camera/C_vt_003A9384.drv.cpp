@@ -6,7 +6,6 @@
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-CRacerSlotRec g_slotCars[8];                // 0x0064B380
 
 void C_vt_003A9384::V00() { g_sink = 0; }
 void C_vt_003A9384::V01() { g_sink = 1; }

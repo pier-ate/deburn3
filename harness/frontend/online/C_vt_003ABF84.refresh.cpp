@@ -1,5 +1,6 @@
 // Stand-ins for 0x97520 (COnlineScreen3ABF84::Refresh, p444_mix): the callees it calls and the
 // globals it reads (all owned by other TUs).
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include "frontend/online/screens_C_vt_003ABF84.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
@@ -50,7 +51,6 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 CFont *g_font;
 char g_feCameraTarget[16];
 CTextBank *g_textBank;
-CPlayerKey g_localPlayerKey;
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 unsigned short *g_feTextHeap;

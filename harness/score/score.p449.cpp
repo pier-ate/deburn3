@@ -6,8 +6,6 @@
 static void (*volatile g_fp449)();
 static volatile int g_s449, g_in449a, g_in449b;
 
-CBreakerState g_breakerState;           // 0x739C60
-bool g_fe_5A3759;                       // 0x5A3759
 
 // 0x17DB20: state=ESI, slot on the stack, ret 4.
 int __stdcall BreakerSlotShare(CBreakerState *state, int slot)

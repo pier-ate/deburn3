@@ -14,7 +14,6 @@ extern const CgsID  g_trackVariants[kNumTrackVariants] = { 6 };
 extern const CgsID  g_courses[kNumCourses + 2] = { 7 };
 int  g_courseEventCount[kNumCourses];
 char g_eventUnlocked[kNumEvents];
-CVehicleDb *g_vehicleDb;
 
 static void (*volatile g_fp)();
 static volatile int g_s;

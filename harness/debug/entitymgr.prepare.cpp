@@ -1,5 +1,6 @@
 // Stand-ins and globals for CB3World::Prepare (EntityMgr_LoadStep 0x1AA100), batch p485_mix.
 // Each callee is shaped to the registers the original call sites load (0x1AA131..0x1AA695).
+#include "core/inobject.h"
 #include "debug/entitymgr.h"
 #include "world/worldenv.h"
 #include "world/trafficnet.h"
@@ -20,12 +21,11 @@ static volatile int g_pv1, g_pv2, g_pv3, g_pv4, g_pv5, g_pv6, g_pv7, g_pv8, g_pv
 
 // ---- data ----
 bool  g_feFlag_55927C;                  // 0x0055927C
-char  g_mode4D4290[0x20];               // 0x004D4290
-char  g_name57C398[0x40];               // 0x0057C398
+#define g_mode4D4290 IN_OBJECT(g_game, 0x2d0f0, char (*)[0x20])  // 0x004D4290
+#define g_name57C398 IN_OBJECT(g_netSession, 0x9a18, char (*)[0x40])  // 0x0057C398
 char  g_name3B1268[0x10];               // 0x003B1268
-CTextBank *g_textBank;                  // 0x004D532C
-short g_racerNames4CFAD4[6 * 0x12];     // 0x004CFAD4
-void *g_raceMode4D5370;                 // 0x004D5370
+#define g_racerNames4CFAD4 IN_OBJECT(g_game, 0x28934, short (*)[6 * 0x12])  // 0x004CFAD4
+#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
 // esc329: re-escaped g_feFlag_55927C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_prep[] = { g_mode4D4290, g_name57C398, g_name3B1268, &g_textBank,
                                          g_racerNames4CFAD4, &g_raceMode4D5370, &g_feFlag_55927C };

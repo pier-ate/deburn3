@@ -23,21 +23,12 @@ extern const float g_k3A2D50 = 2.5f;
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;
-CTextBank     *g_textBank;
-CFont         *g_hudFont;
-CRaceState     g_raceState;
-CPlayerCar     g_playerCars[2];
-int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
 // g_hudManager.white: defined in src/hud/hud_009.cpp (tools/datadefs.py)
 CVec2          g_hudAnchors[9];
 extern const int g_hudStateMasks[];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexDict      *g_hudTextures;
-CPlayerInput **g_playerInputs;
-float          g_padTime, g_worldTime, g_frameTime;
-bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 // g_hudManager: defined in src/hud/hud_009.cpp (tools/datadefs.py)

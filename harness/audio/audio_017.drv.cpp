@@ -6,7 +6,6 @@
 static void (*volatile g_fp)();
 volatile int g_audioSink;
 
-void *g_ambientBank;
 extern const CgsID kAmbientSoundB;  extern const CgsID kAmbientSoundA;
 void *volatile harness_escape = &g_ambientBank;
 

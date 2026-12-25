@@ -1,6 +1,7 @@
 // Track (world) audio: crash and ambience sounds (provisional; config/tu_split.csv tu 410,
 // 0x14A6A0-0x151EC0, .CRT$XCU segment 391; header blocks H1 H2 H3 H5 H4). The object is
 // g_trackAudio (0x0040F270, audio/trackaudio.h).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/rdataconst.h"
 #include "audio/trackaudio.h"
@@ -348,8 +349,8 @@ struct CTrackAudioWindows
     unsigned char m_8DF;                // +0x8DF disabled
 };
 extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): the replay listener cone
-extern int g_numLocalRacers;            // 0x0073A1C0
-extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
+#define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
 
 // FUNCTION: 0x00150040
 // Starts the one-shot fade sound of the cue window at +0x640 (like 0x150480): once its start time has come
@@ -1283,8 +1284,8 @@ void CTrackAudio::Func_151490(const CVec3f *pos, float t, bool flag)
     }
 }
 
-extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; stride 0x27E0)
-extern float g_engineDuckTime;          // 0x0040E12C (g_soundMgr+0x2E1C: the count cue may retrigger after this time)
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C (g_soundMgr+0x2E1C: the count cue may retrigger after this time)
 // Link-only escape (p572, esc229 linkctx.py kind 2). /OPT:REF drops the array.
 __declspec(selectany) void *volatile g_linkEscapeEngineDuck[] = { &g_engineDuckTime };
 
@@ -1487,7 +1488,7 @@ struct CModeSlot36
     virtual int Slot36();
 };
 
-extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
+#define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
 
 // The listener matrix of a camera: the quaternion's rotation with the camera position as the
 // translation row (ToMatrix leaves that row unset).
@@ -1606,10 +1607,10 @@ void CTrackAudio::Update()
 }
 
 extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): the replay listener cone
-extern int g_numLocalRacers;            // 0x0073A1C0
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 
 
-extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; stride 0x27E0)
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 
 // FUNCTION: 0x0014db50
 // Starts the one-shot HUD-hidden cue sound at `pos` (this=EAX, pos/time/forced on the stack, ret 0xC): needs a
@@ -2640,7 +2641,7 @@ void CTrackAudio::Func_150670()
 
 // ---- MVP draft (round 23): the track audio load step, polled by CAudioGame::Func_13EA20 state 9. ----
 #include "audio/ambientaudio.h"
-extern bool g_752D80;                       // 0x00752D80
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 extern const char *g_trkPropGroup3EC388;    // 0x003EC388 "Sound/Prop/Cone/"
 extern const char *g_trkPropGroup3EC38C;    // 0x003EC38C "Sound/Prop/Card Box/"
 extern const char *g_trkPropGroup3EC390;    // 0x003EC390 "Sound/Prop/Metal Box/"

@@ -10,8 +10,6 @@
 #include "vehicle/netsnapshot.h"
 
 CB3Game   g_game;
-CRaceState g_raceState;
-CSnapSession *g_session;
 void *volatile harness_escape[] = { &g_game, &g_raceState, &g_session };
 
 // 0x194200: b=ECX, a=EDX, leaf.

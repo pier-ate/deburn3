@@ -1,5 +1,6 @@
 // Stand-ins for the callees of 0xA9590 COnlineScreen3ABE74::Activate (p454_fe); copied from
 // C_vt_003ABE7C.enter.cpp (the same callees with the same conventions).
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003ABE74.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/widgetmgr.h"
@@ -18,7 +19,8 @@ static void *volatile g_acEsc[8];
 static CVec4 *volatile g_acV16;
 
 unsigned short *g_feTextHeap;
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_acEscape[] = { &g_feTextHeap, &g_fe_46889C };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).

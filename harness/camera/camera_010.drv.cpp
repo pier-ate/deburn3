@@ -4,7 +4,6 @@ extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #include "vehicle/carentity.h"
 
-CPlayerSlot g_playerSlots[4];
 CEngineAudioParams g_params;
 float g_sink;
 

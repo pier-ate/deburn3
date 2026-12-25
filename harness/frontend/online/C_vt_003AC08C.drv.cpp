@@ -4,7 +4,6 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 // g_minusSign (0x3F7B0C) as raw storage so LTCG cannot see its size (the game reads it with a 16-bit load).
 extern "C" unsigned short g_minusStorage[2];
 unsigned short g_minusStorage[2] = { '-', 0 };

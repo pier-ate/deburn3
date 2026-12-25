@@ -1,6 +1,7 @@
 // The tournament task (vtable 0x003AA0F8): rounds of races on a fixed list of events, with
 // running totals and a running order (config/tu_split.csv tu 52, 0x2D7B0-0x2DD30).
 // Placeholder names throughout.
+#include "core/inobject.h"
 #include <string.h>
 #include "assets/idlist.h"
 #include "frontend/menuflow.h"
@@ -48,11 +49,12 @@ public:
     bool  m_started;                    // +0xB4
 };
 
-extern bool  g_raceOver;                  // 0x00752D32
+#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 extern CgsID g_tourEvent;               // 0x00463C30
 extern CgsID g_tourTrack;               // 0x00463BD8
 extern bool  g_tourPairs;               // 0x00463C64
-extern CgsID g_tourRaceIds[];           // 0x00463B70
+extern int g_fe_463B70;  // 0x00463B70
+#define g_tourRaceIds IN_OBJECT(g_fe_463B70, 0, CgsID (*)[])  // 0x00463B70
 extern int   g_tourRaceArgs[];          // 0x00463BB0
 
 // Link-only escape (p572/p587): in the final link g_tourPairs resolves to the data blob, so LTCG would

@@ -1,5 +1,6 @@
 // Driver and stand-ins for RenderTraffic (0x1A4710, src/world/trafficmodels.cpp; mvp_loop87): the traffic and flow-car
 // draw of one view. Every callee gets the game's convention.
+#include "core/inobject.h"
 #include "world/trafficnet.h"
 #include "world/trafficnode.h"
 #include "world/worldstream.h"
@@ -21,15 +22,13 @@ static volatile float g_fR;
 static void *volatile g_pR;
 
 CViewCamera *g_currentView;                       // 0x004D6520
-CWorldStream g_worldStreams[2];                   // 0x007397C8
-char g_racePlayerRacer73BB8C[0x27E0 * 2];         // 0x0073BB8C
+#define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
 CModelBlurState g_modelBlurState;                 // 0x004D6C90
 unsigned char g_trafficDrawOn;                    // 0x004D61CD
 float g_trafficLodFar;                            // 0x004D61E4
 float g_trafficLodNear;                           // 0x004D61E8
-float g_trafficDrawDist2;                         // 0x0060E944
+extern float g_trafficDrawDist2;                         // 0x0060E944
 char g_viewFrustum[0x100];                        // 0x004D67F0
-unsigned char g_flowFlagsC20[0xC50 * 2];          // 0x004D0740
 CVec4 g_axisX;                                    // 0x004175F0
 CVec4 g_axisY;                                    // 0x00417600
 CB3EffectsManager g_effectsManager;                                   // 0x005A9A00

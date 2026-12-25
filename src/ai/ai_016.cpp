@@ -1,5 +1,6 @@
 // AI road/planner helpers (config/tu_split.csv tu 472, 0x1718A0-0x179760). Only the small
 // functions are decompiled so far. Names are placeholders.
+#define OWN_g_pickupState            // (b6x) config/inobject_keep.txt
 #include "ai/airoad.h"
 #include "ai/aiplanner.h"
 #include "core/rdataconst.h"
@@ -106,17 +107,16 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
 
 // FUNCTION: 0x00174a50
 // True when node a is ahead of node b along the track (within half its length on a loop).
-// h12a: the flip goes through a reference to the local, so LTCG counts this read-only leaf as a memory writer and
-// CalculateNextTargetPosition 0x176AF0 re-reads its fields after each call, as the game does.
+// m49x: plain, so callers see a read-only leaf (h12a's reference to `half` made it a memory writer): 0x176AF0 keeps m_216 over the call
+// and, short of registers, loads it twice (`mov cx,[+216h]; movzx ebx,cx` .. `mov ax,[+216h]`), as in the game.
 bool CRoadSeg::IsBefore(unsigned short a, unsigned short b)
 {
     CRoadTrack *t = m_track;
     int half = t->m_count >> 1;
     int d = a - b;
     if (t->m_loops) {
-        int &limit = half;
         if (d < 0)
-            limit = -limit;
+            half = -half;
         if (d < half)
             return true;
         return false;
@@ -1278,6 +1278,8 @@ static __forceinline bool WithinRange(float x, float k)
 // m21s (26 forms, 42 holds): the clear walk's node read once into a local 52 (unsigned) / 81; an unsigned first-walk node and a volatile second one 55; byte-offset
 // rows 133, the first test peeled off the free walk 136-193.
 // m17s (13 forms, 42 holds): compare through an aggregate or memcpy, `seg = dseg` first, a volatile segment in the clear walk 42; others 77-191.
+// m51x (42 kept, 15 builds): both arms of the game begin with `movzx eax,[planner + 1D8h]` (moved in front of the jne), ours with the [1D4h] load:
+// each first walk needs the node index before the segment. Index in a local there 69-133, with the segment re-read 42.
 // FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 42; m2s 54 -> 42: the clear walks share one `next`, all slots
 // agree now. After it: the node read once after ClearAhead's result and passed to both first walks (it is then loaded in front of the
 // jne, as in the game) 47-180, the free walk's node as a plain read 179. k2a unchanged (~255 forms): the node read once after ClearAhead's result
@@ -1597,17 +1599,13 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
     p->m_node210 = node;
 }
 
-// m5s: 61 reached (60 builds), not used: `int d = (s ? a : a) - (s ? b : b);` in SegIsBefore gives the game's separate word load
-// (`mov cx,[+0x216]; movzx ebx,cx`); it needs the equal arms on both operands. Left there: +0x1D8 loaded before the segment,
-// `mov eax,ebp` moved above a je, one `push 0`.
-// m7s (57 builds): the result block is equal now, its source order read off the registers (74 -> 68). With m5s's equal arms 55, plus a
-// `CRoadSeg *sg = seg;` local for the first test 49, plus volatile reads of m_node / seg into locals in front of the half-way stores 44;
-// not used, not 0. Left at 44: +0x1D8 before the segment at 0x176B40, EAX / EDX of the half-way track, the load of +0x216 at 0x176E12
-// (AX in the game; ours takes CX, so `mov eax,ebp` is common to both arms and moves above the je) and one `push 0`.
-// m13s 68 unchanged (41 builds), scratch 24: the half-way node and segment read through volatile locals and a BLOCK_BORDER in front of
-// `chosen = m_216`. Left there: +0x1D8 loaded before the segment, EDX for EAX at 0x176C2B, AX for CX at 0x176E12, one push 0, one `mov eax,ebp`.
-// Equal arms on m_216 give AX but cost the result block (184).
-// FUNCTION: 0x00176af0 (NONMATCHING 60; m34x 68 -> 60: the fields as members instead of reference locals (24 builds); m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
+// m49x 60 -> 6 (45 builds), all plain C++: IsBefore 0x174A50 is a read-only leaf again (the word load in the first test, the reload of
+// m_216, one `push 0`, one `mov eax,ebp`), each path ends with its own copy of ApplyLaneChoice + distance (they merge, but the copy
+// behind the first part comes earlier in the EAX / ECX / EDX rotation, tools/scratchorder.py), and the byte at +0x212 is addressed
+// through `this` (its stores no longer depend on the others). Left: `movzx eax,[+1D8h]` one row early in the first hop loop. Cause known
+// (tools/schedorder.py): RoadLaneCheck must not count as a memory writer either. With a plain ClearAhead 0x173C60 this function is at 0,
+// but UpdateCurrentSegment 0x176290 (0 -> 526) and UpdateTarget 0x175B10 (42 -> 140) are fitted to the writer.
+// FUNCTION: 0x00176af0 (NONMATCHING 6; history: m34x 68 -> 60: the fields as members instead of reference locals (24 builds); m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
 // result block): m_node218 stored before m_216; exits through one inline setter that also applies the choice 76-79 (212-239 with
 // UpdateRoadDistanceInl); k1a 97 -> 76 (~1,570 generated forms): LaneEdgeSetup takes the side and the first node as parameters
 // (the game tests and passes its own copies after the lane step), m_214 stored after the three floats, the last lane choice and the
@@ -1631,8 +1629,7 @@ void CAIPlanner::CalculateNextTargetPosition()
     CONV_STACK_THIS();
     char *base = (char *)this;
     // m34x: the segment, the state (m_1f8) and the chosen node (m_node210) are used as members, all three; reference locals
-    // for any of them make the later stores depend on each other (68)
-    unsigned char &chosenFlag = *(unsigned char *)(base + 0x212);
+    // for any of them make the later stores depend on each other (68). m49x: the same for the byte at +0x212 (m_212).
 
     if (m_1fc != 0 && m_1fc != 1) {
         // Lane following is off (or being re-acquired): step the lanes, hopping to the linked segments until
@@ -1701,17 +1698,22 @@ void CAIPlanner::CalculateNextTargetPosition()
             }
             m_1f8 = 0;
             m_node210 = first;
-            chosenFlag = 0;
+            *(char *)&m_212 = 0;
             ApplyLaneChoice();
             UpdateRoadDistance();
             return;
         }
     apply_node218:
         ChooseLaneNode(this, 2, m_node218);     // k1a: the node is loaded before the state is stored (97 -> 91)
+        ApplyLaneChoice();                      // m49x: every path has its own copy of the end
+        UpdateRoadDistanceInl(this);
+        return;
     } else {
         switch (m_1f8) {
         case 1:
-            break;
+            ApplyLaneChoice();
+            UpdateRoadDistanceInl(this);
+            return;
         case 2: {
             {
                 CRoadSeg *s = SegOf(this);
@@ -1741,7 +1743,7 @@ void CAIPlanner::CalculateNextTargetPosition()
                         if (road->IsBefore(first, here)) {
                             m_1f8 = 0;
                             m_node210 = first;
-                            chosenFlag = 0;
+                            *(char *)&m_212 = 0;
                         } else if (road->IsBefore(b, here)) {
                             m_1f8 = 1;
                             m_node210 = b;
@@ -1781,8 +1783,6 @@ void CAIPlanner::CalculateNextTargetPosition()
             return;
         }
     }
-    ApplyLaneChoice();
-    UpdateRoadDistanceInl(this);
 }
 
 // w49j: StepLanes MATCHes only with AILaneStep's `unsigned short node` (the pushed node is `xor ecx,ecx; mov cx,[this+0x1D8]`;
@@ -3723,6 +3723,8 @@ static __forceinline void NormaliseInline(CVec4 *p)
 // m12s (29 builds, 44 holds; 38 in scratch): equal arms on `(int)c0 > (int)e0` around the outer `m_diverted = false` put c0 / e0 in
 // ESI / EDI and make the first half right. Left: the racer pointer at the two late calls has to count twice (first free register) and
 // still be read behind p140's push; every form that counts it twice reads it in front (38-49).
+// m51x (34 kept, 43 builds): the late racer must be a named value in EAX loaded between the pushes. The racer passed as one more AISplineEval
+// argument that the callee never reads (LTCG drops it) does that: 35 with only p140's register, one reload and a pad left; not kept.
 // FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING 34; t3x 44 -> 34: ESI / EDI right, left: m12s's racer pointer at the two late calls and the scratch registers behind it; i3a, 463 generated forms; i1a unchanged: 173 climbed forms (the spline
 // evaluation through inlined wrappers, pointer locals per arm / late / as expressions, a switch on the mode, a cross helper); h6a unchanged: ~480 climbed forms (vector locals, statement order). h2a unchanged: the block's vectors as typed members instead of the pointer locals 90-95 (4 forms), permuter 1535 variants nothing; f16b lead: `CVec4 *e0` declared ABOVE the GetSplineIndices call gives the game's c0=ESI/e0=EDI everywhere (e0's web then overlaps the idx argument in ESI) but emits `lea edi,[ebx+0xe0]` before that call and moves one shufps: 48, 26 rows instead of 32, not kept; the game's lea sits at the push, so the real cause is another overlap with ESI. f16b also tried without change (44): a CVec4 copy for the first cross too (49), e0 / c0 as member expressions in the cross, the normalise or the call, `*p110 = *c0`, p140 declared before p130, a `view` local for the seg argument; worse: p140 or p130+p140 as expressions at the calls (70), `m_second = true` after the call (140), c0 declared above the call (57), all pointer locals at the top (48). esc532 65 -> 44:mode-2 arm `int n2 = car->m_n2;` before the span call (unsigned short local: 60; int: movzx + cvtsi2ss as the game), c0 read into a CVec4 copy for the second cross (55); left: c0=EDI/e0=ESI swap (p110 copy through a member expression, e0 declared first: no change) and the m_racer load before AISplineEval placed before the p140 push in both arms; esc390 119 -> 65: a `track` local read before the GetSplineIndices call (the game loads seg->track before node; arguments evaluate right to left, so an inline `this` expression is read last); left: c0=EDI/e0=ESI where the game has c0=ESI/e0=EDI (c0/e0 declaration order and member expressions instead of pointer locals are identical), the 1.0 address register (ECX vs EDX), the second cross's load order and the mode-2 arm's m_n2 load placement; earlier notes: all ops, branches, calls and the two arm bodies match; register homes differ: the game keeps c0=ESI/e0=EDI (ours swapped), racer in ECX at entry (ours EAX), and the 1.0 constant address in ECX/EDX; tried: out-of-line Normalise (game expands 4 inline, so NormaliseInline), operator= vs .v vs _mm_store_ps for the cross stores (only the store form reproduces the reload), decl order of e0/c0, car local vs m_racer, local n for node/float; permuter candidate)
 // Builds the six control points through the car's current segment/node (the six nodes from GetSplineIndices)

@@ -1,6 +1,7 @@
 // Harness driver for src/render/eatrax.cpp (run with eatrax.twod.cpp and eatrax.texdict.cpp).
 // Call sites: 0x163B1 InitEATraxSprite (sprite from AllocSprite in EDI), 0x16C77 CB3EATraxDisplay::Render
 // (mov esi,0x45BAD0); DrawEATrax is the sprite's draw callback (cdecl through a pointer).
+#include "core/inobject.h"
 #include "render/eatrax.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -13,7 +14,7 @@ CFont  *g_font;
 int g_screenWidth, g_screenHeight, g_safeAreaRight, g_safeAreaLeft, g_safeAreaTop;
 // The screen metrics sit in a mode structure whose address the game takes (load order in 0x2EB50).
 void *volatile g_scrEsc[] = { &g_screenWidth, &g_screenHeight, &g_safeAreaRight, &g_safeAreaLeft, &g_safeAreaTop };
-volatile float g_timeNow;
+#define g_timeNow IN_OBJECT(g_game, 0x7060, volatile float *)  // 0x004AE200
 
 static void (*volatile g_fp)();
 int g_viewSink[4];

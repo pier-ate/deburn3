@@ -1,5 +1,6 @@
 // A front-end bar sprite (config/tu_split.csv tu 348, 0xFB810-0xFBCE0). Front-end 2D code
 // filed under net/ (see include/net/fesprites.h). 0xFB900 (the draw callback) is not decompiled.
+#include "core/inobject.h"
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 #include "frontend/C_vt_003AB5D8.h"
@@ -98,7 +99,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
 
 // Superseded MVP draft (local arrays: frame 0xF4 where the game's is 0x28 through g_2dCorners); kept for reference only.
 #ifdef B3_NET005_DRAWFEBAR_DRAFT
-extern C2DTexture *g_feBarTexture;      // 0x00464654 (g_carSlots+0x63C; placeholder name)
+#define g_feBarTexture IN_OBJECT(g_carSlots, 0x63c, C2DTexture **)  // 0x00464654 (g_carSlots+0x63C; placeholder name)
 extern float g_barTipWidth;             // 0x00409880 (12.5)
 #define g_feBarUv g_feBarUV             // b3x: one object, declared above (0x57284C..0x572874: 0.03125, 0.453125, 0.46875, .., 0.03125, 0.03125, 0.421875, 0.46875)
 

@@ -5,6 +5,7 @@
 #ifndef SCORE_BOOSTFX_H
 #define SCORE_BOOSTFX_H
 
+#include "core/inobject.h"
 #include "core/vec4.h"
 #include "game/racers.h"
 #include "race/playerflow.h"
@@ -34,8 +35,8 @@ struct CBoostView
     float m_74;                         // +0x74
 };
 
-extern float g_boostFxA;                // 0x007397C0
-extern float g_boostFxB;                // 0x007397C4
+#define g_boostFxA IN_OBJECT(g_world, 0x12adc0, float *)  // 0x007397C0
+#define g_boostFxB IN_OBJECT(g_world, 0x12adc4, float *)  // 0x007397C4
 
 // 0x179C90: fills `fx` for racer `racer` (flow=ECX, racer=EDI, view=EBX, fx=ESI, bar on the stack,
 // ret 4).

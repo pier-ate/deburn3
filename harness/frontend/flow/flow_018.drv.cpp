@@ -1,5 +1,6 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/flow/flow_018.cpp.
+#include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "frontend/p17_fe.h"
 #include "audio/soundmgr.h"
@@ -34,12 +35,7 @@ CB3Game g_game;
 CFeFade g_feFade;
 void *g_feCurrentScreen;
 bool g_feFlag_55927D;
-int g_fe_463AF0;
 extern int g_fe_463AFC;
-float g_audioTime;
-CgsID g_raceMusicId;
-CB3FrontEnd g_frontEnd;
-CSnapSession *g_session;
 bool g_fe_463D49;  extern bool g_fe_463D4F;  extern bool g_fe_463D4E;  extern bool g_fe_463D4A;
 extern unsigned short *g_fe_467730[];
 void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC, &g_fe_463D4F };
@@ -183,11 +179,9 @@ C_vt_003AC1D8 g_state228;
 C_vt_003AC1C8 g_state528;
 C_vt_003AC1A4 g_state568;
 C_vt_003AC1D4 g_state100;
-CNetComms g_netComms;
-signed char g_onlineActivePlayer;
 STourSetup g_tourSetup;
-int g_fe_55C468;
-unsigned g_fe_55BDA0[5];
+#define g_fe_55C468 IN_OBJECT(g_screenMgr, 0x30d8, int *)  // 0x0055C468
+#define g_fe_55BDA0 IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0
 bool g_tourPairs;
 void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_fe_55BDA0, &g_tourPairs,
                                 &g_onlineActivePlayer, &g_netComms };
@@ -219,9 +213,9 @@ void CInput::ReleasePlayer(char player)
 // Tour-pick globals and the five-item screen's neighbours (owners elsewhere).
 CgsID g_tourEvent, g_tourTrack;
 int g_fe_463B08, g_fe_463C3C;
-int g_fe_55C44C[4];
-int g_fe_559F70[5];
-bool g_fe_559F88;
+#define g_fe_55C44C IN_OBJECT(g_screenMgr, 0x30bc, int (*)[4])  // 0x0055C44C
+#define g_fe_559F70 IN_OBJECT(g_screenMgr, 0xbe0, int (*)[5])  // 0x00559F70
+#define g_fe_559F88 IN_OBJECT(g_screenMgr, 0xbf8, bool *)  // 0x00559F88
 void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_fe_463C3C, g_fe_55C44C,
                                g_fe_559F70, &g_fe_559F88 };
 
@@ -249,8 +243,6 @@ bool C_vt_003ABE2C::Activate()
 }
 // 0x6B920 (C_vt_003AC1C4::OnMessage) callees.
 extern bool g_fe_463D52;  extern bool g_fe_463D51;  extern bool g_fe_463D4D;  extern bool g_fe_463D4C;
-bool g_fe_5A3759;
-bool g_raceOver;
 // h18c: g_flowMessage escapes as well (0x6BC40), as in the whole-program link; g_language must not (h19c).
 void *volatile g_escOnMsg[] = { &g_fe_463D4C, &g_fe_463D4D, &g_fe_463D51, &g_fe_463D52, &g_fe_5A3759, &g_raceOver,
                                 &g_flowMessage };

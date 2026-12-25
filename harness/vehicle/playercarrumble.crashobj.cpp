@@ -1,4 +1,10 @@
 // Driver entry and stand-ins for CCrashObj::Init (0x11A020, p255_veh).
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -12,8 +18,8 @@ static void __fastcall CiFSink(int x, int y) { g_ci += x ^ y; }
 static void (__fastcall *volatile g_cifsink)(int, int) = CiFSink;
 
 CHullVec g_axisNegY;                    // 0x00413110 (needed by MakeBox)
-char g_64ACE8[0x10];                    // 0x0064ACE8 (the random generator state a, b)
-float g_worldTime;                      // 0x0060EA20
+#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[0x10])  // 0x0064ACE8 (the random generator state a, b)
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 float g_breakerRandScale;               // 0x0054F46C
 void *volatile harness_escape_crashobj[] = { g_64ACE8, &g_worldTime, &g_breakerRandScale };
 

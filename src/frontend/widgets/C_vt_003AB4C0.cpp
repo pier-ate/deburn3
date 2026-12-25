@@ -1,5 +1,6 @@
 // Front-end widget CB3HelpBarComponent (config/tu_split.csv tu 299, 0xC9870-0xCAE70, .CRT$XCU segment
 // 284: headers H1 H2 H3 H5 H4 H6). 13 functions; only Release is decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB4C0.h"
@@ -48,7 +49,8 @@ void CB3HelpBarComponent::Release()
     }
 }
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C the single help entry
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
 // FUNCTION: 0x000c9f10
 void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float width)
@@ -694,7 +696,7 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
 static CVec2 s_pivotLeft(0.0f, 0.5f);   // 0x407308
 static CVec2 s_pivotRight(1.0f, 0.5f);  // 0x407310
 extern float g_fe_570848;               // 0x00570848
-extern float g_engineDuckTime;              // 0x0040E12C (g_soundMgr+0x2E1C, placeholder)
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C (g_soundMgr+0x2E1C, placeholder)
 
 // FUNCTION: 0x000ca700
 // Shows an amount of money in the money box: the text goes on the right of the last box or on the
@@ -734,8 +736,7 @@ void CB3HelpBarComponent::Func_CA700(int pos, bool last)
 extern int   g_feScreenPhase;           // 0x00557A64
 extern float g_fe_557A60;               // 0x00557A60 (screen transition progress, 0..1)
 extern float g_fe_570814;               // 0x00570814 (half of the 0.8 s pulse)
-extern bool  g_752D80;                  // 0x00752D80
-extern float g_audioTime;               // 0x004AE200
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // The help bar's pulse state as this-relative member arrays (esc476: the phase-5 loop walks
 // &pulsing[i], &sprites[1 + i] and &baseSize[i] as the game does only when they are members, esc473).

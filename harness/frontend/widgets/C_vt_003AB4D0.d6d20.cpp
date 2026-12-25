@@ -8,7 +8,6 @@
 #include "common/pin.h"
 #include "core/conv.h"
 
-CVehicleDb *g_vehicleDb;                // 0x004D1FE8
 CFeFade g_feFade;                       // 0x00557880
 void *volatile g_d6d20Esc[] = { &g_vehicleDb, &g_feFade };
 

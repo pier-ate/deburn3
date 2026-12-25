@@ -1,4 +1,5 @@
 // Race flow: per-player flow record and part state (config/tu_split.csv tu 448, 0x163DF0-0x166EB0).
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "world/worldstream.h"          // CWorldStream::ReadyB
 #include "core/rdataconst.h"            // g_k3A7F34
@@ -749,7 +750,7 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
     }
 }
 
-extern float g_raceFrameTime;           // 0x004D53B0
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
 // FUNCTION: 0x001653a0
 // Advances the record's timer and counts the live entries whose time lies inside [t0, t0 + dt);
@@ -1635,8 +1636,8 @@ struct SFlowSlot
     char            m_disabled;     // +0x08
     char            pad09[7];
 };
-extern SFlowSlot     g_flowSlots[20];       // 0x00734FC0
-extern unsigned char g_flowSlotCount;       // 0x0073554C
+#define g_flowSlots IN_OBJECT(g_world, 0x1265c0, SFlowSlot (*)[20])  // 0x00734FC0
+#define g_flowSlotCount IN_OBJECT(g_world, 0x126b4c, unsigned char *)  // 0x0073554C
 extern float         g_flowReachSqA;        // 0x005A9278
 extern float         g_flowReachSqB;        // 0x005A9288
 

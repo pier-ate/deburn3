@@ -1,4 +1,5 @@
 // HUD TU 106 (config/tu_split.csv, 0x57040-0x58AD0). Only small pieces are decompiled so far.
+#include "core/inobject.h"
 #include <stdio.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -93,9 +94,9 @@ void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 *
 template <class T> static __forceinline T &PField(const void *base, int off) { return *(T *)((char *)base + off); }
 
 extern unsigned char g_463C60;          // 0x00463C60 compared with progress+0x68 (0x24400)
-extern CB3GameMode g_multiRules0;         // 0x004D4B40
-extern CB3GameMode g_multiRules2;         // 0x004D4C28
-extern CB3GameMode g_teamRules1;          // 0x004D4EA0
+#define g_multiRules0 IN_OBJECT(g_game, 0x2d9a0, CB3GameMode *)  // 0x004D4B40
+#define g_multiRules2 IN_OBJECT(g_game, 0x2da88, CB3GameMode *)  // 0x004D4C28
+#define g_teamRules1 IN_OBJECT(g_game, 0x2dd00, CB3GameMode *)  // 0x004D4EA0
 
 // The text ids of the three rank messages (0x38983C: "you are ..." / 0x389848: "N places to ...").
 static const int kRankText[3] = { 0x889, 0x88A, 0x88B };

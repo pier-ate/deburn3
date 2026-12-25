@@ -28,5 +28,4 @@ void CSfxPlayer::PlayKbDelete() { g_pqSink[12] = (int)this; g_pqClob(); }
 #include "game/raceobj.h"
 #include "../../../src/game/game_002.cpp"
 #include "../../../src/game/game_001.cpp"
-volatile float g_timeNow;
 bool CPad::IsComboHeld() { g_pqClob(); return g_pqSink[13] != 0; }

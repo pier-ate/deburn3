@@ -1,6 +1,7 @@
 // Harness driver for src/audio/vehicleaudio.cpp.
 #define SOUNDCORE_MGR
 #define SOUNDCORE_REAL_ISPLAYING
+#include "core/inobject.h"
 #include "soundcore.standins.h"
 #include "sfxplayer.standins.h"
 #include "audio/vehicleaudiomgr.h"
@@ -35,9 +36,6 @@ CEngineLayerCfg g_engineLayerCfg[3];
 extern const char *g_genericBankPath;
 void *volatile harness_escape_va[] = {g_engineLayerCfg, &g_genericBankPath};
 
-CVoiceRec g_voiceRecords[158];
-unsigned char g_freeVoiceList[256];
-unsigned int g_numFreeVoices;
 void *volatile harness_escape_pool[] = {g_voiceRecords, g_freeVoiceList, &g_numFreeVoices};
 
 // 0x1CCDA0: this=ESI (used twice after a call).
@@ -73,7 +71,6 @@ void CVehicleSoundSlot::Update() { g_coreSink = 7; g_coreFp(); }
 void CVehicleSoundSlot::Stop() { g_coreSink = 8; g_coreFp(); }
 void CVehicleSoundSlot::Release() { g_coreSink = 9; g_coreFp(); }
 
-CPlayerSlot g_playerSlots[6];
 void *volatile harness_escape_slots = &g_playerSlots;
 
 extern CVehicleAudioCfg g_vehicleCfgs[];
@@ -83,7 +80,7 @@ void *volatile harness_escape_vaobj = &g_va;
 
 extern bool g_surroundTuned;
 extern bool g_boostVolumesRegistered;
-float g_engineDuckTime;
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 extern float g_boostVolume;  extern float g_boostReadyVolume;  extern float g_boostOutVolume;  extern float g_boostInVolume;  extern float g_boostChainVolume;  extern float g_aiBoostLoopVolume;  extern float g_aiBoostInVolume;
 extern const char *g_miscSoundCfgPath;
 extern const char *g_boostGroupA;
@@ -98,21 +95,19 @@ extern int g_numVehicleCfgs;
 void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs};
 
 // 0x73A184: the race state (racers and counts read by UpdateRacerSounds, 0x13B270).
-CRaceState g_raceState;
 void *volatile harness_escape_race[] = {&g_raceState};
 // 0x135900 (slot 1 of 0x3AD15C): called through the vtable.
 void CVehicleAudioAI::Update(int a) { g_coreSink = a; g_coreFp(); }
 int g_sink;
-bool g_noFrontEndReturn;
+#define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33
 extern float g_audio47A020;
 float g_boostBarSizes[4];
 void *volatile harness_escape_47A020[] = {&g_audio47A020, g_boostBarSizes};
 void *volatile harness_escape_752D33 = &g_noFrontEndReturn;
 
 // Globals read by CEngineLayers::Update (0x13DCA0): the slot table and two layer scales.
-CRacerSlotRec g_slotCars[16];
 extern float g_layerScaleB;  extern float g_layerScaleA;
-float g_worldTime;
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 void *volatile harness_escape_layers[] = {&g_slotCars, &g_layerScaleA, &g_layerScaleB, &g_worldTime};
 
 // 0x136610 / 0x13DE10 globals: wheel-sound tuning (0x3EC074/78), sound ids (0x39BBF8), debug record (0x479DA0).

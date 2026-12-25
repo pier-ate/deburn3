@@ -97,7 +97,7 @@ void *volatile harness_escape[] = {&g_owner, (void *)&FeDrawCellText, (void *)&F
 static __declspec(noinline) void Call6(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
 { FE_ALIGNED_FRAME(); node->SetupStyledText(0.f, 0.f, g_feSink[0], text, v2, v2 + 1, v2, 2, col, g_font); }
 static __declspec(noinline) void Call7(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
-{ FE_ALIGNED_FRAME(); node->SetupStyledTextB(0.f, 0.f, g_feSink[2], text, v2, v2, v2 + 1, 2, col, g_font); }
+{ FE_ALIGNED_FRAME(); node->SetupStyledTextB(0.f, 0.f, g_feSink[2], v2, v2 + 1, text, v2, 2, col, g_font); }
 static __declspec(noinline) void Call8(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
 { FE_ALIGNED_FRAME(); node->SetupCaptionText(0.f, 0.f, g_feSink[1], text, v2, v2 + 1, col, g_font, style); }
 static __declspec(noinline) void Call9(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)

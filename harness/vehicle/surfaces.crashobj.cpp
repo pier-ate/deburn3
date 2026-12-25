@@ -5,6 +5,7 @@
 // matches the driver's definition (`struct` left it unresolved: /FORCE gave Init a stack-arg call at
 // 0x10000000 and moved its vec from EBX to the stack, which cost 0x114730 its slot=ESI).
 class CVtCar;
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -16,8 +17,8 @@ class CVtCar;
 void SetCarMatrix(CVtCar *car, const CMatrix *m);   // 0x10A440 (stand-in in surfaces.drv.cpp)
 #include "../../src/assets/assets_002.cpp"      // CHull::MakeBox 0x156510 (matching) as the real callee
 
-extern char g_64ACE8[];                 // 0x0064ACE8 (surfaces.drv.cpp)
-extern float g_worldTime;               // 0x0060EA20 (surfaces.p525.cpp)
+#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (surfaces.drv.cpp)
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (surfaces.p525.cpp)
 extern float g_breakerRandScale;        // 0x0054F46C (surfaces.p525.cpp)
 CHullVec g_axisNegY;                    // 0x00413110 (needed by MakeBox)
 

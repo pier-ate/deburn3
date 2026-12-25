@@ -9,13 +9,13 @@
 #define SS_F0EA0
 #define SS_CA090
 #define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/C_vt_003AB5C8.h"
 
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_bf44Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
 
 // 0xB9620 CB3BackgroundComponent::Open: this and mode on the stack, ret 8; 8-aligned callee.

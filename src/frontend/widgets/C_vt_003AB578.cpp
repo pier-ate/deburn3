@@ -1,6 +1,7 @@
 // Front-end widget C_vt_003AB578 (config/tu_split.csv, 0xBEB10-0xC0xxx, g_widgetMgr+0x6428):
 // two grid-cursor sprites that ease towards a size taken from the lobby state. (W4D)
 // 0xBEB10 is not a member of the widget: it reads the lobby object at 0x5560F0.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/rdataconst.h"
@@ -165,7 +166,8 @@ void C_vt_003AB578::Release()
 #include "core/textbank.h"
 #include "track/texdict.h"
 extern CFont *g_fontSmall;              // 0x004D6188
-extern CVec4 g_feItemColour;            // 0x00557880 (g_feFade+0: the normal item colour)
+extern struct CFeFade g_feFade;  // 0x00557880
+#define g_feItemColour IN_OBJECT(g_feFade, 0, CVec4 *)  // 0x00557880 (g_feFade+0: the normal item colour)
 #include "core/vec2init.h"
 extern SVec2Init g_carCursorTextPivotData;  // 0x00406A20 (0.5 0)
 #define g_carCursorTextPivot ((CVec2 &)g_carCursorTextPivotData)

@@ -5,7 +5,6 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_PROMPTTEXTS
 #define ONL_LOBBY

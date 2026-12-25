@@ -20,7 +20,6 @@
 #define HAVE_MODEC_Func_29BF0
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
-SBlock200 g_block73B8A0;
 extern "C" char g_frontEndFlowStorage[0x100];
 char g_frontEndFlowStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEndFlow@@3VCStateMachine@@A=_g_frontEndFlowStorage")
@@ -64,7 +63,6 @@ void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
 void CModeCOnline::OnQuit() { g_fp(); g_sink9 = 3; }     // 0x29BF0
 void CModeCOnline::V00() { g_fp(); g_sink9 = 2; }        // 0x29B40 ResetState
 void CRaceClock::Update() { g_sink9 = 1 << (int)this; g_fp(); }
-bool g_5A3759, g_fe_5A375A;
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 

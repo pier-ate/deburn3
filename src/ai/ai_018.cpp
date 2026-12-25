@@ -1,6 +1,7 @@
 // Boost visual effects (config/tu_split.csv tu 474, 0x1797F0-0x17A0F0). Despite the tu_split
 // subsystem ("AI drivers") these work on the racer's boost bar (include/score/boostbar.h) and
 // sit directly before the Boost Bar module (boostbar.cpp, 0x17A0F0).
+#include "core/inobject.h"
 #include "score/boostbar.h"
 #include "score/boostfx.h"
 #include "core/matrix.h"
@@ -44,7 +45,7 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 }
 
 // TODO(merge): include/audio/soundmgr.h declares this too.
-extern float g_timeStep;             // 0x004AE1FC frame time
+#define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC frame time
 
 // FUNCTION: 0x001797F0 ?UpdateEffects@CBoostBar@@
 // f20a 33 -> MATCH: (1) `float pending = m_pending; pending += dt; m_pending = pending;` (esc592's local form)

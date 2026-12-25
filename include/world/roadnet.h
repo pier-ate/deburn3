@@ -84,7 +84,8 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     void __stdcall FlushLink(int link);
 };
 typedef char CheckSize_CRoadNode[sizeof(CRoadNode) == 0x118 ? 1 : -1];
-extern CRoadNode g_roadNodes[];         // 0x006137E4
+#include "core/inobject.h"
+#define g_roadNodes IN_OBJECT(g_world, 0x4de4, CRoadNode (*)[])  // 0x006137E4
 
 enum { kMaxJunctionLinks = 24 };
 enum { LINK_NODE, LINK_POINT };

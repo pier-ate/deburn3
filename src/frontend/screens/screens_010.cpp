@@ -1,6 +1,7 @@
 // The debug/cheat menu screen C_vt_003ABF74 (g_screenMgr+0xC0) and its entry classes
 // (config/tu_split.csv tu 197, 0x76A10-0x77430, .CRT$XCU segment 189: headers H1 H2 H3 H5 H4 H6).
 // The TU really starts at 0x769F0 (C_vt_003ABF74::Activate; 0x76A10 is inside it).
+#include "core/inobject.h"
 #include <float.h>
 #include "core/rdataconst.h"            // g_k3A2928
 #include <stdio.h>
@@ -22,9 +23,9 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 
 extern bool g_debugSwitch_4A1D47;       // 0x004A1D47
 extern bool g_debugSwitch_4A1D48;       // 0x004A1D48
 extern bool g_debugSwitch_4A1D49;       // 0x004A1D49
-extern char g_mode_4D4C28[];            // 0x004D4C28 a game-mode rules object (CLink::mode)
-extern bool g_mode_4D4C74;              // 0x004D4C74 (its +0x4C)
-extern int  g_73B2A8;                   // 0x0073B2A8 (non-zero: no action entry)
+#define g_mode_4D4C28 IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_mode_4D4C74 IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74 (its +0x4C)
+#define g_73B2A8 IN_OBJECT(g_world, 0x12c8a8, int *)  // 0x0073B2A8 (non-zero: no action entry)
 
 // The event descriptors g_seriesTable points at (only the type is read here).
 struct CFeEventDef

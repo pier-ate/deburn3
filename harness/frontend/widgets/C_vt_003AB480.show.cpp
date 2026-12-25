@@ -1,5 +1,6 @@
 // Callee stand-ins of CB3EventSummaryComponent::Show (0xC4AC0): IntToWStr (0x1B2EF0), FormatInt (0x589E0), the
 // matched FormatMoney / AddTime (flow_001.cpp), GetStats (vehicle_010.cpp) and MeasurePromptText (0x5DFD0).
+#include "core/inobject.h"
 #include "frontend/fetext.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -31,5 +32,5 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 
 // 0x5DFD0 MeasurePromptText, PromptDrawA and SetPromptText: the real bodies (C_vt_003AB480.prompt.cpp, h8w).
 // g_fe_5A3759 escapes in the whole-program link (Show 148 -> 141 with it).
-extern bool g_fe_5A3759;
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 void *volatile g_show480Esc[] = { &g_fe_5A3759 };

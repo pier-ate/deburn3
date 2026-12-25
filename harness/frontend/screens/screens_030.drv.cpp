@@ -10,7 +10,6 @@
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
 
-CRaceState g_raceState;
 char g_fe_56D810[0x20];
 char g_fe_467738[16];
 struct SFeCell { float a; float b; bool c; };
@@ -37,7 +36,7 @@ SOnlineBoardRow g_onlineBoard[8];
 UTF16 g_fe_467A28[9][5][35];
 CVec4 g_feCaptionColour[2];
 CVec4 g_feColourSelected;
-CTexture *g_fe_4608F4;
+int g_strikePipLayers[17];
 UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4608F4
 void *volatile g_p30Escape2[] = { g_fe_467A28, g_feCaptionColour, &g_feColourSelected };

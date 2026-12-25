@@ -1,5 +1,6 @@
 // Front-end screen C_vt_003ABF5C (config/tu_split.csv tu 220, 0x80DE0-0x81090, .CRT$XCU segment 209:
 // headers H1 H2 H3 H5 H4 H6). Not yet decompiled here: Slot0/Slot1 (0x80DE0...).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/screenmgr.h"
@@ -16,7 +17,8 @@
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 
 

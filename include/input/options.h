@@ -39,22 +39,24 @@ struct CGameOptions
 extern bool  g_pal50Hz;                 // 0x0045B9C0 PAL-I console without the 60 Hz flag
 extern char  g_45B9B8;                  // 0x0045B9B8
 extern int   g_language;                // 0x0045B9BC (also declared in hud/hudwidget.h)
-extern int   g_viewModeA;                  // 0x004D075C 2 or 5
-extern int   g_viewModeB;                  // 0x004D13AC 2 or 5
-extern float g_screenOffsetX;           // 0x004D6198 screen position adjust
+#include "core/inobject.h"
+#define g_viewModeA IN_OBJECT(g_game, 0x295bc, int *)  // 0x004D075C 2 or 5
+#define g_viewModeB IN_OBJECT(g_game, 0x2a20c, int *)  // 0x004D13AC 2 or 5
+extern struct CVec2 g_screenOffset;  // 0x004D6198
+#define g_screenOffsetX IN_OBJECT(g_screenOffset, 0, float *)  // 0x004D6198 screen position adjust
 extern float g_screenOffsetY;           // 0x004D619C
 
 // Audio-side globals (inside the 0x411560 sound-effect block; MERGE ITEM: audio/sfxplayer.h).
-extern float g_sfxVolume;               // 0x004115E8
-extern float g_sfxVolume2;              // 0x004115F4
-extern float g_sfxLevelA;               // 0x00411C08 = g_sfxScaleA * volume
-extern float g_sfxLevelB;               // 0x00411C10 = g_sfxScaleB * volume
+#define g_sfxVolume IN_OBJECT(g_soundMgr, 0x62d8, float *)  // 0x004115E8
+#define g_sfxVolume2 IN_OBJECT(g_soundMgr, 0x62e4, float *)  // 0x004115F4
+#define g_sfxLevelA IN_OBJECT(g_soundMgr, 0x68f8, float *)  // 0x00411C08 = g_sfxScaleA * volume
+#define g_sfxLevelB IN_OBJECT(g_soundMgr, 0x6900, float *)  // 0x00411C10 = g_sfxScaleB * volume
 extern float g_sfxScaleA;               // 0x003EC928 (1.0)
 extern float g_sfxScaleB;               // 0x003EC92C (0.85)
-extern bool  g_soundMono;               // 0x00411C14
-extern bool  g_sfxAltMixer;             // 0x00411B20
-extern unsigned char g_sfxMixFlagsB;    // 0x00411B4C bit 1 = mono
-extern unsigned int  g_sfxMixFlagsA;    // 0x004116B4 bit 3 = mono
+#define g_soundMono IN_OBJECT(g_soundMgr, 0x6904, bool *)  // 0x00411C14
+#define g_sfxAltMixer IN_OBJECT(g_soundMgr, 0x6810, bool *)  // 0x00411B20
+#define g_sfxMixFlagsB IN_OBJECT(g_soundMgr, 0x683c, unsigned char *)  // 0x00411B4C bit 1 = mono
+#define g_sfxMixFlagsA IN_OBJECT(g_soundMgr, 0x63a4, unsigned int *)  // 0x004116B4 bit 3 = mono
 
 // ApplySound sets the volume through audio/soundmgr.h's CSoundMgr::SetSfxVolume (0x00135740:
 // this=ESI, the volume on the stack, ret 4; the same code as audio's C_vt_003AD174.cpp). The

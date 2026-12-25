@@ -25,7 +25,6 @@ extern const float g_k395D54;
 #include "core/textbank.h"
 #include "vehicle/netsnapshot.h"
 
-CSnapSession *g_session;
 // esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_027Escape[] = { &g_session, &g_textBank, &g_feFlag_55927F, &g_feScreenPhase,
@@ -36,8 +35,6 @@ void CB3VSelectComponent::Release() { g_ssSink[2] = 1 << (int)this; g_ssClob(); 
 
 void C_vt_003ABE0C::Slot1() {}
 void C_vt_003ABF7C::Slot1() {}
-COnlinePlayerInput g_onlinePlayers[8];
-signed char g_onlineActivePlayer;
 C_vt_003ABE0C g_screen;
 C_vt_003ABF7C g_screenBF7C;
 

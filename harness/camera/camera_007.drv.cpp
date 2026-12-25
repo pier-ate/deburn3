@@ -6,7 +6,6 @@
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-CPlayerSlot g_playerSlots[4];
 // RenderWare (not LTCG, cdecl): esc508 behaviour fix, the game passes voice->m_handle (0x159083), not the voice.
 extern "C" int RwSoundHandleBusy(void *h) { g_fp(); return (int)h; }
 PIN_FUNC(RwSoundHandleBusy);

@@ -4,6 +4,7 @@
 // esc676: no FE_FEFREE / FE_ALLOC: CFeTexDict::Free / Alloc are the real render2d_006.cpp bodies (C_vt_003AB490.r2d6.cpp)
 #define FE_FREEROOT
 #define FE_TITLETEXT_GAMEBODY   // esc282
+#include "core/inobject.h"
 #include "widget_standins.h"
 #include "common/align.h"
 #include "frontend/fetitle.h"
@@ -15,67 +16,67 @@
 int g_gameMode, g_gameSubMode;
 // g_k3A1248 (FeArrowDraw's pi/180), g_k3A7964 (FeTitleApplyStyle's title x) and g_k3A2928: C_vt_003AB490.consts.nogl.cpp.
 void *g_feCurrentScreen;
-char g_feScr_559680[4];
-char g_feScr_55A2A4[4];
-char g_feScr_55A388[4];
-char g_feScr_55C624[4];
-char g_feScr_55A394[4];
-char g_feScr_55A3C0[4];
-char g_feScr_55A3F8[4];
-char g_feScr_55A408[4];
-char g_feScr_55A420[4];
-char g_feScr_55A430[4];
-char g_feScr_55AB60[4];
-char g_feScr_55AB68[4];
-char g_feScr_55AB74[4];
-char g_feScr_55AB9C[4];
-char g_feScr_55ABA0[4];
-char g_feScr_55ABC4[4];
-char g_feScr_55ABEC[4];
-char g_feScr_55AC44[4];
-char g_feScr_55AC80[4];
-char g_feScr_55B650[4];
-char g_feScr_55B6B0[4];
-char g_feScr_55B6B4[4];
-char g_feScr_55CBA0[4];
-char g_feScr_55DF50[4];
-char g_feScr_55DF8C[4];
-char g_feScr_55E07C[4];
-char g_feScr_55E0B0[4];
-char g_feScr_55FBD0[4];
-char g_feScr_55FBDC[4];
-char g_feScr_55FF70[4];
-char g_feScr_55FFCC[4];
-char g_feScr_55FFEC[4];
-char g_feScr_56014C[4];
-char g_feScr_560184[4];
-char g_feScr_5601B0[4];
-char g_feScr_5601D0[4];
-char g_feScr_561100[4];
-char g_feScr_562890[4];
-char g_feScr_5628A8[4];
-char g_feScr_5628E0[4];
-char g_feScr_564230[4];
-char g_feScr_564284[4];
-char g_feScr_564438[4];
-char g_feScr_564490[4];
-char g_feScr_564900[4];
-char g_feScr_565008[4];
-char g_feScr_56500C[4];
-char g_feScr_565010[4];
-char g_feScr_565060[4];
-char g_feScr_565130[4];
-char g_feScr_565D50[4];
-char g_feScr_5663B0[4];
-char g_feScr_55B6D0[4];
-char g_feScr_559648[4];
-char g_feScr_55C694[4];
-char g_feScr_55A070[4];
-char g_feScr_55BD98[4];
-char g_feScr_55C460[4];
-char g_feScr_55C524[4];
-char g_feScr_559ED0[4];
-char g_feScr_5595A4[4];
+#define g_feScr_559680 IN_OBJECT(g_screenMgr, 0x2f0, char (*)[4])  // 0x00559680
+#define g_feScr_55A2A4 IN_OBJECT(g_screenMgr, 0xf14, char (*)[4])  // 0x0055A2A4
+#define g_feScr_55A388 IN_OBJECT(g_screenMgr, 0xff8, char (*)[4])  // 0x0055A388
+#define g_feScr_55C624 IN_OBJECT(g_screenMgr, 0x3294, char (*)[4])  // 0x0055C624
+#define g_feScr_55A394 IN_OBJECT(g_screenMgr, 0x1004, char (*)[4])  // 0x0055A394
+#define g_feScr_55A3C0 IN_OBJECT(g_screenMgr, 0x1030, char (*)[4])  // 0x0055A3C0
+#define g_feScr_55A3F8 IN_OBJECT(g_screenMgr, 0x1068, char (*)[4])  // 0x0055A3F8
+#define g_feScr_55A408 IN_OBJECT(g_screenMgr, 0x1078, char (*)[4])  // 0x0055A408
+#define g_feScr_55A420 IN_OBJECT(g_screenMgr, 0x1090, char (*)[4])  // 0x0055A420
+#define g_feScr_55A430 IN_OBJECT(g_screenMgr, 0x10a0, char (*)[4])  // 0x0055A430
+#define g_feScr_55AB60 IN_OBJECT(g_screenMgr, 0x17d0, char (*)[4])  // 0x0055AB60
+#define g_feScr_55AB68 IN_OBJECT(g_screenMgr, 0x17d8, char (*)[4])  // 0x0055AB68
+#define g_feScr_55AB74 IN_OBJECT(g_screenMgr, 0x17e4, char (*)[4])  // 0x0055AB74
+#define g_feScr_55AB9C IN_OBJECT(g_screenMgr, 0x180c, char (*)[4])  // 0x0055AB9C
+#define g_feScr_55ABA0 IN_OBJECT(g_screenMgr, 0x1810, char (*)[4])  // 0x0055ABA0
+#define g_feScr_55ABC4 IN_OBJECT(g_screenMgr, 0x1834, char (*)[4])  // 0x0055ABC4
+#define g_feScr_55ABEC IN_OBJECT(g_screenMgr, 0x185c, char (*)[4])  // 0x0055ABEC
+#define g_feScr_55AC44 IN_OBJECT(g_screenMgr, 0x18b4, char (*)[4])  // 0x0055AC44
+#define g_feScr_55AC80 IN_OBJECT(g_screenMgr, 0x18f0, char (*)[4])  // 0x0055AC80
+#define g_feScr_55B650 IN_OBJECT(g_screenMgr, 0x22c0, char (*)[4])  // 0x0055B650
+#define g_feScr_55B6B0 IN_OBJECT(g_screenMgr, 0x2320, char (*)[4])  // 0x0055B6B0
+#define g_feScr_55B6B4 IN_OBJECT(g_screenMgr, 0x2324, char (*)[4])  // 0x0055B6B4
+#define g_feScr_55CBA0 IN_OBJECT(g_screenMgr, 0x3810, char (*)[4])  // 0x0055CBA0
+#define g_feScr_55DF50 IN_OBJECT(g_screenMgr, 0x4bc0, char (*)[4])  // 0x0055DF50
+#define g_feScr_55DF8C IN_OBJECT(g_screenMgr, 0x4bfc, char (*)[4])  // 0x0055DF8C
+#define g_feScr_55E07C IN_OBJECT(g_screenMgr, 0x4cec, char (*)[4])  // 0x0055E07C
+#define g_feScr_55E0B0 IN_OBJECT(g_screenMgr, 0x4d20, char (*)[4])  // 0x0055E0B0
+#define g_feScr_55FBD0 IN_OBJECT(g_screenMgr, 0x6840, char (*)[4])  // 0x0055FBD0
+#define g_feScr_55FBDC IN_OBJECT(g_screenMgr, 0x684c, char (*)[4])  // 0x0055FBDC
+#define g_feScr_55FF70 IN_OBJECT(g_screenMgr, 0x6be0, char (*)[4])  // 0x0055FF70
+#define g_feScr_55FFCC IN_OBJECT(g_screenMgr, 0x6c3c, char (*)[4])  // 0x0055FFCC
+#define g_feScr_55FFEC IN_OBJECT(g_screenMgr, 0x6c5c, char (*)[4])  // 0x0055FFEC
+#define g_feScr_56014C IN_OBJECT(g_screenMgr, 0x6dbc, char (*)[4])  // 0x0056014C
+#define g_feScr_560184 IN_OBJECT(g_screenMgr, 0x6df4, char (*)[4])  // 0x00560184
+#define g_feScr_5601B0 IN_OBJECT(g_screenMgr, 0x6e20, char (*)[4])  // 0x005601B0
+#define g_feScr_5601D0 IN_OBJECT(g_screenMgr, 0x6e40, char (*)[4])  // 0x005601D0
+#define g_feScr_561100 IN_OBJECT(g_screenMgr, 0x7d70, char (*)[4])  // 0x00561100
+#define g_feScr_562890 IN_OBJECT(g_screenMgr, 0x9500, char (*)[4])  // 0x00562890
+#define g_feScr_5628A8 IN_OBJECT(g_screenMgr, 0x9518, char (*)[4])  // 0x005628A8
+#define g_feScr_5628E0 IN_OBJECT(g_screenMgr, 0x9550, char (*)[4])  // 0x005628E0
+#define g_feScr_564230 IN_OBJECT(g_screenMgr, 0xaea0, char (*)[4])  // 0x00564230
+#define g_feScr_564284 IN_OBJECT(g_screenMgr, 0xaef4, char (*)[4])  // 0x00564284
+#define g_feScr_564438 IN_OBJECT(g_screenMgr, 0xb0a8, char (*)[4])  // 0x00564438
+#define g_feScr_564490 IN_OBJECT(g_screenMgr, 0xb100, char (*)[4])  // 0x00564490
+#define g_feScr_564900 IN_OBJECT(g_screenMgr, 0xb570, char (*)[4])  // 0x00564900
+#define g_feScr_565008 IN_OBJECT(g_screenMgr, 0xbc78, char (*)[4])  // 0x00565008
+#define g_feScr_56500C IN_OBJECT(g_screenMgr, 0xbc7c, char (*)[4])  // 0x0056500C
+#define g_feScr_565010 IN_OBJECT(g_screenMgr, 0xbc80, char (*)[4])  // 0x00565010
+#define g_feScr_565060 IN_OBJECT(g_screenMgr, 0xbcd0, char (*)[4])  // 0x00565060
+#define g_feScr_565130 IN_OBJECT(g_screenMgr, 0xbda0, char (*)[4])  // 0x00565130
+#define g_feScr_565D50 IN_OBJECT(g_screenMgr, 0xc9c0, char (*)[4])  // 0x00565D50
+#define g_feScr_5663B0 IN_OBJECT(g_screenMgr, 0xd020, char (*)[4])  // 0x005663B0
+#define g_feScr_55B6D0 IN_OBJECT(g_screenMgr, 0x2340, char (*)[4])  // 0x0055B6D0
+#define g_feScr_559648 IN_OBJECT(g_screenMgr, 0x2b8, char (*)[4])  // 0x00559648
+#define g_feScr_55C694 IN_OBJECT(g_screenMgr, 0x3304, char (*)[4])  // 0x0055C694
+#define g_feScr_55A070 IN_OBJECT(g_screenMgr, 0xce0, char (*)[4])  // 0x0055A070
+#define g_feScr_55BD98 IN_OBJECT(g_screenMgr, 0x2a08, char (*)[4])  // 0x0055BD98
+#define g_feScr_55C460 IN_OBJECT(g_screenMgr, 0x30d0, char (*)[4])  // 0x0055C460
+#define g_feScr_55C524 IN_OBJECT(g_screenMgr, 0x3194, char (*)[4])  // 0x0055C524
+#define g_feScr_559ED0 IN_OBJECT(g_screenMgr, 0xb40, char (*)[4])  // 0x00559ED0
+#define g_feScr_5595A4 IN_OBJECT(g_screenMgr, 0x214, char (*)[4])  // 0x005595A4
 void *volatile g_escScr[] = {g_feScr_559680,g_feScr_55A2A4,g_feScr_55A388,g_feScr_55C624,g_feScr_55A394,g_feScr_55A3C0,g_feScr_55A3F8,g_feScr_55A408,g_feScr_55A420,g_feScr_55A430,g_feScr_55AB60,g_feScr_55AB68,g_feScr_55AB74,g_feScr_55AB9C,g_feScr_55ABA0,g_feScr_55ABC4,g_feScr_55ABEC,g_feScr_55AC44,g_feScr_55AC80,g_feScr_55B650,g_feScr_55B6B0,g_feScr_55B6B4,g_feScr_55CBA0,g_feScr_55DF50,g_feScr_55DF8C,g_feScr_55E07C,g_feScr_55E0B0,g_feScr_55FBD0,g_feScr_55FBDC,g_feScr_55FF70,g_feScr_55FFCC,g_feScr_55FFEC,g_feScr_56014C,g_feScr_560184,g_feScr_5601B0,g_feScr_5601D0,g_feScr_561100,g_feScr_562890,g_feScr_5628A8,g_feScr_5628E0,g_feScr_564230,g_feScr_564284,g_feScr_564438,g_feScr_564490,g_feScr_564900,g_feScr_565008,g_feScr_56500C,g_feScr_565010,g_feScr_565060,g_feScr_565130,g_feScr_565D50,g_feScr_5663B0,g_feScr_55B6D0,g_feScr_5595A4,g_feScr_559648,g_feScr_55C694,g_feScr_55A070,g_feScr_55BD98,g_feScr_55C460,g_feScr_55C524,g_feScr_559ED0,g_feScr_5595A4};
 CB3HeadingComponent g_widget;
 
@@ -83,7 +84,6 @@ CB3HeadingComponent g_widget;
 CFont *g_font;
 char g_feCameraTarget[16];
 CVec4 g_feTextColour, g_feTextColour2;
-CSfxPlayer g_sfx;
 void *volatile g_esc490[] = { g_feCameraTarget, &g_feTextColour, &g_feTextColour2, &g_sfx, g_feTexture46468C,
                               &g_font };
 C2DTexture *g_2dTexture;
@@ -152,13 +152,11 @@ void CSfxPlayer::PlayMedal(int medal, bool ding)
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x5A920
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);                     // 0xC8CD0
 // 0xC8F10 FeTitleSetStyle: frontend/widgetmgr.h
-CTextBank *g_textBank;
 extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-CRaceState g_raceState;
 UTF16 *g_feTextHeap;
-bool g_fe_5A3759;
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_fe_5A3759, &g_feTextHeap };
 

@@ -28,7 +28,6 @@ bool COnlineScreen3ABDF4::Open()
 }
 void COnlineScreen3ABDF4::Slot0() { g_clob(); }
 void COnlineScreen3ABDF4::Slot1() {}
-COnlineScreen3ABDF4 g_screenBDF4;
 
 // Callees of 0x6EF70 (the result handler, now in src).
 extern "C" char g_screenMgrStorage[0xDD70];

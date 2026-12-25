@@ -1,6 +1,8 @@
 // Group C mode helpers and overrides, 0x28940-0x2C070 (config/tu_split.csv tu 45): the shared
 // online base (CModeCOnline), 0x3A9528 / 0x3AA240 (CModeCStated) and 0x3A98A0. Sibling TUs:
 // gamemodes_009 (0x3A9280), gamemodes_011 (0x3A9EA0).
+#define OWN_g_snapshot            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "gamemodes/modec.h"
@@ -46,7 +48,8 @@ static __forceinline void ClearOnlinePadShort()
 
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
-extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner)
+extern class CMenuFlow g_menuFlow;  // 0x00567170
+#define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 void __stdcall Func_61FC0(const void *request);         // 0x00061FC0 (frontend/loadscreen.cpp)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;
@@ -698,7 +701,7 @@ struct SPeerRec;
 void PackPeer(SPeerMsg *m, const SPeerRec *r);          // 0x102B80 (m=EAX, r=ECX; src/net/C_vt_003AC6E8.cpp)
 struct SPeerBuf { int d[14]; };                         // the 0x38-byte peer message
 struct SLocalPeerRef { char pad[8]; int id; };
-extern SLocalPeerRef *g_localPeerRef;                   // 0x0074C258 (+8: the local player's id)
+#define g_localPeerRef IN_OBJECT(g_world, 0x13d858, SLocalPeerRef **)  // 0x0074C258 (+8: the local player's id)
 
 // The session's mode/link object behind g_session+0x1B8 (vtable slots 37, 57, 58, 59).
 class CGmLinkView
@@ -1707,7 +1710,7 @@ bool CModeCOnline::V25(int eventKind, CCarEntity *carA, CCarEntity *carB, int ex
 
 extern float g_boostEarnBase;           // 0x003F73FC (720.0)
 static const CgsID kFrontEndState030 = 0x94413EDB6B01A028ui64;
-extern int g_netClockBase;              // 0x005A3760 (the lobby clock base)
+#define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760 (the lobby clock base)
 
 // FUNCTION: 0x00029bf0
 // Leaving an online mode: restart the race clock, return the menu flow to its idle state, tell
@@ -1951,7 +1954,7 @@ struct SOnlineInputView
     char       pad08[0x184 - 8];
     float      lastActive;              // +0x184
 };
-extern char g_screen5593E4[];           // 0x005593E4 (a C_vt_003ABEEC screen; raw storage: it has virtuals)
+#define g_screen5593E4 IN_OBJECT(g_screenMgr, 0x54, char (*)[])  // 0x005593E4 (a C_vt_003ABEEC screen; raw storage: it has virtuals)
 
 // FUNCTION: 0x0002a5d0
 // Online lobby upkeep, once per frame: refresh every racer's score timer, wake the front end when

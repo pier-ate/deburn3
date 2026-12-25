@@ -18,8 +18,6 @@ extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 
 static void (*volatile g_fp)();
 static volatile int g_s;
-CRaceState g_raceState;
-CRacerSlot g_racerSlots[8];
 CRandom    g_aiRandom;
 extern int g_ai3F72D8;  extern int g_ai3F72C0;  extern int g_ai3F7290;
 extern bool g_aiRandomSeeded;

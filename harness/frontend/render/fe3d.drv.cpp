@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/render/fe3d.cpp.
+#include "core/inobject.h"
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
 extern const float g_k3A69D0;
@@ -17,7 +18,6 @@ extern const float g_k39922C;      // 0x0039922C (rdataconst.h)
 struct CWidgetStub { char pad[0x20]; CSprite *sprite; char pad2[0x60 - 0x24]; float v60; float v64; };
 CWidgetStub g_widgets[4];
 float g_f[4];
-CVec4 g_feWhite;
 int g_localOwnerId;
 CLock g_scratchLock;
 CGlobeMesh *g_globeMesh;
@@ -41,7 +41,10 @@ RwUInt32 g_rwXbRenderStateDirty[168];   // 0x0075DB80
 RwUInt32 g_rwXbRenderStateList[168];    // 0x0075DE20
 RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 }
-extern void *g_fe_4645C0;  extern void *g_fe_4645BC;  extern void *g_fe_4645B4;  extern void *g_fe_4645B0;
+#define g_fe_4645C0 IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0
+#define g_fe_4645BC IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC
+#define g_fe_4645B4 IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4
+#define g_fe_4645B0 IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0
 extern unsigned char g_fe_4A1D2C;  extern unsigned char g_fe_4A1D2B;
 unsigned g_rsDefault93;                 // 0x004D6B34
 float g_debugQuadAlpha;                 // 0x004A1D34
@@ -99,7 +102,7 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 PIN_FUNC(RwXbDrawWithState);
 static CVec4 *volatile g_quadArg;
 static __declspec(noinline) void CallQuads() { DrawGlobeQuads(g_quadArg); }
-extern void *g_fe_4645C4;                      // 0x004645C4
+#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 // DrawGlobeBackdrop (0xF5D50) has one call site, in DrawGlobe (0xF58EC: where=EDI, colour and angle pushed):
 // the driver doesn't call it, so the linker specialises it for that call.
 

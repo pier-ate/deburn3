@@ -1,6 +1,7 @@
 // The front-end loader task (vtable 0x3A9E7C, g_frontEnd; config/tu_split.csv tu 5,
 // 0x146E0-0x15510): the state machine's SetState, the texture-table fix-up, the lobby clear and the
 // movie shutdown. include/app/feloadtask.h describes the loader's fields.
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "core/conv.h"
 #include <xtl.h>
@@ -372,7 +373,7 @@ extern int g_rsCount;                       // 0x0075DB60
 extern int g_rsList[];                      // 0x0075DE20
 extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
-extern CTrackBloom g_trackBloom7397B0;      // 0x007397B0
+#define g_trackBloom7397B0 IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
 
 // FUNCTION: 0x00015500
 // Virtual slot 7 of 0x3A9E7C: stores the mode constant 0x19 at +0x238.
@@ -437,17 +438,11 @@ void CB3FrontEnd::Stop()
 #include "render/graphicsmgr.h"
 
 extern CStatusTable g_statusTable;          // 0x003F9CC0
-extern CLoadQueue g_loadQueue;              // 0x004AEDDC (g_game+0x7C3C)
-extern unsigned short g_raceW4AED89;        // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
+#define g_loadQueue IN_OBJECT(g_game, 0x7c3c, CLoadQueue *)  // 0x004AEDDC (g_game+0x7C3C)
+#define g_raceW4AED89 IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
 extern bool g_feFlag_55927C;                // 0x0055927C
-extern bool g_raceViewReset;                // 0x004CFAF0
-extern bool g_raceViewFlag;                 // 0x004CFB14
-extern bool g_musicFlag_40FBAE;             // 0x0040FBAE
 extern float g_sfxScaleC;                   // 0x003EC930
-extern bool g_sfxAltMixer;                  // 0x00411B20
 extern int g_language;                      // 0x0045B9BC
-extern int g_race2E1F0;                     // 0x004D5390
-extern bool g_race2E1ED;                    // 0x004D538D
 bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 

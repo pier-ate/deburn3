@@ -11,7 +11,6 @@ static volatile float g_sf2;
 static void (*volatile g_fpii)(int, int);
 static volatile int g_cnt;
 static volatile int g_sh1, g_sh2, g_s3;
-CRoadNode g_roadNodes[64];
 
 // p569: SpawnOnLink 0x1A2B20 is now harness-visible in src/world/trafficmodels.cpp; its callees' stand-ins follow.
 #include "game/gameobj.h"

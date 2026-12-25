@@ -3,6 +3,7 @@
 extern const float g_k38994C;   // 0x0038994C (rdataconst.h)
 extern const float g_k3A7950 = 20.0f;        // 0x003A7950 (rdataconst.h)
 extern const float g_k3A7964 = 30.0f;        // 0x003A7964 (rdataconst.h)
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "game/racers.h"
 #include "score/scorenet.h"
@@ -21,12 +22,9 @@ CB3Game g_game;
 extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-CRaceState g_raceState;
 
-CSnapshotBuffer g_snapshot;
 CLock g_snapBufferLock;
 int g_localOwnerId;
-CRacerSlotRec g_slotCars[8];
 static void (*volatile g_fp)();
 volatile int g_sinkS;
 void *volatile harness_escape_score[] = { &g_snapshot, &g_snapBufferLock, &g_localOwnerId, g_slotCars };
@@ -56,15 +54,11 @@ void *volatile harness_escape_slam[] = { g_playerFlowsStorage, g_boostBarSizes }
 PIN_FUNC(ScoreLapEvent);
 PIN_FUNC(TradingPaintImpl);
 // UpdateTakeDownStats 0x197430 is real (src); its data:
-char  g_racerSlots73A1A8[8 * 4];
-int   g_scoreRacerCount73A19C;
-int   g_scoreNumPlayers731F90;
-char  g_scorePlayerCars667E90[2 * 0x4AD0];
+#define g_scoreRacerCount73A19C IN_OBJECT(g_world, 0x12b79c, int *)  // 0x0073A19C
 extern float g_takedownContactMin;
 // the game reloads these after stores through the progress/racer pointers (address-taken there)
 // (h6a: also g_worldTime and the racer count at 0x73A188, ScoreUpdate 0x1935F0)
-extern float g_worldTime;
-extern int g_scoreRacerCount73A188;
+#define g_scoreRacerCount73A188 IN_OBJECT(g_world, 0x12b788, int *)  // 0x0073A188
 void *volatile harness_escape_takedown[] = { &g_takedownContactMin, &g_scoreRacerCount73A19C, &g_worldTime, &g_scoreRacerCount73A188 };
 // 0x17ABB0: result = EDI, effect = ESI (never written, used twice after the call).
 void FxBeginResult(const CRaceResult *result, void *effect)
@@ -97,10 +91,8 @@ PIN_FUNC(Func_197920);
 
 // ---- p107_score ----
 #include "app/racetask.h"
-CSnapSession *g_session;
-bool g_64B30C;
-int g_positionPoints[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-CLapSource *g_735524;
+#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
+extern int g_positionPoints[];
 void ProgressReplayHook(CRaceProgress *p);
 void __stdcall ScorePositionAwards(CRaceProgress *p);
 void Func_197840(CRaceProgress *p);
@@ -111,7 +103,6 @@ void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_735524, g_pos
 
 // ---- p113_score ----
 extern float g_comboBoostRate;         // 0x3F75CC (p131; below g_frameTime like the original)
-float g_frameTime = 0.016f;
 extern float g_shuntBoost;
 extern int g_shuntPoints;
 // 0x1994D0 CAwardTracker::Credit (this=ECX, four stack arguments, ret 0x10) is in src since mvploop82; its
@@ -151,7 +142,6 @@ float g_rumbleAirBigAirBaseJoltAmount00To10 = 1.0f; // 0x003C8454
 float g_rumbleAirBigAirJoltTimeS = 0.05f;          // 0x003C8458
 // 0x17EC0 / 0x17F00 / 0x17F60: the game_004 bodies (Jolt's convention comes from them: this=EAX,
 // amount=XMM0, mask=EDX; type, player, time, delay, fade on the stack, ret 0x14).
-bool g_noFrontEndReturn;
 void *g_feCurrentScreen;
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
@@ -200,7 +190,7 @@ void *volatile harness_escape_p226[] = { &g_oncomingMinSpeed, &g_oncomingMinTime
 
 // ---- m19: DetectAndScoreTailgating 0x1959A0 ----
 #include "ai/aituning.h"
-char  g_racerSlotObjs64B38C[8 * 0x30];
+#define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[8 * 0x30])  // 0x0064B38C
 extern float g_score3F75B4;
 extern float g_score3F75BC;
 extern float g_score3F75C0;
@@ -229,10 +219,10 @@ void DetectNonSlamTakedowns(char *p);
 // p556: data the near-miss / crash-escape drafts read (0x194EE0, 0x195490).
 extern float g_boostMsgRange;           // 0x3F73D0, defined in score.p510.cpp
 extern float g_nearTrafficMargin;       // defined in score.p510.cpp
-unsigned char g_nearTraffic[6][8];
-unsigned char g_numNearTraffic[6];
-unsigned char g_mvpProx64B310[0x70];
-char *g_mvpFlowCars731E90[256];
+#define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[6][8])  // 0x00649A8E
+#define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[6])  // 0x00649B3C
+#define g_mvpProx64B310 IN_OBJECT(g_world, 0x3c910, unsigned char (*)[0x70])  // 0x0064B310
+#define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, char *(*)[256])  // 0x00731E90
 void *volatile harness_escape_nm[] = { &g_boostMsgRange, g_nearTraffic, g_numNearTraffic, g_mvpProx64B310,
                                        g_mvpFlowCars731E90, &g_nearTrafficMargin };
 bool DetectNormalNearMiss(char *p, char *tc);   // 0x195DD0 (progress=EAX, traffic driver=ECX)
@@ -257,9 +247,8 @@ void CRacer::Retire(int reason) { CONV_STACK(reason); g_sinkS = (int)this; g_sin
 extern "C" char g_mode4D4BD8Storage[0x100];     // 0x004D4BD8 (only its address is compared; CB3GameMode has virtuals)
 char g_mode4D4BD8Storage[0x100];
 #pragma comment(linker, "/alternatename:?g_mode4D4BD8@@3VCB3GameMode@@A=_g_mode4D4BD8Storage")
-float g_timeStep;                       // 0x004AE1FC (DetectNonSlamTakedowns, p555)
 void *volatile harness_escape_p555[] = { &g_timeStep };
-char g_mvpSlotCars64B380[0x30 * 8];     // 0x0064B380
+#define g_mvpSlotCars64B380 IN_OBJECT(g_world, 0x3c980, char (*)[0x30 * 8])  // 0x0064B380
 void *volatile harness_escape_nearmiss[] = { g_mvpSlotCars64B380 };
 
 // p566: 0x1935F0 ScoreUpdate (progress=EAX), promoted out of B3_MVP; its callees without stand-ins are unresolved.

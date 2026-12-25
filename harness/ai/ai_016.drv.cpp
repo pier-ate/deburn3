@@ -1,6 +1,8 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/ai/ai_016.cpp: call sites shaped like the originals, stand-ins for the
 // callees that are not decompiled.
+#define OWN_g_pickupState            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "ai/airoad.h"
 extern const float g_k3A7ED8;   // 0x003A7ED8 (rdataconst.h)
 extern const float g_k3A2AB4;   // 0x003A2AB4 (rdataconst.h)
@@ -19,10 +21,7 @@ extern const float g_k3A2AB4;   // 0x003A2AB4 (rdataconst.h)
 #include "camera/cameratuning.h"
 #include <stdlib.h>
 
-CRoadSeg g_roadSegs[256];               // 0x0060EA2C (inside the entity manager)
 extern CAITuning g_aiTuning;
-CRaceState g_raceState;                 // 0x0073A184
-float g_worldTime;                      // 0x0060EA20
 CVec4 g_vecUp;                          // 0x0040A8C0
 extern float g_aiNoRaceSpeed;                  // 0x005A9770
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -158,7 +157,7 @@ extern "C" __declspec(naked) void _CIacos()
 
 int g_pickupState[10];                  // 0x0073A164
 struct CSnapSession;
-CSnapSession *g_session;                 // 0x004D5370
+#define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 // esc247: the game's g_session is address-taken elsewhere (stored through pointers), so its load is not
 // hoisted above the record stores in GenerateProfile 0x172870.
 void *volatile harness_escape_session[] = { &g_session };
@@ -514,7 +513,6 @@ float CRaceProgress::LapFraction()
         return LapProgress() / RaceLength(numLaps);
     return 0.0f;
 }
-CRacerSlotRec g_slotCars[16];           // 0x0064B380
 // 0x1726ee (CalculateDesiredSpeed): push speed; push this.
 extern "C" __declspec(dllexport) float HarnessEntryCatchup(CB3AIDriver *d, float speed)
 {

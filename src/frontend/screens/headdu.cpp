@@ -1,6 +1,7 @@
 // Language select screen C_vt_003AC034 (g_screenMgr+0x3200) (config/tu_split.csv tu 198,
 // 0x77430-0x778CA, .CRT$XCU segment 190: headers H1 H2 H3 H5 H4 H6). Picks English, German or
 // Spanish and loads that language's Data/Global??.bin (the text bank) and Data/Head??.bin.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -19,8 +20,8 @@ struct CTextBankFile
     const unsigned short **strings;     // +0x0C (file offsets until relocated)
 };
 
-extern void      *g_textBankBuffer;     // 0x004D539C (g_game+0x2E1FC) buffer for Data/Global??.bin
-extern void      *g_headBankBuffer;     // 0x004D53A0 (g_game+0x2E200) buffer for Data/Head??.bin
+#define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C (g_game+0x2E1FC) buffer for Data/Global??.bin
+#define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0 (g_game+0x2E200) buffer for Data/Head??.bin
 extern int        g_textBankSize;       // 0x003F9CDC size of that buffer (a pool table entry)
 extern int        g_headBankSize;       // 0x003F9CEC
 #include "game/eventrequest.h"          // g_eventRequest.m_176 (0x463C66)

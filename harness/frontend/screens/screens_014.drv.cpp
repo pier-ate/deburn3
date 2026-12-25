@@ -12,7 +12,6 @@
 #include "screen_standins.h"
 #include "game/savegame.h"
 
-SGameOptions g_options;
 // 0xB9620 CB3BackgroundComponent::Open (this and mode on the stack, ret 8; aligned callee).
 bool CB3BackgroundComponent::Open(int mode)
 {

@@ -6,6 +6,7 @@
 #ifndef TRAFFIC_TRAFFICCAR_H
 #define TRAFFIC_TRAFFICCAR_H
 
+#include "core/inobject.h"
 #include "core/vec4.h"
 #include "core/matrix.h"
 #include "world/trafficlight.h"
@@ -64,7 +65,7 @@ struct __declspec(align(16)) CTrafficFrame
     CMatrix m;                          // +0x00 right, up, at, pos
     CVec4   m_40;                       // +0x40
 };
-extern CTrafficFrame g_trafficFrames[];         // 0x00642C10
+#define g_trafficFrames IN_OBJECT(g_world, 0x34210, CTrafficFrame (*)[])  // 0x00642C10
 
 // The racers as the traffic sees them (0x70 bytes each, passed to 0x1A6B40).
 struct __declspec(align(16)) CTrafficRacer
@@ -82,12 +83,12 @@ struct __declspec(align(16)) CTrafficRacer
 enum { TRAFFIC_MAX_RACERS = 6, TRAFFIC_MAX_CARS = 254 };
 
 // Per racer, the distance to each traffic car (rows of 254 floats, indexed by the car's m_177).
-extern float g_trafficRacerDist[][TRAFFIC_MAX_CARS];   // 0x00647C34
+#define g_trafficRacerDist IN_OBJECT(g_world, 0x39234, float (*)[][TRAFFIC_MAX_CARS])  // 0x00647C34
 extern unsigned char g_trafficHornCycle;                // 0x00499D20 (0-4)
 extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type)
-extern unsigned char g_trafficFrozen;                   // 0x00649B97
-extern unsigned char g_trafficNoBlink;                  // 0x00649B98
-extern CRandom       g_trafficRandom;                   // 0x00649B28
+#define g_trafficFrozen IN_OBJECT(g_world, 0x3b197, unsigned char *)  // 0x00649B97
+#define g_trafficNoBlink IN_OBJECT(g_world, 0x3b198, unsigned char *)  // 0x00649B98
+#define g_trafficRandom IN_OBJECT(g_world, 0x3b128, CRandom *)  // 0x00649B28
 
 struct CB3TrafficVehicle;
 
@@ -108,8 +109,8 @@ struct CTrafficBoundsView
 };
 
 // The traffic update (traffic_003) lists, per racer, up to 8 traffic cars within 4 m.
-extern unsigned char g_nearTraffic[TRAFFIC_MAX_RACERS][8];  // 0x00649A8E (CB3TrafficVehicle::m_index)
-extern unsigned char g_numNearTraffic[TRAFFIC_MAX_RACERS];  // 0x00649B3C
+#define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[TRAFFIC_MAX_RACERS][8])  // 0x00649A8E (CB3TrafficVehicle::m_index)
+#define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[TRAFFIC_MAX_RACERS])  // 0x00649B3C
 extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0; box inset for the debug draw)
 
 // The traffic manager at 0x006137E0 is CB3TrafficSystem g_trafficSystem (world/trafficnet.h): ReleaseCar
@@ -188,7 +189,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     void Update(CTrafficRacer *racers, int count);   // 0x1A6B40 (traffic_003; this=EAX, racers and count pushed, ret 8)
     void UpdateTrailerPosition();       // 0x1A8640 (traffic_003; this=EDI; PS2 CB3TrafficVehicle::UpdateTrailerPosition)
 };
-extern CB3TrafficVehicle g_trafficDrivers[];             // 0x00625FB0 (0x180 bytes each, by m_index)
+#define g_trafficDrivers IN_OBJECT(g_world, 0x175b0, CB3TrafficVehicle (*)[])  // 0x00625FB0 (0x180 bytes each, by m_index)
 
 // 0x0002C140 (track_001): debug draw of racer 0's box and its near traffic.
 void DrawNearTrafficBounds();

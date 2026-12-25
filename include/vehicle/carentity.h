@@ -4,6 +4,7 @@
 #ifndef VEHICLE_CARENTITY_H
 #define VEHICLE_CARENTITY_H
 
+#include "core/inobject.h"
 #include "core/matrix.h"
 
 // Vec4Add/Vec4Sub/Vec4Cross are in include/core/vec4.h.
@@ -69,6 +70,6 @@ struct CPlayerSlot
     CCarEntity *car;            // +0x0C
     char        pad10[0x30 - 0x10];
 };
-extern CPlayerSlot g_playerSlots[];     // 0x0064B380
+#define g_playerSlots IN_OBJECT(g_world, 0x3c980, CPlayerSlot (*)[])  // 0x0064B380
 
 #endif

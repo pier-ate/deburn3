@@ -7,7 +7,6 @@
 
 static void (*volatile g_peFp)();
 static volatile int g_peSink;
-CPlayerSlot g_playerSlots[4];
 // RenderWare (not LTCG, cdecl).
 extern "C" int RwSoundHandleBusy(void *h) { g_peFp(); return (int)h; }
 PIN_FUNC(RwSoundHandleBusy);

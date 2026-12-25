@@ -18,7 +18,6 @@ extern D3DResource *g_4A1D10;                  // 0x004A1D10
 void *volatile g_pinStates[] = { &g_graphicsManager, &g_4A1D10, &g_environment };
 extern CLightVolume g_lightVolume;             // 0x00549E50
 CLightBox *g_box;
-float g_worldTime;
 DWORD g_rsDefault93;                    // 0x004D6B34
 C2DTexture *g_2dBoundTexture;           // 0x0075DB70
 extern float g_549E08;                         // 0x00549E08

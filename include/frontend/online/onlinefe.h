@@ -2,6 +2,7 @@
 #ifndef FRONTEND_ONLINE_ONLINEFE_H
 #define FRONTEND_ONLINE_ONLINEFE_H
 
+#include "core/inobject.h"
 #include <string.h>
 #include "frontend/fecommon.h"
 #include "frontend/widgetmgr.h"
@@ -38,7 +39,7 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
     } while (0)
 
 // Owners unknown (placeholders).
-extern bool g_fe_5A375A;                // 0x005A375A cleared when leaving the online lobby
+#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A cleared when leaving the online lobby
 // 0x00567820 / 0x00567822 are g_menuFlow.m_state630.m_80 / m_82 (frontend/menuflow.h; esc132).
 #include "frontend/menuflow.h"
 
@@ -46,7 +47,7 @@ extern bool g_fe_5A375A;                // 0x005A375A cleared when leaving the o
 // The buddy client (cg1/buddyclient.h) is g_netSession+0x984C. MERGE ITEM (net owner): make it a
 // CNetSession member (m_buddy) and drop this alias.
 #include "cg1/buddyclient.h"
-extern CBuddyClient g_buddyClient;      // 0x0057C1CC
+#define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 
 // CBuddyClient::SetLogin (0x1BDA40) as the game inlines it into 0xA6140. MERGE ITEM (cg1 owner):
 // SetLogin is really an inline member; 0x1BDA40 is its out-of-line copy (0x99360 calls it).
@@ -73,8 +74,8 @@ extern const char *const g_onlineLocales[];     // 0x003A69E8
 extern int g_language;                          // 0x0045B9BC
 
 // Session fields without names in net/netsession_min.h yet (placeholders).
-extern bool g_fe_57BD1C;                // 0x0057BD1C lobby client +0x20: in a game
-extern unsigned char g_fe_57C390;       // 0x0057C390 g_netSession+0x9A10 (a count)
+#define g_fe_57BD1C IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
+#define g_fe_57C390 IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 g_netSession+0x9A10 (a count)
 
 
 // Online text-entry state around 0x554968 (placeholders; owners unknown).

@@ -31,7 +31,6 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 const char *g_nm;
 CSaveJob g_job;
-CSaveDevice g_saveDevice;
 static void (*volatile g_fpS)();
 DWORD WINAPI XGetDiskClusterSizeA(LPCSTR p)
 {

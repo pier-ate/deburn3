@@ -2,6 +2,7 @@
 // installed by 0x15900 at owner+0x1E0. While active it re-picks a racer to watch every few
 // seconds (sooner the faster the racer goes) and passes screen results on to other states.
 // Names are placeholders.
+#include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
@@ -10,7 +11,7 @@
 #include "core/rdataconst.h"            // g_k384208
 
 // TODO(merge): CB3Game +0x2E210 (include/game/raceobj.h).
-extern float g_raceFrameTime;           // 0x004D53B0
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
 // TODO(merge): CRacer +0x64 (include/game/racers.h).
 inline float RacerSpeed(const CRacer *r)

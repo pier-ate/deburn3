@@ -1,5 +1,6 @@
 // Harness driver for src/app/worldtime.cpp (the race tasks). Stand-in callees are in
 // worldtime.standins.cpp.
+#include "core/inobject.h"
 #include "core/maths.h"
 #include "core/rdataconst.h"
 extern const float g_k3A7964 = 30.0f;
@@ -12,11 +13,6 @@ extern const float g_k396EB0 = 320.0f;
 CB3Game   g_game;
 CAppState  g_app;
 CB3HUDManager       g_hudManager;
-CRaceState g_raceState;
-CCarMgr    g_carMgr;
-bool  g_fe_5A3759;
-bool  g_fe_5A375A;
-float g_audioTime;
 // g_netSession (CLobbyClient inside has virtuals) and g_buddyClient as raw storage.
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
@@ -28,30 +24,13 @@ void *volatile harness_escape_net[] = { g_netSessionStorage, g_buddyClientStorag
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-float g_5A3718;
 struct CNetRaceCar { char pad[0x1A98]; void *ai; char pad1a9c[0x1AB0 - 0x1A9C]; };
-CNetRaceCar g_netRaceCars[8];
+#define g_netRaceCars IN_OBJECT(g_world, 0x13bdc0, CNetRaceCar (*)[8])  // 0x0074A7C0
 void *volatile harness_escape_start[] = { g_menuFlowStorage, g_netRaceCars };
 extern int g_localOwnerId;
 extern int g_raceStartDelay;
-bool  g_raceOver;
-bool  g_hudHidden;
-CgsID g_raceMusicId;
-CPad *g_racePad;
-char  g_raceLocalPlayer;
-float g_raceStartTime, g_raceStartTime2;
-bool  g_raceViewReset, g_raceViewFlag;
-bool  g_race2E1ED, g_race2E1EE;
-int   g_race2E1F0;
-int   g_40E128;
-int   g_735520;
-CLapSource *g_735524;
-char  g_modeA[0x74], g_modeB[0x74];
-volatile float g_timeNow;
-float g_timeStep;
 float g_hudSafeBottom, g_hudSafeRight;
 void *g_feCurrentScreen;
-bool  g_noFrontEndReturn;
 unsigned int g_2dBatchCount;
 float g_invViewWidth;
 

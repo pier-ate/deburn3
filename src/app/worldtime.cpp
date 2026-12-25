@@ -3,6 +3,7 @@
 // base class's shared slots. include/app/racetask.h describes the classes.
 //
 // The module starts with the out-of-line copy of core/maths.h's IsNearZero (0x19FB0).
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
@@ -235,7 +236,7 @@ struct CNetRaceCar
     void *ai;                           // +0x1A98 (back link to the net player)
     char  pad1a9c[0x1AB0 - 0x1A9C];
 };
-extern CNetRaceCar g_netRaceCars[];     // 0x0074A7C0
+#define g_netRaceCars IN_OBJECT(g_world, 0x13bdc0, CNetRaceCar (*)[])  // 0x0074A7C0
 
 // FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ (matched: `bool started` flag like CB3OnePlayerStage::Start, case 24 shares case 1, cases 7..23 and default `goto dflt`, the buddy login written out in case 6, m_174 stored after g_40E128)
 // Start-up state machine (step 1..6 fall through one another, anything else finishes): link the

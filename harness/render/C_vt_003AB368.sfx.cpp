@@ -5,7 +5,6 @@
 
 static void (*volatile g_sfxClob)();
 static void *volatile g_sfxSink;
-CSfxPlayer g_sfx;
 void *volatile g_sfxEscape[] = { &g_sfx };
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {

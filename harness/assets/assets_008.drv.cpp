@@ -5,7 +5,6 @@
 // 19 other callers use the out-of-line cdecl copy; taking its address keeps it (and cdecl).
 PIN_FUNC(FindVehicleIndex);
 
-CVehicleDb *g_vehicleDb;                            // 0x004D1FE8
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };   // 0x0039D870
 volatile int g_sink;
 void CheckVehicleDb();

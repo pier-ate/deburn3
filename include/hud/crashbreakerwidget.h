@@ -6,13 +6,14 @@
 #ifndef HUD_CRASHBREAKERWIDGET_H
 #define HUD_CRASHBREAKERWIDGET_H
 
+#include "core/inobject.h"
 #include "hud/hudwidget.h"
 #include "gamemodes/gamemode.h"          // g_racerSlots
 
 // The object at 0x739C60 whose 0x17E030 method says how many Crash Breakers a racer slot may still
 // use (src/fx/C_vt_003B122C.cpp). `slot` is in ESI, the object is pushed (ret 4).
 struct CBreakerState;
-extern CBreakerState g_breakerState;                            // 0x00739C60
+#define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);  // 0x0017E030 (slot first: match_m25 SIB order)
 
 // The racer behind a progress record (CRaceProgress +0xC8; MERGE ITEM: game/racers.h pad0A2).

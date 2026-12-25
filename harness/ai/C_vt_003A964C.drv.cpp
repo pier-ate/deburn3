@@ -1,5 +1,6 @@
 // Harness driver for src/ai/C_vt_003A964C.cpp. OnMessage is virtual (thiscall, ret 0x10); the
 // vtable needs the class constructed somewhere. Stand-ins for the owner's callees.
+#include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
@@ -16,9 +17,7 @@ public:
 };
 
 C_vt_003A964C g_state;
-CRaceState g_raceState;                 // 0x0073A184
-CRacerSlot g_racerSlots[6];             // 0x0064B380
-float      g_raceFrameTime;             // 0x004D53B0 (inside g_game)
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (inside g_game)
 void *volatile g_pins[] = { &g_raceFrameTime, &g_raceState };
 
 static void (*volatile g_fp)();

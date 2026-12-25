@@ -5,7 +5,6 @@
 int            g_sink;
 unsigned char  g_byte;
 CControlPacket g_packets[4];
-CSnapshotBuffer g_snapshot;
 void *volatile harness_escape[] = { &g_snapshot };
 extern "C" __declspec(dllexport) void HarnessEntry(CCarControls *c, int k)
 {

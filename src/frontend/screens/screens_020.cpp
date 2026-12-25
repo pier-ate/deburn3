@@ -1,5 +1,6 @@
 // Front-end screens, TU 0x80730-0x809D0 (config/tu_split.csv tu 218, .CRT$XCU segment 208:
 // headers H1 H2 H3 H5 H4 H6).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/conv.h"
@@ -11,7 +12,7 @@
 #include "gamemodes/modec.h"
 #include "core/textbank.h"
 
-extern char g_fe_559F8C[];              // 0x00559F8C
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // The detail screen's two stored choices (+0x04 mode, +0x08 index into the list).
 // MERGE ITEM: name them in CDetailView (flowscreens.h).

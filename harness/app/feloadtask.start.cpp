@@ -1,5 +1,6 @@
 // Stand-ins for the callees and data of CB3FrontEnd::Start (0x14860), shaped like the game's
 // (registers from the call sites in the original). From the decompdecomp project's harness (esc245).
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "game/statustable.h"
@@ -18,14 +19,13 @@ static volatile int g_stSink[8];
 
 int g_localOwnerId;                     // 0x003FA644
 bool g_feFlag_55927C;                   // 0x0055927C
-bool g_raceViewReset;                   // 0x004CFAF0
-bool g_raceViewFlag;                    // 0x004CFB14
-unsigned short g_raceW4AED89;           // 0x004AED89
-bool g_sfxAltMixer;                     // 0x00411B20
+#define g_raceViewReset IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
+#define g_raceViewFlag IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
+#define g_raceW4AED89 IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89
+#define g_sfxAltMixer IN_OBJECT(g_soundMgr, 0x6810, bool *)  // 0x00411B20
 int g_language;                         // 0x0045B9BC
-int g_race2E1F0;                        // 0x004D5390
-bool g_race2E1ED;                       // 0x004D538D
-CSfxPlayer g_sfx;                       // 0x00411560
+#define g_race2E1F0 IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390
+#define g_race2E1ED IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 extern "C" char g_statusTableStorage[0x990];
 char g_statusTableStorage[0x990];

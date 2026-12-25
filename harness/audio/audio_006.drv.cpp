@@ -2,7 +2,6 @@
 #include "soundcore.standins.h"
 #include "audio/sfxplayer.h"
 
-CSfxPlayer g_sfx;
 void *volatile harness_escape_sfx = &g_sfx;
 
 int g_sink;

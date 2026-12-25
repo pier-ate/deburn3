@@ -36,7 +36,6 @@ const CVec4 g_vecY = CVec4(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f));    // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f));    // 0x003F8130
 CVec4 g_vecOrigin;                                  // 0x004A1F70
 static int s_trackTable[4] = { 0, 0, 100, 0 };
-int *g_trackTable73A164 = s_trackTable;             // 0x0073A164
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };       // 0x0039EBC0
 // 0x0039EE90 (the extern `g_trackVariantLanes[][3]` mangles as a pointer type, so alias its symbol to the data)
 extern "C" const unsigned char g_variantLanesData[2][3] = { { 1, 2, 3 }, { 4, 5, 6 } };

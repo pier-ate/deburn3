@@ -3,7 +3,6 @@
 #include "audio/enginedecel.h"
 
 extern const float g_k384208 = 1.5258789e-05f;   // .rdata object at 0x384208 (core/rdataconst.h)
-CPlayerSlot g_playerSlots[6];
 void *volatile harness_escape_slots = &g_playerSlots;
 
 // The caller is CVehicleAudio::Update (0x136120): this=ECX -> EBX, racer on the stack.

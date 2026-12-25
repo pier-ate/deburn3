@@ -24,17 +24,10 @@ extern const int g_fxMsgTable[];
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
 
 CVec4 g_vecUp;
-float g_worldTime;
-SFxContactRec g_fxContactTable[256];    // 0x00731FC0; g_fxContacts (0x731FC4) is its +4 view (fx/fxtypes.h, esc564)
-int g_fxContactCount;
 
 char g_obj[0x400];
 CFxSlot g_slot;
 SFxObj g_fxobj;
-CFlowCar *g_flowCars[64];
-int g_hudCarCount;
-CRaceState g_raceState;
-CRacerSlotRec g_slotCars[8];
 void *volatile harness_escape[] = { g_flowCars, &g_hudCarCount, &g_raceState, g_slotCars, &g_fxobj, &g_vecUp, g_fxContacts, &g_fxContactCount, &g_worldTime, &g_obj, &g_slot };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, const UTF16 *str, UTF16 *dst, const UTF16 *fmt)

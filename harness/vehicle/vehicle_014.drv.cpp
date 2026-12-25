@@ -1,9 +1,6 @@
 // Harness driver for src/vehicle/vehicle_014.cpp.
 #include "vehicle/netsnapshot.h"
 
-CSnapshotBuffer g_snapshot;
-CRaceState      g_raceState;
-CSnapSession   *g_session;
 int g_gameMode, g_gameSubMode;
 int g_sink;
 

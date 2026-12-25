@@ -4,4 +4,3 @@
 // the driver's CPlayerCar).
 #include "hud/racestate.h"
 
-CCarMgr g_carMgr;                       // 0x0064B310

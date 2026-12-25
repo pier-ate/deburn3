@@ -9,7 +9,6 @@ void C_vt_003AB570::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
 C_vt_003AB570 g_widget;
 #include "core/textbank.h"
 extern const int g_modeTextIdsOn0[], g_modeTextIdsOn1[], g_modeTextIdsOff1[], g_modeTextIdsOff2[], g_modeTextIds3[], g_messageTextIds[];
-CTextBank *g_textBank;                              // 0x004D532C
 const int g_modeTextIdsOn0[16] = { 1, 2 };
 extern const int g_modeTextIdsOn1[];
 extern const int g_modeTextIdsOff1[];

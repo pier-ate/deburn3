@@ -1,5 +1,6 @@
 // Traffic manager (config/tu_split.csv tu 513, 0x19EBA0-0x1A6B40): lane records (CTrafficCar),
 // the CB3TrafficSystem queues and bitmaps, and the spawn/route logic. Headers H1-H5 as world_013.
+#include "core/inobject.h"
 #include "core/hconst/h1.h"
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst/h2.h"
@@ -479,7 +480,7 @@ struct CLoadWorld
 };
 struct CTrafficWorldView;
 void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
-extern bool g_752D80;                   // 0x00752D80
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x001a3ae0
 // The two things that fixed the registers (l1w, 44 -> 0): case 1 steps the stage in both arms of its section test (the
@@ -644,11 +645,11 @@ int CompareByKeyByte9(const void *a, const void *b)
 // r1_world additions
 
 // 0x004D2408 (pairs) / 0x004D2A08: lookup of a lane value by a two-word key.
-extern CRoadNetwork g_roadNet;               // 0x006137E0's network view (this is dropped by FindLinkAfter)
-extern unsigned char g_trafficFrozenFlag;    // 0x00752D80
+#define g_roadNet IN_OBJECT(g_world, 0x4de0, CRoadNetwork *)  // 0x006137E0's network view (this is dropped by FindLinkAfter)
+#define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
 extern const float kTrafficFixedStep;        // 0x003B1770
-extern int g_laneKeys[128][2];
-extern int g_laneValues[128];
+#define g_laneKeys IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
+#define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
 struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 
 // FUNCTION: 0x001a2860
@@ -1357,7 +1358,8 @@ int FindDriverInBatch(const float *pos, CDriverBatch *batch)
 // ECX / size EAX / &pos EDX), which follows from the first half: the game loads `racer` into EDX before the multiply
 // while pt is still live in EAX. Also 25-55: pos-first add 29, origin / racer->pos pointer locals 29, the vector
 // locals declared first 29, the size expression in the argument list 32, pos computed before up 55.
-extern char g_corona[];  // 0x005A9A00
+extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
+#define g_corona IN_OBJECT(g_effectsManager, 0, char (*)[])  // 0x005A9A00
 // FUNCTION: 0x001a55d0
 // h3d 25 -> MATCH: (1) the harness FxGlowStreak is the real body: the old stand-in kept its a / b pointers, so diff and
 // up escaped; (2) `model->points[i]` written out at both uses, plain CVec4 operators (45 with the old stand-in).
@@ -2327,8 +2329,8 @@ struct CRacerSlot6
     virtual void V5();
     virtual int GetSectionKey();
 };
-extern int g_numLocalRacers;            // 0x0073A1C0
-extern char g_racers[];                 // 0x0073A1D0 (0x27E0 bytes each)
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
+#define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])  // 0x0073A1D0 (0x27E0 bytes each)
 
 // h1d 113 -> MATCH: a plain indexed racer loop (VC makes the pointer walks); m_section[r] re-read in every arm of the
 // neighbour choice (a `cur` local lets `cur - 1` fold to 0 in the == 1 arm); j exposed (its own slot in the game); and a
@@ -2969,7 +2971,7 @@ int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
 
 extern CLock g_trafficModelLocks[12];   // 0x003FA024 (stride 0x10; owner 2 uses the set 0x4C locks further on)
 extern int   g_localOwnerId;            // 0x003FA644
-extern int  *g_trackTable73A164;        // 0x0073A164 (track data table; [2] = its point count)
+#define g_trackTable73A164 IN_OBJECT(g_world, 0x12b764, int **)  // 0x0073A164 (track data table; [2] = its point count)
 extern const unsigned char g_trackVariantLanes[][3];    // 0x0039EE90 (per g_trackVariants entry)
 void __stdcall StepSectionLoad(CLoadWorld *world, float t);
 
@@ -3327,19 +3329,23 @@ class CViewCamera;
 struct CModelBlurState;
 struct SModelBlurLights;
 extern CViewCamera *g_currentView;                       // 0x004D6520
-extern CWorldStream g_worldStreams[];                    // 0x007397C8 (0x1CC each, by view)
-extern char g_racePlayerRacer73BB8C[];                   // 0x0073BB8C (0x27E0 per view: the view's racer)
+#define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
+#define g_racePlayerRacer73BB8C IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
 extern CModelBlurState g_modelBlurState;                 // 0x004D6C90
 extern unsigned char g_trafficDrawOn;                    // 0x004D61CD
 extern float g_trafficLodFar;                            // 0x004D61E4
 extern float g_trafficLodNear;                           // 0x004D61E8
 extern float g_trafficDrawDist2;                         // 0x0060E944
 extern char g_viewFrustum[];                             // 0x004D67F0 (g_graphicsManager+0x680)
-extern unsigned char g_flowFlagsC20[];                   // 0x004D0740 (g_playerFlows[n]+0xC20, stride 0xC50)
-extern CVec4 g_axisX;                                    // 0x004175F0 (1, 0, 0, 0)
-extern CVec4 g_axisY;                                    // 0x00417600 (0, 1, 0, 0)
+#define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_playerFlows[n]+0xC20, stride 0xC50)
+#include "core/vec4init.h"
+extern SVec4Init g_axisXData;  // 0x004175F0 (1, 0, 0, 0)
+#define g_axisX ((CVec4 &)g_axisXData)
+extern SVec4Init g_axisYData;  // 0x00417600 (0, 1, 0, 0)
+#define g_axisY ((CVec4 &)g_axisYData)
 extern CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
-extern CVec4 g_glowVecs[];                               // 0x00417620 (glow colours red / amber / green, then origin offsets (0,0.5,0) (0,-0.5,0))
+extern SVec4Init g_glowVecsData[];  // 0x00417620 (glow colours red / amber / green, then origin offsets (0,0.5,0) (0,-0.5,0))
+#define g_glowVecs ((CVec4 *)g_glowVecsData)
 void SetupModelBlur(SModelBlurLights *s);                // 0x31690 (this=EDI)
 void ResetBlurDeviceState();                             // 0x31800
 void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod);   // 0x303D0
@@ -3775,7 +3781,6 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 }
 #undef TF
 
-extern float g_frameTime;                               // 0x0060EA1C
 
 // esc60: Advance holds an aligned frame (the CVec4 lane offset), so a direct call from its body re-homes the
 // register parameters of the callee (R11/esc44): UpdateLaneLink 0x1A0B00 lost offset=EDX/car=ESI to the stack and
@@ -3847,11 +3852,8 @@ bool CTrafficCar::Advance(bool flags)
 // mvp_loop25: the traffic per-frame update. Harness-visible since esc43 (p485_mix had kept it as an MVP draft).
 #include "world/trafficjunction.h"
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
-extern float g_worldTime;                               // 0x0060EA20
-extern float g_frameTime;                               // 0x0060EA1C
-extern int   g_hudCarCount;                             // 0x00731F9C
-extern unsigned char g_trafficFrozenFlag;               // 0x00752D80
-extern CQuatPos g_trafficFrozenView;                    // 0x004CFD90 (CQuatPos; +0x10 position used as the velocity row)
+#define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
+#define g_trafficFrozenView IN_OBJECT(g_game, 0x28bf0, CQuatPos *)  // 0x004CFD90 (CQuatPos; +0x10 position used as the velocity row)
 // The driver update 0x1A6B40 (this=EAX, racers and count pushed, ret 8) is real source in traffic_003.cpp (p495_mix);
 // the harness here uses a stand-in (harness/world/trafficmodels.update.cpp).
 
@@ -4154,3 +4156,22 @@ void TrafficUpdate_1A20F0(void *traffic)
                                    TW_AT(bool, 0x363B7));
 }
 #undef TW_AT
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+extern const float kTrafficFixedStep = 45.0f;            // 0x003B1770
+int g_btvLoadMark = -1;                                  // 0x003F7644
+CLock g_trafficModelLocks[12];                           // 0x003FA024
+int g_btvSizeB;                                          // 0x003FA02C
+int g_btvSizeA;                                          // 0x003FA4EC
+SVec4Init g_axisXData = { 1.0f, 0.0f, 0.0f, 0.0f };      // 0x004175F0
+SVec4Init g_axisYData = { 0.0f, 1.0f, 0.0f, 0.0f };      // 0x00417600
+SVec4Init g_glowVecsData[5] = {                          // 0x00417620
+    { 1.8f, 0.0f, 0.0f, 0.0f }, { 2.0f, 1.4f, 0.2f, 0.0f }, { 0.8f, 2.0f, 0.8f, 0.0f }, { 0.0f, 0.5f, 0.0f, 0.0f },
+    { 0.0f, -0.5f, 0.0f, 0.0f },
+};
+unsigned char g_trafficLaneMask[0x3E80];                 // 0x00494F00
+unsigned char g_edgeBits[4000];                          // 0x00498D80
+float g_trafficDrawDist2 = StartValue(75625.0f);         // 0x0060E944
+// ==== end of data ====

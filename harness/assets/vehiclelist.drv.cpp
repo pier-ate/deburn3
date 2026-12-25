@@ -2,7 +2,6 @@
 #include "assets/idlist.h"
 #include "game/raceobj.h"               // g_race.trackList
 
-CIdList g_vehicleList;                  // 0x004D2000
 CB3Game g_game;
 volatile int g_sink;
 volatile CgsID g_id;

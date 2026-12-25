@@ -4,6 +4,7 @@
 // view ECX), 0x307D2 (DrawBlurParts: view matrix in EAX, set in ESI, five pushes, callee pops).
 // Real d3d8ltcg.lib (RULES 17/19): SetVertexShaderConstant4 / SetStreamSource.
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include <xtl.h>
 #include "core/conv.h"
 #include "common/pin.h"
@@ -21,9 +22,9 @@ extern const float g_k39B2B0 = 0.35f;
 typedef void (SBlurSet::*PFN_Reloc)();
 PIN_METHOD(SBlurSet, Relocate, PFN_Reloc);
 extern CGraphicsManager g_graphicsManager;
-float g_audioTime;
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 int g_blurSlotValue[16], g_blurSlotQueued[16], g_blurSlotCount[4], g_blurSlotList[64];
-extern CTexDict *g_hudTextures;
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 void *volatile g_pinBlur[] = { &g_graphicsManager, g_blurSlotValue, g_blurSlotQueued, g_blurSlotCount,
                                g_blurSlotList, &g_hudTextures, &g_audioTime };
 
@@ -144,7 +145,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
 }
 // 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
 #include "app/racetask.h"
-float g_worldTime;                      // 0x0060EA20
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 extern CViewCamera *g_currentView;             // 0x004D6520
 extern void *g_currentView2;                   // 0x004D6524
 struct CModelBlurState;

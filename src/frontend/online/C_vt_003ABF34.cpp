@@ -1,5 +1,6 @@
 // Online lobby screen C_vt_003ABF34 (config/tu_split.csv tu 258, 0x9EA20-0xA4900, .CRT$XCU
 // segment 245: headers H1 H2 H3 H5 H4 H6).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "core/hconst/h6.h"
@@ -50,7 +51,7 @@ extern SVec2Init g_fe_4054A0Data;  // 0x004054A0 (0.5, 0.5) and its pivot
 extern CVec2 g_fe_56EB68;               // 0x0056EB68
 extern float g_fe_56EB54;               // 0x0056EB54
 
-extern char g_fe_559F8C[];              // 0x00559F8C
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // The lobby's name callback. In a helper of its own because Open has an aligned entry in the whole-program link: with the
 // address taken in Open itself OnPlayerName 0x9F790 gets one too and pads its frame by 4.
@@ -225,7 +226,7 @@ typedef void (*PFeColumnCb)(void *, void *);
 extern float g_fe_56EBDC;               // 0x0056EBDC the player rows' x (set at run time)
 struct CFont;
 extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C_vt_003AC094.h)
-extern int g_fe_464618;                // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
+#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
 
 // The icon UV rectangle as four dword copies (a whole CFeUVRect assignment compiles to a `lea` pointer copy; w34a).
 // i6o: the four CVec2 references are what lets VC move the stores past the next vector (0xA1AC0 63 -> 0 against
@@ -2857,7 +2858,6 @@ SVec2Init g_fe_405488Data = { 544.0f, 176.0f };          // 0x00405488
 SVec2Init g_fe_405490Data = { 0.5f, 0.0f };              // 0x00405490
 SVec2Init g_fe_4054A0Data = { 0.5f, 0.5f };              // 0x004054A0
 bool g_fe_463C65;                                        // 0x00463C65
-int g_fe_464618;                                         // 0x00464618
 int g_fe_4A1D4C;                                         // 0x004A1D4C
 CVec2 g_fe_4A2FD0;                                       // 0x004A2FD0
 CVec2 g_fe_4A2FD8;                                       // 0x004A2FD8

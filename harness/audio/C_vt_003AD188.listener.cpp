@@ -5,8 +5,6 @@
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
 
-CRaceState g_raceState;
-CPlayerFlow g_playerFlows[2];
 void *volatile harness_escape_listener[] = {&g_raceState, &g_playerFlows};
 static void (*volatile g_lsFp)();
 volatile int g_lsSink;

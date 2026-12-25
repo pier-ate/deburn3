@@ -1,4 +1,9 @@
 // Stand-ins for 0x11FC60's callees (p204_veh).
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
@@ -16,8 +21,6 @@ static int g_nFc60;
 static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 
-CBreakerState g_breakerState;                           // 0x00739C60
-bool g_noFrontEndReturn;                                          // 0x00752D33
 void *g_feCurrentScreen;                                           // 0x00557A70
 int g_rumbleCrashCrashJoltType0Samll1Large = 1;         // 0x003C845C
 float g_rumbleCrashCrashJoltAmount00To10 = 0.8f;        // 0x003C8460

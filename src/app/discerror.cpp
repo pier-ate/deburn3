@@ -1,6 +1,7 @@
 // Disc error screen and its game state (provisional; config/tu_split.csv tu 28,
 // 0x214B0-0x21920 . 0x218A0 is not part of the screen itself: it resets the input object when
 // the state is entered.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "game/input.h"
 #include "core/rdataconst.h"
@@ -125,8 +126,8 @@ extern CDvdDevice g_dvdDevice;                  // 0x003F9040
 extern CDvdFile   g_dvdFiles[5];                // 0x003F9070
 extern CHddDevice g_rwDevice;                   // 0x003F9750 the "rw:" device (RenderWare's file system)
 extern CHddFile   g_rwFiles[5];                 // 0x003F9768
-extern char      *g_411DC0;                     // 0x00411DC0 (its +0x88 word goes to the voice wrapper)
-extern int        g_57BB38;                     // 0x0057BB38
+#define g_411DC0 IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0 (its +0x88 word goes to the voice wrapper)
+#define g_57BB38 IN_OBJECT(g_netSession, 0x91b8, int *)  // 0x0057BB38
 int  FileUpdate(IFile *fp, int wait);           // 0x001B3600
 int  FileCancel(IFile *fp);                     // 0x001B3610
 int  InstallRwFileSystem();                     // 0x001B3190
@@ -184,5 +185,4 @@ bool WaitDiscReady(CB3Game *race)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-char *g_411DC0;                                          // 0x00411DC0
 // ==== end of data ====

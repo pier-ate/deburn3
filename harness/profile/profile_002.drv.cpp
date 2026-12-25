@@ -1,4 +1,5 @@
 // Harness driver for src/profile/profile_002.cpp.
+#include "core/inobject.h"
 #include "profile/records.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -34,9 +35,9 @@ unsigned short g_defaultRecordName[9] = { '#', '@', '|', '^', 0, 0, '-', 0 };   
 volatile int g_sA;
 int FindCarIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32); }
 PIN_FUNC(FindCarIndex);
-CSnapSession *g_session;
-bool g_fe_463D51, g_fe_5A3759;
-unsigned short g_playerNames[2][18];
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+bool g_fe_463D51;
+#define g_playerNames IN_OBJECT(g_game, 0x28934, unsigned short (*)[2][18])  // 0x004CFAD4
 void WINAPI GetSystemTime(SYSTEMTIME *t)
 {
     const void *volatile esc = t;
@@ -49,8 +50,7 @@ PIN_FUNC(GetSystemTime);
 
 SEventRecords g_ev;
 #include "game/racers.h"
-CRaceState g_raceState;
-int g_73B938;
+#define g_73B938 IN_OBJECT(g_world, 0x12cf38, int *)  // 0x0073B938
 bool g_fe_463D4E;
 // esc312: re-escaped g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_raceState, &g_fe_463D4E, &g_session, g_playerNames, &g_fe_463D51, &g_fe_5A3759, &g_73B938 };

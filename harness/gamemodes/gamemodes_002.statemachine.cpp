@@ -1,4 +1,5 @@
 // Stand-ins with the register usage of the real callees, so LTCG picks the same conventions.
+#include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "common/conv.h"
 
@@ -43,7 +44,8 @@ void __stdcall Func_61FC0(const void *request)
 
 // More call sites, as in the game (0x61FC0 has 8 callers, 0x146E0 has 117).
 CFrontEndRequest g_feReq[3];
-extern CStateMachine g_frontEndFlow;
+extern class CMenuFlow g_menuFlow;  // 0x00567170
+#define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170
 extern "C" __declspec(dllexport) void HarnessExtraCallers(int i)
 {
     Func_61FC0(&g_feReq[0]);

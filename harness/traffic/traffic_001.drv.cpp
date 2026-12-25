@@ -1,15 +1,15 @@
 // Harness driver for src/traffic/traffic_001.cpp. Call sites shaped like the originals.
 // HARNESS-LINK: /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "traffic/carview.h"
 #include "traffic/c_vt_003b1188.h"
 
 struct CCarMgr { char pad[0xE7000]; };
-CCarMgr g_carMgr;                       // 0x0064B310
 volatile int g_sink;
 static CVec4 *volatile g_aligned;
 
-float g_frameTime;                      // 0x0060EA1C
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 float g_breakerRandScale = 1.0f / 4294967296.0f;     // 0x0054F46C
 extern float g_engineIdleTune[];         // 0x0041A4F8
 volatile float g_fsink;

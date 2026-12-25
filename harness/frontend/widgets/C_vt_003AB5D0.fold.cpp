@@ -24,7 +24,6 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_d5Channel = (int)id + (int)volume + (int)pitch + loop + (int)fade;
 }
 
-C2DTexture *g_feIconTextures[16];
 extern float g_fe_5712F4;
 // h3s: undefined, these two shared address 0x10000000 as well
 extern float g_fe_571364;

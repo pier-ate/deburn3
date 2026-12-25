@@ -1,4 +1,5 @@
 // Stand-ins for src/frontend/widgets/widgets_007.cpp's Setup (0xE9DA0).
+#include "core/inobject.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"
@@ -22,7 +23,7 @@ extern const int kPlayText1[4] = { 0x6da, 0x6db, 0x6dc, 0x6dd };
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h13w: g_textBank escapes in the whole-program link; without it 0xE9DA0's label loop loads it before the sprite store (6 -> 0)
 struct CTextBank;
-extern CTextBank *g_textBank;
+#define g_textBank IN_OBJECT(g_game, 0x2e18c, CTextBank **)  // 0x004D532C
 void *volatile g_suEscape[] = { &g_frontEndRequest, &g_feTextHeap, &g_textBank };
 
 // 0x1C1530 CGt2dFrame::AddChild, 0x1C1B20 SetupFontText: widgets_007.r2d5.cpp (j1x: the real render2d_005.cpp).

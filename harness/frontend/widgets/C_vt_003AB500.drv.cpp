@@ -1,3 +1,4 @@
+#include "core/inobject.h"
 #include "common/pin.h"
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB500.cpp.
@@ -36,15 +37,15 @@ CFeWidget *g_feWidgets;
 CFeTexDict g_feTexDict;
 float g_fe_557A60;
 char  g_feCameraTarget[16];
-CTextBank *g_textBank;
 int g_fe_463C98;
-bool g_fe_5A3759, g_fe_463D4D, g_fe_463D4F;
-unsigned short g_fe_74C144[4];
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+bool g_fe_463D4D, g_fe_463D4F;
+#define g_fe_74C144 IN_OBJECT(g_world, 0x13d744, unsigned short (*)[4])  // 0x0074C144
 CFrontEndRequest g_frontEndRequest;
 CFeTextScale g_feRowTextScale = { 1.2f, 1.2f };
 CVec2 g_feRowEndPad(40.0f, 8.0f);
 CVec4 g_feColourSelected, g_feCaptionColour;
-CVec4 g_feWhite, g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
+CVec4 g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
 int g_44D14C;
 // f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
 SProfileRecord *g_profile;
@@ -58,17 +59,16 @@ void *volatile g_rowSink[4];
 static void (*volatile g_rowFp)();
 void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(spr); CONV_STACK(ctx); CVec2 a(spr->pos.x, 0); g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[2] = ctx; g_rowFp(); }
 void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(spr); CONV_STACK(ctx); CVec4 a; a.x = spr->pos.x; g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[3] = ctx; g_rowFp(); }
-extern CTexture *g_feIconSlotTextures[];
-extern int g_feIconFlags[];
+#define g_feIconSlotTextures IN_OBJECT(g_carSlots, 0x6bc, CTexture *(*)[])  // 0x004646D4
+#define g_feIconFlags IN_OBJECT(g_carSlots, 0x6dc, int (*)[])  // 0x004646F4
 extern float g_fe_571A24;
 CFeFade g_feFade;
 CFeStringPool g_feStrings;
 CB3Game g_game;
 extern CVec4 g_fe_4A3490;
-CSfxPlayer g_sfx;
-extern CTexture *g_feTexture464650;  extern CTexture *g_feTexture464634;
+#define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, CTexture **)  // 0x00464650
+#define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 CFeUVRect g_feIconUVs[16];
-CRaceState g_raceState;
 // esc567 (tools/escprune.py): &g_hudGridRight and &g_hudGridLeft dropped from the escape array: 0xE5570 378 -> 370,
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
 // h6w: &g_fe_571A14 and &g_fe_5719C8 dropped together (nothing takes their address in the whole program):
@@ -247,17 +247,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     CFeSpriteDef *rs = (CFeSpriteDef *)g_rowSink[0];
     DrawFeRowText(rs, g_rowSink[1]);
 }
-int g_73E118;                           // money of the race (FeFindRowSprite)
-int g_seriesTotalA;                     // g_game+0x2E0C0
-int g_seriesTotalB;                     // g_game+0x2E0C4
-char g_739C60[0x10000];                 // breaker state (FeFindRowSprite reads it at +0x1CD4)
 char g_fe_463D49;
-int g_5A3400;                           // net result records (count)
-char g_5A3180[0x50 * 8];                // net result records (0x50 bytes, +0 id)
 // 0x17DC40 BreakerKind (a=AL, b=CL, state=EDX): the real body (src/fx/C_vt_003B122C.cpp), which gives
 // FeFindRowSprite's call set-up.
 #include "fx/fxtypes.h"
-CBreakerState g_breakerState;           // 0x00739C60 (FeFindRowSprite passes it to BreakerKind in EDX)
 int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)

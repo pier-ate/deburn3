@@ -1,5 +1,6 @@
 // Front-end widget CB3BuddyDisplayComponent (config/tu_split.csv tu 286, 0xBAB00-0xBC4F0, .CRT$XCU segment
 // 271: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB560.h"
@@ -21,7 +22,7 @@
 #include "frontend/C_vt_003AB5D8.h"     // g_feIconUVs
 #include "game/eventrequest.h"          // g_carSlots
 
-extern CBuddyClient g_buddyClient;      // 0x0057C1CC
+#define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 extern CVec4 g_feColourSelected;        // 0x00557890
 extern CVec4 g_feListColour;            // 0x00557980
 extern CFont *g_fontSmall;              // 0x004D6188

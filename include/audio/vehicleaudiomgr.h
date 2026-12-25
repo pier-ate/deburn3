@@ -7,6 +7,7 @@
 #ifndef AUDIO_VEHICLEAUDIOMGR_H
 #define AUDIO_VEHICLEAUDIOMGR_H
 
+#include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
 #include "audio/enginedecel.h"       // CEngineDecel
 
@@ -109,9 +110,9 @@ struct CVoiceRec
     unsigned char flags;                // +0x37 bit 0: allocated
     char          pad38[8];
 };
-extern CVoiceRec     g_voiceRecords[158];       // 0x0040B848
-extern unsigned char g_freeVoiceList[256];      // 0x0040DFC8
-extern unsigned int  g_numFreeVoices;           // 0x0040E0C8
+#define g_voiceRecords IN_OBJECT(g_soundMgr, 0x538, CVoiceRec (*)[158])  // 0x0040B848
+#define g_freeVoiceList IN_OBJECT(g_soundMgr, 0x2cb8, unsigned char (*)[256])  // 0x0040DFC8
+#define g_numFreeVoices IN_OBJECT(g_soundMgr, 0x2db8, unsigned int *)  // 0x0040E0C8
 
 // Per-layer constants (3 x 0x48 bytes at 0x003EC108; the first two floats of the tail are tuned
 // through the ValueDB, 0x13DAA0).

@@ -1,5 +1,6 @@
 // Menu-flow state C_vt_003AC110 (g_menuFlow+0x1E0) (config/tu_split.csv tu 128,
 // 0x66C00-0x672C0, .CRT$XCU segment 121: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -46,7 +47,7 @@ extern char  g_fe5501F4_[];             // 0x005501F4 (int)
 extern char  g_fe44CFC0_[];             // 0x0044CFC0 (int: profile serial the list was built for)
 extern char  g_sfx411BE4_[];            // 0x00411BE4 (int)
 extern char  g_sfx411C15_[];            // 0x00411C15 (bool)
-extern CViewSlot g_viewSlot4CFAD0_;     // 0x004CFAD0 (view slot 0)
+#define g_viewSlot4CFAD0_ IN_OBJECT(g_game, 0x28930, CViewSlot *)  // 0x004CFAD0 (view slot 0)
 
 #define ER_(T, off) (*(T *)((char *)&g_eventRequest + (off)))
 #define SCR_(T, off) (*(T *)((char *)&g_screenMgr.m_s0CE0 + (off)))

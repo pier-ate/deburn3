@@ -1,5 +1,6 @@
 // Stand-ins for HandleJoinInfo (0xFDBA0): the session's player lookup, the racer/score callees, the
 // mode object behind g_session+0x1B8 and the globals the handler reads.
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/conv.h"
 #include "net/netsession_min.h"
@@ -13,14 +14,13 @@
 static void (*volatile g_joinFp)();
 volatile int g_joinSink, g_joinSink2;
 
-bool g_fe_5A3759;
-int g_73B8A8, g_73B938;
-unsigned char g_73B934;
-int g_73B924, g_73B92C, g_73B930;
-CBreakerState g_breakerState;
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_73B934 IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934
+#define g_73B924 IN_OBJECT(g_world, 0x12cf24, int *)  // 0x0073B924
+#define g_73B92C IN_OBJECT(g_world, 0x12cf2c, int *)  // 0x0073B92C
+#define g_73B930 IN_OBJECT(g_world, 0x12cf30, int *)  // 0x0073B930
 CFrontEndRequest g_frontEndRequest;
 static char g_joinSessionStorage[0x1C8];
-CSnapSession *g_session = (CSnapSession *)g_joinSessionStorage;
 // esc329: re-escaped g_73B92C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_joinEscape[] = { &g_session, &g_73B8A8, &g_73B934, &g_73B924, &g_73B930,

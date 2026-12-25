@@ -1,5 +1,6 @@
 // Traffic vehicle update (config/tu_split.csv tu 514, 0x1A6B40-0x1A8C90). Placeholder names.
 // Decompiled so far: Remove (0x1A75A0) and ReleaseRoute (0x1A8C30).
+#include "core/inobject.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficnet.h"           // CTrafficWorld (g_trafficWorld), CTrafficCar
 
@@ -47,8 +48,8 @@ void CB3TrafficVehicle::ReleaseRoute()
 #include "game/racers.h"                // g_raceState.numRacers / racers (0x73A19C / 0x73A1A8)
 extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CB3TrafficVehicle::m_type; -> +0x15C)
 extern const int   g_trafficModelTab[];                 // 0x004795E8 (stride 0xB0 by +0x176; dword 0 -> +0x168)
-extern unsigned char g_trafficScriptLock;               // 0x00649B99
-extern CB3TrafficVehicle *g_trafficScriptDriver;           // 0x00739C68
+#define g_trafficScriptLock IN_OBJECT(g_world, 0x3b199, unsigned char *)  // 0x00649B99
+#define g_trafficScriptDriver IN_OBJECT(g_world, 0x12b268, CB3TrafficVehicle **)  // 0x00739C68
 
 // FUNCTION: 0x001a7210 ?Setup@CB3TrafficVehicle@@QAE_NHE@Z
 // (esc244, ddc body.) The axles are reset by the inline member CTrafficAxle::Reset (a member, not a free helper:
@@ -339,7 +340,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
     }
 }
 
-extern float g_frameTime;                               // 0x0060EA1C
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 extern const float g_trafficHornTimes[];                // 0x0041A440 (5 per horn cycle)
 
 // The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded inline by Update's removal path.

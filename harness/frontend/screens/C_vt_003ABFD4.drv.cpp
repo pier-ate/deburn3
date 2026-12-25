@@ -20,11 +20,7 @@
 #include "net/netsession_min.h"
 #include "game/input.h"
 
-SGameOptions g_options;
-signed char g_audioVolumeA, g_audioVolumeB;
 float g_fe_572104[8];
-CSnapSession *g_session;
-bool g_fe_5A3759;
 // esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_FD4Escape[] = { &g_options, &g_audioVolumeA, &g_audioVolumeB, g_fe_572104, &g_session,
@@ -43,7 +39,6 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_fe_557838, &g_fe_557A68, &g_fe_557A6C };
 // 0x20D40 CPad::Button12: the real body (this=ECX, edge on the stack; keeps ECX).
-volatile float g_timeNow;
 #include "../../../src/app/app_003.cpp"
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }

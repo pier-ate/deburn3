@@ -1,4 +1,5 @@
 // p406_vehi: stand-ins for the callees of 0x111CD0 that no other file in the surfaces harness provides.
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -16,7 +17,7 @@ static int (*volatile g_p406clob)(int) = p406Sink;
 static volatile int g_p406t;
 static int (*volatile g_p406replay)(void *mode);
 
-CgsID g_trafficCarIds[254];                 // 0x00647B70
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[254])  // 0x00647B70
 CB3Game g_game;                            // 0x004A71A0
 void *volatile harness_escape_p406[] = { &g_game, g_trafficCarIds };
 

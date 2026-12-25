@@ -1,15 +1,12 @@
 // Harness driver for src/traffic/traffic_003.cpp: call sites shaped like the originals.
+#include "core/inobject.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficnet.h"
 #include "common/conv.h"
 
-unsigned char g_trafficFrozen;          // 0x00649B97
-CB3TrafficSystem g_trafficSystem;           // 0x006137E0
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-CTrafficCar g_trafficCars[254];         // 0x0063DCB0
-unsigned char *g_laneCars;              // 0x00649B7C
 // 0x1A06F0: this on the stack, ret 4. 0x1A0600: this in EAX.
 // esc414: the real (call-free, MATCHing in src/world/trafficmodels.cpp) bodies: the game keeps the loop's zero
 // in XMM2 across Unlink/Clear into the inlined FreeRoute (xmmclobber: game sets eax,ecx,edx / xmm0,eax,ecx,edx);
@@ -75,13 +72,12 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool flags)
 void CB3TrafficSystem::FreeRoute(CTrafficCar *route) { g_sink = ((CTrafficRoute *)route)->m_49 << (int)this; g_fp(); }
 
 // Data read by Setup (0x1A7210) and InitalisePosition (0x1A7600).
-CTrafficFrame g_trafficFrames[64];                      // 0x00642C10
 extern const float g_trafficTypeLean[16];
 extern const int g_trafficModelTab[0x2C * 4];
 extern const float g_trafficTypeLean[];           // 0x003A5E74
 const int g_trafficModelTab[0x2C * 4] = { 0 };          // 0x004795E8
-unsigned char g_trafficScriptLock;                      // 0x00649B99
-CB3TrafficVehicle *g_trafficScriptDriver;                  // 0x00739C68
+#define g_trafficScriptLock IN_OBJECT(g_world, 0x3b199, unsigned char *)  // 0x00649B99
+#define g_trafficScriptDriver IN_OBJECT(g_world, 0x12b268, CB3TrafficVehicle **)  // 0x00739C68
 void *volatile harness_escape[] = { g_trafficFrames, &g_trafficScriptLock, &g_trafficScriptDriver };
 
 // 0x1A2B20 (the caller of Setup) and 0x1A6B40 (the caller of InitalisePosition).

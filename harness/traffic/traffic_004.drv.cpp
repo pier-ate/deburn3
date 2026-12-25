@@ -6,13 +6,7 @@ const CVec4    g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4    g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4    g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 CVec4          g_vecOrigin;             // 0x004A1F70
-CTrafficCar    g_trafficCars[254];      // 0x0063DCB0
-unsigned char *g_laneCars;              // 0x00649B7C
-CTrafficFrame  g_trafficFrames[254];    // 0x00642C10
 unsigned char  g_trafficHornCycle;      // 0x00499D20
-unsigned char  g_trafficFrozen;         // 0x00649B97
-unsigned char  g_trafficNoBlink;        // 0x00649B98
-CRandom        g_trafficRandom;         // 0x00649B28
 // g_trafficHornCycle is not escaped: the game never takes its address (only direct loads/stores in
 // 0x1A8C90 and traffic_005), and escaped it makes Reset's field stores alias it (esc303).
 void *volatile g_pins[] = { &g_trafficRandom };

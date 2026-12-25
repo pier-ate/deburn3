@@ -17,15 +17,10 @@ static void *volatile g_escape;
 volatile int g_sink;
 
 CB3Game g_game;
-CRaceState g_raceState;
-CRacerSlotRec g_slotCars[2];
-signed char g_onlineActivePlayer;
 
 void C_vt_003A9514::V00() {}
 void C_vt_003A9514::V01() {}
 void C_vt_003A9514::V03() {}
-COnlinePlayerInput g_onlinePlayers[2];
-float g_audioTime;
 // esc690 (tools/escadd.py --each): escapes as in the whole-program link (V04 0x15C130 889 -> 838, nothing else moves).
 void *volatile g_escPlayers690[] = { &g_audioTime };
 // 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here

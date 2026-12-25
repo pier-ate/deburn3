@@ -5,6 +5,7 @@
 #ifndef FRONTEND_FEVIEW_H
 #define FRONTEND_FEVIEW_H
 
+#include "core/inobject.h"
 #include "cg1/twod.h"
 #include "render/graphicsmgr.h"
 #include "game/raceobj.h"
@@ -29,8 +30,10 @@ struct CFeView
     void *handle;                       // +0x58 the RenderWare object released at the end
 };
 
-extern CFeView       *g_feView;                 // 0x004D6520
-extern CFeViewRecord *g_feViewRecord;           // 0x004D6524
+extern class CViewCamera *g_currentView;  // 0x004D6520
+#define g_feView IN_OBJECT(g_currentView, 0, CFeView **)  // 0x004D6520
+extern void *g_currentView2;  // 0x004D6524
+#define g_feViewRecord IN_OBJECT(g_currentView2, 0, CFeViewRecord **)  // 0x004D6524
 extern bool           g_feViewPasses;           // 0x004D61D2 run the extra 3D passes
 extern unsigned int   g_feViewHeader[2];        // 0x00409710
 

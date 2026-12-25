@@ -32,7 +32,6 @@ extern "C" void Rw20C2D0(void *obj, int arg) { g_si = (int)obj + arg; g_fp(); }
 extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level) { g_si = (int)voice + channel; g_si = (int)level; g_fp(); }
 PIN_FUNC(RwDspSetValueF); PIN_FUNC(Rw20BC60); PIN_FUNC(Rw20BC40); PIN_FUNC(Rw20B450); PIN_FUNC(Rw1F6370);
 PIN_FUNC(Rw1F63B0); PIN_FUNC(Rw1F5AA0); PIN_FUNC(Rw20C2D0); PIN_FUNC(RwVoiceSetChannelLevel);
-CRacerSlotRec g_slotCars[4];
 
 struct CDspPair { char pad[0xB8]; CDspFilter a; char pad2[0x12C - 0xB8 - sizeof(CDspFilter)]; CDspFilter b; };
 CDspPair g_dsp[2];                      // 0x411C20 + player offset

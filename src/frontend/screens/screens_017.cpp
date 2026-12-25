@@ -1,5 +1,6 @@
 // Front-end screens (config/tu_split.csv tu 214, 0x7CF30-0x7E660, .CRT$XCU segment 200: headers
 // H1 H2 H3 H5 H4 H6). Only a few small members are decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/screens_017.h"
@@ -21,7 +22,8 @@
 // The fixed profile blocks the loader refreshes (see savegame.cpp): g_vehicleUnlocked is the
 // first byte of g_records.
 struct SRecordHead { char data[0x162]; };
-extern SRecordHead g_recordsShown;      // 0x0044D4B8
+extern bool g_profileCopyB[];  // 0x0044D4B8
+#define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
 
 extern int g_saveSpaceNeeded;           // 0x0044CB14 (profile block)
 extern int g_saveSpaceFree;             // 0x0044CB18

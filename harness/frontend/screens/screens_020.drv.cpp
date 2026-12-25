@@ -7,12 +7,13 @@
 #define SS_REFRESH
 #define SS_D4700
 #define SS_E9DA0
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/felobby.h"
 #include "frontend/flowscreens.h"
 #include "frontend/C_vt_003AB568.h"
 
-char g_fe_559F8C[8];
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[8])  // 0x00559F8C
 
 // 0xCAE70 C_vt_003AB568::Init: this=EDX, mode=EAX, region=ECX, index on the stack, ret 4.
 static void __fastcall InitSink(int a, int b) { g_ssSink[7] = a + b; g_ssClob2(); }

@@ -1,6 +1,7 @@
 // Stand-ins for CFeObject::Func_636D0 (0x636D0): the globals it reads, the widget manager and menu flow as raw
 // storage (classes with virtuals), CInput::ActivePadsConnected (0x17750), C_vt_003AB4B8::Slot0 (0xC2DF0)
 // and CStateMachine::SetState (0x146E0).
+#include "core/inobject.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/menuflow.h"
 #include "game/input.h"
@@ -9,12 +10,12 @@
 #include "common/conv.h"
 
 int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTop;
-int g_fe_4D4244, g_fe_4D537C;
-char g_fe_559F8C[16];
-float g_timeStep;
+#define g_fe_4D4244 IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244
+#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[16])  // 0x00559F8C
 extern float g_fe_557868;  extern float g_fe_557854;
 CAppState g_app;
-CInput g_input;
+#define g_input IN_OBJECT(g_game, 0x706c, CInput *)  // 0x004AE20C
 extern "C" char g_widgetMgrStorage[0x8000];
 char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")

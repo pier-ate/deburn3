@@ -70,11 +70,12 @@ bool       g_feFlag_55927D;
 bool       g_feFlag_55927E;
 bool       g_feFlag_55927F;
 CB3Game   g_game;
+#ifdef OWN_g_textBank
 CTextBank *g_textBank;
+#endif
 int        g_fe_557A68;
 int        g_fe_557A6C;
 float      g_fe_557838;
-CSfxPlayer g_sfx;
 CFeTexDict g_feTexDict;
 // These globals sit inside objects whose addresses escape in the game, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).

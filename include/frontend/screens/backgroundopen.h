@@ -5,6 +5,7 @@
 #ifndef FRONTEND_SCREENS_BACKGROUNDOPEN_H
 #define FRONTEND_SCREENS_BACKGROUNDOPEN_H
 
+#include "core/inobject.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -14,10 +15,10 @@
 #include "app/feloader.h"
 
 extern float     g_fe_56FDE8;           // 0x0056FDE8
-extern int       g_fe_4D4248;           // 0x004D4248 (g_frontEnd+0x240)
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
 extern CVec4     g_feListColour;        // 0x00557980 (placeholder name)
 extern CVec2     g_feUnitUV5576B0[2];   // 0x005576B0 (uv0, uv1 of the unit rectangle)
-extern CTexture *g_feTexture464718;     // 0x00464718
+#define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
 static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
 {

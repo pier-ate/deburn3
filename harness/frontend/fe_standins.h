@@ -3,6 +3,7 @@
 #ifndef HARNESS_FE_STANDINS_H
 #define HARNESS_FE_STANDINS_H
 
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -64,7 +65,7 @@ char g_specialStorage[0x1C0];
 int        g_fe_557A68;
 int        g_fe_557A6C;
 float      g_fe_557838;
-CSfxPlayer g_sfx;
+#define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 // In the game these globals sit inside objects whose addresses escape, so LTCG may not reorder
 // accesses to them (wave1-world-modes-fe.md rule 6).
 void *volatile g_feEscape[] = { &g_sfx, &g_fe_557A6C, &g_fe_557A68 };

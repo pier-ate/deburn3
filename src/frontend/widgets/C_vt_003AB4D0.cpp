@@ -1,5 +1,6 @@
 // Event / vehicle picker CB3SatNavComponent (g_widgetMgr+0x70) and its flash sprites
 // (config/tu_split.csv tu 316, 0xD6600-0xE21D0, .CRT$XCU segment 301: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/rdataconst.h"
@@ -747,12 +748,14 @@ template <class T> static __forceinline T &PickerRaw(int offset)
     return *(T *)((char *)&g_widgetMgr.m_w0070 + offset);
 }
 
-// Whether any vehicle of the database has this event's id.
-static __forceinline bool VehicleInDb(CgsID id)
+// Whether any vehicle of the database has this event's id. m50x: the class count is a variable of the caller (NextEvent below).
+static __forceinline bool VehicleInDb(CgsID id, int &count)
 {
     for (int g = 0; g < g_vehicleDb->numGroups; g++) {
         CVehicleGroup *grp = &g_vehicleDb->groups[g];
-        for (int c = 0; c < grp->numClasses; c++) {
+        int c = 0;                          // m50x: set before the count is read (the order of their two stores)
+        count = grp->numClasses;
+        for (; c < count; c++) {
             CVehicleClass *cls = &grp->classes[c];
             // h14w: the guarded do-while reads the count twice, so the walked pointer is based at it (165 -> 158)
             int v = 0;
@@ -810,7 +813,26 @@ static __forceinline void ReleaseEntrySlot(int &slot, int layer)
     }
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING m35x 2 unchanged, 4 builds: dead reads of n, numGroups or a constant in front of the function or of n's first store. m22w 2 unchanged, 13 builds: never-run copies of its inlined helpers in front, all 2. m18w 2 unchanged, 6 builds: a named count with a volatile re-read 8-179. m15w 2 unchanged, 8 builds: a dead assignment, own counter, c first, n by reference: same. m9w 2 unchanged, 9 forms of VehicleInDb's class loop: do / while / reference the same, a count local 8, swapped compares 6, a BLOCK_BORDER after the vehicle loop 231. k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
+// The next event of the picker's region and course that has a vehicle in the database.
+// m50x: `count` belongs to the search of the database and stands here, in front of n, because its first appearance numbers it: the two are
+// read back side by side behind the vehicle loop, the one numbered LATER first (tools/reloadorder.py), and the game reads n first.
+static __forceinline bool NextEvent(CB3SatNavComponent &w, int &event)
+{
+    int count = 0;
+    for (int n = w.Field700(); n < kNumEvents; n++) {
+        CgsID id = EventMemberId(n);
+        if (VehicleInDb(id, count)) {
+            // Region of the event's track: the first letter of its variant name (A, E or U).
+            if (w.m_region == EventTrackRegion(EventMemberId(n)) && IsEventOnCourse(n, w.m_region, w.m_id)) {
+                event = n;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x000d6d20 (MATCH m50x 2 -> 0, 17 builds, plain C++: the search is NextEvent, and the class count is a variable that NextEvent sees in front of its event counter n, which turns the two reloads behind the vehicle loop; c is set before the count is read. The rest is history. m35x 2 unchanged, 4 builds: dead reads of n, numGroups or a constant in front of the function or of n's first store. m22w 2 unchanged, 13 builds: never-run copies of its inlined helpers in front, all 2. m18w 2 unchanged, 6 builds: a named count with a volatile re-read 8-179. m15w 2 unchanged, 8 builds: a dead assignment, own counter, c first, n by reference: same. m9w 2 unchanged, 9 forms of VehicleInDb's class loop: do / while / reference the same, a count local 8, swapped compares 6, a BLOCK_BORDER after the vehicle loop 231. k2x 8 -> 2: the label pointer read after its position vector; left: the order of two reloads (n, numClasses) after the
 // class loop; j1x 111 -> 8: the known-entry event arm sets `show`, then clears it for a zero text,
 // and stands in front of the vehicle arm. Left: two reloads one row early / late (profile, entryPtr). h18w 152 -> 111: the known-entry vehicle arm in front of the event arm; h14w 180 -> 158: VehicleInDb's inner loop as a guarded do-while (165), the entry index as an unsigned address difference; left: the colour's slot (game 0x60, ours 0x70), entryPtr reloaded after the arms, a register copy of the +0x8DC counter, the id / numClasses reload order; no change from the entry pointer's spelling, inlined status / icon helpers, the counter's forms and a 172-build climb; colour scopes 228-261; older: h12w 1182 -> 180: (1) the work is nested in `if (show) {...; return;}` with the
 // frees after it, `show` set in each successful arm: that alone puts the frees' first part after the event loop and the
@@ -854,32 +876,20 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
     }
     if (!PickerRaw<char>(0x8E7)) {
         if (!w.m_isVehicle) {
-            // Next event of the picker's region and course that has a vehicle in the database.
-            n = w.Field700();
-            for (; n < kNumEvents; n++) {
-                CgsID id = EventMemberId(n);
-                if (VehicleInDb(id)) {
-                    // Region of the event's track: the first letter of its variant name (A, E or U).
-                    if (w.m_region == EventTrackRegion(EventMemberId(n)) && IsEventOnCourse(n, w.m_region, w.m_id))
-                        goto foundEvent;
-                }
-            }
-            goto end;
-        foundEvent:
-            {
-                show = true;
-                int kind = GetEventType(n);
-                if (IsSpecialEventIndex(n))
-                    PickerRaw<int>(0x6CC + idx * 4) = 0x9A9;
-                else
-                    PickerRaw<int>(0x6CC + idx * 4) = *(int *)((char *)g_eventTexts + n * 12 + 8);
-                textId = PickerRaw<int>(0x6CC + idx * 4);
-                e[3] = n;
-                n++;
-                w.Field700() = n;
-                if (PickerRaw<char>(0x8E4) == 5)
-                    PickerRaw<int>(0x544 + kind * 4)++;
-            }
+            if (!NextEvent(w, n))           // t6x, m50x: the search in a function of its own
+                goto end;
+            show = true;
+            int kind = GetEventType(n);
+            if (IsSpecialEventIndex(n))
+                PickerRaw<int>(0x6CC + idx * 4) = 0x9A9;
+            else
+                PickerRaw<int>(0x6CC + idx * 4) = *(int *)((char *)g_eventTexts + n * 12 + 8);
+            textId = PickerRaw<int>(0x6CC + idx * 4);
+            e[3] = n;
+            n++;
+            w.Field700() = n;
+            if (PickerRaw<char>(0x8E4) == 5)
+                PickerRaw<int>(0x544 + kind * 4)++;
         } else {
             // Next vehicle that is in the picker's region and on its course.
             int v = w.ScrollFocus();
@@ -1487,7 +1497,7 @@ extern float g_fe4A1D64;                        // 0x004A1D64
 #include "core/vec2init.h"
 extern SVec2Init g_fe4080E8Data;  // 0x004080E8
 #define g_fe4080E8 ((CVec2 &)g_fe4080E8Data)
-extern int   g_fe_4D4248;                       // 0x004D4248
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 int GetCourse(int region, int entry);           // 0x00157A60 (assets_010: region=EAX, entry=ECX)
 bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile_001)
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);       // 0x0001E2B0 (profile_001)
@@ -1510,7 +1520,7 @@ static __forceinline void PickRefreshStatus(CB3SatNavComponent *w)
     w->RefreshStatus();
 }
 
-// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (NONMATCHING m38x 41, scratch 5, not applied (build/reports/m38x.txt has the forms): three equal arms (region 31, the list's id 19, the count's test 9) leave only [base + index] orders, which offsets named at the top turn in part (5). m35x 47 -> 41, 40 builds: the loops' byte offsets formed in front of the loop with a second name inside give [layers + offset]; 31, not applied, with `region ? region : region` in the GetEventCourse call (one scratch register too many in front of it: tools/scratchorder.py). m26w 40 -> 37, 21 builds: `m_pos = 0` before RegionCounts gives `mov eax,esi`, but that store then stands in front of the switch (game: behind the join); the item list's index through helpers or `+=` 40-43. m20w 40 unchanged, 12 builds: a register compare in equal arms for `cur` 36 with the same dead load, seven forms of the item list's index no change. m15w 40 unchanged, 37 builds: `cur = region ? m_id : m_id` after the id == -1 arms gives the game's `mov eax,esi` (36) but leaves a dead load of m_region, not kept; no address form moves the [layers + offset] orders. m1x 169 -> 40, 1190 insns both: the six tiles' fields through one pointer to +0x20 (155), l6 / l14 turned into byte offsets in place after the mode store (150), one `parent` variable for the tile loop's three reads (86), the region named before GetEventCourse (76), the bars indexed instead of stepped (41), the row position named (40); left: `mov eax,esi` before the region switch (and a `mov edi,edi` pad), `[layers + offset]` base / index order at the two mode stores and the two loops, `[this + region]` at the last store, region in ECX before the item list: m_id read last there (`base + m_id`) fixes ECX but loads m_id too late (44); in-place offsets before the mode stores fix the order there but move the slots (208), l4 / l7 in place 259 / 343; i7w 205 -> 169: the tile pointers written on `this`, the sprite at +0x188 with +0x34 last, the two counts from two helpers with evNext between them; i6w 330 -> 205,1190 insns both: the bars' layer offset as `l7 << 4` (249), the list's fields stored on `this` from a byte offset (205); left: slots 8 apart in the tile / sprite pairs, `mov eax,esi` before the region switch, the tile loop's pointer (game &tile[1]; walked: 212); older: i5w 688 -> 330:(1) driver: the real CRaceClock::Update, so SUiPanel::Init leaves XMM6 / XMM7 alone and 0.0f stays in XMM7 (688 -> 561); (2) the tiles' index as one `t = i * 3 + k` (561 -> 368); (3) the bars' sizes built in place, no named w / h (364 -> 352); (4) tint before scale before origin (-> 344); (5) `e = m_id; e += base` (-> 334). Left: slots (region / profile / the two bools 4 apart), register rotation in the rows' arms. Older: w50e 795 -> 783 (the bar loop is the tile loop's form: the walked pointer starts at +0x34 (`bar[-1]`, `bar[0]`, as the game's `lea ecx,[ebx+0x34]` / `mov [ecx-4],eax`) and `off = l7 * sizeof(CFeHeapLayer)` goes to PickAllocAtOffset; w49al: the tile loop's `off = l4 * 16` 816 -> 795; the rest is the cascade of the frame 0x78 vs 0x58 (every [esp+N] differs, ESI/EDI pushed at entry), the loop-head pads (game `jmp; lea esp,[esp]; jmp`, ours one `lea esp,[esp]`) and EAX/EDX homes of parent/layers) older w49p 904 -> 816 (the layer-sum locals are declared l5, l14, l6, l4, l7 then profile (the game's lea order +5,+0xE,+6,+4,+7; l7 before l4 / profile in the middle: 904 -> 832) and `m_active = true; m_0B = false;` are the first statements, before the declarations (832 -> 816: the game's two stores precede its g_profile load); left: frame 0x78 vs 0x58 (every [esp+N] differs), ESI/EDI pushed at entry where the game pushes them after the sums and first stores, the tile loop's `add edx,eax` where the game keeps `lea edx,[edx+eax+4]` (the +4 of &layers[layer].blocks is hoisted: the Release / Rebuild issue), IV &tile[2] vs the game's &tile[1]; tried w49p: a walked pointer `t[-1] t[0] t[1]` for the tile loop (867, worse), CVec4 tint/black at function scope (identical), the five-declaration neighbours of the new order (all >= 832)) older: w41b 971 -> 911 (skeleton diff 187 -> 119; insns 1190 game / 1191 ours): (a) the icon quad's +0x30/+0x34 floats were also written as `quad->tex = 0` first (a dead double store, removed: 971 -> 963); (b) every Place call takes its anchor / pivot / size as CVec2 TEMPORARIES in the argument list instead of named locals (`Place(CVec2(0, g), CVec2(0, 0), CVec2(g, g), ..)`): VC folds const * const pivot products (12.0f * 0 -> 0 like the game, the named locals kept `mulss` on constants): 963 -> 911 (bar loop alone 963 -> 956, the 0x188 / 0x180 / quad sprites 956 -> 911; the bar loop's 12.0f/6.0f products are still not folded in the loop, the game's pre-loop block keeps only h*0 / w*0); (c) PickAddChild now stores parent, pos, then `block++; n = block` and size/colour (hud_009's HudAddChild form, esc291/esc612) so the first store group has the game's order; tried, neutral/worse: tile loop as `CFeSpriteDef *(*tile)[3]` (identical code; the game's IV is &tile[1] with [esi-4]/[esi]/[esi+4], ours &tile[2]), pivot hoisted out of the bar loop (identical), `Raw<SUiItemList>(0x294).m_items = ..` instead of the `list` pointer local (the stores then match but a spill appears: 911 -> 1049, ours keeps the Draw2DImage constant in ESI across the tile loop where the game stores the immediate each time); left: ESI/EDI pushed after the first stores in the game, the tile loop's `i` as a stack slot (`cvtsi2ss xmm0,[esp+0x10]`), XMM0 vs XMM7 zero home, frame 0x78 vs 0x58. (older w38 1264 -> 971 (mnemonic skeleton diff 321 -> 187; insns 1190 game / 1195 ours): (1) a MISSING store group: the game stores the node's pos/size/colour (8 floats) twice, inside the inlined AddChild and again through the node after `this+0x228 = node`; written as explicit stores through the local `node` the compiler deletes the first group as dead, read back through `CGt2dFrame *active = Raw<CGt2dFrame *>(0x228)` both survive (1264 -> 1158; same in Func_DC3E0); (2) the 0x10/0x14 pair is one `Raw<CVec2>(0x10) = CVec2(0.41666666f, 0.40625f)` (the game bounces both floats through a stack CVec2 and int-copies them); (3) the uv rectangles `img->uv0 = *(CVec2 *)&g_fe56FDB0[0]; img->uv1 = *(CVec2 *)&g_fe56FDB0[2]` (the game's int copies; same for g_fe56FE08; the extern stays float[4], the harness defines it so) and the 0x188 sprite's `uv0 = CVec2(a, a)`, `uv1 = CVec2(b - a, c - a)` (1158 -> 1065); (4) `if (b != 2) { picker search } else { m_id = ... }`: the game's `cmp b,2; je` puts the small arm after the big one (1065 -> 1023); (5) the tile loop indexed `tile[i * 3 + k]` over `for (i < 2)` instead of a walked pointer (1023 -> 971; the game's [esi-4]/[esi]/[esi+4] bases); the same index form for the bar loop is WORSE (1038); left: the game pushes ESI/EDI after the first block's stores (ours at entry), the Place inline's pivot/size CVec2 temporaries and int copies (movss [esp+N]; mov ecx,[esp+N]), register pressure; older: w9c 1401 -> 1248: the tail is the game's (`if (kind == 0) { DA0B0 ..; switch (b) } else { DAED0 ..; switch (b) with three separate arms }`, no store missing: every this-field store of the game is present); left: the game pushes ESI/EDI after the first block's stores (ours at entry), PickAlloc inline expansions and the tile/bar loops' pointer homes (`[ecx-4]` bases) and register pressure, anyVeh/anyEvent byte slots; this=EBX, ret 0xC; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
+// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (MATCH m50x 41 -> 0, 10 builds on m38x's, m42x's and m45x's forms: three equal arms (region 31, the list's id 19, the count's test 9), the layer offsets named at the top (1), and three zeros read back from the fields cleared just before, which give m_region's address the number the last [this + region] sum needs. All of it is needed: each arm taken out alone costs 10 to 17 rows. The rest is history. m35x 47 -> 41, 40 builds: the loops' byte offsets formed in front of the loop with a second name inside give [layers + offset]; 31, not applied, with `region ? region : region` in the GetEventCourse call (one scratch register too many in front of it: tools/scratchorder.py). m26w 40 -> 37, 21 builds: `m_pos = 0` before RegionCounts gives `mov eax,esi`, but that store then stands in front of the switch (game: behind the join); the item list's index through helpers or `+=` 40-43. m20w 40 unchanged, 12 builds: a register compare in equal arms for `cur` 36 with the same dead load, seven forms of the item list's index no change. m15w 40 unchanged, 37 builds: `cur = region ? m_id : m_id` after the id == -1 arms gives the game's `mov eax,esi` (36) but leaves a dead load of m_region, not kept; no address form moves the [layers + offset] orders. m1x 169 -> 40, 1190 insns both: the six tiles' fields through one pointer to +0x20 (155), l6 / l14 turned into byte offsets in place after the mode store (150), one `parent` variable for the tile loop's three reads (86), the region named before GetEventCourse (76), the bars indexed instead of stepped (41), the row position named (40); left: `mov eax,esi` before the region switch (and a `mov edi,edi` pad), `[layers + offset]` base / index order at the two mode stores and the two loops, `[this + region]` at the last store, region in ECX before the item list: m_id read last there (`base + m_id`) fixes ECX but loads m_id too late (44); in-place offsets before the mode stores fix the order there but move the slots (208), l4 / l7 in place 259 / 343; i7w 205 -> 169: the tile pointers written on `this`, the sprite at +0x188 with +0x34 last, the two counts from two helpers with evNext between them; i6w 330 -> 205,1190 insns both: the bars' layer offset as `l7 << 4` (249), the list's fields stored on `this` from a byte offset (205); left: slots 8 apart in the tile / sprite pairs, `mov eax,esi` before the region switch, the tile loop's pointer (game &tile[1]; walked: 212); older: i5w 688 -> 330:(1) driver: the real CRaceClock::Update, so SUiPanel::Init leaves XMM6 / XMM7 alone and 0.0f stays in XMM7 (688 -> 561); (2) the tiles' index as one `t = i * 3 + k` (561 -> 368); (3) the bars' sizes built in place, no named w / h (364 -> 352); (4) tint before scale before origin (-> 344); (5) `e = m_id; e += base` (-> 334). Left: slots (region / profile / the two bools 4 apart), register rotation in the rows' arms. Older: w50e 795 -> 783 (the bar loop is the tile loop's form: the walked pointer starts at +0x34 (`bar[-1]`, `bar[0]`, as the game's `lea ecx,[ebx+0x34]` / `mov [ecx-4],eax`) and `off = l7 * sizeof(CFeHeapLayer)` goes to PickAllocAtOffset; w49al: the tile loop's `off = l4 * 16` 816 -> 795; the rest is the cascade of the frame 0x78 vs 0x58 (every [esp+N] differs, ESI/EDI pushed at entry), the loop-head pads (game `jmp; lea esp,[esp]; jmp`, ours one `lea esp,[esp]`) and EAX/EDX homes of parent/layers) older w49p 904 -> 816 (the layer-sum locals are declared l5, l14, l6, l4, l7 then profile (the game's lea order +5,+0xE,+6,+4,+7; l7 before l4 / profile in the middle: 904 -> 832) and `m_active = true; m_0B = false;` are the first statements, before the declarations (832 -> 816: the game's two stores precede its g_profile load); left: frame 0x78 vs 0x58 (every [esp+N] differs), ESI/EDI pushed at entry where the game pushes them after the sums and first stores, the tile loop's `add edx,eax` where the game keeps `lea edx,[edx+eax+4]` (the +4 of &layers[layer].blocks is hoisted: the Release / Rebuild issue), IV &tile[2] vs the game's &tile[1]; tried w49p: a walked pointer `t[-1] t[0] t[1]` for the tile loop (867, worse), CVec4 tint/black at function scope (identical), the five-declaration neighbours of the new order (all >= 832)) older: w41b 971 -> 911 (skeleton diff 187 -> 119; insns 1190 game / 1191 ours): (a) the icon quad's +0x30/+0x34 floats were also written as `quad->tex = 0` first (a dead double store, removed: 971 -> 963); (b) every Place call takes its anchor / pivot / size as CVec2 TEMPORARIES in the argument list instead of named locals (`Place(CVec2(0, g), CVec2(0, 0), CVec2(g, g), ..)`): VC folds const * const pivot products (12.0f * 0 -> 0 like the game, the named locals kept `mulss` on constants): 963 -> 911 (bar loop alone 963 -> 956, the 0x188 / 0x180 / quad sprites 956 -> 911; the bar loop's 12.0f/6.0f products are still not folded in the loop, the game's pre-loop block keeps only h*0 / w*0); (c) PickAddChild now stores parent, pos, then `block++; n = block` and size/colour (hud_009's HudAddChild form, esc291/esc612) so the first store group has the game's order; tried, neutral/worse: tile loop as `CFeSpriteDef *(*tile)[3]` (identical code; the game's IV is &tile[1] with [esi-4]/[esi]/[esi+4], ours &tile[2]), pivot hoisted out of the bar loop (identical), `Raw<SUiItemList>(0x294).m_items = ..` instead of the `list` pointer local (the stores then match but a spill appears: 911 -> 1049, ours keeps the Draw2DImage constant in ESI across the tile loop where the game stores the immediate each time); left: ESI/EDI pushed after the first stores in the game, the tile loop's `i` as a stack slot (`cvtsi2ss xmm0,[esp+0x10]`), XMM0 vs XMM7 zero home, frame 0x78 vs 0x58. (older w38 1264 -> 971 (mnemonic skeleton diff 321 -> 187; insns 1190 game / 1195 ours): (1) a MISSING store group: the game stores the node's pos/size/colour (8 floats) twice, inside the inlined AddChild and again through the node after `this+0x228 = node`; written as explicit stores through the local `node` the compiler deletes the first group as dead, read back through `CGt2dFrame *active = Raw<CGt2dFrame *>(0x228)` both survive (1264 -> 1158; same in Func_DC3E0); (2) the 0x10/0x14 pair is one `Raw<CVec2>(0x10) = CVec2(0.41666666f, 0.40625f)` (the game bounces both floats through a stack CVec2 and int-copies them); (3) the uv rectangles `img->uv0 = *(CVec2 *)&g_fe56FDB0[0]; img->uv1 = *(CVec2 *)&g_fe56FDB0[2]` (the game's int copies; same for g_fe56FE08; the extern stays float[4], the harness defines it so) and the 0x188 sprite's `uv0 = CVec2(a, a)`, `uv1 = CVec2(b - a, c - a)` (1158 -> 1065); (4) `if (b != 2) { picker search } else { m_id = ... }`: the game's `cmp b,2; je` puts the small arm after the big one (1065 -> 1023); (5) the tile loop indexed `tile[i * 3 + k]` over `for (i < 2)` instead of a walked pointer (1023 -> 971; the game's [esi-4]/[esi]/[esi+4] bases); the same index form for the bar loop is WORSE (1038); left: the game pushes ESI/EDI after the first block's stores (ours at entry), the Place inline's pivot/size CVec2 temporaries and int copies (movss [esp+N]; mov ecx,[esp+N]), register pressure; older: w9c 1401 -> 1248: the tail is the game's (`if (kind == 0) { DA0B0 ..; switch (b) } else { DAED0 ..; switch (b) with three separate arms }`, no store missing: every this-field store of the game is present); left: the game pushes ESI/EDI after the first block's stores (ours at entry), PickAlloc inline expansions and the tile/bar loops' pointer homes (`[ecx-4]` bases) and register pressure, anyVeh/anyEvent byte slots; this=EBX, ret 0xC; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
 // Opens the picker for a page: resets the state, numbers the region's rows (events first from 0, vehicles
 // from the region's first vehicle), picks the starting row (the page's remembered one, else the first row
 // the profile allows), then builds the backdrop (black rect, six tiles, two panel images, crosshair bars),
@@ -1529,15 +1539,18 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     int l4 = m_layer + 4;
     int l7 = m_layer + 7;
     SProfileRecord *profile = g_profile;
+    int off = 0, o6 = 0, o14 = 0;               // m42x, m45x: byte offsets into the layers, named in front of the globals: [layers + offset]
     bool anyVeh = false;
     bool anyEvent = false;
     g_fe4A1D54 = false;
     Flag8E8() = true;
-    Raw<char>(0x8E9) = 0;
+    // m50x: three zeros are read back from the fields just cleared (no code). Each one moves the number of m_region's address by one;
+    // the store into m_regionIsVehicle below adds [this + region] in the game's order only when that number is a multiple of 4.
+    Raw<char>(0x8E9) = m_0B;
     Clock() = 0.0f;
-    Raw<float>(0x28C) = 0.0f;
+    Raw<float>(0x28C) = Clock();
     Raw<char>(0x290) = 0;
-    Raw<char>(0x6FC) = 0;
+    Raw<char>(0x6FC) = Raw<char>(0x290);
     m_region = sel;
     Field700() = 0;
     Raw<char>(0x8E7) = 0;
@@ -1588,8 +1601,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
                     if (!Func_1E1A0(best, profile, e))
                         continue;
                     int region = m_region;
-                    m_id = GetEventCourse(e, region);
-                    int pos = IndexOfId(m_id);
+                    m_id = GetEventCourse(e, region ? region : region);     // m38x: equal arms (no code), only for the match: region is then no
+                    int pos = IndexOfId(m_id);                              // scratch value, and EAX / ECX fall right in the calls below (10 rows)
                     m_isVehicle = false;
                     m_pos = pos;
                     m_index = e;
@@ -1638,8 +1651,11 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             m_id = id;
             if (id == -1) {
                 int cnt, unusedFull;
-                m_pos = 0;                      // m26w: before the counts: the switch works on a copy of region as in the game (40 -> 37)
                 RegionCounts(region, cnt, unusedFull);
+                m_pos = 0;
+                // m38x: the test in two equal arms, only for the match (joined late, no code): region lives past the counts' switch, which
+                // then works on a copy as in the game (`mov eax,esi`, 17 rows)
+                if (region) { if (cnt <= 0) goto picked; } else { if (cnt <= 0) goto picked; }
                 while (m_pos < cnt) {
                     if (Status(m_pos)) {
                         m_id = m_ids[m_region][m_pos];
@@ -1649,6 +1665,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
                     }
                     m_pos++;
                 }
+            picked:;
             } else {
                 m_pos = IndexOfId(id);
                 m_isVehicle = m_regionIsVehicle[region];
@@ -1679,10 +1696,10 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     Raw<float>(0x704) = 0.0f;
     Raw<float>(0x708) = 0.0f;
     m_710 = 0.0f;
-    g_feTexDict.m_layers[l6].mode = 0x10;
-    l6 *= sizeof(CFeHeapLayer);             // m1x: both become byte offsets for the allocations below
-    g_feTexDict.m_layers[l14].mode = 8;
-    l14 *= sizeof(CFeHeapLayer);
+    o6 = l6 * sizeof(CFeHeapLayer);         // m1x, m45x: byte offsets, used again by the allocations below
+    ((CFeHeapLayer *)((char *)g_feTexDict.m_layers + o6))->mode = 0x10;
+    o14 = l14 * sizeof(CFeHeapLayer);
+    ((CFeHeapLayer *)((char *)g_feTexDict.m_layers + o14))->mode = 8;
     g_fe4A1D64 = 0.0f;
     CGt2dFrame *node = PickAddChild(root);
     Raw<CGt2dFrame *>(0x228) = node;
@@ -1702,7 +1719,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     int parent;                             // m1x: one variable for the three reads (150 -> 86: the stack slots)
     int off4 = l4 * sizeof(CFeHeapLayer);   // m35x: formed in front of the loop, a name of its own inside: [layers + off] as in the game (47 -> 41 with off7)
     for (int i = 0; i < 2; i++) {           // two rows of three tiles at +0x164 (i7w: on `this`, no row pointer)
-        int off = off4;
+        off = off4;
         parent = Raw<int>(0x228);
         Raw<CFeSpriteDef *>(0x164 + i * 12) = PickAllocAtOffset(parent, off);
         parent = Raw<int>(0x228);
@@ -1710,8 +1727,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         parent = Raw<int>(0x228);
         Raw<CFeSpriteDef *>(0x16C + i * 12) = PickAllocAtOffset(parent, off);
     }
-    Raw<CFeSpriteDef *>(0x17C) = PickAllocAtOffset((int)root, l14);
-    Raw<CFeSpriteDef *>(0x180) = PickAllocAtOffset((int)root, l14);
+    Raw<CFeSpriteDef *>(0x17C) = PickAllocAtOffset((int)root, o14);
+    Raw<CFeSpriteDef *>(0x180) = PickAllocAtOffset((int)root, o14);
     {
         CVec4 black;
         black.x = 0.0f;
@@ -1744,13 +1761,14 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         ((CFeSprite *)quad)->Place(CVec2(0.0f, g_fe_5716A0), CVec2(0.0f, 0.0f), CVec2(g_fe_57160C, g_fe_571628),
                                    *(CVec4 *)g_feCameraTarget, (PFN_FeSpriteFn)DrawFeQuadIcon90);
     }
-    Raw<CFeSpriteDef *>(0x188) = PickAllocAtOffset((int)root, l6);
+    Raw<CFeSpriteDef *>(0x188) = PickAllocAtOffset((int)root, o6);
     PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x188), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(g_fe_571634, g_fe_57174C), g_fe557970,
                    g_fe464660, CVec2(g_fe_57157C, g_fe_57157C), CVec2(g_fe_5716FC - g_fe_57157C, g_fe_571774 - g_fe_57157C));
     {
         // i6w: the entry's byte offset, and the list's fields on `this` (the game's [ebx+0x294..0x2A0]): 249 -> 205
+        // m38x: equal arms on e (no code), only for the match: one use more gives the entry EAX and the region ECX (14 rows)
         int e = m_id;
-        int off = (PickRegionBase(m_region) + e) * sizeof(g_fe_41A360[0]);
+        int off = (PickRegionBase(m_region) + (e ? e : e)) * sizeof(g_fe_41A360[0]);
         Raw<SUiItemList>(0x294).m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
         Raw<SUiItemList>(0x294).m_count = ((SPickList2 *)((char *)g_fe_41A360 + off))->count;
         Raw<SUiItemList>(0x294).m_0c = 1.0f;
@@ -1767,10 +1785,9 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
                                      &Raw<SUiItemList>(0x294));
     }
     {
-        int off7 = l7 << 4;             // m35x: in front of the loop, as off4 above
         for (int n = 0; n < 2; n++) {
             CFeSpriteDef **bar = &Raw<CFeSpriteDef *>(0x34) + n * 2;    // m1x: indexed, not stepped (76 -> 41)
-            int off = off7;            // sizeof(CFeHeapLayer); i6w: a shift, else VC shares it with the first PickAlloc's index (330 -> 249)
+            off = l7 << 4;             // sizeof(CFeHeapLayer); i6w: a shift, else VC shares it with the first PickAlloc's index (330 -> 249)
             bar[-1] = PickAllocAtOffset(Raw<int>(0x228), off);
             bar[0] = PickAllocAtOffset(Raw<int>(0x228), off);
             ((CFeSprite *)bar[-1])->Place(CVec2(g_fe_57164C, 0.0f), CVec2(0.0f, 0.0f), CVec2(12.0f, g_fe_5715F4), g_feColourFade, Draw2DSprite);
@@ -2789,7 +2806,8 @@ void CB3SatNavComponent::Func_E0250(float dt)
     }
 }
 
-extern struct CTexture *g_feTexture464514;      // 0x00464514 (g_carSlots+0x4FC; placeholder name)
+struct CTexture;
+#define g_feTexture464514 IN_OBJECT(g_carSlots, 0x4fc, struct CTexture **)  // 0x00464514 (g_carSlots+0x4FC; placeholder name)
 
 // FUNCTION: 0x000e0740 ?Func_E0740@CB3SatNavComponent@@QAEXXZ (MATCH since k2x, 2 -> 0: the profile pointer is set once before `sel` and read again after the call, which makes it the index register of `[sel + profile + disp]`; history: i8w 21 -> 2, in the whole-program link 51 -> 32: the selection read into a second local in front of FindEventVehicle; left here: the base / index order of the two profile loads. The index written out again at its uses after the call scores 0 in the harness but 116 in the link, where it is loaded again: not kept; earlier: h8w 27 -> 21: the driver has the real EventKindText. 71 forms of the status / locked chains: none removes the jump past the second compare; h1i 107 -> 27: the badge's uv / size points in their own block (frame 0x30), the reward id tested as one __int64, the lock test's entry compared unsigned (two compares as in the game), `zero` declared after the texture id, g_feTexture464514 escaped in the driver. Left: ours jumps from the status branch's -1 arm past the second compare with its own `xor cl,cl` (every later branch target is 2 off), the SIB order of the two profile reads, one `shl ecx,4`; tried: status and lock as inline helpers with int / unsigned / reference parameters, ternaries, `entry < 0`, `~entry == 0`. Before h1i: esc585 255 -> 173: the shared EventFirstId
 // written out in the body as `id = g_events[..]; first = id < kNumEventGroups ? g_eventGroups[id][0] : id;` (the
@@ -3196,7 +3214,7 @@ extern SVec2Init g_fe4080E8Data;  // 0x004080E8 (2.0, 2.0)
 #define g_fe4080E8 ((CVec2 &)g_fe4080E8Data)
 extern SVec2Init g_fe4131C8Data[];  // 0x004131C8 per picker kind: (120, 180)-style panel offset
 #define g_fe4131C8 ((CVec2 *)g_fe4131C8Data)
-extern int   g_fe_4D4248;               // 0x004D4248 (g_game+0x2D0A8)
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_game+0x2D0A8)
 
 // esc504: forwarding inline for the panel backdrop set-up (esc500 case 2): written in the aligned 0xDAED0/0xDB4E0,
 // the call re-homes FeCameraSetupScaled 0x1C58A0's pivot (game EBX) to the stack.
@@ -3206,10 +3224,23 @@ static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pi
                         &g_fe4080E8, &g_feCamera);
 }
 
+// m49x: a picker entry with its place on the map, the two shorts at the head of the record (SPickList5::m_00). The game expands
+// this getter at every use, also inside comparisons.
+struct SPickEntry : SPickList5
+{
+    CVec2 Position() const { return CVec2((float)((const short *)this)[0], (float)((const short *)this)[1]); }
+};
+
+// m49x: CVec2's comparison. It has to be a member: a free operator== gives other symbol numbers (0xDB4E0: 33 rows).
+struct CVec2Eq : CVec2
+{
+    bool operator==(const CVec2 &o) const { return x == o.x && y == o.y; }
+};
+
 // Places and shows the vehicle's preview panel, still at size zero: the layout box's position plus the entry's offset over
 // the widget's scale. m4x: `box` is the call's result itself (a const reference parameter), so the temporary lives through the
 // whole helper and gets a slot of its own, which the panel's tint shares; the list panel needs its own helper for that.
-static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &box, int l8)
+static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickEntry *pl, const CVec2 &box, int l8)
 {
     CVec2 anchor2;
     anchor2 = box;
@@ -3219,7 +3250,7 @@ static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *p
     anchor2 += quot;
     // The game copies both pairs as CVec2s (integer moves).
     g_fe57173C_14 = anchor2;
-    g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
+    g_fe57173C_4 = pl->Position();
     if (!g_fe4A1D58)
         g_fe4A1D58 = g_feTexDict.Alloc(w->Raw<int>(0x228), l8);
     CVec2 zero(0.0f, 0.0f);
@@ -3271,9 +3302,9 @@ void CB3SatNavComponent::Func_DAED0()
     CVec2 pt;
     if (m_isVehicle) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
-        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
+        SPickEntry *pl = (SPickEntry *)&g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
         {
-            pt = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
+            pt = pl->Position();
             pt += GetLayoutBoxPosAt(region, pos);
             if (!g_fe4A1D50)
                 g_fe4A1D50 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
@@ -3431,7 +3462,6 @@ extern SVec2Init g_fe4080D0Data;  // 0x004080D0
 extern SVec2Init g_fe4131C0Data;  // 0x004131C0 (144, 108)
 #define g_fe4131C0 ((CVec2 &)g_fe4131C0Data)
 extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry-size fraction)
-extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
 // The last two steps of the two zooms: the panel at the size `sc`. The unused reference takes the whole choice of the size
@@ -3482,12 +3512,12 @@ static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
 }
 
 // ... and take the new entry's place (`at` = the layout call's result).
-static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
+static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickEntry *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
 {
     CVec2 b = at;               // m33x: with `place` below the plain copy gives the game's slots
     b += g_fe4131C8[pl->m_04] / w->Raw<CVec2>(0x18);
     g_fe57173C_14 = b;
-    g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
+    g_fe57173C_4 = pl->Position();
     return sc;
 }
 
@@ -3509,7 +3539,7 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
         : (sc = CVec2(1.0f, 1.0f)));
 }
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m35x 91 unchanged, 11 builds: a never-used read of place.x behind its declaration turns the box.x sum, a second one of a new local in front brings the three constant reloads back: 85, not applied; left there: `movaps xmm0,xmm1` in front of the compare with 0x571740, one loop pad. m33x 159 -> 91 with the real GetTrackValue (0x158770, camera_002: writes through a pointer, so its call stays in place). The entry's place is a point of its own (`place`), the box in SatNavArrive copied plainly: every slot is the game's now (89 with the old fitted copy, slots wrong). Left: the first sum loads the box before the place (0xDB5E4), the copy of x (0xDB641), one loop pad. No gain: the x compare through helpers (91-118), the sum written out 111-252. Older, against a wrong stand-in: m20w 95 -> 89, 35 builds: SatNavArrive's own box copied by component; left: its sum lands in a temporary's slot, `b = at` in place gets the quotient's slot (97), a struct of both 91; the copy of x. m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (m49x 91 -> MATCH, 20 builds: the entry's place comes from one inline getter (SPickEntry::Position) at all five places, the two point comparisons from CVec2's member operator==; the copy of x at 0xDB641 is the getter's second, equal result. The rest is history. m33x 159 -> 91 with the real GetTrackValue (0x158770, camera_002: writes through a pointer, so its call stays in place). The entry's place is a point of its own (`place`), the box in SatNavArrive copied plainly: every slot is the game's now (89 with the old fitted copy, slots wrong). Left: the first sum loads the box before the place (0xDB5E4), the copy of x (0xDB641), one loop pad. No gain: the x compare through helpers (91-118), the sum written out 111-252. Older, against a wrong stand-in: m20w 95 -> 89, 35 builds: SatNavArrive's own box copied by component; left: its sum lands in a temporary's slot, `b = at` in place gets the quotient's slot (97), a struct of both 91; the copy of x. m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
 // other order. A box of its own in SatNavArrive puts two other slots right but exchanges it with the quotient: 97; ten forms
 // of `x == g_fe57173C_4.x` never copy x. m5x 223 -> 99: both zoom chains are one long
 // expression handed to a helper that covers the rest (SatNavOutRest / SatNavInRest), and the out arm has a size of its own:
@@ -3544,11 +3574,9 @@ void CB3SatNavComponent::Func_DB4E0()
     CVec2 sc;
     if (m_isVehicle) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
-        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
-        float x = (float)((short *)pl)[0];
-        float y = (float)((short *)pl)[1];
+        SPickEntry *pl = (SPickEntry *)&g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
         CVec2 place;                // m33x: the entry's place is a point of its own, not `anchor` again
-        place = CVec2(x, y);
+        place = pl->Position();     // m49x: the getter at all five places, no x / y locals
         place += GetLayoutBoxPosAt(region, pos);            // the game reads the result through EAX (0xDB5E4)
         int mode;
         if (!IsLocked(entry))
@@ -3559,7 +3587,7 @@ void CB3SatNavComponent::Func_DB4E0()
             return;
         float tt;
         CVec2 box;
-        bool same = (g_fe_4D4248 == 0x1A || g_fe_4D4248 == mode) && g_fe57173C_4.x == x && g_fe57173C_4.y == y;
+        bool same = (g_fe_4D4248 == 0x1A || g_fe_4D4248 == mode) && (CVec2Eq &)g_fe57173C_4 == pl->Position();
         if (!same && !g_fe4A1D6C) {
             Raw<char>(0x290) = 1;
             g_fe4A1D6C = true;
@@ -3612,7 +3640,7 @@ void CB3SatNavComponent::Func_DB4E0()
         ((CFeFlashSprite *)g_fe4A1D50)->Init(&place, &half, &sc, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
                                              0xFF);
         float tt2 = FeBlend(g_fe4A1D64 - 0.5f, 0);
-        CVec2 pt2((float)((short *)pl)[0], (float)((short *)pl)[1]);
+        CVec2 pt2 = pl->Position();
         FePulseRect((CFeFlashSprite *)g_fe4A1D50, &pt2, &size, tt2);
         if (Raw<char>(0x290)) {
             Raw<SUiItemList>(0x294).m_items = pl->items;
@@ -3664,7 +3692,7 @@ void CB3SatNavComponent::Func_DB4E0()
             GetTrackInfo(track, (CTrackInfo *)&Raw<CVec2>(0x2D8));
             CVec2 &row0 = Raw<CVec2>(0x2D8);
             do {                            // one flag store for "same point" and "freed", its own in the first arm
-            if (!(old.x == row0.x && old.y == row0.y)) {
+            if (!((CVec2Eq &)old == row0)) {
                 if (row0.x >= 0.0f) {
                     if (!Raw<void *>(0x1F0))
                         Raw<void *>(0x1F0) = g_feTexDict.Alloc(Raw<int>(0x228), l8);
@@ -3879,7 +3907,8 @@ extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: s
 extern const int           g_pickTitleText[];   // 0x0039F9B0 (per layout row: caption text id)
 extern const unsigned char g_pickKindIdx[];     // 0x0039F990 (per layout row: index into g_pickKindMode)
 extern const int           g_pickKindMode[];    // 0x0039F978 (0x2F = the row lists career events)
-extern struct CTexture    *g_feTexture464504;   // 0x00464504 (g_carSlots+0x4EC; placeholder name)
+struct CTexture;
+#define g_feTexture464504 IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (g_carSlots+0x4EC; placeholder name)
 
 // The profile's status byte of an event (3 = none for the -1 id).
 static __forceinline int EventStatusOf(const signed char *profile, int id)
@@ -4500,63 +4529,10 @@ SVec4Init g_fe408150Data = { 1.0f, 1.0f, 1.0f, 0.3f };   // 0x00408150
 SVec4Init g_feColourOnData = { 1.0f, 1.0f, 1.0f, 1.0f }; // 0x004081A0
 SVec4Init g_feColourOffData = { 1.0f, 1.0f, 1.0f, 0.3f }; // 0x004081B0
 SVec2Init g_fe4131C0Data = { 144.0f, 108.0f };           // 0x004131C0
-SVec2Init g_fe4131C8Data[359] = {                        // 0x004131C8
-    { 120.0f, 180.0f }, { 290.0f, 180.0f }, { 120.0f, 310.0f }, { 290.0f, 310.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
-    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
-    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
-    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
-    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
-    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
-    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
-    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
-    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
-    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
-    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
-    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
-    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
-    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { -0.5f, 1.5f }, { -1.5f, 0.5f }, { 1.0f, -2.5f }, { 2.0f, -0.5f },
-    { -0.5f, 0.0f }, { 0.5f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
-    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
-    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f },
-    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f },
-    { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { -1.0f, 0.0f }, { -2.0f, 1.0f }, { 3.0f, 0.0f }, { 2.0f, 1.0f },
-    { 2.0f, 0.0f }, { -2.0f, 2.0f }, { 2.0f, 0.0f },
+SVec2Init g_fe4131C8Data[4] = {                          // 0x004131C8 (b6x: one per picker kind; the files' unit vectors follow)
+    { 120.0f, 180.0f }, { 290.0f, 180.0f }, { 120.0f, 310.0f }, { 290.0f, 310.0f },
 };
 float g_fe41A4A8 = 0.5f;                                 // 0x0041A4A8
-C2DTexture *g_feIconTextures[59];                        // 0x00464418
-CTexture *g_feTexture464514;                             // 0x00464514
 void *g_fe4A1D50;                                        // 0x004A1D50
 bool g_fe4A1D54;                                         // 0x004A1D54
 void *g_fe4A1D58;                                        // 0x004A1D58

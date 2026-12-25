@@ -21,22 +21,13 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-float    g_timeStep;
-bool     g_fe_5A375A;
-float    g_audioTime;
-volatile float g_timeNow;
 void *volatile g_escState[] = { &g_game, &g_fe_5A375A, &g_audioTime, g_screenMgrStorage };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
-CTextBank *g_textBank;
 SProfileRecord *g_profile;
-CPad *g_racePad;
-CPad *g_racePad2;
 extern int g_gameMode;
-signed char g_onlineActivePlayer;
-CNetComms g_netComms;
 void *volatile g_escB40[] = { &g_racePad, &g_racePad2, &g_gameMode, &g_onlineActivePlayer, &g_profile, &g_textBank, &g_netComms };
 // 0x15530: this=EAX, name=ECX; clobbers like a call.
 void CViewSlot::SetName(const UTF16 *name) { g_sink[0] = (int)this; g_sink[2] = (int)name; g_clob(); }

@@ -3,24 +3,14 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
-CTextBank     *g_textBank;
-CFont         *g_hudFont;
-CRaceState     g_raceState;
-CPlayerCar     g_playerCars[2];
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
-int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexDict      *g_hudTextures;
-CPlayerInput **g_playerInputs;
-float          g_padTime, g_worldTime;
-bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
-struct CTexture *g_feArrowTexture[32];
 bool           g_hudWideBar;
 int            g_awardNames[5] = { 0x883, 0x884, 0x885 };
 

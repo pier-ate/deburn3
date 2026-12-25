@@ -33,6 +33,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datadefs  # noqa: E402
+import tablesize  # noqa: E402
 import undefdata  # noqa: E402
 
 ROOT = undefdata.ROOT
@@ -846,7 +847,7 @@ class Macros:
                 c = tail.strip()
             lines = ["extern %s%s %sData%s;  %s" % (const, st, n, arr, c), "#define %s %s" % (n, cast)]
             if rest:
-                lines.insert(0, "extern %s %s;%s" % (spec, ", ".join(rest), tail))
+                lines.insert(0, "extern %s %s;%s" % (spec, ", ".join(rest), own_addresses(tail, parts, rest, r["addr"])))
             if st not in new[:m.start()]:
                 lines.insert(0, '#include "core/%s.h"' % st[1:].lower())
             new = new[:m.start()] + nl.join(m.group(1) + x for x in lines) + ("\r" if nl == "\r\n" else "") + new[m.end():]
@@ -855,6 +856,18 @@ class Macros:
             return "vector declaration not understood"
         self.text[f] = new
         return None
+
+
+def own_addresses(tail, parts, rest, gone):
+    """The comment of `extern T a, b, c;  // 0x.., 0x.., 0x..` once only `rest` of its `parts` is left: tools/portdata.py binds a
+    declaration to the addresses in order, so an address of a name that moved away must go (b6x: g_feBarCentreB got 0x407D30)."""
+    hits = list(re.finditer(r"0x[0-9A-Fa-f]{6,8}\b", tail))
+    if len(hits) == len(parts):
+        return "  // " + ", ".join(h.group(0) for h, p in zip(hits, parts) if p in rest)
+    mine = [h for h in hits if int(h.group(0), 16) == gone]
+    if not mine or len(hits) < 2:
+        return "" if mine else tail
+    return re.sub(r"%s\s*[,/]?\s*|\s*[,/]\s*%s(?=\s*$)" % (mine[0].group(0), mine[0].group(0)), "", tail, count=1).rstrip(" ,/")
 
 
 def note(r):
@@ -895,6 +908,9 @@ def main(argv=None):
         for o in r.get("guesses", [r["owner"]]):              # without a proven owner: the first user that can take it
             r["owner"], r["size"] = o, size
             txt, reason = W.text(r)
+            doubt = tablesize.distrust(W, r, txt) if txt else None      # b6x: g_fePageIds had 5 of its 10 entries
+            if doubt:
+                txt, reason = None, "bound may be too short (prove it, then config/undefdata_hints.csv): " + doubt
             if txt:
                 if txt.startswith("#pragma") and not a.alias:
                     first = first or "the declaration needs another type or const-ness: by hand (--alias writes a linker alias, which costs matches)"

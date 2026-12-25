@@ -20,8 +20,6 @@ void *volatile g_smEsc;
 // Data owned by other TUs.
 extern CLock g_audioLockB;  extern CLock g_audioLockA;
 int g_localOwnerId;
-SGameOptions g_options;
-CFileDevice *g_fileDevice;
 CMusicPreset g_musicPreset;
 extern float g_sfxVolumeStep;
 float g_sfxScaleA = 1.0f, g_sfxScaleB = 0.85f;

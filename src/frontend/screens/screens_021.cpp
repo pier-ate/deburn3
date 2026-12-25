@@ -1,5 +1,6 @@
 // Front-end screens TU (config/tu_split.csv tu 223, 0x817D0-0x828F0): the goal list screen
 // C_vt_003ABEB4 and its text helpers, and the goal group screen C_vt_003AC004.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "gamemodes/racestats.h"
@@ -513,8 +514,9 @@ struct SGroupScreen : CScreen
     bool m_allMet;                      // +0x0C every goal of the selected group is done
 };
 
-extern char g_fe_559F8C[];              // 0x00559F8C
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // esc504: forwarding inline for Show's SetHelp call (esc500 case 2): written in Show, whose CVec4 colours make it
 // an aligned holder, the call re-homes SetHelp 0xCA090's help (game EBX) to the stack.

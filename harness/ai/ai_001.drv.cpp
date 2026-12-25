@@ -13,7 +13,6 @@ DECLARE_STATE(C_vt_003A9044);
 C_vt_003A9C3C g_s1;
 C_vt_003AA0DC g_s2;
 C_vt_003A9044 g_s3;
-bool g_752D80;                          // 0x00752D80
 bool g_replayCamera;                    // 0x0047A132
 int  g_replayCameraBase;                // 0x0047A134
 

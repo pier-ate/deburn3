@@ -1,5 +1,6 @@
 // corona (config/tu_split.csv tu 482, 0x17E490-0x188750): crash effects (placeholder name; the
 // range may hold several TUs). See include/physics/corona.h. Not yet attempted: most of the range.
+#include "core/inobject.h"
 #include "physics/corona.h"
 #include "cg1/viewcamera.h"
 #include "app/racetask.h"
@@ -1036,7 +1037,7 @@ struct SFxListName { const char *name; int arg; };
 extern int g_fxMemOff[10];              // 0x003F731C..0x003F7340 (-1 until first use)
 #include "render/trailcamhist.h"        // g_trailCamHist: 0x005492F0 is its first entry's time (k1t; was a second object, g_fxStamps)
 extern CRandom g_fxRng;                 // 0x0060E2F0
-extern CTexDict *g_hudTextures;         // 0x004D1FE0 (hud/hudwidget.h)
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (hud/hudwidget.h)
 
 static __forceinline CVec4 FxEnvColour() { return *(const CVec4 *)&g_environment.m_pad00[0x60]; }
 
@@ -3301,25 +3302,24 @@ struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car;
 // The contact cues (0x731FA0, 0x30 each = CTrackCue): the two slots at +0x24/+0x28, live flag +0x2C.
 struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
 // (SFxBurstReq: above, with FxBurst186E70.)
-extern SFxCueSlot  g_fxCueSlots[];      // 0x00731FA0
-extern int         g_fxContactCount;    // 0x00734FA0
-extern SFxHitSlot  g_fxHitSlots[];      // 0x0064B380
-extern int         g_numEntities;    // 0x00667E80
-extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
+#define g_fxCueSlots IN_OBJECT(g_world, 0x1235a0, SFxCueSlot (*)[])  // 0x00731FA0
+#define g_fxContactCount IN_OBJECT(g_world, 0x1265a0, int *)  // 0x00734FA0
+#define g_fxHitSlots IN_OBJECT(g_world, 0x3c980, SFxHitSlot (*)[])  // 0x0064B380
+#define g_numEntities IN_OBJECT(g_world, 0x59480, int *)  // 0x00667E80
+#define g_fxBurstReqs IN_OBJECT(g_world, 0x1265c0, SFxBurstReq (*)[20])  // 0x00734FC0
 void __stdcall FxCarEffects185360(CCueCar *car, CB3EffectsManager *fx, bool player);   // 0x185360 (car=EBX; MVP draft below)
 
 // (SFxSurface / FxSurface / FxDot3: above, with FxCar186030.)
 extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
 extern float g_fxRumbleRoll;            // 0x0041A524 (20.0)
 // Pad rumble state inside g_game.input (indexed by the racer's pad, gated by the pad table).
-extern signed char g_fxPadIndex[];      // 0x004AED45
-extern bool        g_fxPadEnabled[];    // 0x004AED49
-extern float       g_fxPadSmall[];      // 0x004AED68
-extern float       g_fxPadLargeTime[];  // 0x004AED70
-extern float       g_fxPadLargeLevel[]; // 0x004AED78
-extern float       g_fxPadLargeFade[];  // 0x004AED80
-extern bool        g_fxPadBlocked;      // 0x004AED88
-extern bool  g_noFrontEndReturn;                  // 0x00752D33
+#define g_fxPadIndex IN_OBJECT(g_game, 0x7ba5, signed char (*)[])  // 0x004AED45
+#define g_fxPadEnabled IN_OBJECT(g_game, 0x7ba9, bool (*)[])  // 0x004AED49
+#define g_fxPadSmall IN_OBJECT(g_game, 0x7bc8, float (*)[])  // 0x004AED68
+#define g_fxPadLargeTime IN_OBJECT(g_game, 0x7bd0, float (*)[])  // 0x004AED70
+#define g_fxPadLargeLevel IN_OBJECT(g_game, 0x7bd8, float (*)[])  // 0x004AED78
+#define g_fxPadLargeFade IN_OBJECT(g_game, 0x7be0, float (*)[])  // 0x004AED80
+#define g_fxPadBlocked IN_OBJECT(g_game, 0x7be8, bool *)  // 0x004AED88
 extern void *g_feCurrentScreen;                  // 0x00557A70
 extern float g_rumbleCarVWorldCarVWorldJoltAmount00To10;            // 0x003C8484
 extern float g_rumbleCarVWorldCarVWorldJoltTimeS;                   // 0x003C8488

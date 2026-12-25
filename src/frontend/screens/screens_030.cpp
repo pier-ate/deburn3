@@ -151,7 +151,8 @@ typedef char CheckSize_SBoardIconSlot[sizeof(SBoardIconSlot) == 0x50 ? 1 : -1];
 extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28 (shared with 0x96FE0)
 extern SBoardIconSlot g_fe_56DB60[8];           // 0x0056DB60 the icon-strip contexts
 extern CVec4 g_feCaptionColour[2];              // 0x00557A00 (+0x10: the second caption colour)
-extern struct CTexture *g_fe_4608F4;            // 0x004608F4 the icon texture
+extern int g_strikePipLayers[17];               // 0x004608F0 the HUD's icon textures
+#define g_fe_4608F4 ((struct CTexture *)g_strikePipLayers[1])   // 0x004608F4 the icon texture (b6x)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3750
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const struct SBoardTint *tint,
                             const SBoardIconCtx *ctx);

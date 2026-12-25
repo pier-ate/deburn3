@@ -8,7 +8,7 @@ static void (*volatile g_p569Fp)();
 static volatile int g_p569S;
 static volatile float g_p569F;
 
-CVec4 g_partSkinPoints[22];   // 0x005A8120
+extern CVec4 g_partSkinPoints[];   // 0x005A8120
 
 struct CVehicleTables { char data[0x4F8]; void Init(); };
 // 0x157190: this=EAX.

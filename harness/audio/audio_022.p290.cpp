@@ -12,10 +12,6 @@
 static void (*volatile g_p290Fp)();
 static volatile int g_p290Sink;
 
-CRaceState g_raceState;
-CWorldStream g_worldStreams[4];         // 0x007397C8
-CRacerSlotRec g_slotCars[8];
-float g_worldTime;
 extern "C" char g_vehicleAudioMgrStorage[0x3500];
 char g_vehicleAudioMgrStorage[0x3500];
 #pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")

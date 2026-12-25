@@ -7,6 +7,7 @@
 #define SS_D4700
 #define SS_SETPROMPT
 #define SS_PROMPTTEXTS
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include "screen_standins.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 // CRT qsort stand-in (the harness links no CRT): lets the callback escape.

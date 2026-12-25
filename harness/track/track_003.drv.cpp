@@ -4,7 +4,6 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game      g_game;                   // 0x004A71A0
-CLink         g_special;                // 0x004D4798
 // CLink's virtuals (g_special needs its vtable).
 void CLink::V00() {}
 void CLink::V01() { pad004[1] = 1; }

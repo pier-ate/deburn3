@@ -19,7 +19,6 @@ static const void *volatile g_s1Esc;
 static CVec4 *volatile g_s1Aligned;
 #include "core/vec4.h"
 
-volatile float g_timeNow;
 CB3Game *volatile g_s1RaceEsc = &g_game;
 #include "../../../src/game/game_002.cpp"       // GetPads, MenuRight, MenuPressed12/13 (matching)
 

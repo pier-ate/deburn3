@@ -1,5 +1,6 @@
 // Menu-flow helpers (config/tu_split.csv tu 124, 0x64500-0x66310, .CRT$XCU segment 117:
 // headers H1 H2 H3 H5 H4 H6 H7). Only the leading helpers are decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -44,9 +45,10 @@ __declspec(noinline) void FlowPickNext()
 
 // The load-confirm flow state's check bytes and the screen state at g_screenMgr+0x3174+4.
 extern bool g_fe_463CE6;                // 0x00463CE6 (g_frontEndRequest+0x6E)
-extern bool g_fe_4D423D;                // 0x004D423D (g_game+0x2D09D)
+#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 #define kFeBlankText ((const unsigned short *)L"  ")      // 0x38E8A8 (pooled literal)
 static const CgsID kFlowSaveIdle   = 0x93CB4D00AA95607Fui64;    // g_saveFlow
 static const CgsID kFlowMasterIdle = 0x93D12267889D607Fui64;    // g_saveFlowMaster
@@ -245,7 +247,7 @@ extern bool g_fe_463CE9;                // 0x00463CE9
 extern bool g_fe_464015;                // 0x00464015
 extern bool g_fe_4A1D44;                // 0x004A1D44
 extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 the copy of the unlocked tables
-extern char g_raceSetupPlayer;          // 0x004D426B
+#define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 // The three step machines (FlowStepB/C not decompiled yet; each realigns the stack to 16).
 void __stdcall FlowStepA(C_vt_003AC15C *state);     // 0x64BD0 (switch on m_stepA)

@@ -1,5 +1,6 @@
 // Harness driver for src/vehicle/vehiclemodel.cpp. Call sites shaped like the originals.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+#include "core/inobject.h"
 #include <string.h>
 #include "common/pin.h"
 #include "common/align.h"
@@ -21,8 +22,6 @@
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-bool g_752D80;                          // 0x00752D80
-CRaceState g_raceState;                 // 0x0073A184
 CB3HUDManager g_hudManager;                             // 0x0054F900
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
@@ -77,7 +76,6 @@ const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 CVec4 g_vecOrigin;                      // 0x004A1F70
-CRoadSeg g_roadSegs[256];               // 0x0060EA2C
 int g_localOwnerId;                     // 0x003FA644
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
@@ -103,17 +101,11 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
 // 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi) as CModelBase::Slot0: virtual, no pin (esc680).
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
 void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': was distinct from the 0x18C940 stand-in (ICF; the real body since esc500)
-bool g_noFrontEndReturn;                          // 0x00752D33
 // 0x18E2F0 CRoadSeg::FindFreeRoadNode: unpinned (esc293), LTCG-custom node=ECX, this=EDX + 4 stack dwords.
 // 0x18DD20 needs no pin: it is CModelBase::Slot2, virtual (esc56).
 
 // ---- p22_veh: globals and callees of the added functions ----
-CSnapSession *g_session;                // 0x004D5370
-bool g_64B30C;                          // 0x0064B30C
-CRacerSlotRec g_slotCars[6];            // 0x0064B380
-CStreamPool g_streamPool;               // 0x00739B60
-int g_localCountA;                      // 0x00731F90
-CWorldStream g_worldStreams[2];         // 0x007397C8
+#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 extern "C" char g_localSlotAStorage[0x4AD0 * 3];
 char g_localSlotAStorage[0x4AD0 * 3];
 #pragma comment(linker, "/alternatename:?g_localSlotA@@3UCLocalSlot@@A=_g_localSlotAStorage")
@@ -163,7 +155,6 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 extern "C" char g_carMgrStorage[0xE6C90];
 char g_carMgrStorage[0xE6C90];
 #pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage")
-float g_frameTime;
 // 0x17AF50 (fx=EDI)
 void Func_17AF50(char *fx)
 {

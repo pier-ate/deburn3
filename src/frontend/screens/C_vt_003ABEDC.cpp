@@ -1,5 +1,6 @@
 // Front-end screen C_vt_003ABEDC (g_screenMgr.m_s0D78, the message screen; config/tu_split.csv tu 183,
 // 0x72810-0x72A30: headers H1 H2 H3 H5 H4 H6). Show (0x72600) is in screens_004.cpp.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/screenmgr.h"
@@ -13,7 +14,8 @@
 #include "core/textbank.h"
 #include "core/conv.h"
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // esc66 (esc44 wrapper): Slot0's aligned body would take FeStartScreenForward 0x63A80's flag=DL away in the final link.
 static __forceinline void MsgStartScreenForward(int result)

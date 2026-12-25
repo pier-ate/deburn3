@@ -1,6 +1,7 @@
 // The Xbox Live sign-in / account screen C_vt_003ABE34 (config/tu_split.csv tu 274,
 // 0xB2FA0-0xB4650 (the first 0x10 bytes are the tail of 0xB2E50), .CRT$XCU segment 259: headers
 // H1 H2 H3 H5 H4 H6 H7).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -39,7 +40,8 @@ __declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFlag_55927F
 extern "C" int __stdcall XOnlineFn_31AAD1(int arg);
 extern void SessionHelper_210CC0(int seq, int arg);
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // The fields of the screen Activate fills (COnlineScreen3ABE34 keeps them as padding).
 struct CSignInScreenView

@@ -5,6 +5,7 @@
 #ifndef FRONTEND_ONLINE_SCREENS_ONLINE_004_H
 #define FRONTEND_ONLINE_SCREENS_ONLINE_004_H
 
+#include "core/inobject.h"
 #include "frontend/online/onlinescreens.h"
 
 class COnlineScreen3ABDF4 : public CScreen
@@ -65,7 +66,7 @@ void Func_A8BA0();                      // 0xA8BA0 (not yet decompiled)
 // Closes the entry widgets (0xA8D70).
 void CloseEntryWidgets();
 
-extern COnlineScreen3ABDF4 g_screenBDF4;      // 0x00564490 (g_screenMgr+0xB100)
+#define g_screenBDF4 IN_OBJECT(g_screenMgr, 0xb100, COnlineScreen3ABDF4 *)  // 0x00564490 (g_screenMgr+0xB100)
 
 // Callback of the lobby library's player/game enumeration (0x1BB4B0): remembers the first name.
 bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6,

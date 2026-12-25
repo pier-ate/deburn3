@@ -17,14 +17,12 @@ char g_widgetMgrStorage[0x7640];
 #include "../../common/xmmparam.h"
 static volatile float g_feF[4];
 bool  g_feFlag_55927E;
-bool  g_fe_5A3759;
 float g_fe_572104[8];
 
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention; pinned.
 void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
 // 0x20D40 CPad::Button12: this=ECX, edge on the stack (ret 4).
 // w49v: the real body (src/app/app_003.cpp, as C_vt_003ABFD4.drv.cpp does): this=ECX, 0x6F bytes.
-volatile float g_timeNow;
 #include "../../../src/app/app_003.cpp"
 // 0x141400 (this=EAX)
 void CSfxPlayer::Func_141400() { m_enabled = false; g_feClob1(); }

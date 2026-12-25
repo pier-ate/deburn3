@@ -66,7 +66,6 @@ __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned sh
 }
 CFont *g_font;
 CFeFade g_feFade;
-CTextBank *g_textBank;
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (int)spr; }
 // w48k: 0x141400 CSfxPlayer::Func_141400 (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
 #include "audio/sfxplayer.h"

@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/C_vt_003AC17C.cpp.
+#define OWN_g_xnetLink            // (b6x) config/inobject_keep.txt
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/screens_xblserver.h"
@@ -23,7 +24,6 @@ char g_xnetLinkStorage[0x100];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-bool g_fe_57BD1C;
 void *volatile g_flowEscape[] = { &g_game, &g_fe_57BD1C, &g_xnetLink, &g_netSession, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();

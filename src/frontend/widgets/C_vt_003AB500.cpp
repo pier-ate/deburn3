@@ -1,5 +1,6 @@
 // Front-end widget CB3PostEventComponent (config/tu_split.csv tu 322, 0xE3AF0-0xE9DA0, .CRT$XCU segment
 // 304: headers H1 H2 H3 H4 H5 H6). A row of up to eight items. Only part of the TU is decompiled.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/rdataconst.h"
@@ -139,8 +140,10 @@ void CB3PostEventComponent::Init()
     }
 }
 
-extern struct CTexture *g_feTexture464634;      // 0x00464634
-extern struct CTexture *g_feTexture464650;      // 0x00464650
+struct CTexture;
+#define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, struct CTexture **)  // 0x00464634
+struct CTexture;
+#define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, struct CTexture **)  // 0x00464650
 
 #include "core/vec2init.h"
 extern SVec2Init g_feRowTextScaleData;  // 0x004083D0 (1.2, 1.2)
@@ -549,8 +552,8 @@ void CB3PostEventComponent::Func_E4840(int index)
     PostEventIntroCue();
 }
 
-extern CTexture *g_feIconSlotTextures[8];  // 0x004646D4 (= g_feIconTextures[0xAF]; own name so the symbol is unambiguous)
-extern int g_feIconFlags[8];            // 0x004646F4
+#define g_feIconSlotTextures IN_OBJECT(g_carSlots, 0x6bc, CTexture *(*)[8])  // 0x004646D4 (= g_feIconTextures[0xAF]; own name so the symbol is unambiguous)
+#define g_feIconFlags IN_OBJECT(g_carSlots, 0x6dc, int (*)[8])  // 0x004646F4
 extern float g_fe_571A24;               // 0x00571A24
 
 // FUNCTION: 0x000e48e0 ?Func_E48E0@CB3PostEventComponent@@QAEXHHHM@Z
@@ -1201,7 +1204,7 @@ bool CB3PostEventComponent::Func_E54F0()
     return true;
 }
 
-extern bool g_fe_5A3759;                // 0x005A3759
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 // Link-only escape (p572, esc229 linkctx.py kind 2): the widget harnesses escape these. /OPT:REF drops the array.
 __declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_font, &g_fe_571A54, &g_fe_5A3759 };
 extern bool g_fe_463D50;                // 0x00463D50
@@ -2119,10 +2122,10 @@ void C_vt_003AB520::Init()
     Raw<int>(0x58) = 0;
 }
 
-extern bool g_fe_5A3759;                // 0x005A3759
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 extern bool g_fe_463D4D;                // 0x00463D4D
 extern bool g_fe_463D4F;                // 0x00463D4F
-extern unsigned short g_fe_74C144[];    // 0x0074C144 (a racer-name-sized string slot after the race state)
+#define g_fe_74C144 IN_OBJECT(g_world, 0x13d744, unsigned short (*)[])  // 0x0074C144 (a racer-name-sized string slot after the race state)
 
 // esc202: the colour copy written in FeRowSetNames' own body (`colour.v = g_fe_4A3490.v`, an __m128 temporary;
 // CVec4::operator= gives `and esp,-16`, esc30) made the body aligned-class: a `push ecx` entry pad the game does
@@ -2515,9 +2518,9 @@ extern UTF16 g_minusSign;               // 0x003F7B0C
 extern const UTF16 g_3EBDA0[];          // 0x003EBDA0 L"-" (no time)
 extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
 extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindVehicleIndex)
-extern int g_73E118;                    // 0x0073E118 money of the race (single player)
-extern int g_5A3400;                    // 0x005A3400 net result records
-extern char g_5A3180[];                 // 0x005A3180 net result records (0x50 bytes, +0 id)
+#define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
+#define g_5A3400 IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
+#define g_5A3180 IN_OBJECT(g_netSession, 0x30800, char (*)[])  // 0x005A3180 net result records (0x50 bytes, +0 id)
 
 static __forceinline char *NetRecordOf(int id)
 {
@@ -2699,9 +2702,9 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 // ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----
 #include "fx/fxtypes.h"                 // BreakerKind
 extern char g_fe_463D49;                // 0x00463D49 g_frontEndRequest+0xD1 (series: show the series totals)
-extern int g_seriesTotalA;              // 0x004D5260 g_game+0x2E0C0 (Func_61FC0 adds the result's +0x4C)
-extern int g_seriesTotalB;              // 0x004D5264 g_game+0x2E0C4 (Func_61FC0 adds the result's +0x68)
-extern char g_739C60[];                 // 0x00739C60 the breaker state BreakerKind reads (EDX)
+#define g_seriesTotalA IN_OBJECT(g_game, 0x2e0c0, int *)  // 0x004D5260 g_game+0x2E0C0 (Func_61FC0 adds the result's +0x4C)
+#define g_seriesTotalB IN_OBJECT(g_game, 0x2e0c4, int *)  // 0x004D5264 g_game+0x2E0C4 (Func_61FC0 adds the result's +0x68)
+#define g_739C60 IN_OBJECT(g_world, 0x12b260, char (*)[])  // 0x00739C60 the breaker state BreakerKind reads (EDX)
 
 static inline CFeSpriteDef *RowText(int id) { return (CFeSpriteDef *)g_textBank->strings[id]; }
 
@@ -3418,10 +3421,6 @@ SVec2Init g_feRowEndPadData = { 40.0f, 0.0f };           // 0x004083D8
 SVec4Init g_feRowColourDimData = { 0.8f, 0.8f, 0.8f, 1.0f }; // 0x004083E0
 SVec4Init g_feRowColourDim2Data = { 0.0f, 0.0f, 0.0f, 0.4f }; // 0x004083F0
 SVec4Init g_feRowColourHotData = { 1.0f, 1.0f, 0.3f, 1.0f }; // 0x00408400
-CTexture *g_feTexture464634;                             // 0x00464634
-CTexture *g_feTexture464650;                             // 0x00464650
-CTexture *g_feIconSlotTextures[8];                       // 0x004646D4
-int g_feIconFlags[8];                                    // 0x004646F4
 CVec4 g_fe_4A3490;                                       // 0x004A3490
 float g_fe_571A14 = StartValue(600.0f);                  // 0x00571A14
 float g_fe_5719C8 = StartValue(560.0f);                  // 0x005719C8

@@ -1,6 +1,7 @@
 // Menu-flow state C_vt_003AC200 (g_menuFlow+0x350) (config/tu_split.csv tu 138, 0x68980-0x68C50): the
 // save-delete prompt (g_screenMgr.m_s17D8, C_vt_003AC0B0) that SELECT OPTION leads to when a profile is
 // already on the disk.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -12,7 +13,7 @@
 #include "core/textbank.h"
 #include "core/conv.h"
 
-extern bool g_race_2D09C;               // 0x004D423C (g_game+0x2D09C: profile reset pending)
+#define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C (g_game+0x2D09C: profile reset pending)
 
 struct SScreenState;
 void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (s=ESI, key=ECX; screens_019.cpp)

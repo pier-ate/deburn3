@@ -22,7 +22,8 @@ public:
 
 int __cdecl CompareTagDistance(const void *a, const void *b);  // 0x0017E2C0 (qsort callback)
 
-extern bool g_tagsHidden;               // 0x0055A296
+#include "core/inobject.h"
+#define g_tagsHidden IN_OBJECT(g_screenMgr, 0xf06, bool *)  // 0x0055A296
 void HudEndBatch();                     // 0x001C6F30 (2D library, no arguments)
 
 #endif

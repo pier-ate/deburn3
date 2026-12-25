@@ -19,6 +19,7 @@
 #ifndef GAME_INPUT_H
 #define GAME_INPUT_H
 
+#include "core/inobject.h"
 #include <math.h>
 #include <xmmintrin.h>
 #include "core/maths.h"
@@ -150,7 +151,7 @@ struct CMenuInput                       // 0x17C bytes, at CPad+8
 
 extern const int g_menuButtons[31];     // 0x00384168 pad input per menu repeat slot
 
-extern MATCH_VOLATILE float g_timeNow;  // (volatile: the harness timer-TU drivers define it volatile; tried plain: ODR clash)     // 0x004AE200 (game clock; written by the timer)
+#define g_timeNow IN_OBJECT(g_game, 0x7060, MATCH_VOLATILE float *)  // (volatile: the harness timer-TU drivers define it volatile; tried plain: ODR clash)     // 0x004AE200 (game clock; written by the timer)
 
 struct CPad
 {
@@ -333,10 +334,10 @@ struct CInput
 };
 
 // The instance is CB3Game::input (g_game+0x706C, 0x004AE20C; include/game/raceobj.h).
-extern CPadDevice g_padDevices[kNumPads];   // 0x004AE2A4 (= g_game.input+0x98; addressed absolutely)
+#define g_padDevices IN_OBJECT(g_game, 0x7104, CPadDevice (*)[kNumPads])  // 0x004AE2A4 (= g_game.input+0x98; addressed absolutely)
 
-extern bool g_noFrontEndReturn;                   // 0x00752D33 (rumble blocked: probably "paused")
+#define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (rumble blocked: probably "paused")
 extern void *g_feCurrentScreen;                   // 0x00557A70 (front end: rumble blocked when != 0)
-extern float g_timeStep;       // 0x004AE1FC (frame time, seconds)
+#define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
 
 #endif

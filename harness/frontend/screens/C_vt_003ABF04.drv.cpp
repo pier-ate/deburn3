@@ -33,11 +33,7 @@ int            g_buttonTextIds[10];
 // esc284: g_promptButtons unescaped (game: R283 W0 A0): void *volatile g_p394Escape[] = { g_promptButtons };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
-CSnapSession *g_session;
 SOnlineBoardRow g_onlineBoard[8];
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
-bool g_fe_5A3759, g_fe_5A375A;
 unsigned short *g_feTextHeap;
 // g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
 extern char g_fe_467738[];
@@ -56,7 +52,6 @@ CFeTextRecord g_fe_56C850[9][5];
 extern CFeTextRecord g_fe_56D850;
 CVec4 g_feCaptionColour;
 float g_fe_56DF94;
-CRaceState g_raceState;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssSink[20] = 1; g_ssClob(); }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[21] = 1; g_ssClob(); }
@@ -126,7 +121,6 @@ void MarkPlayersPending2() { g_ssClob(); }
 // 0x2B100 / 0x2B220 (no arguments, call out), 0xCD190 (this=EAX, text=EDX).
 void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
 void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
-float g_timeStep;
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkText);
 void C_vt_003AB5A0::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }

@@ -4,6 +4,7 @@
 #ifndef GAMEMODES_MODEC_H
 #define GAMEMODES_MODEC_H
 
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "cg1/raceclock.h"
 #include "gamemodes/gamemode.h"
@@ -26,15 +27,16 @@ struct CFeObject
     bool Func_63590();                  // 0x63590 (this=ESI; p159_fe: resets the sprite view, HUD slot textures and the request block)
     bool CloseScreen();                 // 0x27D20 (this=EAX): resets the front end if a screen is up
 };
-extern CFeObject g_feObject;            // 0x00557880
+extern struct CFeFade g_feFade;  // 0x00557880
+#define g_feObject IN_OBJECT(g_feFade, 0, CFeObject *)  // 0x00557880
 
-extern CRaceClock g_raceClock;          // 0x0060EA00 (the clock object at the start of the entity manager)
-extern bool g_752D30;                   // 0x00752D30
-extern bool g_752D31;                   // 0x00752D31
-extern bool g_752D80;                   // 0x00752D80
-extern bool g_5A3759;                   // 0x005A3759
+#define g_raceClock IN_OBJECT(g_world, 0, CRaceClock *)  // 0x0060EA00 (the clock object at the start of the entity manager)
+#define g_752D30 IN_OBJECT(g_world, 0x144330, bool *)  // 0x00752D30
+#define g_752D31 IN_OBJECT(g_world, 0x144331, bool *)  // 0x00752D31
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+#define g_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 // 0x005A375A is g_fe_5A375A (net/sessionhost.h, frontend/online/onlinefe.h); esc41 merged the two names.
-extern int  g_race2E1F0;                // 0x004D5390 (app/racetask.h)
+#define g_race2E1F0 IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390 (app/racetask.h)
 
 
 // The lobby client as the game modes call it: through its vtable (0x3AC6F8). The calls aren't
@@ -128,26 +130,32 @@ struct CLocalSlot                       // 0x4AD0 (esc208: entitymgr 0x1AE340 in
     char m_id;                          // +0x218
     char m_pad219[0x4AD0 - 0x219];
 };
-extern CLocalSlot g_localSlotA;         // 0x00667E90
-extern CLocalSlot g_localSlotB;         // 0x00677FB0
-extern int        g_localCountA;        // 0x00731F90
-extern int        g_localCountB;        // 0x00731F98
+#ifndef OWN_g_localSlotA
+#define g_localSlotA IN_OBJECT(g_world, 0x59490, CLocalSlot *)  // 0x00667E90
+#else
+extern CLocalSlot g_localSlotA;  // 0x00667E90 (config/inobject_keep.txt)
+#endif
+#define g_localSlotB IN_OBJECT(g_world, 0x695b0, CLocalSlot *)  // 0x00677FB0
+#define g_localCountA IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90
+#define g_localCountB IN_OBJECT(g_world, 0x123598, int *)  // 0x00731F98
 
 // --- r2_game additions (gamemodes_013) ---
 // Float-keyed ranking entry (0x2B370 comparator): descending float key, then descending tie value.
 struct SRankEntryF { int m_pad; float m_key; int m_tie; };
 int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002B370 (qsort comparator, cdecl)
 
-extern bool  g_5A376C;                  // 0x005A376C
-extern float g_5A3764;                  // 0x005A3764
-extern float g_5A3718;                  // 0x005A3718
-extern int   g_5A3768;                  // 0x005A3768 (player id the lobby step last handled)
+#define g_5A376C IN_OBJECT(g_netSession, 0x30dec, bool *)  // 0x005A376C
+#define g_5A3764 IN_OBJECT(g_netSession, 0x30de4, float *)  // 0x005A3764
+#define g_5A3718 IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718
+#define g_5A3768 IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768 (player id the lobby step last handled)
 void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_003.cpp)
-extern int   g_73B8A8;                  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
+#define g_73B8A8 IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
 extern bool  g_feFlag_55927E;           // 0x0055927E (frontend/screenmgr.h)
-extern bool  g_noFrontEndReturn;                  // 0x00752D33 (game/input.h)
+#define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
 #include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_state630.m_82 (esc132)
-extern int   g_3FA5B4, g_3FA5C4;        // 0x003FA5B4 / 0x003FA5C4 (placeholder: set to 2 for owner 0)
+extern struct CLock g_scratchLock;  // 0x003FA5C4
+#define g_3FA5C4 IN_OBJECT(g_scratchLock, 0, int *)    // 0x003FA5C4
+extern int g_3FA5B4;  // 0x003FA5B4 / 0x003FA5C4 (placeholder: set to 2 for owner 0)
 extern int   g_3FA0F4, g_3FA104;        // 0x003FA0F4 / 0x003FA104 (owner 2)
 extern int   g_3F9DD4, g_3F9DE4;        // 0x003F9DD4 / 0x003F9DE4 (any other owner)
 extern int   g_localOwnerId;            // 0x003FA644 (audio/musicstream.h)
@@ -183,7 +191,7 @@ struct CPlayerKey
     char m_pad[0x32];
     bool m_32;                          // +0x32 (0x57C3CA; was the separate g_fe_57C3CA, esc132)
 };
-extern CPlayerKey g_localPlayerKey;     // 0x0057C398
+#define g_localPlayerKey IN_OBJECT(g_netSession, 0x9a18, CPlayerKey *)  // 0x0057C398
 
 // A view of CB3GameMode's vtable with the signatures the base class leaves out: slot 29 takes a racer,
 // slot 37 returns an int (CB3GameMode declares them void / argument-less). Cast with ModeIface().
@@ -244,15 +252,16 @@ bool Func_2AB80();                      // 0x0002AB80 (no arguments): every rece
 void ReturnToFrontEndIfNeeded();        // 0x0002B030 (no arguments)
 // 200-byte blocks copied by 0x2AB80 (0x0073B8A0 sits inside racerPool[0]).
 struct SBlock200 { int m_d[50]; };
-extern SBlock200 g_block73B8A0;         // 0x0073B8A0
-extern SBlock200 g_block565064;         // 0x00565064
+#define g_block73B8A0 IN_OBJECT(g_world, 0x12cea0, SBlock200 *)  // 0x0073B8A0
+#define g_block565064 IN_OBJECT(g_screenMgr, 0xbcd4, SBlock200 *)  // 0x00565064
 
 // --- r4_gm additions ---
-extern float g_73B8AC;                  // 0x0073B8AC (racerPool[0] +0x16DC: the local racer's score)
-extern int   g_73B938;                  // 0x0073B938 (racerPool[0] +0x1768)
-extern bool  g_4D538C;               // 0x004D538C
-extern bool  g_race_4D0767, g_race_4D13B7;  // 0x004D0767 / 0x004D13B7
-extern bool  g_40FC80;                  // 0x0040FC80
+#define g_73B8AC IN_OBJECT(g_world, 0x12ceac, float *)  // 0x0073B8AC (racerPool[0] +0x16DC: the local racer's score)
+#define g_73B938 IN_OBJECT(g_world, 0x12cf38, int *)  // 0x0073B938 (racerPool[0] +0x1768)
+#define g_4D538C IN_OBJECT(g_game, 0x2e1ec, bool *)  // 0x004D538C
+#define g_race_4D0767 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767 / 0x004D13B7
+#define g_race_4D13B7 IN_OBJECT(g_game, 0x2a217, bool *)    // 0x004D13B7
+#define g_40FC80 IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
 int __stdcall Func_2B4C0(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
 
 // --- p29_gm additions: score-side callees of CModeCOnline::Func_29F30 (score.cpp, not decompiled) ---

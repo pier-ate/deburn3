@@ -35,4 +35,3 @@ void CTrafficAxle::Follow(const CVec4 *target)
 
 // Data read by InitaliseTrailerPosition (0x1A8220, now real source).
 #include "game/racers.h"
-CRaceState g_raceState;                                 // 0x0073A184

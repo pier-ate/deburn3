@@ -7,4 +7,9 @@
 // otherwise). esc691: IntersectSegmentTriangle 0x1B2230 is the real one too (PCR_SEGTRI_REAL in
 // playercarrumble.standins.cpp disables the stand-in, which stored seg / v0 into sinks: ptrescape g=T o=K).
 #define ClipTriangleAabb ClipTriangleAabb_m1_unused
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
 #include "../../src/cg1/math/math_001.cpp"

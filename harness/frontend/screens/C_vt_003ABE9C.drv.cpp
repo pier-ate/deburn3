@@ -7,6 +7,7 @@
 #define SS_REFRESH
 #define SS_D4700
 #define SS_F0EA0
+#include "core/inobject.h"
 #include "screen_standins.h"
 #define P23_TABLES
 #define P23_ICONSETUP
@@ -14,9 +15,8 @@
 #include "frontend/felobby.h"
 #include "core/textbank.h"
 
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_9CEscape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank, &g_feCurrentScreen,
                                 &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feFlag_55927D };
 

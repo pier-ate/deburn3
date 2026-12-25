@@ -16,7 +16,6 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-SGameOptions g_options;
 bool g_feFlag_55927E;
 void *volatile g_escape[] = { &g_game, &g_options, &g_feFlag_55927E, &g_screenMgr, &g_menuFlow };
 

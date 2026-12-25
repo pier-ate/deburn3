@@ -439,7 +439,7 @@ void C_vt_003AB478::Layout()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-extern const int g_fe395710[2][2] = { { 2871, 2872 }, { 2873, 2874 } }; // 0x00395710
+extern const int g_fe395710[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 (b6x: a row per layout mode m_78, as g_fe395728)
 extern const int g_fe395728[3] = { 3126, 3127, 3984 };   // 0x00395728
 SVec2Init g_fe4065A0Data[5] = {                          // 0x004065A0
     { 320.0f, 180.0f }, { 320.0f, 220.0f }, { 0.0f, 26.0f }, { StartValue(594.0f), 330.0f },

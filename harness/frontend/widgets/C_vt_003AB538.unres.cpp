@@ -8,6 +8,5 @@ static void (*volatile g_u38Clob)();
 // harness/frontend/widgets/C_vt_003AB5A8.drv.cpp).
 #include "../../../src/net/net_004.cpp"
 
-CSfxPlayer g_sfx;                       // 0x00411560
 // 0x141400: this=EAX (as harness/frontend/online/C_vt_003ABE54.drv.cpp).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_u38Clob(); }

@@ -25,9 +25,6 @@ char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-COnlinePlayerInput g_onlinePlayers[8];
-int            g_fe_4D4244;
-int            g_fe_4D4248;
 unsigned short *g_feTextHeap;
 float g_feMovieFadeA, g_feMovieFadeB;  extern float g_feMovieFadeD;  extern float g_feMovieFadeC;
 // Text id tables shared with other modules (rdata in the game); only their loads matter here. The movie screen's own

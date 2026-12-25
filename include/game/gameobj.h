@@ -3,6 +3,7 @@
 #ifndef GAME_GAMEOBJ_H
 #define GAME_GAMEOBJ_H
 
+#include "core/inobject.h"
 #include "cg1/unicode.h"
 #include "core/vec2.h"
 
@@ -45,14 +46,15 @@ extern CVec2  g_screenLast;             // 0x004D61A0
 extern float  g_screenAccumX;           // 0x004D618C
 extern float  g_screenAccumY;           // 0x004D6190
 
-extern char  g_taskFlag649B9B;          // 0x00649B9B copy of the current task's byte at +0x1B4
+#define g_taskFlag649B9B IN_OBJECT(g_world, 0x3b19b, char *)  // 0x00649B9B copy of the current task's byte at +0x1B4
 extern bool  g_feFlag_55927D;           // 0x0055927D (frontend/screenmgr.h)
 extern int   g_netClock;                // 0x004A1D84 (net/netmsg.h)
 
 // p79_game additions.
 // 0x0060EA28 (once g_entityClockFlag) is g_raceClock.m_running (CRaceClock +0x28, gamemodes/modec.h): esc315
 // retired the alias; write the field so the clock and its callers share one latch.
-extern int   g_audioLockState;          // 0x003FA69C (CLock g_audioLockB's value; audio/soundmgr.cpp)
+extern struct CLock g_audioLockB;  // 0x003FA69C
+#define g_audioLockState IN_OBJECT(g_audioLockB, 0, int *)  // 0x003FA69C (CLock g_audioLockB's value; audio/soundmgr.cpp)
 extern void *g_audioBufA;               // 0x003FA6AC (contiguous audio buffers freed on shutdown)
 extern void *g_audioBufB;               // 0x003FA6B0
 extern void *g_audioBufC;               // 0x003FA6B4

@@ -765,7 +765,6 @@ void CFeSpriteDef::SetupScaledRect(const CVec2 *anchor, const CVec2 *pivot, cons
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 int g_2dStateB;                                          // 0x004a1b64
 int g_2dStateA;                                          // 0x004a1b20
-CVec2 g_2dTexelBias;                                     // 0x004a1af8
 // ==== end datadefs ====
 
 // The 2D vertex (24 bytes) as the rectangle batches write it.

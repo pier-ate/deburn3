@@ -31,7 +31,8 @@
 #define HAVE_M98_V02
 #define HAVE_M98_V04
 #define HAVE_M98_OnQuit
-bool g_4D538C;       // defined first: LTCG orders the 0x2A060 stores by definition order
+#define OWN_g_snapshot            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
 extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
@@ -47,31 +48,24 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 
 static int g_sink13;
 static int g_sink14;
-volatile float g_timeNow;
 extern unsigned char g_playerOrder[];
 extern int g_playerScore[];
-bool g_5A3759, g_fe_5A375A;
+#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
-CLocalSlot g_localSlotA, g_localSlotB;
-int g_localCountA, g_localCountB;
 
 // r2_game globals owned by other TUs.
 CB3Game g_game;
-CRaceState g_raceState;
-CB3FrontEnd g_frontEnd;
 int g_netClock;
-bool g_5A376C;
-float g_5A3764, g_5A3718;
-int g_5A3768;
-int g_73B8A8;
-CSnapSession *g_session;
-int g_netClockBase;
-bool g_feFlag_55927E, g_noFrontEndReturn;
+bool g_feFlag_55927E;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_state630.m_82 was g_fe_567822, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-int g_3FA5C4;  extern int g_3FA5B4;  extern int g_3FA104;  extern int g_3FA0F4;  extern int g_3F9DE4;  extern int g_3F9DD4;
+extern int g_3FA5B4;
+extern int g_3FA104;
+extern int g_3FA0F4;
+extern int g_3F9DE4;
+extern int g_3F9DD4;
 int g_localOwnerId;
 CSnapshotBuffer g_snapshot;
 struct CFrontEndRequest { int m_data[0x100]; };
@@ -81,23 +75,16 @@ char g_frontEndFlowStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEndFlow@@3VCStateMachine@@A=_g_frontEndFlowStorage")
 
 // r4_gm globals owned by other TUs.
-float g_73B8AC;
-int   g_73B938;
-bool  g_race_4D0767, g_race_4D13B7, g_40FC80;
 // The target loads these by D_ address (g_session 0x4D5370, the breaker scale 0x73B938): definitions under those names, escaped so LTCG keeps the loads.
-extern "C" CSnapSession *g_session = 0;
-extern "C" int g_73B938 = 0;
 void *volatile g_d13Esc[] = { &g_session, &g_73B938 };
 
 // Stand-ins
-CPlayerKey g_localPlayerKey;
 bool g_fe_463C65;
 float g_minBoostTime = 1.0f;
 float g_boostEarnBase = 720.0f;
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
 float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
 float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
-SBlock200 g_block73B8A0, g_block565064;
 // 0x1979E0 (real body shape): progress=EAX, other=ECX.
 void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
 {
@@ -401,10 +388,8 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 #include "frontend/screenmgr.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "app/racetask.h"
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
 void *g_feCurrentScreen;
-char g_screen5593E4[0x6c];
+#define g_screen5593E4 IN_OBJECT(g_screenMgr, 0x54, char (*)[0x6c])  // 0x005593E4
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
@@ -450,7 +435,6 @@ void CInput::SetRumbleEnabled(bool on)
     }
 }
 // 0x2C080: name=ECX (a reference to the stack local), dst and fmt on the stack (cdecl).
-CTextBank *g_textBank;
 #if 0   // esc185: the real body is in gamemodes_013.fmt.cpp
 void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 {
@@ -567,18 +551,15 @@ bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
     return false;
 }
 bool CSnapshotBuffer::FillHeader() { int v = f60; g_fp(); g_sink13 = v; return g_sink13 != 0; }   // this=EAX
-bool g_hudHidden;
 CEventRequest g_eventRequest;
-CMusicPlayer g_musicPlayer;
 // ---- Func_2A720 (0x2A720) callees and globals ----
 #define HAVE_REAL_2A720
 #include "fx/fxtypes.h"
 #include "game/savegame.h"
 #include "score/scoreprogress.h"
-CBreakerState g_breakerState;
 SProfileRecord *g_profile;
 struct SLocalPeerRef { char pad[8]; int id; };
-SLocalPeerRef *g_localPeerRef;
+#define g_localPeerRef IN_OBJECT(g_world, 0x13d858, SLocalPeerRef **)  // 0x0074C258
 void *volatile harness_escape5[] = { &g_breakerState, &g_profile, &g_localPeerRef, &g_frontEndRequest, &g_netSession, &g_block73B8A0 };
 // 0x102B80: m=EAX, r=ECX, caller-pop.
 void PackPeer(struct SPeerMsg *m, const struct SPeerRec *r) { g_sink13 = *(const int *)m << (int)r; g_fp(); }
@@ -619,7 +600,6 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *req) { CONV_STACK(req); g_sink
 
 // p45_hot (0x289D0): callees and globals of C_vt_003AA240::V02.
 CB3HUDManager g_hudManager;
-float g_audioTime;
 void UpdateCarParts() { ALIGN_NEED(); g_fp(); g_sink13 = 3; }                          // 0x23DE0: no arguments
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud) { CONV_STACK(hud); ALIGN_NEED(); g_sink13 = (int)hud; g_fp(); }   // 0x52CE0 (ret 4)
 void *volatile harness_escape3[] = { &g_hudManager, &g_audioTime, &g_fe_463C65 };

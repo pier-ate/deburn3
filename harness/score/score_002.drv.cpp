@@ -12,7 +12,6 @@ float g_minBoostRecoveryTime = 0.5f;    // 0x003F72E0
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
 float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
 float g_boostRate[4] = { 36.0f };
-CPlayerFlow g_playerFlows[2];
 static void (*volatile g_fp)();
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) { g_fp(); }
 void CPlayerFlow::Shutdown() { g_fp(); }   // 0x167BE0 (added to playerflow.h by W4A)

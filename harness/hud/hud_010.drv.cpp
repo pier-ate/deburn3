@@ -5,23 +5,13 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;
-CTextBank     *g_textBank;
-CFont         *g_hudFont;
-CRaceState     g_raceState;
-CPlayerCar     g_playerCars[2];
-int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
 CVec2          g_hudAnchors[9];
 const int      g_hudStateMasks[7] = { 0, 1, 2, 4, 8, 15, 0 };
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexDict      *g_hudTextures;
-CPlayerInput **g_playerInputs;
-float          g_padTime, g_worldTime, g_frameTime;
-bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
-CSfxPlayer     g_sfx;
 CB3HUDManager           g_hudManager;                   // 0x0054F900
 
 // 0x1418A0 CSfxPlayer::PlayTimerTick: this=ESI, the volume on the stack (ret 4).

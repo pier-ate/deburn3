@@ -1,5 +1,6 @@
 // Front-end screens, TU 0x82FC0-0x83270 (config/tu_split.csv tu 225, .CRT$XCU segment 214:
 // headers H1 H2 H3 H5 H4 H6). The controller (vibration) options screen's Show.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/conv.h"
@@ -12,9 +13,9 @@
 #include "game/raceobj.h"
 #include "core/textbank.h"
 
-extern char g_fe_559F8C[];              // 0x00559F8C
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern char g_fe_3EAFD8[];              // 0x003EAFD8 the item records of the vibration menu
-extern signed char g_onlineActivePlayer;    // 0x004AED45 (the first of a per-player array)
+#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45 (the first of a per-player array)
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
 // The three fields every pad entry sets first, written through the entry's pointer.

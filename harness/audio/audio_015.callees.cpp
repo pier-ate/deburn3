@@ -1,6 +1,7 @@
 // Stand-ins for the callees of src/audio/audio_015.cpp's targets that live in code not yet
 // matched (other functions of the same TU). Each has the original's convention (convprobe) and
 // its own globals so ICF cannot fold them.
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/trackaudio.h"
@@ -23,9 +24,6 @@ PIN_FUNC(EdxSink);
 #include "game/racers.h"
 #include "debug/entitymgr.h"
 
-float g_worldTime;
-float g_frameTime;
-CRaceState g_raceState;
 void *volatile harness_escape_ra[] = {&g_worldTime, &g_raceState};
 
 // 0x1CC010: this=EAX, the voice on the stack, ret 4.
@@ -127,7 +125,7 @@ bool CB3Game::IsShowingReplay()
 }
 
 // ---- r1_audio: CTrackAudio::Update's callees.
-int g_clockState;
+#define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18
 void *volatile harness_escape_clock[] = {&g_clockState};
 volatile int g_cs8, g_cs9, g_cs10, g_cs11, g_cs12, g_cs13;
 

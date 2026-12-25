@@ -6,7 +6,6 @@
 #include "../../src/cg1/fs/statemachine.cpp"
 
 CStateMachine g_saveFlow;
-CSaveDevice   g_saveDevice;             // its m_error (+0xC00) was g_saveMode
 void *volatile harness_escape[] = { &g_saveDevice, &g_saveFlow };
 
 void CStateMachine::Update() {}

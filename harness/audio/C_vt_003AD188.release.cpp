@@ -9,8 +9,6 @@ struct CAmbientSlots { void ReleaseAll(); bool IsAnyAudible(); bool Reset(); cha
 static void (*volatile g_rlFp)();
 volatile int g_rlSink;
 volatile int g_rlA, g_rlB;
-CMusicPlayer g_musicPlayer;
-CAudioStreamPool g_audioStreamPool;
 void *volatile harness_escape_release[] = {&g_musicPlayer, &g_audioStreamPool};
 
 // 0x153310: this=EBX.

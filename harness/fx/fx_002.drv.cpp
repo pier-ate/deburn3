@@ -15,15 +15,9 @@
 #include <stdlib.h>
 
 CB3Game     g_game;
-bool         g_tagsHidden;
 unsigned int g_2dBatchCount;
 
 // p419_mix: BreakerAddHit (0x17E150) globals.
-int          g_breakerTotals[2];
-bool         g_752D80;
-float        g_audioTime;
-CRaceState   g_raceState;
-CSnapSession *g_session;
 C_vt_003B122C g_breakerObj;
 char         g_hitCar[0x10];
 void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_752D80, &g_audioTime, &g_session, &g_game.crashSetup2P };
@@ -33,7 +27,6 @@ static volatile int g_sink;
 bool C_vt_003B122C::Init() { g_opaque(); return true; }   // 0x17D790 (real body in C_vt_003B122C.cpp)
 // 0x17E2F0 Draw is the real body (src); its callees:
 CViewCamera *g_currentView;
-char g_tagText[0x40];
 void HudBeginBatch() { g_opaque(); g_sink += 3; }
 void Set2DMode(int mode) { g_sink = mode; g_opaque(); g_sink += mode; }          // 0x1C82E0 (mode=ESI)
 void Set2DStateB(int index) { g_sink = index + 1; g_opaque(); g_sink += index; } // 0x1C83D0 (index=ESI)

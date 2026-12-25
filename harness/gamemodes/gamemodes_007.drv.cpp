@@ -5,11 +5,13 @@
 #define NEED_SLOT63
 #define NEED_BOTHKINDZERO
 #define NEED_BOTHKINDZERO_B
+#define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "gamemodes/moderules.standins.h"
 extern const float g_k3A7964 = 30.0f;   // 0x003A7964 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8
-extern const float g_k385A00 = 4.8f;    // 0x00385A00
-extern const float g_k395E88 = 2.8f;    // 0x00395E88
+extern const float g_k385A00;    // 0x00385A00
+extern const float g_k395E88;    // 0x00395E88
 extern const float g_k3A2D50 = 2.5f;    // 0x003A2D50
 extern const float g_k3A5FF0 = 1800.0f; // 0x003A5FF0
 #include "audio/sfxplayer.standins.h"
@@ -49,9 +51,6 @@ char g_playerFlowsStorage[0xC50 * 2];
 static int g_sink9;
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
 CB3Game g_game;
-CRaceState g_raceState;                 // 0x0073A184
-CCarEntity *g_playerCar;
-bool g_4D538C, g_752D80;
 // esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // g_60EA24 escaped again (esc316): it is g_raceClock.m_newRate (CRaceClock +0x24), a field of an address-taken object.
 void *volatile harness_escape[] = { &g_timeStep, &g_game, &g_raceState, &g_752D80, &g_hudManager, g_slotCars, &g_60EA24, &g_4D538C };
@@ -79,11 +78,7 @@ void __fastcall Func_197920(CRaceProgress *progress, int arg)
     g_fp();
 }
 
-CSnapSession *g_session;
-SGameOptions g_options;
-float g_audio3EBFD0;
-float g_timeStep;
-int g_60EA24;
+extern float g_audio3EBFD0;
 
 // 0x197840: progress=ESI.
 void Func_197840(CRaceProgress *progress)
@@ -131,14 +126,7 @@ void CB3HUD::SetState(int s)
 }
 
 // Globals owned by other TUs.
-bool g_752D81, g_raceOver, g_noFrontEndReturn;
-float g_worldTime;
-signed char g_onlineActivePlayer;
-COnlinePlayerInput g_onlinePlayers[2];
-CPlayerCar g_playerCars[2];
 CGraphicsManager g_graphicsManager;
-char g_64ACE8[16];
-char g_463C78[16];
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
 // esc329: re-escaped g_752D81 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -249,7 +237,7 @@ void CSlotCar::Func_125100(int a, float b, void *c)
 }
 
 // ---- p163_gm: 0x24BB0 ----
-bool g_64B30C;
+#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 int g_3F7530[16] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000, 0, 0, 0, 0, 0, 0, 0, 0 };
 // 0x198390: progress=EAX, clobbers like a call.
 void ProgressReplayHook(CRaceProgress *p)
@@ -264,15 +252,12 @@ PIN_METHOD(C_vt_003A9D50, Func_26D30, PFN_F26D30);
 #include "../../src/score/score_005.cpp"
 
 // ---- p5_gm stand-ins and globals ----
-bool g_752D30, g_752D31, g_40FC80;
-CRaceClock g_raceClock;
-CLapSource *g_735524;
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
 float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
 float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
 float g_minBoostTime = 1.0f;
 float g_boostEarnBase = 720.0f;
-char g_649B9E;
+#define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E
 // 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);
 bool CB3Game::IsShowingReplay()
@@ -289,14 +274,11 @@ bool CB3Game::IsShowingReplay()
         return true;
     return false;
 }
-float g_3C84A8[3] = { 100.0f, 80.0f, 70.0f };
-int g_3C84B4[3] = { 2, 4, 6 };
-int g_463B28;
+extern float g_3C84A8[];
+extern int g_3C84B4[];
+extern int g_463B28;
 CVec4 g_40ADF0;
-CFeShowCar g_feShowCars[4];
 void *g_feCurrentScreen;
-volatile float g_timeNow;
-CCarMgr g_carMgr;
 // esc329: re-escaped g_752D30, g_40FC80, g_649B9E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape3[] = { &g_752D31, &g_raceClock, &g_735524, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, &g_40ADF0,
@@ -461,9 +443,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
 }
 
 // ---- p207_gm: callees of 0x24400 / 0x25500 ----
-unsigned char g_463C60;
+extern unsigned char g_463C60;
 void *volatile g_esc463C60[] = { &g_463C60 };   // the game sets the lap limit elsewhere
-CRacerSlot g_racerSlots[8];
 // 0x241A0 (real body shape): racer=EDX, tail call of slot 3.
 void RefillBoost(CRacer *racer)
 {

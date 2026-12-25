@@ -6,6 +6,7 @@
 #define SS_CA090
 #define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
 #define SS_PROMPTTEXTS
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/p17_fe.h"
 #include "frontend/C_vt_003AB4C0.h"
@@ -14,7 +15,8 @@
 
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-CFeHelpText    g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_edcEsc[] = { &g_fe_46889C, &g_textBank };   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0xCCC90 (this=ECX).

@@ -2,6 +2,8 @@
 // .CRT$XCU segment 184: headers H1 H2 H3 H5 H4 H6). 0x755E0 builds the results table (not yet
 // decompiled); 0x75950 is the operator= of a 0x50-byte text record
 // (frontend/fetextrecord.h; callers in three TUs), 0x759F0 the table's layout (not yet decompiled).
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -104,8 +106,10 @@ struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written):
     const UTF16 *text;                  // +0x28
     int m_2c, m_30;                     // +0x2C, +0x30 (a CVec2 is 8-aligned and would start at +0x30)
 };
-extern SResultStyle g_fe_56D660, g_fe_56D730;
-extern int g_numLocalRacers;            // 0x0073A1C0
+extern struct SBoardStyle g_fe_56D6B0[];  // 0x0056D6B0
+#define g_fe_56D730 IN_OBJECT(g_fe_56D6B0, 0x80, SResultStyle *)  // 0x0056D730
+extern SResultStyle g_fe_56D660;
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 struct SPromptOwner;
 struct SPromptText;
 void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf, const SPromptOwner *owner,

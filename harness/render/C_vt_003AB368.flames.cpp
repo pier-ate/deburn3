@@ -150,6 +150,4 @@ CGt2dFrame *CGt2dFrame::AddChildAt(const CVec2 *posP, const CVec2 *scaleP, const
     ALIGN_NEED();
     return (CGt2dFrame *)s;
 }
-CTextBank *g_textBank;
-CRaceState g_raceState;
 void *volatile g_bwEsc[] = { &g_textBank, &g_raceState };

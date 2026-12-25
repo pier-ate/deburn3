@@ -19,5 +19,5 @@ void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style,
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_buttonTextIds[10] = { 425, 426, 429, 286, 427, 428, 3984, 3984, 3984, 3984 }; // 0x003EBC5C
+int g_buttonTextIds[15] = { 425, 426, 429, 286, 427, 428, 3984, 3984, 3984, 3984, 0, 0, 0, 0, 0 }; // 0x003EBC5C (b6x: 15; g_promptButtons holds 0-14, 15 = none)
 // ==== end of data ====

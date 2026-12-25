@@ -11,10 +11,6 @@ static volatile int g_lineSink;
 static CLine3D *volatile g_linePtr;
 static int g_lineCount;
 
-CRaceState     g_raceState;
-CB3TrafficVehicle g_trafficDrivers[254];
-unsigned char  g_nearTraffic[TRAFFIC_MAX_RACERS][8];
-unsigned char  g_numNearTraffic[TRAFFIC_MAX_RACERS];
 float          g_nearTrafficMargin = 2.0f;
 
 // 0x14090 CLine3D::Draw: the real body, linked by track_001.line3d.cpp (esc674; the stand-in that was here wrote

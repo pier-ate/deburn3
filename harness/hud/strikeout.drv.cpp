@@ -24,7 +24,6 @@ static void (*volatile g_fp)();
 static volatile int g_sink;
 
 CB3Game g_game;
-CRaceState g_raceState;
 void *volatile harness_escape_strike[] = { &g_game, &g_raceState };
 const SAwardRow g_awardRows[NUM_AWARD_ROWS + 1] = { { 1, 3, 0, 0 } };
 
@@ -90,8 +89,6 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 // 0x5AA60 CHudSprite::SetPromptText and 0x5C380 StrikeSpriteDraw: the real bodies, in strikeout.settext.cpp (h8d).
 
 // 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).
-CSfxPlayer g_sfx;
-CTextBank *g_textBank;
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
 {
     CONV_STACK(kind); CONV_STACK(award); CONV_STACK(extra);
@@ -259,6 +256,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
 
 // 0x2DDF0 CTexDict::Find: the real (matching) body; the HUD texture dictionary.
 #include "../../src/track/track_006.cpp"
-CTexDict *g_hudTextures;
 void *volatile harness_escape_strike2[] = { &g_hudTextures };
 extern "C" int __cdecl _stricmp(const char *a, const char *b) { g_sink = (int)a + (int)b; g_fp(); return g_sink; }

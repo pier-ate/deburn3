@@ -16,7 +16,6 @@ CViewCamera      g_viewCamera;
 CViewCamera     *g_currentView;
 void            *g_currentView2;
 CB3World       g_world;
-CB3FrontEnd        g_frontEnd;
 struct CBoostEffectView { int x[4]; };
 CBoostEffectView g_boostEffectView;
 
@@ -108,7 +107,6 @@ void Set2DMode(int mode)
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (2nd argument of a pinned __fastcall sink), size on the stack.
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"
-float g_worldTime;
 CFont *g_font;
 static void *volatile g_utfEscape;
 static void __fastcall Utf8Sink(int a, const char *src) { g_sink = *src + a; }
@@ -136,7 +134,6 @@ static __m128 g_vecSink;
 #include "core/textbank.h"
 UTF16 g_minusSign;                       // 0x003F7B0C
 #ifndef B3_DRAWRACEMESSAGES_STANDIN
-CTextBank *g_textBank;                   // 0x004D7xxx
 void *volatile g_msgEscape[] = { &g_textBank };   // esc284: g_minusSign unescaped (game R54 W0 A0)
 #else
 // Harnesses that call DrawRaceMessages without compiling worldtime.cpp (C_vt_003A939C) define

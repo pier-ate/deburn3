@@ -21,8 +21,6 @@ char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 struct COnlinePlayerInput { char pad[0x188]; };
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
 extern const float g_k395D54 = 140.0f;  // 0x00395D54
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
 volatile int g_sinkP;

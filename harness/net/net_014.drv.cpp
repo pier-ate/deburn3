@@ -47,11 +47,9 @@ struct CFakeMode
 static void *g_fakeVtbl[60];
 static CFakeMode g_fakeMode;
 static char g_sessionStorage[0x1C8];
-CSnapSession *g_session = (CSnapSession *)g_sessionStorage;
 static void *volatile g_escape[] = { &g_netSession, &g_session, &g_fakeMode };
 
 // Stand-ins for the leave handler's callees.
-CgsID g_raceMusicId;
 void *g_feCurrentScreen;
 CFeFade g_feFade;
 extern "C" char g_menuFlowStorage[0x970];

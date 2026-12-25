@@ -18,7 +18,6 @@ int       g_localOwnerId;               // 0x003FA644
 // The three lock slots are 16-byte CLocks (the unit reads ->pad at +8): give each its full size (dds1, from ddc).
 // (esc694: world/trackbloom.h declares them as CLock, so no alias is needed.)
 extern CLock g_3FA5F4;  extern CLock g_3FA154;  extern CLock g_3F9E34;
-CRaceState g_raceState;
 CB3Game g_game;
 extern const char *g_cfgPathPrefix;
 extern char g_cfgPath[];

@@ -3,6 +3,7 @@
 #define FE_FONTTEXT
 #define FE_FONTTEXT_GAMEBODY
 #define FE_WIDGETMGR
+#include "core/inobject.h"
 #include "core/textbank.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "widget_standins.h"
@@ -16,7 +17,7 @@ extern CVec2f g_fe_406EC0;
 struct SC518Entry { unsigned short id, style; };
 SC518Entry g_c518Table[64];
 float g_c518Heights[16];
-unsigned int g_c518Clock;               // 0x4D4234
+#define g_c518Clock IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x4D4234
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_570418
 void *volatile g_esc518[] = { &g_c518Clock, &g_feTexDict.m_textureId, g_c518Table, &g_fe_570410,
                               &g_fe_570414, &g_fe_406EC0 };
@@ -26,9 +27,7 @@ void *volatile g_esc518[] = { &g_c518Clock, &g_feTexDict.m_textureId, g_c518Tabl
 // keeps its `and esp,-8` since it stores CVec2 temporaries). Its data and callees (SetImage 0x1C19A0 is the real body):
 int g_c518Colours[16];                  // 0x003963B4
 CFeFade g_feFade;                       // 0x00557880
-CTextBank *g_textBank;
 CFeUVRect g_feIconUVs[9];               // 0x005576B0
-CTexture *g_feArrowTexture[32];         // 0x00464654
 char g_feCameraTarget[16];
 // esc284: unescaping g_c518Colours + g_fe_406EC0/406EC4 (never written in the game) loses 0xC3370's MATCH (22).
 void *volatile g_esc518b[] = { g_c518Colours, &g_feFade, &g_textBank, g_feIconUVs, &g_fe_46465C, g_feCameraTarget };

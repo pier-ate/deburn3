@@ -1,4 +1,5 @@
 // Harness driver for src/vehicle/vehicle_012.cpp.
+#include "core/inobject.h"
 #include "rw/rwcore.h"
 #include "cg1/twod.h"
 #include "fx/fxtypes.h"
@@ -25,11 +26,8 @@ static __declspec(noinline) void DrawTagSite17E46C(char *rec)
 }
 void __stdcall DrawResultTags(CRaceResults *results, int view);
 
-CBreakerState g_breakerState;           // 0x00739C60
-CSnapSession *g_session;                // 0x004D5370
-CRaceSetup g_tracker;                   // 0x004D4290
-int g_hudCarCount;                      // 0x00731F9C
-CHudCar *g_hudCars[8];                  // 0x00731E90
+#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[8])  // 0x00731E90
 bool g_2dState8F;                       // 0x004A1B98
 unsigned int g_2dBatchCount;            // 0x004A1B9C
 extern "C" {
@@ -38,8 +36,6 @@ RwUInt32 g_rwXbRenderStateDirty[168];
 RwUInt32 g_rwXbRenderStateList[168];
 RwInt32  g_rwXbRenderStateNumDirty;
 }
-CRaceState g_raceState;                 // 0x0073A184
-CRacerSlotRec g_slotCars[8];            // 0x0064B380
 CViewCamera *g_currentView;             // 0x004D6520
 
 // 0x194200: b=ECX, this=EDX, leaf. Unpinned member (esc295, esc293 rule: the game sets ECX (b) before EDX, so

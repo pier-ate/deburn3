@@ -7,6 +7,7 @@
 #ifndef WORLD_WORLDSTREAM_H
 #define WORLD_WORLDSTREAM_H
 
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "core/vec4.h"
 #include "assets/idlist.h"
@@ -198,8 +199,8 @@ void FixupTable(int *table, int count);
 struct CRacer;
 int RacerSection(CRacer *racer);        // 0x18CAF0 (racer=EAX) the stream section the racer is in, or -1
 
-extern CStreamPool   g_streamPool;      // 0x00739B60
-extern SStreamIndex *g_streamIndex;     // 0x007397B4
+#define g_streamPool IN_OBJECT(g_world, 0x12b160, CStreamPool *)  // 0x00739B60
+#define g_streamIndex IN_OBJECT(g_world, 0x12adb4, SStreamIndex **)  // 0x007397B4
 extern int           g_streamOwner;     // 0x00494EF8 the streamer allowed to queue blocks
 
 #endif

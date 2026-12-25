@@ -7,13 +7,8 @@ CB3Game g_game;                        // 0x004A71A0 (the options are at +0x7000
 bool  g_pal50Hz;
 extern char g_45B9B8;
 int   g_language;
-int   g_viewModeA, g_viewModeB;
-float g_screenOffsetX, g_screenOffsetY;
-float g_sfxVolume, g_sfxVolume2, g_sfxLevelA, g_sfxLevelB;
+float g_screenOffsetY;
 float g_sfxScaleA = 1.0f, g_sfxScaleB = 0.85f;
-bool  g_soundMono, g_sfxAltMixer;
-unsigned char g_sfxMixFlagsB;
-unsigned int  g_sfxMixFlagsA;
 
 static CGameOptions *Options() { return (CGameOptions *)((char *)&g_game + 0x7000); }
 

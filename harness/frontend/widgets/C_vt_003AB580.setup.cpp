@@ -14,7 +14,6 @@ unsigned short  *g_feTextHeap;
 float            g_hudGridRight;
 float            g_hudGridLeft;
 char             g_feCameraTarget[16];
-CTextBank       *g_textBank;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h6w: &g_textBank escaped again, as in the whole-program link (0xCD350 8 -> MATCH; esc567 had dropped it for 74 -> 68

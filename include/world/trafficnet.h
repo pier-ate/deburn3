@@ -4,6 +4,7 @@
 #ifndef WORLD_TRAFFICNET_H
 #define WORLD_TRAFFICNET_H
 
+#include "core/inobject.h"
 #include <stddef.h>
 #include "core/random.h"
 #include "traffic/trafficcar.h"
@@ -109,12 +110,12 @@ public:
 typedef char CheckSize_TrafficWorldSeed[offsetof(CB3TrafficSystem, m_seedA) == 0x36348 ? 1 : -1];
 typedef char CheckSize_TrafficWorldDist[offsetof(CB3TrafficSystem, m_racerDist) == 0x34454 ? 1 : -1];
 typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_363BC) == 0x363BC ? 1 : -1];
-extern CB3TrafficSystem g_trafficSystem;                    // 0x006137E0 (same object as g_trafficNet)
+#define g_trafficSystem IN_OBJECT(g_world, 0x4de0, CB3TrafficSystem *)  // 0x006137E0 (same object as g_trafficNet)
 
 // 0x00111680 (not decompiled): eax = 0x0064B310, ebx = the car.
 void RestartDriver(void *mgr, CB3TrafficVehicle *car);
-extern char g_trafficFrozen2;                           // 0x005A3759 (selects which queue ReleaseCar uses)
-extern char g_driverMgr[];                              // 0x0064B310
+#define g_trafficFrozen2 IN_OBJECT(g_netSession, 0x30dd9, char *)  // 0x005A3759 (selects which queue ReleaseCar uses)
+#define g_driverMgr IN_OBJECT(g_world, 0x3c910, char (*)[])  // 0x0064B310
 
 // Qsort comparators of 0x1A4710.
 int CompareByKeyByte9(const void *a, const void *b);    // 0x1A46D0

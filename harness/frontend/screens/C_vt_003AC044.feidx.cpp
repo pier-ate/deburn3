@@ -11,7 +11,6 @@ static volatile int g_sinkFI[16];
 static int g_arrFI[8];
 static int g_nFI;
 
-CIdList g_vehicleList;                  // 0x004D2000
 void *volatile g_escapeFI = &g_vehicleList;
 
 // 0x157440: this, cls and n on the stack (ret 0xC), returns EDX:EAX.

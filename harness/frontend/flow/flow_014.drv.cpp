@@ -29,10 +29,6 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 CB3Game g_game;
-CB3FrontEnd g_frontEnd;
-CSnapSession *g_session;
-bool g_raceOver;
-CgsID g_raceMusicId;
 CFrontEndRequest g_frontEndRequest;
 CGraphicsManager g_graphicsManager;
 void *volatile g_escape[] = { &g_game, &g_frontEndRequest, &g_raceMusicId, &g_graphicsManager, &g_raceOver, &g_session };

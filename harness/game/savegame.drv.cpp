@@ -1,4 +1,5 @@
 // Harness driver for src/game/savegame.cpp.
+#include "core/inobject.h"
 #include <xtl.h>
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
@@ -31,16 +32,12 @@ DWORD (WINAPI *volatile g_pinE)(HANDLE, PVOID) = XCalculateSignatureEnd;
 
 extern CSaveGame g_saveGame;
 extern SGameProgress g_progress;
-SGameOptions   g_options;
 SProfileRecord *g_profile;             // 0x44CFBC
 CSaveFlowMaster g_saveFlowMaster;
 CStateMachine  g_saveFlow;
-CSaveDevice    g_saveDevice;
 extern const CStateEntry g_saveFlowStates[];
 extern const CStateEntry g_saveMasterStates[];
-CStateClock    g_stateClock;
-float g_steerX, g_screenOffsetY;
-int   g_viewModeA, g_viewModeB;
+float g_screenOffsetY;
 extern int g_saveDeleteResult;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
 CSoundMgr g_soundMgr;                   // 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.
@@ -52,7 +49,9 @@ void CSoundMgr::DisableEffects() {}
 int g_loadedSlot;
 
 struct SRecordHead { char data[0x162]; };
-SRecordHead g_records, g_recordsShown;
+extern bool g_profileCopyB[];  // 0x0044D4B8
+#define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
+SRecordHead g_records;
 // profile_001: ResetProfile 0x1B5C0 (record=EBX), ApplyProfile 0x1BE60 (record=EAX, EBX saved),
 // Stamp 0x1BD50 (this=ESI).
 static SProfileRecord *volatile g_rec;

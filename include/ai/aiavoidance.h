@@ -5,6 +5,7 @@
 #ifndef AI_AIAVOIDANCE_H
 #define AI_AIAVOIDANCE_H
 
+#include "core/inobject.h"
 #include "core/vec4.h"
 #include "core/matrix.h"
 #include "ai/aigaps.h"                  // CAIRacerBack, CAISegHolder
@@ -72,8 +73,8 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
 extern float g_aiRiskScale;
 
 // Near traffic per racer slot (traffic_003): up to 25 car indices per slot, and the counts.
-extern unsigned char g_aiNearCarIds[][25];      // 0x006499F8
-extern unsigned char g_aiNearCarCount[];        // 0x00649B36
+#define g_aiNearCarIds IN_OBJECT(g_world, 0x3aff8, unsigned char (*)[][25])  // 0x006499F8
+#define g_aiNearCarCount IN_OBJECT(g_world, 0x3b136, unsigned char (*)[])  // 0x00649B36
 
 struct CRoadSeg;
 

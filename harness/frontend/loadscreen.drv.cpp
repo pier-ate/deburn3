@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/loadscreen.cpp.
 // HARNESS-LINK: d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "frontend/loadscreen.h"
 #include "frontend/fesprite.h"
 #include "hud/hudwidget.h"
@@ -29,31 +30,21 @@ SProfileRecord  *g_profile;             // 0x0044CFBC
 void *volatile g_ldEscProfile[] = { &g_profile };
 int g_44D14C;                          // 0x0044D14C
 void *volatile g_ldEsc44D14C = &g_44D14C;
-CTexDict        *g_feTextures;          // 0x004D41D0
-CTexDict        *g_hudTextures;         // 0x004D1FE0
 extern const char *const g_feSlotTexNames[];
 extern const char *const g_hudSlotTexNames[];
 bool g_hudPlainMode;                    // 0x004A1D44 (byte read by the list callers)
 int  g_delta;                           // 0x0073B938
 SCarSlotTextures g_slots;               // 0x00464018
 
-CRaceState g_raceState;                 // 0x0073A184
 SGameProgress g_progress;               // 0x0044D680
 CLoadScreenBlock g_lsBlock;
 extern CFeFade g_feFade;
 extern float g_fe_557838;                      // 0x00557838
-COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
-CSfxPlayer g_sfx;                       // 0x00411560
 CB3Game g_game;                        // 0x004A71A0 (the game takes its address)
-SBlock200 g_block73B8A0;
-char g_modeA[0x70];
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
 int g_44D15C, g_44D160, g_44D670;           // 0x0044D15C, 0x0044D160, 0x0044D670
-bool g_fe_5A3759;
-CTextBank *g_textBank;                  // 0x004D532C
-int g_73B8A8;
 const int g_goalCarTable[20] = { 1, 2 };
 static void (*volatile g_ldClob)();
 static void *volatile g_ldSink;
@@ -79,11 +70,13 @@ extern float g_fe_557870;                      // 0x00557870
 extern float g_fe_5592C8;                      // 0x005592C8
 CCarSlots g_carSlots;
 SCarId g_carId;
-CBreakerState g_breakerState;           // 0x00739C60
 bool HudLoadSignTextures() { g_ldClob(); return false; }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
 // Flag tables RefreshMenuLists reads (0x44D00B.. saved profile, 0x44D4B8.. its copy).
-bool g_goalDoneCopy[20], g_profileGoalsCopy[20], g_44D0F0[10], g_44D0FA[10];  extern bool g_44D5F4[];  extern bool g_44D5EA[];  extern bool g_44D5E0[];
+bool g_goalDoneCopy[20], g_profileGoalsCopy[20], g_44D0F0[10], g_44D0FA[10];
+extern bool g_44D5F4[];
+extern bool g_44D5EA[];
+extern bool g_44D5E0[];
 bool g_goalExtraCopy[10], g_cupDone[5], g_44D127[3], g_profileCopyB[0x43];  extern bool g_44D617[];  extern bool g_44D612[];  extern bool g_44D608[];
 bool g_savedGoalMet[kNumGoals], g_vehicleUnlocked[0x43];
 int g_tourRaceArgs[16];
@@ -160,8 +153,8 @@ void Func_60570(CWidgetMgr *mgr);
 // CFeFade::Func_63050 0x63050: data owned by other TUs.
 extern char g_feViewMem464730[];        // 0x00464730
 CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
-int   g_fe559668;                       // 0x00559668
-int   g_fe55966C;                       // 0x0055966C
+#define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
+#define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 void *volatile g_ldEsc63050[] = { g_feViewMem464730, &g_feColourScale3FFE70, &g_fe559668, &g_fe55966C };
 // Func_60570: the widget list (owned by the widgets TU; every widget's Init writes them).
 extern int g_feNextLayer;               // 0x00557A54

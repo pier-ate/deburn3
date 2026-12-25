@@ -14,7 +14,6 @@ bool CFeListPos::Next()
     return true;
 }
 
-volatile float g_timeNow;
 void C_vt_003ABE2C::Slot1() { g_ssClob(); }
 C_vt_003ABE2C g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()

@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB5A0.cpp.
+#include "core/inobject.h"
 #include "frontend/widgetmgr.h"
 #include "core/rdataconst.h"
 extern const float g_k3A7964 = 30.0f;
@@ -14,14 +15,13 @@ extern const float g_k3A7964 = 30.0f;
 #define FE_WIDGETMGR
 #include "frontend/widgets/widget_standins.h"
 
-CTextBank *g_textBank;
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
 CFont     *g_font;
 CFeFade    g_feFade;
 char       g_feCameraTarget[16];
 CB3Game   g_game;
-extern CTexture *g_promptIconTex[];
+#define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, CTexture *(*)[])  // 0x004645EC
 static volatile float g_fsink[8];
 void *volatile g_esc5A0[] = { &g_feFade, g_feCameraTarget, &g_game, g_promptIconTex };
 
@@ -68,7 +68,6 @@ static volatile float g_tbF, g_tbF2;
 static const void *volatile g_tbArgs[8];
 static void (*volatile g_tbLib)(int);
 // (esc678) the real render2d_005.cpp body, from C_vt_003AB5A0.r2d5.cpp; was a stand-in ending in an opaque call.
-CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_promptBoxTextH
@@ -100,7 +99,6 @@ void CB3PromptsComponent::Release() { ALIGN_NEED(); g_feSink[12] <<= (int)this; 
 void CB3PromptsComponent::Slot0(int arg) { g_feSink[13] = arg; }
 // 0x141400 / 0x141440 CSfxPlayer front-end cues: this=EAX, call out.
 static void (*volatile g_s5Clob)();
-CSfxPlayer g_sfx;                       // 0x411560
 float g_fe_557A60;                      // 0x557A60 the screen's transition time
 void CSfxPlayer::Func_141400() { g_feSink[14] = (int)this; g_s5Clob(); }
 void CSfxPlayer::Func_141440() { g_feSink[15] = (int)this; g_s5Clob(); }

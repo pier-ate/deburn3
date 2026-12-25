@@ -15,7 +15,6 @@
 #include "game/savegame.h"
 #include "core/vec4.h"
 
-SGameOptions g_options;
 int SongFlagsToChoice(unsigned flags);
 void ApplySongOptions();
 void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song);
@@ -32,7 +31,6 @@ extern const int g_soundtrackModeTextIds[];
 extern const int g_songChoiceTextIds[4];
 extern const int g_songChoiceTextIds[];
 extern UTF16 g_lineBreak[];
-bool g_sfxAltMixer;
 void *volatile g_actEsc[] = { g_lineBreak, /* esc284: g_sfxAltMixer unescaped (game W0 A0) */ &g_feCurrentScreen, &g_feScreenPhase,
                               &g_feFlag_55927F, &g_feScreenTimer,
                               &g_textBank /* esc411: 0x84570 re-reads it after every inline string copy */ };

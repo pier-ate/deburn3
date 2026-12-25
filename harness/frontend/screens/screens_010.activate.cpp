@@ -1,6 +1,7 @@
 // Stand-ins for C_vt_003ABF74::Activate (0x769F0): the widget calls it makes, the globals it
 // reads, and the heap/screen state. Shapes copied from screen_standins.h (SS_*), which cannot be
 // included next to this case's fe_standins.h.
+#include "core/inobject.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feicons.h"
@@ -37,10 +38,9 @@ void CRacer::Retire(int reason)
 }
 #include "fx/fxtypes.h"
 #include "gamemodes/modec.h"
-CBreakerState g_breakerState;
-SBlock200     g_block73B8A0;
 void *volatile g_actEscape2[] = { &g_breakerState, &g_block73B8A0 };
-extern bool g_debugSwitch_4A1D47, g_debugSwitch_4A1D48, g_debugSwitch_4A1D49, g_mode_4D4C74;
+#define g_mode_4D4C74 IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74
+extern bool g_debugSwitch_4A1D47, g_debugSwitch_4A1D48, g_debugSwitch_4A1D49;
 // w26c: the SetCurrentScreen globals, address-taken in the game (its stores stay ahead of the item stores).
 void *volatile g_actEscape3[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase,
                                   &g_mode_4D4C74, &g_raceState };

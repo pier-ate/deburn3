@@ -1,5 +1,6 @@
 // esc275: Refresh 0x97520 expands C_vt_003AB550::BuildText (frontend/textpanel.h) with mode=false,
 // a10=1; the other two arms are dead there but still referenced: these satisfy the link only.
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include "frontend/feicons.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 

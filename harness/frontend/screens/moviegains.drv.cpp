@@ -9,6 +9,7 @@
 #define SS_REFRESH
 #define SS_CA090
 #define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
+#include "core/inobject.h"
 #include "screen_standins.h"
 #define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
@@ -16,7 +17,6 @@
 #include "audio/soundmgr.h"
 #include "audio/musicplayerdata.h"
 
-CAudioStreamPool g_audioStreamPool;
 void *volatile g_mgEscape[] = { &g_audioStreamPool, &g_feScreenPhase, &g_feFlag_55927F, &g_feScreenTimer,
                                 &g_fe_557A68, &g_fe_557A6C };
 
@@ -34,18 +34,14 @@ bool CAudioStream::Close() { bool r = m_inUse; g_ssClob(); return r; }
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/C_vt_003AB4C0.h"
 // g_valueDB (0x004A1E94): moviegains.vdbptr.nogl.cpp
-CFeHelpText g_fe_46889C;                // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 char g_feCameraTarget[16];              // 0x00557990
-char g_fe_559F8C[16];                   // 0x00559F8C
 const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };      // 0x003A03F8
 extern const int g_carDescIds[NUM_CARS];
 const int g_carDescIds[NUM_CARS] ={ 21, 22, 23 };      // 0x003A0508
 float g_sfxVolumeScale = 1.0f;          // 0x3EBFCC
 float g_audio3EBFD0 = 1.0f;             // 0x3EBFD0
-float g_audioTime;                      // 0x4AE200
-int   g_audio4D53AC;                    // 0x4D53AC
-float g_timeStep;                    // 0x4AE1FC
-unsigned char g_sfxMixFlagsB;           // 0x411B4C
 extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310 (has virtuals: raw storage)
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")

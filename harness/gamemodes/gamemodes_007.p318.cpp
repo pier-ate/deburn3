@@ -1,4 +1,6 @@
 // p318: callee and global stand-ins for C_vt_003A9170::V02 (0x26050).
+#define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "common/align.h"
 #include "game/raceobj.h"
@@ -11,9 +13,7 @@ static volatile int g_sink318;
 
 struct CB3EffectsManager { char pad[0x20]; };
 CB3EffectsManager g_effectsManager;                         // 0x005A9A00
-char g_55A120[16];
-bool g_hudHidden;
-CBreakerState g_breakerState;
+#define g_55A120 IN_OBJECT(g_screenMgr, 0xd90, char (*)[16])  // 0x0055A120
 void *volatile g_p318Esc[] = { &g_effectsManager, g_55A120, &g_hudHidden, &g_breakerState };
 
 // 0x17390 (real body shape): this=EAX, returns AL.

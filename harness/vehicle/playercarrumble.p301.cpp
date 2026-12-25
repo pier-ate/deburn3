@@ -1,4 +1,9 @@
 // p301_vehi stand-ins for 0x117F90 (CVehicle::Func_117F90): callees living in other TUs.
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
@@ -19,7 +24,6 @@
 static void (*volatile g_fp301)();
 static volatile int g_s301, g_s301b;
 CGraphicsManager g_graphicsManager;         // 0x004D6170
-CSnapshotBuffer g_snapshot;                 // 0x0064B288
 void *volatile harness_escape_p301[] = { &g_graphicsManager, &g_snapshot };
 
 // 0x104D30: this=ECX, tail-called. (0x11ECF0 is real source since p517.)
@@ -69,7 +73,6 @@ void CSlotCar::Func_125100(int a, float b, void *c)
     g_fp301();
     g_s301b = (int)this;
 }
-volatile float g_timeNow;                   // 0x004AE200
 float g_minBoostTime = 1.0f;                // 0x003F72DC
 float g_minBoostRecoveryTime = 0.5f;        // 0x003F72E0
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };  // 0x003F72E4

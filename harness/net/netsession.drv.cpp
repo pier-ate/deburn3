@@ -1,5 +1,6 @@
 // Harness driver for src/net/netsession.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "net/netsession_min.h"
 #include "lobby_vstubs.h"
@@ -12,7 +13,6 @@
 static void (*volatile g_fp)();
 volatile int g_sink;
 int g_netClock;
-int g_netTick;
 bool g_pal50Hz;
 int g_netClock32;
 int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
@@ -22,8 +22,6 @@ extern CNetSession g_netSession;
 // resolve to the same /FORCE:UNRESOLVED address as ??_H itself (esc245: that alone scored 2).
 struct SVehicleFlags { SVehicleFlags *Func_1A9C40(); };
 SVehicleFlags *SVehicleFlags::Func_1A9C40() { return this; }
-char g_lobbyAddrText[16];
-unsigned g_lobbyAddr;
 
 static int CrtSink(const char *s) { return *s; }
 static int (*volatile g_crt)(const char *) = CrtSink;
@@ -32,8 +30,7 @@ PIN_FUNC(sscanf);
 bool Func_FD710(void *, CNetSession *);
 PIN_FUNC(Func_FD710);
 
-CB3FrontEnd g_frontEnd;     // 0x004D4008 (the source compares g_activeScreen with its address)
-char *g_activeScreen;
+#define g_activeScreen IN_OBJECT(g_game, 0x2e1d0, char **)  // 0x004D5370
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
@@ -49,7 +46,7 @@ void CNetSession::Func_1B7EB0() { CONV_STACK_THIS(); g_sink2 = (int)this + 1; g_
 // 0x1B7EF0: this pushed on the stack (Func_FC710 0xFC8BB `push esi`).
 void CNetSession::Func_1B7EF0() { CONV_STACK_THIS(); g_sink2 = (int)this + 3; g_fp(); }
 // g_buddyClient (0x57C1CC): Func_FC710's presence update names it directly.
-CBuddyClient g_buddyClient;
+#define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 // g_netComms, g_net478928/468924 and g_timeStep stay unresolved: defining them (95.6%) let LTCG
 // schedule the m_30DD8 load after the float stores, unlike the game (98.2% unresolved).
 // g_netClock32 (0x4D6B2C) escapes: the game loads it after Func_FD400's this-> stores (esc274).
@@ -77,8 +74,8 @@ void *volatile g_netEsc[] = { (void *)&g_keWaitImp };
 void CXNetLink::Disconnect() { g_fp(); }
 
 // p425_net: the flags read by 0xFCD60 and the original vtable addresses written by 0xFC3D0.
-extern bool g_fe_5A3759;
-extern bool g_fe_5A375A;
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
 extern "C" {
 extern const void *const vtbl_3AC7CC[1] = { 0 };
 extern const void *const vtbl_3AC6F8[1] = { 0 };

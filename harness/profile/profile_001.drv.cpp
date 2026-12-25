@@ -24,7 +24,6 @@ float FloorF(float x);
 CgsID __stdcall FindVehicleIdByKey(int key);
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
 void SelectEventOrVehicle(int level, SProfileRecord *record);
-CVehicleDb *g_vehicleDb;
 CLobbySlot *g_fe_463C08;
 extern bool g_goalDoneCopy[];
 // esc103: FindEvent 0x157E60 and FindVehicleIndex 0x157720 only read tables (no calls, no stores), so they are
@@ -57,7 +56,6 @@ int FindVehicleIndex(CgsID id)
 PIN_FUNC(FindVehicleIndex);
 extern int g_trackOpenCount;
 extern int g_numGoalsDone;
-extern CRaceState g_raceState;
 int Func_1E050();
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);
 extern char g_unlocked[];
@@ -136,7 +134,6 @@ void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
 // 0x1AF70 Profile_1AF70 is the real body now (src/profile/profile_001.cpp); it reads the text bank.
 #include "core/textbank.h"
-CTextBank *g_textBank;
 void *volatile g_escapeTextBank[] = { &g_textBank };
 // p557: Profile_1C340 / Profile_1D4C0 are the real (NONMATCHING) bodies now; pinned so ApplyProfile keeps calling them.
 void __stdcall Profile_1C340(SProfileRecord *r);
@@ -194,7 +191,6 @@ CVehicle *FindVehicle(int index) { g_s4 = index; g_fp(); return (CVehicle *)g_s5
 PIN_FUNC(FindVehicle);
 CVehicleClass *FindVehicleClass(int index) { g_s6 = index; g_fp(); return (CVehicleClass *)g_s4; }
 PIN_FUNC(FindVehicleClass);
-CRaceState g_raceState;
 extern int g_profilePctB;  extern int g_profilePctA;  extern int g_numGoalsDoneB;  extern int g_goalExtraCount;
 extern int g_44D160;  extern int g_44D15C;
 // w51i: probe (0x1C340: the game stores g_44D15C/g_44D160 before it compares numGroups, it does not hoist the load)
@@ -226,7 +222,7 @@ struct SProfileStats
 };
 extern SProfileStats g_profileStats;           // 0x0044D0F0
 // GLOBAL: 0x0044D0F0 g_profileStats
-bool g_44D0F0[10], g_44D0FA[10];        // 0x0044D0F0, 0x0044D0FA
+bool g_44D0FA[10];  // 0x0044D0FA
 extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };   // 0x0039E880
 extern int g_44D14C;
 extern const int g_goalTypes[];

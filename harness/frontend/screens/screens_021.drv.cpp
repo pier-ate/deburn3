@@ -178,8 +178,6 @@ extern const float g_k3A35C4 = 24.0f;
 extern const float g_k398CC0 = 240.0f;
 extern const float g_k395BE0 = 128.0f;
 
-char g_fe_559F8C[4];                // 0x559F8C (compared by address)
-CFeHelpText g_fe_46889C;            // 0x46889C
 void C_vt_003ABEB4::Slot1() {}
 void C_vt_003AC004::Slot1() {}
 C_vt_003ABEB4 g_goalScreen;

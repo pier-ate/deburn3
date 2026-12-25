@@ -22,8 +22,12 @@ How the compiler does it (C2.Dll addresses for its base 0x10700000; docs/researc
     The web of an address is keyed by the symbol INSTANCE: `this` of an inlined member is another one than a plain &g_obj.
  3. KEY (web+0x0C): sum over the blocks where the web lives of  weight * N * (raw saving there), or - weight * N if the web only
     lives through the block; N = number of webs alive in the block.
- 4. Webs are coloured in the order of their key, high first (0x10782B26); equal keys: the web whose FIRST DEFINITION comes first
-    in the code; equal again (constants): the higher web number.
+ 4. Webs are coloured in the order of their key, high first (0x10782B26); equal keys: the larger POS (web+0x44) first; equal again
+    (constants, pos 0): the higher web number. pos = the number of instructions the web pass had walked when it met the definition
+    (0x1077FA9C counts, 0x1077FAE3 stores): it takes the blocks in order, but each block from its END to its START. (m52x) So
+    inside one block the EARLIER definition goes first, and of two blocks the web defined in the LATER block goes first (0x18F060:
+    b, two arms, pos 61, before the parameter tags, pos 58). Several definitions: the one met last counts, i.e. the last block's.
+    A piece of a split web keeps the pos of the whole (0x1078B49F).
  5. The register (0x107833F2): among the registers no finished neighbour has, the one with the lowest cost; ties go to the
     order EAX ECX EDX ESI EDI EBX EBP / XMM0 .. XMM7. Cost of r = the wishes of NEIGHBOURS not coloured yet for r (copies and
     two-operand instructions: web+0x38), + 100 * saving of a neighbour that can only take r, - the web's own wishes for r.
@@ -40,7 +44,7 @@ REG = {1: "eax", 2: "ecx", 3: "edx", 4: "ebx", 6: "ebp", 7: "esi", 8: "edi"}
 
 
 def key_order(webs):
-    """order of rule 4: [(web, key, first def position)] -> list of webs; a later web number is inserted in front of its equals"""
+    """order of rule 4: [(web, key, pos)] -> list of webs; larger pos first, and a later web number is inserted in front of its equals"""
     return [w for w, k, p in sorted(webs, key=lambda t: (-t[1], -t[2], -t[0]))]
 
 

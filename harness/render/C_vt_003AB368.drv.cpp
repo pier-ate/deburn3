@@ -107,7 +107,6 @@ static __declspec(noinline) void InitHelper()
 int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale);
 SBoostMsg *g_glowMsg;
 CVec2 g_glowPos;
-struct CFont *g_hudFont;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 static __declspec(noinline) void GlowHelper()
 {

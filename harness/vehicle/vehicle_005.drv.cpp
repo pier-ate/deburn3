@@ -5,8 +5,6 @@
 #include "vehicle/playercar.h"
 #include "world/worldstream.h"
 
-CRaceState g_raceState;                     // 0x0073A184
-CWorldStream g_worldStreams[4];             // 0x007397C8
 CGraphicsManager g_graphicsManager;         // 0x004D6170
 volatile int g_sink;
 

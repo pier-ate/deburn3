@@ -1,10 +1,11 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/audio/C_vt_003AD188.cpp (CSfxPlayer::Play and the cue tail).
+#include "core/inobject.h"
 #include "audio/ambientaudio.h"
 #include "soundcore.standins.h"
 #include "audio/sfxplayer.h"
 #include "core/rdataconst.h"
-extern const float g_k387C04 = 0.06f;
+extern const float g_k387C04;
 extern const float g_k3A69BC = 0.05f;
 #include "debug/entitymgr.h"
 #include "vehicle/carentity.h"
@@ -31,11 +32,9 @@ const char *GetGameBankName();
 const char *volatile g_bankOut;
 
 extern float g_boostLossVolume, g_boostGainVolume;
-CSfxPlayer g_sfx;
-float g_engineDuckTime, g_worldTime;
-int g_audio4D53AC;
-float g_timeStep, g_audio3EBFD0 = 1.0f;
-float g_audio5A8558, g_audio3EC22C = 2.0f;
+#define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
+float g_audio3EBFD0 = 1.0f;
+extern float g_audio5A8558;  extern float g_audio3EC22C;
 void *volatile harness_escape_take[] = {&g_audio5A8558, &g_audio3EC22C};
 void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
 
@@ -50,8 +49,6 @@ volatile bool g_ding;
 CCarEntity *volatile g_carOther, *volatile g_carSelf;
 
 // Globals read by UpdateStreamGroupMask (0x13F610).
-CSnapSession *g_session;
-char g_mode_4D4C28[0x10];
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
@@ -64,15 +61,9 @@ void *volatile harness_escape_ev[] = {g_menuFlowStorage, g_netSessionStorage, &g
 void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_id + flags37; }
 // 0x1419a0: this=EDI (used twice after a call), left on the stack, ret 4.
 void CSfxPlayer::PlayCountdownTick10(float left) { CONV_STACK(left); int v = (int)left; g_coreFp(); g_coreSink = m_tickCount + v; g_coreFp(); g_coreSink = v + (int)m_busy; g_coreFp(); g_coreSink = v; }
-CRaceSetup g_tracker;
-CB3FrontEnd g_frontEnd;
-CLocalSlot g_localSlotA;
-int g_localCountA;
-CFeShowCar g_feShowCars[5];
-int g_clockState;
-float g_streamNearDist;
-bool g_752D30, g_752D31;
-signed char g_audioVolumeA;
+#define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18
+extern float g_streamNearDist;
+#define g_audioVolumeA IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5
 CAudioGame *volatile g_audioPtr;
 void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_frontEnd, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_752D30, &g_752D31, &g_audioVolumeA};
 
@@ -144,5 +135,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_audioGamePtr->UpdateTakeLoop();   // 0x13F12E: mov eax,[esp+0x18] after (this=EDI)
     g_audioGamePtr->Release();
 }
-const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64;
-const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;
+extern const CgsID kCarPosCueB;
+extern const CgsID kCarPosCue;

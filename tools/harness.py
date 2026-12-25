@@ -91,6 +91,26 @@ CRT_STUBS = {
 }
 
 
+# b6x: the game's big static objects, whose members src/ names through IN_OBJECT (include/core/inobject.h). A harness that does
+# not define one itself gets it from here in its full size, so that no place in it runs into another object's address.
+OBJECT_STUBS = {
+    "g_soundMgr": ("class CSoundMgr", 0x6B68), "g_game": ("struct CB3Game", 0x2E220),
+    "g_widgetMgr": ("class CWidgetMgr", 0x7638), "g_screenMgr": ("class CScreenMgr", 0xDD20),
+    "g_netSession": ("struct CNetSession", 0x30DF0), "g_world": ("class CB3World", 0x144388),
+    "g_vehicleAudioMgr": ("struct CVehicleAudioMgr", 0x3500), "g_carSlots": ("class CCarSlots", 0x70C),
+}
+
+
+def object_stubs():
+    out = {n: "%s { public: char m[%#x]; };\n%s %s;\n" % (t, z, t.split()[1], n) for n, (t, z) in OBJECT_STUBS.items()}
+    p = os.path.join(ROOT, "config", "harness_objects.csv")         # the same for the objects second names stand for
+    if os.path.exists(p):
+        import csv
+        for r in csv.DictReader(open(p, encoding="utf-8")):
+            out.setdefault(r["name"], r["definition"] + "\n")
+    return out
+
+
 POOL_DECL = re.compile(r"^extern const float (g_k([0-9A-Fa-f]{6,8}))(\[\])?;", re.M)
 
 
@@ -131,7 +151,7 @@ def build_support(outdir):
     build/harness_support/<sha1 of the bodies>/support.lib and copied into outdir."""
     import hashlib
     import shutil
-    pools = pool_stubs()
+    pools = {**pool_stubs(), **object_stubs()}
     key = hashlib.sha1(repr((sorted(pools.items()), sorted(CRT_STUBS.items()))).encode()).hexdigest()[:16]
     cached = os.path.join(ROOT, "build", "harness_support", key, "support.lib")
     support_obj = os.path.join(outdir, "support.lib")

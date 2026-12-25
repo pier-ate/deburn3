@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/screens/C_vt_003ABF14.cpp.
+#include "core/inobject.h"
 #include "cg1/xnetlink.h"
 #include "frontend/screenmgr.h"
 #include "core/textbank.h"
@@ -18,9 +19,9 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen);
 extern "C" char g_xnetLinkStorage[sizeof(CXNetLink)];
 char g_xnetLinkStorage[sizeof(CXNetLink)];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
-extern CXNetLink g_xnetLink;
+#define g_xnetLink IN_OBJECT(g_netSession, 0x92a8, CXNetLink *)  // 0x0057BC28
 
-float g_audioTime;
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 int g_buttonTextIds[10];
 CPromptButtons g_promptButtons[16];
 void *volatile g_f14Esc[] = { &g_audioTime, &g_xnetLink };   // esc284: g_promptButtons unescaped (game W0 A0)
@@ -55,7 +56,6 @@ bool CInput::ButtonAPressed(bool edge, char player)
 #include "frontend/fetitle.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "../flow/flow_013.music.cpp"       // the music-player stand-ins (IsIdle, IsReady, Restart, ...)
-COnlinePlayerInput g_onlinePlayers[4];
 
 float g_fe_5707B0, g_fe_5707EC;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5707EC, g_fe_5707B0

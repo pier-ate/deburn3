@@ -1,5 +1,6 @@
 // Track environment (config/tu_split.csv tu 483, 0x188750-0x189D50, .CRT$XCU segment 464; header
 // blocks H1 H2 H3 H5 H4). A set of small classes: the lighting/flash effects and CEnvironment.
+#include "core/inobject.h"
 #include "core/hconst/h1.h"
 #include "core/rdataconst.h"
 #include "core/hconst/h2.h"
@@ -108,7 +109,7 @@ struct C_vt_003AAE48 : CStatusTable
     virtual int GetValue(int type);             // 0x00023B00
 };
 extern C_vt_003AAE48 g_statusTable;     // 0x003F9CC0
-extern CTexDict    *g_hudTextures;      // 0x004D1FE0
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
 
 // Streams "<track>enviro.dat" through the status table's type-4 buffer and installs it (state

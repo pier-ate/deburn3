@@ -3,6 +3,7 @@
 #define SS_R7B
 #define SS_GLOBALS
 #define SS_D4700
+#include "core/inobject.h"
 #include "../screens/screen_standins.h"
 #include "../flow/w4a_align.h"
 #include "frontend/flow.h"
@@ -28,7 +29,6 @@ bool g_fe_463CE5, g_fe_463D50, g_fe_464015;  extern bool g_fe_4A1D44;  extern bo
 int g_fe_463C98;
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 bool g_profileCopyB[0x58 * 4 + 2];
-char g_raceSetupPlayer;
 SProfileRecord *g_profile;
 CFrontEndRequest g_frontEndRequest;
 CEventRequest g_eventRequest;
@@ -43,7 +43,8 @@ void CEventRequest::Start() { g_sinkStart = this; g_clob(); }
 // 0x64BD0 FlowStepA: the real body is in src/frontend/flow/flow_003.cpp (p568).
 C_vt_003AC15C g_state260;
 C_vt_003AC10C g_state4D8;
-bool g_fe_4D423D;  extern bool g_fe_463CE6;
+#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
+extern bool g_fe_463CE6;
 int g_gameMode;
 extern "C" char g_saveFlowStorage[0x40];
 extern "C" char g_saveFlowMasterStorage[0x40];
@@ -51,8 +52,8 @@ char g_saveFlowStorage[0x40];
 char g_saveFlowMasterStorage[0x40];
 #pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
 #pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
-CSaveDevice g_saveDevice;
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 // esc312: re-escaped g_gameMode, g_fe_4D423D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_flowEscape2[] = { &g_fe_463CE6, &g_saveDevice, &g_fe_46889C, &g_gameMode, &g_fe_4D423D };
 // 0x6FCF0 Activate: this=ESI. 0x70400: this=ESI, key=ECX.

@@ -49,7 +49,8 @@ struct CFeLobby
     void SetVariant(int variant);
 };
 
-extern CFeLobby g_feLobby;              // 0x005560F0
+#include "core/inobject.h"
+#define g_feLobby IN_OBJECT(g_widgetMgr, 0x61c0, CFeLobby *)  // 0x005560F0
 
 // esc71: the lobby's cursor 0x55609E, busy flag 0x556094 and per-slot pairs 0x556000 are fields of
 // g_widgetMgr.m_w60C0 (CB3CarViewComponent at 0x555FF0: m_slotB +0xAE, m_a4 +0xA4, m_phys +0x10); the code reads

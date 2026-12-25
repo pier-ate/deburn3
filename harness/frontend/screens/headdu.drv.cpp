@@ -7,6 +7,7 @@
 #define SS_POLL
 #define SS_ALLOC
 #define SS_SETUPRECT
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "frontend/screenload.h"
 #include "input/options.h"
@@ -16,10 +17,8 @@
 #define BGO_NO_ALLOC
 #include "backgroundopen_standins.h"    // h17d: what the expanded CB3BackgroundComponent::Open refers to
 
-CB3FrontEnd  g_frontEnd;
-CLoadQueue g_loadQueue;
-void      *g_textBankBuffer;
-void      *g_headBankBuffer;
+#define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C
+#define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0
 extern int g_textBankSize;
 extern int g_headBankSize;
 CVec4      g_feListColour;

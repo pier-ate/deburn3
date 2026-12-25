@@ -1,5 +1,6 @@
 // Stand-ins and globals for CB3TrafficSystem::Update 0x1A20F0 (TrafficUpdate_1A20F0 in src/world/trafficmodels.cpp;
 // harness-visible since esc43). Conventions from config/symbols.csv / the headers; Update itself is NONMATCHING.
+#include "core/inobject.h"
 #include "world/trafficnode.h"
 #include "world/trafficlight.h"
 #include "world/trafficjunction.h"
@@ -15,10 +16,9 @@ static volatile float g_upFSink;
 static void (*volatile g_upVec)(CVec4 *);
 static void *volatile g_upOther;
 
-float g_worldTime;                      // 0x0060EA20
-int g_hudCarCount;                      // 0x00731F9C
-CQuatPos g_trafficFrozenView;           // 0x004CFD90
-CEntitySlot g_entitySlots[8];           // 0x0064B380
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
+#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_trafficFrozenView IN_OBJECT(g_game, 0x28bf0, CQuatPos *)  // 0x004CFD90
 CB3World g_world;                 // 0x0060EA00 (only its address is used)
 void *volatile harness_escape_update[] = { &g_worldTime, &g_hudCarCount, &g_trafficFrozenView, g_entitySlots, &g_world };
 

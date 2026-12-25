@@ -21,11 +21,8 @@
 static void (*volatile g_c6Op)();
 static volatile int g_c6Sink[16];
 
-bool        g_fe_4D4239;
 char        g_feCameraTarget[16];
 float       g_fe_557A60;
-signed char g_fe_4AED44;
-CFeCamera   g_feCamera;
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_c6Sink[0] = (int)spr + (int)ctx; }
 
 // 0x14FB0: this on the stack, ret 4.

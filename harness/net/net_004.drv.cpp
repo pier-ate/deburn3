@@ -1,7 +1,6 @@
 // Harness driver for src/net/net_004.cpp (shaped like render_010's driver).
 #include "net/fesprites.h"
 
-CVec4 g_feWhite;
 float g_barHeight;
 static volatile int g_sink;
 void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }

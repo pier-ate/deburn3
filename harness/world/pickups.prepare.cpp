@@ -19,11 +19,6 @@ volatile int g_pfSink;
 extern CLock g_lockA;                          // 0x003FA4C4
 extern CLock g_lockB;                          // 0x003FA004
 int g_localOwnerId;                     // 0x003FA644
-CFileDevice *g_fileDevice;              // 0x004AED9C
-CTexDict *g_hudTextures;                // 0x004D1FE0
-CSnapSession *g_session;                // 0x004D5370
-CB3TrafficSystem g_trafficSystem;           // 0x006137E0
-CTrafficPath g_trafficPaths[64];        // 0x0060EC2C
 // h12c: the road segments (+0x2C) and the pickup state (+0x12B764) are fields of the world object.
 class CB3World { public: char m_bytes[0x12B764 + 0x28]; };
 CB3World g_world;                       // 0x0060EA00

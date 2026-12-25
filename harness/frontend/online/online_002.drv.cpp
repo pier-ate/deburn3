@@ -7,7 +7,6 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #define FE_STANDIN_FADE
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 CVec4 g_feColourHighlight;
 #define ONL_WIDGETMGR
 #define ONL_ALIGNED_CALLEE

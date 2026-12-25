@@ -1,5 +1,7 @@
 // Front-end car-select screen TU (config/tu_split.csv tu 189, 0x73CE0-0x74750; headers
 // H1 H2 H3 H5 H4 H6). Placeholder names.
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/vehiclepick.h"
@@ -24,7 +26,7 @@
 extern UTF16 *g_feTextHeap;             // 0x00559278 bump allocator for screen texts (frontend/online/screens_C_vt_003ABF04.h)
 
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680 (index=EDX)
-extern char g_fe_559F8C[];              // 0x00559F8C
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // esc483: Start expands CB3ScrollVSelectComponent::Setup 0xE2D80 completely, with the sprite Allocs
 // (0x1C1580 free-list take), CFeSprite::SetImage, MoveBar(0) and CFeSpriteSetup::SetupBar 0xFB810 all

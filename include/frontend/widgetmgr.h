@@ -427,7 +427,7 @@ private:
 // g_buttonTextIds (10 or more = none).
 struct CPromptButtons { int first, second; };
 extern CPromptButtons g_promptButtons[];    // 0x003EBC98
-extern int            g_buttonTextIds[10];  // 0x003EBC5C (text ids of the button names)
+extern int            g_buttonTextIds[];    // 0x003EBC5C (15:text ids of the button names)
 
 class CB3ConnectionAnimationComponent : public CFeWidget       // size <= 0xf0
 {

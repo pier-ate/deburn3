@@ -17,7 +17,6 @@ static volatile int g_sink[16];
 
 CB3Game g_game;
 bool g_feFlag_55927D;
-int g_fe_463AF0;
 CFrontEndRequest g_frontEndRequest;
 void *volatile g_escape[] = { &g_game, &g_frontEndRequest };
 

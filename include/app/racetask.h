@@ -14,6 +14,7 @@
 #ifndef APP_RACETASK_H
 #define APP_RACETASK_H
 
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "gamemodes/task.h"
 
@@ -117,36 +118,48 @@ public:
 
 // Race start-up globals (placeholder names; addresses in the comments).
 extern int   g_raceStartDelay;          // 0x003FA648 (> 0: Start fails; Stop sets 2)
-extern bool  g_raceOver;                // 0x00752D32
-extern bool  g_hudHidden;               // 0x0073BACA
-extern CgsID g_raceMusicId;             // 0x004D4250
+#ifndef OWN_g_raceOver
+#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
+#else
+extern bool g_raceOver;  // 0x00752D32 (config/inobject_keep.txt)
+#endif
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
+#define g_raceMusicId IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 
 // Per-race view state at 0x4CFAD0 (g_game+0x28930; placeholder names).
 struct CPad;
-extern CPad *g_racePad;                 // 0x004CFAD0 the local player's pad
-extern char  g_raceLocalPlayer;         // 0x004CFAE8
-extern CPad *g_racePad2;                // 0x004CFAF4 the second player's pad (split screen)
-extern char  g_raceLocalPlayer2;        // 0x004CFB0C
-extern float g_raceStartTime;           // 0x004CFAEC
-extern bool  g_raceViewReset;           // 0x004CFAF0
-extern float g_raceStartTime2;          // 0x004CFB10
-extern bool  g_raceViewFlag;            // 0x004CFB14
+#define g_racePad IN_OBJECT(g_game, 0x28930, CPad **)  // 0x004CFAD0 the local player's pad
+#define g_raceLocalPlayer IN_OBJECT(g_game, 0x28948, char *)  // 0x004CFAE8
+#define g_racePad2 IN_OBJECT(g_game, 0x28954, CPad **)  // 0x004CFAF4 the second player's pad (split screen)
+#define g_raceLocalPlayer2 IN_OBJECT(g_game, 0x2896c, char *)  // 0x004CFB0C
+#define g_raceStartTime IN_OBJECT(g_game, 0x2894c, float *)  // 0x004CFAEC
+#define g_raceViewReset IN_OBJECT(g_game, 0x28950, bool *)  // 0x004CFAF0
+#define g_raceStartTime2 IN_OBJECT(g_game, 0x28970, float *)  // 0x004CFB10
+#define g_raceViewFlag IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 
 // g_game fields in its unnamed range (MERGE ITEM: CB3Game members +0x2E1ED, +0x2E1EE, +0x2E1F0).
-extern bool  g_race2E1ED;               // 0x004D538D
-extern bool  g_race2E1EE;               // 0x004D538E
-extern int   g_race2E1F0;               // 0x004D5390
+#define g_race2E1ED IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
+#define g_race2E1EE IN_OBJECT(g_game, 0x2e1ee, bool *)  // 0x004D538E
+#define g_race2E1F0 IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390
 
-extern int   g_40E128;                  // 0x0040E128
+#define g_40E128 IN_OBJECT(g_vehicleAudioMgr, 0x8, int *)  // 0x0040E128
 
 // Lap count source of the base GetLapCount (placeholder names).
 struct CLapSource { char pad[0x3B8]; int laps; };
-extern int         g_735520;            // 0x00735520
-extern CLapSource *g_735524;            // 0x00735524
+#define g_735520 IN_OBJECT(g_world, 0x126b20, int *)  // 0x00735520
+#define g_735524 IN_OBJECT(g_world, 0x126b24, CLapSource **)  // 0x00735524
 
 // The game-mode objects inside g_game whose HUD state the online task leaves alone.
-extern char g_modeA[];                  // 0x004D4FFC (g_game+0x2DE5C)
-extern char g_modeB[];                  // 0x004D5070 (g_game+0x2DED0)
+#ifndef OWN_g_modeA
+#define g_modeA IN_OBJECT(g_game, 0x2de5c, char (*)[])  // 0x004D4FFC (g_game+0x2DE5C)
+#else
+extern char g_modeA[];  // 0x004D4FFC (config/inobject_keep.txt)
+#endif
+#ifndef OWN_g_modeB
+#define g_modeB IN_OBJECT(g_game, 0x2ded0, char (*)[])  // 0x004D5070 (g_game+0x2DED0)
+#else
+extern char g_modeB[];  // 0x004D5070 (config/inobject_keep.txt)
+#endif
 
 // ---- callees owned by other modules (declared here until their owners are decompiled) ----
 class CViewCamera;
@@ -170,7 +183,9 @@ inline void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostEffect
 class CB3World
 {
 public:
-    void BeginFrame();                  // 0x001AE2A0 (this=ESI)
+    char m_members[0x144388];           // (b6x) the whole object: names for its places are IN_OBJECT macros (core/inobject.h)
+
+    void BeginFrame();                 // 0x001AE2A0 (this=ESI)
     void BeginReplayFrame();            // 0x001AE2F0 (this=ESI)
     void Construct();                 // 0x001A9C50 (this on the stack, ret 4; p245: CB3Game::Init)
     void Update();                 // 0x001AA720 (this on the stack, ret 4; R1: called by CB3Game::UpdateCurrent)
@@ -190,7 +205,11 @@ extern CViewCamera *g_currentView;      // 0x004D6520 (view being rendered; asse
 extern void       *g_currentView2;      // 0x004D6524
 
 extern void *g_feCurrentScreen;         // 0x00557A70 (frontend/screenmgr.h)
-extern bool  g_fe_5A3759;               // 0x005A3759 (frontend/femode.h)
+#ifndef OWN_g_fe_5A3759
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h)
+#else
+extern bool g_fe_5A3759;  // 0x005A3759 (config/inobject_keep.txt)
+#endif
 extern int   g_localOwnerId;            // 0x003FA644 (audio/musicstream.h)
 
 #endif

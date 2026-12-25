@@ -13,11 +13,9 @@
 static void (*volatile g_fp)();
 volatile int g_peersSink;
 
-CgsID g_raceMusicId;
 void *g_feCurrentScreen;
 CFeFade g_feFade;
 CB3Game g_game;
-CB3FrontEnd g_frontEnd;
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")

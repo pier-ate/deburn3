@@ -47,7 +47,6 @@ void CStateMachine::SetState(CgsID id, int arg)
 }
 
 // 0x5EBE0 (key=ESI): the real body (src/game/eventrecords.cpp), a read-only leaf.
-SEventList *g_eventList;
 SEventEntry *FindEvent(const SEventKey *key)
 {
     SEventEntry *e = g_eventList->m_entries;

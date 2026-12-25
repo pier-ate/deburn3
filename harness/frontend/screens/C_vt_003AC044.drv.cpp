@@ -5,6 +5,7 @@
 #define SS_SETTEXT
 #define SS_D4700
 #define SS_PLAY
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "frontend/C_vt_003AB4E0.h"
@@ -22,7 +23,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id);
 int g_gameMode, g_fe_463AFC;
 unsigned char g_fe_463C63;
 unsigned short *g_feTextHeap;
-UTF16 g_playerNames[2][18];
+#define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[2][18])  // 0x004CFAD4
 // m18w: 0x463B20 is g_eventRequest.m_30, no global of its own (the game takes the request's address)
 CEventRequest g_eventRequest;
 // esc312: re-escaped g_feTextHeap, g_fe_463C63, g_fe_463AFC, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -53,12 +54,8 @@ int FeLobbyPageTextId(int page)
 // esc527: the game's g_feLobby (0x5560F0) is the same object as g_widgetMgr.m_w61C0 (0x54FF30 + 0x61C0):
 // Slot0 0x71AF0 passes 0x5560F0 both as SlotCar's this and as the carousel's. Lay the storage out so
 // the harness sees one address too (grouped sections concatenate in $-suffix order).
-#pragma section(".fel$a", read, write)
-#pragma section(".fel$b", read, write)
-#pragma section(".fel$c", read, write)
-extern "C" __declspec(allocate(".fel$a")) __declspec(align(16)) char g_widgetMgrStorage[0x61C0] = { 1 };
-__declspec(allocate(".fel$b")) __declspec(align(16)) CFeLobby g_feLobby = { { 1 } };
-extern "C" __declspec(allocate(".fel$c")) char g_widgetMgrStorageTail[0x7640 - 0x61C0] = { 1 };
+// (b6x) g_feLobby is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
+extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
 typedef char esc527_lobby_fits[sizeof(CFeLobby) <= 0x7640 - 0x61C0 ? 1 : -1];
 const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };
 void *volatile g_720B0Escape[] = { &g_feLobby, &g_textBank, &g_widgetMgr };

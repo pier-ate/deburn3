@@ -8,6 +8,7 @@
 #define SS_REFRESH
 #define SS_D4700
 #define SS_F0CB0
+#include "core/inobject.h"
 #include "screen_standins.h"
 #define P23_EF170
 #include "p23_standins.h"
@@ -19,8 +20,7 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 
-SGameOptions g_options;
-bool  g_hudShowIcon;
+#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
 float g_fe_572104[8];
 extern int g_fe_3EAFE4[];
 extern int g_fe_3EAFEC[];

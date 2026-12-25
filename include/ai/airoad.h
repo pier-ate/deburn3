@@ -4,6 +4,7 @@
 #ifndef AI_AIROAD_H
 #define AI_AIROAD_H
 
+#include "core/inobject.h"
 #include "core/vec4.h"
 
 struct CRoadNode                        // 10 bytes
@@ -74,7 +75,7 @@ struct CRoadSeg
     bool      FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                unsigned short *outNode);
 };
-extern CRoadSeg g_roadSegs[];           // 0x0060EA2C
+#define g_roadSegs IN_OBJECT(g_world, 0x2c, CRoadSeg (*)[])  // 0x0060EA2C
 
 // 0x174FE0 (ai_016): link=EAX, seg=ECX, node=EDI; returns the segment reached (0 = none).
 CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link);

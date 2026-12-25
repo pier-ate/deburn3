@@ -3,6 +3,7 @@
 // 0x44470 (set-up), DrawSparks for each of 4 pools (stride 0xE150), then EndSparks.
 // DrawSparkList 0x44170 (pool in EBX) writes the points straight into the push buffer
 // (D3DDevice_BeginPush 0x351C20, NV2A methods 0x417FC / 0x59001818).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/sparkpool.h"
 #include <d3dx8math.h>
@@ -11,7 +12,7 @@
 #include "core/rdataconst.h"            // g_k3A5600
 #include "core/conv.h"                  // CONV_STACK_ASM
 
-extern float g_worldTime;               // 0x0060EA20
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 
 
 // g10: DrawSparkList is built everywhere (the B3_MVP / B3_FINAL_DRAFTS / B3_WHOLE_PROGRAM guard is gone). The

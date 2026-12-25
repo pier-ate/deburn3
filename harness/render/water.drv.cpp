@@ -1,3 +1,4 @@
+#include "core/inobject.h"
 #include "common/align.h"
 // Real xgraphicsltcg.lib for XGMatrixReflect/XGMatrixMultiply (RULES 17); h1f: and d3d8ltcg.lib (water.d3d.cpp).
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
@@ -22,10 +23,10 @@
 #include "../../src/cg1/movie/movie_005.cpp"
 
 CGraphicsManager g_graphicsManager;
-CSnapSession    *g_session;
 CB3Game g_game;
 struct CFeViewRecord { char pad[0x2C]; int m_2C; };
-CFeViewRecord   *g_feViewRecord;
+extern void *g_currentView2;  // 0x004D6524
+#define g_feViewRecord IN_OBJECT(g_currentView2, 0, CFeViewRecord **)  // 0x004D6524
 bool             g_feViewPasses;
 void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_game.crashSetup2P, &g_feViewRecord,
                                 &g_feViewPasses };
@@ -68,10 +69,7 @@ static __declspec(noinline) void CubeFaceAligned(int i)
 // 0x3FEE0: the caller 0x1AE6F0 holds a zeroed aligned CVec4 (`xorps; movaps [esp+0x10]`) and pushes
 // (g_graphicsManager, &zero).
 struct CMeshRenderer { char pad[0x100]; };
-CMeshRenderer g_meshRenderer;           // 0x007397B0
 CEnvironment g_environment;             // 0x0060E040
-CRaceState g_raceState;                 // 0x0073A184 (0x3FA20 tests +0xC/+0x10)
-CWorldStream g_worldStreams[2];         // 0x007397C8
 void *volatile g_pinCubeGlobals[] = { &g_raceState, g_worldStreams };
 static __declspec(noinline) void LobbyCubeAligned()
 {
@@ -88,7 +86,6 @@ static __declspec(noinline) void EnvCubeAligned(int view)
     RenderEnvCube(&g_graphicsManager, &g_cubePos, view);
 }
 
-bool g_752D80;                              // 0x00752D80
 float g_compositeView[8];
 float g_bloomView[8];                       // 0x1AE340 pushes (gm, current view + 0x50, the racer's flag byte)
 unsigned char g_bloomFlag;                  // 0x004D0766 (g_playerFlows[0] + 0xC46)

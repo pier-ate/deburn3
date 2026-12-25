@@ -1,5 +1,6 @@
 // Racer score tags (provisional; config/tu_split.csv tu 481, 0x17E100-0x17E490, .CRT$XCU seg
 // 462). AddHit (0x17E150) and Draw (0x17E2F0) are not decompiled yet.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4 (+ H6 H7 per seg 462)
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -99,7 +100,7 @@ struct CHudCar
 {
     void DrawTag(int idx, void *tags, int money, float scale, bool flag);   // 0x0018EF10 (this=ESI, idx=EAX, ret 0x10)
 };
-extern char g_tagText[];                // 0x00735550 (text/tag block handed to DrawTag)
+#define g_tagText IN_OBJECT(g_world, 0x126b50, char (*)[])  // 0x00735550 (text/tag block handed to DrawTag)
 struct CTagViewRaw { char pad[0x68]; SFxCarVecs *m_pos; };    // CViewCamera: +0x68 -> object with a position at +0x30
 
 // FUNCTION: 0x0017e2f0 ?Draw@CRacerTags@@QAE_NXZ

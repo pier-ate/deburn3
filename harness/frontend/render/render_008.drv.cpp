@@ -1,11 +1,11 @@
 // Harness driver for src/frontend/render/render_008.cpp.
+#include "core/inobject.h"
 #include "frontend/feicons.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
 #include "cg1/twod.h"
 
-C2DTexture  *g_feIconTextures[200];
 C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
@@ -25,7 +25,8 @@ PIN_FUNC(D3DDevice_SetPalette);
 // caller-pop, an 8-aligned-frame callee.
 // esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).
 
-extern C2DTexture *g_feTabTexSmall;  extern C2DTexture *g_feTabTexLarge;
+#define g_feTabTexSmall IN_OBJECT(g_carSlots, 0x6ac, C2DTexture **)  // 0x004646C4
+#define g_feTabTexLarge IN_OBJECT(g_carSlots, 0x5b4, C2DTexture **)  // 0x004645CC
 CVec4 g_fePanelColourWide, g_fePanelColourA;
 CVec2 g_feTabCapBR, g_feTabMidB, g_feTabEndB;  extern CVec2 g_feTabOrigin;  extern CVec2 g_feTabMidT;  extern CVec2 g_feTabEndT;  extern CVec2 g_feTabCapTL;
 CVec2 g_feTabCapTLL, g_feTabCapBRL, g_feTabMidBL, g_feTabEndBL;  extern CVec2 g_feTabMidTL;  extern CVec2 g_feTabEndTL;

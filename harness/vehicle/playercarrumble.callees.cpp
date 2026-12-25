@@ -1,5 +1,10 @@
 // esc485: stand-ins with the game's conventions for the callees unresaudit.py listed as unresolved (opaque cdecl
 // calls under /FORCE:UNRESOLVED) in this TU (esc482's lever).
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
 #include "common/pin.h"
 #include "core/conv.h"
 #include "traffic/carview.h"
@@ -16,7 +21,6 @@ static volatile int g_pcrCalleeInt;
 static int g_pcrS;
 
 // 0x0040F270: AddCarAlarm's `this` is pushed (0x123000), so the address is taken.
-CTrackAudio g_trackAudio;
 void *volatile harness_escape_pcrCallees[] = { &g_trackAudio };
 
 // esc490: 0x0040AF40 / 0x0040AF50, pushed by Func_123FD0 (0x124776/0x12477D) for CVec4::operator*=(const CVec4 &)

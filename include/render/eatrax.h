@@ -5,6 +5,7 @@
 #ifndef RENDER_EATRAX_H
 #define RENDER_EATRAX_H
 
+#include "core/inobject.h"
 #include <stddef.h>
 #include "core/vec2.h"
 #include "core/vec4.h"
@@ -61,7 +62,7 @@ public:
 
 // The 2D library's scratch arrays g_2dCorners/g_2dUVs are in cg1/twod.h.
 
-extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
 extern CB3EATraxDisplay g_eaTraxDisplay;                // 0x0045BAD0
 extern CFont  *g_font;                  // 0x004D6180 (g_graphicsManager+0x10)

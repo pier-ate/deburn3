@@ -1,4 +1,5 @@
 // Game-mode rules TU (config/tu_split.csv tu 34, 0x23BD0-0x23CF0, .CRT$XCU segment 28).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
@@ -9,7 +10,8 @@
 struct CFrontEndRequest;
 
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
-extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner, vtable 0x3AC188)
+extern class CMenuFlow g_menuFlow;  // 0x00567170
+#define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner, vtable 0x3AC188)
 void __stdcall Func_61FC0(const void *request);                   // 0x00061FC0 (frontend/loadscreen.cpp)
 
 static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;

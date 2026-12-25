@@ -1,5 +1,6 @@
 // Harness driver for src/game/gameobj.cpp: call sites shaped like the originals.
 // HARNESS-LINK: /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "game/raceobj.h"
 #include "game/gameobj.h"
 #include "app/racetask.h"
@@ -18,7 +19,7 @@
 #include "render/graphicsmgr.h"
 #include "race/playerflow.h"
 #include "core/textbank.h"
-extern bool g_fe_5A3749;                // 0x005A3749 (defined in gameobj.data.nogl.cpp)
+#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (defined in gameobj.data.nogl.cpp)
 
 // Objects with virtual functions are plain storage under the class's symbol (no vtable stand-ins).
 #define STORAGE(type, name, size)     __declspec(align(16)) char name##Storage[size];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3V" #type "@@A=?" #name "Storage@@3PADA"))
@@ -35,12 +36,8 @@ STORAGE(CMenuFlow, g_menuFlow, 0x100)
 STORAGE(CGraphicsManager, g_graphicsManager, 0x1000)
 __declspec(align(16)) char g_vehicleAudioMgrStorage[0x2000];
 #pragma comment(linker, "/ALTERNATENAME:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
-int g_audioLockState;
 extern void *g_audioBufC;  extern void *g_audioBufB;  extern void *g_audioBufA;
 int g_musicBufferClaimed;
-float g_frameTime;
-unsigned g_sfxMixFlagsA;
-bool g_752D30, g_752D31;
 extern CAppState g_app;
 extern "C" const void *const vtbl_3A9044[] = { (void *)0x3A9044 };
 extern "C" const void *const vtbl_3A9048[] = { (void *)0x3A9048 };
@@ -93,9 +90,6 @@ extern "C" const void *const vtbl_3AA240[] = { (void *)0x3AA240 };
 extern "C" const void *const vtbl_3AAE18[] = { (void *)0x3AAE18 };
 
 // Stand-ins for globals owned by other (not yet decompiled) TUs.
-bool   g_paused;
-CLink  g_special;
-CB3FrontEnd g_frontEnd;
 // CLink's virtuals (g_special needs its vtable).
 void CLink::V00() {}
 void CLink::V01() { pad004[1] = 1; }
@@ -105,17 +99,14 @@ void CLink::V04() { pad004[4] = 4; }
 void CLink::V05() { pad004[5] = 5; }
 int  CLink::GetLapCount() { return pad004[6]; }
 
-float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_timeStep;
-extern int g_audio4D53AC;
+float g_sfxVolumeScale, g_audio3EBFD0;
 extern bool g_pal50Hz;
 extern int g_language;
 extern UTF16 g_thousandSep;  extern UTF16 g_decimalPoint;
 CVec2 g_screenOffset, g_screenLast;
 float g_screenAccumX, g_screenAccumY;
-char  g_taskFlag649B9B;
 bool  g_feFlag_55927D;
 extern int g_netClock;  extern int g_frameCount;
-CFeObject g_feObject;
 STORAGE(CB3World, g_world, 0x140000)   // StartRace reaches the slot arrays inside it
 // esc482: g_raceClock IS the clock at the start of g_world (0x60EA00 for both: 0x165F0 passes it to
 // EntityMgr_LoadStep/Release and to CRaceClock::Update); two symbols mapped one game address to two of ours.
@@ -124,7 +115,7 @@ extern "C" {
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 int g_rwXbRenderStateNumDirty;
 }
-CViewSlot g_viewSlots[2];               // 0x4CFAD0
+#define g_viewSlots IN_OBJECT(g_game, 0x28930, CViewSlot (*)[2])  // 0x4CFAD0
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_pal50Hz, g_netClock
 // (esc305 also listed g_entityClockFlag here; that name is retired: 0x60EA28 is g_raceClock.m_running, escaped below with &g_raceClock)
 // esc339: re-escaped g_frameCount (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x15F10 559 -> 557,

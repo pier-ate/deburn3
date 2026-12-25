@@ -1,7 +1,6 @@
 // Harness driver for src/ai/ai_017.cpp: call sites shaped like the originals.
 #include "ai/aiplanner.h"
 
-float g_worldTime;                      // 0x0060EA20
 // A member of the world object in the game, whose address is taken: pin it so stores through
 // pointers may alias it (otherwise VC schedules the load above them).
 float *volatile g_worldTimePin = &g_worldTime;

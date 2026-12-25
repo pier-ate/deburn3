@@ -7,6 +7,7 @@
 #ifndef ASSETS_IDLIST_H
 #define ASSETS_IDLIST_H
 
+#include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
 
 enum
@@ -50,7 +51,7 @@ struct CIdList
 
 int GetVehicleClass(CgsID id);                          // 0x00157300 (cdecl)
 
-extern CIdList g_vehicleList;           // 0x004D2000
+#define g_vehicleList IN_OBJECT(g_game, 0x2ae60, CIdList *)  // 0x004D2000
 // The track list 0x004D3000 is the member g_game.trackList (game/raceobj.h, esc131).
 
 #endif

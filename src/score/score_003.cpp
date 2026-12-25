@@ -1,5 +1,7 @@
 // Takedown/score messages (config/tu_split.csv tu 478, 0x17A6B0-0x17A8B0). Placeholder names.
 // CarNameText and CScoreMessage::GetText (score/scoremessage.h).
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "vehicle/carentity.h"
 #include "camera/cartables.h"
@@ -11,7 +13,7 @@
 extern int g_language;                  // 0x0045B9BC
 
 // Traffic vehicles' ids, by traffic index (CCarEntity +0x242A). TODO(merge): CCarEntity field.
-extern CgsID g_trafficCarIds[];         // 0x00647B70
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 extern const int g_trafficNameText[];   // 0x003A08D0 text ids of the traffic models
 
 enum { TEXT_RACER_CAR = 0x8C5, TEXT_UNKNOWN_CAR = 0x797 };

@@ -6,7 +6,6 @@
 static void (*volatile g_u5a8Clob)();
 static volatile int g_u5a8Sink[4];
 
-CTexDict *g_feTextures;                 // 0x004D41D0
 CVec4 g_feKbIconColour;                 // 0x00407950 (white)
 // 0x2DDF0: this=ESI, name on the stack, ret 4 (as harness/frontend/online/C_vt_003AC094.slot0.cpp).
 CTexture *CTexDict::Find(const char *name)

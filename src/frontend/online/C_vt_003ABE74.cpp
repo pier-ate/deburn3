@@ -1,5 +1,6 @@
 // Online game browser C_vt_003ABE74 (config/tu_split.csv tu 265, 0xA9560-0xAB320, .CRT$XCU
 // segment 251: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/inobject.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -49,7 +50,8 @@ extern inline __declspec(noinline) bool COnlineScreen3ABE74::IsBelowLimit(int ro
 // the whole disassembly.
 // Opens the lobby game list: makes the screen current, allocates the row text buffers, lays out the
 // help box, the title text box and its panel, clears the nine entries and starts the game-list query.
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern unsigned short *g_feTextHeap;    // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h cannot be included here: SOnlineRow twice)
 void OnlineInitTable(COnlineScreen3ABE74 *screen);      // 0xAAD00 (defined below)
 extern CVec2 g_fe_4A3050;              // 0x004A3050 (0, 0)

@@ -167,3 +167,10 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
 done:
     return dodged;
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_trafficDodgeTime[14] = {            // 0x003A5EA4
+    1.0f, 4.0f, 3.0f, 1.5f, 1.5f, 1.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.5f, 3.0f, 0.5f,
+};
+unsigned char g_trafficHornCycle;                        // 0x00499D20
+// ==== end of data ====

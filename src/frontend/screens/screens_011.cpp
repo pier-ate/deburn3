@@ -1,5 +1,6 @@
 // Front-end screens (config/tu_split.csv tu 200, 0x77DC0-0x780D0, .CRT$XCU segment 192). One
 // function: the main menu's start.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/screenmgr.h"
@@ -26,7 +27,7 @@ struct SMainMenuView
     const unsigned short *help[5];      // +0x40 (a CFeHelpText view: text, then the list)
 };
 
-extern bool g_fe_57BD1E;                // 0x0057BD1E (tested here only; nothing in the XBE writes it by address)
+#define g_fe_57BD1E IN_OBJECT(g_netSession, 0x939e, bool *)  // 0x0057BD1E (tested here only; nothing in the XBE writes it by address)
 
 // FUNCTION: 0x00077dc0 (h2l MATCH 23 -> 0: the dead `mov al,[0x57BD1E]` before Func_D4700's pushes is an if / else whose
 // two arms are the same call: the arms are merged after code generation, which deletes the test and the branch but not

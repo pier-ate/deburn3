@@ -3,6 +3,7 @@
 #ifndef FRONTEND_C_VT_003AB578_H
 #define FRONTEND_C_VT_003AB578_H
 
+#include "core/inobject.h"
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "core/vec2.h"
@@ -34,6 +35,7 @@ public:
 };
 
 // Tuning values of this widget and its siblings (.data 0x406A30..0x406A88).
-extern float g_feTune[];                // 0x00406A30
+extern struct SVec2Init g_carCursorArrowSizeData;  // 0x00406A30
+#define g_feTune IN_OBJECT(g_carCursorArrowSizeData, 0, float (*)[])  // 0x00406A30
 
 #endif

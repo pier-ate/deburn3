@@ -1,5 +1,6 @@
 // Stand-ins for the crash-summary step Func_17AF50 (0x17AF50) and FxTrackAir (0x17B980), round M5.
 // Fx17B690 (0x17B690) and Fx17B0A0 (0x17B0A0) are real bodies in src/fx/fx_001.cpp since round M12.
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "fx/fxtypes.h"
 
@@ -7,7 +8,7 @@ static void (*volatile g_m5fp)();
 static volatile int g_m5i;
 static volatile float g_m5f;
 
-float g_frameTime;                      // 0x0060EA1C
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 void *volatile harness_escape_m5[] = { &g_frameTime };
 
 struct CCarView;

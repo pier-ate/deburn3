@@ -1,6 +1,7 @@
 // Front-end screen C_vt_003AC04C (g_screenMgr+0x2210?), a two-item options menu (config/tu_split.csv tu 228,
 // 0x84E20-0x85170: headers H1 H2 H3 H5 H4 H6). Func_84E20 is its activation (this in EAX), Slot0 (0x84F90)
 // the idle input. The range's tail (0x85170) belongs to the next screen.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -14,7 +15,7 @@
 #include "core/textbank.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
-extern bool  g_hudShowIcon;             // 0x004AE1DC
+#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
 extern int   g_fe_3EAFE4[];             // 0x003EAFE4 the item records of the first menu
 extern int   g_fe_3EAFEC[];             // 0x003EAFEC and of the second
 

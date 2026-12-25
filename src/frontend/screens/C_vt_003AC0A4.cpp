@@ -2,6 +2,7 @@
 // .CRT$XCU segment 178: headers H1 H2 H3 H5 H4 H6). Not yet decompiled: 0x72CC0, 0x73060, 0x732E0,
 // 0x73490 and the rest. A results screen that queues rows (kind/argument/value triples) and plays
 // them out through the tally widget g_widgetMgr+0x6468.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/screenmgr.h"
@@ -19,7 +20,7 @@
 #include "app/racetask.h"
 #include "race/playerflow.h"
 
-extern int g_73E118;  // 0x0073E118
+#define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118
 
 // Where the private m_data of C_vt_003AC0A4 keeps its fields.
 // MERGE ITEM: replace C_vt_003AC0A4::m_data[0x178] with these members.
@@ -50,7 +51,7 @@ bool FlowsPaused();                     // 0x167DC0
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
-extern unsigned char g_73B934;  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
+#define g_73B934 IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
 // FUNCTION: 0x00072cc0 ?Slot0@C_vt_003AC0A4@@UAEXXZ
 // Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it

@@ -1,4 +1,5 @@
 // Player/race car, small members (provisional; config/tu_split.csv tu 374, 0x10EDF0-0x10F8D0).
+#include "core/inobject.h"
 #include <string.h>
 #include "core/maths.h"
 #include "render/graphicsmgr.h"
@@ -13,10 +14,10 @@
 
 struct CEntityTable;
 struct CCarMgr;
-extern CCarMgr g_carMgr;                // 0x0064B310 (hud/racestate.h; only its address is used here)
+#define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310 (hud/racestate.h; only its address is used here)
 struct CRacerTimer { float timeLeft; char pad04[0x3C - 0x04]; };   // as in hud/countdownwidget.h
-extern CRacerTimer g_racerTimers[];     // 0x0064AE18
-extern char g_64ACE8[];                 // 0x0064ACE8 (gamemodes/modes007.h)
+#define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[])  // 0x0064AE18
+#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (gamemodes/modes007.h)
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 
 typedef char CheckOff_PlayerInput[offsetof(CPlayerInput, m_1A28) == 0x1A28 && offsetof(CPlayerInput, m_1A24) == 0x1A24

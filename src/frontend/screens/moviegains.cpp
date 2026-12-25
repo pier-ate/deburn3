@@ -1,5 +1,6 @@
 // Front-end screen C_vt_003ABFF4 (g_screenMgr+0x37D0), the movie / music-gain screen
 // (config/tu_split.csv, 0x71000-0x717B0: headers H1 H2 H3 H5 H4 H6). Slot0 (0x714A0) and Slot1 (0x715F0).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -14,7 +15,8 @@
 #include "camera/cartables.h"
 #include "core/valuedb.h"
 #include "core/textbank.h"
-extern CFeHelpText g_fe_46889C;         // 0x0046889C (the single help entry)
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (the single help entry)
 
 // This screen's members: the two streams it plays (+4, +8).
 struct CMovieGainsView
@@ -125,7 +127,7 @@ SMovieGainData s_movieGainData = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/Val
 bool g_feGainsRegistered;               // 0x004A1D45 (g_fe_4A1D44+1: the two gains are registered once)
 
 extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
-extern char g_fe_559F8C[];              // 0x00559F8C
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z
 // (esc254 from ddc 128 -> 19: CopyVec4 under #pragma inline_depth(0) gives the game's out-of-line CVec4::operator=

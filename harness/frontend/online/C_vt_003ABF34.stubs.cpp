@@ -89,7 +89,7 @@ bool CIdList::IsEnabled(CgsID id)
     return true;
 }
 CgsID g_tourEvent, g_tourTrack;
-int   g_fe_463B00, g_fe_4D4B34;
+int g_fe_463B00;
 extern bool g_fe_463C65;
 
 // Widget methods (this=ECX unless noted; each calls out so the scratch registers are clobbered).
@@ -118,7 +118,6 @@ void CB3TableComponent::Func_ED140() { ((F34Pinned *)this)->Touch(); g_f34Sink[1
 // (0xA3460 RebuildList is now the real body in src.)
 
 #include "gamemodes/modec.h"
-CPlayerKey g_localPlayerKey;
 void *volatile g_f34KeyEsc = &g_localPlayerKey;
 
 #include "audio/sfxplayer.h"

@@ -1,4 +1,5 @@
 // Stand-ins for the callees of 0x10F370 (p255_veh) that live in other TUs.
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -19,8 +20,8 @@ void __stdcall Func_114D10(CEntityTable *table, int index)
     g_s0 = (int)table + index;
     g_s0fp();
 }
-CRacerTimer g_racerTimers[8];               // 0x0064AE18
-char g_64ACE8[0x100];                       // 0x0064ACE8
+#define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[8])  // 0x0064AE18
+#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[0x100])  // 0x0064ACE8
 // g_carMgr (0x0064B310) holds polymorphic cars: raw storage.
 extern "C" char g_carMgrStorage0[0xE6C90];
 char g_carMgrStorage0[0xE6C90];

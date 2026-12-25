@@ -21,9 +21,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(T *t) { F000(t); F001(t); }
 
 class Model(unittest.TestCase):
     def test_order(self):
-        # 0x21790: key, then the earlier first definition (pos counts from the end), then the higher web number
+        # 0x21790: key, then the larger pos (inside a block: the earlier definition, each block is walked from its end), then the higher web number
         self.assertEqual(r.key_order([(3, 10, 0), (9, 10, 0), (13, 42, 7), (10, 25, 0)]), [13, 10, 9, 3])
         self.assertEqual(r.key_order([(36, 80, 201), (34, 80, 203)]), [34, 36])
+        # m52x, 0x18F060: tags (5, a parameter: the entry block) and b (69, set in two arms: later blocks); the later block goes first
+        self.assertEqual(r.key_order([(5, 22, 58), (69, 22, 61)]), [69, 5])
+        # m52x, 0x48C00's loop body, one block: the products of lines 58 (361) and 59 (352, 349) in code order
+        self.assertEqual(r.key_order([(67, 1440, 352), (64, 1440, 361), (68, 1440, 349)]), [64, 67, 68])
 
     def test_choose(self):
         self.assertEqual(r.choose({7, 8, 6}, GPR, {}), 7)

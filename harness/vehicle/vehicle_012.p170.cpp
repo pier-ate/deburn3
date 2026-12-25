@@ -1,4 +1,5 @@
 // Stand-ins and data for CHudCar::DrawTag 0x18EF10 (p170_veh).
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -15,8 +16,7 @@ extern float g_hudTagHeight;                   // 0x00494E70
 extern unsigned short g_hudTagName[];        // 0x00494E78
 int g_hudCarText[NUM_CARS] = { 1 };     // 0x003A00C8
 int g_hudTrafficText[NUM_TRAFFIC_IDS] = { 1 };  // 0x003A0970
-CgsID g_trafficCarIds[8];               // 0x00647B70
-CTextBank *g_textBank;                  // 0x004D532C
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[8])  // 0x00647B70
 const CgsID g_carIds[NUM_CARS] = { 1 };         // 0x0039FC90
 const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = { 1 };      // 0x003A06F0
 // esc336: g_hudTagHeight escaped again (esc305 had removed it as DIRECT-RW; 0x18EF10 DrawTag went 20 -> 54 without it).

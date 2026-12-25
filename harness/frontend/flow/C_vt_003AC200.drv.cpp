@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/flow/C_vt_003AC200.cpp (0x68980 C_vt_003AC200::OnMessage).
 // Shaped like C_vt_003AC1F8's driver (same g_saveFlow update and SetState calls).
+#include "core/inobject.h"
 #include "frontend/flow.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screens_017.h"
@@ -26,8 +27,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
-bool g_race_2D09C;
-CTextBank *g_textBank;
+#define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C
 void *volatile g_escape200[] = { &g_race_2D09C, &g_textBank };
 
 struct SScreenState;

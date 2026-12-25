@@ -16,7 +16,6 @@ extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const C
     out = Vec4Cross(Vec4Sub(point, GetPosition()), force);
 }
 
-float g_frameTime = 0.016f;             // 0x0060EA1C
 extern float g_crashWheelLever;         // 0x003EBF84
 extern float g_crashPartBounce;         // 0x003EBF6C
 extern float g_crashPartDrag;           // 0x003EBF70

@@ -10,7 +10,6 @@
 #include "screen_standins.h"
 #include "core/textbank.h"
 
-volatile float g_timeNow;
 // esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_c0c8Escape[] = { &g_textBank, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feCurrentScreen };
 

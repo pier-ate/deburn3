@@ -2,10 +2,11 @@
 // The real XDK libraries instead of stand-ins (esc15): d3d8ltcg/xgraphicsltcg are CIL and join LTCG, so their
 // custom conventions (0x34FA80 parent in EDI) come out as in the game; xmv.lib is plain code.
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xmv.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "cg1/xmvmovie.h"
 #include "core/maths.h"
 
-CXmvMovie g_frontEndMovie;              // 0x4D41D8
+#define g_frontEndMovie IN_OBJECT(g_game, 0x2d038, CXmvMovie *)  // 0x4D41D8
 SMovieHeap g_movieHeap;
 static int (*volatile g_pick)();
 int Min(int a, int b);

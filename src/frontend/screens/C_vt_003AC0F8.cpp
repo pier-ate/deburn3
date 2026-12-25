@@ -2,6 +2,7 @@
 // share (config/tu_split.csv tu 203, 0x78D50-0x7A02F; no .CRT$XCU segment). The screen's Slot0
 // is at 0x79320. Not yet decompiled here: 0x78DD0 (1360 bytes), 0x79360, 0x79590, 0x79720,
 // 0x79880, 0x79A00, 0x79B20, 0x79BF0, 0x79DB0, 0x79FF0.
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "core/rdataconst.h"
 #include "core/textbank.h"
@@ -511,7 +512,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
 
 // ---- 0x78DD0 (placed here: it uses the helpers above). The screen g_screenMgr.m_s2A08 (the "view"
 // CScreenView2A08 in p17_fe.h is the game's own name for this object; callers are in flow_018).
-extern char g_fe_559F8C[];              // 0x00559F8C a front-end screen object
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C a front-end screen object
 extern char g_unlocked[];               // 0x0044D068
 
 // CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.

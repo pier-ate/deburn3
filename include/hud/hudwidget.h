@@ -10,6 +10,7 @@
 #ifndef HUD_HUDWIDGET_H
 #define HUD_HUDWIDGET_H
 
+#include "core/inobject.h"
 #include "debug/entitymgr.h"
 
 #include <stddef.h>          // wchar_t (not a built-in type in VC 7.1 by default)
@@ -247,7 +248,7 @@ extern CTexture *g_boostTexture;        // 0x004607C0
 __forceinline void HudFlush(int mode) { Set2DMode(mode); }
 
 // The HUD's texture dictionary (CTexDict, include/track/texdict.h).
-extern CTexDict *g_hudTextures;         // 0x004D1FE0
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 
 // A texture sub-rectangle in UV space, built from texel coordinates (ctor 0x0004D990): its four
 // corners (u0,v0), (u1,v1), (u1,v0), (u0,v1), where uv1 = (topLeft + size) / texSize.
@@ -277,10 +278,14 @@ bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 
 // The player's input device: the CPad (include/game/input.h) of each local player.
 typedef CPad CPlayerInput;
-extern CPlayerInput **g_playerInputs;   // 0x0073C640
-extern float g_padTime;                 // 0x004AE200 (= g_timeNow, the pad activity clock)
+#define g_playerInputs IN_OBJECT(g_world, 0x12dc40, CPlayerInput ***)  // 0x0073C640
+#define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200 (= g_timeNow, the pad activity clock)
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
-extern bool  g_hudShowIcon;             // 0x004AE1DC
+#ifndef OWN_g_hudShowIcon
+#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
+#else
+extern bool g_hudShowIcon;  // 0x004AE1DC (config/inobject_keep.txt)
+#endif
 
 // Localised strings: g_textBank->strings[id] (include/core/textbank.h).
 
@@ -297,7 +302,8 @@ enum
 };
 
 // CFont (baseline at 0x10, glyph buckets): include/cg1/font.h, shared with render/eatrax.h.
-extern CFont *g_hudFont;                // 0x004D6180
+extern struct CFont *g_font;  // 0x004D6180
+#define g_hudFont IN_OBJECT(g_font, 0, CFont **)  // 0x004D6180
 
 extern int     g_language;            // 0x0045B9BC (0 and 1 use miles)
 // g_minusSign and g_decimalPoint are in include/cg1/wstring.h.

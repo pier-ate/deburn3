@@ -8,16 +8,15 @@
 #define SS_D4700
 #define SS_ALLOC
 #define SS_FADE
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "app/feloader.h"
 #include "core/textbank.h"
 
-int   g_fe_4D4248;
-int   g_fe_4D4244;
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 float g_fe_56FDE8;
 float g_fe_56FD58;
 CVec4 g_feListColour;
-CB3FrontEnd g_frontEnd;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FD58
 void *volatile g_ac06cEscape[] = { &g_fe_4D4248, &g_fe_56FDE8, &g_feListColour, &g_frontEnd };
 

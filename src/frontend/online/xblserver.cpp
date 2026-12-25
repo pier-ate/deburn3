@@ -1,5 +1,6 @@
 // The Xbox Live server screen C_vt_003ABE44 (config/tu_split.csv tu 248, 0x95F10-0x967D0, .CRT$XCU
 // segment 237: headers H1 H2 H3 H5 H4 H6).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/online/screens_xblserver.h"
@@ -26,7 +27,8 @@ static CVec2 s_boxPivot  = CVec2(0.5f, 0.5f);           // 0x404EA8
 static CVec2 s_panelPos  = CVec2(64.0f, 112.0f);        // 0x404EB0
 static CVec2 s_panelSize = CVec2(513.0f, 113.0f);       // 0x404EB8
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // The one-entry help box of this screen (no aligned object: keeps SetHelp's help in EBX, esc44).
 static __forceinline void ShowHelpOne(const unsigned short *text)
@@ -146,7 +148,7 @@ void COnlineScreen3ABE44::Slot0()
 
 // Polls the network link: stamps the low 16 bits of the net clock (0 while it reads 0xFFFF) and returns
 // the link state. Phase 1 discards the result, but the game still reads g_xnetLink.m_14 there (0x966BF).
-extern float g_audioTime;               // 0x004AE200 (audio/soundmgr.h)
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200 (audio/soundmgr.h)
 
 static __forceinline int PollLinkState()
 {

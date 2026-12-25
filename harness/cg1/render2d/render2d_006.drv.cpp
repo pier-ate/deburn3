@@ -172,7 +172,6 @@ void CPool::RebuildFreeList()
 void Flush2D();
 // InitSpriteView 0x1C6660: not pinned (esc293): an LTCG-custom __stdcall(nodeCount, totalSize, ...), as in the
 // final link (the old PIN_FUNC of the __fastcall form kept ECX/EDX here only; the final link dropped totalSize).
-CFeCamera g_feCamera;
 extern int g_2dModeTab3[];  extern int g_2dModeTab2[];  extern int g_2dModeTab1[];  extern int g_2dModeTab0[];  extern int g_2dMode;
 int g_rsQueuedTab[256], g_rsValueTab[256];
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]

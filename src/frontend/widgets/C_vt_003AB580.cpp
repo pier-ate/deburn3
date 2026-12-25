@@ -2,6 +2,7 @@
 // H1 H2 H3 H5 H4 H6). Split correction: the TU starts at 0xCD350 (the set-up, this=ESI, called
 // from 0x7A1A9); 0xCD2A0 is C_vt_003AB5A0's prompt poll (this = g_widgetMgr+0xE70) and belongs
 // to C_vt_003AB5A0.cpp. 0xCD350 and 0xCD5E0 (the layout it calls) are not decompiled yet.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB580.h"
@@ -120,7 +121,7 @@ void C_vt_003AB580::Release()
     }
 }
 
-extern UTF16  g_playerNames[][18];      // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
+#define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 // The two numbers shown (0x004D4960) are a member of g_game.crashSetup2P, past the CRaceSetup part
 // (game/teamcrashtally.h, f42h: the view moved there). f42d: they must be read as a member of the g_game object
 // (symbol + offset + 4i), not as a stand-alone `int g[2]`: only then does the strength reducer hang the read off

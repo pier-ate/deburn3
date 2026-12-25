@@ -6,7 +6,6 @@ static void (*volatile g_fp)();
 volatile int g_dspSink;
 volatile float g_dspF;
 
-CEngineDsp g_engineDsp;
 
 // SetGains/SetParam/Commit: the real bodies (camera_008.dsp.cpp).
 SDspSettings g_settings[4];

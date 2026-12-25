@@ -27,7 +27,6 @@ char g_boostEffectViewStore[0x100];     // 0x004D6340 (CBoostEffectView is incom
 #pragma comment(linker, "/alternatename:?g_boostEffectView@@3UCBoostEffectView@@A=_g_boostEffectViewStore")
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 CB3World g_world;                 // 0x0060EA00
-CRaceState g_raceState;                 // 0x0073A184
 float g_shadowConst[4];                 // 0x004D6730
 unsigned char g_texturedFlag;          // 0x004A1D2A
 // esc329: re-escaped g_feClearedFlag, g_currentView2 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

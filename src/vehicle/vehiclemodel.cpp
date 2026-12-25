@@ -1,4 +1,5 @@
 // Vehicle model / racer object accessors (config/tu_split.csv: 0x18C2C0-0x18E820).
+#include "core/inobject.h"
 #include <new>
 #include "core/defs.h"
 #include "core/conv.h"
@@ -114,7 +115,6 @@ struct CModelFlat
     bool    m_19aa;
 };
 
-extern CWorldStream g_worldStreams[];           // 0x007397C8 (stride 0x1CC; vehiclesim.h)
 // 0x1AD4A0 (entitymgr.cpp, stdcall): vehiclesim.h still declares it as returning char.
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 
@@ -173,7 +173,7 @@ struct CSlotCarView
     char        pad000[0x216];
     signed char m_216;
 };
-extern bool g_64B30C;                   // 0x0064B30C
+#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 struct CProgressCopy { int d[0x32]; };  // the 0xC8 bytes at +0x10D0 / +0x16D0
 
 // The in-use flag at +0xC5 of an AI engine voice (vehicleaudiomgr.h pads it).
@@ -707,7 +707,7 @@ struct CCarMgr
         return 0;
     }
 };
-extern CCarMgr g_carMgr;                // 0x0064B310
+#define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
 struct CModelSlot1View
 {
     char          pad0000[0x18FA];
@@ -1221,7 +1221,6 @@ typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_1978) == 0x1978 
 // The score objects 0x18D0E0 prepares (src/score/score.cpp; MERGE ITEM: declare in a score header).
 struct CB3Score { bool Prepare(int slot); };            // 0x192EA0 (slot=EAX, this=EDI)
 struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70 (this=EAX, id on the stack, ret 4)
-extern bool g_raceOver;
 struct CSlotState16 { int m_state; char pad[12]; };
 extern CSlotState16 g_slotStateA[];     // 0x003FA5A4 (local owner 0)
 extern CSlotState16 g_slotStateB[];     // 0x003FA0E4 (local owner 2)

@@ -25,7 +25,6 @@ CAppState g_app;                        // 0x004A4B90
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
-CB3TrafficSystem g_trafficSystem;
 CGraphicsManager g_graphicsManager;
 char g_debugVerts4A4390[0x1000];
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_trafficSystem, &g_graphicsManager, g_debugVerts4A4390 };

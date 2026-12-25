@@ -1,5 +1,6 @@
 // render_006 (config/tu_split.csv, 0x32930-0x340E0): lens flare quad set-up and drawing.
 // 0x32930, 0x32DC0 and 0x33270 are not decompiled yet.
+#include "core/inobject.h"
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include "core/matrix.h"
@@ -11,7 +12,7 @@
 #include "game/gameobj.h"
 #include "render/radialblur.h"
 
-extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
 struct CFlareUV { float u, v; };
 
@@ -300,7 +301,7 @@ extern bool  g_flareNoZ;                // 0x0045D188
 extern bool  g_flareGhosts;             // 0x0041A4A4
 extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
 extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
-extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (debug/entitymgr.h)
 // 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
 // its library name so that the whole-program link binds it (f41b / f41c).
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
@@ -608,7 +609,7 @@ void ResetEffectStates();               // 0x000389E0 (render_008.cpp)
 #include "game/raceobj.h"
 #include "core/ftoi.h"                      // FloatToInt (DrawLightTrails' colour packing)
 #include "vehicle/collisionhull.h"          // Vec4Min (DrawLightTrails' 255 clamp)
-extern bool g_752D81;                  // 0x00752D81 (gamemodes/modes007.h; a blue screen tint when set)
+#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/modes007.h; a blue screen tint when set)
 
 // ---- 0x38200 / 0x367C0: the particle trails (CTrail, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
 // of FxBurst182CB0 through CTrail::AddPoint 0x365D0). MVP drafts from the disassembly (mvp_loop57).
@@ -618,11 +619,10 @@ extern bool g_752D81;                  // 0x00752D81 (gamemodes/modes007.h; a bl
 #include "render/trailcamhist.h"        // g_trailCamHist (k1t: shared with corona.cpp's 0x17EE00)
 static bool s_trailSparksOn;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
-extern float g_frameTime;               // 0x0060EA1C
-extern float g_raceFrameTime;           // 0x004D53B0 (g_game+0x2E210)
-extern int g_fe_4D537C;  // 0x004D537C
-extern char g_4D53BC;                   // 0x004D53BC (g_game+0x2E21C)
-extern unsigned char g_flowFlagsC20[];  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (g_game+0x2E210)
+#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
+#define g_4D53BC IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
+#define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
 extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
 // FUNCTION: 0x00038200 ?Mvp_TrailHistory_38200@@
 // view=ECX, sparksOn on the stack (ret 4). Updates the camera history, then the trail pass's states:
@@ -919,9 +919,9 @@ void __stdcall DrawLightTrails(CTrail *trail)
 }
 
 extern unsigned char g_4D61D4;          // 0x004D61D4 (corona/fx pass enabled)
-extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; stride 0x27E0)
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 struct CCarEntity;
-extern CCarEntity *g_playerCar;         // 0x0073C610 (the first racer's car; stride 0x27E0)
+#define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610 (the first racer's car; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
 
 // When the view's player car last started the screen flash (0 = no flash).

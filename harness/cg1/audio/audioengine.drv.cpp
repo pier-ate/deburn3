@@ -61,7 +61,7 @@ PIN_FUNC(RwStreamSetState);
 // 0x1CA270 CListenerSet::Find is not pinned (esc659): as a member LTCG gives the game's pos=ECX, this=EDX by itself.
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
 extern float g_streamBaseVolume;
-float g_audio4A1EF0 = 0.5f;
+extern float g_audio4A1EF0;
 extern SStreamGroupVolume g_streamGroupVolumes[];
 SStreamGroupLevel g_streamGroupLevels[16];
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
@@ -313,7 +313,6 @@ __declspec(noinline) void UnloadSiteMember(char *owner, void **slot)
 
 #include "camera/emitterspec.h"
 #include "vehicle/carentity.h"
-CPlayerSlot g_playerSlots[4];               // read by 0x159060 (audioengine.emitter.cpp)
 
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {

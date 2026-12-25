@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/online/C_vt_003ABF84.cpp.
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
 #include "frontend/online/screens_C_vt_003ABF84.h"
 #include "common/conv.h"
 #include "common/pin.h"

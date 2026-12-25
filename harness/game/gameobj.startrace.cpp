@@ -1,5 +1,6 @@
 // Stand-ins for CTaskLink::StartRace (0x17450): the entity manager entry points, the tables the
 // car-slot loops read and the objects they write.
+#include "core/inobject.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "app/racetask.h"
@@ -13,8 +14,7 @@
 static void (*volatile g_fp)();
 static volatile int g_sinkStart, g_sinkA, g_sinkB, g_sinkC;
 
-CRaceState g_raceState;
-CB3GameData g_gameData;
+#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
 

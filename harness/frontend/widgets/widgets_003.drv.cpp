@@ -8,7 +8,6 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-CTextBank     *g_textBank;
 CPromptButtons g_promptButtons[16];
 extern int g_buttonTextIds[];
 

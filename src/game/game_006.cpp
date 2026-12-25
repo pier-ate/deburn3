@@ -2,7 +2,6 @@
 // 0x18110-0x182E0).
 #include "game/input.h"
 
-extern float g_timeStep;                // 0x004AE1FC
 
 // FUNCTION: 0x00018110
 // Clears every pad's menu axes and auto-repeat states.

@@ -11,8 +11,6 @@
 static void (*volatile g_fp301)();
 static volatile int g_s301;
 static volatile float g_f301;
-CRaceState g_raceState;                     // 0x0073A184
-CRacerSlotRec g_slotCars[8];                // 0x0064B380
 void *volatile harness_escape_p301[] = { &g_raceState, g_slotCars };
 // 0x12B390: one stack argument, ret 4.
 void __stdcall Func_12B390(void *record)

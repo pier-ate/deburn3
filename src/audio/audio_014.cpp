@@ -1,5 +1,6 @@
 // Ambient and vehicle sound banks (provisional; config/tu_split.csv tu 408, 0x142550-0x14A4E0,
 // .CRT$XCU segment 389; header blocks H1 H2 H3 H5 H4). Only the small functions are decompiled so far.
+#include "core/inobject.h"
 #include "core/hconst/h1.h"
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst/h2.h"
@@ -36,8 +37,8 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 #include "core/valuedb.h"
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
-extern unsigned char g_aiNearCarIds[][25];      // 0x006499F8 (ai/aiavoidance.h)
-extern unsigned char g_aiNearCarCount[];        // 0x00649B36
+#define g_aiNearCarIds IN_OBJECT(g_world, 0x3aff8, unsigned char (*)[][25])  // 0x006499F8 (ai/aiavoidance.h)
+#define g_aiNearCarCount IN_OBJECT(g_world, 0x3b136, unsigned char (*)[])  // 0x00649B36
 
 // FUNCTION: 0x00143190
 float CSoundCurve::Eval(float a, float b)
@@ -159,8 +160,8 @@ bool CAmbientLoop::Init()
     }
 }
 
-extern int  g_numLocalRacers;           // 0x0073A1C0
-extern bool g_hudHidden;                // 0x0073BACA (field of the first racer record; records are 0x27E0 apart)
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (field of the first racer record; records are 0x27E0 apart)
 
 // FUNCTION: 0x00142690
 // Per-frame step of an ambient loop. While its life counter (+0x04) runs down, the owner's wheels on
@@ -914,7 +915,6 @@ bool CAmbientSlots::IsAnyAudible()
 
 // The racer-pool player car pointer (0x0073C610) and the CRT rand it feeds the front-end rev display with.
 struct CCarEntity;
-extern CCarEntity *g_playerCar;
 struct SCarRevView                      // the fields of g_playerCar the front-end rev display reads
 {
     char  pad0[0x146C];
@@ -2560,7 +2560,6 @@ void CAmbientSlot::UpdateParamsB(float level)
     r->voice->SetParams(&params);
 }
 
-extern float g_trafficRacerDist[][254];     // 0x00647C34 (traffic/trafficcar.h)
 
 // FUNCTION: 0x001489b0
 // h1h 109 -> MATCH: the racer index read before the slot car; the speed's own address given to the splat (no
@@ -2742,7 +2741,7 @@ void CAmbientSlot::InitTuning()
 
 // ---- The vehicle sound bank load step, polled by both Play overrides. ----
 #include <stdio.h>
-extern char  *g_racerModels73A1A8[];    // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
+#define g_racerModels73A1A8 IN_OBJECT(g_world, 0x12b7a8, char *(*)[])  // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
 extern CRandom g_rand4A1BE0;            // 0x004A1BE0
 // Play reads the offroad tuning CWaveBank::Init registers (g_slotStepBlend 0x3EC31C, g_slotStepPeriodMin/Max
 // 0x3EC320/0x3EC324). esc644: these were alias names g_vehSnd*, which ltcgfull defined as separate objects.
@@ -2851,7 +2850,6 @@ float g_slotStepHiFrac = 0.8f;                           // 0x003EC318
 float g_slotStepBlend = 0.5f;                            // 0x003EC31C
 float g_slotStepPeriodMin = 10.0f;                       // 0x003EC320
 float g_slotStepPeriodMax = 40.0f;                       // 0x003EC324
-CEngineDsp g_engineDsp;                                  // 0x00411C20
 float g_pitchCurveGainA[4];                              // 0x0047A034
 float g_pitchCurveGainB[4];                              // 0x0047A044
 float g_pitchCurveSpeed[4];                              // 0x0047A054

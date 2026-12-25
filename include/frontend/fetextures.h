@@ -5,7 +5,13 @@
 #ifndef FRONTEND_FETEXTURES_H
 #define FRONTEND_FETEXTURES_H
 
-extern struct CTexture *g_feArrowTexture[32];   // 0x00464654..0x004646D4
+#include "core/inobject.h"
+struct CTexture;
+#ifndef OWN_g_feArrowTexture
+#define g_feArrowTexture IN_OBJECT(g_carSlots, 0x63c, struct CTexture *(*)[32])  // 0x00464654..0x004646D4
+#else
+extern struct CTexture *g_feArrowTexture[32];  // 0x00464654 (config/inobject_keep.txt)
+#endif
 
 #define g_feTexture464658   (g_feArrowTexture[1])       // 0x00464658 letterbox bars, picker panel image
 #define g_fe_46465C         (g_feArrowTexture[2])       // 0x0046465C banner icon

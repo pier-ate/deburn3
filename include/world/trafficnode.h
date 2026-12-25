@@ -4,6 +4,7 @@
 #ifndef WORLD_TRAFFICNODE_H
 #define WORLD_TRAFFICNODE_H
 
+#include "core/inobject.h"
 #include "world/trafficnet.h"
 #include "world/roadnet.h"
 #include "world/distancetable.h"
@@ -87,7 +88,7 @@ struct CLaneEntry
     int        m_00;
     CLaneInfo *info;                    // +0x04
 };
-extern CLaneEntry g_laneEntries[];      // 0x00625BAC
+#define g_laneEntries IN_OBJECT(g_world, 0x171ac, CLaneEntry (*)[])  // 0x00625BAC
 
 // The lane record of a traffic path (0x4C bytes, g_trafficPaths): the lane entries it uses.
 struct CPathLanes

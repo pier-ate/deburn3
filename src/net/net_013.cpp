@@ -1,6 +1,7 @@
 // Receive handlers of the online session (config/tu_split.csv tu 357, 0xFDB40-0xFE320). Each is
 // called with the received message and the session (cdecl: msg, unused, session) and first finds
 // the sending player by id.
+#include "core/inobject.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
 #include "core/defs.h"
@@ -202,8 +203,10 @@ static __forceinline void ModeMoveScore(int sub, int add)
     ModeAddScore(Mode(), add);
 }
 
-extern unsigned char g_73B934;                  // 0x0073B934 (inside racerPool[0])
-extern int g_73B924, g_73B92C, g_73B930;        // 0x0073B924 / 0x0073B92C / 0x0073B930 (inside racerPool[0])
+#define g_73B934 IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 (inside racerPool[0])
+#define g_73B924 IN_OBJECT(g_world, 0x12cf24, int *)  // 0x0073B924 / 0x0073B92C / 0x0073B930 (inside racerPool[0])
+#define g_73B92C IN_OBJECT(g_world, 0x12cf2c, int *)    // 0x0073B92C
+#define g_73B930 IN_OBJECT(g_world, 0x12cf30, int *)    // 0x0073B930
 #define RACER() ((CRacer *)p->m_race)
 
 // FUNCTION: 0x000fdba0 HandleJoinInfo

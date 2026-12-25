@@ -1,4 +1,9 @@
 // p361_vehi stand-ins for 0x118410 (UpdatePlayerControls): callees living in other TUs.
+#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_fe_5A3759
+#define OWN_g_hudShowIcon
+#define OWN_g_modeA
+#define OWN_g_modeB
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
@@ -48,7 +53,6 @@ static volatile int g_s361, g_s361b;
 
 bool g_hudShowIcon;                         // 0x004AE1DC
 bool g_fe_5A3759;                           // 0x005A3759
-CRaceState g_raceState;                     // 0x0073A1D0-ish (the state block)
 // esc329: re-escaped g_hudShowIcon (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_p361[] = { &g_fe_5A3759, &g_raceState, &g_hudShowIcon };
 

@@ -8,11 +8,9 @@ static void (*volatile g_fp)();
 static volatile int g_s;
 CFont *volatile g_fontp;
 static int g_count;
-CCameraHolder *g_cameraHolder;
 // esc329: re-escaped g_cameraHolder (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_camEsc[] = { &g_cameraHolder };   // the game sets the current view elsewhere
 struct CFont { int x; };
-CFont g_debugFont;
 
 // TransformPointsSSE (0x38C00): the real one, linked from assets_004.render008.cpp (esc264, ddc).
 

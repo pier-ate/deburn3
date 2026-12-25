@@ -7,9 +7,7 @@
 static void (*volatile g_fp)();
 static volatile int g_s;
 CFont *volatile g_fontp;
-CCameraHolder *g_cameraHolder;
 struct CFont { int x; };
-CFont g_debugFont;
 
 void TransformPointsSSE(const CMatrix *model, CVec4 *out, const CVec4 *bones, int numBones)
 {

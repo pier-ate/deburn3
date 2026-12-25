@@ -811,18 +811,9 @@ void CB3PromptsComponent::Release()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 extern const float g_k3A35C4 = 24.0f;                    // 0x003A35C4
-SVec2Init g_feLayoutPosData[68] = {                      // 0x00407EB0
+SVec2Init g_feLayoutPosData[7] = {                       // 0x00407EB0 (b6x: [1]-[6] are read; the files' unit vectors follow)
     { 41.25f, 400.0f }, { 64.0f, 368.0f }, { 64.0f, 336.0f }, { StartValue(588.0f), 91.0f },
-    { StartValue(588.0f), 119.0f }, { 280.5f, StartValue(442.5f) }, { StartValue(595.0f), 104.0f }, { 0.0f, 0.0f },
-    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f },
-    { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f },
-    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f },
-    { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f },
+    { StartValue(588.0f), 119.0f }, { 280.5f, StartValue(442.5f) }, { StartValue(595.0f), 104.0f },
 };
 float g_fe_5712F4 = StartValue(2.5f);                    // 0x005712F4
 float g_fe_571364 = StartValue(442.5f);                  // 0x00571364

@@ -1,4 +1,5 @@
 // Stand-ins for 0x17F7E0 CoronaFxDraw's callees and data (conventions from the brief's call sites).
+#include "core/inobject.h"
 #include "core/vec4.h"
 #include "render/trails.h"
 #include "render/graphicsmgr.h"
@@ -45,12 +46,12 @@ void EndSparks()               { g_cfSink[0] = 18; g_cfClob(); }
 // and left this definition unresolved: tools/unresaudit.py MANGLE).
 struct CCarEntity;
 unsigned char g_4D61D4;                // 0x004D61D4
-extern unsigned char g_flowFlagsC20[];  // 0x004D0740 (render_006.drv.cpp)
-bool          g_hudHidden;              // 0x0073BACA
-CCarEntity   *g_playerCar;              // 0x0073C610
+#define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (render_006.drv.cpp)
+#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
+#define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610
 extern bool   g_trailsPassB;           // 0x0045D190 (render_007.cpp)
 extern bool   g_trailsPassA;            // 0x0045D191 (render_007.cpp)
-bool g_752D81;                          // 0x00752D81
+#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_trailsPassB, g_trailsPassA
 // esc329: re-escaped g_752D81 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_cfEscape[] = { &g_4D61D4, g_flowFlagsC20, &g_hudHidden, &g_playerCar, &g_752D81 };

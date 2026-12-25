@@ -1,6 +1,7 @@
 // Front-end screens C_vt_003ABE5C, C_vt_003ABF54 and C_vt_003AC09C (config/tu_split.csv tu 216,
 // 0x7E660-0x80290, .CRT$XCU segment 200..207: headers H1 H2 H3 H5 H4 H6). The TU also holds the
 // folded Slot1 of C_vt_003AC0E8 (0x7F9C0), whose own methods are at 0x70BF0.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -403,7 +404,7 @@ void ShowPrompt6Off();
 void ShowHintForKind(int kind);         // 0x801D0
 void ScreenFinishLoadStep(SScreenState *s);     // 0x800C0 (s=EAX)
 void CheckSaveFlow();                   // 0x18AC0
-extern bool g_fe_4D423D;                // 0x004D423D
+#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
 // FUNCTION: 0x0007f1e0 ?Slot0@C_vt_003ABF54@@UAEXXZ
 // g5: the two volatile reads of g_timeStep keep the game's load order (global first, M5) now that Func_CF2E0 takes the

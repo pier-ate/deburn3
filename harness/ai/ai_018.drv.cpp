@@ -1,4 +1,5 @@
 // Harness driver for src/ai/ai_018.cpp: call sites shaped like the originals.
+#include "core/inobject.h"
 #include "score/boostbar.h"
 #include "score/boostfx.h"
 #include "vehicle/carentity.h"
@@ -14,7 +15,6 @@ struct CFlameRacer
 };
 
 volatile float g_sink;
-float g_timeStep;                    // 0x004AE1FC
 float g_boostBarSizes[4];               // 0x003F72E4
 
 
@@ -27,9 +27,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlameRacer *r)
 }
 
 // Stand-ins for globals and callees owned by other TUs.
-CPlayerSlot g_playerSlots[8];           // 0x0064B380
-float       g_boostFxA, g_boostFxB;     // 0x007397C0 / C4
-CRaceState  g_raceState;
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
@@ -44,7 +41,7 @@ CBoostFx   g_effectsManager[2];
 // The game's Render call sites (CB3TwoPlayerSplitScreenStage::Render+0x5D: push 0x4d6340;
 // mov eax, 0x73a1d0; mov ebx, 0x4d6200; CB3OnePlayerStage/CB3OnlineStage::Render: mov ebx, edi)
 // pass the racers, the view camera and the boost effect block, all globals.
-CRacer     g_racers[2];                 // 0x0073A1D0
+#define g_racers IN_OBJECT(g_world, 0x12b7d0, CRacer (*)[2])  // 0x0073A1D0
 CBoostView g_viewCamera;                // 0x004D6200
 CBoostFx   g_boostEffectView;           // 0x004D6340
 // The renderer also keeps the fx block's address in a global pointer (g_currentView2,

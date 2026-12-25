@@ -1,4 +1,5 @@
 // Menu-flow helpers (config/tu_split.csv, 0x6D100-0x6E0C0: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
@@ -63,7 +64,7 @@ static inline SFlowState1A8 *View1A8(C_vt_003AC1A8 *s)
     return static_cast<SFlowState1A8 *>(static_cast<CState *>(s));
 }
 
-extern unsigned char g_fe_564900[];     // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
+#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
 
 // 0x003A69E8 (.rdata; its strings, 0x3AC204..0x3AC22C, follow this file's vtable 0x3AC1E4): locale codes by g_language.
 extern const char *const g_onlineLocales[12] = {
@@ -429,7 +430,6 @@ void CLobbyFlowState::ApplyHostResult(int result)
 }
 
 extern bool g_fe_463C67;                // 0x00463C67
-extern int  g_fe_463AF0;                // 0x00463AF0 (frontend/flow.h)
 
 // FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@
 // (esc84: standalone `info` then `bool found` gives the game's frame. esc88: the per-player stores go
@@ -556,7 +556,6 @@ void LobbyFlowStartGame(int result)
 }
 
 extern const int g_fe_38DF64[];         // 0x0038DF64 vehicle class -> list class
-extern bool g_fe_5A3759;                // 0x005A3759
 
 // FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@
 // h11c 217 -> 0. Driver: the GetGameInfo stand-in kept its `out` pointer (CONV_STACK(out)), which the real body does not, so

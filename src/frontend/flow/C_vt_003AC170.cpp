@@ -2,6 +2,7 @@
 // .CRT$XCU segment 159: headers H1 H2 H3 H5 H4 H6 H7). The Xbox Live sign-in flow: m_88 is the
 // sub-state; OnMessage (0x6E4C0, not decompiled yet) dispatches a result code to one of the
 // per-sub-state handlers below (jump table at 0x6E660).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -290,7 +291,7 @@ void FlowState170_Mode7(int result)
     }
 }
 
-extern char g_fe_55FC44;               // 0x55FC44 cleared when the flow starts
+#define g_fe_55FC44 IN_OBJECT(g_screenMgr, 0x68b4, char *)  // 0x55FC44 cleared when the flow starts
 
 // FUNCTION: 0x0006e4c0 ?OnMessage@C_vt_003AC170@@UAEXHHHH@Z
 // The server byte (0x57BC68) is read through a volatile lvalue into a local before the state test:

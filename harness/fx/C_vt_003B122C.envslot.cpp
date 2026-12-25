@@ -23,10 +23,6 @@
 
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netStorage@@3PADA")
 
-CSfxPlayer g_sfx;                       // 0x00411560
-char g_64ACE8[0x40];                    // 0x0064ACE8
-bool g_fe_5A3759;                       // 0x005A3759
-float g_worldTime;                      // 0x0060EA20
 CEnvSlot g_envSlot;
 void *volatile harness_escape_envslot[] = { &g_sfx, g_64ACE8, &g_fe_5A3759, &g_worldTime, &g_game.crashSetup2P, &g_envSlot };
 

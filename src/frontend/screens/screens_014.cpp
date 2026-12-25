@@ -2,6 +2,7 @@
 // 0x7A6C0-0x7ADEF, .CRT$XCU segment 197: headers H1 H2 H3 H5 H4 H6). The text typed on the
 // on-screen keyboard (widget g_widgetMgr+0xF40) lives in the buffer at 0x553F44. Not yet
 // decompiled: Slot0 (0x7A6C0, 1220 bytes), 0x7AC40 (C_vt_003AC05C::Activate) and 0x7AD30.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -20,7 +21,7 @@
 
 enum { NAME_CAPACITY = 9 };
 
-extern CViewSlot g_viewSlots[2];                // 0x004CFAD0 (stride 0x24)
+#define g_viewSlots IN_OBJECT(g_game, 0x28930, CViewSlot (*)[2])  // 0x004CFAD0 (stride 0x24)
 
 // FUNCTION: 0x0007a6c0
 // (history: was NONMATCHING; dds1: fieldMoved merge of the Up/Down arms plus the SetText stand-in's shift-count use; the first 230 lines match (frame via CONV_ALIGN_NEED, keyboard arms, Up arm); the Down arm's `Func_141400(); return` is cross-jumped into the tail of the Up arm's block (`jne` back to its `mov eax,g_sfx`) where the game keeps its own copy with its own epilogue, shifting the rest by 12 bytes; tried: && vs nested ifs, if/else-if chain over Up/Down/rest (same 63), CONV_ALIGN_OBJ (wrong frame: ebp not allocatable), movzx byte switch; untested: bool flag `moved = Next(); if (moved)`, copy local in the Up arm, goto to a shared end label, two ICF-folded sound functions; suspect: the two arms' tails differed at IL level in the original; best score 63)

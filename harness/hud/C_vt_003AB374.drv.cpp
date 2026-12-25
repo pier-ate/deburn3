@@ -4,24 +4,14 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game       g_game;                  // 0x004A71A0 (current, sub)
-CTextBank     *g_textBank;
-CFont         *g_hudFont;
-CRaceState     g_raceState;
-CPlayerCar     g_playerCars[2];
-int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
 CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexDict      *g_hudTextures;
-CPlayerInput **g_playerInputs;
-float          g_padTime, g_worldTime;
-bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-CTexture      *g_feArrowTexture[32];    // 0x00464654 (g_feTexture464658 = its element 1)
 // esc441: escaped: the game re-reads it after the (leaf, this-writing) SetImage call in Rebuild 0x50A70.
 void *volatile g_escFeTexture464658 = &g_feTexture464658;
 void *volatile g_escHudFont = &g_hudFont;               // h16d: written by another TU (0x50A70 reads it again)

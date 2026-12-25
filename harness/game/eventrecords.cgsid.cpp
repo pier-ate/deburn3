@@ -2,6 +2,10 @@
 // needs (crtstr.h), and CgsIDFromString (0x1AEAA0, name=EAX): the real body too since h14c, because the
 // whole-program link sees through it (it writes no memory).
 #define CRTSTR_NO_STRNICMP              // eventrecords.drv.cpp has its own
+#define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
+#define OWN_g_eventList
+#define OWN_g_onlineSetup
+#define OWN_g_raceOver
 #include "assets/crtstr.h"
 #include "cg1/cgsid.h"
 

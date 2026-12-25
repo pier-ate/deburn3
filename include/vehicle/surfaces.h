@@ -3,6 +3,7 @@
 #ifndef VEHICLE_SURFACES_H
 #define VEHICLE_SURFACES_H
 
+#include "core/inobject.h"
 #include "core/matrix.h"
 #include "vehicle/entitytable.h"
 
@@ -40,10 +41,10 @@ struct CSlotPair
     char    m_6;                        // +0x06
     char    pad07[5];
 };
-extern CSlotPair g_slotPairs[];         // 0x0064AF64
+#define g_slotPairs IN_OBJECT(g_world, 0x3c564, CSlotPair (*)[])  // 0x0064AF64
 struct CPairFlowCar { char pad00[0x116B]; char m_116B; char pad116C[0x2428 - 0x116C]; char m_2428; };   // +0x116B, +0x2428
 struct CFlowCar;                        // race/flowrecord.h
-extern CFlowCar *g_flowCars[];          // 0x00731E90 (seen through CPairFlowCar here)
+#define g_flowCars IN_OBJECT(g_world, 0x123490, CFlowCar *(*)[])  // 0x00731E90 (seen through CPairFlowCar here)
 
 void UnlinkSlot(CEntityTable *table, int index);        // 0x00111BD0 (table=EDX, index=EDI)
 
@@ -136,7 +137,7 @@ struct CCrashObj
 // +0x00, the handles from +0x10. It lies inside the 0x737674 g_crashPropTable (debug/entitymgr.h: +0xC looseCount,
 // +0x1C loose[]; the +0x06/+0x08/+0x0C bytes are surfaces.cpp's g_cueRows / g_cueCounts / g_cueRecs).
 struct SCueTable { int count; char pad04[12]; unsigned cues[16]; };
-extern SCueTable g_crashCueTable;       // 0x00737680 (was g_crashCueCount 0x737680 + g_crashCues 0x737690)
+#define g_crashCueTable IN_OBJECT(g_world, 0x128c80, SCueTable *)  // 0x00737680 (was g_crashCueCount 0x737680 + g_crashCues 0x737690)
 
 // The slot as 0x114730 fills it in: the kind (6), the pool index, the model/vector of the effect and its object.
 struct CCrashSlot6

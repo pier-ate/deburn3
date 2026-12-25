@@ -42,7 +42,6 @@ CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int a, int b)
 void CCarView::Func_106F20() { g_s = (int)this; g_clob(1); }
 
 // 0x125100 CSlotCar::Func_125100 is the real body (src, m15); its callees:
-float g_worldTime;                      // 0x0060EA20
 // 0x106500 CCarEntity::ApplyForce: this=EAX, force=ECX, point on the stack, ret 4.
 __declspec(noinline) void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
 {

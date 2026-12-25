@@ -29,9 +29,7 @@ char g_widgetMgrStorage[0x7640];
 int          g_feScreenPhase, g_fe_557A68, g_fe_557A6C;
 bool         g_feFlag_55927F;
 float        g_feScreenTimer, g_fe_557838;
-CTextBank   *g_textBank;
 CB3Game     g_game;
-CSfxPlayer   g_sfx;
 // esc567 (tools/escprune.py): &g_feScreenPhase no longer escaped: 0x8C920 579 -> 571, no MATCH lost
 // (&g_textBank must stay: 0x8D330, 0x8D490, 0x8D590 lose their MATCH without it).
 void *volatile g_escapeBF1C[] = { &g_textBank, g_fe_572104, g_widgetMgrStorage, &g_game, &g_sfx, &g_fe_557A68, &g_fe_557A6C };

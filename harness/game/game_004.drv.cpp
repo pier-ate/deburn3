@@ -3,10 +3,7 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C = 0x004AE20C)
-bool   g_noFrontEndReturn;
 void *g_feCurrentScreen;
-volatile float g_timeNow;
-float g_timeStep;
 
 int   g_joltType;                       // 0x004A1CA8 "Big Air jolt type"
 float g_joltAmount = 1.0f;              // 0x003C8454

@@ -31,7 +31,6 @@ float CFlowTimer::Progress()
     return (t - f164) / f168;
 }
 
-CWorldStream g_worldStreams[2];         // 0x007397C8
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns the section).
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
@@ -64,7 +63,5 @@ void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *
     g_tmSink[1] = k;
 }
 
-bool g_fe_5A3759;                       // 0x005A3759
-CSnapSession *g_session;                // 0x004D5370
 CAppState g_app;                        // 0x004A4B90
 void *volatile g_tmEscape[] = { &g_fe_5A3759, &g_session, &g_game.crashSetup2P, &g_app };

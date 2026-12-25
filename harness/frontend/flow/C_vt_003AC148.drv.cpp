@@ -32,8 +32,6 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 CB3Game g_game;
-CRaceState g_raceState;
-SGameOptions g_options;
 void *volatile g_escape[] = { &g_game, &g_raceState, &g_options, &g_soundMgrStorage };
 
 // Callees of FlowOptionsResult (0x674A0).
@@ -97,10 +95,7 @@ bool C_vt_003AC0D0::Func_82FC0(bool x)
 void C_vt_003A9170::Func_26C20() { m_51 = true; g_sink[0] = 1; g_clob(); }
 extern "C" char g_sessionStorage[0x200];
 char g_sessionStorage[0x200];
-CSnapSession *g_session = (CSnapSession *)g_sessionStorage;
 CFrontEndRequest g_frontEndRequest;
-CgsID g_raceMusicId;
-CB3FrontEnd g_frontEnd;
 // 0x85F70: this=EBX, two stack args (ret 8).
 bool C_vt_003ABEEC::Activate(bool a, bool instant)
 {

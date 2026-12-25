@@ -18,6 +18,7 @@ struct CB3FrontEnd
     void Slot7();                       // 0x15500 (virtual slot 7 of 0x3A9E7C; this=ECX): stores 0x19 at +0x238
     char pad[0x260];
 };
-extern CB3FrontEnd g_frontEnd;            // 0x004D4008
+#include "core/inobject.h"
+#define g_frontEnd IN_OBJECT(g_game, 0x2ce68, CB3FrontEnd *)  // 0x004D4008
 
 #endif

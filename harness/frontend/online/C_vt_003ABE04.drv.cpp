@@ -1,11 +1,11 @@
 // Harness driver for src/frontend/online/C_vt_003ABE04.cpp.
+#include "core/inobject.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
 #include "cg1/lobbyclient.h"
 #include "net/netsession_min.h"
 #define FE_STANDIN_PLAY
 #include "../fe_standins.h"
 #include "online_globals.h"
-CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_WIDGETMGR
@@ -22,7 +22,8 @@ CTextBank *g_textBank;
 #include "common/align.h"
 
 void COnlineScreen3ABE04::Slot1() {}
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 static volatile float g_pollF[2];
 void *volatile g_pollListEscape[] = { &g_fe_46889C };
 // 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.

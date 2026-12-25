@@ -1,4 +1,5 @@
 // Stand-ins for the callees of DealWithShuntsAndSlams (0x102810, p269_net) and globals it reads.
+#define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
 #include "common/pin.h"
 #include "core/conv.h"
 #include "net/netsession_min.h"
@@ -14,9 +15,6 @@ static volatile int g_sS, g_sS2;
 const void *volatile g_escS;
 
 CLocalSlot g_localSlotA;
-int g_localCountA;
-float g_worldTime;
-CSfxPlayer g_sfx;
 void *volatile harness_escape_shunt[] = { &g_localSlotA, &g_sfx, &g_localCountA };
 
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.

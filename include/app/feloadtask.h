@@ -4,6 +4,7 @@
 #ifndef APP_FELOADTASK_H
 #define APP_FELOADTASK_H
 
+#include "core/inobject.h"
 #include "cg1/xmvmovie.h"
 #include "cg1/spheretree.h"
 #include "cg1/packedtexture.h"
@@ -58,12 +59,13 @@ extern const char *g_feMovieBank;       // 0x003C8378 "ovid\movie.xwb"
 extern const char *const g_feMovieNames[];  // 0x00383600 format of each movie's file name (one %d)
 extern const int g_feMovieSizes[];      // 0x00383C18 (480 ...: per-movie height, read on both the PAL and NTSC paths)
 extern char g_feMovieName[];            // 0x00420C64 the formatted file name
-extern unsigned g_feStreamBytes;        // 0x003FA62C size of the loader's packet buffer
+extern struct CLock g_lockFeA3FA624;  // 0x003FA624
+#define g_feStreamBytes IN_OBJECT(g_lockFeA3FA624, 0x8, unsigned *)  // 0x003FA62C size of the loader's packet buffer
 extern const char *g_feMovieGroup;      // 0x003C8388 "Sound/Front End"
 extern const char *g_feMovieCfg;        // 0x003C8384 "../export/ValueDB/Sound/Movie.cfg"
 extern float g_feMovieGain;             // 0x003C8380 (1.0)
-extern signed char g_audioVolumeA;      // 0x004AE1D5 (percent)
-extern signed char g_audioVolumeB;      // 0x004AE1D4 (percent)
+#define g_audioVolumeA IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5 (percent)
+#define g_audioVolumeB IN_OBJECT(g_game, 0x7034, signed char *)  // 0x004AE1D4 (percent)
 
 // Decompressed texture dictionary fix-up (0x14730, table in ESI): fixes up the table, then
 // relocates each entry's texture.

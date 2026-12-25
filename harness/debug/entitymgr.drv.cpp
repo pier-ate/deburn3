@@ -5,6 +5,7 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 extern const float g_k3A5FF0;     // 0x003A5FF0 (rdataconst.h)
 extern const float g_k3A5FF4;     // 0x003A5FF4 (rdataconst.h)
+#include "core/inobject.h"
 #include "debug/entitymgr.h"
 #include "app/racetask.h"
 #include "assets/idlist.h"
@@ -35,14 +36,8 @@ __declspec(align(16)) char g_entityMgrStorage[0x150000];
 CGraphicsManager g_graphicsManager;
 CEnvironment g_environment;
 CB3Game g_game;
-CSnapSession *g_session;
-int g_numLocalRacers;
-bool g_hudHidden;
-extern bool g_noFrontEndReturn;
-bool g_fe_5A3759;
-SStreamIndex *g_streamIndex;
-CMeshRenderer g_meshRenderer;
-SCrashPropTable g_crashPropTable;       // 0x737674
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
+#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_effectTarget
 void *volatile harness_escape[] = { &g_graphicsManager, &g_game.trackList, &g_game, &g_session,
                                     &g_numLocalRacers, &g_hudHidden, &g_noFrontEndReturn, &g_fe_5A3759,
@@ -60,7 +55,7 @@ PIN_FUNC(WorldSectionAt);
 // 0x1AACB0 EntityMgr_StartRace: called by CTaskLink::StartRace 0x17450 with the counts read from its data
 // (numA [esi+0xA8] on the stack, numOpponents [esi+0xB0] in ECX, numB [esi+0xAC] in EDX).
 void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA);
-char  g_racerInfo4CFAD0[6 * 0x24];
+#define g_racerInfo4CFAD0 IN_OBJECT(g_game, 0x28930, char (*)[6 * 0x24])  // 0x004CFAD0
 CNetSession g_netSession;
 void *volatile harness_escapeStart[] = { g_racerInfo4CFAD0, &g_netSession };
 struct SStartRaceCounts { int pad[0x2A]; int numA, numB, numOpponents; };
@@ -151,11 +146,6 @@ extern "C" __declspec(dllexport) void HarnessEntry5()
 #include "ai/airoad.h"
 #include "world/worldenv.h"
 #include "gamemodes/modec.h"
-int g_pickupState[10];                  // 0x73A164
-CRoadSeg g_roadSegs[64];                // 0x60EA2C
-int g_localCountA;                      // 0x731F90
-CRaceState g_raceState;                 // 0x73A178
-CLocalSlot g_localSlotA;                // 0x667E90
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // i2v: g_localCountA too (the game keeps BuildWalls' count store above its load: 0x1AC430 8 -> 0)
 void *volatile harness_escapeWalls[] = { &g_raceState, &g_localCountA };

@@ -4,6 +4,7 @@
 #ifndef AUDIO_TRACKAUDIO_H
 #define AUDIO_TRACKAUDIO_H
 
+#include "core/inobject.h"
 #include "audio/layeredloop.h"
 #include "vehicle/carentity.h"
 
@@ -45,7 +46,7 @@ struct CTrackCue
     CCueEmitter *m_a;                   // +0x24
     CCueEmitter *m_b;                   // +0x28
 };
-extern const unsigned char *g_cueTable;   // 0x0073767C
+#define g_cueTable IN_OBJECT(g_world, 0x128c7c, const unsigned char **)  // 0x0073767C
 
 struct CTrackAudio
 {
@@ -123,7 +124,7 @@ struct CTrackAudio
     void Func_14D2C0(CCarEntity *car);                          // 0x14D2C0 this=ECX, car=EAX (p266): one-shot crash cue at the car
 };
 
-extern CTrackAudio g_trackAudio;            // 0x0040F270
+#define g_trackAudio IN_OBJECT(g_soundMgr, 0x3f60, CTrackAudio *)  // 0x0040F270
 extern float g_audio3EC410;                 // 0x003EC410 (0.8f: volume of the track loops; p155_aud)
 
 // Crash stream voice (placeholder; the object behind CTrackAudio +0x884/+0x888, audio engine core).

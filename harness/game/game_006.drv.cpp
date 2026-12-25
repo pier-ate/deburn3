@@ -2,8 +2,6 @@
 #include "game/raceobj.h"
 
 CB3Game g_game;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
-volatile float g_timeNow;               // 0x004AE200
-float g_timeStep;                       // 0x004AE1FC
 volatile int g_sink;
 static volatile float g_sinkF2;
 

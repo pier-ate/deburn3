@@ -1,6 +1,7 @@
 // Online menu screen C_vt_003AC084 (g_screenMgr+0x6E20 and +0x9500) (config/tu_split.csv tu 250,
 // 0x968F0-0x96A8B; no .CRT$XCU segment). 0x96A90 is not part of this TU: it is slot 0 of
 // C_vt_003ABF84 and heads C_vt_003ABF84.cpp (split correction).
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -37,8 +38,8 @@ void COnlineScreen3AC084::Slot0()
 // The online screens' shared per-frame update (0x8A730: this=EAX, the active player's input record
 // in EDI) and the title text box.
 struct COnlinePlayerInput;
-extern COnlinePlayerInput g_onlinePlayers[];    // 0x004AE724, stride 0x188
-extern signed char g_onlineActivePlayer;        // 0x004AED45
+#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724, stride 0x188
+#define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 extern const float g_k395D54;                   // 0x00395D54 140.0f (core/rdataconst.h; the title width here)
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);   // 0x8A730
 

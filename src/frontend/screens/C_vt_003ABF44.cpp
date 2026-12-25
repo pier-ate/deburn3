@@ -1,4 +1,5 @@
 // Front-end screen C_vt_003ABF44 (g_screenMgr+0x1004) (config/tu_split.csv, 0x80290-0x80730).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/screenmgr.h"
@@ -29,7 +30,8 @@ void C_vt_003ABF44::Func_806D0()
     g_widgetMgr.m_w0D80.Func_D4700(0x101, 3);
 }
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C the single help entry
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
 // The screen's data past the vptr: the cursor (+4, only its low word reaches the list), the list
 // position (+8: pos, count) and the four menu entries (+0xC).

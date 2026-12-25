@@ -3,6 +3,7 @@
 // decompiled so far.
 // Split note: the config extent of 0x41480 is 0x7F bytes; the function really runs to 0x41856
 // (0x3D6 bytes; the `je 0x41856` at 0x415DD ends it), so 0x41480 is not decompiled here.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include <xgmath.h>
@@ -24,7 +25,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-extern CTexDict *g_hudTextures;                                  // 0x004D1FE0
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 
 // From include/frontend/feview.h, which can't be included next to <xtl.h> (cg1/twod.h clash).
 struct CFeViewRecord;
@@ -843,7 +844,7 @@ void CGraphicsManager::RenderWater(int pass)
     RefreshViewBlock(this, target);
 }
 
-extern bool g_752D80;                                            // 0x00752D80 (gamemodes/modec.h)
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/modec.h)
 int g_compositeParity;                                           // 0x007547A0 (frame counter: which half the 2P crash split draws)
 
 // The stage-state cache as this function's expansion has it: the list slot is written, then the count is
@@ -1170,7 +1171,7 @@ void DrawEffectStrip(int mode);                                         // 0x325
 // mode=EBX in the final link (esc57). A wrapper that holds no aligned object.
 static __forceinline void CubeDrawEffectStrip(int mode) { DrawEffectStrip(mode); }
 struct CMeshRenderer;
-extern CMeshRenderer g_meshRenderer;                                    // 0x007397B0 (debug/entitymgr.cpp)
+#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (debug/entitymgr.cpp)
 void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
 
 // The part of CGraphicsManager the cube renderers use (the view block, its saved copy and the cube probe).
@@ -1358,7 +1359,6 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
 // Not drafted: the screen-space offset save/zero/restore around the faces (dev+0xEF8/0xEFC).
 extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream);   // 0x1ADA40 (debug/entitymgr.cpp, B3_MVP)
 struct CRaceState;
-extern CRaceState g_raceState;                                          // 0x0073A184 (game/racers.h)
 class CB3World;
 extern CB3World g_world;                                          // 0x0060EA00 (app/racetask.h)
 

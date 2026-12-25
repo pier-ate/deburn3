@@ -97,6 +97,7 @@ struct CVehicleModelSet
     void GetStats(int *a, int *b, int *c) const;
 };
 
-extern CVehicleModelSet g_vehicleModelSet;   // 0x00734FC0
+#include "core/inobject.h"
+#define g_vehicleModelSet IN_OBJECT(g_world, 0x1265c0, CVehicleModelSet *)  // 0x00734FC0
 
 #endif

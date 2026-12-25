@@ -1,5 +1,6 @@
 // p278: stand-ins for CVehicleSoundBank::Set (0x149730): the front-end car pointer, the emitter and
 // DSP updates its curve groups drive.
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "audio/engineaudio.h"
 #include "camera/enginedsp.h"
@@ -8,7 +9,7 @@
 static void (*volatile g_bsFp)();
 volatile int g_bsSink;
 struct CCarEntity;
-CCarEntity *g_playerCar;
+#define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610
 void *volatile harness_escape_bs[] = {&g_playerCar};
 
 // 0x159240: player=EAX, settings=ECX.

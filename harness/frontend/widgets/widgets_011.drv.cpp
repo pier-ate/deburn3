@@ -14,9 +14,6 @@
 #include "common/align.h"
 #include "common/litpool.h"             // m31w: the literal pool as the link finds it (0xEDDC0)
 
-CTexDict   *g_hudTextures;
-CTextBank  *g_textBank;
-CRandom     g_feRandom;
 CVec4       g_feTextColour, g_feTextColour2;
 char        g_feCameraTarget[16];
 extern float g_fe_571E20;

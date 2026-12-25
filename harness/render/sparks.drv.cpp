@@ -2,15 +2,14 @@
 // Call sites: 0x17E8F0 constructor (EAX = effects+0x5B9B0), 0x17F256 Init (EDX), 0x17F347 Update
 // (EBX), 0x17F7CC Render (EBX), 0x1855FF/0x1861E7/0x1869C8 CScrapeMgr::AddPoint (emitter in
 // EDI, this in EDX, four pushes).
+#include "core/inobject.h"
 #include <new>
 #include "render/sparks.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
-float g_frameTime;
-float g_worldTime;
 void *volatile g_pinClock[] = { &g_frameTime, &g_worldTime };
-extern CTexDict *g_hudTextures;
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 CTexDict **volatile g_pinHudTextures = &g_hudTextures;
 CRandom *volatile g_pinScrapeRandom = &g_scrapeRandom;     // CRandom::Float (0x48760) takes it by address
 

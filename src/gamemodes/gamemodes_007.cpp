@@ -1,4 +1,6 @@
 // Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
+#define OWN_g_slotCars            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "gamemodes/modes007.h"
 #include "core/rdataconst.h"
@@ -613,7 +615,6 @@ bool C_vt_003A99A8::OnV25(int kind, CRacer *a, CRacer *b, CRacer *c)
     return ok;
 }
 
-extern bool g_raceOver;
 static const unsigned __int64 kStateRacePause = 0x94413EA3518C496Cui64;   // app/C_vt_003A939C.cpp's name
 
 // FUNCTION: 0x00025fd0 ?V01@C_vt_003A9170@@UAE_NXZ
@@ -1015,7 +1016,7 @@ void CModeSlots::V23(CRacer *racerA, CRacer *racerB)
     }
 }
 
-extern char g_649B9E;                   // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
+#define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00024f10
@@ -1176,7 +1177,7 @@ static __forceinline void SetMusicMode6()
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
-extern char g_55A120[];                 // 0x0055A120 (placeholder; passed to 0x72A30)
+#define g_55A120 IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (placeholder; passed to 0x72A30)
 int  NoFlowActive();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
 void NotifyLeader();                    // 0x00167EC0
@@ -1495,7 +1496,7 @@ bool C_vt_003A99A8::V01()
 // FUNCTION: 0x000278a0 ?SlotActive@CB3GameMode@@UAEEH@Z
 unsigned char CB3GameMode::SlotActive(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }
 
-extern bool g_64B30C;                   // 0x0064B30C
+#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390 (this=EAX)
 
 // FUNCTION: 0x00024bb0 ?V02@C_vt_003A9D50@@UAEXXZ
@@ -1943,3 +1944,13 @@ void C_vt_003A9B18::V67()
         }
     }
 }
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+extern const float g_k385A00 = 4.8f;                     // 0x00385A00
+extern const float g_k395E88 = 2.8f;                     // 0x00395E88
+float g_3C84A8[3] = { 100.0f, 80.0f, 70.0f };            // 0x003C84A8
+int g_3C84B4[3] = { 2, 4, 6 };                           // 0x003C84B4
+float g_audio3EBFD0 = 1.0f;                              // 0x003EBFD0
+int g_463B28;                                            // 0x00463B28
+unsigned char g_463C60;                                  // 0x00463C60
+// ==== end of data ====

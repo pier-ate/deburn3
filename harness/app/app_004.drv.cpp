@@ -1,7 +1,6 @@
 // Harness driver for src/app/app_004.cpp: call sites shaped like the originals.
 #include "game/input.h"
 
-volatile float g_timeNow;               // 0x004AE200 (timer TU)
 
 struct CCarInput { char pad[0x1404]; float brake, steerX, steerY; };
 CCarInput g_car;

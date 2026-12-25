@@ -3,6 +3,7 @@
 #ifndef VEHICLE_ENTITYTABLE_H
 #define VEHICLE_ENTITYTABLE_H
 
+#include "core/inobject.h"
 #include "core/matrix.h"
 
 // What the collision debug drawing reads of a hull: bone/vertex data at +4/+8 (see assets/skeldebug.h's
@@ -76,7 +77,7 @@ extern bool g_collideTable[7][7];  // 0x0039AE50
 int __stdcall CollideKind(const CEntitySlot *other, const CEntitySlot *self);
 extern int g_collideKind[7][7];    // 0x0039AE88 (.rdata)
 
-extern CEntitySlot g_entitySlots[];     // 0x0064B380 (the table's slots)
+#define g_entitySlots IN_OBJECT(g_world, 0x3c980, CEntitySlot (*)[])  // 0x0064B380 (the table's slots)
 
 struct CEntityTable                     // 0x64B310; the slot count (0x667E80) is at +0x1CB70
 {

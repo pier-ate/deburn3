@@ -1,9 +1,10 @@
 // Data and a callee of CAudioGame1150::Func_14B600 (0x14B600), with their real types.
+#include "core/inobject.h"
 #include "audio/ambientaudio.h"
 #include "common/conv.h"
 #include "common/align.h"
 
-bool g_752D80;                                          // 0x00752D80 (written by the game modes)
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (written by the game modes)
 void *volatile harness_escape_trk[] = { &g_752D80 };
 // The prop group names and the crash stream name: pointers the game only reads (not escaped).
 extern const char *g_trkPropGroup3EC388;

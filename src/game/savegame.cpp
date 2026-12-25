@@ -1,5 +1,6 @@
 // Save game image and the save-flow entry points (config/tu_split.csv tu 13, 0x182E0-0x18B30,
 // .CRT$XCU segment 7). Placeholder names; see include/game/savegame.h.
+#include "core/inobject.h"
 #include <xtl.h>
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
@@ -13,17 +14,17 @@ extern CSaveFlowMaster g_saveFlowMaster;        // 0x003F9A30 (vtable 0x3AAE00)
 // The state tables of the two owners and the shared clock.
 extern const CStateEntry g_saveFlowStates[];    // 0x003850A8
 extern const CStateEntry g_saveMasterStates[];  // 0x00384F68
-extern CStateClock       g_stateClock;          // 0x004AE1E0
+#define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 
 // The fixed profile blocks the loader refreshes (profile_001).
 struct SRecordHead { char data[0x162]; };
 extern SRecordHead g_records;           // 0x0044CFC8
-extern SRecordHead g_recordsShown;      // 0x0044D4B8
+extern bool g_profileCopyB[];  // 0x0044D4B8
+#define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
 
 // Options applied on load.
-extern float g_steerX;                  // 0x004D6198
-extern int   g_viewModeA;               // 0x004D075C
-extern int   g_viewModeB;               // 0x004D13AC
+extern struct CVec2 g_screenOffset;  // 0x004D6198
+#define g_steerX IN_OBJECT(g_screenOffset, 0, float *)  // 0x004D6198
 // Applied with CGameOptions::ApplySound (0x20860, input/options.h; the same 0x40-byte block as
 // SGameOptions) and CSoundMgr::ApplyOptions (0x135350, g_soundMgr). The saved records are merged
 // with MergeRecords (0x1F6F0, profile/records.h).

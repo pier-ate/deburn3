@@ -3,7 +3,6 @@
 #include "common/pin.h"
 #include "audio/sfxplayer.h"
 
-CSfxPlayer g_sfx;
 void *volatile harness_escape_sfx = &g_sfx;
 static void (*volatile g_sfxClobber)();
 

@@ -7,8 +7,6 @@
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-CSnapSession *g_session;                // 0x004D5370
-int g_73B938;                           // 0x0073B938
 void *volatile g_lsNetEscape[] = { g_netSessionStorage, &g_session, &g_73B938 };
 
 // 0xFE590: this=ESI, id=EDI (the real body).

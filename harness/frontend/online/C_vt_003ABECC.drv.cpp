@@ -11,7 +11,6 @@
 #include "game/savegame.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
-CRandom g_feRandom;                     // 0x004D1FD8
 bool    g_trackOpen[36];                // 0x0044D0CC
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 void *volatile g_escapeECC[] = { &g_game.trackList, &g_feRandom, g_trackOpen };
@@ -74,7 +73,6 @@ void COnlineScreen3ABECC::Slot1() {}
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-CTextBank *g_textBank;
 CFeTexDict g_feTexDict;
 extern CVec2 g_fe_4A2F90;
 CFont *g_font;
@@ -172,7 +170,6 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     g_eccAl = &v;
 }
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
-CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_eccSink[0] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // 0x1C6850 CFeTexDict::Alloc: the real body (leaf, clobbers EDX/ECX only).

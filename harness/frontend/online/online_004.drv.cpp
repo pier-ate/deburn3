@@ -6,8 +6,6 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
-bool g_fe_57BD1C;
 #define ONL_ALIGNED_CALLEE
 #define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_LIST_NEXT
@@ -74,7 +72,7 @@ void CSfxPlayer::PlayKbMove() { g_onlSink[6] = (int)this; g_onlClob(); }
 void CSfxPlayer::PlayKbSelect() { g_onlSink[7] = (int)this; g_onlClob(); }
 
 void COnlineScreen3ABDF4::Slot1() {}    // 0x20CD0, the shared empty function
-COnlineScreen3ABDF4 g_screenBDF4;
+COnlineScreen3ABDF4 g_onlVtable;        // (b6x) g_screenBDF4 is a place in g_screenMgr now: this one keeps the class's vtable alive
 void *volatile g_onlEscape4[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 
 // Callees in this TU that are not decompiled yet.

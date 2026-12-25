@@ -16,7 +16,6 @@ static void (*volatile g_rsClob)();
 static volatile int g_rsSink[8];
 static const void *volatile g_rsEsc[4];
 
-CTexture *g_feArrowTexture[32];         // 0x00464654
 CVec4 g_feColourHighlight;              // 0x005578A0
 extern float g_fe_56E49C;                      // 0x0056E49C
 float g_fe_571968;                      // 0x00571968

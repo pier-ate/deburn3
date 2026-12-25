@@ -1,5 +1,6 @@
 // Harness driver for src/app/C_vt_003A939C.cpp (split-screen race task). The race-task stand-ins
 // are shared with worldtime (C_vt_003A939C.standins.cpp includes them).
+#include "core/inobject.h"
 #include "core/maths.h"
 #include "core/textbank.h"
 #include "app/racetask.h"
@@ -13,28 +14,12 @@ char g_menuFlowStorage[0x970];
 CB3Game   g_game;
 CAppState  g_app;
 CB3HUDManager       g_hudManager;
-CRaceState g_raceState;
-bool  g_fe_5A3759;
 int   g_localOwnerId;
 int   g_raceStartDelay;
-bool  g_raceOver;
-bool  g_hudHidden;
-CgsID g_raceMusicId;
-CPad *g_racePad, *g_racePad2;
-char  g_raceLocalPlayer, g_raceLocalPlayer2;
-float g_raceStartTime, g_raceStartTime2;
-bool  g_raceViewReset, g_raceViewFlag;
-bool  g_race2E1ED, g_race2E1EE;
-int   g_race2E1F0;
-int   g_40E128;
-volatile float g_timeNow;
-float g_audioTime; // 0x004AE200
-float g_timeStep;
 void *g_feCurrentScreen;
-bool  g_noFrontEndReturn;
 unsigned int g_2dBatchCount;
 float g_invViewWidth, g_invViewWidth2;
-CTextBank *g_textBank, *g_textBank2;
+#define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
 
 CB3TwoPlayerSplitScreenStage g_splitTask;             // g_game+0x2D5F8
 CTaskLink *volatile g_task = &g_splitTask;

@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/screens/screens_013.cpp: the call sites in 0x8F580, and
 // 0x6C700 for NameEntryActivate (0x7A4F0).
+#include "core/inobject.h"
 #include "frontend/menuoption.h"
 #include "core/textbank.h"
 #include "frontend/widgetmgr.h"
@@ -16,9 +17,8 @@
 #include "common/xmmparam.h"
 #include "common/align.h"
 
-CTextBank *g_textBank;
 unsigned short *g_feTextHeap;
-UTF16 g_playerNames[2][18];
+#define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[2][18])  // 0x004CFAD4
 void *volatile g_n13Escape[] = { &g_feTextHeap, g_playerNames };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 static volatile float g_n13F[4];

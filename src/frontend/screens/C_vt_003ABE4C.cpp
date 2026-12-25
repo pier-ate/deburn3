@@ -1,5 +1,6 @@
 // Front-end screen C_vt_003ABE4C (config/tu_split.csv tu 174, 0x6FCF0-0x70B40, .CRT$XCU segment 167:
 // headers H1 H2 H3 H5 H4 H6 H7). Slot 0 = 0x6FDA0; slot 1 is the shared 0x7F9C0.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -11,7 +12,8 @@
 #include "gamemodes/savestate.h"
 #include "cg1/statemachine.h"
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 #define kFeBlankText ((const unsigned short *)L"  ")      // 0x38E8A8 (pooled literal)
 
 // The screen's +0xC member: this screen's slice of the shared text heap (0x100 characters).
@@ -277,8 +279,7 @@ static __forceinline void LeaveScreen(bool flag)
     g_fe_557A6C = g_game.input.m_b38;
     PlayFeStartSound();
 }
-extern bool g_fe_5A375A;                // 0x005A375A (in an online game)
-extern char g_fe_4D423D;                // 0x004D423D set when the screen is left from step 0 by the box's result 0
+#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D set when the screen is left from step 0 by the box's result 0
 
 // The step-1/3/9 reset: back to step 0 with the 'save failed, continue?' box (text 0x8BC).
 static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)

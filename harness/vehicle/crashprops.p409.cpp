@@ -1,4 +1,5 @@
 // p409_vehi stand-ins for 0x10D1C0 (Func_10D1C0).
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -8,10 +9,7 @@
 
 static void (*volatile g_fp409)();
 static volatile int g_s409;
-int g_numLocalRacers;                       // 0x0073A1C0
-CFlowRecord g_flowRecords[2];               // 0x00737710
-CFlowCar *g_flowCars[64];                   // 0x00731E90
-CTrackAudio g_trackAudio;                   // 0x0040F270
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 void *volatile harness_escape_p409[] = { &g_numLocalRacers, g_flowRecords, g_flowCars, &g_trackAudio };
 static __declspec(noinline) void __fastcall FSink409(int a, int b) { g_s409 = a + b; }
 void (__fastcall *volatile g_pinFSink409)(int, int) = &FSink409;

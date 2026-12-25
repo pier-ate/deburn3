@@ -6,6 +6,7 @@
 #ifndef TRAFFIC_CARVIEW_H
 #define TRAFFIC_CARVIEW_H
 
+#include "core/inobject.h"
 #include "core/matrix.h"
 #include "core/conv.h"                  // MATCH_VOLATILE
 
@@ -112,7 +113,7 @@ void FixSideVelocity(CCarView *a, CCarView *b);
 void DampRowVelocity1(CCarView *a, CCarView *b);
 void DampRowVelocity2(CCarView *a, CCarView *b);
 
-extern CCarMgr g_carMgr;                // 0x0064B310
+#define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
 // A rigid body with a torque accumulator (+0x80) and a matrix pointer (+0xB8).
 struct CBodyView
 {

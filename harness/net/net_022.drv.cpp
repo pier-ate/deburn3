@@ -4,7 +4,6 @@
 #include "net/netvoice.h"
 #include "net/voip_standins.h"
 
-CNetComms g_netComms;
 int       g_out;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CNetComms *c, int i)

@@ -6,6 +6,7 @@
 #define SS_REFRESH
 #define SS_D4700
 #define SS_PLAY                         // Slot1's BeginScreenExit jingle (channel=EAX, the rest on the stack)
+#include "core/inobject.h"
 #include "screen_standins.h"
 #include "../flow/w4a_align.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
@@ -13,14 +14,12 @@
 #include "gamemodes/savestate.h"
 #include "cg1/statemachine.h"
 
-SGameOptions g_options;
 unsigned short *g_feTextHeap;
-CFeHelpText g_fe_46889C;
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void *volatile g_p19Escape[] = { &g_options, &g_feTextHeap, &g_fe_46889C, &g_textBank };
 // Slot1's data (the game writes them elsewhere).
-float g_timeStep;
-bool g_fe_5A375A;
-char g_fe_4D423D;
+#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D
 // esc312: re-escaped g_fe_4D423D, g_fe_5A375A (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_slot1Escape[] = { &g_timeStep, &g_fe_4D423D, &g_fe_5A375A };
 
@@ -129,7 +128,6 @@ extern "C" __declspec(dllexport) void HarnessEntry3()
 
 // Func_70400 (0x70400): this=ESI, key=ECX; the save-confirm flow's callees.
 CSaveJob g_saveJob;
-CSaveDevice g_saveDevice;
 extern "C" char g_saveFlowStorage[0x100];
 char g_saveFlowStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")

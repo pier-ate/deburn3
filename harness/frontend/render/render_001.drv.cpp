@@ -5,14 +5,12 @@
 #include "common/align.h"
 #include "common/pin.h"
 
-CVec4 g_feWhite;
 CVec2 g_feButtonSizes[16];
 static volatile int g_sink;
 
 CVec2 g_feGlyphSizeA[16], g_feGlyphPosA[16], g_feGlyphSizeB[16], g_feGlyphPosB[16];
 CFeUvRect g_feGlyphUvA[16], g_feGlyphUvB[16];
 CVec4 g_feFadeColour2;
-extern C2DTexture *g_feButtonTexture;
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;

@@ -1,5 +1,6 @@
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL) for GenerateProfile 0x172870, which ignores the result.
 // Same shape as harness/audio/audio_014.replay.cpp.
+#define OWN_g_pickupState            // (b6x) config/inobject_keep.txt
 #include "game/raceobj.h"
 #include "ai/aituning.h"
 CB3Game g_game;

@@ -2,6 +2,7 @@
 // and view set-up of the speed/crash blur passes. Only the small helpers are decompiled so far.
 // Not decompiled: 0x318E0 is not a function start (the config/ctxpack extent is a false start: the
 // bytes are the tail of the code before 0x31914 that begins mid-instruction at 0x318DF).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include <xtl.h>
@@ -23,7 +24,7 @@
 
 void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, unsigned short arg);   // 0x31AB0
 float g_blurConst;                                                              // 0x004A1CF4
-extern CTexDict *g_hudTextures;                                                 // 0x004D1FE0
+#define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 extern char g_blurSlotTable[];                                                  // 0x004D6C90 (ResetBlurSlotTable's EAX at 0x2F2CF)
 void HudBeginBatch();                                                           // 0x1C72F0
 void HudEndBatch();                                                             // 0x1C6F30
@@ -33,7 +34,7 @@ extern unsigned int g_2dBatchCount;                                             
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);   // 0x1C75C0
 static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                           // 0x386738 (more entries follow)                                                  // 0x004D6C90
 
-extern float g_padTime;  // 0x004AE200
+#define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 // The +0x70 block of InitBlurView: an inline helper (the split keeps the game's store order) that reads the audio
 // time through a volatile load.
 static inline void InitBlurViewTail(SBlurView *view)
@@ -1125,7 +1126,7 @@ void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMa
 // #define B3_MVP_CAR_CULL_WORKAROUND 1
 #include <math.h>                           // fabsf
 #include "app/racetask.h"                    // g_currentView
-extern float g_worldTime;                    // 0x0060EA20
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 struct CModelBlurState;
 template <class T> static inline T &MvpF(const void *p, int off) { return *(T *)((char *)p + off); }
 
@@ -1164,7 +1165,7 @@ struct SPartPoolMgr
     unsigned __int64 m_used;            // +0xE9C98
 };
 struct CCarMgr;
-extern CCarMgr g_carMgr;                // 0x0064B310
+#define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
 
 // The game reads every product's result from its return slot (never through EAX): a forwarder (esc179).
 static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
@@ -1405,7 +1406,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
 #include "render/graphicsmgr.h"
 
 extern bool g_feClearedFlag;        // 0x004D6B30
-extern bool g_fe_5A3749;                // 0x005A3749
+#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
 extern CFont *g_font;                   // 0x004D6180 (g_graphicsManager+0x10)
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
 void Flush2D();                         // 0x001C69C0

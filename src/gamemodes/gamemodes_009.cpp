@@ -1,5 +1,6 @@
 // Group C mode 0x3A9280, part 1: its virtual overrides 0x27D40-0x28440 (config/tu_split.csv tu 41).
 // This is the online race flow (net session 0x572980): a state machine in m_state (0..0x11).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4 H6 H7
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "core/hconst/h6.h"
@@ -15,7 +16,8 @@
 #include "cg1/statemachine.h"
 
 struct CFrontEndRequest;
-extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner)
+extern class CMenuFlow g_menuFlow;  // 0x00567170
+#define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 
 // The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188), cleared on entry to the

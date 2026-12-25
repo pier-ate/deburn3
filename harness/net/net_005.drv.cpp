@@ -1,5 +1,6 @@
 // Harness driver for src/net/net_005.cpp (shaped like render_010's driver).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 #include "frontend/C_vt_003AB5D8.h"
@@ -7,7 +8,6 @@
 #include "common/pin.h"
 #include "common/align.h"
 
-CVec4 g_feWhite;
 extern float g_barHeight;
 static volatile int g_sink;
 void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
@@ -18,7 +18,6 @@ C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
-struct CTexture *g_feArrowTexture[32];
 float g_feBarUV[12];
 static void (*volatile g_clob)();
 static volatile int g_poly[6];
@@ -29,7 +28,7 @@ void *volatile g_escBar[] = { g_2dCorners, g_feBarUV, g_feArrowTexture };
 // 0x1C7960: pts=EAX, four stack arguments, caller-pop.
 // esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).
 // 0xFB900 DrawFeBar is real source now (p554); its data:
-C2DTexture *g_feBarTexture;             // 0x00464654
+#define g_feBarTexture IN_OBJECT(g_carSlots, 0x63c, C2DTexture **)  // 0x00464654
 float g_feBarUv[11];                    // 0x0057284C
 // esc284: g_barTipWidth/g_barHeight are never written or address-taken in the game, but without the escape
 // 0xFB810 loses its MATCH (7: the g_barHeight load is scheduled after `mov eax,[ebp+8]`, the game loads it first).

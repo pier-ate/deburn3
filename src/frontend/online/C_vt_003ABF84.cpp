@@ -1,5 +1,7 @@
 // Online screen C_vt_003ABF84 (config/tu_split.csv tu 251, 0x96B00-0x977D0, .CRT$XCU segment 239:
 // headers H1 H2 H3 H5 H4 H6).
+#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include <stdlib.h>
@@ -64,7 +66,9 @@ extern CVec4 g_feCaptionColour;                 // 0x00557A00 (g_feFade+0x180)
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 (template)
 extern CFeTextRecord g_fe_56D250;               // 0x0056D250 (the caption's record)
 extern UTF16 g_fe_4682E8[];                     // 0x004682E8 (the caption's text buffer)
-extern struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;    // 0x004678E0
+struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; };
+extern struct SFeStep g_fe_467760[][5];  // 0x00467760
+#define g_fe_4678E0 IN_OBJECT(g_fe_467760, 0x180, SFeCellDraw *)  // 0x004678E0
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);                    // 0x1C3DB0 (callback; only its address is stored)
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)

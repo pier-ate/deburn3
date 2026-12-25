@@ -15,6 +15,7 @@ public:
 };
 #endif
 
-extern CLoadQueue g_loadQueue;          // 0x004AEDDC (g_game+0x7C3C)
+#include "core/inobject.h"
+#define g_loadQueue IN_OBJECT(g_game, 0x7c3c, CLoadQueue *)  // 0x004AEDDC (g_game+0x7C3C)
 
 #endif

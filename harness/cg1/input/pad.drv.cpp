@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/input/pad.cpp.
+#include "core/inobject.h"
 #include <string.h>
 #include "cg1/xinputpad.h"
 #include "game/input.h"
@@ -29,7 +30,7 @@ PIN_FUNC(XInputGetState);
 PIN_FUNC(XInputSetState);
 
 static int (*volatile g_pick)();
-CInput g_input;
+#define g_input IN_OBJECT(g_game, 0x706c, CInput *)  // 0x004AE20C
 CXInputPad g_pads[4];
 float g_motor[2];
 

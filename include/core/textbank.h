@@ -9,7 +9,12 @@ struct CTextBank
     char                    pad[0xc];
     const unsigned short  **strings;    // +0x0C (UTF-16)
 };
-extern CTextBank *g_textBank;           // 0x004D532C
+#include "core/inobject.h"
+#ifndef OWN_g_textBank
+#define g_textBank IN_OBJECT(g_game, 0x2e18c, CTextBank **)  // 0x004D532C
+#else
+extern CTextBank *g_textBank;  // 0x004D532C (config/inobject_keep.txt)
+#endif
 
 // Relocate a text bank loaded as one block (+0x08 string count, +0x0C offsets made into pointers)
 // and store it in *out. 0x00020930 (data=EAX, out=ECX; src/app/C_vt_003A939C.cpp), called by the

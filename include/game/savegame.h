@@ -3,6 +3,7 @@
 #ifndef GAME_SAVEGAME_H
 #define GAME_SAVEGAME_H
 
+#include "core/inobject.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/saveflow.h"
 
@@ -164,7 +165,7 @@ void StartLoad();                          // 0x18700 (no arguments; p118_fe)
 
 extern CSaveGame       g_saveGame;      // 0x00420C88
 extern SGameProgress   g_progress;      // 0x0044D680
-extern SGameOptions    g_options;       // 0x004AE1A0 (= g_game+0x7000)
+#define g_options IN_OBJECT(g_game, 0x7000, SGameOptions *)  // 0x004AE1A0 (= g_game+0x7000)
 extern CSaveJob        g_saveJob;       // 0x0044CAA8 (p128_fe: the slot save job)
 extern SProfileRecord *g_profile;       // 0x0044CFBC (once also g_goalSet; racestats.h's CGoalSet is a view of the record)
 

@@ -1,6 +1,7 @@
 // Front-end widget C_vt_003AB518 (config/tu_split.csv, 0xC3370-0xC4170, g_widgetMgr+0x7580): a
 // pool of 32 cached sprites (+0x0C), the current one (+0x8C), the root node (+0x90) and an
 // animated value (+0xA4 moving towards +0xA8). (p7_fe)
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/maths.h"
@@ -52,7 +53,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 }
 
 #include "frontend/C_vt_003AB5D8.h"       // CFeSprite
-extern unsigned int g_c518Clock;        // 0x004D4234 (a millisecond counter inside g_game's input block)
+#define g_c518Clock IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x004D4234 (a millisecond counter inside g_game's input block)
 extern float g_fe_570418;               // 0x00570418
 extern float g_fe_570410;               // 0x00570410
 extern float g_fe_570414;               // 0x00570414

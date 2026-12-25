@@ -20,7 +20,6 @@ void DrawFeSolidQuad(const CVec4 *, const CVec2 *, const CVec2 *, int) { g_feClo
 CVec4 g_feListColour;                   // 0x00557980
 CVec2 g_fePivotHalf;                    // 0x004075D0
 CFeUVRect g_feIconUVs[16];              // 0x005576B0
-CTextBank *g_textBank;                  // 0x004D532C
 CCarSlots g_carSlots;                   // 0x00464018
 // h6w: 0xF68E0 CFeSprite::SetText = the real body (0xCB5F0 31 -> MATCH: a stand-in took pos in EDI, the real one on the
 // stack, which decides the text block's schedule). What render_004.cpp needs beyond it stays unresolved.
@@ -28,7 +27,6 @@ CCarSlots g_carSlots;                   // 0x00464018
 void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }
 void *volatile g_cb5f0Escape[] = { &g_feListColour, &g_fePivotHalf, g_feIconUVs, &g_textBank, &g_carSlots };
 
-bool g_race2E1EE;                       // 0x004D538E
 C_vt_003AB5C0 g_widget;
 CFeListPos    g_list;
 

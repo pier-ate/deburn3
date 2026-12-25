@@ -16,7 +16,6 @@ static volatile int g_s0Sink[16];
 static volatile float g_s0F[2];
 static void *volatile g_s0Esc[4];
 void *(*g_onlineAlloc)(int size, int flags);
-void *g_fe_57C1C4;
 // esc329: re-escaped g_fe_57C1C4 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_s0Pin[] = { &g_onlineAlloc, &g_fe_57C1C4 };
 

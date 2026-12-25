@@ -4,10 +4,8 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-bool         g_musicFlag_40FBAE;
 float        g_sfxScaleC = 0.455f, g_sfxScaleD = 0.6f;     // 0x3EC930/4 (.data; SetMode's fades)
 // (no escape: in the game the address is never taken, so LTCG knows no pointer store aliases them)
-CMusicPlayer g_musicPlayer;
 unsigned __int64 g_music_73A190;
 struct CMusicPreset { int v[0x16]; };
 CMusicPreset g_musicPreset;

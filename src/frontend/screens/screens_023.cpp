@@ -1,5 +1,6 @@
 // Front-end screen C_vt_003ABFE4 (g_screenMgr+0x2324): its activation (config/tu_split.csv, 0x85440-0x85590).
 // A two-entry pick list; the entry in +4 is the starting cursor.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -11,7 +12,8 @@
 template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
 
 extern float g_fe_56C238;               // 0x0056C238 the menu width
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 struct CPickView
 {

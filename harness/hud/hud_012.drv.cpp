@@ -8,9 +8,7 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 #include "cg1/twod.h"
 #include "common/align.h"
 
-CTextBank *g_textBank;
 UTF16 g_minusSign;
-CFont *g_hudFont;
 CB3HUDManager g_hudManager;
 float g_hudGridRight, g_hudGridLeft;
 static void (*volatile g_hudFp)();

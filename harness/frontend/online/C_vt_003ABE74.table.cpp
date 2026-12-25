@@ -6,5 +6,4 @@
 CVec4 g_feTextColour;
 int g_fe_557740[4];
 CFont *g_fontSmall;
-struct CTexture *g_feArrowTexture[32];
 void *volatile g_tableEsc[] = { &g_feTextColour, g_fe_557740, &g_fontSmall, g_feArrowTexture };

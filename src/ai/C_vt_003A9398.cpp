@@ -1,4 +1,5 @@
 // Per-player flow state helper (config/tu_split.csv tu 452, 0x168360-0x168A40). Placeholder names.
+#include "core/inobject.h"
 #include "race/playerflow.h"
 
 // FUNCTION: 0x00168360
@@ -27,15 +28,13 @@ void Flow_PickSubState(CPlayerFlow *flow)
 #include "game/savegame.h"         // g_options (0x4AE1A0; +0x3D per-player view flag)
 
 extern CB3EffectsManager  g_effectsManager;                     // 0x005A9A00 (its head is a timer)
-extern CAudioGame g_audioGame40E120;        // 0x0040E120
-extern int   g_audio4D53AC;                 // 0x004D53AC (frame count of the last step)
-extern float g_timeStep;                    // 0x004AE1FC (frame time, seconds)
-extern bool  g_camFlag1;                    // 0x004D53BD
-extern bool  g_camFlag2;                    // 0x004D53BE
+#define g_audioGame40E120 IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
+#define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
+#define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 extern float g_audio3EBFD0;                 // 0x003EBFD0
-extern float g_flow411E50;                  // 0x00411E50 (reset to 0 when the state is left)
+#define g_flow411E50 IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
 extern bool  g_feFlag_55927E;               // 0x0055927E
-extern char  g_racerSlotObjs64B38C[];       // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
+#define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
 static inline char *MvpFlowAt(CPlayerFlow *f, int ofs) { return (char *)f + ofs; }
 // esc526: taken at each use (the game reloads the flow per arm; locals at the top hoisted `lea edi,[flow+0x2F0]`).

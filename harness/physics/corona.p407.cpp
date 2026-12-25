@@ -12,7 +12,6 @@ static volatile float g_f407;
 static void *volatile g_esc407[2];
 static __declspec(noinline) void __fastcall FSink407(int a, int b) { g_s407 = a + b; }
 void (__fastcall *volatile g_pinFSink407)(int, int) = &FSink407;
-const unsigned char *g_cueTable;                // 0x0073767C
 void *volatile g_esc407t[] = {&g_cueTable};
 
 void CScrapeMgr::AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat)

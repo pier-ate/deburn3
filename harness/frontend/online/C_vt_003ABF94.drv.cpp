@@ -3,7 +3,6 @@
 #define FE_STANDIN_PLAY
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_WIDGETMGR
@@ -18,7 +17,6 @@ CTextBank *g_textBank;
 #include "common/align.h"
 
 CFeTexDict g_feTexDict;
-CBuddyClient g_buddyClient;
 const CVec2 g_feListPivot = CVec2(0.5f, 0.0f);
 const CVec2 g_feListAnchor = CVec2(600.0f, 112.0f);
 // These sit inside widgets whose addresses escape (recipe 7).

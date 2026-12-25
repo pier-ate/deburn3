@@ -5,6 +5,7 @@
 #ifndef NET_NETVOICE_H
 #define NET_NETVOICE_H
 
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "net/dirtysock_min.h"
 
@@ -65,6 +66,10 @@ public:
     void SetVoicePort(int port);
 };
 
-extern CNetComms g_netComms;                   // 0x0057392C (= session + 0xFAC)
+#ifndef OWN_g_netComms
+#define g_netComms IN_OBJECT(g_netSession, 0xfac, CNetComms *)  // 0x0057392C (= session + 0xFAC)
+#else
+extern CNetComms g_netComms;  // 0x0057392C (config/inobject_keep.txt)
+#endif
 
 #endif

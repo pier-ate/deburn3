@@ -1,5 +1,6 @@
 // Online screen opener (config/tu_split.csv tu 254, 0x98E80-0x99130, .CRT$XCU segment 242:
 // headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -25,8 +26,9 @@
 #include "net/netsession_min.h"
 #include "frontend/textpanel.h"
 
-extern char g_fe_559F8C[];                      // 0x00559F8C
-extern CFeHelpText g_fe_46889C;                 // 0x0046889C the single help entry
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 // esc309: this screen's own copies; the g_feJoin* names belong to 0x4053B0.. (C_vt_003ABE7C.cpp, 0x9C360), and sharing
 // them made both functions read one set of globals in a full link.
 #include "core/vec2init.h"

@@ -2,6 +2,3 @@
 // undefined under /FORCE:UNRESOLVED and so shared one address (tools/foldaudit.py FOLD/DATA/unres). Address-only
 // use: non-LTCG definitions with a stand-in layout (the real class has virtuals; only the address is read).
 class CB3GameMode { char pad[0x58]; };
-CB3GameMode g_teamRules2;
-CB3GameMode g_modeNoGoalsB;
-CB3GameMode g_teamRules3;

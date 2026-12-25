@@ -1,5 +1,7 @@
 // Harness driver for src/net/C_vt_003AC6E8.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+#define OWN_g_localSlotA            // (b6x) config/inobject_keep.txt
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
@@ -36,11 +38,7 @@ void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap);
 void ClearPlayerFlag4B0(CNetPlayer *p);
 
 int g_netClock;
-int g_netClockBase;
-bool g_fe_5A375A;
-CSnapshotBuffer g_snapshot;
 volatile int g_sink;
-CNetComms g_netComms;
 static void (*volatile g_fp)();
 
 // 0x1B7380 (this=EDI; online_001): clobbers like the real one.
@@ -131,7 +129,7 @@ void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos);
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
 // 0x103660 callees (not decompiled)
-CVec4 g_netWorldMin, g_netWorldMax;  // g_netWorldMargin: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
+#define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)    // 0x00752D70 g_netWorldMargin: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
 static volatile float g_fa, g_fb, g_fc;
 extern float g_netAngleScale;      // 0x5A3964
 
@@ -145,9 +143,7 @@ extern "C" double __cdecl ceil(double x) { g_ceilBox = x; g_fp(); return g_ceilB
 void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
 CB3Game g_game;
 void *volatile harness_escape_race197[] = {&g_game};
-int g_hudCarCount;
 int *volatile g_drvEscCarCount = &g_hudCarCount;    // i5s: written by game code outside this module (0x1020A0 keeps its count in a slot)
-CFlowCar *g_flowCars[64];
 bool CB3Game::IsShowingReplay() { g_escape = this; g_fp(); return g_sink != 0; }
 
 // 0xFBE60 SeqDiff (net_009.cpp, matching): the real body.
@@ -183,7 +179,6 @@ struct CPoseMatrixFull : CMatrix
     void PackFull(struct SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const struct SByte3 *in, const struct SPoseTailPack *tail, unsigned short extra);
 };
 char g_sessionStorage197[0x1c8];
-CSnapSession *g_session = (CSnapSession *)g_sessionStorage197;
 void *volatile g_escSession[] = { &g_session };
 // DealWithShuntsAndSlams (0x102810) is now defined in src (p269_net).
 
@@ -196,14 +191,13 @@ bool __stdcall AllPeersReady(CNetPlayer *p);
 struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(unsigned short now, unsigned short last); };
 extern int g_sampleRingSize;
 extern int g_netStampLead;
-float g_audioTime;
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 void *volatile harness_escape_audio[] = {&g_audioTime};
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 void MatrixToQuatAxis(CVec4 *out, const float *m);
 CVec4 g_boundsMargin;  // g_boundsMax0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMax1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
-extern int g_420C18;
-CRaceState g_raceState;
+int g_idBlock[31];      // 0x00420BE0 (b6x: g_420C18 is its [14])
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
@@ -262,9 +256,6 @@ void NullFunction() {}
 extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { g_escape = s; g_escape = f; g_fp(); return g_sink; }
 PIN_FUNC(sscanf);
 
-CB3TrafficVehicle g_trafficDrivers[8];
-CB3TrafficSystem g_trafficSystem;
-CCarMgr g_carMgr;
 void *volatile harness_escape_pose[] = {&g_trafficDrivers, &g_trafficSystem, &g_carMgr};
 void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e);
 // 0x114910 (online/vehicle surfaces; this=ECX, six stack args, ret 0x18): stand-in.
@@ -277,7 +268,6 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
 }
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
 PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
-char g_64ACE8[16];      // 0x0064ACE8
 // 0x10EC10 (src/vehicle/crashprops.cpp, matching): vel=EAX, this=EBX, three stack args, ret 0xc.
 static int g_cpA, g_cpB, g_cpN;
 static int g_cpArr[8];

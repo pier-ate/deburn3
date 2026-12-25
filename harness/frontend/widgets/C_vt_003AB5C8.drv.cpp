@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB5C8.cpp.
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "core/inobject.h"
 #include "frontend/feheap.h"
 #include "frontend/C_vt_003AB5C8.h"
 #include "frontend/C_vt_003AB5D8.h"
@@ -25,9 +26,9 @@ static volatile float g_skf, g_skf2;
 #include "frontend/febar.h"
 #include "hud/awardswidget.h"
 
-CVec4 g_feWhite, g_feTextColour, g_feTextColour2;
-CTextBank *g_textBank;
-extern struct CTexture *g_feSettingsTexture;
+CVec4 g_feTextColour, g_feTextColour2;
+struct CTexture;
+#define g_feSettingsTexture IN_OBJECT(g_carSlots, 0x5e8, struct CTexture **)  // 0x00464600
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C6850: the real body; this=ECX, layer=EAX, parent on the stack (ret 4).

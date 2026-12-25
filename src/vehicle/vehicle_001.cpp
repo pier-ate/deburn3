@@ -1,6 +1,7 @@
 // Vehicle TU 368 (config/tu_split.csv, 0x104770-0x1064B0). The first two functions are not vehicle
 // code (see the split-correction notes in the n1_veh report): a net voice setter and a text-block
 // helper.
+#include "core/inobject.h"
 #include <string.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include <float.h>
@@ -1161,7 +1162,7 @@ void CPlayerCar::Func_106370()
 
 // 0x0064AE18, stride 0x3C: per racer slot timers (hud/countdownwidget.h has the full view).
 struct CRacerTimerRec { float timeLeft; char pad04[0x3C - 4]; };
-extern CRacerTimerRec g_racerTimers[];
+#define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimerRec (*)[])  // 0x0064AE18
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 

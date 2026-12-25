@@ -1,4 +1,5 @@
 // Online game session object (config/tu_split.csv tu 356, 0xFC300-0xFDB40; g_netSession, 0x572980).
+#include "core/inobject.h"
 #include "net/netsession_min.h"
 #include <stdio.h>
 #include <string.h>
@@ -12,12 +13,12 @@
 #include <new>
 #include "app/feloader.h"                               // g_frontEnd 0x004D4008
 
-extern int g_netTick;                                   // 0x005729F8
+#define g_netTick IN_OBJECT(g_netSession, 0x78, int *)  // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
-extern char g_lobbyAddrText[];                          // 0x0057C0F8
-extern unsigned g_lobbyAddr;                            // 0x005733DC
+#define g_lobbyAddrText IN_OBJECT(g_netSession, 0x9778, char (*)[])  // 0x0057C0F8
+#define g_lobbyAddr IN_OBJECT(g_netSession, 0xa5c, unsigned *)  // 0x005733DC
 extern int g_netClock32;                                // 0x004D6B2C (read at 0xFD41B; int, see Func_FD400)
-extern char *g_activeScreen;                            // 0x004D5370
+#define g_activeScreen IN_OBJECT(g_game, 0x2e1d0, char **)  // 0x004D5370
 // Link-only (RULES p572): the game reloads 0x4D5370 after the host-id store (Func_FCD60) and never takes its address; the
 // harness escapes it (netsession.drv g_netEscP425), in the final link LTCG would hoist the load. /OPT:REF drops it.
 __declspec(selectany) void *volatile g_linkEscapeNetScreen[] = { &g_activeScreen };
@@ -620,12 +621,12 @@ static struct SNetSessionInit
 // p561: the whole body, from the disassembly (it was a one-test draft calling a trap).
 extern float g_net478928;                               // 0x00478928 (set to 50.0 every frame; reader not identified)
 extern float g_net468924;                               // 0x00468924 (same)
-extern float g_timeStep;                                // 0x004AE1FC (frame time, seconds)
+#define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
 void __stdcall NetPollLobbyPeer(CNetSession *sess);     // 0x000FD830 (below)
 extern "C" void BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (EA buddy API, cdecl; not decompiled)
 extern "C" void BuddyApiSetPresence(BuddyApiRefT *ref, int presence);   // 0x00211750 (EA buddy API, cdecl; stores into the roster entry)
 static const float kNetDefaultRange = 50.0f;            // 0x003B16B8
-extern CBuddyClient g_buddyClient;                      // 0x0057C1CC (the session's buddy client, named directly)
+#define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC (the session's buddy client, named directly)
 
 // Services NetConn and stamps the link (+0x10) with the 16-bit net clock; returns the link status (+0x14).
 static inline int NetLinkPoll(CXNetLink *link)
@@ -840,7 +841,7 @@ void CNetSession::Func_FDAC0()
     }
 }
 
-extern bool g_fe_5A3759;                                // 0x005A3759
+#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 
 // FUNCTION: 0x000fcd60
 // Host change: stamps the clock, re-registers the pair table (or restarts the sync) around
@@ -972,8 +973,8 @@ void *__cdecl Crt_2147A0(void *entry, int a, int b, int c);     // 0x002147A0
 int __cdecl Crt_214910(void *blk, int *outA, int *outB);        // 0x00214910
 void __cdecl Crt_214840(void *blk, int ms, void *entry);        // 0x00214840
 void __cdecl Crt_NullSub20CD0(void *blk);                       // 0x00020CD0 (ICF'd empty function)
-extern float g_audioTime;                                       // 0x004AE200
-extern bool g_fe_57BD1C;                                        // 0x0057BD1C lobby client +0x20: in a game
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
+#define g_fe_57BD1C IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
 
 // The player record's address part (the SetAddress body is src/net/net_009.cpp's).
 struct CNetPlayerAddr
@@ -1008,7 +1009,7 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
 // looks for a player still at state 0 (+0x4F0), asks the lobby's list entry for it through the
 // +0x30E1C block and waits (state 1); when the block reports an address the player gets it (state 2) and
 // the voice peer is connected, otherwise (or after 15 s) the player is failed (state 4).
-extern float g_padTime;  // 0x004AE200
+#define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 void NullFunction();
 void __stdcall NetPollLobbyPeer(CNetSession *sess)
 {
@@ -1078,15 +1079,13 @@ void __stdcall NetPollLobbyPeer(CNetSession *sess)
 char g_netBufA468928[0x8000];                            // 0x00468928
 char g_netBufB470928[0x8000];                            // 0x00470928
 CNetSession g_netSession;                                // 0x00572980
-char g_5A3180[640];                                      // 0x005A3180
-int g_5A3400;                                            // 0x005A3400
-float g_5A3718;                                          // 0x005A3718
-int g_fe_5A3740;                                         // 0x005A3740
-bool g_fe_5A3749;                                        // 0x005A3749
-bool g_fe_5A3759;                                        // 0x005A3759
-bool g_fe_5A375A;                                        // 0x005A375A
-int g_netClockBase;                                      // 0x005A3760
-float g_5A3764;                                          // 0x005A3764
-int g_5A3768;                                            // 0x005A3768
-bool g_5A376C;                                           // 0x005A376C
+#define g_5A3180 IN_OBJECT(g_netSession, 0x30800, char (*)[640])  // 0x005A3180
+#define g_5A3400 IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400
+#define g_5A3718 IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718
+#define g_fe_5A3740 IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740
+#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
+#define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
+#define g_5A3764 IN_OBJECT(g_netSession, 0x30de4, float *)  // 0x005A3764
+#define g_5A3768 IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768
+#define g_5A376C IN_OBJECT(g_netSession, 0x30dec, bool *)  // 0x005A376C
 // ==== end of data ====

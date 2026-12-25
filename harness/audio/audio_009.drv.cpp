@@ -3,7 +3,6 @@
 #include "audio/ambientaudio.h"
 #include "soundcore.standins.h"
 
-CRandom g_audioRandom;
 extern const CgsID kStartSound;
 void *volatile harness_escape2 = &g_audioRandom;
 

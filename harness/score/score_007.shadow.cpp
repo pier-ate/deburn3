@@ -17,7 +17,6 @@ float         g_shadowConst[4];         // 0x004D6730
 SShadowPosVert g_shadowVerts[8];        // 0x0054F058
 SShadowVert   g_shadowQuad[8];          // 0x0054F064
 DWORD         g_debugVertexShader;      // 0x00460764
-CTexDict     *g_hudTextures;            // 0x004D1FE0
 static void (*volatile g_s7Fp)();
 static volatile int g_s7Sink;
 void *volatile g_s7ShadowEscape[] = { g_shadowQuad, g_shadowVerts, &g_debugVertexShader, g_shadowMatrix, g_shadowConst,

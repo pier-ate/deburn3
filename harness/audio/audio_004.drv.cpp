@@ -1,4 +1,5 @@
 // Harness driver for src/audio/audio_004.cpp.
+#include "core/inobject.h"
 #include "sfxplayer.standins.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
@@ -6,9 +7,8 @@
 // Only the address of the rules object is used; a plain stand-in type keeps the 67-slot vtable
 // out of the case.
 class CB3GameMode { public: int pad[4]; };
-CB3GameMode g_mode4D4BD8;
+#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3GameMode *)  // 0x004D4BD8
 CB3Game g_game;
-CRaceState g_raceState;
 void *volatile harness_escape_race[] = {&g_game, &g_raceState, &g_mode4D4BD8};
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the mode is kept in ESI across its

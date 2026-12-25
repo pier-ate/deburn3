@@ -1,6 +1,7 @@
 // Harness driver for src/traffic/C_vt_003B1188.cpp. Call sites shaped like the originals.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20" /FORCE:UNRESOLVED
 // (esc193: the game's inliner thresholds, so TransformPoint 0x13CA0 is called out of line as in 0x125E20/0x126520.)
+#include "core/inobject.h"
 #include "common/pin.h"
 #include "traffic/carview.h"
 #include "gamemodes/carparts.h"
@@ -12,14 +13,11 @@
 #include "world/worldenv.h"
 
 struct CCarMgr { char pad[0xE7000]; };
-CCarMgr g_carMgr;                       // 0x0064B310
-CTrackAudio g_trackAudio;               // 0x0040F270
 volatile int g_sink;
 static CVec4 *volatile g_aligned;
 
-CFlowRecord g_flowRecords[2];           // 0x00737710
 CVec4 g_vecUp;                          // 0x0040A8C0
-extern float g_worldTime;               // 0x0060EA20 (standins.cpp)
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (standins.cpp)
 void *volatile harness_escape[] = { &g_carMgr, &g_trackAudio, g_flowRecords, &g_vecUp, &g_worldTime };
 
 // Round M8: the physics set-up helpers.

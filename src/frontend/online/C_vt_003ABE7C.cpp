@@ -1,5 +1,6 @@
 // Online friends list C_vt_003ABE7C (config/tu_split.csv tu 257, 0x9C330-0x9EA20, .CRT$XCU segment
 // 244: headers H1 H2 H3 H5 H4 H6).
+#include "core/inobject.h"
 #include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -27,8 +28,9 @@
 extern const char g_lobbyRequestData[];        // 0x003830E0 ""
 #include "frontend/fesprite.h"                          // g_feTextColour
 
-extern char g_fe_559F8C[];                      // 0x00559F8C
-extern CFeHelpText g_fe_46889C;                 // 0x0046889C the single help entry
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 #include "core/vec2init.h"
 extern SVec2Init g_feJoinTextPosData;  // 0x004053B0 {0, 168}
 #define g_feJoinTextPos ((CVec2 &)g_feJoinTextPosData)

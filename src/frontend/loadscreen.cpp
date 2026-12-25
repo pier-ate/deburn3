@@ -1,5 +1,6 @@
 // Front-end load screen / menu-selection TU (config/tu_split.csv tu 119, 0x60570-0x63B80).
 // Placeholder names.
+#include "core/inobject.h"
 #include "frontend/loadscreen.h"
 #include "frontend/fesprite.h"
 #include "hud/hudwidget.h"
@@ -84,7 +85,9 @@ void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots)
 // Flag tables the menu lists are built from (0x44D00B.. = the saved profile, 0x44D4FB.. = its copy).
 extern bool g_goalDoneCopy[20];         // 0x0044D4FB
 extern bool g_profileGoalsCopy[20], g_44D5F4[20];
-extern bool g_44D0F0[10], g_44D5E0[10];
+extern struct SProfileStats g_profileStats;  // 0x0044D0F0
+#define g_44D0F0 IN_OBJECT(g_profileStats, 0, bool (*)[10])  // 0x0044D0F0
+extern bool g_44D5E0[10];
 extern bool g_44D0FA[10], g_44D5EA[10];
 extern bool g_goalExtraCopy[10];        // 0x0044D118
 extern bool g_44D608[10];
@@ -698,15 +701,14 @@ extern int g_screenHeight;              // 0x004D6530
 extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: was swapped)
 extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
-extern int g_fe_4D4244;                 // 0x004D4244 (include/frontend/femisc.h)
-extern int g_fe_4D537C;                 // 0x004D537C (g_game+0x2E1DC)
-extern char g_fe_559F8C[];              // 0x00559F8C
-extern CInput g_input;                  // 0x004AE20C
+#define g_fe_4D4244 IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244 (include/frontend/femisc.h)
+#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C (g_game+0x2E1DC)
+#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
+#define g_input IN_OBJECT(g_game, 0x706c, CInput *)  // 0x004AE20C
 extern float g_fe_557870;               // 0x00557870
 extern float g_fe_5592C8;               // 0x005592C8
 extern float g_fe_557854;               // 0x00557854 (fade-out ramp scale; placeholder name)
 extern float g_fe_557868;               // 0x00557868 (fade-in ramp scale; placeholder name)
-extern bool  g_fe_5A3759;
 struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feObject+0x1F0), slot 0
 
 // esc568: Func_636D0's CVec2 `scale` realigns its frame in our whole-program link (`and esp,-8`, the game has a
@@ -1703,8 +1705,8 @@ extern char g_feViewMem464730[];               // 0x00464730 (the front-end spri
 #include "core/vec4init.h"
 extern SVec4Init g_feColourScale3FFE70Data;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 #define g_feColourScale3FFE70 ((CVec4 &)g_feColourScale3FFE70Data)
-extern int g_fe559668;                         // 0x00559668
-extern int g_fe55966C;                         // 0x0055966C
+#define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
+#define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 // Links a widget into the front-end widget list and gives it `layers` sprite layers (the inline CFeWidget::Register,
 // on a raw widget address: +4 next, +8 first layer, +0xA active, +0xB).
 static __forceinline void FeRegisterWidget(char *w, int layers)
@@ -1893,8 +1895,8 @@ void Func_60570(CWidgetMgr *mgr)
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
 extern SVec4Init g_feColourScale3FFE70Data;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 #define g_feColourScale3FFE70 ((CVec4 &)g_feColourScale3FFE70Data)
-extern int g_fe559668;                         // 0x00559668
-extern int g_fe55966C;                         // 0x0055966C
+#define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
+#define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
 void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (MVP draft above, unresolved in the harness)
 
 static inline void SetColour(CVec4 &c, float r, float g, float b, float a)
@@ -2002,9 +2004,9 @@ void MarkGoals(SProfileRecord *record, const unsigned *mask);                   
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
 extern int g_44D15C;                    // 0x0044D15C events unlocked
 extern int g_44D160;                    // 0x0044D160 vehicles unlocked
-extern CB3GameMode g_teamRules2;        // 0x004D4CF4 (g_game+0x2DB54)
-extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
-extern CB3GameMode g_teamRules3;        // 0x004D4DFC (g_game+0x2DC5C)
+#define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)  // 0x004D4CF4 (g_game+0x2DB54)
+#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C (g_game+0x2DBAC)
+#define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x00061fc0
 // (w25b 126 -> MATCH: the track is one CgsID read once and handed to ProfileAdd as its two halves, declared before

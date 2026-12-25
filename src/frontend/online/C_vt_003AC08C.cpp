@@ -1,5 +1,6 @@
 // Online list screen C_vt_003AC08C (config/tu_split.csv tu 259, 0xA4900-0xA52F0, .CRT$XCU segment
 // 246: headers H1 H2 H3 H5 H4 H6).
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/online/screens_C_vt_003AC08C.h"
@@ -19,7 +20,8 @@
 #include "game/raceobj.h"
 #include <string.h>
 
-extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern struct CFeHelpText g_feHelp;  // 0x0046889C
+#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x000a4900 ?Activate@COnlineScreen3AC08C@@
 // (esc114: ListBuddies is virtual in the game, so the stand-in is pinned with PIN_METHOD and keeps this=ECX

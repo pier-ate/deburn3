@@ -11,7 +11,6 @@
 static void (*volatile g_cbClob)();
 static volatile int g_cbSink[16];
 CGraphicsManager g_graphicsManager;
-bool g_fe_57BD1C;
 void *volatile g_cbEsc[] = { &g_graphicsManager, &g_fe_57BD1C };
 
 struct CbPinned { void Touch(); };

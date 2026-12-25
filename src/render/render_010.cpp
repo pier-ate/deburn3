@@ -11,6 +11,7 @@
 // instance. That is the street furniture and the near trees: lamp posts, signs, banners.
 // The crash props (0x1ACE00) use the same draw with g_streamIndex+0x3C types and the matrices of
 // the crash-prop table 0x737674.
+#include "core/inobject.h"
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
@@ -31,7 +32,7 @@ int FrustumTest(void *frustum, const void *corners);   // 0x1B23F0 (RW, cdecl): 
 extern "C" void LightDraw(int a, int b, int c);    // 0x1D7D10 (RW draw, cdecl)
 extern CLightVolume g_lightVolume;                  // 0x00549E50
 struct CSnapSession;
-extern CSnapSession *g_session;                     // 0x004D5370
+#define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 
 template <typename T>
 static __forceinline T &F(const void *base, int offset)

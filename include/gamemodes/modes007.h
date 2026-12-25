@@ -4,6 +4,7 @@
 #ifndef GAMEMODES_MODES007_H
 #define GAMEMODES_MODES007_H
 
+#include "core/inobject.h"
 #include "gamemodes/gamemode.h"
 #include "gamemodes/modec.h"
 
@@ -34,9 +35,10 @@ struct SModeSlot
     void Func_27AD0();                  // 0x00027AD0 (this=ESI; per-frame slot update; not decompiled)
 };
 
-extern int g_60EA24;                    // 0x0060EA24
-extern char g_64ACE8[];                 // 0x0064ACE8 (placeholder; passed to 0x10DCA0)
-extern char g_463C78[];                 // 0x00463C78 (placeholder; passed to 0x61FC0)
+#define g_60EA24 IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
+#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (placeholder; passed to 0x10DCA0)
+extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
+#define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (placeholder; passed to 0x61FC0)
 struct CSlotCar;
 // 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA);   // zeroA=ESI, zeroB=EDI
@@ -50,7 +52,7 @@ static __forceinline void CrashStartCall(void *table, void *car, int slot, int z
 }
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall Func_61FC0(const void *request);
-extern bool g_752D81;                   // 0x00752D81 (cleared by the 0x3A9170 mode start)
+#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared by the 0x3A9170 mode start)
 extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
 extern int   g_3C84B4[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrites them with the lap source's tuning, truncated)
 extern float g_3C84A8[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)

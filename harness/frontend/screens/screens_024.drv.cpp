@@ -70,7 +70,6 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
 }
 // 0xF0910 Release (slot 1, called directly): this=ECX.
 void CB3VOptionsSelectComponent::Release() { ((CSsPinned *)this)->Touch(); }
-volatile float g_timeNow;
 bool CPad::IsComboHeld() { return g_ssSink[20] != 0; }
 #include "../../../src/game/game_001.cpp"
 #include "../../../src/game/game_002.cpp"

@@ -1,6 +1,7 @@
 // Menu-flow helpers of the states C_vt_003AC1C4 (+0x240) / C_vt_003AC1D4 (+0x100) and the OnMessage
 // of C_vt_003AC1D8 (+0x228) / C_vt_003AC1C8 (+0x528) (config/tu_split.csv, 0x6B7A0-0x6C920).
 // 0x6B920 (C_vt_003AC1C4::OnMessage) and 0x6C410 (C_vt_003AC1D4::OnMessage) are not decompiled yet.
+#include "core/inobject.h"
 #include "frontend/toursetup.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -23,11 +24,11 @@
 // Placeholder front-end globals (.data; owners elsewhere).
 extern int g_fe_463B08;                 // 0x00463B08
 extern int g_fe_463C3C;                 // 0x00463C3C (g_tourEvent + 0xC)
-extern int g_fe_55C44C[4];              // 0x0055C44C
-extern int g_fe_559F70[5];              // 0x00559F70
-extern bool g_fe_559F88;                // 0x00559F88
-extern int g_fe_55C468;                 // 0x0055C468
-extern unsigned g_fe_55BDA0[5];         // 0x0055BDA0 saved tour pick: track lo/hi, event lo/hi, +0x10
+#define g_fe_55C44C IN_OBJECT(g_screenMgr, 0x30bc, int (*)[4])  // 0x0055C44C
+#define g_fe_559F70 IN_OBJECT(g_screenMgr, 0xbe0, int (*)[5])  // 0x00559F70
+#define g_fe_559F88 IN_OBJECT(g_screenMgr, 0xbf8, bool *)  // 0x00559F88
+#define g_fe_55C468 IN_OBJECT(g_screenMgr, 0x30d8, int *)  // 0x0055C468
+#define g_fe_55BDA0 IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0 saved tour pick: track lo/hi, event lo/hi, +0x10
 bool __stdcall NameEntryActivate(void *screen);   // 0x7A4F0 (screens_013.cpp)
 void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self);   // 0x6C700 (below)
 extern bool g_fe_463D4C;                // 0x00463D4C

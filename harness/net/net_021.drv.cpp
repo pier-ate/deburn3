@@ -6,7 +6,6 @@
 #include "net/netvoice.h"
 #include "net/voip_standins.h"
 
-CNetComms g_netComms;
 
 struct CNetPlayerStandIn
 {

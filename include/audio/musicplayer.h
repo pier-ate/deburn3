@@ -4,12 +4,13 @@
 // Was include/frontend/musicplayer.h.
 #ifndef AUDIO_MUSICPLAYER_H
 #define AUDIO_MUSICPLAYER_H
+#include "core/inobject.h"
 #include "core/conv.h"                  // MATCH_VOLATILE
 
 // m_mode is MATCH_VOLATILE in every TU (one class layout for the whole program); a caller whose inlined
 // SetMode forwards the just-stored mode uses SetModeForwarded.
 
-extern bool g_musicFlag_40FBAE;         // 0x0040FBAE
+#define g_musicFlag_40FBAE IN_OBJECT(g_soundMgr, 0x489e, bool *)  // 0x0040FBAE
 extern float g_sfxScaleC;               // 0x003EC930 (0.455, .data: the normal music fade)
 extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: the fast fade, modes 4/5/6)
 
@@ -174,6 +175,6 @@ public:
     MATCH_VOLATILE int m_mode;          // +0x5F8 (re-read after every store in the original; plain int loses MATCH 0x154110 / 0x153F80, esc173)
 };
 
-extern CMusicPlayer g_musicPlayer;      // 0x004115E8
+#define g_musicPlayer IN_OBJECT(g_soundMgr, 0x62d8, CMusicPlayer *)  // 0x004115E8
 
 #endif

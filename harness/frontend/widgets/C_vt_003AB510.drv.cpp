@@ -9,6 +9,7 @@ extern const float g_k39BF24 = 3.1415927f;  // 0x0039BF24 (rdataconst.h)
 #define FE_ALLOC
 #define FE_FONTTEXT
 #define FE_FONTTEXT_GAMEBODY
+#include "core/inobject.h"
 #include "widget_standins.h"
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
@@ -50,11 +51,10 @@ CGt2dFrame *CGt2dFrame::AddChild()
 }
 
 // Func_EE710's data (the game's other writers make their addresses escape).
-CTextBank *g_textBank;                  // 0x004D532C
 CFeFade    g_feFade;                    // 0x00557880
 extern float g_fe_571F3C;  extern float g_fe_571F38;  extern float g_fe_571F34;  extern float g_fe_571F2C;  extern float g_fe_571F24;  extern float g_fe_571EC4;
 CVec4      g_fe_4088D0;                 // 0x004088D0
-extern CTexture *g_feTitleLogo4645D0;         // 0x004645D0
+#define g_feTitleLogo4645D0 IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0
 CVec2      g_feTitleLogoUV[2];          // 0x00557760
 void *volatile g_escapeEE710[] = { &g_textBank, &g_feFade, &g_fe_571EC4, &g_fe_571F2C,
                                    &g_fe_571F24, &g_fe_571F38, &g_fe_4088D0, &g_feTitleLogo4645D0, g_feTitleLogoUV,
@@ -65,7 +65,7 @@ extern float g_fe_571F40;  extern float g_fe_4088DC;
 char g_feCameraTarget[16];              // 0x00557990
 int g_feScreenPhase;                    // 0x00557A64
 float g_fe_557A60;                      // 0x00557A60
-float g_audioTime;                      // 0x004AE200
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 void *volatile g_escape510[] = { &g_fe_571F40, g_feCameraTarget, &g_feScreenPhase, &g_fe_557A60, &g_audioTime };
 
 // Func_EE710 from its own exported entry: with its real context it needs an 8-aligned frame, and LTCG then

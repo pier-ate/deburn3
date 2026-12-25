@@ -11,10 +11,7 @@ CB3BackgroundComponent g_widget;
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #include "frontend/fesprite.h"
-CB3FrontEnd g_frontEnd;
-int g_fe_4D4244;
 bool g_feFlag_55927D;
-CFeCamera g_feCamera;
 extern float g_fe_56FE18;  extern float g_fe_56FDCC;  extern float g_fe_56FDC4;  extern float g_fe_56FDA8;  extern float g_fe_56FD64;  extern float g_fe_56FD54;  extern float g_fe_56FD20;  extern float g_fe_56FD0C;
 extern CVec2 g_fe_56FD70;  extern CVec2 g_fe_56FD68;
 int g_fe_56FD98[4], g_fe_56FDB0[4], g_fe_56FD30[4], g_fe_56FE08[4];
@@ -49,7 +46,6 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     out->draw = DrawFeCameraSprite;
 }
 extern float g_fe_56FDFC;  extern float g_fe_56FDEC;  extern float g_fe_56FDD8;  extern float g_fe_56FD78;  extern float g_fe_56FD1C;
-CTexture *g_feArrowTexture[32];
 CVec4 g_fe557970;
 CVec4 g_fe_406670, g_fe_406680;
 float g_fe_56FD58;  extern float g_fe_56FDE8;  extern float g_fe_56FDE4;  extern float g_fe_56FD48;

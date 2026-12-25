@@ -1,5 +1,6 @@
 // Front-end widget CB3GlobeComponent (config/tu_split.csv, 0xC5B20-0xC7C60, g_widgetMgr+0x5D60): the
 // globe screen's widget. Only Show (0xC6690) and the transition starter (0xC7C20) are decompiled.
+#include "core/inobject.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
@@ -23,8 +24,10 @@
 #include "core/maths.h"                  // Cos, ClampF
 #include "core/rdataconst.h"             // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
 
-extern struct CTexture *g_feTexture4645C8;      // 0x004645C8 (= g_carSlots+0x5B0)
-extern struct CTexture *g_feTexture464504;      // 0x00464504 (= g_carSlots+0x4EC)
+struct CTexture;
+#define g_feTexture4645C8 IN_OBJECT(g_carSlots, 0x5b0, struct CTexture **)  // 0x004645C8 (= g_carSlots+0x5B0)
+struct CTexture;
+#define g_feTexture464504 IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (= g_carSlots+0x4EC)
 // Link-only escape (j1x): both are words of g_carSlots, whose address the game takes, so their loads stay behind the
 // strip's pointer stores (0xC5B20). /OPT:REF drops the array.
 __declspec(selectany) void *volatile g_linkEscapeGlobe[] = { &g_feTexture4645C8, &g_feTexture464504 };
@@ -383,7 +386,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             unsigned short *dst = (unsigned short *)((char *)g + 0x90);
             Utf8ToUnicodeChecked(text, dst, 6);
             CVec2 scale(0.8f, 0.8f);
-            ((CFeSpriteDef *)g->m_blk[3])->SetupStyledTextB(0.0f, 0.0f, 36.0f, dst, &scale, &kLabel1Pos, &kPivotRight, 2, (const CVec4 *)g_feCameraTarget, g_font);
+            ((CFeSpriteDef *)g->m_blk[3])->SetupStyledTextB(0.0f, 0.0f, 36.0f, &kLabel1Pos, &kPivotRight, dst, &scale, 2, (const CVec4 *)g_feCameraTarget, g_font);
         }
         if (g->m_blk[4]) {
             char text[6];
@@ -391,7 +394,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             unsigned short *dst = (unsigned short *)((char *)g + 0x9c);
             Utf8ToUnicodeChecked(text, dst, 6);
             CVec2 scale(0.8f, 0.5f);
-            ((CFeSpriteDef *)g->m_blk[4])->SetupStyledTextB(0.0f, 0.0f, 25.0f, dst, &scale, &kLabel1Pos, &kPivotLeft, 2, &g_feFade.colour, g_font);
+            ((CFeSpriteDef *)g->m_blk[4])->SetupStyledTextB(0.0f, 0.0f, 25.0f, &kLabel1Pos, &kPivotLeft, dst, &scale, 2, &g_feFade.colour, g_font);
         }
         CVec4 white;
         white.x = 1.0f;
@@ -797,7 +800,5 @@ void CB3GlobeComponent::Release()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CTexture *g_feTexture464504;                             // 0x00464504
-CTexture *g_feTexture4645C8;                             // 0x004645C8
 CGlobeMesh *g_globeMesh;                                 // 0x004A1D80
 // ==== end of data ====

@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/movie/movie_006.cpp.
+#include "core/inobject.h"
 #include "cg1/xmvmovie.h"
 #include "cg1/movie/d3drelease.h"
 #include "common/pin.h"
@@ -8,7 +9,7 @@ static void (*volatile g_xmvHook)(XMVDecoder *);
 void __stdcall XMVDecoder_CloseDecoder(XMVDecoder *dec) { g_xmvHook(dec); }
 PIN_FUNC(XMVDecoder_CloseDecoder);
 
-CXmvMovie g_frontEndMovie;              // 0x4D41D8
+#define g_frontEndMovie IN_OBJECT(g_game, 0x2d038, CXmvMovie *)  // 0x4D41D8
 struct CAppMovieHost { char m_pad[0x1D0]; CXmvMovie m_movie; char m_pad2[0x6C - 0x64]; int m_state; };
 static void (*volatile g_pump)(CXmvMovie *);
 int g_sink;

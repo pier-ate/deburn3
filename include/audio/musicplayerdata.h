@@ -5,6 +5,7 @@
 #ifndef AUDIO_MUSICPLAYERDATA_H
 #define AUDIO_MUSICPLAYERDATA_H
 
+#include "core/inobject.h"
 #include "audio/musicplayer.h"
 #include "core/conv.h"                  // MATCH_VOLATILE
 #include "audio/musicstream.h"
@@ -23,7 +24,7 @@ struct CSoundHandle
 };
 
 // 0x0040B318 = g_soundMgr + 8: the audio engine's stream pool (CSoundStreams, audio/soundmgr.h).
-extern CAudioStreamPool g_audioStreamPool;
+#define g_audioStreamPool IN_OBJECT(g_soundMgr, 0x8, CAudioStreamPool *)  // 0x0040B318
 
 extern CRandom g_rand4A1BE0;           // 0x004A1BE0 (the Int() step is inlined everywhere)
 
@@ -70,7 +71,7 @@ extern const char *g_bankDjWww;             // 0x003EC8DC "djwww" (p96_aud)
 extern const char *g_bankDjGen;             // 0x003EC8E0 "djgen" (p96_aud)
 extern const char *g_bankDjRace;            // 0x003EC8E4 "djrace" (p109_aud)
 extern const char *g_bankRegion[3];         // 0x003EC8EC "DJUS" "DJEU" "DJAS"
-extern const char *g_bankLanguage[9];       // 0x003EC8F8 "E_" "E_" "J_" "G_" "F_" ...
+extern const char *g_bankLanguage[12];      // 0x003EC8F8 "E_" "E_" "J_" "G_" "F_" ...
 extern int g_language;                      // 0x0045B9BC
 
 class CMusicPlayerImpl

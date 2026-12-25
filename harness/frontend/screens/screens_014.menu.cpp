@@ -20,7 +20,6 @@ bool CFeListPos::Next()
 
 // 0x15530: this=EAX, name=ECX; clobbers like a call.
 void CViewSlot::SetName(const UTF16 *name) { g_pgSink[1] = (int)this; g_pgSink[2] = (int)name; g_pgClob(); }
-CViewSlot g_viewSlots[2];               // 0x4CFAD0
 #include "game/savegame.h"
 SProfileRecord *g_profile;              // 0x44CFBC
 

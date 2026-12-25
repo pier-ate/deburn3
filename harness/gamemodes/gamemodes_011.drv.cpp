@@ -34,11 +34,8 @@ bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink11 == 3; }
 void CStateMachine::Notify(int a, int b) { g_sink11 = a + b; }
 void CModeCOnline::OnQuit() { g_fp(); g_sink11 = 3; }    // 0x29BF0
 void CModeCOnline::V00() { g_fp(); g_sink11 = 2; }       // 0x29B40 ResetState
-bool g_5A3759, g_fe_5A375A;
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
-CLocalSlot g_localSlotA, g_localSlotB;
-int g_localCountA, g_localCountB;
 
 #include "gamemodes/moderules.standins.h"
 // the override this TU doesn't test

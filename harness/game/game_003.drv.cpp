@@ -1,16 +1,13 @@
 // Harness driver for src/game/game_003.cpp: call sites shaped like the originals.
+#include "core/inobject.h"
 #include "game/input.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
 
 // Stand-ins for globals owned by other TUs.
-bool         g_noFrontEndReturn, g_752D80;
+#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 void *g_feCurrentScreen;
-volatile float g_timeNow;
-float g_timeStep;              // 0x004AE1FC
 CB3Game     g_game;                    // 0x004A71A0
-CB3FrontEnd    g_frontEnd;                // 0x004D4008
-CRaceState   g_raceState;               // 0x0073A184 (numLocal 0x73A1C0, racerPool 0x73A1D0)
 volatile int g_sink;
 void *volatile harness_escape[] = {&g_game};
 

@@ -4,8 +4,6 @@
 #include "gamemodes/gamemode.h"
 #include "gamemodes/carparts.h"
 
-CPlayerSlot g_playerSlots[4];
-CRaceState  g_raceState;
 static int  g_det1, g_det2;
 float       g_sink3;
 

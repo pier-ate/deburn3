@@ -1,3 +1,4 @@
+#include "core/inobject.h"
 #include "common/pin.h"
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k39B2B0 = 0.35f;
@@ -88,7 +89,7 @@ CVec2 g_fe57173C_4, g_fe57173C_14;
 extern bool g_fe4A1D6C;
 CVec2 g_fe4080E8(2.0f, 2.0f);
 CVec2 g_fe4131C8[8];
-int g_fe_4D4248;
+#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D6C, g_fe4A1D5C
 // esc312: re-escaped g_fe_4D4248 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_drvEscapeDAED0[] = { &g_fe57173C_4, &g_fe57173C_14, &g_fe4080E8, g_fe4131C8, &g_fe_4D4248 };
@@ -114,7 +115,6 @@ static __declspec(noinline) void CallD8530(int i)
 }
 extern float g_feFadeRate;  extern float g_fe57173C;
 void *volatile g_escFadeRate[] = { &g_feFadeRate, &g_fe57173C };
-CB3FrontEnd g_frontEnd;
 float g_fe_557A60;
 int g_feScreenPhase;
 extern void *g_fe4A1D58;
@@ -169,7 +169,6 @@ float g_f;
 void *volatile g_drvEscape3[] = { &g_f };
 
 // The game's callers hold 16-aligned frames (0xDC3E0, 0xDD850, 0xE12D0).
-CSfxPlayer g_sfx;
 extern float g_fe4A1D68;
 extern float g_fe_5715B0;
 CB3Game g_game;

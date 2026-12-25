@@ -7,7 +7,7 @@
 static void (*volatile g_agFp)();
 volatile int g_agSink;
 volatile int g_agLoop;
-int g_audio3EC970 = -1, g_audio3EC24C = -1;
+extern int g_audio3EC970;  extern int g_audio3EC24C;
 
 // 0x137F50: this=EDI, preserved (a loop counter takes ESI).
 void CVehicleAudioSet::Init()

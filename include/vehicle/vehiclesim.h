@@ -6,6 +6,7 @@
 #ifndef VEHICLE_VEHICLESIM_H
 #define VEHICLE_VEHICLESIM_H
 
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "core/matrix.h"
 #include "physics/vehicletuning.h"
@@ -135,11 +136,11 @@ public:
     virtual void Func_109EA0();             // 0x00109EA0, slot 4 (src/vehicle/playercarrumble.cpp)
 };
 
-extern float g_frameTime;               // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
 
 // 0x001AD4A0 (stream and position on the stack, ret 8): the section the position is in, or -1.
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);     // src/debug/entitymgr.cpp
-extern CWorldStream g_worldStreams[];       // 0x007397C8 (stride 0x1CC)
+#define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (stride 0x1CC)
 
 // 0x00104800 (text=EAX): returns the start of the text block after the "%}" marker line.
 char *SkipBlockHeader(char *text);
@@ -158,7 +159,8 @@ struct CTuningBank
     CVehicleTuning *m_slots[6];             // +0xAE0
     void Release(CVehicleTuning *tuning);
 };
-extern CTuningBank g_tuningBank;            // 0x00478A50
+extern struct CVehicleTuning g_vehicleTuning[];  // 0x00478A50
+#define g_tuningBank IN_OBJECT(g_vehicleTuning, 0, CTuningBank *)  // 0x00478A50
 
 // A scroll position in a short list (the object at CVehicle+0x1448): index at +0x80, count at +0x84.
 struct CListCursor

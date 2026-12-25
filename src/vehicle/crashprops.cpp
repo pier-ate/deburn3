@@ -1,4 +1,5 @@
 // Crash-physics object accessors (config/tu_split.csv: 0x10C3B0-0x10EDF0).
+#include "core/inobject.h"
 #include "core/defs.h"
 #include "vehicle/crashprops.h"
 #include "core/rdataconst.h"
@@ -29,7 +30,7 @@
 #include "physics/partfx.h"
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
-extern CEntityTable g_carMgr;                                   // 0x0064B310
+#define g_carMgr IN_OBJECT(g_world, 0x3c910, CEntityTable *)  // 0x0064B310
 
 // CVec4::NormaliseFast (0xFF030) as the game inlines it here, by value (as in AngleBetween 0xFF160).
 static __forceinline __m128 NormFastV(__m128 a)
@@ -533,7 +534,7 @@ struct SCrashCarView
     char            pad242B[0x3A74 - 0x242B];
     float           m_boostTime;        // +0x3A74
 };
-extern CgsID g_trafficCarIds[];                                 // 0x00647B70 (one per traffic index)
+#define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70 (one per traffic index)
 
 static __forceinline bool CrashRand(CRandom *rng, float below)
 {
@@ -814,7 +815,7 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
 
 // ---- p409_vehi: 0x10D1C0 ----
 CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x00164830 (src/race/race_001.cpp; rec=EDX)
-extern int g_numLocalRacers;                        // 0x0073A1C0
+#define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 
 #pragma inline_depth(0)
 // FUNCTION: 0x0010d1c0

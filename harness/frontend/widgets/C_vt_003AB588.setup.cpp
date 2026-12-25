@@ -6,7 +6,6 @@
 #include "common/conv.h"
 #include "frontend/fesprite.h"          // Draw2DImage
 extern float g_fe_571970;  extern float g_fe_57191C;  extern float g_fe_57190C;  extern float g_fe_5718E0;  extern float g_fe_571890;
-CTexture *g_feArrowTexture[32];
 CFeUVRect g_feIconUVs[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571970, g_fe_57190C, g_fe_57191C, g_fe_571890, g_fe_5718E0
 void *volatile g_setupEsc[] = { &g_feTexDict.m_textureId };

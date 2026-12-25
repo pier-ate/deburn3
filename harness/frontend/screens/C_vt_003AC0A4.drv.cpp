@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/screens/C_vt_003AC0A4.cpp.
+#include "core/inobject.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "audio/soundmgr.h"
@@ -24,15 +25,9 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
-CRaceState g_raceState;
 // Racer flags (g_raceState+0x17B0, stride 0x27E0: racer 1's at 0x73E114) and racer 1's money (0x73E118), which
 // the unit reads by absolute address.
-unsigned char g_73B934;                 // 0x0073B934 (the harness never runs, so racer 1's read past it is harmless)
-int g_73E118;                           // 0x0073E118 (g_73E118 in the b3_frontend_widgets_C_vt_003AB500 unit)
-CBreakerState g_breakerState;
-float g_audioTime;
-float g_timeStep;
-int g_73B938;
+#define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 (g_73E118 in the b3_frontend_widgets_C_vt_003AB500 unit)
 void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_timeStep, &g_73B938, &g_73E118, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
 
 // 0xB69A0: this=EAX.
@@ -82,12 +77,8 @@ void CB3HelpBarComponent::Release() { g_clob(); }
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
-COnlinePlayerInput g_onlinePlayers[4];
-signed char g_onlineActivePlayer;
 struct CB3EffectsManager { char pad[0x20]; };
 CB3EffectsManager g_effectsManager;
-bool g_fe_5A3759;
-CSfxPlayer g_sfx;
 int g_feScreenPhase, g_fe_557A68, g_fe_557A6C;
 float g_feScreenTimer, g_fe_557838;
 bool g_feFlag_55927F;
@@ -118,7 +109,6 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 void *volatile g_escape72[] = { &g_effectsManager, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feScreenPhase, &g_fe_557A68, &g_feScreenTimer, &g_fe_557838, &g_feFlag_55927F, g_playerFlowsStorage };
-CSnapSession *g_session;
 CB3Game g_game;
 // 0x72CC0 is the target (src/frontend/screens/C_vt_003AC0A4.cpp).
 void C_vt_003AC0A4::Slot1() {}

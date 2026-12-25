@@ -1,6 +1,7 @@
 // Streamed world geometry (config/tu_split.csv tu 507, 0x19C640-0x19DBF0, .CRT$XCU segment 488).
 // The pool reads blocks of "<track>streamed.dat" into status-table locks; each streamer keeps a
 // ring of geometry (A) and lighting (B) blocks around its view. Placeholder names.
+#include "core/inobject.h"
 #include <string.h>
 #include "core/maths.h"
 #include "world/worldstream.h"
@@ -624,7 +625,7 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
     return true;
 }
 
-extern CWorldStream g_worldStreams[];       // 0x007397C8 (stride 0x1CC)
+#define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (stride 0x1CC)
 
 // Result of CCollMesh::Query used by SampleLight: barycentric weights, the hit triangle's light
 // indices and whether the triangle is flipped (placeholder layout).

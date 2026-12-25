@@ -403,13 +403,21 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
 }
 
 // Per-part-type scale vectors of GetBox (.data 0x0040AEE0..0x0040AF90; placeholder names).
-extern CVec4 g_boxScaleDefault;     // 0x0040AEE0 (0.2, 2, 0.5)
-extern CVec4 g_boxScale6;           // 0x0040AEF0 (0, 0.5, 0)
-extern CVec4 g_boxScale45;          // 0x0040AF00 (0.75, 2, 0.6)
-extern CVec4 g_boxScale23;          // 0x0040AF10 (0.75, 1, 1)
-extern CVec4 g_boxScaleB;           // 0x0040AF20 (0.9, 0.9, 0.9)
-extern CVec4 g_boxScaleB6;          // 0x0040AF30 (0, 0.7, 0)
-extern CVec4 g_boxScaleOne;         // 0x0040AF90 (1, ...)
+#include "core/vec4init.h"
+extern SVec4Init g_boxScaleDefaultData;  // 0x0040AEE0 (0.2, 2, 0.5)
+#define g_boxScaleDefault ((CVec4 &)g_boxScaleDefaultData)
+extern SVec4Init g_boxScale6Data;  // 0x0040AEF0 (0, 0.5, 0)
+#define g_boxScale6 ((CVec4 &)g_boxScale6Data)
+extern SVec4Init g_boxScale45Data;  // 0x0040AF00 (0.75, 2, 0.6)
+#define g_boxScale45 ((CVec4 &)g_boxScale45Data)
+extern SVec4Init g_boxScale23Data;  // 0x0040AF10 (0.75, 1, 1)
+#define g_boxScale23 ((CVec4 &)g_boxScale23Data)
+extern SVec4Init g_boxScaleBData;  // 0x0040AF20 (0.9, 0.9, 0.9)
+#define g_boxScaleB ((CVec4 &)g_boxScaleBData)
+extern SVec4Init g_boxScaleB6Data;  // 0x0040AF30 (0, 0.7, 0)
+#define g_boxScaleB6 ((CVec4 &)g_boxScaleB6Data)
+extern SVec4Init g_boxScaleOneData;  // 0x0040AF90 (1, ...)
+#define g_boxScaleOne ((CVec4 &)g_boxScaleOneData)
 
 // CPartFxEnd::PartAnchor(wide, true) open-coded (the game expands it inside GetBox).
 static __forceinline CVec4 ModelAnchor(CPartFxEnd *e, bool wide, unsigned char fromModel = 1)
@@ -587,10 +595,12 @@ void PosePart(CPartFx *fx, int part)
     fx->m_pose->mats[part + 0x14] = m;
 }
 
-extern CVec4 g_partAngleAxis;           // 0x0040AF70 (0, 1, 0, 0) (.data)
+extern SVec4Init g_partAngleAxisData;  // 0x0040AF70 (0, 1, 0, 0) (.data)
+#define g_partAngleAxis ((CVec4 &)g_partAngleAxisData)
 static __forceinline float AbsInline(float x) { return Abs(x); }   // inline asm in the game even where Length is a call
 
-extern CVec4 g_partAngleAxis2;          // 0x0040AF80 (.data; second axis vector after g_partAngleAxis)
+extern SVec4Init g_partAngleAxis2Data;  // 0x0040AF80 (.data; second axis vector after g_partAngleAxis)
+#define g_partAngleAxis2 ((CVec4 &)g_partAngleAxis2Data)
 
 #pragma inline_depth(0)                 // the game calls CMatrix::operator* (0x116e0) out of line here
 // PartFlap, expanded by hand (inline_depth(0)): the pose of flap part `id` follows `ratio`.
@@ -2599,9 +2609,12 @@ void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
 }
 
 // ---- p357_phys: 0x12C860 ----
-extern CVec4 g_partAngleAxis0;          // 0x0040AF60
-extern CVec4 g_partAngleAxis;           // 0x0040AF70
-extern CVec4 g_partAngleAxis2;          // 0x0040AF80
+extern SVec4Init g_partAngleAxis0Data;  // 0x0040AF60
+#define g_partAngleAxis0 ((CVec4 &)g_partAngleAxis0Data)
+extern SVec4Init g_partAngleAxisData;  // 0x0040AF70
+#define g_partAngleAxis ((CVec4 &)g_partAngleAxisData)
+extern SVec4Init g_partAngleAxis2Data;  // 0x0040AF80
+#define g_partAngleAxis2 ((CVec4 &)g_partAngleAxis2Data)
 struct SPartCarRef { char pad00[0x215]; char kind; };   // +0x215
 struct SPartKindSrc { char pad00[0xC]; signed char count; char pad0D[0xAC4 - 0xD]; int ids[8]; };
 static __forceinline float PartSign(float v)
@@ -3805,3 +3818,29 @@ void CPartDyn::Func_12E4D0()
 }
 #undef fx
 #endif // B3_MVP
+
+// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+#include "core/startvalue.h"
+#include "core/vec4init.h"
+extern const float g_k384208 = 0.000015258789f;          // 0x00384208
+extern const float g_k3925A4 = 1.4f;                     // 0x003925A4
+extern const float g_k3A69BC = 0.05f;                    // 0x003A69BC
+extern const float g_k3A7950 = 20.0f;                    // 0x003A7950
+int g_partPairTable[8] = { 3, 2, 1, 0, 5, 4, 7, 6 };     // 0x003EBF8C
+int g_partSlotTable[7] = { 4, 5, 3, 3, 1, 2, 7 };        // 0x003EBFAC
+SVec4Init g_boxScaleDefaultData = { 0.2f, 2.0f, 0.5f, 0.0f }; // 0x0040AEE0
+SVec4Init g_boxScale6Data = { 0.0f, 0.5f, 0.0f, 0.0f };  // 0x0040AEF0
+SVec4Init g_boxScale45Data = { 0.75f, 2.0f, 0.6f, 0.0f }; // 0x0040AF00
+SVec4Init g_boxScale23Data = { 0.75f, 1.0f, 1.0f, 0.0f }; // 0x0040AF10
+SVec4Init g_boxScaleBData = { 0.9f, 0.9f, 0.9f, 0.0f };  // 0x0040AF20
+SVec4Init g_boxScaleB6Data = { 0.0f, 0.7f, 0.0f, 0.0f }; // 0x0040AF30
+SVec4Init g_partAngleAxis0Data = { 1.0f, 0.0f, 0.0f, 0.0f }; // 0x0040AF60
+SVec4Init g_partAngleAxisData = { 0.0f, 1.0f, 0.0f, 0.0f }; // 0x0040AF70
+SVec4Init g_partAngleAxis2Data = { 0.0f, 0.0f, 1.0f, 0.0f }; // 0x0040AF80
+SVec4Init g_boxScaleOneData = { 1.0f, 1.0f, 1.0f, 0.0f }; // 0x0040AF90
+SPartVertRefEx g_partVerts;                              // 0x00478A48
+CVec4 g_partProbeTZero;                                  // 0x004A38F0
+CVec4 g_partSkinPoints[22];                              // 0x005A8120
+float g_partWearHi = StartValue(0.05f);                  // 0x005A8284
+float g_partWearLo = StartValue(0.020000001f);           // 0x005A82A4
+// ==== end of data ====
