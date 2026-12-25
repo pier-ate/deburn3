@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 193 sections, 594 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 194 sections, 596 KB
 
 | # | Section | File |
 |---|---|---|
@@ -618,7 +618,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 600 | m31w: the literal pool (2026-12-25) | this file |
 | 601 | t1x: operand order (2026-12-25) | this file |
 | 602 | t4x: the instruction scheduler and the scratch registers (2026-12-25) | this file |
-| 603 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
+| 603 | m40x: computing a register-role leftover (2026-12-25) | this file |
+| 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7138,6 +7139,18 @@ number at its FIRST APPEARANCE, even in a dead read: `{ float z = s.x; }` in fro
 `d = a > b ? x : x` behind a block keeps a and b live and adds one use to each, without code (m35x, 0xE7A70 20 -> 0). Of two operand trees of equal cost
 (`s0->m_track->m_nodes + n`) the variable met first in the source is computed LAST: give the pointer its first value in front of the index and the index
 product comes first (m37x, 0x178630 14 -> 0). A pointer read once into a local is a web, read in place it takes a step of the ring (m37x, 0x2A720 21 -> 0).
+
+## m40x: computing a register-role leftover (2026-12-25)
+
+Three functions whose only differing rows were register roles (0x10FCE0 89, 0x488A0 62, 0x1B2F90 16) were brought to 0 from the allocator's keys ("t2x"):
+1. `python tools/regorder.py 0x<va> --cls xmm|gpr --blocks` gives each web's value, key, N and saving per block.
+2. The game's registers for the same values give the order in which it coloured them (first free register, lowest first). Note which pairs must turn.
+3. Raise a value with `c ? E : E` around an existing expression E, where c compares the two values that need more uses. The compare is deleted after register
+   choice and the arms are merged. One level adds 2 * N(block of the compare) and costs N(arm) for each arm the value only passes through; if that cancels,
+   nest a second level with the compare turned round. Loop blocks count by their weight (0x1B2F90 needed three levels).
+4. The place matters: a value compared before a scratch computation is loaded in front of it and cannot share its register (0x488A0: 15 or 0).
+Folded, so without effect: plain copies in the arms, one constant in both arms, a compare with 0. Limit: E must be plain arithmetic on values already in
+registers; around a memory read, a call or a jump other things change (0x1A3470, 0x1084E0, 0x13FA60: 30 builds without a gain).
 
 ## t6x: reload order and the destination of mulps (2026-12-25)
 

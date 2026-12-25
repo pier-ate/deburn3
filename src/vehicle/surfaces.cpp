@@ -162,26 +162,35 @@ struct CVehicleBank
 static __forceinline float DotXY(const CVec2 &a, const CVec2 &b) { return a.x * b.x + a.y * b.y; }
 static __forceinline float LenSq(const CVec2 &a) { return a.x * a.x + a.y * a.y; }
 
-// i1v (89, no change, ~1300 climb builds): only d2's subtraction differs: the game leaves its result in the shared temp slot
-// and copies it on to d2's. `CVec2 d2 = *s - *r` 211, a const reference 150, float scalars 495; 85 only by declaring d2 before d1.
-// m3v (lead, not in the code): the game's d2 has no slot of its own, it is built in w's: `CVec2 w = *s - *r;` before the test
-// DotXY(d1, w), after it `float d2x = w.x, d2y = w.y; CVec2 d2(d2x, d2y);` and w reused for the four differences. That gives every
-// stack slot of the game (116; 88 with volatile reads of w and of the products' y). Left there: which factor is copied in the first dot
-// (game d2.y, ours d1.y), which exchanges XMM3 / 4 / 5 to the end.
-// m8v (89 unchanged, 60 forms): `CVec2 w = *s - *r;` before the test and `float d2x = w.x, d2y = w.y; CVec2 d2(d2x, d2y);` after it, w reused,
-// test `d1.y * w.y + d1.x * w.x`: 99, but every slot and all 371 instructions the game's. Left there only XMM roles (game d1.y 1, d1.x 2,
-// w.y 3; ours d1.x 1, w.y 2, d1.y 3) and the load order of four `t.y + p.y`; start there.
-// m9v (89 unchanged, 30 forms on m8v's 99 form): y-first, right-operand-first and statement-wise dot helpers at any of the six later dots
-// compile to the same code (99); test `w.y * d1.y + ..` 113; d1's components as locals 203-210 (also from an equal-arm d1.y), as locals
-// in the scaling too 324-331; d2 copied whole from w 313.
-// m13v (89 unchanged, 60 forms): START HERE: `CVec2 d2 = *s - *r;`, test DotXY(d2, d1), the second clamp's lower bound a local set by
-// memset: 127, but every stack slot, the frame and all later products are the game's (372 / 371 instructions). Left there: XMM numbers
-// (game d1.y 1, d1.x 2, d2.y 3, 1.0 4, d2.x 5; ours 1, 3, 2, 4, 7), which y the first dot copies, a movss for the second clamp's xorps,
-// and the four `t.y + p.y` (a volatile read of t.y turns them).
-// m14v (89 unchanged, 28 forms): on that form the test through a helper `float y = b.y * a.y; float x = a.x * b.x; return y + x;` (a = d2,
-// b = d1) copies the game's factors: 126. Left: d1.x / d2.y exchanged (XMM2 / 3), d2.x in 7 (game 5). Equal arms on a dot product stop the
-// compiler from sharing it (242-321); equal arms on the second clamp's zero fold away (211-254).
-// FUNCTION: 0x0010fce0 (NONMATCHING 89; h12v 109 -> 89: `best = sq` in front of the tA / tB stores; h10v 212 -> 109: d2 is copied, then reduced (`d2 = *s; d2 -= *r;`); older: h7v 385 -> 212: one variable per role across both halves (w, e, a1 / a2, len, n, sq) gives the game's frame and most slots; `1.0f / len` is written in both ClampF arguments (a named `inv` is sunk past the second difference), n is read before the second w. Left: d2.x keeps no register in ours (XMM roles of d1 / d2, slots -0x40 / -0x3c), the zero stored again between the two clamps. Older: w51a 385, no change: the game's frame has one more 8-byte slot (0x3c vs 0x34): its slots bottom to top -0x38 first operator result r (shared by r1/r2 and by the products), -0x30 d1 (reused for a1), -0x28 d2 (reused for w, dead after its registers load), -0x20/-0x10 the sum results, -8/-4 the e copy; ours packs r1 with d2 and puts r2 apart (-0x28/-0x20/-0x18). All operator expansions, the clamp stores and the copy-out through EBX are row-for-row the same, so it is slot packing only; w23a (385, no change): the game's first dot product has the d2.y term first (copy of d2.y times d1.y, then the d1.x copy times d2.x) with d1.x in XMM2 / d1.y in XMM1, ours does the d1.x term first; the operand orders `d2.y*d1.y + d1.x*d2.x` (388) and `d1.x*d2.x + d1.y*d2.y` (386) do not move it; the inlined CVec2 operator- results share one slot in the game (-0x38) but sit in 3 slots in ours; same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate; esc442 (385): the game
+// m40x: the dot product in front of SegmentSegmentDistance's early return, b.y * a.y first. The compare, the equal arms and the two dead
+// reads are there for the match only (89 -> 0 with SumXY): the arms and the compare give both x one use more, so the register allocator
+// takes d1.x before d2.y, keeps d2.x (XMM5) and drops the clamps' zero, as in the game (tools/regorder.py: keys 200 / 195, 152 / 146);
+// the dead reads set the order of a.x * b.x and of the sum. Plain y + x: 211.
+static __forceinline float DotYX(const CVec2 &a, const CVec2 &b)
+{
+#if defined(_M_IX86) && _MSC_VER < 1400
+    { float met = a.x; }
+    float x;
+    { float met = x; }
+    float y = b.y * a.y;
+    x = a.x * b.x;
+    return b.x > a.x ? y + x : y + x;
+#else
+    return b.y * a.y + a.x * b.x;
+#endif
+}
+
+// m40x: a + b; the volatile read makes a.y the first operand of the second sum, as in the game (15 with a plain read, a local or a
+// pointer to b; the operand sort puts b.y first).
+static __forceinline CVec2 SumXY(const CVec2 &a, const CVec2 &b)
+{
+    CVec2 r;
+    r.x = a.x + b.x;
+    r.y = *(const float MATCH_VOLATILE *)&a.y + b.y;
+    return r;
+}
+
+// FUNCTION: 0x0010fce0 (m40x 89 -> MATCH, see DotYX and SumXY; before: h12v 109 -> 89: `best = sq` in front of the tA / tB stores; h10v 212 -> 109: d2 is copied, then reduced (`d2 = *s; d2 -= *r;`); older: h7v 385 -> 212: one variable per role across both halves (w, e, a1 / a2, len, n, sq) gives the game's frame and most slots; `1.0f / len` is written in both ClampF arguments (a named `inv` is sunk past the second difference), n is read before the second w. Left: d2.x keeps no register in ours (XMM roles of d1 / d2, slots -0x40 / -0x3c), the zero stored again between the two clamps. Older: w51a 385, no change: the game's frame has one more 8-byte slot (0x3c vs 0x34): its slots bottom to top -0x38 first operator result r (shared by r1/r2 and by the products), -0x30 d1 (reused for a1), -0x28 d2 (reused for w, dead after its registers load), -0x20/-0x10 the sum results, -8/-4 the e copy; ours packs r1 with d2 and puts r2 apart (-0x28/-0x20/-0x18). All operator expansions, the clamp stores and the copy-out through EBX are row-for-row the same, so it is slot packing only; w23a (385, no change): the game's first dot product has the d2.y term first (copy of d2.y times d1.y, then the d1.x copy times d2.x) with d1.x in XMM2 / d1.y in XMM1, ours does the d1.x term first; the operand orders `d2.y*d1.y + d1.x*d2.x` (388) and `d1.x*d2.x + d1.y*d2.y` (386) do not move it; the inlined CVec2 operator- results share one slot in the game (-0x38) but sit in 3 slots in ours; same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate; esc442 (385): the game
 // uses ONE operator- result slot (-0x38) for every difference and gives d2 and the later w the same slot (-0x28), frame
 // 0x3c vs ours 0x34 (two result slots); all 385: d1/d2 declared then assigned, w (both uses) in its own block, w declared
 // then assigned)
@@ -193,9 +202,8 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
                              const CVec2 *r, const CVec2 *s, CVec2 *outA, CVec2 *outB)
 {
     CVec2 d1 = *q - *p;
-    CVec2 d2 = *s;
-    d2 -= *r;
-    if (1.52587890625e-05f >= Abs(DotXY(d1, d2)))
+    CVec2 d2 = *s - *r;
+    if (1.52587890625e-05f >= Abs(DotYX(d2, d1)))
         return 1000.0f;
     float len = DotXY(d1, d1);
     CVec2 w = *r - *p;
@@ -203,8 +211,8 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
     w = *s - *p;
     float sR = ClampF(1.0f / len * n, 0.0f, 1.0f);
     float sS = ClampF(1.0f / len * DotXY(w, d1), 0.0f, 1.0f);
-    CVec2 a1 = d1 * sR + *p;
-    CVec2 a2 = d1 * sS + *p;
+    CVec2 a1 = SumXY(d1 * sR, *p);
+    CVec2 a2 = SumXY(d1 * sS, *p);
     CVec2 e = *r - a1;
     *outA = a1;
     *outB = *r;
@@ -226,8 +234,8 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
     w = *q - *r;
     float tP = ClampF(1.0f / len * n, 0.0f, 1.0f);
     float tQ = ClampF(1.0f / len * DotXY(w, d2), 0.0f, 1.0f);
-    a1 = d2 * tP + *r;
-    a2 = d2 * tQ + *r;
+    a1 = SumXY(d2 * tP, *r);
+    a2 = SumXY(d2 * tQ, *r);
     e = *p - a1;
     sq = LenSq(e);
     if (best > sq) {
