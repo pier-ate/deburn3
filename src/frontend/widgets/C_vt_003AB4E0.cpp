@@ -548,18 +548,12 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// The carousel with its position function as a member that returns the vector: this in ECX, the hidden result pointer in
-// EAX, index in EDX (m63x; merge item: declare it in the class, frontend/C_vt_003AB4E0.h, and drop this view).
-struct SCarouselPos : CB3CarouselComponent {
-    CVec2 Func_BDD90(int index);            // 0xBDD90
-};
-
 // FUNCTION: 0x000bdd90 (MATCH; m63x: plain C++, 0 as before. y written in BOTH arms of the state test puts index / the position in ESI / EDI and
 // 3.0 in XMM0; it replaces m21w's equal arms and `s * one`. Older tries, all with one y behind the test: m8w-m21w.)
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.
-CVec2 SCarouselPos::Func_BDD90(int index)
+CVec2 CB3CarouselComponent::Func_BDD90(int index)
 {
     int mode = Raw<int>(0x230);
     float baseY = 232.0f;
@@ -1019,13 +1013,13 @@ extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 // the game.
 static __forceinline CVec2 EntryPos(CB3CarouselComponent *w, int index)
 {
-    return ((SCarouselPos *)w)->Func_BDD90(index);
+    return w->Func_BDD90(index);
 }
 // m63x: the position is computed inside SetupIcon's argument list, as in the game (0xBCE71 stands between the pushes);
 // named, or through EntryPos, it comes in front of them (46).
 static __forceinline void SetIcon(CFeSpriteDef *spr, CB3CarouselComponent *w, int index, const CVec2 &size, int kind, const CVec4 &colour)
 {
-    spr->SetupIcon(&(const CVec2 &)((SCarouselPos *)w)->Func_BDD90(index), &g_fe_406900, &size, kind, index, &colour, false);
+    spr->SetupIcon(&(const CVec2 &)w->Func_BDD90(index), &g_fe_406900, &size, kind, index, &colour, false);
 }
 static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor, const CVec4 *colour, int cls, int id,
                                          const CVec2 *size, bool flag)

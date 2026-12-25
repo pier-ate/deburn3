@@ -907,13 +907,8 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 }
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-// The road node with its link runner as a member (m63x; merge item: declare it in CRoadNode, world/roadnet.h, and drop this view and
-// the free prototype in world/trafficnode.h). A call sets up the link's register in front of `this` (EDI), as the game does.
-struct CLinkNode : CRoadNode {
-    void RunLink(int link, int pos, int point, int side, int racers, int count, bool mode);     // 0x1A6070
-};
-// FUNCTION: 0x001a6070 ?RunLink@CLinkNode@@QAEXHHHHHH_N@Z
-// m63x: a member, for StepLaneSpan 0x1A3470 (52 with a free (link, node, ..) function; free (node, link, ..): m_cursor's address here is [node+link], 4).
+// FUNCTION: 0x001a6070 ?RunLink@CRoadNode@@QAEXHHHHHH_N@Z
+// m63x: a member (a call sets up the link's register in front of `this`, as the game does), for StepLaneSpan 0x1A3470 (52 with a free (link, node, ..) function; free (node, link, ..): m_cursor's address here is [node+link], 4).
 // k3x: 0 in the whole-program link since TestEdgeBit 0x1A4150 is the inline copy (k1, k2x: 2). LTCG saw that no callee writes g_breakerRandScale, held it
 // over the loop as one more split variable, and the latch reloads of flo / fhi popped their live-range numbers the other way round.
 // f39f 17 -> MATCH, two steps: (1) 17 -> 2: the car behind is looked up with GetTrafficCar in EACH arm of the
@@ -936,7 +931,7 @@ struct CLinkNode : CRoadNode {
 // span / (speed mph * 0.44704) / 60 * the sum of the link's six rates; each one is placed at a (randomly
 // spaced, +-30% jittered) parameter, checked with CanUse, typed with PickSlot / PickSpawnEntry and spawned
 // with SpawnOnLink; a car within 160 m of a racer is removed.
-void CLinkNode::RunLink(int link, int pos, int point, int side, int racers, int count, bool mode)
+void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int count, bool mode)
 {
     struct { int a, b; } key2;
     key2.a = 0;
@@ -1156,7 +1151,7 @@ void CRoadNode::StepLinks(int a, int b)
         int outPoint, outPos;
         if (!g_roadNet.FindLinkAfter((const CJunction *)path, pos, &outPoint, &outPos))
             outPos = path->curve.m_table->count - 1;
-        ((CLinkNode *)this)->RunLink(k, pos, outPos, 0, a, b, 0);
+        RunLink(k, pos, outPos, 0, a, b, 0);
     }
 }
 
@@ -2507,7 +2502,7 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
             } else {
                 end = hi;
             }
-            ((CLinkNode *)node)->RunLink(point, start, end, racer, a, b, 1);
+            node->RunLink(point, start, end, racer, a, b, 1);
             if (end >= hi)
                 return;
             start = end;

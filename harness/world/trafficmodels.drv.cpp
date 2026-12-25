@@ -15,7 +15,6 @@ void *volatile harness_escape_streak[] = { g_corona };
 #include "core/matrix.h"
 CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
-void __stdcall RunLink(int link, struct CRoadNode *node, int pos, int point, int side, int racers, int count, bool mode);
 
 void __stdcall TrafficReset_1A1E10(void *traffic);   // 0x1A1E10
 void TrafficUpdate_1A20F0(void *traffic);            // 0x1A20F0 (traffic=EBX)

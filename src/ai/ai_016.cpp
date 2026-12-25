@@ -1215,11 +1215,10 @@ struct SDriverRoad
 
 // UpdateTarget's walk from the planner's position along `link` towards the driver's segment `dseg`: true when it is
 // reached, false at the end of the track. `end` is the last segment passed.
-static __forceinline bool WalkToDriver(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
+static __forceinline bool WalkToDriver(const SPlannerRoad &road, int link, const CRoadSeg *dseg, CRoadSeg *&end)
 {
-    // MATCH_VOLATILE (i8a): the game's own load of the node at 0x175BBD, in front of the segment's.
-    unsigned short n = *(unsigned short MATCH_VOLATILE *)((char *)pl + 0x1D8);
-    end = *(CRoadSeg **)((char *)pl + 0x1D4);
+    end = road.m_seg;
+    unsigned short n = road.m_node;
     while (end->Node(n)->m_seg[link] != 0xFF) {
         unsigned char slot = end->Node(n)->m_seg[link];
         n = end->Node(n)->m_next[link];
@@ -1230,47 +1229,21 @@ static __forceinline bool WalkToDriver(CAIPlanner *pl, int link, CRoadSeg *dseg,
     return false;
 }
 
-// The second try (link 1). MATCH_VOLATILE: only form found; the game loads the planner's segment again here (0x175C1E), as
-// CalculateNearEdgePosition 0x1778C0 does; with plain reads the node stays in DX from the first walk (202). i8a: the
-// node's own read is plain again (the first walk's is the volatile one: 100 -> 94).
-static __forceinline bool WalkToDriverAgain(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end)
+// The second try (link 1): the game reads the planner's node and segment again (0x175C1E). MATCH-only form (m65x): without the
+// compiler barrier the node stays in DX from the first walk (0 -> 162). It makes no code and has no effect on behaviour.
+static __forceinline bool WalkToDriverAgain(const SPlannerRoad &road, int link, const CRoadSeg *dseg, CRoadSeg *&end)
 {
-    end = *(CRoadSeg *MATCH_VOLATILE *)((char *)pl + 0x1D4);
-    unsigned short n = *(unsigned short *)((char *)pl + 0x1D8);
-    while (end->Node(n)->m_seg[link] != 0xFF) {
-        unsigned char slot = end->Node(n)->m_seg[link];
-        n = end->Node(n)->m_next[link];
-        end = &g_roadSegs[slot];
-        if (end == dseg)
-            return true;
-    }
-    return false;
+    FIELDS_READ_AGAIN();
+    return WalkToDriver(road, link, dseg, end);
 }
 
 // The same walk, given up at the first segment whose node reached is not clear ahead.
 // `next` is the caller's (m2s: 54 -> 42): one variable for both clear walks. With a local in each, its stack slot had
 // fewer references than dseg's and the two slots were exchanged. It must be 16 bits wide (int / unsigned: 79).
-static __forceinline bool WalkToDriverWhileClear(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end, unsigned short &next)
+static __forceinline bool WalkToDriverWhileClear(const SPlannerRoad &road, int link, const CRoadSeg *dseg, CRoadSeg *&end, unsigned short &next)
 {
-    end = *(CRoadSeg **)((char *)pl + 0x1D4);
-    unsigned char slot = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_seg[link];
-    next = end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)].m_next[link];
-    while (SegNodeClear(slot, next)) {
-        end = &g_roadSegs[slot];
-        if (end == dseg)
-            return true;
-        const CRoadNode &nd = *end->Node(next);
-        slot = nd.m_seg[link];
-        next = nd.m_next[link];
-    }
-    return false;
-}
-
-// Its second try (link 1): one row pointer for the whole walk (k1a: 82 -> 54 together with slot1 before n1 below).
-static __forceinline bool WalkToDriverWhileClearAgain(CAIPlanner *pl, int link, CRoadSeg *dseg, CRoadSeg *&end, unsigned short &next)
-{
-    end = *(CRoadSeg **)((char *)pl + 0x1D4);
-    const CRoadNode *nd = &end->m_track->m_nodes[*(unsigned short *)((char *)pl + 0x1D8)];
+    const CRoadNode *nd = road.m_seg->Node(road.m_node);    // in front of `end` (m65x: 54 behind it, the index is scaled after the segment)
+    end = road.m_seg;
     unsigned char slot = nd->m_seg[link];
     next = nd->m_next[link];
     while (SegNodeClear(slot, next)) {
@@ -1290,38 +1263,14 @@ static __forceinline bool WithinRange(float x, float k)
     return k > x && x > -k;
 }
 
-// m12s (39 forms, 42 holds): first walks with the node as an int, by byte offset, peeled or with their own segment variable 52-193; the
-// compare through locals or equal arms 42-97.
-// m21s (26 forms, 42 holds): the clear walk's node read once into a local 52 (unsigned) / 81; an unsigned first-walk node and a volatile second one 55; byte-offset
-// rows 133, the first test peeled off the free walk 136-193.
-// m17s (13 forms, 42 holds): compare through an aggregate or memcpy, `seg = dseg` first, a volatile segment in the clear walk 42; others 77-191.
-// m51x (42 kept, 15 builds): both arms of the game begin with `movzx eax,[planner + 1D8h]` (moved in front of the jne), ours with the [1D4h] load:
-// each first walk needs the node index before the segment. Index in a local there 69-133, with the segment re-read 42.
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING 42; m2s 54 -> 42: the clear walks share one `next`, all slots
-// agree now. After it: the node read once after ClearAhead's result and passed to both first walks (it is then loaded in front of the
-// jne, as in the game) 47-180, the free walk's node as a plain read 179. k2a unchanged (~255 forms): the node read once after ClearAhead's result
-// and passed to the first walk 89-94, to both first walks 100-152; the first clear walk with one row pointer 142, with a 16-bit `next` 55;
-// a volatile +0x1D4 for the compare 91; k1a 82 -> 54 (~1,600 generated forms): the last walk keeps one row
-// pointer, slot1 is read before n1. Left: the slots of dseg and next are exchanged (12 rows), the planner's node is loaded in front
-// of the jne at 0x175BC4, `mov eax,[seg]; cmp eax,esi` at 0x175B51 (locals for the compare change nothing); i8a 100 -> 82 (~1,650 climbed forms): the forms of the
-// four walk helpers above (see their comments); the slots of dseg / next and the load before the compare are unchanged.
-// i5a 154 -> 100 (~1,300 climbed forms): the link-1 free walk
-// reads the planner again, segment first; the clear walk reads the row through the full path. Left: dseg in [esp+0x14] /
-// next in [esp+0x10] (ours the reverse, 13 rows), +0x1D4 loaded before the compare with dseg, the free walk's node loaded
-// before its segment (in front of the ClearAhead branch). i3a 167 -> 154, ~1,100 climbed forms: the range test through an
-// inlined helper, `!(seg == dseg)`, n1 read before slot1; h11a no change, 15 hand forms (the free walk's node stored through
-// a pointer / reference or by a step helper 167-224, the compare reversed 167) and 70 climbed ones; h10a 304 -> 167: ClearAhead 0x173C60 steps its node
-// through a pointer, so its callers re-read the planner after it (the walks below need it: 420 with the old body); the free
-// walk reads the node before the segment, the clear walk keeps the row in a pointer. Left: the game reads the node again
-// for link 1 of the free walk (ours keeps it in DX, which rotates EDX / EDI / ECX there), loads +0x1D4 before the
-// compare, and has dseg in [esp+0x14] / next in [esp+0x10] (ours the reverse); 45 hand forms of the walks and their calls
-// (by-value or reference arguments, step helpers, one search helper, `last` set early) 167-396. h8a 503 -> 304, frame 0x34 = the game's: the free
-// and the clear walk are two helpers (the free one tests and steps through its by-reference segment, re-reading the row at
-// each use), each starting from the planner itself; no `dnode` local; the fallback re-reads the row for link 1; both
-// differences are the by-value Vec4Sub of the position returned. Left: the game loads m_driver, +0x1D4 and +0x1D8 again
-// after the walks and keeps `here` in [esp+0x1c], ours carries drv in [esp+0x14] (a volatile read of m_driver there scores
-// 251, not used); tried: walks through pointer / walker-class locals 326-475, CONV_EXPOSE in the loops 304-450, drv
-// re-read at every use 338. Older: w49j 539 -> 503: `last` is no longer initialised from seg at the top: WalkToDriverSeg sets `*last = from` at the head of the link-1 walk (the game's `mov esi,[ebx+0x1d4]` at the walk start; seg no longer stays live across LanesAreSideBySide): 519; `int here = DriverRoadNode(drv)` (dword, zero-extended once: the game's `mov [esp+0x1c],ecx`): 503; `int dnode` 521 (worse, kept ushort); left: seg is still cached in ESI/ECX across the call (frame 0x54 vs 0x34), the game compares `mov eax,[ebx+0x1d4]; cmp eax,esi` and keeps dseg ESI / drv EDI; older w49e (no change, 539): the frame 0x54 vs 0x34 is spill slots, not vector slots: ours spills drv (EAX -> [esp+0x20]), dseg ([esp+0x1c]) and the dnode word ([esp+0x2c]) around LanesAreSideBySide because `seg` (loaded into ESI before the call) and `last = seg` stay live across it (ours CSEs the [this+0x1D4] load over the call, the game reloads it at every walk start and keeps only dseg in [esp+0x14] and `here` in [esp+0x1c]); one function-scope `CVec4 v` for carPos / dir (the game's shared slot) left the frame at 0x54 and scored 546 (reverted); rocallee.py: callee pairs SAME-RO/SAME-W, not the esc370 lever; older: w33a 832 -> 539 (skeleton diff 202 -> 129, insns 294 -> 358 of 363): (1) the driver walk is the game's FOUR expanded walks, `if (!dseg->m_track->ClearAhead(here, 1)) {walk link 0 || walk link 1 without the per-step ClearAhead} else {both with it}` through WalkToDriverSeg(.., checkClear, &last) (832 -> 671); (2) the driver re-read from m_driver after each call, `here` re-read after LanesAreSideBySide, the second ClearAhead(here, 1) re-called and the m_290 store through a re-read driver (671 -> 655); (3) the car distance as `CVec4 d = m_200 - m_driver->m_car->GetPosition()` (4-dword copy), `d.Length()` and `dir.Dot(d)` (the game's mulps + shufps sums, 655 -> 539). Tried: unchecked walk through the segment itself (`s->m_track->m_nodes[n]` re-read at the head, the game's pointer idiom) 551 (worse), the walk's `last` as a by-reference loop variable 542, blocks around carPos (same). Left: the game's frame is 0x34 (ours 0x54: carPos / dir / Length temp share slot 0x20 in the game), the unchecked walks' pointer idiom (`ecx = &seg->m_track; [ecx]`), dseg/seg/drv homes (game drv=EDI, dseg=ESI, [esp+0x14] spill). Older: harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper; esc460 836 -> 832: UpdateCurrentSegment is __stdcall (no add esp after the call). Left: the game homes this in EBX and seg in ESI/EDI at entry, ours this=ESI with an extra [esp+0x18] copy of m_owner; the game re-reads [edi+0x18c8] (no node16 local) and its ClearAhead-miss arm walks the node table inline (0x175BBA..0x175C1E) where ours goes straight to the call)
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ
+// MATCH m65x (42 -> 0 after ~7,000 forms by a dozen batches), without the two volatile reads. What it took:
+// 1. The compare reads BOTH sides in place, `road.m_seg != drv->m_seg`, and dseg is read behind it: a compare of two memory operands loads the left one
+//    (0x175B51); the right one's load is shared with dseg's. With dseg in a local in front the compare folds to `cmp [ebx+1D4h],esi`.
+// 2. The planner's position as members of one object (`road`), not through reference locals (`CRoadSeg *&seg`): both arms of 0x175BC4 then begin with
+//    the node, which VC moves in front of the jump, and every walk scales the index before it loads the segment.
+// 3. Re-sync: the segment is stored before m_driver is read.
+// From before, still needed: `next` belongs to both clear walks, slot1 is read before n1, the range test is an inlined helper.
 // CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
 // position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
 // passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
@@ -1331,8 +1280,7 @@ static __forceinline bool WithinRange(float x, float k)
 void CAIPlanner::UpdateTarget()
 {
     char *self = (char *)this;
-    CRoadSeg *&seg = *(CRoadSeg **)(self + 0x1D4);
-    unsigned short &node = *(unsigned short *)(self + 0x1D8);
+    SPlannerRoad &road = *(SPlannerRoad *)this;
     bool force = false;
     if (m_296) {
         m_296 = false;
@@ -1341,29 +1289,29 @@ void CAIPlanner::UpdateTarget()
     if (!UpdateCurrentSegment(this))
         return;
     const SDriverRoad *drv = (const SDriverRoad *)m_driver;
-    CRoadSeg *dseg = drv->m_seg;
-    if (!(seg == dseg)) {
+    if (road.m_seg != drv->m_seg) {
+        CRoadSeg *dseg = drv->m_seg;
         if (!dseg->LanesAreSideBySide(drv->m_node, this, (unsigned short)(drv->m_node + 8))) {
-            seg = dseg;
-            node = drv->m_node;
-            self[0x290] = drv->m_lane;
+            road.m_seg = dseg;
+            road.m_node = drv->m_node;
+            road.m_290 = drv->m_lane;
         } else {
             unsigned short here = drv->m_node;
             unsigned short next;                // [esp+0x10]: the node reached, one variable for both clear walks
             CRoadSeg *last;                     // ESI at 0x175C79: the last segment of the link-1 walk (set by it)
             // The driver's segment reached along a link: the planner keeps its own position.
             if (!dseg->m_track->ClearAhead(here, 1)) {
-                if (WalkToDriver(this, 0, dseg, last) || WalkToDriverAgain(this, 1, dseg, last))
+                if (WalkToDriver(road, 0, dseg, last) || WalkToDriverAgain(road, 1, dseg, last))
                     goto located;
             } else {
-                if (WalkToDriverWhileClear(this, 0, dseg, last, next) || WalkToDriverWhileClearAgain(this, 1, dseg, last, next))
+                if (WalkToDriverWhileClear(road, 0, dseg, last, next) || WalkToDriverWhileClear(road, 1, dseg, last, next))
                     goto located;
             }
             if (dseg->m_track->ClearAhead(here, 1)) {
+                road.m_seg = dseg;
                 const SDriverRoad *d1 = (const SDriverRoad *)m_driver;
-                seg = dseg;
-                node = d1->m_node;
-                self[0x290] = d1->m_lane;
+                road.m_node = d1->m_node;
+                road.m_290 = d1->m_lane;
             } else {
                 // The driver's node index read in the last segment's track (as the original does).
                 const SDriverRoad *d2 = (const SDriverRoad *)m_driver;
@@ -1371,17 +1319,17 @@ void CAIPlanner::UpdateTarget()
                 const CRoadNode &nd = last->m_track->m_nodes[d2->m_node];
                 int n0 = nd.m_next[0];
                 if (RoadRangeClear(slot, 1, (unsigned short)n0)) {
-                    seg = &g_roadSegs[slot];
-                    node = n0;
-                    self[0x290] = d2->m_lane;
+                    road.m_seg = &g_roadSegs[slot];
+                    road.m_node = n0;
+                    road.m_290 = d2->m_lane;
                 } else {
                     const CRoadNode &nd1 = last->m_track->m_nodes[d2->m_node];
                     unsigned char slot1 = nd1.m_seg[1];
                     unsigned short n1 = nd1.m_next[1];
                     if (RoadRangeClear(slot1, 1, (unsigned short)n1)) {
-                        seg = &g_roadSegs[slot1];
-                        node = n1;
-                        self[0x290] = d2->m_lane;
+                        road.m_seg = &g_roadSegs[slot1];
+                        road.m_node = n1;
+                        road.m_290 = d2->m_lane;
                     }
                 }
             }
@@ -1395,8 +1343,8 @@ located:
     float len = d.Length();
     if (g_aiTuning.m_distUpdateTargetPos > len)
         force = true;
-    CRoadSeg *s = seg;
-    unsigned short n = node;
+    CRoadSeg *s = road.m_seg;
+    unsigned short n = road.m_node;
     CVec4 dir;
     s->Point(n, &dir);
     dir.y = 0.0f;
@@ -3996,6 +3944,8 @@ struct CAISteerCar
     int           m_1524;               // +0x1524 drive state
     char          pad1528[0x1550 - 0x1528];
     bool          m_1550;               // +0x1550
+
+    __forceinline float GetSpeedMph() const { return m_speed * 2.2369363f; }
 };
 struct CAISteerRacer
 {
@@ -4005,6 +3955,11 @@ struct CAISteerRacer
     CVec4         m_at;                 // +0x30 (matrix row 2)
     char          pad40[0x2440 - 0x40];
     CAISteerCar  *m_car;                // +0x2440
+
+    // Members of the racer that read m_car themselves: each expansion loads the car again, as the game does (m65x).
+    __forceinline bool IsCarFlag1550() const { return m_car ? m_car->m_1550 : false; }      // 0x171880 is the game's own copy
+    __forceinline bool IsInDrift() const { return m_car->m_1524 == 2 || m_car->m_1524 == 1; }
+    __forceinline CVec4 GetVelocity() const { return m_car->m_vel; }
 };
 struct CAISteerDriver
 {
@@ -4026,19 +3981,6 @@ static __forceinline float AISteerDot(const CVec4 &a, const CVec4 &b)
 {
     return a.Dot(b);
 }
-static __forceinline float AISteerMph(const CAISteerCar &c) { return c.m_speed * 2.2369363f; }
-// The car is in a powerslide it can still steer in: slow enough, or in drive state 1 / 2.
-static __forceinline bool AISteerSliding(const CAISteerRacer *r)
-{
-    const CAISteerCar *c = r->m_car;
-    if (c && c->m_1550) {
-        if (c->m_13AC >= AISteerMph(*c))
-            return true;
-        if (c->m_1524 == 2 || c->m_1524 == 1)
-            return true;
-    }
-    return false;
-}
 static __forceinline float AISteerLenSq(const CVec4 &a)
 {
     return LengthSq(a);
@@ -4059,53 +4001,33 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 static const float kAISteerRateUp = 2.4f;       // 0x3895AC
 static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
-// m5s lead (59 builds, 60 holds): `CVec4 h = own->m_vel;` first, then `fwd.v = own->m_matrix->row[2].v` through the volatile re-read
-// `own`, with the plain `vel` line kept, scores 154 but has the game's structure (one row address, the matrix load in its place,
-// the car read again at 0x172276). What is left there is racer / car in ECX / EAX (game EAX / ECX), one scratch-register step and
-// the zero in XMM5 for XMM4. Testing `r->m_car` before `c = r->m_car` (139) puts the mode in the game's register; about 25
-// equal-arm places do not move the racer to EAX.
-// m17s (8 forms, 60 holds): the else arm's car read volatile gives the game's `mov ecx,[eax+0x2440]` and all 388 instructions, but 67; others 108-150.
-// t8x (20 forms, 60 holds): racer / car take the game's EAX / ECX when m_9d4's store stands in three equal arms on the racer (nested tests), with the volatile
-// `own` for velocity, matrix and the else arm: 129, or 73 with the matrix read first. Left there: the row address in EDX (ours ECX), the zero in XMM4.
-// m54x lead (77 builds, 60 holds): the racer in a pinned local (`racer = d->m_racer; CONV_STACK(racer);`, the slide test still on d->m_racer) makes VC load the
-// car again in both arms, as the game does, without volatile (98). Register keys then: the test's car 38, the racer 24 - 8 + 2 * (values alive in the body's first
-// block) + 4 * (values alive in the else arm); at 38 the racer goes first = the game's EAX / ECX. With the else arm's car named, the matrix pointer pinned and
-// `sa != s.f` for `sy` (zero in XMM4) test and body have the game's shape; left there (95): every scratch register one step on, two sums' operand order.
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING 60; k2a unchanged (~410 forms): with the slide test's car read
-// through a volatile access and the velocity copied first (`CVec4 h = car->m_vel`) the game's row address is formed once (`lea r,[car+0xc0]`,
-// four loads), but racer / car then take ECX / EAX for the game's EAX / ECX (149, whatever the test's form or argument); i8a 72 -> 60, ~600 climbed forms: the car is
-// loaded again for the velocity, and the slide test returns early on one car pointer; the same two rows are left (the car
-// pointer's copy for the speed test, the zero's register); h11a no change, 62 climbed forms; h7a 96 -> 72: every rate arm stores its own m_9c0 and
-// the first clamp test reads it into a local (racer EDI / car EBX as the game now). Left: the copy of the car pointer for the speed test
-// (~160 predicate forms: helper on racer or car, early returns, mode local keep it), what follows from it, the zero in XMM5 (game XMM4). 96, 388 of 388 instructions; h6a 134 -> 96: the slide test in an
-// inline predicate and one `own` car pointer for the velocity and the matrix (106 with the chain re-read), the mode test a
-// switch (107 with `!= 1`), 1 - t in its own slot and velocity * u first, the last rate arm one factor per statement, the
-// clamp on the member. Left: a copy of the car pointer for the speed test, the order of the velocity copy and the matrix
-// load, racer EDI / car EBX in the body (ours swapped), the zero in XMM4 (ours XMM5). ~1500 climbed forms.
-// Before: h2a 134 unchanged: about 95 forms (by-value getters for velocity / spin, switch or `- 1` for the mode test, inline predicates, no racer / car locals): 134 at best. h1a 218 -> 134: m_9cc re-read at each use in the rate limit (185), the rate products as one statement per factor (VC reassociates one long product: 147), at * t before vel * (1 - t) (137), a speed local in every arm (134); left: racer EAX / car ECX at the top (ours swapped), racer EDI / car EBX in the body (ours swapped), the zero in XMM4 (ours XMM5), the m_1f8 test as `dec eax` (a switch gives it no better: 161); w58c 293 -> 218: `fwd` declared and loaded BEFORE `h` (the game loads the matrix row ahead of the velocity dword copy: 293 -> 251), `d->m_9d4 = 0.0f` before the `racer` load (the game loads racer after the xorps: 246), and a named `float sp = d->m_racer->m_car->m_speed` in the yaw>0/angle>yaw arm and in the yaw<=0/angle>yaw arm (238, 218): the two GainA arms were textually identical, so VC tail-merged them; with `sp` in one of them all four arms stay separate with the game's scratch registers edx/eax/ecx/edx (`sp` in arm 2 too, or in arm 4: 250 / 244). Tried, no gain: no named racer/car (racer or d->m_racer->m_car everywhere: 246 / 299), `switch (m_1f8) { case 1: break; default: .. }` after the reorder (250), `float u = 1.0f - t` / at*t first (246: the game keeps t and 1-t in two live argument slots 0x1c/0x18, ours shares 0x1c). Left (218): racer/car homes swapped (game racer EAX car ECX at entry, then EDI/EBX after Normalise; ours the reverse), VC reassociates every arm to a*sp*sp*G*k (k last, one shared tail `mulss xmm0,xmm2`) where the game keeps `sp sp k G` per arm (and `k G sp sp` in arm 4), the +0x6f..+0xb5 vel copy order (`lea edx,[eax+0xc0]; mov ecx,[edx]` / `mov eax,[esi+0x1f8]; dec eax`), the two operator*(float) argument slots. Earlier: score 293 (w51e, was 333): the yaw rate read as `d->m_racer->m_car->m_angVel` instead of the named `car` (car no longer lives across the Normalise call: 329) and the non-slide heading as `CVec4 vel = racer->m_car->m_vel` (the game's dword copy into [esp+0x20]) then `Vec4Add(vel * (1.0f - t), racer->m_at * t)` with CVec4::operator*(float) (the game stores t to [esp+0x1c], 1-t to [esp+0x18] and reads them through lea + movss + shufps; 329 -> 293). Tried, no gain: `float u = 1.0f - t` first (folds), `switch (m_1f8) { case 1: break; default: h += fwd }` gives the game's `mov eax,[esi+0x1f8]; dec eax; je` but the rest of the block moves (296). Left: the game re-reads racer->m_car at +0x69 (`mov eax,[eax+0x2440]`) where ours CSEs it, the four gain arms (game keeps arms 2 and 3 separate: scratch regs edx/eax/ecx/edx; ours merges the two GainA arms), the car/racer homes (game ECX/EAX, then EDI/EBX reloaded after the Normalise call). Earlier: score 333; esc454 528 -> 333: writable gain globals, the rate-limit statics initialised from const floats (guard word), h copied as a struct and fwd as .v, `lenSq < K ? fwd : Normalise`, the sign test as ai_003's bit-masked +-1.0 through one MATCH_VOLATILE slot, the four gain arms as if/else re-reading d->m_racer->m_car->m_speed. Left: our compiler tail-merges the two identical GainA arms (the game keeps all four), the shrink-wrapped EBX/EDI pushes below)
-// Promoted from the MVP draft (behaviour unchanged; the ai_016 driver's stand-in is deleted, Update 0x171A10 and the
-// TU's 43 matches are unchanged). The op stream now agrees (Dot/LengthSq/ClampF/Sqrt/ATan2 are the maths.h inlines:
-// maxss/minss, sqrtss, fpatan, Normalise out of line). Differs: the game tests racer->m_car in ECX and pushes
-// EBX/EDI only after that test (shrink-wrapped) and re-reads racer/car/matrix at every use, so fwd/h/cross
-// operands load through fresh chains; ours keeps racer=EBX and car=EDI for the whole body, pushes both at entry and
-// shifts every block. Tried: helpers as the maths.h inlines (stream now agrees), re-reading racer->m_car for
-// fwd/h and d->m_racer->m_car->m_matrix for the cross row (no change in the register homes).
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ
+// MATCH m65x (60 -> 0 after ~3,000 forms by twelve batches), plain C++. What it took:
+// 1. The slide test asks the racer (IsCarFlag1550, IsInDrift) and reads d->m_racer->m_car in place, without a car local. VC loads the car again per
+//    helper and per block; ECX still holds it, so the loads are deleted, but only AFTER register choice: the racer has more uses than the car
+//    (EAX / ECX as in the game) and IsInDrift's own load takes one step of the scratch ring (every EAX / ECX / EDX behind it).
+// 2. Body and else arm then load the car afresh by themselves (0x171E99, 0x172276): no volatile, no pin.
+// 3. h is set in BOTH arms of the switch: its store stands behind the join (`je 0x171EE0` skips only the addps).
+// 4. The helpers' spelling decides the operand order of the two sums at the end by the number of symbols in front: 14 of 60 spellings give 0.
+// From before, still needed: the gain and rate globals are read at every use, the four gain arms multiply one factor per statement from
+// their own `sp` (one long product is reassociated, equal arms are merged) and each stores its own m_9c0 (h1a, h7a, esc454).
 void CB3AIDriver::CalculateSteerAngle()
 {
     CAISteerDriver *d = (CAISteerDriver *)this;
     d->m_9d4 = 0.0f;
-    if (AISteerSliding(d->m_racer)) {
-        // MATCH_VOLATILE (i8a): the game loads the racer's car again here (0x171E99).
-        CAISteerCar *own = *(CAISteerCar *MATCH_VOLATILE *)&d->m_racer->m_car;
-        const CVec4 &moving = own->m_vel;
+    // A powerslide the car can still steer in: slow enough, or in drive state 1 / 2.
+    if (d->m_racer->IsCarFlag1550()
+        && (d->m_racer->m_car->m_13AC >= d->m_racer->m_car->GetSpeedMph() || d->m_racer->IsInDrift())) {
+        CVec4 vel = d->m_racer->m_car->m_vel;
         CVec4 fwd;
         fwd.v = d->m_racer->m_car->m_matrix->row[2].v;
-        CVec4 h = moving;
+        CVec4 h;
         switch (d->m_1f8) {                     // `dec eax; je`: a switch, not `!= 1` (h6a)
         case 1:
+            h = vel;
             break;
         default:
-            h = Vec4Add(h, fwd);
+            h = Vec4Add(vel, fwd);
             break;
         }
         if (AISteerLenSq(h) < 2.3283064e-10f)
@@ -4130,9 +4052,8 @@ void CB3AIDriver::CalculateSteerAngle()
         float sa = s.f;
         s.f = yaw;
         s.u = (s.u & 0xbf800000) | 0x3f800000;
-        float sy = s.f;
         float k = 1.0f;
-        if (sa != sy)
+        if (sa != s.f)
             k = kAISteerOppSign;
         d->m_9d4 = yaw - angle;
         // The speed is re-read through d->m_racer in every arm (the game loads it per arm). Every arm stores its own
@@ -4186,7 +4107,7 @@ void CB3AIDriver::CalculateSteerAngle()
     }
     float t = g_aiTuning.m_carAtAffectsSteering;
     float u = 1.0f - t;
-    CVec4 vel = d->m_racer->m_car->m_vel;       // dword copy; t and u are splatted from their own stack slots
+    CVec4 vel = d->m_racer->GetVelocity();      // dword copy; t and u are splatted from their own stack slots
     CVec4 h = Vec4Add(CVec4(_mm_mul_ps(vel.v, _mm_load1_ps(&u))), CVec4(_mm_mul_ps(d->m_racer->m_at.v, _mm_load1_ps(&t))));
     h.Normalise();
     float dot = AISteerDot(d->m_7b0, h);

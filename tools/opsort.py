@@ -15,6 +15,7 @@ several PLAIN forms and choose the form by its best forced score, not by its sco
 Links under the debugger with tools/c2dbg.py, 5 to 30 s a run; needs 1.8 GB free. Tests: tools/test_opsort.py."""
 import argparse
 import os
+import shutil
 import struct
 import sys
 import time
@@ -107,32 +108,44 @@ def indices(s, n):
     return [i for i in r if i < n] if s else list(range(n))
 
 
+class only(dict):
+    """breakpoints that set `bps` while the first function with `sym` in its name is compiled and take everything away behind it, so the
+    link costs its normal time (m62x: watching the sorts of all functions took 0x34130's link over the time limit). hit: was it met?"""
+
+    def __init__(s, sym, bps):
+        dict.__init__(s, {START: s.start})
+        s.sym, s.bps, s.hit, s.on = sym, bps, False, False
+
+    def start(s, D, x):
+        q = D.g32(CURSYM)
+        if s.on:
+            s.done(D, x)
+        elif not s.hit and ptr(q) and s.sym in D.cstr(D.u32(q + 4), 200):
+            s.hit = s.on = True
+            D.addbp(DONE, s.done)
+            for p, f in s.bps.items():
+                D.addbp(p, f)
+
+    def done(s, D, x):
+        if s.on:
+            s.on = False
+            for p in (DONE, START, *s.bps):
+                D.delbp(p)
+
+
+def recorder(ev):
+    """a handler for SORTED: appends (line, op, [operand, ..]) to ev"""
+    def record(D, x):
+        w = words(D, x.Edi, 11)
+        ev.append((w[5] & 0xFFFF, w[1], [operand(D, o) for o in chain(D, w[10])]))
+    return record
+
+
 def scan(a, objs, sup, lf, out, tuscore):
-    """--scan: a link of one function costs its normal time, because the sorts of the others are not watched"""
+    """--scan: every decision turned alone, then the ones that help together"""
     va, t0 = int(a.va, 16), time.time()
 
     def run(turns, ev=None):
-        st = {}
-
-        def start(D, x):
-            s = D.g32(CURSYM)
-            if st.get("on"):
-                done(D, x)
-            elif not st and ptr(s) and a.sym in D.cstr(D.u32(s + 4), 200):
-                st["on"] = True
-                D.addbp(DONE, done)
-                if ev is None:
-                    D.addbp(SORT, turn)
-                else:
-                    D.addbp(SORTED, lambda D, x: ev.append((words(D, x.Edi, 6)[5] & 0xFFFF, words(D, x.Edi, 6)[1],
-                                                            [operand(D, o) for o in chain(D, words(D, x.Edi, 11)[10])])))
-
-        def done(D, x):
-            if st.get("on"):
-                st["on"] = False
-                for p in (DONE, SORT, SORTED, START):
-                    D.delbp(p)
-
         def turn(D, x):
             if not ptr(x.Edi) or not ptr(x.Eax):
                 return
@@ -141,9 +154,7 @@ def scan(a, objs, sup, lf, out, tuscore):
             ix = turned([q for q, _ in L], turns, w[5] & 0xFFFF, w[1])
             for n, i in enumerate(ix or []):
                 D.wr(L[i][1] + 0x10, struct.pack("<I", max(q[0] for q, _ in L) & 0xFFFF0000 | 0xFFFF - n))
-        link(objs, sup, lf, out, {START: start})
-        if not st:
-            raise SystemExit("no function with %r in its name" % a.sym)
+        link(objs, sup, lf, out, only(a.sym, {SORT: turn} if ev is None else {SORTED: recorder(ev)}))
         return dict((v, s) for v, s, _ in tuscore.scores(a.tu, out))[va]
     ev = []
     base, P, good = run([], ev), pairs(ev), []
@@ -166,6 +177,8 @@ def link(objs, sup, lf, out, bps):
     cmd = [xdk.TOOLS["link"], "/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:REF", "/LTCG", "/MAP:%s/case.map" % out, "/OUT:%s/case.dll" % out, *lf, *objs, sup]
     if c2dbg.Debugger(cmd, xdk.env(), limit=170).run(bps):
         raise SystemExit("the link failed")
+    if isinstance(bps, only) and not bps.hit:
+        raise SystemExit("no function with %r in its name" % bps.sym)
 
 
 def main():
@@ -191,37 +204,29 @@ def main():
     if a.obj:                               # the TU is the second file of a driver-first build
         objs[1 if "/harness__" in d else 0] = a.obj
     lf = harness.link_flags(tsweep.tu_cases("src/%s.cpp" % a.tu)[1])
-    out = "build/opsort"
+    out = "build/opsort/%d" % os.getpid()   # one folder per run: two runs in one folder break each other's link
+    try:
+        work(a, objs, d + "/support.lib", lf, out, tuscore)
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+
+def work(a, objs, sup, lf, out, tuscore):
     if a.scan:
-        return scan(a, objs, d + "/support.lib", lf, out, tuscore)
-    ev, starts, hit = [], [-1], {}
-
-    def start(D, x):
-        del ev[:]
-        starts[0] += 1
-
-    def done(D, x):
-        if "n" not in hit and a.sym in D.cstr(D.u32(D.u32(x.Eax) + 4)):
-            hit.update(n=starts[0], ev=list(ev))
-
-    def record(D, x):
-        w = words(D, x.Edi, 11)
-        ev.append((w[5] & 0xFFFF, w[1], [operand(D, o) for o in chain(D, w[10])]))
-    link(objs, d + "/support.lib", lf, out, {START: start, DONE: done, SORTED: record})
-    if not hit:
-        raise SystemExit("no function with %r in its name" % a.sym)
+        return scan(a, objs, sup, lf, out, tuscore)
+    ev = []
+    link(objs, sup, lf, out, only(a.sym, {SORTED: recorder(ev)}))
     if not a.force:
-        for line, op, r in hit["ev"] if a.all else last_sorts(hit["ev"]):
+        for line, op, r in ev if a.all else last_sorts(ev):
             if a.all or by_number((line, op, r)):
                 print("l%-3x op%x  %s" % (line, op, "  >  ".join("%08x %s" % (k, t) for k, t, _ in r)))
         return
     want = {tuple(int(q, 16) for q in x.split(":")) for x in a.force.split(",")}
     before = {v: s for v, s, _ in tuscore.scores(a.tu, out)}
     count = [0]
-    starts[0] = -1
 
     def raise_key(D, x):
-        if starts[0] != hit["n"] or not ptr(x.Edi):
+        if not ptr(x.Edi):
             return
         w = words(D, x.Edi, 11)
         if not any(k[:2] == (w[5] & 0xFFFF, w[1]) for k in want):
@@ -234,7 +239,7 @@ def main():
                 if q[i][0] < o2 and q[i][0] >> 16 == o2 >> 16:
                     D.wr(o + 0x10, struct.pack("<I", o2 | 0xFFFF))
                     count[0] += 1
-    link(objs, d + "/support.lib", lf, out, {START: start, SORT: raise_key})
+    link(objs, sup, lf, out, only(a.sym, {SORT: raise_key}))
     now = {v: s for v, s, _ in tuscore.scores(a.tu, out)}
     va = int(a.va, 16) if a.va else None
     print("%d keys raised" % count[0])

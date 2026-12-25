@@ -72,6 +72,9 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     bool CanUse(int link, int side, int point);                     // 0x1A6610 (this=EDX, point=ECX, ret 8)
     CDistanceTable *NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
     void StepLinks(int a, int b);                                   // 0x1A5FE0 (this on the stack, ret 0xC)
+    // 0x1A6070 (this=EDI, link=EBX, pos=EAX, point=EDX, four stack arguments, ret 0x10): spawns the traffic of one link. A member (m63x):
+    // with a free (link, node, ..) function its caller StepLaneSpan 0x1A3470 had EBX and EDI exchanged (52).
+    void RunLink(int link, int pos, int point, int side, int racers, int count, bool mode);
     void StepLink(int link, int a, unsigned short b, float c);               // 0x1A5910 (not decompiled; this=EAX, ret 0x10)
     void UpdateLinks(bool all, int a, unsigned short b, float c, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
     // 0x1A6680 (p136_world; not decompiled): this=EDI, four stack arguments (ret 0x10); returns the offset (AL).

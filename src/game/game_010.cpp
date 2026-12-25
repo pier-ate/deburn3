@@ -351,6 +351,9 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
 // lifted the components over the loads' keys: not missing symbols.
 // m57x (60 builds, 60 unchanged): the distances mod 4 between the pointers c[0].y > uv[1].x > c[2].y > c[0].x must be (2, 2, 2). Now (1, 2, 3); (3, 2, 3)
 // with one dot product in place; (0, 0, 0) with a DotProduct(const CVec2 &, const CVec2 &) helper (169). ltcg-matching.md "m57x" point 4 and the m57x report.
+// m64x (10 builds, 60 unchanged): the plain dot products (`MaxF(c[0].x * axis.x + c[0].y * axis.y, 0.0f)`, 61) have the same classes, but forced only 6, not 0; the
+// tail's copies through a by-reference, pointer or index helper change nothing. With all pointers one lower (`float dt = t1 - t0` in the first cut) exactly this
+// is missing: one number more between the pointers of uv[0].y and uv[1].x, one fewer between c[2].y and c[0].x.
 // PS2 map: CB3StylisedText2dObject::_DispatchMetallic.
 // FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 60; m29r 61 -> 60, masked rows 18 -> 15: the second dot product is the game's. Left: the first
 // one (the game copies axis.y, then multiplies by c[0].y in memory; `axis.y` direct or `(start * one)` gives that, but then the second turns, 85 / 109)
@@ -879,6 +882,9 @@ static __forceinline float HalfSum(float a, float b)
     return a;
 }
 
+// m64x (22 builds, 239 unchanged): START HERE. With the game's operand orders forced, form s2 of the m64x report equals the game in the whole vertex loop (rows
+// 238-332) except for registers and slots; unforced it scores 364. It is this function with 2.5f as the literal, `offB *= spr->size`, c and inv direct, `d *= inv`,
+// `s = wh * f; s *= d; *p = s + c`. Left: inv belongs in memory (1.5f in XMM5, 1.0f in XMM7), 0.5f in XMM3 (ang.w's t read by one load), then slots, then orders.
 // FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 239; m25p 281 -> 239, 57 builds: `g` in one expression with (t + 1) written out in it (alone 288:
 // it raises g's reference count, so the slot group of `a` / o1..o5 / g lands at 0x10 as in the game) and the ghost corner as `g + *p * k`.
 // Left: inv through a temporary, ang.z's sum turned (two statements turn it back but put 0.5 in XMM4: 255), about 25 rows that are not

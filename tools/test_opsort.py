@@ -56,6 +56,33 @@ class T(unittest.TestCase):
         self.assertEqual(opsort.indices("0-2,5,9", 6), [0, 1, 2, 5])
         self.assertEqual(opsort.indices("", 3), [0, 1, 2])
 
+    def test_only_watches_one_function(self):
+        class D(Mem):
+            c, bps = 0, {}
+
+            def g32(self, a):
+                return self.c
+
+            def cstr(self, a, n=0):
+                return self.m[a]
+
+            def addbp(self, p, f):
+                self.bps[p] = f
+
+            def delbp(self, p):
+                self.bps.pop(p, None)
+        d = D({0x60000004: 1, 0x60000104: 2, 1: "?Other@@", 2: "?DrawList@CStreak@@"})
+        q = opsort.only("DrawList", {opsort.SORTED: print})
+        d.bps = dict(q)
+        d.c = 0x60000000
+        q[opsort.START](d, None)
+        self.assertEqual((q.hit, list(d.bps)), (False, [opsort.START]))
+        d.c = 0x60000100
+        q[opsort.START](d, None)
+        self.assertEqual((q.hit, set(d.bps)), (True, {opsort.START, opsort.DONE, opsort.SORTED}))
+        d.bps[opsort.DONE](d, None)
+        self.assertEqual(d.bps, {})
+
     def test_chain_is_bounded(self):
         self.assertEqual(len(opsort.chain(Mem({0x60000000: 0x60000000}), 0x60000000)), 8)
         self.assertEqual(opsort.chain(Mem({}), 0), [])

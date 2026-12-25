@@ -72,15 +72,6 @@ static __forceinline CVec4 CarPosition(CCarEntity *car)
     return car->m_matrix->row[3];
 }
 
-// m60x: the map's two channel getters (aiavoidance.h) with the table entry in a local. The local is what matters: every inlined call gives GenerateTarget one
-// symbol more, and the number of its float local `acc` moves past those of the two averages, which decides the order of the reloads (20 without, 0 with both).
-// The two bodies can replace those in aiavoidance.h (GenerateTarget is their only user); until then this view of the map holds them.
-struct SChannels : CB3AIAvoidanceMap
-{
-    float GetFreeSpace(int i) const { int n = m_b[i]; return (float)n * (8.0f / 255.0f); }
-    float GetCoverValue(int i) const { int n = m_c[i]; return (float)n * (500.0f / 32767.0f); }
-};
-
 // m60x: the racer is turning: its planner (racer +0x1A00) knows the next corner (+0x1FC == 0) and follows it (+0x1F8 = 1 or 2). Three tests, each with a
 // result of its own: the compiler numbers one compare more per result, and those three numbers decide the operand order of the averages and of the two
 // side sums in GenerateTarget (30 -> 11; the code of the test itself is the same with one, two or three of them).
@@ -135,7 +126,6 @@ static __forceinline bool IsTurning(CAIAvoidRacer *racer)
 void CB3AIAvoidance::GenerateTarget()
 {
 #define P4A0 (*(char **)((char *)this + 0x4A0))
-#define CHANNELS ((const SChannels *)this)
     int mode = 0;
     if (IsTurning(m_owner))             // m60x: three helpers, see there
         mode = *(int *)((char *)m_owner + 0x1BF4);
@@ -144,12 +134,12 @@ void CB3AIAvoidance::GenerateTarget()
     m_494 = 0.0f;
     m_490 = 0.0f;
     m_4ac = 0x10;
-    minFree = CHANNELS->GetFreeSpace(first);
-    minC = CHANNELS->GetCoverValue(first);
+    minFree = GetFreeSpace(first);
+    minC = GetCoverValue(first);
     for (int i = first + 1; i <= m_441; i++) {
-        float f = CHANNELS->GetFreeSpace(i);
+        float f = GetFreeSpace(i);
         minFree = MinF(minFree, f);
-        float c = CHANNELS->GetCoverValue(i);
+        float c = GetCoverValue(i);
         minC = MinF(minC, c);
     }
     int L, R;
@@ -165,20 +155,20 @@ void CB3AIAvoidance::GenerateTarget()
             do {
                 // i2a: the free space is spelled out at each use (its scale constant then outranks the cover one)
                 if (d > hi8) {
-                    if (t1 > CHANNELS->GetFreeSpace(i)) {
+                    if (t1 > GetFreeSpace(i)) {
                         i--;
                         break;
                     }
-                } else if (t1 > CHANNELS->GetFreeSpace(i)) {
-                    if (!(CHANNELS->GetFreeSpace(i) >= minFree))
+                } else if (t1 > GetFreeSpace(i)) {
+                    if (!(GetFreeSpace(i) >= minFree))
                         break;
                     i++;
                     d++;
                     continue;
                 }
-                if (CHANNELS->GetFreeSpace(i) >= prev)
-                    t1 = CHANNELS->GetFreeSpace(i) - 0.2f;
-                prev = CHANNELS->GetFreeSpace(i);
+                if (GetFreeSpace(i) >= prev)
+                    t1 = GetFreeSpace(i) - 0.2f;
+                prev = GetFreeSpace(i);
                 i++;
                 d++;
             } while (i <= 0xFF);
@@ -186,7 +176,7 @@ void CB3AIAvoidance::GenerateTarget()
         int j = i;
         if (i > m_442) {
             while (j > m_442) {
-                if (t1 > CHANNELS->GetFreeSpace(j)) {
+                if (t1 > GetFreeSpace(j)) {
                     j++;
                     break;
                 }
@@ -206,20 +196,20 @@ void CB3AIAvoidance::GenerateTarget()
             int d2 = m_440 + k;
             do {
                 if (d2 < m_442) {
-                    if (t2 > CHANNELS->GetFreeSpace(k)) {
+                    if (t2 > GetFreeSpace(k)) {
                         k++;
                         break;
                     }
-                } else if (t2 > CHANNELS->GetFreeSpace(k)) {
-                    if (!(CHANNELS->GetFreeSpace(k) >= minFree))
+                } else if (t2 > GetFreeSpace(k)) {
+                    if (!(GetFreeSpace(k) >= minFree))
                         break;
                     k--;
                     d2--;
                     continue;
                 }
-                if (CHANNELS->GetFreeSpace(k) >= prev2)
-                    t2 = CHANNELS->GetFreeSpace(k) - 0.2f;
-                prev2 = CHANNELS->GetFreeSpace(k);
+                if (GetFreeSpace(k) >= prev2)
+                    t2 = GetFreeSpace(k) - 0.2f;
+                prev2 = GetFreeSpace(k);
                 k--;
                 d2--;
             } while (k >= 0);
@@ -227,7 +217,7 @@ void CB3AIAvoidance::GenerateTarget()
         int m = k;
         if (k < m_441) {
             while (m < m_441) {
-                if (t2 > CHANNELS->GetFreeSpace(m)) {
+                if (t2 > GetFreeSpace(m)) {
                     m--;
                     break;
                 }
@@ -238,23 +228,23 @@ void CB3AIAvoidance::GenerateTarget()
         R = Clamp(R, 0, 0xFE);
         m_490 = 0.0f;
         for (int q = 0; q < m_440; q++)
-            m_490 += 8.0f - CHANNELS->GetFreeSpace(L - q);
+            m_490 += 8.0f - GetFreeSpace(L - q);
         float n = (float)m_440;
         // m60x: both averages stay in the members and are read back from them below, no locals (their reloads then stand in the game's order)
         m_490 /= n;                     // VC turns the two divisions by n into one reciprocal, as in the game (i4a)
         m_498 = 0.0f;
         for (int j2 = m_442; j2 <= L; j2++) {
-            if (CHANNELS->GetFreeSpace(j2) < 2.0f)
-                m_498 += 8.0f - CHANNELS->GetFreeSpace(j2);
+            if (GetFreeSpace(j2) < 2.0f)
+                m_498 += 8.0f - GetFreeSpace(j2);
         }
         m_494 = 0.0f;
         for (int q = 0; q < m_440; q++)
-            m_494 += 8.0f - CHANNELS->GetFreeSpace(R + q);
+            m_494 += 8.0f - GetFreeSpace(R + q);
         m_494 /= n;
         m_49c = 0.0f;
         for (int j2 = m_441; j2 >= R; j2--) {
-            if (CHANNELS->GetFreeSpace(j2) < 2.0f)
-                m_49c += 8.0f - CHANNELS->GetFreeSpace(j2);
+            if (GetFreeSpace(j2) < 2.0f)
+                m_49c += 8.0f - GetFreeSpace(j2);
         }
         float leftSum = m_498 + m_490;
         float rightSum = m_494 + m_49c;
@@ -263,7 +253,7 @@ void CB3AIAvoidance::GenerateTarget()
             // indexed off the member at each use, no index local: VC then walks a pointer over m_a and rebuilds
             // the index from it like the game (f26a, 422 -> 294)
             if (m_a[m_442 + q] > 1 && m_a[m_442 + q] < 5)
-                acc += 8.0f - CHANNELS->GetFreeSpace(m_442 + q);
+                acc += 8.0f - GetFreeSpace(m_442 + q);
         }
         acc /= n * 8.0f;                // from here the share of risky channels (0..1)
         if ((m_494 == 8.0f || (mode != 4 && m_490 != 8.0f)) && m_441 != L &&
@@ -283,7 +273,7 @@ void CB3AIAvoidance::GenerateTarget()
         int a = m_442 + q4;
         for (; a < b; a++) {
             if (50.0f > m_48c || m_a[a] != 6)
-                minC = MinF(minC, CHANNELS->GetCoverValue(a));
+                minC = MinF(minC, GetCoverValue(a));
         }
         if (minC < 10.0f)
             m_488 = g_aiTuning.m_speedCarLt10mAway;
@@ -320,7 +310,7 @@ void CB3AIAvoidance::GenerateTarget()
         }
         m_460 = Vec4Add(CarPosition(*car), Vec4Add(*(CVec4 *)((char *)owner + 0x1AD0) * speed, m_460));
         for (int i = m_442; i >= m_442 - 4; i--) {
-            if (i >= 0 && CHANNELS->GetFreeSpace(i) < 1.0f) {
+            if (i >= 0 && GetFreeSpace(i) < 1.0f) {
                 m_494 = 1.0f;
                 if (best < m_442) {
                     CVec4 p = m_owner->m_car->m_matrix->row[3];
@@ -330,7 +320,7 @@ void CB3AIAvoidance::GenerateTarget()
             }
         }
         for (int i = m_441; i >= m_441 + 4; i++) {
-            if (i < 0x100 && CHANNELS->GetFreeSpace(i) < 1.0f) {
+            if (i < 0x100 && GetFreeSpace(i) < 1.0f) {
                 m_490 = 1.0f;
                 if (best > m_441) {
                     CVec4 p = m_owner->m_car->m_matrix->row[3];
@@ -347,7 +337,7 @@ void CB3AIAvoidance::GenerateTarget()
         int a = m_442 + q4;
         for (; a < b; a++) {
             if (50.0f > m_48c || m_a[a] != 6)
-                minC = MinF(minC, CHANNELS->GetCoverValue(a));
+                minC = MinF(minC, GetCoverValue(a));
         }
         if (minC < 10.0f)
             m_488 = g_aiTuning.m_speedCarLt10mAway;
@@ -370,7 +360,6 @@ void CB3AIAvoidance::GenerateTarget()
     *(unsigned char *)&m_4ad = (unsigned char)R;
 }
 #undef P4A0
-#undef CHANNELS
 
 // Clears the three per-channel tables (shared by Prepare and Update).
 static __forceinline void ClearTables(CB3AIAvoidanceMap *map)
@@ -444,6 +433,26 @@ static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, u
     return true;
 }
 
+// m65x: as in ai_016.cpp (m60x), for AIAddSweptBox 0x16D420: the game reads fields again behind ClearAhead 0x173C60, which writes nothing, and reads the
+// map's racer again in both arms of the walk's start. The compiler barrier says that and makes no code; no effect on behaviour. MATCH-only form.
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+extern "C" void _ReadWriteBarrier(void);       // an intrinsic of this compiler (/O2 turns intrinsics on)
+#define FIELDS_READ_AGAIN() _ReadWriteBarrier()
+#else
+#define FIELDS_READ_AGAIN()
+#endif
+static __forceinline bool ClearAheadSeen(CRoadTrack *t, unsigned short from, unsigned short count)
+{
+    bool clear = t->ClearAhead(from, count);
+    FIELDS_READ_AGAIN();
+    return clear;
+}
+static __forceinline unsigned short RacerNodeAgain(CB3AIAvoidanceMap *map)
+{
+    FIELDS_READ_AGAIN();
+    return map->m_racer->m_seg;
+}
+
 // An entry of a track's cumulative length table (m_04): the distance reached at each node.
 struct SSweepDist { float m_d, m_e; };
 // An entry of a track's point list: two indices into the road point table.
@@ -460,11 +469,11 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
     int iter = 0;
     unsigned short node;
     CRoadSeg *seg = (CRoadSeg *)map->m_racer->m_lane;
-    // MATCH_VOLATILE (i7a): the game reads map->m_racer again here (0x16D468, 0x16D47A); VC keeps the first read otherwise.
+    // m65x: the game reads map->m_racer again here (0x16D468, 0x16D47A); VC keeps the first read otherwise. In place of two volatile reads (i7a).
     if (side > 0.0f)
-        node = (*(CAIAvoidRacer *MATCH_VOLATILE *)&map->m_racer)->m_seg - (int)(side * (-1.0f / 6.0f));
+        node = RacerNodeAgain(map) - (int)(side * (-1.0f / 6.0f));
     else
-        node = (*(CAIAvoidRacer *MATCH_VOLATILE *)&map->m_racer)->m_seg;
+        node = RacerNodeAgain(map);
     if (node >= seg->m_track->m_count) {
         if (seg->m_track->m_loops)
             node -= seg->m_track->m_count;
@@ -506,7 +515,7 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
                 break;
             unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
             unsigned short next = seg->m_track->m_nodes[node].m_next[0];
-            if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(next, 1))
+            if (id == 0xFF || !ClearAheadSeen(g_roadSegs[id].m_track, next, 1))
                 break;
             node = next;
             dir = 1;
@@ -516,7 +525,7 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
                 break;
             unsigned char id = seg->m_track->m_nodes[node].m_seg[1];
             unsigned short next = seg->m_track->m_nodes[node].m_next[1];
-            if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(next, 1))
+            if (id == 0xFF || !ClearAheadSeen(g_roadSegs[id].m_track, next, 1))
                 break;
             node = next;
             dir = 2;
@@ -641,7 +650,9 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
 // m12s 449 -> 368: the walks with their reads written in front of the loop and again at its end, the test kept at the top
 // (LOOP_UNROTATED). The flags call in arm 4 as well 457, in arm 8 556, in both 580. cr exposed: slots right, 410 (cr loaded early).
 // Left: the game holds the map in EDI and the segment in EBX over the _ftol2 call (0x16D438), ours the segment in EDI.
-// FUNCTION: 0x0016d420 (NONMATCHING 357 (m30s); m12s 368; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
+// m65x 355 -> 259: a compiler barrier behind the walk's two ClearAhead calls (355 -> 313: the first half's registers and scalar slots come right) and in both
+// arms of the walk's start (313 -> 259: map EDI, segment EBX). The same barrier in SweepStep: first call no change, the two in its loop + 84.
+// FUNCTION: 0x0016d420 (NONMATCHING 259 (m65x); 357 (m30s); m12s 368; k2a 484 -> 449 (~350 forms): d, cr, pt at function scope, b and c per block, d exposed, the cross
 // input of the second half in its own vector. With cr exposed too all five vector slots agree (d 0x20, cr 0x30, b 0x40, c 0x50, pt 0x60), but
 // cr is then loaded in front of d's store (463): cr needs one more reference that emits nothing. The scalar slots of the first half agree
 // with `id` / `n` declared inside the walk's loop (`while (!done) { id = ..; n = ..; if (id == 0xFF) ..`), 469 because n then is a 16-bit

@@ -100,11 +100,10 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
     g_fp();
 }
 PIN_FUNC(RwXbDrawWithState);
-static CVec4 *volatile g_quadArg;
-static __declspec(noinline) void CallQuads() { DrawGlobeQuads(g_quadArg); }
 #define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 // DrawGlobeBackdrop (0xF5D50) has one call site, in DrawGlobe (0xF58EC: where=EDI, colour and angle pushed):
-// the driver doesn't call it, so the linker specialises it for that call.
+// the driver doesn't call it, so the linker specialises it for that call. The same for DrawGlobeQuads (0xF59B0; its call
+// is at 0xF35C2, m63x / m68x).
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
 {
@@ -117,7 +116,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
     // 0xC5B4F: call; mov [ebx+0x20], eax
     *(bool *)&g_widgets[2].pad[0x20] = InitGlobeSprite(&g_sprites[0]);
     g_widgets[3].v60 = InitGlobeSprite(&g_sprites[1]);
-    CallQuads();
     CallGlobe();
 }
 

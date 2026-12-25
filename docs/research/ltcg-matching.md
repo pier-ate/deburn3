@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 217 sections, 653 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 220 sections, 657 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,26 +623,29 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
-| 609 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
-| 610 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
-| 611 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
-| 612 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
-| 613 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 614 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 615 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 616 | m45x: the operand key of a load (2026-12-25) | this file |
-| 617 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 618 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 619 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 620 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 621 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 622 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
-| 623 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
-| 624 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
-| 625 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
-| 626 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
-| 627 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
+| 608 | m65x: pointers read in place, two-memory compares (2026-12-25) | this file |
+| 609 | m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25) | this file |
+| 610 | m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25) | this file |
+| 611 | m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25) | this file |
+| 612 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
+| 613 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
+| 614 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
+| 615 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 616 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 617 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 618 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 619 | m45x: the operand key of a load (2026-12-25) | this file |
+| 620 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 621 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 622 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 623 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 624 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 625 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 626 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
+| 627 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
+| 628 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
+| 629 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
+| 630 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7230,6 +7233,40 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## m65x: pointers read in place, two-memory compares (2026-12-25)
+
+0x171E30 60 -> MATCH (plain C++), 0x175B10 42 -> MATCH (one compiler barrier). Evidence in batches/m65x.md.
+1. **A pointer read IN PLACE through its owner in every helper and block (`r->m_car->x`, no local) is loaded once per block**; the redundant loads are deleted only AFTER register choice, so they
+   are invisible in the finished code and still count twice: each is one more use of the owner (0x171E30: racer EAX, car ECX), and an unnamed one with one use takes a step of the scratch ring.
+   Sign: owner in EAX, member in ECX, a scratch rotation one step off without a missing instruction. `r->m_car->IsInDrift()` is a named pointer: no ring step. 130 -> 15 by one helper's form.
+2. The same form makes the arms behind the test load the pointer afresh, without volatile, pin or reference local.
+3. A value set in BOTH arms is stored behind the join; changed in one arm only it is stored in that arm and the jump skips the store. A score of 1 with an empty masked diff is a jump target.
+4. `mov r,[m1]; cmp r,r2` (unfolded) = both sides read in place, `a->x != b->y`, and the right one read again behind it. A local in front of the compare folds to `cmp [m1],r2` (20 -> 6).
+5. Reference locals for two fields hide that both arms of a branch begin with the same load; read as members in the compare: 42 -> 20.
+6. `x = v; p = m_ptr; y = p->a;` against `p = m_ptr; x = v; ..`: equal priority, source order decides.
+
+## m62x: named element pointers, x87 chains between SSE, where a common value gets its number (2026-12-25)
+
+0x58F80 249 -> MATCH, 0x34130 29 -> MATCH, both plain C++. Evidence in batches/m62x.md.
+1. **A named pointer to an array element (`UTF16 *buf = w->m_text[slot];`) carries the whole address calculation in its own web** and is coloured early. Written out at each use the compiler makes a
+   common value with ONE definition and a low key, and the other values get the game's homes by themselves (249 -> 56). Sign: `lea edi,[ecx+ebx]` and `mov eax,edi` at each use.
+2. N in the register key counts the values REFERENCED in the block: work out which value must come first and which block could hold one value more (a parameter of an inlined forwarder: 36 -> 0).
+3. An x87 chain between SSE statements says where its pieces stand AND their types. A load through a pointer never crosses a store into an escaping local: read the statement borders off the code.
+   The distance shows the type (float or double). Test it in the model first (build/agent_m62x/x87.py), then look for the source (29 -> 9).
+4. A pointer temporary born in the common-subexpression pass gets its number at its FIRST use in the function: only subexpressions in front of that use shift it (9 -> 0). A one-expression
+   interpolation helper `(b - a) * t + a` has one temporary less than the same text written out.
+
+## m67x: loop pointers of two-dimensional arrays, the slot model run backwards (2026-12-25)
+
+0xF31E0 DrawGlobe 1287 -> 110, plain C++. Evidence in batches/m67x.md.
+1. **Real two-dimensional arrays and const references to their elements give the game's loop pointers** (1287 -> 1004); a flat index or a pointer never does. `cmp esi,-1; jg` is the compiler's own
+   exit test of `for (r = 0; r < 33; r++)` when the body uses `(32 - r)`: do not write the count-down loop by hand.
+2. A constant zero takes the register of a variable that is set to 0 LATER; the place of `int count = 0;` decides.
+3. `x * 180 * k` stays unfolded when it is two statements. `a = a * 0.75f + 0.25f` in place multiplies the register; a new variable loads the constant first.
+4. **Run the slot model backwards**: which of OUR objects share a slot in the GAME? An unnamed temporary passed to an inlined asm helper has 4 references, a named one 8; loops with one slot for
+   their index share ONE variable (956 -> 120 in one step; build/agent_m67x/objmap.py). Two CMatrix with equal counts: the one declared first gets the lower slot.
+5. Keeping a constant in a register: definition -1, store into plain memory +1, store into a global that is itself a register candidate 0 (+1 back when that candidate is given up); kept above 0.
 
 ## m59x: copied common tails, one variable with two meanings, slot sort undone (2026-12-25)
 

@@ -126,8 +126,10 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     // Out-of-line copies at 0x16C370 / 0x16C390 (this=EAX, index=ECX; p331_ai): free space (0..8) and cover value of a channel.
     float FreeSpaceAt(int i);       // 0x16C370 the plain (out-of-line) twin of GetFreeSpace (this=EAX, i=ECX); the game's callers call it
     float CoverValueAt(int i);      // 0x16C390 the plain twin of GetCoverValue (this=EAX, i=ECX)
-    float GetFreeSpace(int i) const { return m_b[i] * (8.0f / 255.0f); }
-    float GetCoverValue(int i) const { return m_c[i] * (500.0f / 32767.0f); }
+    // m65x (found by m60x): the table entry in a local gives GenerateTarget 0x16C4B0 one symbol more per inlined call, which decides the order of its reloads
+    // (20 without, 0 with). GenerateTarget is the only user.
+    float GetFreeSpace(int i) const { int n = m_b[i]; return (float)n * (8.0f / 255.0f); }
+    float GetCoverValue(int i) const { int n = m_c[i]; return (float)n * (500.0f / 32767.0f); }
 
     // Not decompiled.
     void CalculateCarPositionInMap();                   // 0x170260 (this=EBX)

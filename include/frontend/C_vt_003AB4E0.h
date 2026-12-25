@@ -29,6 +29,7 @@ public:
     bool CanPageForward();              // 0xBDF10 (this=EAX)
     unsigned char EntryFlag(int index); // 0xBEAE0 (this=EAX, index=EDX)
     void Func_BD730();                  // 0xBD730 (this=EDX; p192_fe): dims the unusable arrow sprites
+    CVec2 Func_BDD90(int index);        // 0xBDD90 (this=ECX, hidden result pointer=EAX, index=EDX; m63x): position of list row `index`
     void Init();                        // 0xBCB10 (this=EAX; p124_fe)
 
     struct Entry { char pad[3]; unsigned char flag; char pad2[8]; };    // 12 bytes
@@ -57,5 +58,4 @@ bool FeLobbyCursorHasVariants();                    // 0xBDF90 (p120_fe)
 int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl; p124_fe): position among the class's (enabled) vehicles, -1 if absent
 int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title
 bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked
-CVec2 *Func_BDD90(CB3CarouselComponent *w, CVec2 *out, int index);   // 0xBDD90 (out=EAX, w=ECX, index=EDX; p192_fe)
 #endif
