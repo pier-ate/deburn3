@@ -1652,7 +1652,8 @@ address,name,kind,convention,confidence,source,notes
 0x000D0120,CB3OnScreenKeyboardComponent::Func_D0120,func,this=ecx value=eax,likely,src/frontend/widgets/C_vt_003AB5A8.cpp,r2_fe
 0x000CF2E0,CB3OnScreenKeyboardComponent::Func_CF2E0,func,"this=eax type,index stack ret 8",likely,,r2_fe
 0x000CF0D0,CB3OnScreenKeyboardComponent::Func_CF0D0,func,"this=esi flag=al type,index stack ret 8",likely,,r2_fe
-0x003973C4,g_fePageIds,data,,likely,,"r2_fe; 8-byte {type,index} pairs: (1,1)(2,1)(3,1)(4,1)(3,9)(4,2)(4,8)(4,12)(4,14)(2,11)"
+0x003973C4,g_fePageIds,data,,high,m55x,"the on-screen keyboard's special keys: one struct of ten named CFeIdPair (SFeKeyIds in C_vt_003AB5A8.h), not an array: (1,1)(2,1)(3,1)(4,1)(3,9)(4,2)(4,8)(4,12)(4,14)(2,11)"
+0x00397414,kKbIconTexture,data,,high,m55x,"char[4][9]: texture names of the shift, caps lock, symbols and accents icons (0xCE2B0)"
 0x00559278,g_feTextHeap,data,,likely,,r2_fe; screen text bump allocator (64 bytes per text)
 0x001538D0,CMusicPlayer::Func_1538D0,func,this=eax,matched,src/audio/audio_020.cpp,stream absent or state==2
 0x00153580,CMusicPlayer::Func_153580,func,this=eax,matched,src/audio/audio_020.cpp,current song size

@@ -16,10 +16,7 @@
 void *volatile g_escape5A8 = &g_fe_411C18;
 CB3OnScreenKeyboardComponent g_w5A8;
 
-// 0x3973C4: the page ids (read-only data of another TU).
-// Dynamically initialised so that LTCG cannot fold the values into the callers.
-static volatile int g_pageSeed = 1;
-extern const CFeIdPair g_fePageIds[];
+// 0x3973C4: the key ids (g_fePageIds) are defined in the TU.
 
 // p389_fron: 0xCED80 is decompiled (src); the text bank it reads.
 #include "core/textbank.h"
@@ -227,7 +224,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->Func_CFDE0();
     x->Func_CFA90((unsigned short)v);
     ALIGN_UNTRUSTED_CALL(g_w5A8.Slot0(g_feSink[0]));
-    g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
+    { CFeIdPair q, r; q.type = v; q.index = v + 1; r.type = v; r.index = g_feSink[1]; g_feSink[0] = r.Is(q); }   // a local pair: the game never takes the table's address
     ProviderCDDD0(v);
     ProviderCD7F0();
     x->Func_CED80B((unsigned char)v, v > 1, v > 2);

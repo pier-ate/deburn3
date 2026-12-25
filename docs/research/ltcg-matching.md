@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 206 sections, 620 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 207 sections, 622 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,15 +623,16 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 609 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 610 | m45x: the operand key of a load (2026-12-25) | this file |
-| 611 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 612 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 613 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 614 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 615 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 616 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 608 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 609 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 610 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 611 | m45x: the operand key of a load (2026-12-25) | this file |
+| 612 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 613 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 614 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 615 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 616 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 617 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7219,6 +7220,21 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25)
+
+0xCF2E0 156 -> MATCH, 0xCE2B0 134 -> MATCH, 0xD4C80 85 -> 19, all plain C++. Evidence in batches/m55x.md.
+1. **A loop of more than 100 basic blocks is not strength-reduced.** C2.Dll 0x1079A52A counts last block - first block + 1 of each loop (inner loops and inlined code included) against
+   [0x108A91C4] = 100 and skips the reducer (0x1079A5BF) above it: no stepped pointer, no second counter. 0xD4C80's plain loop had 111, so every batch had written the loop values by hand.
+   `return 0;` in an inlined helper is a jump-only block of its own at every expansion; the test in the loop with `continue` gave 99 and all of the game's values.
+   Sign: the game has loop values a plain loop does not give, or ours has some the game lacks. tools/loopblocks.py lists blocks per loop.
+2. **A load from an element of a global array waits for every earlier store through a pointer** (the name decays to an address); a load from a named object, or a member of a named struct, does
+   not (0xCF2E0, toy with six kinds of object). A store through `this` in front of such loads in ours and behind them in the game: the "array" is a struct with named members.
+3. **Two registers exchanged can mean that a variable does not exist** (0xCE2B0 134 -> 53): `row * 15 + col` written out at every use; the compiler makes the common value and does not
+   replace it by its parts. Sign: the game sets "the index" in every arm but builds an address with a constant in it from the parts again. Compare the keys block by block.
+4. **Comparison with a named constant object** becomes a number only after the common subexpressions are made; comparison with a literal folds everything behind it (53 against 593-732).
+5. **Stores through a fresh cast each (`Raw<T>(offset)`)** all wait for each other; stores to members of one struct pointer have no edges (0xCE2B0 53 -> 4).
+6. A comment on a function's signature line makes progress.py and ltcgfull.py miss the function.
 
 ## m52x: equal keys, slot sharing, load operands (2026-12-25)
 

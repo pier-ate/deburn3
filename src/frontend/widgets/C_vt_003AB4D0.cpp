@@ -3224,23 +3224,10 @@ static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pi
                         &g_fe4080E8, &g_feCamera);
 }
 
-// m49x: a picker entry with its place on the map, the two shorts at the head of the record (SPickList5::m_00). The game expands
-// this getter at every use, also inside comparisons.
-struct SPickEntry : SPickList5
-{
-    CVec2 Position() const { return CVec2((float)((const short *)this)[0], (float)((const short *)this)[1]); }
-};
-
-// m49x: CVec2's comparison. It has to be a member: a free operator== gives other symbol numbers (0xDB4E0: 33 rows).
-struct CVec2Eq : CVec2
-{
-    bool operator==(const CVec2 &o) const { return x == o.x && y == o.y; }
-};
-
 // Places and shows the vehicle's preview panel, still at size zero: the layout box's position plus the entry's offset over
 // the widget's scale. m4x: `box` is the call's result itself (a const reference parameter), so the temporary lives through the
 // whole helper and gets a slot of its own, which the panel's tint shares; the list panel needs its own helper for that.
-static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickEntry *pl, const CVec2 &box, int l8)
+static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &box, int l8)
 {
     CVec2 anchor2;
     anchor2 = box;
@@ -3302,7 +3289,7 @@ void CB3SatNavComponent::Func_DAED0()
     CVec2 pt;
     if (m_isVehicle) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
-        SPickEntry *pl = (SPickEntry *)&g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
+        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
         {
             pt = pl->Position();
             pt += GetLayoutBoxPosAt(region, pos);
@@ -3512,7 +3499,7 @@ static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
 }
 
 // ... and take the new entry's place (`at` = the layout call's result).
-static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickEntry *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
+static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
 {
     CVec2 b = at;               // m33x: with `place` below the plain copy gives the game's slots
     b += g_fe4131C8[pl->m_04] / w->Raw<CVec2>(0x18);
@@ -3539,7 +3526,7 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
         : (sc = CVec2(1.0f, 1.0f)));
 }
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (m49x 91 -> MATCH, 20 builds: the entry's place comes from one inline getter (SPickEntry::Position) at all five places, the two point comparisons from CVec2's member operator==; the copy of x at 0xDB641 is the getter's second, equal result. The rest is history. m33x 159 -> 91 with the real GetTrackValue (0x158770, camera_002: writes through a pointer, so its call stays in place). The entry's place is a point of its own (`place`), the box in SatNavArrive copied plainly: every slot is the game's now (89 with the old fitted copy, slots wrong). Left: the first sum loads the box before the place (0xDB5E4), the copy of x (0xDB641), one loop pad. No gain: the x compare through helpers (91-118), the sum written out 111-252. Older, against a wrong stand-in: m20w 95 -> 89, 35 builds: SatNavArrive's own box copied by component; left: its sum lands in a temporary's slot, `b = at` in place gets the quotient's slot (97), a struct of both 91; the copy of x. m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (m49x 91 -> MATCH, 20 builds: the entry's place comes from one inline getter (SPickList5::Position) at all five places, the two point comparisons from CVec2's member operator==; the copy of x at 0xDB641 is the getter's second, equal result. The rest is history. m33x 159 -> 91 with the real GetTrackValue (0x158770, camera_002: writes through a pointer, so its call stays in place). The entry's place is a point of its own (`place`), the box in SatNavArrive copied plainly: every slot is the game's now (89 with the old fitted copy, slots wrong). Left: the first sum loads the box before the place (0xDB5E4), the copy of x (0xDB641), one loop pad. No gain: the x compare through helpers (91-118), the sum written out 111-252. Older, against a wrong stand-in: m20w 95 -> 89, 35 builds: SatNavArrive's own box copied by component; left: its sum lands in a temporary's slot, `b = at` in place gets the quotient's slot (97), a struct of both 91; the copy of x. m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
 // other order. A box of its own in SatNavArrive puts two other slots right but exchanges it with the quotient: 97; ten forms
 // of `x == g_fe57173C_4.x` never copy x. m5x 223 -> 99: both zoom chains are one long
 // expression handed to a helper that covers the rest (SatNavOutRest / SatNavInRest), and the out arm has a size of its own:
@@ -3574,7 +3561,7 @@ void CB3SatNavComponent::Func_DB4E0()
     CVec2 sc;
     if (m_isVehicle) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
-        SPickEntry *pl = (SPickEntry *)&g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
+        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
         CVec2 place;                // m33x: the entry's place is a point of its own, not `anchor` again
         place = pl->Position();     // m49x: the getter at all five places, no x / y locals
         place += GetLayoutBoxPosAt(region, pos);            // the game reads the result through EAX (0xDB5E4)
@@ -3587,7 +3574,7 @@ void CB3SatNavComponent::Func_DB4E0()
             return;
         float tt;
         CVec2 box;
-        bool same = (g_fe_4D4248 == 0x1A || g_fe_4D4248 == mode) && (CVec2Eq &)g_fe57173C_4 == pl->Position();
+        bool same = (g_fe_4D4248 == 0x1A || g_fe_4D4248 == mode) && g_fe57173C_4 == pl->Position();
         if (!same && !g_fe4A1D6C) {
             Raw<char>(0x290) = 1;
             g_fe4A1D6C = true;
@@ -3692,7 +3679,7 @@ void CB3SatNavComponent::Func_DB4E0()
             GetTrackInfo(track, (CTrackInfo *)&Raw<CVec2>(0x2D8));
             CVec2 &row0 = Raw<CVec2>(0x2D8);
             do {                            // one flag store for "same point" and "freed", its own in the first arm
-            if (!((CVec2Eq &)old == row0)) {
+            if (!(old == row0)) {
                 if (row0.x >= 0.0f) {
                     if (!Raw<void *>(0x1F0))
                         Raw<void *>(0x1F0) = g_feTexDict.Alloc(Raw<int>(0x228), l8);

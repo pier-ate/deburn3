@@ -10,7 +10,7 @@ address,name,count,owner,reason
 0x003AC6C8,g_feKbCursor,2,,"b5x: the text ""|""; other strings follow"
 0x00408D00,g_feGlyphPosB,11,,"b5x: one per button glyph, as g_feGlyphPosA; texture corners follow"
 0x003EBDA0,g_3EBDA0,2,,"b5x: the text ""-""; the floats 12.0, 15.0 follow"
-0x003973C4,g_fePageIds,10,,"b5x: a text follows"
+0x003973C4,g_fePageIds,1,,"m55x: one SFeKeyIds of 80 bytes; a text follows"
 0x003EB0D0,g_onlineMessages,20,,"b5x: 10 pairs; another int table follows (structs count in 4-byte units)"
 0x0039E348,g_eventTexts,219,,"b5x: 73 rows of 3; a CgsID table follows"
 0x003EBC98,g_promptButtons,20,,"b5x: 10 pairs; wide texts follow"

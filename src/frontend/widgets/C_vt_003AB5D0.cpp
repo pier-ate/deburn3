@@ -294,16 +294,6 @@ static __forceinline bool HintVisible(CB3PromptsComponent *w, int slot)
         return false;
     return !(416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
 }
-// The same test returning the slot's button sprite (NULL when the slot is skipped): Func_D4C80 tests the
-// pointer again after the height check.
-static __forceinline CFeSpriteDef *VisibleHintButton(CB3PromptsComponent *w, int slot)
-{
-    // h12w: the slot is read again for the result: the second read keeps the game's second pointer test (a
-    // named local folds it)
-    if (w->Raw<CFeSpritePtr>(0x48 + slot * 4) && 416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y)
-        return 0;
-    return w->Raw<CFeSpritePtr>(0x48 + slot * 4);
-}
 static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
 {
     int j = i - 1;
@@ -330,18 +320,7 @@ static __forceinline CFeSpriteDef *SlotText(CB3PromptsComponent *w, int slot)
 {
     return w->Raw<CFeSpritePtr>(0x1C + slot * 4);
 }
-// The next slot of kHintOrder after i with a visible button (11 = none); e keeps the slot last looked at.
-static __forceinline int NextHint(CB3PromptsComponent *w, int i, int &e)
-{
-    int j;
-    for (j = i + 1; j < 11; j++) {
-        e = kHintOrder[j];
-        if (VisibleHintButton(w, e))
-            break;
-    }
-    return j;
-}
-// Room between two text sprites (Func_D4C80), less the 5 pixel margin: right edge to right edge, and left to left.
+// Room between two text sprites (Func_D4C80), less the 5 pixel margin: right edge to right edge.
 static __forceinline float RightEdge(const CFeSpriteDef *s)
 {
     return s->size.x + s->pos.x;
@@ -354,23 +333,17 @@ static __forceinline float RightEdgeGap(const CFeSpriteDef *text, const CFeSprit
 {
     return RightEdge(text) - RightEdge(other) - 5.0f;
 }
-static __forceinline float LeftEdgeGap(const CFeSpriteDef *text, const CFeSpriteDef *other)
-{
-    return other->pos.x - text->pos.x - 5.0f;
-}
 
-// FUNCTION: 0x000d4c80 (NONMATCHING m31w 87 -> 85, 8 builds: order of the three steps; the backward search through ord[] 139, the end test on `left` 281, the edge helpers' parameters turned: no change. m10w 103 -> 87, 49 builds: all three loop values written out, the end test `prev < 10` (`prev + 1 < 11`
-// gives a frame 8 too large, 153), prev + 1 for NextHint. Prologue and slots are now the game's, so j, e and limit, unset, read the
-// slot that holds 10 as in the game (behaviour fix; before, they read &kHintOrder when slots 5 and 8 were both skipped). Left: the game's
-// loop end tests prev + 1 against 11; the second forward search starts from prev + 2 and the first one's round count is `left` (both
-// compiler-made; `prev + 2` for both 256-317, the unrolled loop written out by hand 175 with its exits in another place, 304 for the
-// backward one); EDI / ESI at the 0xA0 test and the last limit (helpers, operand order, locals: no change). m6x 120 -> 103: 10 - i
-// counted down beside i and the order pointer. Plain kHintOrder[i] 247 with a frame 8 too small. `= 10` for j and e 124.
-// l3x 157 -> 120: the right-edge test and the limits in small helpers that take both
+// FUNCTION: 0x000d4c80 (NONMATCHING m55x 85 -> 19, 63 builds: a plain loop over kHintOrder[i]. The game's three loop values (i - 1, 10 - i,
+// &kHintOrder[i]) are made by the compiler's strength reducer, and that skips a loop of more than 100 basic blocks (C2.Dll 0x1079A52A, limit
+// 0x108A91C4): 111 with the searches in helpers (each `return 0;` is a block of its own in all 12 unrolled steps), 99 written out with
+// `continue`. j, e and limit, unset, read the slot that holds 10, as in the game. Left are 11 rows, registers and load order only: the text sprite is in
+// ESI and the other one in EDI at the 0xA0 test (ours the other way round: register keys 40 and 46), +0x9C is loaded before the text at its
+// test, and the last button's x is read before the text pointer (0xD50A9, the only place in the game with that order). Tried for them: operand
+// order, helpers, `text` / `edge` / `limit` variables (19-91), getters by value (263-334), a struct view with arrays (32: +0x9C first, but in ESI),
+// kHintOrder[i] in place of `slot` (255). l3x: the right-edge test and the limits in small helpers that take both
 // sprites (EndsBeyond, RightEdgeGap: the sprite of the test stays in ESI for the limit), j / e unset as in the game
-// (older compilers only; the #else keeps 10). ~110 forms. Every other row follows from the game's three loop values
-// (i-1, 10-i, &kHintOrder[i]): no form makes VC keep them (i counted from -1 or -2, prev / next locals, an order pointer,
-// `while (++i < 11)`, unsigned i, own loops or helpers for each search). Older: i8w 243 -> 157: a `hint` local again for the first test and both anchors, read through
+// (older compilers only; the #else keeps 10). Older: i8w 243 -> 157: a `hint` local again for the first test and both anchors, read through
 // kHintOrder[i] while `slot` comes from `ord` (two values, so the pointer dies early and EBX = slot as in the game), the
 // slot's text through SlotText, the first forward search in NextHint, one local for the scaled sprite; ~380 forms. The
 // loop counted from -1 (`prev`) 155, j/e unset 146. Left: the game's three loop values (i-1, 10-i, &kHintOrder[i]; ours
@@ -397,13 +370,11 @@ void CB3PromptsComponent::Func_D4C80()
     int j = 10, e = 10;
 #endif
     float limit;
-    // m10w: the game's three loop values, in the order it sets them up: hints after this one, the one before it, its place
-    int left = 10;
-    int prev = -1;
-    const int *ord = kHintOrder;
-    for (; prev < 10; ord++, prev++, left--) {          // m31w: the counts in this order 87 -> 85
-        int slot = *ord;
-        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + *ord * 4);   // i8w: read again, not `slot`
+    // m55x: the game's three loop values (i - 1, 10 - i, &kHintOrder[i]) are the compiler's own; it makes them only for a loop of
+    // at most 100 basic blocks. The searches are therefore written out: `continue` past a hidden hint costs no block of its own.
+    for (int i = 0; i < 11; i++) {
+        int slot = kHintOrder[i];
+        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + kHintOrder[i] * 4);   // i8w: read again, not `slot`
         if (!hint || 416.0f > hint->pos.y)
             continue;
         CVec2 pivot, anchor;
@@ -414,7 +385,13 @@ void CB3PromptsComponent::Func_D4C80()
             if (slot == 0 && (Raw<unsigned __int64>(0x10) & 0x80)) {
                 e = 2;
             } else {
-                j = NextHint(this, prev + 1, e);
+                for (j = i + 1; j < 11; j++) {
+                    e = kHintOrder[j];
+                    if (Raw<CFeSpritePtr>(0x48 + e * 4) && 416.0f > Raw<CFeSpritePtr>(0x1C + e * 4)->pos.y)
+                        continue;
+                    if (Raw<CFeSpritePtr>(0x48 + e * 4))
+                        break;
+                }
             }
             if (Raw<CFeSpritePtr>(0xA4)
                 && Raw<CFeSpritePtr>(0xA4)->pos.x > SlotText(this, slot)->pos.x) {
@@ -425,10 +402,12 @@ void CB3PromptsComponent::Func_D4C80()
             } else {
                 // the limit is worked out at the match (the game's loop is not unrolled); no visible hint
                 // after this one leaves j at 11
-                for (j = 11 - left; j < 11; j++) {      // = prev + 2, the next one (written so: 256)
+                for (j = i + 1; j < 11; j++) {
                     e = kHintOrder[j];
-                    if (VisibleHintButton(this, e)) {
-                        limit = LeftEdgeGap(SlotText(this, slot), Raw<CFeSpritePtr>(0x48 + e * 4));
+                    if (Raw<CFeSpritePtr>(0x48 + e * 4) && 416.0f > Raw<CFeSpritePtr>(0x1C + e * 4)->pos.y)
+                        continue;
+                    if (Raw<CFeSpritePtr>(0x48 + e * 4)) {
+                        limit = Raw<CFeSpritePtr>(0x48 + e * 4)->pos.x - SlotText(this, slot)->pos.x - 5.0f;
                         break;
                     }
                 }
@@ -440,9 +419,11 @@ void CB3PromptsComponent::Func_D4C80()
                            SlotText(this, slot)->size.y + SlotText(this, slot)->pos.y);
             pivot = CVec2(1.0f, 0.5f);
             anchor.y = hint->size.y * 0.5f + anchor.y;
-            for (j = prev; j >= 0; j--) {
+            for (j = i - 1; j >= 0; j--) {
                 e = kHintOrder[j];
-                if (VisibleHintButton(this, e))
+                if (Raw<CFeSpritePtr>(0x48 + e * 4) && 416.0f > Raw<CFeSpritePtr>(0x1C + e * 4)->pos.y)
+                    continue;
+                if (Raw<CFeSpritePtr>(0x48 + e * 4))
                     break;
             }
             // the limit is worked out in each arm; VC merges the three copies
@@ -450,9 +431,11 @@ void CB3PromptsComponent::Func_D4C80()
                 && EndsBeyond(SlotText(this, slot), Raw<CFeSpritePtr>(0x9C))) {
                 limit = RightEdgeGap(SlotText(this, slot), Raw<CFeSpritePtr>(0x9C));
             } else {
-                for (j = prev; j >= 0; j--) {
+                for (j = i - 1; j >= 0; j--) {
                     e = kHintOrder[j];
-                    if (VisibleHintButton(this, e)) {
+                    if (Raw<CFeSpritePtr>(0x48 + e * 4) && 416.0f > Raw<CFeSpritePtr>(0x1C + e * 4)->pos.y)
+                        continue;
+                    if (Raw<CFeSpritePtr>(0x48 + e * 4)) {
                         if (0.5f >= g_hintScale[e])
                             limit = RightEdgeGap(SlotText(this, slot), Raw<CFeSpritePtr>(0x1C + e * 4));
                         else

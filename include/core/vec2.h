@@ -42,6 +42,10 @@ struct __declspec(align(8)) CVec2
         return r;
     }
 
+    // m55x (from m49x's 0xDB4E0): members, not free functions (a free operator== gives the caller other symbol numbers: 33 rows there).
+    bool operator==(const CVec2 &o) const { return x == o.x && y == o.y; }
+    bool operator!=(const CVec2 &o) const { return x != o.x || y != o.y; }
+
     // Componentwise +=, in place (0xDAED0 adds the layout box position into the point it built).
     CVec2 &operator+=(const CVec2 &o)
     {

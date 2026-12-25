@@ -162,7 +162,15 @@ void  FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size
 // The lists of points the picker's panel draws (p366_fron): 0x419B90 has five dwords per vehicle, 0x41A360 two
 // per event (9 / 12 / 7 per region).
 struct SUiItem;
-struct SPickList5 { int m_00, m_04, m_08; struct SUiItem *items; int count; };
+struct SPickList5
+{
+    short           x, y;       // +0x00 the entry's place on the map
+    int             m_04, m_08;
+    struct SUiItem *items;      // +0x0C
+    int             count;      // +0x10
+
+    CVec2 Position() const { return CVec2((float)x, (float)y); }    // the game expands it at every use, also inside comparisons (m49x, 0xDB4E0)
+};
 struct SPickList2 { struct SUiItem *items; int count; };
 extern SPickList5 g_fe_419B90[];        // 0x00419B90
 extern SPickList2 g_fe_41A360[];        // 0x0041A360

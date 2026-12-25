@@ -16,9 +16,24 @@ struct CFeIdPair
 {
     int type;
     int index;
-    bool Is(int t, int i) const;        // 0xCD7D0 (this=EAX, ret 8)
+    bool Is(CFeIdPair o) const;         // 0xCD7D0 (this=EAX, the pair by value on the stack, ret 8; m55x: was two ints)
 };
-extern const CFeIdPair g_fePageIds[];   // 0x003973C4
+// m55x: the special keys are separate named pairs, not an array: a load of an array element waits for every earlier store
+// through a pointer, a load of a named object (or of a member of one) does not, and 0xCF2E0 stores m_18 behind the loads.
+struct SFeKeyIds
+{
+    CFeIdPair shift;                    // +0x00 (1,1)
+    CFeIdPair capsLock;                 // +0x08 (2,1)
+    CFeIdPair symbols;                  // +0x10 (3,1)
+    CFeIdPair accents;                  // +0x18 (4,1)
+    CFeIdPair backspace;                // +0x20 (3,9)
+    CFeIdPair space;                    // +0x28 (4,2)
+    CFeIdPair done;                     // +0x30 (4,8)
+    CFeIdPair left;                     // +0x38 (4,12)
+    CFeIdPair right;                    // +0x40 (4,14)
+    CFeIdPair key2_11;                  // +0x48 (2,11)
+};
+extern const SFeKeyIds g_fePageIds;     // 0x003973C4
 
 // p367_fron (added; placeholder names): the cell drawn by 0xCF820 (an image/text box at +0, then a
 // tint, the arrow offset and two flags). +0x10/+0x18 are the SFeScaledText / CFeImageBox view.
@@ -75,8 +90,8 @@ public:
 
     char          m_0C[0x10 - 0x0C];
     CFeIdPair     m_page;               // +0x10
-    bool          m_18;                 // +0x18
-    bool          m_19;                 // +0x19
+    unsigned char m_18;                 // +0x18 one-shot shift, 0 / 1 (m55x: a byte, not a bool: 0xCF2E0 stores the int result of its toggle)
+    bool          m_19;                 // +0x19 caps lock
     bool          m_1A;                 // +0x1A
     bool          m_1B;                 // +0x1B
     char          m_1C[0x48 - 0x1C];
