@@ -38,21 +38,10 @@ CVehicle *FindVehicle(int index)
 PIN_FUNC(FindVehicle);
 // h12w: the real assets_011.cpp for IsEventOnCourse 0x158080, GetEventType 0x158340 and FindEventVehicle 0x157ED0.
 // None of them writes memory in the game, so 0xD6D20 keeps numGroups in a stack slot over its event loop and
-// XMM registers over the calls (esc250); the old opaque stand-ins hid both. The functions that other harness files
-// of this TU define are renamed out of the way.
+// XMM registers over the calls (esc250); the old opaque stand-ins hid both. (widgets_004 / widgets_005 include this file too.)
 extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 2 };    // 0x0039E778 (.rdata)
 extern const int g_eventKinds[kNumEvents] = { 2, 1 };              // 0x0039E180 (.rdata)
-#define GetRegionCourseStatus GetRegionCourseStatus_Unused
-#define GetEventTrack GetEventTrack_Unused
-#define GetEventCourse GetEventCourse_Unused
-#define EventKindText EventKindText_Unused
-#define GetEventMember GetEventMember_Unused
-CgsID GetEventTrack(CgsID event);
-int GetEventCourse(int event, int region);
+// c1x: nothing is renamed any more: GetRegionCourseStatus, GetEventTrack, GetEventCourse, EventKindText and GetEventMember are the real
+// bodies too, their stand-ins are gone. 0xD8530 37 -> 47: the same instructions as in the whole-program link.
 #include "../../../src/assets/assets_011.cpp"
-#undef GetRegionCourseStatus
-#undef GetEventTrack
-#undef GetEventCourse
-#undef EventKindText
-#undef GetEventMember
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"   // CgsIDToString 0x1AECC0 (the real body)

@@ -28,20 +28,7 @@ extern "C" int g_trackInfoStorage[NUM_TRACKS][10];
 int g_trackInfoStorage[NUM_TRACKS][10] = { { 1, 2 } };
 #pragma comment(linker, "/alternatename:?g_trackInfo@@3QBUCTrackInfo@@B=_g_trackInfoStorage")
 void *volatile g_daEscTrackInfo[] = { g_trackInfoStorage };
-void GetTrackInfo(CgsID id, CTrackInfo *out)
-{
-    int i = FindTrackIndex(id);
-    out->data[0] = g_trackInfo[i].data[0];
-    out->data[1] = g_trackInfo[i].data[1];
-    out->data[2] = g_trackInfo[i].data[2];
-    out->data[3] = g_trackInfo[i].data[3];
-    out->data[4] = g_trackInfo[i].data[4];
-    out->data[5] = g_trackInfo[i].data[5];
-    out->data[6] = g_trackInfo[i].data[6];
-    out->data[7] = g_trackInfo[i].data[7];
-    out->data[8] = g_trackInfo[i].data[8];
-    out->data[9] = g_trackInfo[i].data[9];
-}
+// c1x: now by including camera_002.cpp itself (C_vt_003AB4D0.camera002.cpp).
 
 // 0x1C58A0: this=ESI, size=ECX, scale=EDI, pivot=EBX; out/anchor/colour on the stack, ret 0xC.
 // The real body (render2d_006, 16): the sink body built as regs[ecx eax] + 5 stack args (esc209 standinaudit).

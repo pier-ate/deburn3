@@ -44,28 +44,6 @@ int g_ai3F72C4 = -1, g_ai3F72C8 = -1, g_ai3F72CC = -1, g_ai3F72D0 = -1, g_ai3F72
 // 0x59840 (hud_013, matching): leaf, this=EAX, result XMM0.
 extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const { return speed; }
 
-// 0x175190: five stack args, ret 0x14; holds an aligned object in the original (ALIGN_NEED), so StepSeg is
-// in alignment mode and keeps this=ESI, node=EDI.
-void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode)
-{
-    CONV_STACK(seg); CONV_STACK(node); CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode);
-    ALIGN_NEED();
-    g_fp();
-    *outSeg = (unsigned char)(link + node);
-    *outNode = (unsigned short)(int)seg;
-}
-// 0x175250: this=ESI, node=EDI, link on the stack (ret 4); the real body (src/ai/ai_016.cpp).
-CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
-{
-    unsigned char id = m_id;
-    unsigned short n = *node;
-    RoadStepFind(this, n, link, &id, &n);
-    if (id == 0xFF)
-        return this;
-    *node = n;
-    return &g_roadSegs[id];
-}
-
 // 0x16E5E0: this=ESI, six stack args, ret 0x18. (p552: the real body promoted out of B3_MVP costs
 // CheckTraffic 0x16EA40 its match: the loop counter lands in ESI instead of EDI.)
 // esc467: the real body is in src/ai/ai_014.cpp (CheckTraffic/AddTrafficCars keep their MATCH).
@@ -74,33 +52,8 @@ CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
 typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 
-// 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (a leaf in the game: writes XMM0-XMM2).
-float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
-{
-    CONV_STACK(lane); CONV_STACK(to);
-    g_s = from;
-    XmmBusy3();
-    g_s = (int)lane + to;
-    return (float)g_s;
-}
-// 0x175390: seg=EAX, lane=ECX, two stack args, ret 8 (declared (lane, seg): the call sites set EAX first).
-void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
-{
-    CONV_STACK(side);       // h16a: `out` unpinned (the pin made 0x16D420's point locals escape: 1082 -> 1046)
-    g_s = seg;
-    g_s = 1 << (int)lane;
-    XmmBusy1();
-    g_s = g_s << g_sh;      // clobbers ECX (the real body does) but not XMM1+ (tools/xmmclobber.py: game writes XMM0 only)
-    out->x = (float)side;
-}
-// 0x174880: lane=ECX, two stack args, ret 8.
-void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
-{
-    CONV_STACK(seg); CONV_STACK(out);
-    g_s = 1 << (int)lane;
-    XmmBusy4();
-    out->x = (float)seg;
-}
+// c1x: the road callees (RoadStepFind 0x175190, StepSeg 0x175250, AILaneLength 0x1742F0, AILanePoint 0x175390, AILaneRight 0x174880,
+// KeyNodeFlags 0x174050, Point 0x174740, ..) are the real src/ai/ai_016.cpp now: ai_014.sweep.cpp.
 
 // 0x16A9F0: ECX is the only register convprobe saw read.
 // esc186: kept opaque although both are leaves in the game: they write globals (0x3F7290, 0x3F72D8, 0x3F72C0,

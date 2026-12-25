@@ -25,8 +25,4 @@ int FindTrackIndex(CgsID id)
     return -1;
 }
 PIN_FUNC(FindTrackIndex);
-CgsID GetEventMember(int event, int n)
-{
-    CgsID entry = g_events[event];
-    return (kNumEventGroups > entry) ? g_eventGroups[entry][n] : entry;
-}
+// GetEventMember 0x158050: the real body, from assets_011.cpp (.d80e0.cpp, c1x).

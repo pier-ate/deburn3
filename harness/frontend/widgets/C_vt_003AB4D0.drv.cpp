@@ -44,17 +44,7 @@ void *volatile g_drvEscape[] = { &g_feColourSelected, &g_feColourFade, &g_feBlen
                                  g_feCameraTarget, &g_feTexDict.m_textureId, &g_textBank, &g_profile };
 static volatile int g_sink[8];
 
-// 0x158400 GetRegionCourseStatus: cdecl.
-int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
-{
-    CONV_STACK(region);
-    CONV_STACK(course);
-    CONV_STACK(profile);
-    g_sink[0] = region + course;
-    g_sink[1] = (int)profile;
-    g_feClob();
-    return g_sink[2];
-}
+// c1x: GetRegionCourseStatus 0x158400 is the real assets_011.cpp body (.d80e0.cpp).
 
 // 0x157B40: profile=EBX, region and course on the stack (caller pops).
 int GetCourseStatus(int region, int course, SProfileRecord *profile)
@@ -269,13 +259,7 @@ short g_layoutBoxesStorage[96] = { 1, 2, 3 };
 #pragma comment(linker, "/alternatename:?g_eventGroups@@3QBQB_KB=_g_eventGroupsStorage")
 #pragma comment(linker, "/alternatename:?g_layoutBoxes@@3QBUCLayoutBox@@B=_g_layoutBoxesStorage")
 void *volatile g_drvEscapeTables[] = { g_eventsStorage, g_eventGroupsStorage, g_layoutBoxesStorage };
-// 0x1582D0 / 0x158790: cdecl, outside the picker's TU.
-static volatile CgsID g_trackSink;
-CgsID GetEventTrack(CgsID event) { g_trackSink = event; g_feClob(); return g_trackSink; }
-PIN_FUNC(GetEventTrack);
-static CVec2 g_trackPt;
-const CVec2 *GetTrackPoint(CgsID id) { g_trackSink = id; g_feClob(); return &g_trackPt; }
-PIN_FUNC(GetTrackPoint);
+// c1x: GetEventTrack 0x1582D0 and GetTrackPoint 0x158790 are the real bodies (.d80e0.cpp, .camera002.cpp).
 // 0xE0740: this=EBX, holds an 8-aligned frame; 0xDC3E0: this=EDI, realigns the stack.
 float g_fePickStart = 0.4f, g_feLayoutRefW = 416.0f, g_fe571610 = 656.0f, g_fe571778 = 400.0f, g_fe4A1D64;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feLayoutRefW, g_fePickStart, g_fe571610, g_fe4A1D64, g_fe571778

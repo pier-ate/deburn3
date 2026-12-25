@@ -1,6 +1,5 @@
 // Stand-ins and data for src/frontend/widgets/C_vt_003AB4D0.cpp 0xD8530 (Func_D8530) and 0xDB4E0 (Func_DB4E0)
-// (p539_fe): the CVec2 Lerp (0x485F0), GetTrackValue (0x158770), GetCourse (0x157A60), GetEventCourse
-// (0x158120), the profile checks (0x1E050 / 0x1E1A0 / 0x1E2B0), the const tables and the dynamic-initialiser
+// (p539_fe): the CVec2 Lerp (0x485F0), GetCourse (0x157A60), the profile checks (0x1E050 / 0x1E1A0 / 0x1E2B0), the const tables and the dynamic-initialiser
 // constants of the two functions. Everything else they call is real (src) or already stood in by the sibling files.
 #include "frontend/C_vt_003AB4D0.h"
 #include "frontend/fecommon.h"
@@ -23,15 +22,8 @@ extern inline __declspec(noinline) CVec2 Lerp(const CVec2 &a, const CVec2 &b, fl
     return a + (b - a) * t;
 }
 
-// 0x158770 GetTrackValue (cdecl, id on the stack, result in XMM0).
-__declspec(noinline) float GetTrackValue(CgsID id)
-{
-    g_dbSink[0] = (int)id;
-    // esc346: the game's body (and its callee 0x158640) writes only XMM0/EAX/ECX/EDX (tools/xmmclobber.py);
-    // Func_DB4E0 keeps a float in XMM6 across it, which the opaque g_dbClob() call forbade
-    CLOB_ECX(); CLOB_EDX();
-    return g_dbFSink[0];
-}
+// c1x: GetTrackValue 0x158770 is the real camera_002.cpp body (C_vt_003AB4D0.camera002.cpp), GetEventCourse 0x158120 the real
+// assets_011.cpp one (C_vt_003AB4D0.d80e0.cpp).
 
 // 0x157A60: region = EAX, entry = ECX.
 int GetCourse(int region, int entry)
@@ -40,15 +32,6 @@ int GetCourse(int region, int entry)
     g_dbSink[2] <<= entry;
     g_dbClob();
     return g_dbSink[3];
-}
-// 0x158120: event = ECX, region on the stack.
-int GetEventCourse(int event, int region)
-{
-    CONV_STACK(region);
-    g_dbSink[4] = region;
-    g_dbSink[5] <<= event;
-    g_dbClob();
-    return g_dbSink[6];
 }
 // 0x1E050 (no arguments), 0x1E1A0 (best = ECX, callee-pop), 0x1E2B0 (three stack arguments, callee-pop).
 int Func_1E050()

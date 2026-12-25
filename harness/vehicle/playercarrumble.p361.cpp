@@ -10,7 +10,9 @@
 
 #include "../../src/app/app_004.cpp"        // CPad::Axis0 (matching)
 #include "../../src/net/net_018.cpp"        // ACosDeg (matching)
-#include "common/quatpos_opaque.h"        // CQuatPos::ToMatrix; esc517: memory-opaque (game 0x13E50 calls COMDAT 0x13D10)
+// c1x: CQuatPos::ToMatrix 0x13E50 is the real body now (h5f made it memory-opaque by itself); quatpos_opaque.h clobbered more than
+// it does: 0x118410 114 with it, 238 with the real body, 228 in the whole-program link (only where one `add esp` stands differs).
+#include "../../src/app/app_001.cpp"
 #include "vehicle_013.memstream.cpp"        // CMemStream::Read/Write
 
 // Copies of the matching bodies of CCarControls::PackFull / Unpack (vehicle_013.cpp; Receive is stood in elsewhere).
