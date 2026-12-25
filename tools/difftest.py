@@ -16,6 +16,8 @@ usage: python tools/difftest.py 0x<va> .. [--trials 400] [--time 40] [--seed 1] 
              callee is stubbed and returns this), out:0x19D360:+4:0x60 (with ret: the stub stores this at the address in
              its argument +4, plus 0x60; arguments as the DIFF lines name them), ret:indirect (unknown callbacks return this); values: ints, 0.5f, H3. Mutations go on top.
   --calls N  give a trial up after N calls (default 400): higher for functions with loops
+  --part N   (b2x) stop both sides after N calls and compare the state so far (a function with too many calls, 0x5CA10). A
+             trial the game's side does not end is compared the same way, up to its last call (the note says how many).
 
 How it works
   memory     unknown memory is made up on first read, from (seed, address) and the KIND of the reading instruction: a
@@ -34,7 +36,8 @@ How it works
 Result per function: SAME (no difference), FP (only float results a few units apart), SOFT (only differences that can
 be harness artefacts: order of a store against a call, contents behind a stack pointer), UNMAPPED (differences, but the
 function uses an object of ours whose game address is unknown: read it), DIFF, UNSUPPORTED (convention of the function
-itself differs, or it could not be run). DIFF kinds: WRITE (value), ONLYGAME / ONLYOURS (a store one side
+itself differs, or it could not be run), WEAK (b2x: only `w:` rows, from trials in which the game itself read or wrote
+through a null or wild pointer: pin the object and look again). DIFF kinds: WRITE (value), ONLYGAME / ONLYOURS (a store one side
 lacks), CALLS (sequence), ARGS, RET, CRASH (ours faults or does not end where the game's returns).
 A DIFF is a lead: read both listings at the printed addresses. SAME covers only the executed blocks.
 Known false alarms: bool members holding other values than 0/1 (made-up memory), out-parameters a callee leaves unset,
@@ -400,6 +403,8 @@ class Machine:
         pc = u.reg_read(self.reg["eip"])
         if lo < 0x10000 or lo >= 0xFFFF0000:
             self.null, self.nulladdr = self.null or pc, addr
+            if lo < 0x10000:
+                self.dirty.add(lo)                      # (b2x) zero again for the other side
             return
         if self.dll[0] <= addr < self.dll[1]:
             self.unk[(addr, pc)] += 1
@@ -570,6 +575,11 @@ class Tester:
                     h = re.search(r"_0*([0-9A-F]{5,6})(?:@|$)", sy)
                     if h and int(h.group(1), 16) in set(Tester.starts):
                         c = {int(h.group(1), 16)}
+            if len(c) > 1:                      # (b2x) overloads of one name (FindEvent 0x157E60 / 0x5EBE0): the one with our code
+                from difflib import SequenceMatcher
+                o = [i.mnemonic for i in self.oimg.func(t) or []]
+                q = sorted((SequenceMatcher(None, o, [i.mnemonic for i in Tester.gimg.func(x) or []], autojunk=False).ratio(), x) for x in c)
+                c = {q[-1][1]} if q[-1][0] > 0.85 and q[-2][0] < q[-1][0] - 0.1 else c
             self.fmap[t] = next(iter(c)) if len(c) == 1 else None
         return self.fmap[t]
 
@@ -629,6 +639,7 @@ def read_pins(specs):
 
 class Func:
     pins = ()               # read_pins(): the start state of every trial
+    part = 0                # --part: stop both sides after so many calls
 
     """One function, ready to run on both sides."""
 
@@ -763,7 +774,10 @@ class Func:
             # (b1x) an element past a stand-in that is declared too small, over the symbols behind it (g_feFade[2], 0xEFF90):
             # an earlier symbol's address plus the distance is the game's
             al, k = vote.most_common(1)[0][0], bisect.bisect_left(img.addrs, v) - 1
-            while k >= 0 and v - img.addrs[k] <= 0x400:
+            # (b2x) not when `al` has a symbol of its own near by: two loads in another order (g_bfEdge4B0 / g_bfEdge41C, 0x48C00)
+            own = not off and any(self.t.absmap.exp.get(datacheck.ident(s[1] or "") or "") == al
+                                  for s in img.syms[max(0, k - 16):k + 18])
+            while not own and k >= 0 and v - img.addrs[k] <= 0x400:
                 x = self.t.absmap.exp.get(datacheck.ident(img.syms[k][1] or "") or "")
                 if x and x + v - img.addrs[k] == al:
                     return al
@@ -809,6 +823,8 @@ class Func:
             if size and off >= size:                        # an unlisted static behind the symbol, not a part of it
                 notes.append("NAME %s+%#x = %#x is past its end, aligned with %#x" % (nm[0], nm[1], nm[2], al))
                 return al
+        if al is not None and nm and not ro and RODATA[0] <= al < RODATA[1] and not RODATA[0] <= nm[2] < RODATA[1]:
+            return nm[2]                                    # (b2x) two loads of a product exchanged (g_feColourSelected.w, 0xF31E0)
         if al is not None and nm and nm[2] != al and vote[al] >= 3 and not img.readonly(v):
             notes.append("NAME %s+%#x = %#x, aligned with %#x" % (nm[0], nm[1], nm[2], al))
             return al if off else nm[2]
@@ -982,8 +998,6 @@ class Func:
             self.loop(self.va if side == "g" else self.ova, 0)
         except Fault as e:
             return str(e)
-        if m.null:
-            return "null access at %#x" % m.null
         rg = m.regs()
         want = ESP0 + 4 + (self.gc["ret"] or 0)
         if rg["esp"] != want:
@@ -996,6 +1010,8 @@ class Func:
         if self.rets_float():
             sw = u.reg_read(m.X.UC_X86_REG_FPSW)
             self.st = u.reg_read(m.X.UC_X86_REG_ST0) if sw >> 11 & 7 else None
+        if m.null:
+            return "null access at %#x" % m.null
         return None
 
     def clob(self, side):
@@ -1069,6 +1085,10 @@ class Func:
                 u.reg_write(m.reg["esp"], esp - 4)
                 u.mem_write(esp - 4, U32.pack(nxt))
                 return body
+        if t not in self.only:                          # (b2x) --part N, and the cut of a trial the game's side did not end
+            if self.upto and len(self.marks) >= self.upto:
+                raise Fault("cut")
+            self.marks.append(len(self.cur))
         n = self.ord[t]
         self.ord[t] += 1
         rg = m.regs()
@@ -1127,7 +1147,7 @@ class Func:
             m.reads = None
             try:
                 self.loop(t, 1)
-                if m.null != null:
+                if m.null != null and self.side == "g":         # (b2x) ran for the game: runs for ours too
                     raise Fault("null")
                 rec["mem"].append(("reads", [v for a, z, v in m.freads][:400]))
                 m.order.append((u.reg_read(m.reg["eax"]), ("ret", rkey)))
@@ -1323,11 +1343,20 @@ class Func:
         m.retkeys = []
         m.reset(seed, over, rg)
         m.order = [(v, ("r", r)) for r, v in ent["r"].items() if r in self.gc["reg_in"] and ("r", r) not in over]
+        self.marks, self.upto = [], self.part
         err = self.run("g", ent)
         self.greads = list(m.reads or ()) + m.retkeys
+        self.partial = cut = None
+        gnull = m.null
         if err:
             self.learn()
-            return "skip: " + err, []
+            if not err.startswith("null access"):
+                # (b2x) the game's side did not end: compare the state up to its last call
+                cut = len(self.marks) - (0 if err == "cut" else 1)
+                if cut < 1:
+                    return "skip: " + err, []
+                self.partial = self.marks[cut - 1]
+                self.result, self.rxmm, self.st = None, 0, None
         for a in list(m.wr):
             m.assign.setdefault(a, None)
         g = dict(log=m.log, wr=m.wr, assign={a: v for a, v in m.assign.items() if v is not None}, res=self.result, x=self.rxmm,
@@ -1335,14 +1364,33 @@ class Func:
         g["final"] = {a: U32.unpack(bytes(m.u.mem_read(a, 4)))[0] for a in m.wr}
         m.retkeys = []
         m.reset(seed, over, rg, g["assign"])
+        self.marks, self.upto = [], cut or 0
         err = self.run("o", ent)
+        if gnull and err and err.startswith("null access"):         # (b2x) both read the null page (zeros)
+            err = None
+        if cut and err and len(self.marks) >= cut:
+            err = None
+        if cut or err:
+            self.result = None
         o = dict(log=m.log, wr=m.wr, assign=m.assign, res=None if err else self.result, x=self.rxmm, st=getattr(self, "st", None))
         o["final"] = {a: U32.unpack(bytes(m.u.mem_read(a, 4)))[0] for a in m.wr}
         self.last = (g, o, err)
+        if cut:                                         # a store near the cut may lie on the other side of a call in ours
+            for s in (g, o):
+                s["log"] = [c for c in s["log"] if c["to"] not in self.only][:cut]
+                lim = len(s["log"]) - 3
+                s["late"] = {a for a, w in s["wr"].items() if w[0] > lim}
+            for a in g["late"] | o["late"]:
+                g["final"].pop(a, None)
+                o["final"].pop(a, None)
         found = self.compare(g, o, err)
         if m.unk and found:                             # ours used an object the tool found no game address for
             found = [("UNMAPPED", d) if k != "fp" else (k, d) for k, d in found]
             self.unmapped |= {a for a, _pc in m.unk}
+        wild = [a for a in g["wr"] if CODE[0] <= a < RODATA[1] or a >= HEAP + HNUM * HSTEP]
+        if found and (gnull or wild):
+            # (b2x) the game itself went through a null or wild pointer: objects lie over each other and over code
+            found = [("w:" + k, d) for k, d in found]
         return "ok", found
 
     def same(self, a, b):
@@ -1442,7 +1490,7 @@ class Func:
                 out.append(("fp" if w == "fp" else "WRITE", "[%s] game %s (%#x) ours %s (%#x)" % (
                     place(a), show(x), g["wr"][a][1], show(y), o["wr"][a][1])))
         k = self.ret_kind()
-        if not err and k and k != "X" and not k.startswith("?"):
+        if not err and g["res"] and o["res"] and k and k != "X" and not k.startswith("?"):
             if k in "MN":
                 a, b = g["st"], o["st"]
                 if a is not None and b is not None and a != b:
@@ -1519,7 +1567,8 @@ class Func:
             if isinstance(k, tuple) and k[0] == "O":
                 self.outpins[k[1]].append((k[2], k[3], v))
         corpus, skips, kinds, first =[], collections.Counter(), collections.Counter(), {}
-        n = ok = 0
+        n = ok = part = 0
+        self.cur = self.gcur = cur
         t0 = time.time()
         self.inputs = []
         try:
@@ -1546,8 +1595,9 @@ class Func:
                 if st != "ok":
                     continue
                 ok += 1
-                for a, size in cur:
+                for a, size in cur if self.partial is None else self.gcur[:self.partial]:
                     cover.add((a, size))
+                part += self.partial is not None
                 seen = set()
                 for k, d in found:
                     if k not in seen:
@@ -1555,7 +1605,7 @@ class Func:
                         kinds[k] += 1
                     first.setdefault(k, [])
                     key = re.sub(r"= .*|game .*|ours .*|call \d+|\d+ calls.*first", "", d) if k not in ("CRASH",) else d
-                    if len(first[k]) < 12 and all(key != q[2] for q in first[k]):
+                    if len(first[k]) < (4 if k.startswith("w:") else 12) and all(key != q[2] for q in first[k]):
                         first[k].append((n, d, key))
         finally:
             m.u.hook_del(hk)
@@ -1569,7 +1619,8 @@ class Func:
         hard = [k for k in kinds if k.isupper() and k != "ARGS*" or k in ("ARGS*",)]
         for a in sorted(self.unmapped)[:12]:
             self.names.append("used without a game address: %#x (%s+%#x)" % ((a,) + tuple(m.img.resolve(a))))
-        verdict = "UNSUPPORTED" if not ok else "UNMAPPED" if hard == ["UNMAPPED"] else "DIFF" if hard else "SOFT" if "argmem" in kinds else "FP" if kinds else "SAME"
+        verdict = "UNSUPPORTED" if not ok else "UNMAPPED" if hard == ["UNMAPPED"] else "DIFF" if hard else "SOFT" if "argmem" in kinds else \
+            "WEAK" if any(k.startswith("w:") for k in kinds) else "FP" if kinds else "SAME"
         gaps = []
         for a in addrs:
             if a not in done:
@@ -1579,6 +1630,8 @@ class Func:
                     gaps.append([a, a, True])
             elif gaps:
                 gaps[-1][2] = False
+        if part:
+            self.notes.append("%d of the %d compared trials only up to the last call before the game's side stopped" % (part, ok))
         return dict(verdict=verdict, cover=100 * len(done) // max(1, len(addrs)), trials=n, ok=ok, kinds=dict(kinds), first=first,
                     skips=skips.most_common(4), notes=self.notes + sorted(set(self.names)), gaps=[(a, b) for a, b, _ in gaps])
 
@@ -1618,7 +1671,7 @@ def job(a):
     for va in vas:
         try:
             f = Func(t, va, opt.get("sym"))
-            f.pins = read_pins(opt.get("pin"))
+            f.pins, f.part = read_pins(opt.get("pin")), opt.get("part") or 0
             r = f.test(opt["trials"], opt["time"], opt["seed"])
         except Fault as e:
             r = dict(verdict="UNSUPPORTED", err=str(e))
@@ -1632,7 +1685,7 @@ def job(a):
 def replay(tu, va, opt):
     t = Tester(tu, opt["dir"])
     f = Func(t, va, opt.get("sym"))
-    f.pins = read_pins(opt.get("pin"))
+    f.pins, f.part = read_pins(opt.get("pin")), opt.get("part") or 0
     # what a trial does depends on the ones before it (learned kinds, the corpus): run them all
     st, found, sd, over, ent = f.test(opt["replay"], 200, opt["seed"], opt["replay"])
     print("seed %d, %d overrides: %s" % (sd, len(over), st))
@@ -1663,6 +1716,7 @@ def main(argv=None):
     ap.add_argument("--dir")
     ap.add_argument("--pin", action="append")
     ap.add_argument("--calls", type=int, default=400)
+    ap.add_argument("--part", type=int, default=0)
     ap.add_argument("--sym")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--replay", type=int)
@@ -1677,7 +1731,7 @@ def main(argv=None):
     global MAXCALLS
     MAXCALLS = a.calls
     os.environ["B3_DIFFTEST_CALLS"] = str(a.calls)      # the worker processes read it
-    opt = dict(pin=a.pin, dir=a.dir, trials=a.trials, time=a.time, seed=a.seed, sym=a.sym, replay=a.replay, trace=a.trace)
+    opt = dict(part=a.part, pin=a.pin, dir=a.dir, trials=a.trials, time=a.time, seed=a.seed, sym=a.sym, replay=a.replay, trace=a.trace)
     if a.replay:
         return replay(tus[vas[0]], vas[0], opt)
     by = collections.defaultdict(list)
@@ -1704,7 +1758,7 @@ def main(argv=None):
                         for x in r["notes"]:
                             print("     note     %s" % x)
                         print("     skips    %s" % r["skips"])
-                        print("     not run  %s" % " ".join("%#x-%#x" % p for p in r["gaps"][:20]))
+                        print("     not run  %s" % " ".join("%#x-%#x" % p for p in r["gaps"][:60]))
                     fh.write("%#x\t%s\t%s\t%s\t%s/%s\t%s\t%s\n" % (va, tu, r["verdict"], r.get("cover", ""), r.get("ok", ""),
                                                                   r.get("trials", ""), r.get("kinds", ""), det.replace("\t", " ")))
                 sys.stdout.flush()

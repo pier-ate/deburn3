@@ -57,7 +57,8 @@ class Difftest(unittest.TestCase):
             if not at:
                 continue
             r = f.test(60, 8, 1)
-            if r["verdict"] in ("UNSUPPORTED", "UNMAPPED"):
+            # WEAK (b2x): only trials in which the game itself went through a wild pointer differ, no verdict (0x1834E0 trial 8)
+            if r["verdict"] in ("UNSUPPORTED", "UNMAPPED", "WEAK"):
                 continue
             self.assertIn(r["verdict"], ("SAME", "FP"), "%#x %s: %s" % (va, tu, r.get("first")))
             same += 1
