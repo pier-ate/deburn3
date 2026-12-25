@@ -1,6 +1,7 @@
 // Profile progress tables (config/tu_split.csv tu 19, 0x1AF30-0x1E5F0, .CRT$XCU segment 13).
 // 0x1AF30 and 0x1AF40 (FloorF) at the head are header-inline copies, not this module's code.
 // Only the small accessors are decompiled so far. Placeholder names.
+#include "core/inobject.h"
 #include <xtl.h>
 #include "game/savegame.h"
 #include "core/rdataconst.h"
@@ -1617,7 +1618,8 @@ extern int  g_44D1C0;                   // 0x0044D1C0
 extern int  g_44D168;                   // 0x0044D168
 extern int  g_44D15C;                   // 0x0044D15C
 extern int  g_44D160;                   // 0x0044D160
-extern bool g_44D0F0[10];               // 0x0044D0F0
+extern struct SProfileStats g_profileStats;  // 0x0044D0F0
+#define g_44D0F0 IN_OBJECT(g_profileStats, 0, bool (*)[10])  // 0x0044D0F0
 extern bool g_44D0FA[10];               // 0x0044D0FA
 extern float g_44D134;                  // 0x0044D134
 extern float g_44D13C;                  // 0x0044D13C
@@ -1717,6 +1719,8 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 // m12v (23 kept, 39 forms): BLOCK_BORDER behind the first `g = 0` gives 21 (the +0x55b pair turns as a side effect, so that pair is only
 // numbering); left there: the first jle, the second key loop's sum, the +0x64a pair. Second group loop as while / do-while 23, its counter read
 // volatile or named 45-203, equal arms on neutral stores 23, a border anywhere in the second loop 148-272.
+// m51x (23 kept, 34 builds): `g = 0;` in front of the guard and g_vehicleDb read volatile there gives the game's whole first loop (43); the second
+// loop then has one reference less in slot 0x20 and turns its slots 0x2c / 0x30 / 0x34 and two sums. The same without volatile 170.
 // FUNCTION: 0x0001c340 (NONMATCHING 23, m8v)
 // m16v (23 unchanged, 26 forms): a memset zero shared by both loop counters, `g = zero` and the test puts the first jle in its place, but
 // `g` then sits in EDX behind a copy (49); a bool local or `n > g` 144-170; the second loop with `n > g` 27.

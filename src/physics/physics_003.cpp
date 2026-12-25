@@ -151,6 +151,11 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
 // [offset + owner] in both loops and one EAX / ECX / EDX step from the second loop's second matrix address on, two counters' slots. The same memcpy
 // on that address gives the game's `lea ecx` but 51. Equal arms / named references / indexed matrices on either loop 42-274.
 // m27p (42, 33 builds): the owner typed with [part][end] arrays (SOverlayPoses) gives the same code without the memcpy; owner read again at each use 133-136.
+// m51x (42 kept, 40 builds; start here): [owner + offset] in both loops and every EAX / ECX / EDX step follow the NUMBER OF SYMBOLS in front of the
+// loops: 170 to 200 dead locals at the top give 16 (88 give 21, 240 give 37), so the plain statements are right. Left of the 16, two causes:
+// (1) slots 0x48 / 0x4c / 0x68: the body offset (4 references) ties with the shared 16-byte slot 0x50 (16); one reference more there gives the
+// game's frame (slotorder.py --what "54+1"). (2) `mov edx,[dbg->m_owner]` for pairData stands behind the four stores of `m = r`: our scheduler
+// lets them alias, the game's does not. m as row copies, barbs as values or references, the tick's difference named: all 16.
 // FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 42; m1p 181 -> 59: the ticks' centre as one function-scope vector gives the
 // original's slots 0x20 / 0x30 for the ticks and the colours (rule 33), the second loop copies m.row[3] into p, and both shaft
 // ends are built in d in two steps. Left: &q in EDI across operator- in the first loop (ours keeps the owner), and

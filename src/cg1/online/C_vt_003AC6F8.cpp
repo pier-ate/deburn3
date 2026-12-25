@@ -1708,6 +1708,8 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
 // t8x (49 -> 31, 32 forms, 206 of 206 instructions): m7c's BLOCK_BORDER after the row pointer in both loops (the second alone 33). Left: the
 // row offset is built in the address's register ESI (game ECX, then `lea esi`) and the first loop's test uses the address (game: [ecx+edx+1C0h],
 // lea after it). Typed first loop with any second loop, used-flag local, border or late row pointer: 74, always `lea` first; equal arms on the row 47.
+// m51x (31 kept, 27 builds): the test folds to [off + game + 1C0h] only with a NAMED row pointer made in front of it, or in the second loop when the
+// first has one (94); typed rows in both loops 74-76 never do. Needed: the fold and one more EAX / ECX / EDX step before the first loop.
 // FUNCTION: 0x001bb6b0 (NONMATCHING 31; older notes start at 49; t7x unchanged, 40 forms: both loops written with game->m_players[i] and no pointer local 74 = the whole second loop and
 // all but one ring temporary right; left: the first loop's `lea esi` is used by its first test (game: test [ecx+edx+1c0], then the lea). A named row pointer in the
 // FIRST loop gives exactly that shape, but in the SECOND loop (94), and the reverse; 0 to 88 dead symbols and seven other forms of the first test change nothing;m16v unchanged, 45 forms: a shared inline report body 49-134, record views 49-94, `id` in a local, volatile,
