@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 205 sections, 617 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 206 sections, 620 KB
 
 | # | Section | File |
 |---|---|---|
@@ -631,6 +631,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 613 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
 | 614 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
 | 615 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 616 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7358,4 +7359,29 @@ Evidence: 0x130C80 22 -> 0, 0x16EC70 26 -> 0, 0x1A20F0 14 in the link -> 0; reli
    array of 0x1A20F0 escape in the link; removing one changed nothing (17), removing all three gave 3 in the sublink and 0 in the relink. None was needed.
 6. **A relink on an old snapshot after a shared header changed** can link two copies of a function and report it as lost: with m43x's `__cdecl` CVec4::Dot, m47x_1 has
    both forms of 0x13C60. Score each copy with dllcmp.py by its full decorated name (both 0 here).
+
+## m53x: what "it wants 500 symbols more" means (2026-12-25)
+
+Question: why do 0x5CA10, 0x131F60 and 0x16C4B0 get better with hundreds of dead locals? Answer: there is no common cause and mostly no missing symbol. A few operand
+orders hang on symbol numbers, and dead locals are a coarse way to turn them. Tool: `tools/opsort.py` (test `tools/test_opsort.py`). Read from C2.Dll 13.10.3077
+(base 0x10700000) in harness links; not repeated inside a whole-program link.
+
+1. **Numbers start at 0 in every function.** The set-up 0x10775F9A clears the counter at 0x107765BC. 60 classes / inlines / externs / statics more in front, 40 functions
+   more, `/Z7`, `/GX`, `/GR`: same numbers, same score (0x131F60). So no header or TU content is the lever, only the function and what it expands.
+2. **No constant is missing either.** 200h more for every function of 509 TUs (first chunk request repeated in the debugger): 243 MATCHes lost, 0 gained, 7 open functions better,
+   12 worse.
+3. **What turns is mostly LOAD against NAMED COMPONENT** (keys: "t1x", "m45x"). A load through a temporary has one of four keys, 0008 / 4008 / 8008 / C008, by the pointer's number
+   mod 4; a component (`r.x` of an expanded operator) has N * 20h. Dead locals lift all components over the loads; the original just had the pointer in another class.
+   Moving only the optimiser's temporaries by 40h .. 340h leaves 0x5CA10 at 60 (65 at one shift), because multiples of 32 keep the class.
+4. **Proof before search:** `opsort.py TU SYM` lists the decisions that hang on numbers, `--force LINE:OP:N` turns chosen ones inside the compiler and scores. 0x5CA10: 60 -> 0 with two;
+   0x16C4B0: 30 -> 15 with one; 0x131F60: 42 -> 18 with three. A 0 says: stop changing statements, only these numbers are left.
+5. **Solve, do not guess.** From the list read for each site which key must win; that gives a class (mod 4 or 8) for each pointer and a range for the components. At 0x5CA10
+   `start = axis.y * c[0].y;` for the copy and `start *= c[0].y` lowers the pointers' numbers by one mod 4: two become right (c[0].y, c[0].x), three wrong (116).
+6. **What adds numbers** (whole TUs rebuilt with changed headers, against the unchanged build): CVec2's operators through the constructor or Set +60h at 0x5CA10 with the same code there
+   (operator* costs 0x5AC20 its MATCH), copy constructors +20h but 0x5DFD0 or 14 functions of corona.cpp lost, an `int` local in the two channel accessors of 0x16C4B0 +20h. Reference accessors for casts,
+   byte offset helpers, loop forms, declaration order, constants written as `/ 255.0f * 8.0f` (folded before numbering): nothing. No helper form was found that helps an open
+   function and keeps all MATCHes.
+7. **Two windows that overlap prove little.** The good shifts of 0x5CA10 (220h-280h) and 0x131F60 (1A0h-260h) overlap, but two unrelated windows of that width in 400h do so
+   about one time in four. Compare the decisions, not the counts.
+8. The match-only `* one` of 0x5AC20 is not about the count: without it 79 at 16 shifts and with every other operator form.
 

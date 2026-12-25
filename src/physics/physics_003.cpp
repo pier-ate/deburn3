@@ -156,6 +156,8 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
 // (1) slots 0x48 / 0x4c / 0x68: the body offset (4 references) ties with the shared 16-byte slot 0x50 (16); one reference more there gives the
 // game's frame (slotorder.py --what "54+1"). (2) `mov edx,[dbg->m_owner]` for pairData stands behind the four stores of `m = r`: our scheduler
 // lets them alias, the game's does not. m as row copies, barbs as values or references, the tick's difference named: all 16.
+// m53x: the count matters here through three sums of an owner pointer and an offset temporary (opsort.py --force 1d:278:98,20:278:98,3c:278:585 gives
+// 18): 0x183 to 0x27A numbers more in front of the loops, or 0x231 to 0x27D fewer. VecAt / FloatAt as macros and the ticks written out do not give them.
 // FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING 42; m1p 181 -> 59: the ticks' centre as one function-scope vector gives the
 // original's slots 0x20 / 0x30 for the ticks and the colours (rule 33), the second loop copies m.row[3] into p, and both shaft
 // ends are built in d in two steps. Left: &q in EDI across operator- in the first loop (ours keeps the owner), and

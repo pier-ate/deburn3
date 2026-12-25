@@ -342,8 +342,13 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
     return a + (b - a) * f;
 }
 
-// s2x: START HERE: no `s` / `d` references (span->, dir-> written out) removes the 3 extra pad rows (825 instructions, 146); with about 576 symbols
-// more (dead locals, a measuring device) 29. Left there: the two dot products and two `+ a.x` operand orders. The natural symbols are not found.
+// m53x: START HERE. Every statement is right: with only TWO operand orders forced inside the compiler the score is 0 (`tools/opsort.py game/game_010
+// DrawGradientQuads --va 0x5ca10 --force 2b:27a:11,5f:278:3e3`). Both are a load through a loop pointer against a named component, and hang on numbers:
+// (A) axis.y * c[0].y: the pointer's temporary must be 0 mod 4 (now 0x785, 1 mod 4); (B) band 2, pts[2].x: the pointer of c[0].x must be 2 mod 4 (now
+// 0xA0B, 3) and the component's number 0x401 or more (now 0x3E3), tex[5].x's at most 0x400 (now 0x3B2). `start = axis.y * c[0].y; start += ..` puts
+// both pointers right, but three others (0x954 of c[2].y, 0x948 and 0x936 of uv) are then one too low mod 4 (116): wanted is a form that lowers only the
+// first two. Same classes as now: order of c / uv, n outside, loop forms, CVec2 operators through the constructor. s2x's 576 dead locals (29) only
+// lifted the components over the loads' keys: not missing symbols.
 // FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 60; m29r 61 -> 60, masked rows 18 -> 15: the second dot product is the game's. Left: the first
 // one (the game copies axis.y, then multiplies by c[0].y in memory; `axis.y` direct or `(start * one)` gives that, but then the second turns, 85 / 109)
 // and the third band's pts[2]. m18r 73 -> 61: `inv` holds the cross term, the determinant and the reciprocal, first set before axis.y = d.x (0x5DD40's match): the 15 rows in front of the loop agree. Left: the loop's first dot product (game copies axis.y and multiplies by c[0].y in memory, y term as the sum's target, both sums), one CutPoint in the third band; m10h unchanged, 33 forms: `* one` inside axis * inv 73, the loop's dot product 136-189, the third band's cut 153-239, the axis from scalars or helpers 73-271; m8h unchanged, 29 forms: axis, inv or the dot products through `* one` / `+ zero` 73-523; m6c unchanged, 12 forms of the axis scaling and the dot product 73-259; m5c 136 -> 133 -> 73: the third band's cut factor before the two

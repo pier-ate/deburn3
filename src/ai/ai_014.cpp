@@ -81,6 +81,9 @@ static __forceinline CVec4 CarPosition(CCarEntity *car)
 // m47x (25 builds, 30 holds): the four operand orders (wl, wr, leftSum, rightSum) agree if the temporaries of the m_490 .. m_49c loads had numbers 2 lower
 // (mod 8); dead locals move only the reciprocal (15). The copy of owner before the 1AD0h product goes with the product in a local of its own (22) or in m_owner
 // read again (22, EBX / EDI exchanged). Compares turned round, helpers without a local, m_owner in a local at the top: 15-23 with 88 dead locals.
+// m53x (30 holds, 35 builds): the 15 hangs on ONE product, the reciprocal's (opsort.py --force 6e:27a:4ca): any 0x40 to 0x1E0 numbers more in front of it.
+// Accessors for the raw casts add none; `int n = m_b[i];` inside GetFreeSpace / GetCoverValue adds 0x20 with the same code (30), one chunk (0x20) more is
+// missing: on top of that form 8 dead locals do not open it (34), 14 do (15).
 // FUNCTION: 0x0016c4b0 (NONMATCHING 30; t5x 52 -> 30 (50 builds): the last search is `if (..) while (..)` like the first one, and the car's position
 // comes from CarPosition() at the third place too; the EAX/ECX/EDX rotation is then the game's. About 120 or 285 symbols more in front (dead locals,
 // a measuring device) give 15, 810 of 810 instructions: the shared reciprocal's copy and the pad fall into place. Left then: the operand order of

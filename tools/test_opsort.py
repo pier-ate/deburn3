@@ -1,0 +1,49 @@
+"""Tests of tools/opsort.py that need no link."""
+import os
+import struct
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import opsort  # noqa: E402
+
+
+class Mem:
+    """a fake process: {address: dword}"""
+
+    def __init__(self, m):
+        self.m = m
+
+    def rd(self, a, n):
+        return b"".join(struct.pack("<I", self.m.get(a + i, 0)) for i in range(0, n, 4))
+
+    def u32(self, a):
+        return self.m.get(a, 0)
+
+
+class T(unittest.TestCase):
+    def test_last_sort_of_each_pair(self):
+        a, b, c = (0x14008, "[t#785+0]", [0x785]), (0x10220, "v#11", [0x11]), (0x10008, "[t#954+0]", [0x954])
+        ev = [(0x2B, 0x27A, [b, a]), (0x2B, 0x27A, [a, b]), (0x2E, 0x27A, [b, c]), (0x2E, 0x27A, [b])]
+        self.assertEqual(opsort.last_sorts(ev), [ev[1], ev[2]])
+
+    def test_by_number(self):
+        load, comp, big, imm = (0x14008, "", [1]), (0x10220, "", [2]), (0x2030220, "", [3]), (0x4, "", [])
+        self.assertTrue(opsort.by_number((1, 0x278, [load, comp])))
+        self.assertFalse(opsort.by_number((1, 0x278, [big, comp])))        # decided by the height of the subtree
+        self.assertFalse(opsort.by_number((1, 0x278, [comp, imm])))
+
+    def test_operands(self):
+        n, s, q = 0x60001000, 0x60002000, 0x60003000
+        m = {n + 4: 0x24F, n + 16: 0x14008, n + 24: s, s + 4: 3, s + 28: 0x785}
+        self.assertEqual(opsort.operand(Mem(m), n), (0x14008, "t#785", [0x785]))
+        m.update({q + 4: 0x252, q + 16: 0x1C008, q + 48: 0xFFFFFFFC, q + 52: n})
+        self.assertEqual(opsort.operand(Mem(m), q), (0x1C008, "[t#785-4]", [0x785]))
+
+    def test_chain_is_bounded(self):
+        self.assertEqual(len(opsort.chain(Mem({0x60000000: 0x60000000}), 0x60000000)), 8)
+        self.assertEqual(opsort.chain(Mem({}), 0), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
