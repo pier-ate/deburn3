@@ -228,8 +228,7 @@ struct SDebugTriBuffer
 void __stdcall EntityMgr_AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
                                       const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
                                       const CVec4 *colour2, const CVec4 *colour3)
-{
-    CONV_STACK(p3);
+{   // o2x: no CONV_STACK(p3) any more: GatherWalls' calls leave p3 on the stack, and the pin made their fourth and fifth argument's locals escape
     CRGBA c0, c1, c2, c3;
     c0.Set(*colour0);
     c1.Set(*colour1);
@@ -707,13 +706,11 @@ static __forceinline float ClampFi(float x, float lo, float hi) { return ClampF(
 template <class C>
 static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, const CVec4 &b, const CVec4 &c, CVec4 &da)
 {   // da: the caller's work vector (one stack slot with the ribbon direction, as in the game)
-    __m128 va = a.v, vb = b.v, vc = c.v;
-    w->quad[w->quadCount].p0.v = va;
-    w->quad[w->quadCount].p1.v = vb;
-    w->quad[w->quadCount].p2.v = vc;
-    CVec4 db;
-    db.v = _mm_sub_ps(vc, va);
-    da.v = _mm_sub_ps(vb, va);
+    w->quad[w->quadCount].p0.v = a.v;
+    w->quad[w->quadCount].p1.v = b.v;
+    w->quad[w->quadCount].p2.v = c.v;
+    da = Vec4Sub(b, a);
+    CVec4 db = Vec4Sub(c, a);
     C::Do(w->quad[w->quadCount].n, db, da);
     SNormaliseCall::Do(w->quad[w->quadCount].n);
     w->quadCount++;
@@ -721,22 +718,17 @@ static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, con
 
 // One quad of the walls ahead of the player (node `nd` of segment `rs`): the node's two road points dropped 5 and
 // raised 20; if the player is near, two wall triangles; then one coloured debug quad, faded outwards (along the
-// edge, at most 15 long) on whichever sides continue the road. d is the caller's work vector. Returns the node.
+// edge, at most 15 long) on whichever sides continue the road. a, b: the node's two road points (the caller has
+// tested that they differ); d, e1, e2: the caller's work vectors (one set for both quads: 0x20, 0x90, 0xa0 in its frame).
+// o2x: the node index is an int (with an unsigned short nd * 5 is formed before the track pointer is loaded).
 template <class C>
-static __forceinline const CRoadNode *GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, unsigned short nd, const CVec4 &wall,
-                                     const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d)
+static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, int nd, unsigned short a, unsigned short b, const CVec4 &wall,
+                                     const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d, CVec4 &e1, CVec4 &e2)
 {
-    const unsigned short *pr = &((const unsigned short *)rs->m_track->m_points)[nd * 2];
-    unsigned short a = pr[0], b = pr[1];
-    if (b == a)
-        return &rs->m_track->m_nodes[nd];
-    CVec4 p0, p1;
-    p0.v = ((const CVec4 *)g_pickupState[4])[a].v;
-    p1.v = ((const CVec4 *)g_pickupState[4])[b].v;
-    q0.v = p0.v;
-    q1.v = p1.v;
-    q2.v = p0.v;
-    q3.v = p1.v;
+    q0.v = ((const CVec4 *)g_pickupState[4])[a].v;
+    q1.v = ((const CVec4 *)g_pickupState[4])[b].v;
+    q2.v = q0.v;
+    q3.v = q1.v;
     q0.y -= 5.0f;
     q1.y -= 5.0f;
     q2.y += 20.0f;
@@ -745,9 +737,8 @@ static __forceinline const CRoadNode *GatherQuad(C how, SDebugWallBuffer *w, con
         AddNearTri(how, w, q0, q1, q2, d);
         AddNearTri(how, w, q2, q1, q3, d);
     }
-    const CRoadNode *gn = &rs->m_track->m_nodes[nd];
-    if ((gn->m_flags & 7) == 5) {
-        CVec4 e1, e2;
+    if ((rs->m_track->m_nodes[nd].m_flags & 7) == 5) {  // o2x: read in front of the node pointer (104 with gn->m_flags)
+        const CRoadNode *gn = &rs->m_track->m_nodes[nd];
         bool hasA = false, hasB = false;
         if (gn->m_seg[0] != 0xFF)
             hasA = true;
@@ -759,7 +750,7 @@ static __forceinline const CRoadNode *GatherQuad(C how, SDebugWallBuffer *w, con
                 d.y = 0.0f;
                 if (30.0f > d.NormaliseLength()) {
                     EntityMgr_AddDebugQuad((SDebugTriBuffer *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
-                    return gn;
+                    return;
                 }
             }
             d.v = _mm_sub_ps(q1.v, q0.v);
@@ -782,7 +773,13 @@ static __forceinline const CRoadNode *GatherQuad(C how, SDebugWallBuffer *w, con
     } else {
         EntityMgr_AddDebugQuad((SDebugTriBuffer *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
     }
-    return gn;
+}
+
+// The node after node `nd` of segment `rs` along the second link chain: its segment (0xFF: none) and index.
+static __forceinline void NextWallNode(const CRoadSeg *rs, int nd, unsigned short &seg, unsigned short &next)
+{
+    seg = rs->m_track->m_nodes[nd].m_seg[1];
+    next = rs->m_track->m_nodes[nd].m_next[1];
 }
 
 // Splits from `idx` to `c`, the shorter way round the circuit. (The differences written out again at the returns: a local
@@ -799,18 +796,10 @@ static __forceinline int SplitsAhead(int c, int idx)
     return idx - c;
 }
 
-// m12l (183, 18 forms): `da` before `db` in AddNearTri gives the game's order there, but a and b stay in each other's XMM register (208).
-// m14l (183): in the first quad the game puts the node address in a register before it reads the flags (0x1ABD74), ours folds it,
-// which shifts the EAX/ECX/EDX rotation behind it; node returned per exit 244, equal arms 244-329, load orders 244-460; 25 forms.
-// m4p (183): the points through references or stored one by one, the node by offset, the flags in another order 183-199; 12 forms.
-// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING 183; l1w 211 -> 183: d shared by the triangles' edge and the
-// ribbon direction, e1 / e2 in the coloured arm (frame 0xa4 and all slots as in the game), both points read before the stores. Left:
-// the near triangle's corner a in XMM0 (ours XMM2), and in the loop hasB in a slot and nd * 10 in ESI: `&rs->m_track->m_nodes[nd]`
-// returned from each exit gives both and the game's code behind the loop's quad, but scores 244 as EAX/ECX/EDX rotate from
-// 0x1ABD74 on; about 95 forms. i6v 278 -> 211: the clamp arm's count through a 16-bit local (one more scratch register, which turns the rotation of the
-// first quad), both point indices read into locals before the compare, the node returned by GatherQuad, SplitsAhead without a difference local, `goto ahead`
-// (about 700 climbed and 130 listed forms). Left: the second point is stored before the first is loaded, the near triangle's first corner in XMM0 (ours XMM2),
-// hasB in a slot in the loop's quad, nd * 10 in ESI, frame 0xb4 / 0xa4. i2v 1266 -> 278: rewritten from the game's code at normal inline depth (only Clamp, Normalise and the first quad's Vec4Cross in depth(0) helpers), the near normal's operands the other way round (the draft had it negated), the three vertices read before the stores, pr[] read again for the points, `dist` through two gotos, this pinned to ECX in the driver. Left: frame 0xc4 vs 0xa4: rs is spilled and hasB sits in BL where the game keeps rs in EBX, hasB at [esp+0x13] and nd * 10 in ESI. When the loop's quad returns &rs->m_track->m_nodes[nd] from each exit, frame (0xb4), rs, hasB and ESI are as in the game, but the scratch registers from the clamp on (game `movzx edx,[ecx+0xc]`, ours ecx) keep the early exit apart: 336-392. History: h12v 1374 -> 1266: the two constructors and the fade's clamp expanded, fade first. Older: whole body differs (766 of ~770 lines): this arrives in EAX (game ECX), frame 0x104 vs 0xa4, the SWallColour/CVec4 constructors and the AddDebugQuad calls stay out of line under inline_depth(0) (the game inlines the colour set-up as four movss stores and keeps the 0x754B30 guard bit); control flow written from the disassembly, not yet aligned; tried: 2 compiles (forceinline colour ctor: no change))
+// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (o2x 183 -> 0: the node index an int, with a variable of its own for the second walk
+// (154, 150); the test for equal point indices written out here twice, the loop's arm with its own look-up (62); d, e1, e2 one set of vectors for both
+// quads and no CONV_STACK in AddDebugQuad (16); b - a before c - a in the near triangle (0). i2v / i6v / l1w 1266 -> 183: normal inline depth, only Clamp, Normalise and
+// the first quad's Vec4Cross in depth(0) helpers; the clamp arm's count in a 16-bit local; SplitsAhead without a difference local, `dist` through gotos)
 // Per frame for local player `player` (car+0x1590, from PlayerCar update 0x117870): anchors the wall window at
 // the player's road position (re-anchoring when the split changed by a sensible step), sets the fade of the
 // wall colour from the distance (in track length) to the anchor, then walks the road graph from 15 nodes before
@@ -823,7 +812,7 @@ void SDebugWallBuffer::GatherWalls(int player)
     SWallColour fade(0.5f, 0.0f, 0.0f, 0.0f);
     static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
     struct { CVec4 p0, p1, p2, p3; } q;
-    CVec4 d;
+    CVec4 d, e1, e2;
     quadCount = 0;
     vertCount = 0;
     SRacerRoadView *rec = (SRacerRoadView *)((char *)&g_raceState.racerPool[0] + player * 0x27E0);
@@ -921,17 +910,25 @@ measured:
         unsigned short count = rs->m_track->m_count;    // 16 bits: the game takes a fresh register for it (0x1ABB9B)
         x = WallClampCall(x, 0, count - 1);
     }
-    nd = (unsigned short)x;
-    GatherQuad(SCrossCall(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d);
-    rn = &rs->m_track->m_nodes[nd];
-    s = rn->m_seg[1];
-    n = rn->m_next[1];
+    // o2x: the second walk has an int index of its own, and the test for a node without width stands here, written out
+    // for the first quad and for the loop; both of the loop's arms look the next node up (0x1AC006, 0x1AC3F7).
+    int at = (unsigned short)x;
+    const unsigned short *pr = &((const unsigned short *)rs->m_track->m_points)[at * 2];
+    unsigned short a = pr[0], b = pr[1];
+    if (b != a)
+        GatherQuad(SCrossCall(), this, rs, at, a, b, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
+    NextWallNode(rs, at, s, n);
     while (s != 0xFF) {
         rs = &g_roadSegs[s];
-        nd = n;
-        const CRoadNode *walked = GatherQuad(SCrossInline(), this, rs, nd, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d);
-        s = walked->m_seg[1];
-        n = walked->m_next[1];
+        at = n;
+        pr = &((const unsigned short *)rs->m_track->m_points)[at * 2];
+        a = pr[0], b = pr[1];
+        if (a == b) {
+            NextWallNode(rs, at, s, n);
+        } else {
+            GatherQuad(SCrossInline(), this, rs, at, a, b, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
+            NextWallNode(rs, at, s, n);
+        }
     }
     BuildWalls(player);
 }

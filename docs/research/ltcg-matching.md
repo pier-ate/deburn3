@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 235 sections, 694 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 236 sections, 696 KB
 
 | # | Section | File |
 |---|---|---|
@@ -652,15 +652,16 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
-| 638 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
-| 639 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
-| 640 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
-| 641 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
-| 642 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 643 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
-| 644 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
-| 645 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
+| 637 | o2x: a pin in a matched callee keeps its caller open (2026-12-26) | this file |
+| 638 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
+| 639 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
+| 640 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
+| 641 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
+| 642 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 643 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 644 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 645 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
+| 646 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7808,6 +7809,17 @@ docs/research/batches/m64x.md.
    front of the `if`) it is a new value with a later number, and `mov ecx,[last]` / `mov edi,[spr]` change places (6 -> 0).
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
+
+## o2x: a pin in a matched callee keeps its caller open (2026-12-26)
+
+0x1AB820 GatherWalls 183 -> MATCH, plain C++, also in a relink. Evidence in batches/o2x.md; build/agent_o2x/o2.py scores many forms of a MEMBER function in one harness link.
+1. **A CONV_STACK on a POINTER parameter of a matched callee makes that argument's objects escape in every caller.** Look for one before trying source orders when, in the caller, stores to locals stand on the
+   wrong side of a load through a pointer, or address-taken locals have wrong slots or registers. Drop the pin in a scratch copy and score callee and caller together: 0x1AB650 matches without it, and 0x1AB820 went
+   62 -> 24 by that alone. **Refutations measured with such a pin in place do not hold without it** ("b - a first" had been refuted with 208 and is part of the match).
+2. Two expansions of one inline helper whose vector locals land in EXCHANGED slots in the second expansion: the locals belong to the caller, one set for both (24 -> 16).
+3. The order of the scratch registers in `p->track->nodes[i]` tells the type of i: with an int the track pointer is loaded first, then i * 5; with an unsigned short i * 5 is formed first (183 -> 154).
+4. Compare operands exchanged between two expansions of the same test: the test was written twice, not once in the helper (150 -> 62, together with a separate look-up in the loop's arm).
+5. opsort.py --scan and scratchorder.py see nothing for a function with an UNNAMED LOCAL STRUCT (its constructor's name contains the function's and is compiled first): name the struct in the scratch copy.
 
 ## n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26)
 
