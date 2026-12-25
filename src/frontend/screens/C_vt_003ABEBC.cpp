@@ -97,7 +97,8 @@ static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor
                                         float width, float a, float b, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);
-    bar->invSize = CVec2(1.0f / size.x, 1.0f / size.y);
+    // matching (m38x, 25 -> 2): equal arms; the compare leaves no code, but `a` gets its register before the bar height
+    bar->invSize = CVec2(a > b ? 1.0f / size.x : 1.0f / size.x, 1.0f / size.y);
     float *range = (float *)&bar->m_28;     // matching (i5s, 60 -> 37): both ends through one pointer
     range[0] = a;
     range[1] = b;
@@ -178,7 +179,7 @@ static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, 
     item->locked = locked;
 }
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING m35x 25 unchanged, 12 builds: dead reads of the table, the offset or the pitch 25, the row offset in front of the loop under two names 145. m31w 25 unchanged, 22 builds: 190 to 640 more symbols (rule 211, 66 to 221 dead locals) turn the row loop's two addresses: 23, so an inlined layer of the original is missing; nothing turns XMM4 / XMM5 (names, zero and pitch declared, read or used otherwise 25-107). m26w 31 -> 25, 30 builds: `layer` becomes the byte offset in place after the row loop; left: the row loop's two addresses (`layer1` in place is folded into layer * 16 + 16, 145) and pitch / zero in each other's XMM5 / XMM4 (slide as a parameter, literal, re-read, declared earlier: 25-54). m22w 31 unchanged, 17 builds: never-run StartNewSprite / StartSlideBar / StartScrollSetup in front and the layer offsets as locals in four orders, all 31. k4s 37 -> 31: volatile read of the bar's gain fixes
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (m38x 25 -> MATCH, 69 builds: the zero and the pitch follow from the bar's tail: `a` had to be coloured before g_barHeight, one more use in equal arms does it (StartSetupBar, 25 -> 2); three never-run bar slides in front are the symbols that turn the row loop's two addresses (2 -> 0). HISTORY: m35x 25 unchanged, 12 builds: dead reads of the table, the offset or the pitch 25, the row offset in front of the loop under two names 145. m31w 25 unchanged, 22 builds: 190 to 640 more symbols (rule 211, 66 to 221 dead locals) turn the row loop's two addresses: 23, so an inlined layer of the original is missing; nothing turns XMM4 / XMM5 (names, zero and pitch declared, read or used otherwise 25-107). m26w 31 -> 25, 30 builds: `layer` becomes the byte offset in place after the row loop; left: the row loop's two addresses (`layer1` in place is folded into layer * 16 + 16, 145) and pitch / zero in each other's XMM5 / XMM4 (slide as a parameter, literal, re-read, declared earlier: 25-54). m22w 31 unchanged, 17 builds: never-run StartNewSprite / StartSlideBar / StartScrollSetup in front and the layer offsets as locals in four orders, all 31. k4s 37 -> 31: volatile read of the bar's gain fixes
 // the tail; left: XMM4/XMM5 exchanged between the zero and the pitch, the index order in the four block takes. i3s 127 -> 60: the early pop after sprintf is the
 // NEXT callee's aligned entry (Utf8ToUnicode holds an 8-aligned object: ALIGN_NEED in the driver, 116; the whole-program
 // link scored 116 already); the row entry through SetItem, the taken block's heap / used list through two pointers, the
@@ -199,6 +200,15 @@ static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, 
 // `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
 bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 {
+#if defined(_M_IX86) && _MSC_VER < 1400
+    // matching (m38x, 2 -> 0): never run and no code; 3 to 5 slides give the row loop's operands the symbol numbers
+    // that put the layer table first (rule 211; 70 to 200 dead locals do the same)
+    if (0) {
+        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
+        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
+        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
+    }
+#endif
     if (g_feCurrentScreen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
         g_feFlag_55927D = false;

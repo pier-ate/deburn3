@@ -1793,7 +1793,22 @@ extern float g_fe_571A38;               // 0x00571A38
 // each use (a `clock` pointer local: 58), prog pinned with CONV_STACK_ASM (CONV_EXPOSE: 61), the last clock store
 // after the +0x1F9 reset. Left: the game re-reads dt from its parameter slot at the first add and at the join
 // after the m_134 block, ours keeps it in XMM2/XMM0; dt exposed or pinned, a separate `t`, a `past` local: no change.
-// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING m31w 45 unchanged, 18 builds: 1 to 14 named constants on m18w's 7 form, with and without the link's literal pool: all 7. m22w 45 unchanged, 31 builds: never-run copies of the helpers in front change neither m18w's 7 form nor the 59 form. m20w 45 unchanged, 47 builds: arms that keep dt's reload below the xorps give the row pointers EBX. m18w 45 unchanged, 50 builds; not applied, 7: m13w's row-loop form with the clock sum left plain, and
+// m38x: named, not literals: each name is one symbol more, and with 8 or more of them (8 to 22 tried) dt's register is loaded again BEHIND the
+// 0.25 constant after Func_E8260, as in the game (rule 200); with fewer in front of it.
+static const float kPulseDegrees = 360.0f;
+static const float kPulseTop = 1.0f;
+static const float kPulseHalf = 0.5f;
+static const float kStartTime = 0.0f;
+static const float kIntroStart = 0.0f;
+static const float kIntroEndPhase = 0.0f;
+static const float kIntroDegrees = 360.0f;
+static const float kIntroTop = 1.0f;
+static const float kIntroHalf = 0.5f;
+static const float kFadeTime = 1.0f;
+static const float kSwapTime = 0.25f;
+// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (m38x 45 -> 0, 70 builds: m18w's split reload after the first E8A70 call; the
+// two registers it exchanged came from the constant 1 (tools/regorder.py: its saving fell from 1 to 0, two arms each making it again), which the
+// doubled `m_134 != 1` test in the row loop repairs; then the names above. HISTORY: m31w 45 unchanged, 18 builds: 1 to 14 named constants on m18w's 7 form, with and without the link's literal pool: all 7. m22w 45 unchanged, 31 builds: never-run copies of the helpers in front change neither m18w's 7 form nor the 59 form. m20w 45 unchanged, 47 builds: arms that keep dt's reload below the xorps give the row pointers EBX. m18w 45 unchanged, 50 builds; not applied, 7: m13w's row-loop form with the clock sum left plain, and
 // `dt = *(MATCH_VOLATILE float *)&dt;` right after the first E8A70 call and in an else arm of the m_134 test. Left then: only dt's reload above the `xorps` after that call. Split on `(int)this > 0`
 // in two equal arms the reload stands below the xorps as in the game, but EBX and EBP change places in the three row loops (59; every condition on `this` the same, k / pointer forms 59-148). m13w 45 unchanged, 40 builds; not applied, 13: m10w's 16 form with the clock sum stored through a
 // volatile as well (`*(volatile float *)&m_13c = m_13c + *(volatile float *)&dt`); left there: that sum loads dt first, and dt's
@@ -1834,30 +1849,34 @@ void CB3PostEventComponent::Func_E84E0(float dt)
         *(MATCH_VOLATILE float *)&m_13c = t;
         *(float *)&m_13c = t - (float)(int)t;
         float ph = *(float *)&m_13c * g_fe_571990;
-        ph = ph * 360.0f;
+        ph = ph * kPulseDegrees;
         ph = ph * g_k3A1248;
         c = Cos(ph);
-        m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
+        m_items[m_1c8[0x32]].Func_E8A70((kPulseTop - c) * kPulseHalf, 3);
         return;
     }
-    float horizon = 0.0f;
+    float horizon = kStartTime;
     *(float *)&m_13c = *(float *)&m_13c + dt;
     if (m_134 == 1) {
         dt = *(float *)&m_13c;
-        if (!(0.0f > dt) && m_1c8[0x34] == 0) {
+        if (!(kIntroStart > dt) && m_1c8[0x34] == 0) {
             float ph;
             if (g_fe_571A7C > dt) {
                 ph = (dt - (float)(int)dt) * g_fe_571990;
             } else {
                 m_1c8[0x34] = 1;
-                ph = 0.0f;
+                ph = kIntroEndPhase;
             }
-            ph = ph * 360.0f;
+            ph = ph * kIntroDegrees;
             ph = ph * g_k3A1248;
             c = Cos(ph);
-            m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
+            m_items[m_1c8[0x32]].Func_E8A70((kIntroTop - c) * kIntroHalf, 3);
+            // matching (m18w): dt read back from its slot in two equal arms, so that the zero is made again in front of it (0xE8675 / 0xE8678)
+            dt = (int)this > 0 ? *(MATCH_VOLATILE float *)&dt : *(MATCH_VOLATILE float *)&dt;
         }
         horizon = g_fe_571A7C;
+    } else {
+        dt = *(MATCH_VOLATILE float *)&dt;      // matching: the reload at 0xE868E
     }
     if (m_1c8[0x35] != 0) {
         if (m_1c8[0x30] < 0) {
@@ -1865,7 +1884,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
             dt = *(float *)&m_13c - horizon;
             float prog;
             CONV_STACK_ASM(prog);           // h1j: the game keeps prog in its own stack slot
-            if (dt > 1.0f) {
+            if (dt > kFadeTime) {
                 m_1c8[0x30] = 0;
                 if (elapsed <= 1.0f) {
                     for (int k = 0; k < 8; k++)
@@ -1887,15 +1906,23 @@ void CB3PostEventComponent::Func_E84E0(float dt)
             for (int i = 0; i < m_138; i++) {
                 Func_E7A70(prog, i);
                 FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 3);
-                if (m_134 == 1)
-                    FeRowUpdateText(i, (const unsigned short *)m_140[i + 8], 1.0f, this, 4);
+                // matching (m38x): the same test in two arms, no instruction: one more use of the constant 1, which gives k and the walked
+                // pointers EBX / EBP as in the game
+                if ((int)this > 0) {
+                    if (m_134 != 1)
+                        continue;
+                } else {
+                    if (m_134 != 1)
+                        continue;
+                }
+                FeRowUpdateText(i, (const unsigned short *)m_140[i + 8], 1.0f, this, 4);
             }
             if (m_1c8[0x30] < 0)
                 return;
         }
         horizon = horizon + 1.0f;
     }
-    horizon = horizon + 0.25f;
+    horizon = horizon + kSwapTime;
     while (*(float *)&m_13c > horizon) {
         Func_E81C0(m_138);
         if (m_1c8[0x31] < 0) {
@@ -1905,7 +1932,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
             return;
         }
         dt = *(float *)&m_13c - horizon;
-        bool big = dt > 0.25f;
+        bool big = dt > kSwapTime;
         if (Raw<bool>(0x1fb) == big) {
             Raw<bool>(0x1fb) = !Raw<bool>(0x1fb);
             Func_E8260(m_1c8[0x31], Raw<bool>(0x1fb));
@@ -1918,13 +1945,13 @@ void CB3PostEventComponent::Func_E84E0(float dt)
             SwapRows(i1, i0);
             CentreItemY(i1, 0.0f);
             CentreItemY(i0, 0.0f);
-            float left = *(float *)&m_13c - 0.25f;
+            float left = *(float *)&m_13c - kSwapTime;
             m_1c8[0x31] = -1;
             *(float *)&m_13c = left;
         } else {
             float y1 = ((CFeSpriteDef *)m_items[i1].m_08)->pos.y;
             float y0 = ((CFeSpriteDef *)m_items[i0].m_08)->pos.y;
-            float cr = ClampF(dt, 0.0f, 0.25f);
+            float cr = ClampF(dt, 0.0f, kSwapTime);
             float s = cr * g_fe_571A38;
             float d = (y1 - y0) * s;
             if (s >= 0.5f) {

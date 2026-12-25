@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 194 sections, 596 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 195 sections, 599 KB
 
 | # | Section | File |
 |---|---|---|
@@ -620,6 +620,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 602 | t4x: the instruction scheduler and the scratch registers (2026-12-25) | this file |
 | 603 | m40x: computing a register-role leftover (2026-12-25) | this file |
 | 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
+| 605 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7149,6 +7150,10 @@ Three functions whose only differing rows were register roles (0x10FCE0 89, 0x48
    choice and the arms are merged. One level adds 2 * N(block of the compare) and costs N(arm) for each arm the value only passes through; if that cancels,
    nest a second level with the compare turned round. Loop blocks count by their weight (0x1B2F90 needed three levels).
 4. The place matters: a value compared before a scratch computation is loaded in front of it and cannot share its register (0x488A0: 15 or 0).
+5. The cause can stand far from the row (m38x, 0x73CE0 25 -> 2): a pair exchanged at the top of the function followed from a web in its tail. Read the list from
+   round 1 and find the first web whose register is wrong.
+6. A conditional jump in both arms survives until register allocation (m38x, 0xE84E0 45 -> 0: `if (x) { if (t) continue; } else { if (t) continue; }`), one
+   identical simple statement does not. Equal arms behind a call can make a constant again in each arm: its saving falls to 0 and its neighbours change register.
 Folded, so without effect: plain copies in the arms, one constant in both arms, a compare with 0. Limit: E must be plain arithmetic on values already in
 registers; around a memory read, a call or a jump other things change (0x1A3470, 0x1084E0, 0x13FA60: 30 builds without a gain).
 
@@ -7165,4 +7170,25 @@ Read from the running C2.Dll; each rule on ONE function. Tool `tools/reloadorder
    which can exchange constants far away; a plain copy (`CVec4 out = end;`) brings it back.
 3. A spilled value read, changed and written back in one row (`add [slot],k` split in three) takes its register from a ring of its own (0x10785179): EAX,
    ECX, EDX, ESI, EDI, EBX, from EAX in EVERY BLOCK, walked from the block's end. So the register tells the row's place from the end (0x4FCA0, no match yet).
+
+## k2x: why a load pair follows the number of symbols in front of the file (2026-12-25)
+
+Read from the running C2.Dll (base 0x10700000), in the harness and inside the whole-program link. Tools: `tools/symbucket.py`, `tools/linktrace.py`
+(runs schedorder / reloadorder / regorder / scratchorder on a function inside a finished ltcgfull or relink folder, 25 to 80 s).
+
+1. A function's distinct constants (integers, object addresses, float literals) sit in 64 chains (0x10882050). Chain (0x1077E10B): an integer's value & 63;
+   an address or a literal: its symbol's PROGRAM-WIDE number & 63. That number falls by one for each symbol the linker reads before it.
+2. Constants that save nothing are dropped by walking the chains 0 to 63 (0x1077FF3B; inside a chain the newest first) and their live-range numbers go on
+   a free list, last in first out. The variables then take numbers from it in symbol order, and fresh rising ones when it is empty. Loads and reloads
+   placed at one spot stand in the order of these numbers ("t6x"). So 64 more symbols in front change nothing, and 1 to 63 turn the address chains
+   against the integers' chains. This model gives the padscan row of 0x5F4A0, 0x5FD30, 0x2AEA0 (harness) and 0xBA6A0 at 64 of 64 pads each.
+3. Two variables numbered beside each other are exchanged at many pads. Safe: one of them numbered so late that the free list is empty by then. A named
+   local is numbered early, the optimiser's temporaries late. 0x66C40: the bound `n` written in the loop condition instead of a local, right at
+   58 of 64 pads instead of 41, and 2 -> 0 in the link.
+4. The number of address constants from ONE object also counts: they share a chain. Rules objects written as g_game members move 0x5FD30 from 34 to
+   58 good pads and 0x5F4A0 from 23 to 2 (scratch copies only).
+5. Not every pair that differs in the link is such a tie. 0x2AEA0 was one in the harness only; in the link the scheduler had one dependency fewer on the
+   first load: (a) a global that nothing in the program stores into is taken out of the memory order: g_snapshotInHeader / g_snapshotInData are members of
+   g_game (game/snapshotin.h); (b) a callee whose writes are all known does not order loads of other objects; a `volatile` store in it does
+   (CLock::TryAcquire's lock word). Both are needed: 2 -> 0. `python tools/linktrace.py DIR schedorder 0x<va> --all --edges` shows the missing edge.
 
