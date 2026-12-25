@@ -354,6 +354,10 @@ static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
 // m64x (10 builds, 60 unchanged): the plain dot products (`MaxF(c[0].x * axis.x + c[0].y * axis.y, 0.0f)`, 61) have the same classes, but forced only 6, not 0; the
 // tail's copies through a by-reference, pointer or index helper change nothing. With all pointers one lower (`float dt = t1 - t0` in the first cut) exactly this
 // is missing: one number more between the pointers of uv[0].y and uv[1].x, one fewer between c[2].y and c[0].x.
+// n7x (no harness build, about 1,600 forms compiled without /GL; 60 unchanged): the only classes mod 4 that give every order of the game are c[0].y 0, uv[1].y 1,
+// c[1].y 2, uv[0].y 2, uv[1].x 2, uv[0].x 0, c[2].y 0, c[1].x 0, c[2].x 2, c[0].x 2, with the components 1Eh to 4Eh higher (one band's cut statements written out do
+// that). Three distances vary: c[0].y to uv[1].y, uv[0].x to c[2].y, c[2].y to c[1].x. With the tail's second copy through a reference (`const CVec2 &q = c[1];
+// pts[1] = q;`) only the last is wrong (5 numbers, 4 or 8 wanted). ltcg-matching.md "n7x" point 5.
 // PS2 map: CB3StylisedText2dObject::_DispatchMetallic.
 // FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING 60; m29r 61 -> 60, masked rows 18 -> 15: the second dot product is the game's. Left: the first
 // one (the game copies axis.y, then multiplies by c[0].y in memory; `axis.y` direct or `(start * one)` gives that, but then the second turns, 85 / 109)
@@ -882,10 +886,31 @@ static __forceinline float HalfSum(float a, float b)
     return a;
 }
 
-// m64x (22 builds, 239 unchanged): START HERE. With the game's operand orders forced, form s2 of the m64x report equals the game in the whole vertex loop (rows
-// 238-332) except for registers and slots; unforced it scores 364. It is this function with 2.5f as the literal, `offB *= spr->size`, c and inv direct, `d *= inv`,
-// `s = wh * f; s *= d; *p = s + c`. Left: inv belongs in memory (1.5f in XMM5, 1.0f in XMM7), 0.5f in XMM3 (ang.w's t read by one load), then slots, then orders.
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 239; m25p 281 -> 239, 57 builds: `g` in one expression with (t + 1) written out in it (alone 288:
+// The sizes are multiplied and divided in place, lane by lane (n7x).
+static __forceinline CVec2 &operator*=(CVec2 &a, const CVec2 &o)
+{
+    a.x *= o.x;
+    a.y *= o.y;
+    return a;
+}
+
+static __forceinline float SquaredLength(const CVec2 &a)
+{
+    return a.x * a.x + a.y * a.y;
+}
+
+// Both reciprocals of a size; the caller then divides x by the text scale (n7x). x is two values for the compiler that way and stays in memory, as in the game
+// (0x5B906); in one expression (`1.0f / size.x / scale`) it takes XMM5 from the vertex loop's 1.5f.
+static __forceinline CVec2 RecipU(const CVec2 &a)
+{
+    return CVec2(1.0f / a.x, 1.0f / a.y);
+}
+
+// n7x (239 -> 222): START HERE. The statements are m64x's form s2 and the registers are the game's (0.5f XMM3, 1.5f XMM5, 2.0f XMM6, 1.0f XMM7, c and inv in memory),
+// all but the sum of ang.z and ang.w's t. 2.5f is really the pool's literal (34 functions of many files read 0x3A2D50); written so it scores 233 with one swap left:
+// 0.5f in XMM4 and ang.w's t in XMM3 (key of t 768, of 0.5f 710: two webs fewer in that block would turn it). Left besides: the game ends inv.x (0x5B906) before it
+// starts inv.y, and loads wh.y first; 1.5f in front of 1.0f at the loop heads; offB first in o2, offA first in o3; about 90 rows of slots (offB is at 0x8C, ours 0x6C).
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING 222; m25p 281 -> 239, 57 builds: `g` in one expression with (t + 1) written out in it (alone 288:
 // it raises g's reference count, so the slot group of `a` / o1..o5 / g lands at 0x10 as in the game) and the ghost corner as `g + *p * k`.
 // Left: inv through a temporary, ang.z's sum turned (two statements turn it back but put 0.5 in XMM4: 255), about 25 rows that are not
 // slots. m14r unchanged, 14 forms: block scopes from c, inv, wh or g to the end 281, one-statement g with k first 310 (slots 0x10..0x34), with inv direct 360. m12r unchanged, 78 forms: 262 with volatile reads in nx, c.x and ang.z and AddXY for o2 / o3; `g = spr->size * grow * 0.5f * (1.0f - k)` with k formed first puts the slots 0x10..0x34 right (307);m10h unchanged, 27 forms: ang.z in two statements gives the game's order of that sum and the early view->m_0c load but
@@ -939,13 +964,11 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     cols.mid.v = LerpCall(g_colourWhite, cols.mid, view->m_0c).v;
     cols.lo.v = LerpCall(g_colourWhite, cols.lo, view->m_0c).v;
-    CVec2 edge(view->scale * 0.036f, 0.036f);
-    CVec2 offB(spr->size.x * edge.x, spr->size.y * edge.y);
+    CVec2 offB(view->scale * 0.036f, 0.036f);       // n7x: from here to inv, sizes multiplied in place
+    offB *= spr->size;
     CVec2 far2 = offB * 2.777778f;
-    float shear = view->scale / spr->size.y;
-    shear *= spr->size.x;
-    shear *= offB.y;
-    shear *= -0.4f;
+    float shear = view->scale / spr->size.y * spr->size.x;
+    shear = shear * offB.y * -0.4f;
     CVec2 offA(shear - offB.x, offB.y);
     offB.x += shear;
     CVec4 black;
@@ -958,13 +981,12 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
     if (quads <= 0)
         return;
-    CVec2 c;
-    c.x = t15 * spr->size.x;
-    c.y = spr->size.y * 0.5f;
+    CVec2 c(t15, 0.5f);
+    c *= spr->size;
     count = quads * 6 - 2;
     float amp = MaxF(0.8f - view->m_0c, 0.0f);
-    CVec2 inv;
-    inv = CVec2(1.0f / spr->size.x / view->scale, 1.0f / spr->size.y);
+    CVec2 inv = RecipU(spr->size);
+    inv.x /= view->scale;
     CVec2 wh(view->scale * spr->size.x, spr->size.y);
     CVec2 *p = g_2dCorners;
     int j;      // the corner counter: the join fix-ups below take it (4 after either loop), see 0x5BD36 / 0x5C24E
@@ -973,15 +995,15 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         for (int q = count; q > 0; q -= 6) {
             for (j = 0; j < 4; j++) {
                 CVec2 d = *p - c;
-                float nx = inv.x * d.x;
-                float ny = inv.y * d.y;
-                float r2 = Get(ny) * ny + Get(nx) * nx;
+                d.x *= inv.x;       // n7x: by component; through the operator the products are stored and read again
+                d.y *= inv.y;
+                float r2 = SquaredLength(d);
                 if (r2 < 2.5600002f) {
                     float f = 1.0f - r2 * 0.390625f;
                     f = f * f * 1.5f + 1.0f;
-                    CVec2 s;
-                    s = wh * f;
-                    *p = CVec2(s.x * nx, s.y * ny) + c;
+                    CVec2 s = wh * f;
+                    s *= d;
+                    *p = s + c;
                 }
                 CVec2 uv = MulInv(*p, inv);
                 CVec4 ang;
