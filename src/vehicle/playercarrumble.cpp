@@ -3436,7 +3436,7 @@ static __forceinline float FieldValue(const float &v) { return v; }
 
 // m12v (23 unchanged, 8 builds): the +0x152A flag stored in equal arms 23-69.
 // m21s (15 forms with m20s, 2 holds): unsigned / bool flags, the order of the `and` 2; the flags as a struct 4, compare order 12, helpers 72-81.
-// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING 2; m16v 23 -> 2, plain C++: CGearbox::Step takes (pedal, wheel, boost, autoBox), so
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (MATCH, t4x 2 -> 0, plain C++: +0x13C0 stored in each arm, found with tools/scratchorder.py. Older: m16v 23 -> 2: CGearbox::Step takes (pedal, wheel, boost, autoBox), so
 // boost is evaluated in front of wheel (16), and `gearbox` is named right in front of the two Step calls (2). Left: `setne dl` for the +0x152A flag, ours AL.
 // The game takes one more single-use scratch value in front of the setne and none behind it: 43 forms of the flag and of the tests above it, 2-127. m9v unchanged, 63 forms: equal arms on single values 23-131, the box forms 96-191; `setne` stays in AL (game DL). m5v unchanged, 37 forms: the +0x152A flag in other
 // spellings 23-154, the gear compare through helpers 23-101, gearbox named in each Step arm 30. m2v 39 -> 23: GapShare called in each arm of the
@@ -3483,7 +3483,6 @@ void CCarSlot9Base::Slot9()
     bool nearA = false;
     bool useAlt = false;
     float spd = FAT(float, c, 0xBC);
-    int lockMax;                       // a float copied as bits: the game moves it through EAX
     if (c[0x215] != 3) {
         char *racer = FAT(char *, c, 0x13F4);
         if (!InGap(racer, 0x1598, cc)) {
@@ -3517,7 +3516,7 @@ void CCarSlot9Base::Slot9()
                 FAT(float, c, 0x137C) = (b - FAT(float, t, 0x14C)) * share + FAT(float, t, 0x14C);
             }
             FAT(float, c, 0x1384) = FAT(float, c, 0x13EC);
-            lockMax = FAT(int, c, 0x13F0);
+            FAT(float, c, 0x13C0) = FAT(float, c, 0x13F0);  // t4x: stored in each arm (VC joins the stores): each load is then a scratch value
             goto haveLock;
         }
     }
@@ -3525,10 +3524,9 @@ void CCarSlot9Base::Slot9()
         char *t = FAT(char *, c, 0x13F8);
         FAT(float, c, 0x137C) = FAT(float, t, 0x14C);
         FAT(float, c, 0x1384) = FAT(float, t, 0x154);
-        lockMax = FAT(int, t, 0x190);
+        FAT(float, c, 0x13C0) = FAT(float, t, 0x190);
     }
 haveLock:
-    FAT(int, c, 0x13C0) = lockMax;
     char *racer = FAT(char *, c, 0x13F4);
     if (FAT(int, racer, 0x179C) == 1) {
         if (c[0x1446]) {
@@ -3583,7 +3581,7 @@ haveLock:
             c[0x1528] = 0;
         if (left <= 1.0f && left >= 0.5f) {
             if (c[0x1528])
-                c[0x152A] = c[0x1528] && c[0x1529];
+                c[0x152A] = c[0x1529] != 0;
             else
                 c[0x152A] = 0;
         }

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 191 sections, 589 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 192 sections, 592 KB
 
 | # | Section | File |
 |---|---|---|
@@ -617,6 +617,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 599 | t2x: register choice, and when a constant gets a register (2026-12-25) | this file |
 | 600 | m31w: the literal pool (2026-12-25) | this file |
 | 601 | t1x: operand order (2026-12-25) | this file |
+| 602 | t4x: the instruction scheduler and the scratch registers (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7101,4 +7102,32 @@ So `[ecx+esi]` against `[esi+ecx]` is decided by the NUMBER of symbols in front,
 rest of the file or the link. Case 0x12C860: dead locals in front of the loop -> score: 0 -> 10, 100 -> 2, 192 to 320 -> 0, 384 -> 9.
 `include/core/deadlocals.h` (DEAD_LOCALS_64) is a FITTED stand-in for that number: it shows that the original had about 750 more symbols there, not
 what they were. Prefer real inline helpers. Not sorted this way: mulps from an intrinsic (0x12A210). Register choice is another matter ("t2x").
+A LOAD through a named pointer hashes as (number of the pointer * 0x2000 + 8) mod 65536: only the number mod 8 counts, so one named local more or fewer
+in front changes it (t4x, 0x17FB10).
+
+## t4x: the instruction scheduler and the scratch registers (2026-12-25)
+
+Read from C2.Dll 13.10.3077 (base 0x10700000). Tools `tools/schedorder.py` (order agrees with the compiler in 330 of 330 regions of 9 functions; its
+recomputed priorities differ in 21 of 3,395 instructions, unexplained) and `tools/scratchorder.py` (226 of 226 choices in 7 functions).
+
+**Scheduler** (0x1078734C .. 0x107B550A): ONE list scheduler, behind register allocation and frame layout.
+1. A region ends at a label, jump, call, return, `__asm` block, or after 81 instructions (0x107B4E2F).
+2. priority = height + number of successors, + 32 if the instruction reads memory, + 8192 if it feeds the compare in front of the region's jump.
+   height = 1 + the largest (height + latency) of the instructions that depend on it. Highest first; equal: source order. Up to 3 per cycle, one per unit.
+3. Dependencies: registers, and memory that may alias. A load through an unknown pointer is a predecessor of every later store to an object whose address
+   was taken: + 1 each. So a pinned (CONV_STACK) pointer parameter lifts its loads (0x17FB10 6 -> 0).
+4. A call counts as a definition of every register the compiler believes it changes: a plain callee's real clobbers, all of EAX, ECX, EDX for an inline
+   copy. So the CALLEE's declaration decides the order in front of the call (m34x, 0x149DB0 6 -> 0 with `extern inline` on NormaliseFast).
+5. Two stores through one base are free of each other only as named MEMBERS or constant elements of one object. Casts with offsets, a variable index in a
+   helper, or a reference local make them possible aliases, and the earlier store rises (m34x, 0x1AF280 6 -> 0, 0x13FE10 37 -> 0).
+6. Pushes and `add esp` are weak edges: they can be crossed, the [esp+n] of what moved over them is corrected afterwards.
+
+**Scratch registers** (0x10775782, picker 0x10775ACC). A value with ONE use inside its block is a temporary, not a web ("t2x" does not cover it). A pass over
+the finished code, before the scheduler, gives each the first free register from the ring pointer on (EAX, ECX, EDX, round and round; registers in use are
+skipped), and the pointer then stands behind it. It starts at EAX in each function and nothing resets it. So a turned EAX / ECX / EDX group is caused by one
+temporary (mod 3) too many or too few IN FRONT of it: make a value a temporary (a store in each arm instead of a joined local, `x != 0` instead of `a && b`)
+or a web. Loads that only feed a compare do not count. 0x11ECF0 2 -> 0 in 3 builds after 143 blind forms.
+
+**Loop pointers** (0x1079A796, the strength reducer): several `mov [slot],start` in front of a loop stand in the order in which the loop pass makes the
+pointers; `ref.member[i]` comes later than `global.member[i]` (0x149B30 6 -> 0 with a reference inside the loop).
 
