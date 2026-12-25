@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 202 sections, 612 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 203 sections, 613 KB
 
 | # | Section | File |
 |---|---|---|
@@ -621,13 +621,14 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 603 | m40x: computing a register-role leftover (2026-12-25) | this file |
 | 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
-| 606 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 607 | m45x: the operand key of a load (2026-12-25) | this file |
-| 608 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 609 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 610 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 611 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 612 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 606 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
+| 607 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 608 | m45x: the operand key of a load (2026-12-25) | this file |
+| 609 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 610 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 611 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 612 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 613 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7186,6 +7187,19 @@ declared (.., id, size, flag) the caller writes EDI = &size while id is still al
 (.., size, id, flag) all 34 turn (14 -> 6) and the callee itself still matches. `python tools/regorder.py 0x<va> --costs` shows it as a neighbour that can take one register only.
 The same rule orders pushes: 0xDDCF0's last two rows were the order of `layer` and `parent`, solved by calling the folded twin of CFeTexDict::Alloc 0x1C6850 that takes them
 the other way round (CTexDictNodes::AllocNode, already in hud_012.cpp).
+
+## m46x: 0x18F060, every instruction right (2026-12-25)
+
+368 -> 98 (75 builds): all 723 instructions are the game's; left are three stack slots in another order and one pointer three rows late.
+1. **A repeated expression is not a named local.** `vp.y -= cw * window.x * k; float bar = cw * window.x * k;` gives a temporary for the first product and a small second web for the
+   variable, coloured late. In 0x4B4D0 the same step is worse.
+2. `float x2 = x * 2.0f;` as the first statement of its block with x only in memory becomes x87; the same product written in the call's argument list stays in SSE.
+3. **The same store in both arms** is lifted above the branch and stands between compare and jump; it counts twice for the slot order and lowers the key of the pointer tested there.
+4. **A real callee body with CONV_STACK on a pointer parameter** makes the object of every caller escape (0x18F060: 414 with, 104 without). A local copy of the pointer met earlier
+   keeps the callee's operand order without the pin (`const CVec2 *org = origin;`, Draw2DFlatRects 0x1C75C0).
+5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
+6. A 4-byte value that shares a slot with 8- and 16-byte objects although a 4-byte slot is free is a member of an 8-byte object.
+7. Open: which of two webs with EQUAL keys is coloured first. "t2x" 5 and "m47x" 2 say the one defined first, 0x18F060's trace says the one defined later.
 
 ## m48x: four near misses that many batches had left (2026-12-25)
 

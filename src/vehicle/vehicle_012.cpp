@@ -401,7 +401,9 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 // Left: vp and window hold each other's slots (game vp 0x30, window 0x40, pivot 0x50), 1.0f / inv, tagH computed before the bar height.
 // Case 1 with `box = true` in front of the TAG_FLAG test has the game's instructions but exchanges tags and b (EBX / ESI): 441.
 // 396 -> 389: TransformPoint called directly with `.v` on its result (through the inlined wrapper the compiler reads the slot).
-// FUNCTION: 0x0018f060 (NONMATCHING 368; m15s unchanged, 8 builds: a pivot local per block or section 390-545; in the game the op= results lie in
+// FUNCTION: 0x0018f060 (NONMATCHING 98; m46x 368 -> 98, 69 builds: all 723 instructions are the game's. Left: (1) the name line's text pointer is
+// formed three rows late, right with `text` behind `pivot` in SetupStyledTextB (shared header, merge item: 73); (2) three stack slots stand in another
+// order (69 rows): vp, window and the pivots have 23 references each, the game puts vp first. Older notes: m15s, 8 builds: a pivot local per block or section 390-545; in the game the op= results lie in
 // pivot's slot (0x50, texts) and col2's (0xb0, rectangle), ours all at 0x30. m6v 373 -> 368, 41 builds: the 1.0 in a local. The game keeps `sy - bar` of the money tag in a local of
 // its own ([0x94], read again for the backdrop's y) and forms the backdrop's x before its size: right instructions, but the slots of the other
 // vectors move (437-444). The window copies in the game's order 398-403, pivot as a plain CVec2 405. h13v 539 -> 519: half the bar height kept in window.x (the aspect's slot, as the game), the marker width computed after the screen position, tags read through its parameter; 350 forms, no gain from the window copies before viewM, the vp copy forms, `mine` through an int, tri / rr at outer scopes. h11v 798 -> 539: the game reuses its vectors: one function-scope `pivot` (also the zero origin of the triangle and the bump bar) and one `anchor` for all four sprites, set component by component; the screen position written over vp.x / vp.y (sx, sy are references to them), vp a copy of the TransformPoint result, the name line's anchor in two arms. Left: tri and rr sit high in the game's frame (0x120..), ours low, frame 0x20 short; tags EBX / b ESI. w47b 811, no change: conv lines read first (all SAME, DrawTagSprite edx + 9 stack, callees real bodies); head order window, invWindow, viewM (the game's) scores 814 (skeleton diff 171 -> 169) because VC sinks the viewM `rep movsd` below the cvtsi2ss pair and the window.x product where the game keeps it right after the window copy; case 4 `bool met = EitherMet(..)` before `if (met)` is the same code as before (811): `mine` stays sunk past EitherMet because c is in EBX there (the game loads c into EDX and uses BL for `mine`); w12b 931 -> 811: frame now the game's 0x1b4 (one function-scope SFeIconRect `out` shared by the four TagDrawSprite expansions instead of one per expansion: -16 bytes, and it takes the game's low slot; the bump bar's rr[] written member by member as the game, not via CVec2 temporaries: -14 insns); `w` reused as the bump bar's unit (850), case 1 `name` before `box` (811). Tried, no gain: `&zero` for the Draw2DFlatRects origins (875; the game stores a fresh CVec2(0,0) temporary before each call), viewM copied first, early-return shape, int/bool `mine`, k as if/else, `(1.0f / z)` in cw, `kTagDim * textColour`, a dead `pad0[2]` copy of scale (permuter, frame +16), stmtsweep (0 of 15 better). Left: the game's top group is p, clip, tri(24 B), clipM, viewM (ours has rr there and tri low), tags in EBX / b in ESI (ours reversed; `mine` is then sunk past EitherMet for lack of a free register), viewM copy before the cvtsi2ss pair. w9b 1196 -> 931: harness repaired (vehicle_012.r2d5.cpp = the real SetupStyledText/B + SetupFontText bodies, vehicle_012.vctor.nogl.cpp = 0x11000's stdcall convention, tag.cpp = the real EitherMet / CurrentEvent bodies: conv verdict now "agree"); source: aspect computed in place in window.x as `window.x * (invWindow.y / w) * h` (the game's load order), switch cases in the game's physical order 1,2,4,5,3 (-78). Tried, not kept: sx/sy/z as references into vp (the game stores them in vp.x/vp.y: 960), `CVec4 vp; vp.v = ...` (copy of the TransformPoint result: frame +16, 1125), a local copy of b (no change), alpha assigned after the switch (989 with real callees; 1047 with stand-ins). Left: frame 0x1C4 vs 0x1B4, tags in EBX / b in ESI (ours b EBX), the game's matrix copies before the w/h conversion, w/h/inv kept in XMM6/XMM5/XMM3 where ours spills; w8c: the bump bar's `static float s_scale` is now initialised by a call (guard bit 1 + movss of the pool literal 16.5f, as the game), was a folded constant (no guard, no store: the game's `movss [0x754BB0],xmm1` was missing). esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
@@ -419,24 +421,23 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                              float scale, int money, bool moneyTag, float flagScale)
 {
     CTagView *view = (CTagView *)g_currentView;
+    // m46x: the order of these definitions gives the variables their numbers, and with them the operand order of the products below
     CVec2 tri[3];               // the triangle marker (a slot of its own, [esp+0x128] in the game)
-    float w = (float)view->width;
+    CVec2 window = view->viewWindow;
     CVec2 invWindow = view->invWindow;
     CMatrix viewM = view->matrix;
-    CVec2 window = view->viewWindow;
+    float w = (float)view->width;
     float h = (float)view->height;
-    window.x = (invWindow.y / w) * window.x * h;      // the bar-height scale (aspect); later half the bar's height
-    CVec4 pivot4;               // 16-aligned home of `pivot`, as the game's slot
-    CVec2 &pivot = *(CVec2 *)&pivot4;   // every sprite's pivot; also the origin of the triangle and of the bump bar
-    pivot.x = 0.0f;
-    pivot.y = 0.0f;
+    bool chevron = false;       // draw the bump bar
+    bool name = false;          // draw the racer's name line
+    float inv = invWindow.y / w;                      // later 1 / z, then the bump bar's unit
+    window.x = inv * window.x * h;                    // the bar-height scale (aspect); later half the bar's height
+    CVec2 zero(0.0f, 0.0f);     // the triangle's origin
     CVec2 anchor;               // the text position
     float nearZ = view->nearZ;
     float farZ = view->farZ;
     CMatrix clipM = TAG_CLIP_MATRIX;
     CTagV3 p = *(CTagV3 *)pos;
-    bool name = false;          // draw the racer's name line
-    bool chevron = false;       // draw the bump bar
     CTagV4 clip;
     TagTransformPoint(&clip, &p, &clipM);
 
@@ -475,17 +476,19 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         }
     }
     float one = 1.0f;           // named: one constant for the three uses, as the game's register
-    float inv = one / z;
+    inv = one / z;
     vp.x = vp.x * inv * w;
     vp.y = vp.y * inv * h;
     float cw = (one + (z - one) * 0.013513514f) * invWindow.x * inv * w * 0.75f;      // marker width
     if (320.0f < cw)
         cw = 320.0f;
-    float bar = cw * window.x * 0.33333334f;
-    float mid = vp.y - bar;
-    vp.y = mid;
+    vp.y -= cw * window.x * 0.33333334f;              // m46x: the bar's height written out here and again below, not
+    float bar = cw * window.x * 0.33333334f;          // through `bar`: this places bar's store and its register
     const float &sx = vp.x, &sy = vp.y;
-    float tagH = invWindow.y * inv * h * g_hudTagHeight * 0.5f;
+    float tagH = invWindow.y * inv;
+    tagH *= h;
+    tagH *= g_hudTagHeight;
+    tagH *= 0.5f;
     if (cw * -0.5f > sx)
         return;
     if (bar * -0.5f > sy)
@@ -526,9 +529,9 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         switch (((int *)tags)[8]) {
         case 1:
             col1 = kTagBlue;
+            box = true;
             if (TAG_FLAG((void *)b) == 0)
                 name = true;
-            box = true;
             break;
         case 2:
             if (TAG_STATE((void *)b) == 3)
@@ -562,12 +565,14 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         case 5:
             if (TAG_STATE((void *)b) == 3)
                 box = true;
-            name = true;
             if (TAG_FINISHED((void *)b)) {
                 col1 = kTagRed;
+                name = true;    // m46x: in both arms, so the store stands in front of the jump (as the game) and `b` keeps ESI
                 box = true;
-            } else
+            } else {
                 col1 = kTagGrey;
+                name = true;
+            }
             break;
         case 3:
             chevron = !box;
@@ -602,13 +607,14 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 
     if (box) {
         // The triangle marker.
-        tri[0].x = sx - cw * 0.3f;
+        w = cw * 0.3f;          // half its width
+        tri[0].x = sx - w;
         tri[0].y = sy - window.x;
-        tri[1].x = sx + cw * 0.3f;
+        tri[1].x = sx + w;
         tri[1].y = sy - window.x;
         tri[2].x = sx;
         tri[2].y = sy + window.x;
-        Draw2DStrip(&col1, &pivot, tri, 3);
+        Draw2DStrip(&col1, &zero, tri, 3);
     } else {
         // The tag text (the money amount for a money tag).
         if (cw < 20.0f)
@@ -618,35 +624,37 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         float lineH = bar * 2.0f;
         anchor.x = sx;
         anchor.y = sy - bar;
-        float k = moneyTag ? 0.9f : 0.03f;
-        invWindow.x = k;        // from here on the text scale (the same slot in the game)
-        invWindow.y = k;
-        pivot.x = flagScale;
-        pivot.y = 0.0f;
+        if (moneyTag) {
+            invWindow.x = 0.9f; // from here on the text scale (the same slot in the game)
+            invWindow.y = 0.9f;
+        } else {
+            invWindow.x = 0.03f;
+            invWindow.y = 0.03f;
+        }
+        CVec2 pivot(flagScale, 0.0f);
         spr.SetupStyledText(0.0f, 0.0f, lineH, text, &anchor, &pivot, &invWindow, 2, &col1, g_font);
         TagDrawSprite(spr, out);
     }
 
     if (moneyTag) {
         // The car's name under the amount, and the bar beside both.
+        CVec2 line;             // m46x: x = the height of a text line; the game keeps it in an 8-byte object ([esp+0x40]) and
+        line.x = bar * 2.0f;    // forms it in front of `sy - bar`; the call's own `bar * 2.0f` keeps the product in SSE
         anchor.x = sx;
         anchor.y = sy - bar;
         invWindow.x = 0.9f;
         invWindow.y = 0.9f;
-        pivot.x = 0.0f;
-        pivot.y = 1.0f;
-        float lineH = bar * 2.0f;
-        spr.SetupStyledText(0.0f, 0.0f, lineH, g_hudTagName, &anchor, &pivot, &invWindow, 2, &col2, g_font);
+        CVec2 pivot(0.0f, 1.0f);
+        spr.SetupStyledText(0.0f, 0.0f, bar * 2.0f, g_hudTagName, &anchor, &pivot, &invWindow, 2, &col2, g_font);
         TagDrawSprite(spr, out);
 
-        pivot.x = 4.0f;         // the bar's size
-        pivot.y = lineH + tagH + bar;
         anchor.x = sx - 10.0f;
-        anchor.y = anchor.y - lineH * 0.9f;
+        anchor.y = sy - bar - line.x * 0.9f;
+        CVec2 size(4.0f, line.x + tagH + bar);
         anchor.x -= 0.45f;
         anchor.y -= 0.45f;
         CVec2 rectPivot(0.0f, 0.0f);
-        spr.SetupRect(&anchor, &rectPivot, &pivot, &col2);
+        spr.SetupRect(&anchor, &rectPivot, &size, &col2);
         TagDrawSprite(spr, out);
     }
 
@@ -654,30 +662,30 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         // The bump bar: a black frame, filled to the racer's bump amount.
         static float s_scale = TagBarLeft();       // 0x754BB0 (guard bit 1 of 0x754BB4)
         static CTagColour s_black(0.0f, 0.0f, 0.0f, 1.0f);    // 0x754BA0 (guard bit 2)
-        w = cw * 0.015625f;
-        if (w < 0.5f)
-            w = 0.5f;
-        float base = w * 16.0f + sy;
+        inv = cw * 0.015625f;   // the bar's unit
+        if (inv < 0.5f)
+            inv = 0.5f;
+        float base = inv * 16.0f + sy;
+        CVec4 barCol;
         if (0.1f >= TAG_BUMP((void *)b))
-            col2 = kTagRed;
+            barCol = kTagRed;
         else
-            col2 = g_hudManager.textColour * kTagDim;
-        float x0 = sx - s_scale * w;
+            barCol = g_hudManager.textColour * kTagDim;
+        float x0 = sx - s_scale * inv;
         CVec2 rr[2];
         rr[0].x = x0;
-        rr[0].y = base - w;
-        rr[1].x = w * 34.0f + x0;
-        rr[1].y = w * 5.0f + base;
-        pivot.x = 0.0f;
-        pivot.y = 0.0f;
-        Draw2DFlatRects(&s_black, &pivot, rr, 1);
-        rr[0].x = x0 + w;
+        rr[0].y = base - inv;
+        rr[1].x = inv * 34.0f + x0;
+        rr[1].y = inv * 5.0f + base;
+        CVec2 org(0.0f, 0.0f);
+        Draw2DFlatRects(&s_black, &org, rr, 1);
+        rr[0].x = x0 + inv;
         rr[0].y = base;
-        rr[1].x = TAG_BUMP((void *)b) * 32.0f * w + rr[0].x;
-        rr[1].y = w * 4.0f + base;
-        pivot.x = 0.0f;
-        pivot.y = 0.0f;
-        Draw2DFlatRects(&col2, &pivot, rr, 1);
+        float fill = TAG_BUMP((void *)b) * 32.0f;
+        rr[1].x = fill * inv + rr[0].x;
+        rr[1].y = inv * 4.0f + base;
+        CVec2 org2(0.0f, 0.0f);
+        Draw2DFlatRects(&barCol, &org2, rr, 1);
     }
 
     if (name) {
@@ -692,9 +700,9 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             anchor.y = sy - (lineH * 0.5f - 1.0f);
         invWindow.x = 0.03f;
         invWindow.y = 0.03f;
-        pivot.x = 0.5f;
-        pivot.y = 1.0f;
-        spr.SetupStyledTextB(0.0f, 0.0f, lineH, (unsigned short *)((char *)b + 0x1984), &invWindow, &anchor, &pivot, 2, &col1, g_font);
+        CVec2 pivot(0.5f, 1.0f);
+        unsigned short *who = (unsigned short *)((char *)b + 0x1984);      // the racer's name
+        spr.SetupStyledTextB(0.0f, 0.0f, lineH, who, &invWindow, &anchor, &pivot, 2, &col1, g_font);
         TagDrawSprite(spr, out);
     }
 }
