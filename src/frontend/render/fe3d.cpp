@@ -143,14 +143,28 @@ void Present2D();                       // 0x001C6B30
 // by one (p, q low, the spill slots, then s, r; a struct kept them adjacent: DrawGlobe 1708 -> 1490, w46a). A
 // struct of references to them is not resolved by VC (1689), so they travel as four reference parameters.
 #define GLOBE_TEMPS tp, tq, ts, tr
-static __forceinline void GlobeVertex(int vi, const CGlobeMesh *g, int i, const CMatrix &m, CVec4 &tp, CVec4 &tq,
-                                      CVec4 &ts, CVec4 &tr, CVec4 &d, const CVec4 &lat, const CVec4 &lon,
+
+// m67x: the mesh as the game indexes it, 33 rows of latitude by 65 columns of longitude (CGlobeMesh in fe3d.h has the
+// same three tables as flat arrays). With two-dimensional arrays and references to their elements the loops below get
+// the game's pointers: 1287 -> 1007 -> 956.
+struct CGlobeGrid
+{
+    CVec4 up[33][65];
+    CVec4 dir[33][65];
+    CVec4 pos[33][65];
+    SGlobeVertex quad[4];
+};
+typedef char CheckSize_CGlobeGrid[sizeof(CGlobeGrid) == sizeof(CGlobeMesh) ? 1 : -1];
+#define g_globeGrid ((CGlobeGrid *)g_globeMesh)
+#define GLOBE_POINT(row, col) g_globeGrid->dir[row][col], g_globeGrid->up[row][col], g_globeGrid->pos[row][col]
+
+static __forceinline void GlobeVertex(int vi, const CVec4 &dir, const CVec4 &up, const CVec4 &flatPos, const CMatrix &m,
+                                      CVec4 &tp, CVec4 &tq, CVec4 &ts, CVec4 &tr, const CVec4 &lat, const CVec4 &lon,
                                       float flat, unsigned colour)
 {
-    d = Vec4Add(g->dir[i], lat);
-    tq = Lerp(d, g->up[i], 1.0f);
+    tq = Lerp(Vec4Add(dir, lat), up, 1.0f);         // m67x: the moved direction is an unnamed temporary (4 references, not 8)
     tp = TransformPoint(m, tq);
-    ts = Vec4Add(Vec4Add(Vec4Add(g->pos[i], lat), lon) * 100.0f, m.row[3]);     // one expression (m2b 1391 -> 1326)
+    ts = Vec4Add(Vec4Add(Vec4Add(flatPos, lat), lon) * 100.0f, m.row[3]);       // one expression (m2b 1391 -> 1326)
     tr = Lerp(tp, ts, flat);
     float *pos = &g_globeMesh->quad[vi].x;
     pos[0] = tr.x;
@@ -201,7 +215,6 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 
     // Colours: the sprite's with its alpha scaled, with the fade alpha, and a dimmed copy for the grid lines.
     CVec4 tp, tq, ts, tr;
-    CVec4 td;                           // GlobeVertex's moved direction, one vector for all its expansions (m2b)
     float alpha = (float)ctx->alpha * 0.003921569f;
     CRGBA colA, colB, colC;
     CVec4 cA;                           // also the strip colour of the billboards below (the game's one slot)
@@ -212,10 +225,10 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         cB = spr->colour;
         if (ctx->spin != 0xFFFF)
             cB.w = 0.0f;
-        float shade = alpha * g_k3A55F8 + 0.25f;
-        tr.x = shade * 0.8156863f;
-        tr.y = shade * 0.8980392f;
-        tr.z = shade;
+        alpha = alpha * 0.75f + 0.25f;  // m67x: in place (the game multiplies XMM0, 0xF326F; a new variable loads 0.75 first)
+        tr.x = alpha * 0.8156863f;
+        tr.y = alpha * 0.8980392f;
+        tr.z = alpha;
         tr.w = 1.0f;
         tr = tr * spr->colour;
         colA.Set(cA);
@@ -223,17 +236,18 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         colC.Set(tr);
     }
 
-    // esc495: the game loads 1/65535 once (XMM1, 0xF32D4) and multiplies by 180/360 first, unfolded;
-    // a literal (or a float local holding it) folds `x * 360 * k` into one constant (0.0054932, not in
-    // the game's pool), so it is read from the .rdata object
-    float k = g_k3B1EBC;
+    // esc495: the game loads 1/65535 once (XMM1, 0xF32D4) and multiplies by 180/360 first, unfolded. One expression
+    // folds into one constant (0.0054932, not in the game's pool); m67x: two statements do not.
+    float k = 1.0f / 65535.0f;
     float flat = (float)ctx->flat * k;
-    float pitchDeg = (float)ctx->pitch * 1.8e+02f * k;
+    float pitchDeg = (float)ctx->pitch * 180.0f;
+    pitchDeg *= k;
     float keep = 1.0f - flat;
-    float lon0 = (float)ctx->yaw * 3.6e+02f * k
-               - (float)ctx->spin * k * keep * 28.125f;
+    float spin = (float)ctx->spin * k;
+    float lon0 = (float)ctx->yaw * 360.0f;
+    lon0 = lon0 * k - spin * keep * 28.125f;
     if (lon0 < 0.0f)
-        lon0 += 3.6e+02f;
+        lon0 += 360.0f;
 
     if (g_2dState8F != true) {
         if (g_2dBatchCount > 0)
@@ -248,9 +262,8 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     int n = (int)(lon0 * 0.17777778f);
     lon0 = lon0 - (float)n * 5.625f;
 
-    CMatrix mx;
+    CMatrix my, mx;                     // m67x: equal reference counts, so the declaration order is the slot order
     mx = CMatrix::Rotation(g_unitX, 0.0f - pitchDeg * keep);
-    CMatrix my;
     my = CMatrix::Rotation(g_unitY, 0.0f - lon0);
     CMatrix m;
     m = my * mx;
@@ -264,6 +277,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     BeginDebugDraw();
     g_debugQuadAlpha = 0.0f;
     RwXbSetRenderState(0x3D, 0);
+    int count = 0;                      // m67x: here (its zero is the EBX that all the zero tests below use, 0xF333E)
     DrawGlobeQuads(&m.row[3]);
 
     // The globe's latitude (y) and longitude (x) offsets of every vertex.
@@ -284,6 +298,10 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     colC.a = 0x80;
     unsigned lineColour = *(unsigned *)&colC;
 
+    // m67x: the four loops share ONE counter that is tested against lim / rowLim (one stack slot in the game, 956 -> 120):
+    // i is the column in the three line loops and the row in the textured strips, j the other index.
+    int i;
+    int j;
     int parity = n % 2;
     int lim;
     if (ctx->phase < 0x80)
@@ -291,15 +309,13 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     else
         lim = 0;
 
-    int count = 0;
     // Latitude lines: every other column, rows 2..30.
-    for (int c = parity; c < 0x41; c += 2) {
-        if (c < lim)
+    for (i = parity; i < 65; i += 2) {
+        if (i < lim)
             continue;
-        for (int k = 0; k < 28; k++) {
-            int i = (2 + k) * 65 + c;
-            GlobeVertex(count++, g_globeMesh, i, m, GLOBE_TEMPS, td, lat, lon, flat, lineColour);
-            GlobeVertex(count++, g_globeMesh, (3 + k) * 65 + c, m, GLOBE_TEMPS, td, lat, lon, flat, lineColour);
+        for (j = 2; j < 30; j++) {
+            GlobeVertex(count++, GLOBE_POINT(j, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
+            GlobeVertex(count++, GLOBE_POINT(j + 1, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
         }
         if (count > 0) {
             FlushGlobeStrip(2, count);
@@ -307,18 +323,16 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         }
     }
     // The two polar caps: every fourth column over the first and the last two rows.
-    for (int c = parity; c < 0x41; c += 4) {
-        if (c < lim)
+    for (i = parity; i < 65; i += 4) {
+        if (i < lim)
             continue;
-        for (int k = 0; k < 2; k++) {
-            int i = k * 65 + c;
-            GlobeVertex(count++, g_globeMesh, i, m, GLOBE_TEMPS, td, lat, lon, flat, lineColour);
-            GlobeVertex(count++, g_globeMesh, (1 + k) * 65 + c, m, GLOBE_TEMPS, td, lat, lon, flat, lineColour);
+        for (j = 0; j < 2; j++) {
+            GlobeVertex(count++, GLOBE_POINT(j, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
+            GlobeVertex(count++, GLOBE_POINT(j + 1, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
         }
-        for (int k = 0; k < 2; k++) {
-            int i = (30 + k) * 65 + c;
-            GlobeVertex(count++, g_globeMesh, i, m, GLOBE_TEMPS, td, lat, lon, flat, lineColour);
-            GlobeVertex(count++, g_globeMesh, (31 + k) * 65 + c, m, GLOBE_TEMPS, td, lat, lon, flat, lineColour);
+        for (j = 30; j < 32; j++) {
+            GlobeVertex(count++, GLOBE_POINT(j, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
+            GlobeVertex(count++, GLOBE_POINT(j + 1, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
         }
         if (count > 0) {
             FlushGlobeStrip(2, count);
@@ -326,14 +340,12 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         }
     }
     // Longitude lines: every other row.
-    for (int r = 0; r < 33; r += 2) {
-        int row = r * 65;
-        for (int c = 0; c < 64; c++) {
-            if (c < lim)
+    for (j = 0; j < 33; j += 2) {
+        for (i = 0; i < 64; i++) {
+            if (i < lim)
                 continue;
-            int i = row + c;
-            GlobeVertex(count++, g_globeMesh, i, m, GLOBE_TEMPS, td, lat, lon, flat, lineColour);
-            GlobeVertex(count++, g_globeMesh, i + 1, m, GLOBE_TEMPS, td, lat, lon, flat, lineColour);
+            GlobeVertex(count++, GLOBE_POINT(j, i), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
+            GlobeVertex(count++, GLOBE_POINT(j, i + 1), m, GLOBE_TEMPS, lat, lon, flat, lineColour);
             if (count >= 0x40) {
                 FlushGlobeStrip(2, count);
                 count = 0;
@@ -358,22 +370,20 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             rowLim = ((0x80 - (int)ctx->phase) * 0x21) / 0x7F + 0x21;
         else
             rowLim = 0;
-        int left = n + 0x40;
         // Textured strips of the globe: one strip per column, rows below rowLim skipped.
-        for (int k = 0; k < 0x41; k++) {
-            for (int r = 0, cnt = 0x20; cnt >= 0; r++, cnt--) {
-                if (r < rowLim)
+        for (j = 0; j < 65; j++) {
+            for (i = 0; i < 33; i++) {
+                if (i < rowLim)
                     continue;
-                int i = r * 65 + k + 1;
-                float v = (float)cnt * 0.03125f;
-                GlobeVertex(count, g_globeMesh, i, m, GLOBE_TEMPS, td, lat, lon, flat, *(unsigned *)&colA);
+                float v = (float)(32 - i) * 0.03125f;
+                GlobeVertex(count, GLOBE_POINT(i, j + 1), m, GLOBE_TEMPS, lat, lon, flat, *(unsigned *)&colA);
                 float *uv = &g_globeMesh->quad[count].u;
-                uv[0] = (float)(left - 1) * 0.015625f;
+                uv[0] = (float)(n + 64 - j - 1) * 0.015625f;
                 uv[1] = v;
                 count++;
-                GlobeVertex(count, g_globeMesh, i - 1, m, GLOBE_TEMPS, td, lat, lon, flat, *(unsigned *)&colA);
+                GlobeVertex(count, GLOBE_POINT(i, j), m, GLOBE_TEMPS, lat, lon, flat, *(unsigned *)&colA);
                 uv = &g_globeMesh->quad[count].u;
-                uv[0] = (float)left * 0.015625f;
+                uv[0] = (float)(n + 64 - j) * 0.015625f;
                 uv[1] = v;
                 count++;
             }
@@ -381,74 +391,62 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
                 FlushGlobeStrip(6, count);
                 count = 0;
             }
-            left--;
         }
 
         cA = g_feColourSelected;
-        cA.w = (float)ctx->alpha2 * 0.003921569f * g_feColourSelected.w;
+        float stripAlpha = (float)ctx->alpha2 * 0.003921569f;
+        cA.w = cA.w * stripAlpha;
         colA.Set(cA);
         unsigned stripColour = *(unsigned *)&colA;
 
-        // Three billboard strips (the sky, the ring, the clouds) of the up vectors, picked by `mode`.
+        // Three billboard strips (the sky, the ring, the clouds) of the up vectors, picked by `mode`: 16 columns each.
         switch (ctx->mode) {
         case 2:
             BindShadowTexture(g_fe_4645BC);
-            {
-            int base = n + 0x310;
-            for (int o = 16; o > 0; o--, base += 1) {
-                for (int r = 0, cnt = 16; cnt > -1; cnt--, r++) {
-                    const CVec4 *row = g_globeMesh->up + base + r * 65;
-                    float v = (float)cnt * 0.0625f;
-                    GlobeUpVertex(count++,row[1], m, GLOBE_TEMPS, stripColour,
-                                  (float)(o - 1) * 0.0625f, v);
-                    GlobeUpVertex(count++,row[0], m, GLOBE_TEMPS, stripColour,
-                                  (float)o * 0.0625f, v);
+            for (j = 0; j < 16; j++) {
+                for (i = 0; i < 17; i++) {
+                    float v = (float)(16 - i) * 0.0625f;
+                    GlobeUpVertex(count++, g_globeGrid->up[12 + i][n + 4 + j + 1], m, GLOBE_TEMPS, stripColour,
+                                  (float)(16 - j - 1) * 0.0625f, v);
+                    GlobeUpVertex(count++, g_globeGrid->up[12 + i][n + 4 + j], m, GLOBE_TEMPS, stripColour,
+                                  (float)(16 - j) * 0.0625f, v);
                 }
                 if (count > 0) {
                     FlushGlobeStrip(6, count);
                     count = 0;
                 }
-            }
             }
             break;
         case 1:
             BindShadowTexture(g_fe_4645C0);
-            {
-            int base = n + 0x4E8;
-            for (int o = 16; o > 0; o--, base += 1) {
-                for (int r = 0, cnt = 8; cnt > -1; cnt--, r++) {
-                    const CVec4 *row = g_globeMesh->up + base + r * 65;
-                    float v = (float)cnt * 0.125f;
-                    GlobeUpVertex(count++,row[1], m, GLOBE_TEMPS, stripColour,
-                                  (float)(o - 1) * 0.0625f, v);
-                    GlobeUpVertex(count++,row[0], m, GLOBE_TEMPS, stripColour,
-                                  (float)o * 0.0625f, v);
+            for (j = 0; j < 16; j++) {
+                for (i = 0; i < 9; i++) {
+                    float v = (float)(8 - i) * 0.125f;
+                    GlobeUpVertex(count++, g_globeGrid->up[19 + i][n + 21 + j + 1], m, GLOBE_TEMPS, stripColour,
+                                  (float)(16 - j - 1) * 0.0625f, v);
+                    GlobeUpVertex(count++, g_globeGrid->up[19 + i][n + 21 + j], m, GLOBE_TEMPS, stripColour,
+                                  (float)(16 - j) * 0.0625f, v);
                 }
                 if (count > 0) {
                     FlushGlobeStrip(6, count);
                     count = 0;
                 }
-            }
             }
             break;
         case 0:
             BindShadowTexture(g_fe_4645B4);
-            {
-            int base = n + 0x3F8;
-            for (int o = 16; o > 0; o--, base += 1) {
-                for (int r = 0, cnt = 8; cnt > -1; cnt--, r++) {
-                    const CVec4 *row = g_globeMesh->up + base + r * 65;
-                    float v = (float)cnt * 0.125f;
-                    GlobeUpVertex(count++,row[1], m, GLOBE_TEMPS, stripColour,
-                                  (float)(o - 1) * 0.0625f, v);
-                    GlobeUpVertex(count++,row[0], m, GLOBE_TEMPS, stripColour,
-                                  (float)o * 0.0625f, v);
+            for (j = 0; j < 16; j++) {
+                for (i = 0; i < 9; i++) {
+                    float v = (float)(8 - i) * 0.125f;
+                    GlobeUpVertex(count++, g_globeGrid->up[15 + i][n + 41 + j + 1], m, GLOBE_TEMPS, stripColour,
+                                  (float)(16 - j - 1) * 0.0625f, v);
+                    GlobeUpVertex(count++, g_globeGrid->up[15 + i][n + 41 + j], m, GLOBE_TEMPS, stripColour,
+                                  (float)(16 - j) * 0.0625f, v);
                 }
                 if (count > 0) {
                     FlushGlobeStrip(6, count);
                     count = 0;
                 }
-            }
             }
             break;
         }
@@ -690,22 +688,21 @@ static __forceinline void SetQuadBand(CGlobeMesh *const mesh, const float &x0, c
     SetQuadVertex(mesh, 3, x1, y1, z, colour);
 }
 
-// t8x (10 forms, 31 holds): in the volatile size.y form (60) 1.0's key is 144 and top's 140; two more temporaries in that block would give the game's
-// tie at 160. Whole expressions per vertex 215, products in a CVec2 69, exposed view size 138-144, size.x in equal arms 60.
-// m47x (54 builds, 31 holds; 22 and 17 in scratch, build/agent_m47x/sf5*.py): `where` copied and added as `mesh ? w : w` in ONE vertex of strip 3 gives the
-// tie at 160 and strip 1 is right (22; a second vertex breaks strip 2). With `sy = volatile where->z; sy *= size.y;` strip 3's registers are right too (17).
-// Left there: size.x / nx in XMM3 / XMM4 in strip 2 (keys tie at 80, size.x is defined first; nx read volatile exchanges them but breaks the tie at 160)
-// and the operand order of sy (game: size.y times [where->z]; y as the first statement 53-58, in one expression 60).
-// FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING 31; m18r unchanged, 49 forms: `sx = where->z * size.x; sy = volatile size.y * where->z;` gives the game's sx / sy instructions, but 1.0 / top then turn in strip 1 (45-60); m16r unchanged, 44 forms: 14 in scratch: `z * size.x` first, then size.y and a second where->z both read volatile for sy; left there size.x / nx exchanged (XMM4 / XMM3) in the second strip and the second z loaded apart from its mulss; m8r unchanged, ~56 forms: two volatile z reads with size.y first and the y pair before the x pair 45 (the third strip then agrees but for the zero's register), dead vectors 31; m3b ~42 forms, no move: two z reads, plain or volatile, 69; y1 before y0 65; equal-arm ternaries on top / nx 160-185; CVec2 forms 69-125. h15b 54 -> 31: `where->z` in a local and the third strip's x products before its y products. Left: 1.0f / top (XMM2 / XMM1) and size.x / size.y (XMM4 / XMM3) crossed in the first strip, and the shared z load (two loads as in the game: 69). h14b 134 -> 54: one mesh pointer per strip, the two bands through
-// SetQuadBand, the third strip through SetQuadVertexAt, the draw's helper reads the mesh again. h8p 234 -> 134: each vertex's colour is stored through AssignRef, which
-// keeps the vertex's four stores together, `size` is assigned after its declaration, CONV_STACK(where) dropped (`where`
-// still arrives on the stack). The mesh is in ESI from the second strip on; left: the first strip still hoists
-// `lea esi,[eax+0x19230]`, and the XMM choices around the 0.704 / -0.717 products. Older notes: w58b 269 -> 234: the four vertex stores of each quad vertex go through one file-local `SetQuadVertex(mesh, i, x, y, z, colour)` and the draw through a file-local `FlushGlobeQuad(mesh)` (269 -> 264 -> 261 -> 234 as the three strips were converted; a local `mesh = g_globeMesh` per strip changes nothing; the quad address as `(int)mesh + offsetof(quad)` instead of `mesh->quad` changes nothing); left: the game keeps the mesh in ESI across the vertex-shader-constant call and does `add esi,0x19230` at the push, ours hoists `lea ebx,[eax+0x19230]` above the call and keeps that in EBX (the game's `where` is EBX loaded first, colour EDI, mesh ESI; ours edi/esi/ebx), the game stores x, y, z, colour of each vertex in source order where ours stores y first, 174 vs 176 insns; esc433: CONV_STACK(where) (the game reads it from [ebp+8]; ours took it in EDI) 290 -> 269, frame 0x24 = the game's; left: the game stores each vertex x, y, z, colour in source order with the mesh in ESI and `add esi,0x19230` only at the draw push, ours clusters stores by value (q0.y, q1.y first) and hoists `lea ebx,[mesh+0x19230]`. Earlier: instruction mix, constants and calls agree; game keeps the mesh pointer in ESI, the colour in EDI and a 0x24 frame (the CVec4 temp at +0x14 holds the third strip), ours puts the quad address in EBX and a 0x18 frame, and orders the vertex stores differently; tried: CRGBA vs unsigned vertex colour, quad pointer local vs direct member stores, escaped g_globeMesh (reloads every store), CVec4 temp reuse)
+// The two edges of the third band along one axis: the view's half size, scaled by the depth, times k and -k.
+static __forceinline void ScaledExtent(const float &size, const float &z, float k, float &from, float &to)
+{
+    from = size * z * k;
+    to = size * z * -k;
+}
+
+// m63x: ScaledExtent takes the scale by reference and reads it twice, so each axis keeps a pointer of its own whose number mod 8 orders the
+// product's operands (x: 3, z first; y: 0, size first); `left2` is a variable of its own, not `left` again (register keys of both bands).
+// h14b / h8p: one mesh pointer per strip, DrawGlobeQuad reads the mesh again, the colour is stored through AssignRef.
+// FUNCTION: 0x000f59b0 DrawGlobeQuads (m63x 31 -> 0, plain C++, the CONV_STACK pin dropped: `where` lives in EBX, which an aligned caller passes on the stack)
 // Draws the globe's backdrop as three triangle strips of black quads: the top and bottom bands of the
 // view (scaled 0.704 / -0.717 of its height) and a band around `where` (x, y, scale in z).
 void DrawGlobeQuads(const CVec4 *where)
 {
-    CONV_STACK(where);                  // the game reads it from [ebp+8]; the whole-program link takes it in EDI without the pin
     CVec2 size;
     size = g_currentView->m_viewWindow;
     CRGBA black;
@@ -714,24 +711,24 @@ void DrawGlobeQuads(const CVec4 *where)
     black.g = 0;
     black.a = 0;
     BindShadowTexture(0);
-    float nx = -size.x;
+    // The top band.
+    float left = -size.x;
     CGlobeMesh *mesh = g_globeMesh;
-    float top = size.y * 0.704166651f;
-    SetQuadBand(mesh, size.x, size.y, nx, top, 1.0f, *(unsigned *)&black);
+    float bottom = size.y * 0.704166651f;
+    SetQuadBand(mesh, size.x, size.y, left, bottom, 1.0f, *(unsigned *)&black);
     DrawGlobeQuad();
-    float bottom = size.y * -0.716666639f;
+    // The bottom band (m63x: with a left edge of its own).
+    float left2 = -size.x;
+    float top2 = size.y * -0.716666639f;
     mesh = g_globeMesh;
-    float ny = -size.y;
-    SetQuadBand(mesh, size.x, bottom, nx, ny, 1.0f, *(unsigned *)&black);
+    float bottom2 = -size.y;
+    SetQuadBand(mesh, size.x, top2, left2, bottom2, 1.0f, *(unsigned *)&black);
     DrawGlobeQuad();
-    float z = where->z;
-    float sx = z * size.x;
-    float sy = size.y * z;
-    float x1 = sx * -0.8125f;           // h15b: x before y, the negative one first (54 -> 31 with the z local)
-    float x0 = sx * 0.8125f;
-    float y0 = sy * 1.08333337f;
-    float y1 = sy * -1.08333337f;
+    // The band around `where` (0.8125 = 260 / 320 and 1.0833 = 260 / 240 of the half view, times the depth).
     mesh = g_globeMesh;
+    float x0, x1, y0, y1;
+    ScaledExtent(size.x, where->z, -0.8125f, x1, x0);
+    ScaledExtent(size.y, where->z, 1.08333337f, y0, y1);
     SetQuadVertexAt(mesh, 0, x0, y0, *where, *(unsigned *)&black);
     SetQuadVertexAt(mesh, 1, x1, y0, *where, *(unsigned *)&black);
     SetQuadVertexAt(mesh, 2, x0, y1, *where, *(unsigned *)&black);

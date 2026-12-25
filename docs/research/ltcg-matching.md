@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 215 sections, 645 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 217 sections, 653 KB
 
 | # | Section | File |
 |---|---|---|
@@ -641,6 +641,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 623 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
 | 624 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
 | 625 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
+| 626 | m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25) | this file |
+| 627 | m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7597,4 +7599,59 @@ Leads
    -0.2, 0.036, 0.1, 0.5, 0.5, 0.625, 0.8, 1.0, -0.175, -0.175, 0, 0, 0.5, 0.48, 0.51, 1.6, 1.5, 0.5, 0.25, -0.5, 2.0). Useful for names and for the data layout.
 7. (Lead, not a match yet.) Several loads of one member, the LAST component's first, may be the arguments of ONE call, evaluated from right to left: a value used twice is read when its
    argument is evaluated, a value used once at its use (0x5B670, 0x5BB08: t for ang.w is read in front of uv's stores, then again for x, y, z; as arguments ours reads it once, 274).
+
+## m63x: the callee's shape decides the caller's registers (member, by-value result), and operand keys of references (2026-12-25)
+
+0xF59B0 (31 -> 0), 0xBCBA0 (6 -> 0) and 0x1A3470 (52 -> 0), all plain C++, seven pins gone; 0xBDD90 stays 0 without its equal arms. Batch report: docs/research/batches/m63x.md.
+
+1. **A free function whose second parameter is an object is a member.** The register arguments of a call are set up from the last parameter to the first, `this` last. A value that is
+   copied into a register AFTER another argument register has been written cannot live in that other register. RunLink 0x1A6070 as `RunLink(link, node, ..)`: node goes to EDI first, link
+   to EBX last, so the caller's `point` (the link) can take only EBX; it then makes EBX cost 100 * its saving for all its neighbours (t2x's rule 5), `point * 4` takes EDI and node, which
+   is dead behind the call and should sit in EDI, is pushed to EBX: 52 rows in the caller, and 12 batches of forms for the loop changed nothing. As `node->RunLink(link, ..)` link is set
+   up first, node can take only EDI, and the whole loop is the game's. The callee was a MATCH in both forms: a callee's score does not check its parameter order. Sign inside the
+   callee: `[link + node + disp]` for a byte array member needs the member form too (free (node, link) gives `[node + link]`, 4 rows; esc565's FlushLink is the same case). Tool:
+   `python tools/regorder.py 0xVA --cls gpr --costs` names the neighbour that makes a register dear ("neighbour 20 saving 8 can take ebx").
+2. **`x = hi` in the else arm, not in front of the `if`.** `int end; if (next) end = Min(..); else end = hi;` reads hi in both arms: hi's reload covers the head of the loop and stands on
+   both ways in (in front of the entry test and in the latch). `int end = hi; if (next) ..` reads it once in the head: saving 0, and a PIECE of a split value has no exception for a
+   wished register (0x107896CC tests the flag), so it is dropped and the compare reads memory. The right form scored WORSE (73 against 52) until rule 1's cause was gone (m58x's rule).
+3. **A function that returns its `out` pointer is a function that returns the struct.** `CVec2 *F(w, CVec2 *out, i)` and `CVec2 S::F(i)` have the same code and the same registers (this ECX,
+   hidden pointer EAX, i EDX), but the caller's `lea eax,[slot]` belongs to the call in the second form: it has no second successor, so `push 0` in front of the colour's lea falls into place
+   (0xBCBA0, open since m42x). The call must stand INSIDE the outer call's argument list (`&(const CVec2 &)w->F(i)`); named, or through an inlined wrapper, it is evaluated in front of
+   the pushes (46). The outer call itself goes into a `static __forceinline` helper without aligned objects, else i is passed on the stack (28).
+4. **Two arms that differ in one load: write the whole expression in both.** `if (state == 3 || state == 4) y = (float)(index - m_prevPos) * step + baseY; else y = (float)(index - m_pos) * step
+   + baseY;` replaces a position local plus equal arms plus `* one` in 0xBDD90: the compiler joins the arms behind the load, but the counts are those of two expressions.
+5. **Operand keys of loads** (greater key loaded first, the smaller one becomes the memory operand; products are flattened first): a direct variable v#n: n << 5; a load through a compiler
+   temporary t#n: (n mod 4) << 14 | 8; a load through a NAMED pointer or reference that is used twice or more: (n mod 8) << 13 | 8; constants 0. So two like statements with different operand
+   orders (0xF59B0: x reads `where->z` first, y reads `size.y` first) = one inline helper per statement that takes the shared value by `const float &` and reads it twice: each expansion's
+   reference has its own number. A reference read once, or one reference for both, becomes a common temporary: same order for both (about 25 forms, 69 rows).
+6. **A value written again in the next strip** (`float left2 = -size.x;`, a common subexpression, no code) is a value of its own for the colouring; one shared variable keeps the first
+   strip's register (0xF59B0: 15 rows).
+7. **A pointer parameter that lives in EBX needs no CONV_STACK when the caller is aligned**: LTCG passes it on the stack by itself (`mov ebx,[ebp+8]`: 0xF59B0, 0xBCBA0). Each pin adds a symbol and
+   shifts every number behind it, so "right home without the pin" is a test of the form.
+8. 0xF2010 (6) is still open: eight plain loop styles that are not unrolled give the same 65 instructions, `push esi` behind both `xor`s; `for` / `while` with a constant bound are always unrolled.
+
+## m64x: by-value setters, and the order in which a global's components get their numbers (2026-12-25)
+
+0xFA840 (88 -> 0, plain C++, also in a whole-program relink) after about 110 forms of earlier rounds that only moved the same stores around. 0x5B670 and 0x5CA10 stay open. Batch report:
+docs/research/batches/m64x.md.
+
+1. **`q.Set(x, y)` is not `q.x = x; q.y = y`.** A component that is stored and read again (`q[4].y = q[0].y; .. q[4].y - q[0].y`) is a value of the memory place: one definition by a move (2), the
+   subtraction (4), the store of its result (2); the store into `q[4].y` itself does not count: saving 8. The by-value parameter of an inline setter is a variable of its own and its store
+   counts: 10. In 0xFA840 that lifts q[4].y over q[1].y (key 170 against 136), and because Set evaluates y in front of x the equal keys then come in the game's order. Sign in the game: a
+   copy `movaps r2,r1; movss [q.y],r2` whose register comes BEFORE that of a value loaded later, y handled in front of x.
+2. **A global's components get their symbol numbers in the order in which the code names them.** `g_2dCorners[i]` or `((CVec4 *)g_2dCorners)[i]` written directly takes a number among the
+   function's first names; through a pointer or reference local (`CVec4 *cols = ..; cols[0] = c2;`) only when the optimiser folds the pointer, behind all others. Six colours written directly moved
+   q[0].y from component 3Ch to 1AEh, and with it the operand order of one sum (named component against global component: the greater number * 20h first). So "pointer local or array expression" is a
+   real difference in the 2D code, far away from the statement that shows it.
+3. **Order of work that found it (13 builds).** (a) `tools/schedorder.py`: the rows are exchanged only because two values share a register, so it is a colouring question. (b) `tools/regorder.py --cls
+   xmm` on three or four plain forms: compare the ORDER of the values with the game's registers (XMM1, 2, 3 .. in the order they are given out), not the score: the right form scored 118, the old one 88.
+   (c) `tools/opsort.py --scan --obj` on that form: one turned sum gave 17. (d) The numbers of its two operands say what has to be named earlier or later.
+4. **What counts for a key** (traces of 0x5B670, tools/regorder.py's rule 3 made exact): N of a block is the number of values REFERENCED in it; values that only live through do not count. A definition by a
+   load tuple adds nothing, a definition by a move into a named variable adds 2: `static float Ease(float t) { return t * 2.0f - t * t; }` gives t a saving of 8 in every spelling of the body (14 toy forms), and
+   by reference t is read twice. The game's 0x5B670 has a t with one load, three uses and a saving of 6: its source form is still unknown.
+5. VC 7.1 always factors `a * 0.5f + b * 0.5f` to `(a + b) * 0.5f`; the four products stay only if each is stored first (`c.x *= 0.5f; ..`). It never distributes `t * (2 - t)`, and `r.x *= 1.0f / s`
+   becomes a division.
+6. 0x5CA10: the plain dot products (`MaxF(c[0].x * axis.x + c[0].y * axis.y, 0.0f)`) score 61 with the same pointer classes as the 60 form, and the tail's copies through a by-reference, pointer or
+   index helper have the same item (6 numbers). So with everything one lower in front of the loop (`float dt = t1 - t0` in the first cut) exactly this is missing: one number more between the pointers
+   of uv[0].y and uv[1].x, one fewer between c[2].y and c[0].x.
 

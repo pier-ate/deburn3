@@ -907,7 +907,13 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 }
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z
+// The road node with its link runner as a member (m63x; merge item: declare it in CRoadNode, world/roadnet.h, and drop this view and
+// the free prototype in world/trafficnode.h). A call sets up the link's register in front of `this` (EDI), as the game does.
+struct CLinkNode : CRoadNode {
+    void RunLink(int link, int pos, int point, int side, int racers, int count, bool mode);     // 0x1A6070
+};
+// FUNCTION: 0x001a6070 ?RunLink@CLinkNode@@QAEXHHHHHH_N@Z
+// m63x: a member, for StepLaneSpan 0x1A3470 (52 with a free (link, node, ..) function; free (node, link, ..): m_cursor's address here is [node+link], 4).
 // k3x: 0 in the whole-program link since TestEdgeBit 0x1A4150 is the inline copy (k1, k2x: 2). LTCG saw that no callee writes g_breakerRandScale, held it
 // over the loop as one more split variable, and the latch reloads of flo / fhi popped their live-range numbers the other way round.
 // f39f 17 -> MATCH, two steps: (1) 17 -> 2: the car behind is looked up with GetTrafficCar in EACH arm of the
@@ -930,15 +936,15 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 // span / (speed mph * 0.44704) / 60 * the sum of the link's six rates; each one is placed at a (randomly
 // spaced, +-30% jittered) parameter, checked with CanUse, typed with PickSlot / PickSpawnEntry and spawned
 // with SpawnOnLink; a car within 160 m of a racer is removed.
-void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, int racers, int count, bool mode)
+void CLinkNode::RunLink(int link, int pos, int point, int side, int racers, int count, bool mode)
 {
     struct { int a, b; } key2;
     key2.a = 0;
     key2.b = 0;
     unsigned char weight2 = 0;
-    int index = node->m_links->path[link];
+    int index = m_links->path[link];
     CTrafficPath *path = index == 0xFF ? 0 : &g_trafficPaths[index];
-    if (node->m_links->m_pad0C & 2)
+    if (m_links->m_pad0C & 2)
         return;
     int lo, hi;
     if (pos < point) {
@@ -976,12 +982,12 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
         span = path->curve.m_table->entries[hi].distance - path->curve.m_table->entries[lo].distance;
     }
     float sum = 0.0f;
-    const float *rate = node->m_times[link];
+    const float *rate = m_times[link];
     for (int k = 6; k; k--)
         sum += *rate++;
     if (sum <= 0.0f)
         return;
-    float speed = *(float *)node->m_00[link] * 0.44704f;
+    float speed = *(float *)m_00[link] * 0.44704f;
     if (speed <= 0.0f)
         return;
     float minutes = span / speed * 0.016666668f;
@@ -1004,13 +1010,13 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
         p += jitter;
         if (flo > p) p = flo;
         if (p > fhi) p = fhi;
-        if (!node->CanUse(link, side, (int)p))
+        if (!CanUse(link, side, (int)p))
             continue;
-        int slot = node->PickSlot(link, sum);
+        int slot = PickSlot(link, sum);
         struct { int a, b; } key;       // esc553: one 8-byte local, as StepLink 0x1A5910
         unsigned char weight;
-        if (node->m_links->m_pad0C & 2) {
-            *(unsigned __int64 *)&key = node->GetTypeInfo();
+        if (m_links->m_pad0C & 2) {
+            *(unsigned __int64 *)&key = GetTypeInfo();
             weight = 0;
         } else {
             CSpawnEntry *se = PickSpawnEntry(slot);
@@ -1029,25 +1035,25 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
             mask = 0;
         }
         CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(slot, key.a, key.b, mask, key2.a, key2.b, path, p,
-                                                       *(float *)node->m_00[link], node->m_times[link][slot],
+                                                       *(float *)m_00[link], m_times[link][slot],
                                                        weight, weight2, 0);
         if (!d)
             return;
         char *cursor = (char *)d->m_route + 0x47;
         CDistanceTable *t;
-        if (node->m_tables[link]->count <= 0) {
+        if (m_tables[link]->count <= 0) {
             *cursor = (char)0xFF;
             t = 0;
         } else {
-            *cursor = node->m_cursor[link];
-            node->m_cursor[link]++;
-            node->m_cursor[link] = node->m_cursor[link] % node->m_tables[link]->count;
-            if (!node->m_tables[link])
+            *cursor = m_cursor[link];
+            m_cursor[link]++;
+            m_cursor[link] = m_cursor[link] % m_tables[link]->count;
+            if (!m_tables[link])
                 *cursor = (char)0xFF;
-            t = node->m_tables[link];
+            t = m_tables[link];
         }
         *(CDistanceTable **)((char *)d->m_route + 0x38) = t;
-        *(float *)d->m_route = *(float *)node->m_00[link];
+        *(float *)d->m_route = *(float *)m_00[link];
         float *speedp = (float *)d->m_route;
         if (!*(CDistanceTable **)((char *)speedp + 0x38) && !g_trafficFrozen && !g_trafficNoBlink) {
             float signedRand = (g_trafficRandom.Float() - 0.5f) * 2.0f;
@@ -1150,7 +1156,7 @@ void CRoadNode::StepLinks(int a, int b)
         int outPoint, outPos;
         if (!g_roadNet.FindLinkAfter((const CJunction *)path, pos, &outPoint, &outPos))
             outPos = path->curve.m_table->count - 1;
-        RunLink(k, this, pos, outPos, 0, a, b, 0);
+        ((CLinkNode *)this)->RunLink(k, pos, outPos, 0, a, b, 0);
     }
 }
 
@@ -2462,36 +2468,16 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
     d->m_174 = 0;
 }
 
-// h1d 97 -> 52: `start` is carried by its own variable (assigned before the next FindLinkAfter), `end` is a loop-body
-// local built as a min (`stop <= hi ? stop : hi` under `if (next)`; as `if (next && stop <= hi) end = stop` lo and
-// start share one home: 216) and the two finds write two position locals. All frame slots are the game's now. Left:
-// node takes EBX and the point index EDI in the loop (the game the reverse, with path kept in EBX up to the second
-// call), and the game sets end = hi in front of the first test and in the latch. Tried (about 150 combinations,
-// build/agent_h1d/ls*.py): start / end assigned before / after the call and at the top / bottom, compare against hi or
-// end, for(;;) / if + do-while, CONV_EXPOSE of lo / hi / node / next / end, links and junction locals.
-// h3d (52 holds, about 125 forms): CONV_EXPOSE(path) disagrees with the game, which keeps path in EBX across
-// both finds, but without it the best is 77, with `while (end = hi, node->.. <= hi)`: path EBX and node EDI as in the
-// game, `start` stored too early and the frame 4 larger. The clamp through a by-value Min 54, by-reference Min 104, a
-// `?:` on next 75, an `int &` 216, one RunLink per arm 346.
-// h16c (52, 28 forms): `end` declared outside, the test as for / for(;;) with a local all 52; the clamp as an if 216, lo carried
-// as the start 216, `end = hi` at the loop's end 139.
-// m5s lead (52 builds, 52 holds): without CONV_EXPOSE(path) and with `while (end = hi, T <= hi)` + `if (stop <= end) end = stop;` (77) path is
-// in EBX, node in EDI and the entry is the game's; the frame is then 4 bigger, because `end = hi` sits before the latch compare.
-// m12s (26 builds, 52 holds): that form with the test written `hi >= T` 62; `end = hi` peeled in front and at the latch 162-346;
-// BLOCK_BORDER behind `end = hi` with CONV_EXPOSE(path) 52, with the game's end-in-ESI clamp 221.
-// FUNCTION: 0x001a3470 (NONMATCHING 52; h18c: node / point / position / range pairs as two-element arrays, 52-179; older notes:w49ai 169 (older numbers below are stale: the span convention matches now): rows differ only in registers/slots from the FindLink calls on: the game keeps lo in ESI across both FindLink calls (`end` = lo coalesced, node EDI, next EBP) and so lets nextPoint share lo's slot [esp+0x14]; path at [esp+0x18], end spill [0x1C], pos [0x20]; ours reloads lo into EBP after the calls, nextPoint [0x18], pos [0x1C], path [0x20], end [0x24]; also the game loads node->m_links->point[point] into EBX for the loop test (`cmp ebx,esi`), ours folds the load into the cmp; w49ai tried: point/nextPoint/pos declaration order (169, slot order follows reference counts), lo as the carried variable (`RunLink(.., lo, end, ..); lo = end`, no `end` local: 276); span arrives in ECX instead of EAX (game: `mov cx,[eax]`, ours `mov ax,[ecx]`), so every span load and the lo/hi arms differ; the game's pushes are ebx,ebp,esi,edi with the span in EAX; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded (expanded matches the game inline); node->m_links check moved before the FindLinkAfter call (670 -> 660); `kind` read inline from span instead of a local (660 -> 549, kept); lo/hi ternaries (552, worse); start hoisted above the calls (679, worse); suspect: the span register param's home (ECX vs EAX) under LTCG, not the return-value reads; best score 549)
+// FUNCTION: 0x001a3470 (MATCH; m63x 52 -> 0, plain C++, the four CONV_STACK pins and CONV_EXPOSE(path) gone. Two causes: RunLink is a member of the
+// node (its `this` is set up last: `point` then leaves EBX to the point index, node gets EDI), and `end = hi` stands in the else arm.
+// h1d: `start` is its own variable, assigned before the next FindLinkAfter; the two finds write two position locals.)
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
 // and releases the traffic cars standing in it. `racer` selects the bit of each pair; `a`/`b` pass through to RunLink.
 void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int a, int b, int racer)
 {
-    CONV_STACK(view);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    CONV_STACK(racer);
     CB3TrafficSystem *world = (CB3TrafficSystem *)view;
     CTrafficPath *path = &g_trafficPaths[span->path];
-    CONV_EXPOSE(path);
     int lo, hi;
     if (span->a <= span->b) {
         lo = span->a;
@@ -2514,12 +2500,14 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
         CRoadNode *next = net->FindLinkAfter((const CJunction *)path, lo, &nextPoint, &nextPos);
         int start = lo;
         while (node->m_links->point[point] <= hi) {
-            int end = hi;
+            int end;                        // m63x: set in each arm, so hi is read three times and stays in ESI over the loop's head
             if (next) {
                 int stop = next->m_links->point[nextPoint];
                 end = (stop <= hi) ? stop : hi;
+            } else {
+                end = hi;
             }
-            RunLink(point, node, start, end, racer, a, b, 1);
+            ((CLinkNode *)node)->RunLink(point, start, end, racer, a, b, 1);
             if (end >= hi)
                 return;
             start = end;

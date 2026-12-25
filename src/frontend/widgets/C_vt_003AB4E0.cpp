@@ -548,37 +548,20 @@ void CB3CarouselComponent::Release()
     }
 }
 
-// FUNCTION: 0x000bdd90 (MATCH m21w 33 -> 0, 25 builds: y in equal arms on two compares of index, pos in a local, `s * one` in the four arms; no volatile read. With one compare or
-// a compare of w alone 13 (ESI / EDI exchanged) or 10 (`push edi` late), nested arms (y three times) 38, without `one` 47.
-// History, all of it before the match: m17w 33 unchanged, 12 builds on m14w's 6 and m16w's 10: a border around the last products 11-32, one compare of index alone leaves a dead cmp (22), pos in a local without
-// a read in the arms 18-19 (ESI / EDI exchanged). m16w 33 unchanged, 30 builds on m14w's 6. The pops follow the LAST USE of index / pos: with an unused read of index inside
-// the arms (`if ((int)w > 0) { if (index > (int)w) s = V; else s = V; } else s = V;`) both pops are right, but `push edi` moves behind the first `jne` (10).
-// Reading pos there too (`index > pos`) puts the push back and exchanges ESI / EDI (13, whatever the number of uses of index). m14w 33 unchanged, scratch 6 (60 builds, build/agent_m14w/s/e10.py "w"): all registers right, only `pop esi` stands one row early. Behind y:
-// `if ((int)w > 0) s = V; else s = V;` with V = a volatile read of a static const 3.0f (raises s above t: XMM0 / XMM1), `float t = (s - time * 2) * time * time; s -= t * 2; s *= t;
-// s *= t;`, and `float one = 1.0f;` with `(s * one) * step` / `(s * one) * slide` in the four arms (x / slide / 2.0 in XMM4 / 6 / 5). A condition on `state` turns ECX / EDX (24);
-// the equal arms on `s -= t * 2` 28, on the last products 35-53. Any equal-arm form moves the pop. m12w 33 unchanged, 16 forms: 3.0 read volatile behind y still lands in XMM1 (33; 47 with a border), equal arms on the last products 33-57. m10w 33 unchanged, 22 forms: `* one` on any factor, 3.0 as 2.0 + 1.0 or in baseY's variable, the last sums as
-// steps: all 33; a return per arm 46. m8w 33 unchanged, 18 forms: 3.0 read volatile or from an extern constant, a BLOCK_BORDER 47, y spellings 33-88. k2x 38 -> 33: `s` set before `step`, so the final `movaps xmm0,xmm1` is gone (79 insns as the game); left: 3.0 loaded early into XMM1; h6w: 29 more forms (y / s spellings, a SmoothStep helper by value 103 / by reference 38, a CVec2 position local 205), none better. esc334: tried FeEase inline helper (109), s1/s2 locals, t local (46); convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos;
-// esc265 (ddc): the driver's direct call removed (BCBA0 is the only caller; the direct call put index on the
-// stack), BCBA0 through the EntryPos wrapper, `index -= pos` in place and s reused for the second smoothstep:
-// 80 -> 46; left: x/2.0 xmm4/xmm5 swap, the mode test hoisted above the first load; best score 46)
-// f9d: the game reads pos into EDI in both arms and subtracts once (`sub esi,edi`), but a `pos` local with one
-// `index -= pos` is 59; an Ease helper taking `const float &` 46, by value 109; s1/s locals 46; `t * 2` as its own
-// statement 46. Left as before: 3.0 is loaded early into XMM1 (game: into XMM0 after y, once baseY is dead), which
-// swaps x / 2.0 (XMM4/XMM5) and costs a final `movaps xmm0,xmm1`.
-// f42d 46 -> 38: the `== 1` test RE-READS the mode member (`w->Raw<int>(0x230) == 1`): with the `mode` local the
-// compiler threads the `mode == 0` arm past the test (`cmp edx,1` lands inside the else arm, above its two loads);
-// the re-read is merged with the local only after that, which gives the game's test at the join. Re-reading in all
-// three tests: the same code (38). Still left: 3.0 in XMM1 (its range overlaps baseY's; the game defines it after
-// y, in XMM0) and x / 2.0 in XMM5 / XMM4. No change (38): `t * 2` as a statement before y, `2.0f * t`, 3.0 as a
-// named local with -=/*= steps, s1 in a block; worse: y after the first or second smoothstep (62 / 66), `!mode`
-// (same), a switch for the step arms (71), `x = mode ? 144 : 100` (88), y through out->y (69).
+// The carousel with its position function as a member that returns the vector: this in ECX, the hidden result pointer in
+// EAX, index in EDX (m63x; merge item: declare it in the class, frontend/C_vt_003AB4E0.h, and drop this view).
+struct SCarouselPos : CB3CarouselComponent {
+    CVec2 Func_BDD90(int index);            // 0xBDD90
+};
+
+// FUNCTION: 0x000bdd90 (MATCH; m63x: plain C++, 0 as before. y written in BOTH arms of the state test puts index / the position in ESI / EDI and
+// 3.0 in XMM0; it replaces m21w's equal arms and `s * one`. Older tries, all with one y behind the test: m8w-m21w.)
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.
-CVec2 *Func_BDD90(CB3CarouselComponent *w, CVec2 *out, int index)
+CVec2 SCarouselPos::Func_BDD90(int index)
 {
-    int mode = w->Raw<int>(0x230);
-    float s = 0.0f;                         // k2x: the eased time, set before the step (38 -> 33)
+    int mode = Raw<int>(0x230);
     float baseY = 232.0f;
     float step, slide;
     if (mode == 0) {
@@ -588,39 +571,28 @@ CVec2 *Func_BDD90(CB3CarouselComponent *w, CVec2 *out, int index)
         step = 105.0f;
         slide = g_fe_56FFCC;
     }
-    if (w->Raw<int>(0x230) == 1 && w->m_234 == 2)
+    if (Raw<int>(0x230) == 1 && m_234 == 2) // f42d: re-read; with `mode` the mode == 0 arm is threaded past this test
         baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0 (esc208: was 231.902f)
     float x = 100.0f;
     if (mode != 0)
         x = 144.0f;
-    int state = w->m_state;
-    int pos;
+    int state = m_state;
+    float y;                                // m63x: written in both arms (the compiler joins them behind the position's load)
     if (state == 3 || state == 4)
-        pos = w->m_prevPos;
+        y = (float)(index - m_prevPos) * step + baseY;
     else
-        pos = w->m_pos;
-    float one = 1.0f;                       // `* one`: the products below are formed in s (m21w)
-    float y;
-    // m21w: equal arms, no instruction of their own. The block behind them starts with baseY dead, so 3.0 takes XMM0;
-    // the two compares count index twice, which gives it ESI and leaves EDI to pos.
-    if (index > (int)w && index > (int)out)
-        y = (float)(index - pos) * step + baseY;
-    else
-        y = (float)(index - pos) * step + baseY;
-    s = (3.0f - w->m_stateTime * 2.0f) * w->m_stateTime * w->m_stateTime;
+        y = (float)(index - m_pos) * step + baseY;
+    float s = (3.0f - m_stateTime * 2.0f) * m_stateTime * m_stateTime;
     s = (3.0f - s * 2.0f) * s * s;
-    if (state == 1) {
-        y = (y - step) + (s * one) * step;
-    } else if (state == 2) {
-        y = y + step - (s * one) * step;
-    } else if (state == 4) {
-        x = (s * one) * slide + x;
-    } else if (state == 3) {
-        x -= (s * one) * slide;
-    }
-    out->x = x;
-    out->y = y;
-    return out;
+    if (state == 1)
+        y = (y - step) + s * step;
+    else if (state == 2)
+        y = y + step - s * step;
+    else if (state == 4)
+        x += s * slide;
+    else if (state == 3)
+        x -= s * slide;
+    return CVec2(x, y);
 }
 
 // FUNCTION: 0x000bded0
@@ -1045,9 +1017,15 @@ extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 // esc43/esc44 (ported from ddc by esc265): Func_BCBA0 holds 16-aligned colours; calling these through
 // wrappers without aligned objects keeps Func_BDD90's index in EDX and SetupVehicleIcon's id in EBX, as in
 // the game.
-static __forceinline CVec2 *EntryPos(CVec2 *out, CB3CarouselComponent *w, int index)
+static __forceinline CVec2 EntryPos(CB3CarouselComponent *w, int index)
 {
-    return Func_BDD90(w, out, index);
+    return ((SCarouselPos *)w)->Func_BDD90(index);
+}
+// m63x: the position is computed inside SetupIcon's argument list, as in the game (0xBCE71 stands between the pushes);
+// named, or through EntryPos, it comes in front of them (46).
+static __forceinline void SetIcon(CFeSpriteDef *spr, CB3CarouselComponent *w, int index, const CVec2 &size, int kind, const CVec4 &colour)
+{
+    spr->SetupIcon(&(const CVec2 &)((SCarouselPos *)w)->Func_BDD90(index), &g_fe_406900, &size, kind, index, &colour, false);
 }
 static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor, const CVec4 *colour, int cls, int id,
                                          const CVec2 *size, bool flag)
@@ -1055,28 +1033,14 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
     spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, size, id, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m42x 14 -> 6: SetupVehicleIcon's parameters are (.., size, id, flag), CONV_EXPOSE(id) gone; left: `push 0` before `lea eax,[colour]`. m31w 14 unchanged, 30 builds on m10w's 10: id and pal have equal counts and id reaches 2 first (tools/slotorder.py); pal read volatile in front of the call puts both slots right but moves `movsx ecx,[cls]` behind it: 31. Names 10. m21w 14 unchanged, 9 builds: equal arms on &colour 14, the id stored from a local between the two heights 14, with m_state read first 20. m17w 14 unchanged, 10 builds on m10w's 10: pal as a union, id / pal as one-element arrays, id read back before the size or the call, a volatile pal store: all 10.
-// m16w 14 unchanged, 48 builds, m10w's 10 stays the best: on it, id / pal in one struct 38, in other
-// scopes 10, extra uses of pal 10 or of id 37, id in the sprite's variable 28; CONV_EXPOSE(id) at seven other places 14. m14w 14 unchanged, on m10w's 10: a dead first value of pal or id 10 (the slots stay exchanged), the flag as an exposed local 80. m12w 14 unchanged, 8 forms: volatile id store at each place 14-20, the flag in equal arms 14, SetupIcon through a helper 38. m10w 14 unchanged, not applied 10 (31 builds): no CONV_EXPOSE(id), the id read volatile in the
-// SetVehicleIcon call: the store sits as in the game; left: id / pal in each other's slot and the `push 0`. m9w 14 unchanged, 22 forms: a volatile store of the id after the height 12, not applied. 14, h16w 16 -> 14: SetupIcon (feicons.h) takes (anchor, pivot, size, kind, id, colour, flag); left: `push 0` before the colour's lea, the id store two rows late. MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
-// forceinline wrappers, SFeCarEntry view, count-down k loop, lock slot pointer with lock[-4] as the icon slot,
-// the locked tint by memcpy (a CVec4 assignment 142), the palette byte passed as is: 374 -> 56; left: ESI/EDI
-// swapped for the entry pointer / idx through the loop; esc340: only regalloc + 2 scheduling rows left (52);
-// tried: lock as an explicit pointer IV `lock++` (58), declared before idx (67); f43j 52 -> 16: CONV_EXPOSE(id)
-// (found by the local-exposure sweep; the game keeps the vehicle id in [esp+0x3c], stored at 0xBCCA3 and
-// reloaded for SetupVehicleIcon's EBX: with id out of the registers the entry pointer / idx get the game's
-// EDI / ESI) 28, then Func_BDD90 declared (w, out, index): the game sets up EDX (index), EAX (out), ECX (w) at
-// both call sites = right to left over that order (16; 0xBDD90 itself unchanged at 38). Left, 7 rows: the id
-// store two rows later in the game (after the h store), `push 0` before the `lea eax,[colour]` of SetupIcon's
-// arguments, `mov eax,esi` before `mov ecx,edi` there; no change from id declared after h / after glyph, pos
-// before size, a colour pointer local; worse: glyph before h 22, the EntryPos result in a local 40,
-// CONV_EXPOSE(kind) 101, size built after EntryPos 121, m_234 re-read in the call 153)
+// FUNCTION: 0x000bcba0 Func_BCBA0 (MATCH; m63x 6 -> 0: Func_BDD90 returns the vector, so the lea of its hidden result pointer hangs on the call
+// and `push 0` comes before the colour's lea; the CONV_STACK pin on w is gone. m42x 14 -> 6: SetupVehicleIcon takes (.., size, id, flag).
+// Older: esc265 (ddc's body), lock[-4] as the icon slot, the locked tint by memcpy (a CVec4 assignment 142), h16w SetupIcon's order.)
 // Lays out the four visible entries around the cursor (this on the stack, ret 4): per entry a sprite at
 // +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
 // the car's palette (120 high, 150 for the selected one); the other kinds their icon 60 wide.
 void __stdcall Func_BCBA0(CB3CarouselComponent *w)
 {
-    CONV_STACK(w);
     char *p = (char *)w;
     if (w->m_234 == 4 && *(int *)(p + 0x260) != -1)
         return;
@@ -1107,8 +1071,7 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
                 glyph = 75.0f;
             }
             int pal = (signed char)it->m_08 % Min(((unsigned char *)it->tex)[0x69], 6);
-            CVec2 pos;
-            EntryPos(&pos, w, idx);
+            CVec2 pos = EntryPos(w, idx);
             if (!it->f6)
                 ((CFeSprite *)*lock)->SetText(&pos, &g_fe_406900, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, g_feLockGlyph, 0x21, FLT_MAX);
             CVec4 colour;
@@ -1137,8 +1100,7 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
                 colour.w = 0.92f;
             }
             CVec2 size(60.0f, ar);
-            CVec2 pos;
-            s->SetupIcon(EntryPos(&pos, w, idx), &g_fe_406900, &size, kind, idx, &colour, false);
+            SetIcon(s, w, idx, size, kind, colour);
         }
         used++;
     }
