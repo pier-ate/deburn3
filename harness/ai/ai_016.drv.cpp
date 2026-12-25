@@ -457,10 +457,10 @@ extern "C" __declspec(dllexport) void HarnessEntryDrift(CB3AIDriver *d)
     d->CheckForDrift();
 }
 
-// 0x17652c: four stack args, caller-pop.
+// 0x17652c: four stack args, caller-pop (m60x: the fifth, `side`, is never read and LTCG drops it).
 extern "C" __declspec(dllexport) void HarnessEntryClosest(CRoadSeg **a, unsigned short *b, unsigned char *c, const CVec4 *p)
 {
-    FindClosestDriveableAILaneSegment(a, b, c, p);
+    FindClosestDriveableAILaneSegment(a, b, c, p, 0);
 }
 
 // 0x177ea3: four stack args (ret 0x10); bool in AL.

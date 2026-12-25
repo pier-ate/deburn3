@@ -163,7 +163,9 @@ CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *id
 
 // 0x173CB0 (ai_016, CB3AILane::FindClosestDriveableAILaneSegment): four stack args (cdecl). Finds the road
 // segment/node whose lane centre is nearest `pos`: *outSeg = segment (0 = none), *outNode, *outFlag = 0.
-void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos);
+// m60x (found by m54x): `side` is in the PS2 signature. The body never reads it, so LTCG passes four; it still counts in the caller 0x176290.
+void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos,
+                                       signed char side);
 
 // 0x178630 (ai_016): four stack args (ret 0x10); true when each of `count` nodes from `node` of `seg` reaches `target`
 // by walking link 0, else link 1, along clear lanes.

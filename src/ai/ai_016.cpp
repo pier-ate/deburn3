@@ -246,22 +246,36 @@ bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short sta
 // FUNCTION: 0x00173c60
 bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 {
-    // h10a: the node is stepped through a pointer. The code is the same, but the callers (0x175B10, 0x176290) then
-    // take the call as one that writes memory and re-read the planner and the driver after it, as the game does.
-    unsigned short node = from;
-    unsigned short *next = &node;
+    // m60x: plain again. h10a stepped the node through a pointer, which made this function a memory writer for its callers. That made RoadLaneCheck
+    // 0x1785C0 a writer too, and 0x176AF0 shows that it is none in the game. The two direct callers read their fields again by ClearAheadSeen.
     while (count != 0) {
         count--;
-        if ((m_nodes[node].m_flags & 7) == 5)
+        if ((m_nodes[from].m_flags & 7) == 5)
             return false;
-        (*next)++;
-        if (node >= m_count) {
+        from++;
+        if (from >= m_count) {
             if (!m_loops)
                 return true;
-            *next = 0;
+            from = 0;
         }
     }
     return true;
+}
+
+// m60x: ClearAhead for UpdateCurrentSegment 0x176290 and UpdateTarget 0x175B10. The game reads the planner's and the driver's fields again behind these calls
+// although ClearAhead writes nothing. The compiler barrier says that and makes no code. MATCH-only form (the original's reason is not known): without it
+// 0x176290 0 -> 526 and 0x175B10 42 -> 140. No effect on behaviour; other compilers get the plain call.
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+extern "C" void _ReadWriteBarrier(void);       // an intrinsic of this compiler (/O2 turns intrinsics on)
+#define FIELDS_READ_AGAIN() _ReadWriteBarrier()
+#else
+#define FIELDS_READ_AGAIN()
+#endif
+static __forceinline bool ClearAheadSeen(CRoadTrack *t, unsigned short from, unsigned short count)
+{
+    bool clear = t->ClearAhead(from, count);
+    FIELDS_READ_AGAIN();
+    return clear;
 }
 
 // CRoadTrack::ClearAhead (0x173C60) expanded in place: AILanePoint, AILaneLength and UpdateCurrentSegment's
@@ -288,7 +302,7 @@ static __forceinline bool SegNodeClear(unsigned char slot, unsigned short node)
 {
     if (slot == 0xFF)
         return false;
-    return g_roadSegs[slot].m_track->ClearAhead(node, 1);
+    return ClearAheadSeen(g_roadSegs[slot].m_track, node, 1);           // m60x
 }
 static __forceinline bool SegNodeClearInline(unsigned char slot, unsigned short node)
 {
@@ -998,6 +1012,8 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
 // Two equal arms: no instruction and no change of meaning, it only moves the EAX / ECX / EDX rotation at that place (m5s).
 #define EQ_ARMS(cond, value) ((cond) ? (value) : (value))
 
+// m60x (m54x's find): 0x173CB0 has a fifth parameter that it never reads (the planner's +0x290); with it four of the five equal arms are gone.
+// The last one, on road.m_seg in the bit-8 arm, is still needed for the MATCH (9 without it, 136-172 with the segment in `s`).
 // m9s 91 -> MATCH (about 95 builds more): m5s's five equal arms and `unsigned short dnode` (each still needed), HopAlongLink reads the slot
 // BEFORE the node index (plain C++, 13 -> 2), and slot1 gets an early dead assignment (2 -> 0). The notes below are older.
 // m5s: 16 reached (59 builds), not used because it needs equal-arm conditionals (`pl ? X : X`, no change of behaviour) and is
@@ -1043,7 +1059,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
         CRoadSeg *dseg = DriverRoadSeg(drv);
         if (dseg) {
             unsigned short dnode = DriverRoadNode(drv);
-            if (dseg->m_track->ClearAhead(dnode, 1)) {
+            if (ClearAheadSeen(dseg->m_track, dnode, 1)) {      // m60x
                 road.m_seg = dseg;
                 road.m_node = DriverRoadNode(drv);
             } else {
@@ -1079,11 +1095,11 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                         road.m_node = next1;
                     }
                 } else {
-                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, EQ_ARMS(pl, &road.m_290), &carPos);
+                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_290, &carPos, (signed char)road.m_290);
                 }
             }
         } else {
-            FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, EQ_ARMS(pl, &road.m_290), &carPos);
+            FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_290, &carPos, (signed char)road.m_290);
         }
     }
 
@@ -1126,7 +1142,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                     road.m_node = 0xFFFF;
                     const char *ent = *(const char *const *)(road.m_driver + 0x2440);
                     CVec4 pos = *(const CVec4 *)(*(const char *const *)(ent + 0x204) + 0x30);
-                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, EQ_ARMS(pl, &road.m_290), &pos);
+                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_290, &pos, (signed char)road.m_290);
                 }
             }
             pl->ResetLanes();
@@ -1161,8 +1177,9 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                 } else {
                     road.m_node = 0xFFFF;
                     // The returned position is passed directly, as in the game (m5s: a local `pos` 100, this 91).
-                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, EQ_ARMS(pl, &road.m_290),
-                                                      &(const CVec4 &)(*(CCarEntity *const *)(road.m_driver + 0x2440))->GetPosition());
+                    FindClosestDriveableAILaneSegment(&road.m_seg, &road.m_node, &road.m_290,
+                                                      &(const CVec4 &)(*(CCarEntity *const *)(road.m_driver + 0x2440))->GetPosition(),
+                                                      (signed char)road.m_290);
                 }
             }
             pl->ResetLanes();
@@ -1606,7 +1623,9 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
 // (tools/schedorder.py): RoadLaneCheck must not count as a memory writer either. With a plain ClearAhead 0x173C60 this function is at 0,
 // but UpdateCurrentSegment 0x176290 (0 -> 526) and UpdateTarget 0x175B10 (42 -> 140) are fitted to the writer. Without that change: the
 // CONV_STACKs of RoadLaneCheck / this dropped, or the node / track read through volatile, 6; the node's row through volatile 49.
-// FUNCTION: 0x00176af0 (NONMATCHING 6; history: m34x 68 -> 60: the fields as members instead of reference locals (24 builds); m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
+// m60x (6 -> MATCH): exactly that. RoadLaneCheck is a reader because ClearAhead is plain again, and its two direct callers keep their reads (ClearAheadSeen).
+// FUNCTION: 0x00176af0
+// (history: m34x 68 -> 60: the fields as members instead of reference locals (24 builds); m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
 // result block): m_node218 stored before m_216; exits through one inline setter that also applies the choice 76-79 (212-239 with
 // UpdateRoadDistanceInl); k1a 97 -> 76 (~1,570 generated forms): LaneEdgeSetup takes the side and the first node as parameters
 // (the game tests and passes its own copies after the lane step), m_214 stored after the three floats, the last lane choice and the
@@ -2995,7 +3014,9 @@ none:
 // Walks every segment (g_pickupState[5] of them) that does not start on a kind-5 node, and every node of
 // its track: the centre of the four points of the lane edge starting there, scaled by 0.25, is compared
 // with `pos` by squared distance. The best segment/node are written to the outputs (*outFlag = 0 with them).
-void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos)
+// `side` is never read (m60x: PS2 signature; 0x176290 passes the planner's +0x290 for it).
+void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos,
+                                       signed char side)
 {
     *outSeg = 0;
     *outNode = 0xFFFF;

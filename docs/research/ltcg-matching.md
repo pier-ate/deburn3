@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 212 sections, 638 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 213 sections, 640 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,21 +623,22 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
-| 609 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
-| 610 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 611 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 612 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 613 | m45x: the operand key of a load (2026-12-25) | this file |
-| 614 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 615 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 616 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 617 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 618 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 619 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
-| 620 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
-| 621 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
-| 622 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
+| 608 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
+| 609 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
+| 610 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 611 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 612 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 613 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 614 | m45x: the operand key of a load (2026-12-25) | this file |
+| 615 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 616 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 617 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 618 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 619 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 620 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 621 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
+| 622 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
+| 623 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7225,6 +7226,17 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25)
+
+0x16C4B0 30 -> MATCH (plain C++), 0x176AF0 6 -> MATCH; both also in a relink. Evidence in batches/m60x.md.
+1. **A load's operand class can be counted from the number of new expressions in front of it.** An inlined bool helper with control flow adds exactly one number and no code; three of them
+   ("the racer is turning") put all four operand orders of 0x16C4B0 right (30 -> 11).
+2. Values used behind a join: address local first, member copy second, the call last (11 -> 2). An address used only at a join is folded away unless it is a pointer assigned in both arms.
+3. Reload order of spilled floats follows symbol numbers; a local in a small getter moves them (2 -> 0 with the averages read back from the members).
+4. **A re-read behind a direct call can belong to the call site.** ClearAhead 0x173C60 is a plain reader ("m54x" 6 is settled): that takes 0x176AF0 to 0. 0x176290 and 0x175B10 re-read
+   their fields behind it through a compiler barrier in a wrapper (`_ReadWriteBarrier()`, match-only, no code; the original's reason is not known).
+5. A callee's summary has three states; "writes only known symbols" (68h) counts as a writer for the optimiser and the scheduler too.
 
 ## m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25)
 
