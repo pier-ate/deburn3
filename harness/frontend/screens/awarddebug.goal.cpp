@@ -2,6 +2,7 @@
 #include "frontend/p17_fe.h"
 #include "game/savegame.h"
 #include "gamemodes/racestats.h"
+#include "profile/calculateddata.h"
 
 static void (*volatile g_gdClob)();
 SProfileRecord *g_profile;
@@ -9,8 +10,8 @@ extern const int g_goalTypes[20];
 extern const int g_goalTargets[20];
 const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3 };
 const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2 };
-bool g_profileCopyB[0x58 * 4 + 2];
-void *volatile g_gdEscape[] = { &g_profile, g_profileCopyB };
+SProfileUnlocks g_profileCopyB;
+void *volatile g_gdEscape[] = { &g_profile, &g_profileCopyB };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_gdRec;
 void ApplyProfile(SProfileRecord *record)

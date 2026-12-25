@@ -41,7 +41,6 @@ static inline bool ListPrev(CFeListPos *l)
 }
 
 #include "profile/calculateddata.h"
-extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 the copy of the unlocked tables
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
@@ -52,7 +51,7 @@ bool C_vt_003ABEE4::Activate()
     SetCurrentScreen(this);
     CONV_STACK_THIS();
     ApplyProfile(g_profile);
-    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     m_list.pos = m_selection;
     m_list.count = 7;
     // Every entry through its own CMenuItem pointer (f7d; 0x7B970's lever): each pointer local moves the

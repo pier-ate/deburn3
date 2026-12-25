@@ -301,12 +301,13 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     g_fe_4A1D2C = 1;
     RwXbSetRenderState(0x97, 1);        // on for the globe's lines (0xF36CC stores 1; this source had 0 until k1b)
     colC.a = 0x80;
-    unsigned lineColour = *(unsigned *)&colC;
-
     // m67x: the four loops share ONE counter that is tested against lim / rowLim (one stack slot in the game, 956 -> 120):
     // i is the column in the three line loops and the row in the textured strips, j the other index.
-    int i;
-    int j;
+    // p3x: both numbered before lineColour (a local's number follows its first use): the order of the reloads behind a line vertex
+    // depends on the symbol numbers modulo 64 (tools/padscan.py), and this order is right at more of the 64 pads.
+    int i = 0;
+    int j = 0;
+    unsigned lineColour = *(unsigned *)&colC;
     int parity = n % 2;
     int lim;
     if (ctx->phase < 0x80)

@@ -427,7 +427,7 @@ static __forceinline void ResetResultWidgets()
 {
     Func_E9C50(&g_widgetMgr.m_w6620);
     Func_61F20(g_463C78);
-    Func_C8A60(g_fe_463D57, &g_widgetMgr.m_w0A98);
+    Func_C8A60(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
 }
 
 // The session slot that belongs to a player, 0 if it has none. An inline with its own `id` local: the callers'

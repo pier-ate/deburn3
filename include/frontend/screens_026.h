@@ -71,16 +71,8 @@ void Func_61F20(char *table);                           // 0x61F20 (table=EBX; s
 void Func_C8A60(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
 
 // Placeholders: the menu-state block at 0x463C78 (see modes007.h g_463C78).
-extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
+#include "frontend/frontendrequest.h"
 #define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78
-// m18w: 0x463C88 / 0x463C8C are g_frontEndRequest.m_10 / m_14 (frontend/loadscreen.h)
-#define g_fe_463D49 IN_OBJECT(g_frontEndRequest, 0xd1, bool *)  // 0x00463D49
-extern bool g_fe_463D4A;                // 0x00463D4A
-extern bool g_fe_463D4D;                // 0x00463D4D
-extern bool g_fe_463D4E;                // 0x00463D4E
-extern bool g_fe_463D4F;                // 0x00463D4F
-extern bool g_fe_463D51;                // 0x00463D51
-extern signed char g_fe_463D57;         // 0x00463D57
 
 // 0x892F0: sort comparator of two list records (a flag byte at +0x00, a float key at +0x08).
 struct SSortRecord

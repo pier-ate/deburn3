@@ -18,7 +18,6 @@ extern const CStateEntry g_saveMasterStates[];  // 0x00384F68
 
 // The copy of the unlocked tables the loader refreshes (profile_001).
 #include "profile/calculateddata.h"
-extern bool g_profileCopyB[];  // 0x0044D4B8
 
 // Options applied on load.
 extern struct CVec2 g_screenOffset;  // 0x004D6198
@@ -105,7 +104,7 @@ void CSaveGame::Load(int slot)
     ResetProfile(profile);
     memcpy(profile, src, sizeof(SProfileRecord));
     ApplyProfile(profile);
-    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     m_loadTime = m_time;
     for (int i = 0; i < kNumSaveSlots; i++) {
         m_timestamp[i] = m_slots[i].profile.timestamp;

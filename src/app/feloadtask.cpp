@@ -121,7 +121,7 @@ void CB3FrontEnd::Reset()
     d->m_263 = false;
     d->m_234 = true;
     ResetFrontEndRequest(&g_frontEndRequest);
-    g_fe_464015 = true;                 // the byte at 0x464015, NOT g_frontEndRequest.m_dirty (+0x39C = 0x464014): dataaudit1
+    g_frontEndRequest.m_awardsShown = true;     // the byte at 0x464015, not m_dirty 0x464014 (dataaudit1)
     d->m_1b8 = 0;
     d->m_1bc = 0;
     d->m_1c0 = true;
@@ -674,5 +674,4 @@ CLock g_lockFeA3FA624;                                   // 0x003FA624
 CLock g_lockStage3FA634;                                 // 0x003FA634
 char g_feMovieName[36];                                  // 0x00420C64
 CEventRequest g_eventRequest;                            // 0x00463AF0
-bool g_fe_464015;                                        // 0x00464015
 // ==== end of data ====

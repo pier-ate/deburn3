@@ -35,7 +35,7 @@ int  g_delta;                           // 0x0073B938
 SCarSlotTextures g_slots;               // 0x00464018
 
 SGameProgress g_progress;               // 0x0044D680
-CLoadScreenBlock g_lsBlock;
+CFrontEndRequest g_lsBlock;
 extern CFeFade g_feFade;
 extern float g_fe_557838;                      // 0x00557838
 CB3Game g_game;                        // 0x004A71A0 (the game takes its address)
@@ -71,16 +71,9 @@ SCarId g_carId;
 bool HudLoadSignTextures() { g_ldClob(); return false; }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
 // Flag tables RefreshMenuLists reads (0x44D4B8.. the copy of the unlocked tables).
-bool g_goalDoneCopy[20];
-extern bool g_44D5F4[];
-extern bool g_44D5EA[];
-extern bool g_44D5E0[];
-bool g_profileCopyB[0x43];
-extern bool g_44D617[];
-extern bool g_44D612[];
-extern bool g_44D608[];
+SProfileUnlocks g_profileCopyB;
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[16])  // 0x00463BB0
-void *volatile g_ldEscFlags[] = { g_goalDoneCopy, g_44D5F4, g_44D5E0, g_44D5EA, g_44D608, g_44D612, g_44D617, g_profileCopyB, g_tourRaceArgs };
+void *volatile g_ldEscFlags[] = { &g_profileCopyB, g_tourRaceArgs };
 // 0x1BDB0 NextOpenCup (cup=ECX, unused EDX, profile on the stack, ret 4).
 int g_ldShift;
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)

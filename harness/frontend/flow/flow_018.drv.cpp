@@ -35,11 +35,9 @@ CB3Game g_game;
 CFeFade g_feFade;
 void *g_feCurrentScreen;
 bool g_feFlag_55927D;
-extern bool g_fe_463D4F;
-extern bool g_fe_463D4E;
-extern bool g_fe_463D4A;
+CFrontEndRequest g_frontEndRequest;
 extern unsigned short *g_fe_467730[];
-void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC, &g_fe_463D4F };
+void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC, &g_frontEndRequest };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow_013's: the original has a 16-byte-aligned EBP frame.
@@ -241,9 +239,8 @@ bool C_vt_003ABE2C::Activate()
     return true;
 }
 // 0x6B920 (C_vt_003AC1C4::OnMessage) callees.
-extern bool g_fe_463D52;  extern bool g_fe_463D51;  extern bool g_fe_463D4D;  extern bool g_fe_463D4C;
 // h18c: g_flowMessage escapes as well (0x6BC40), as in the whole-program link; g_language must not (h19c).
-void *volatile g_escOnMsg[] = { &g_fe_463D4C, &g_fe_463D4D, &g_fe_463D51, &g_fe_463D52, &g_fe_5A3759, &g_raceOver,
+void *volatile g_escOnMsg[] = { &g_fe_5A3759, &g_raceOver,
                                 &g_flowMessage };
 C_vt_003AC1C4 g_state240;
 C_vt_003AC120 g_state4B8;

@@ -87,12 +87,12 @@ void Func_87830()
 {
     Func_E9C50(&g_widgetMgr.m_w6620);
     Func_61F20(g_463C78);
-    Func_C8A60(g_fe_463D57, &g_widgetMgr.m_w0A98);
+    Func_C8A60(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
 }
 extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-signed char g_fe_463D57;
+CFrontEndRequest g_frontEndRequest;
 // 0x76010: this=ESI.
 bool C_vt_003ABE6C::Activate()
 {

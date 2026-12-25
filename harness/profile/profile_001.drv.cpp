@@ -24,7 +24,6 @@ float FloorF(float x);
 CgsID __stdcall FindVehicleIdByKey(int key);
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
 void SelectEventOrVehicle(int level, SProfileRecord *record);
-extern bool g_goalDoneCopy[];
 // esc103: FindEvent 0x157E60 and FindVehicleIndex 0x157720 only read tables (no calls, no stores), so they are
 // read-only lookups here too (an opaque g_fp() stand-in tells LTCG they write memory).
 CgsID g_esc103EventIds[8], g_esc103VehicleIds[100];
@@ -57,7 +56,7 @@ int Func_1E050();
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_trackOpenCount
 // esc329: re-escaped g_fe_463C08 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_vehicleDb, g_goalDoneCopy, &g_raceState, &g_fe_463C08 };
+void *volatile harness_escape[] = { &g_vehicleDb, &g_profileCopyB, &g_raceState, &g_fe_463C08 };
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
@@ -139,7 +138,6 @@ extern "C" __declspec(naked) void _CIpow()
     __asm fstp st(1)
     __asm ret
 }
-extern bool g_profileCopyB[];  extern bool g_profileCopyA[];
 int  g_profileResets;
 CRaceStats g_raceStats;
 extern const int g_goalCarTable[];
@@ -185,7 +183,6 @@ void WINAPI GetSystemTime(SYSTEMTIME *t)
 }
 PIN_FUNC(GetSystemTime);
 volatile int g_skip;
-extern bool g_44D558[];  extern bool g_44D50F[];
 bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);
 bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);
 CVehicle *FindEventVehicle(int event) { g_s4 = event; g_fp(); return (CVehicle *)g_s5; }

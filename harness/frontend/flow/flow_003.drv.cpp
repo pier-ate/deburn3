@@ -16,18 +16,13 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 
-extern bool g_fe_463D4B;  extern bool g_fe_463D48;
-bool g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
-void *volatile g_escape[] = { &g_fe_463D48, &g_fe_463D4B };
-
 #include "frontend/flowscreens.h"
 #include "frontend/loadscreen.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "core/vec4.h"
 #include "common/align.h"
-bool g_fe_463CE5, g_fe_463D50, g_fe_464015;  extern bool g_fe_4A1D44;  extern bool g_fe_463CE9;  extern bool g_fe_463CE8;
-int g_fe_463C98;
-bool g_profileCopyB[0x58 * 4 + 2];
+extern bool g_fe_4A1D44;
+SProfileUnlocks g_profileCopyB;
 SProfileRecord *g_profile;
 CFrontEndRequest g_frontEndRequest;
 CEventRequest g_eventRequest;
@@ -43,7 +38,6 @@ void CEventRequest::Start() { g_sinkStart = this; g_clob(); }
 C_vt_003AC15C g_state260;
 C_vt_003AC10C g_state4D8;
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
-extern bool g_fe_463CE6;
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4
 extern "C" char g_saveFlowStorage[0x40];
 extern "C" char g_saveFlowMasterStorage[0x40];
@@ -54,7 +48,7 @@ char g_saveFlowMasterStorage[0x40];
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 // esc312: re-escaped g_gameMode, g_fe_4D423D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_flowEscape2[] = { &g_fe_463CE6, &g_saveDevice, &g_fe_46889C, &g_gameMode, &g_fe_4D423D };
+void *volatile g_flowEscape2[] = { &g_saveDevice, &g_fe_46889C, &g_gameMode, &g_fe_4D423D };
 // 0x6FCF0 Activate: this=ESI. 0x70400: this=ESI, key=ECX.
 bool C_vt_003ABE4C::Activate() { g_ssClob(); g_ssSink[0] = (int)this; g_ssClob(); g_ssSink[1] = (int)this; return true; }
 void C_vt_003ABE4C::Func_70400(int key)
@@ -91,8 +85,7 @@ void CB3MessageBoxComponent::Slot0(int arg) {}
 void CB3PromptsComponent::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void CB3PromptsComponent::Slot0(int arg) {}
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4A1D44
-// esc329: re-escaped g_fe_463CE5 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_flowEscape[] = { &g_fe_463D50, &g_fe_463CE9, &g_fe_463CE8, &g_fe_464015, &g_fe_463C98, &g_profileCopyB, &g_frontEndRequest, &g_fe_463CE5 };
+void *volatile g_flowEscape[] = { &g_profileCopyB, &g_frontEndRequest };
 
 struct CFlowCtx2D { char pad00[0x2D]; bool m_2d; int m_2dPad; int m_2dPad2; };
 void FlowPickNext();

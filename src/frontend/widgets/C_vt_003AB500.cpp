@@ -679,12 +679,6 @@ int FeTextIdForBit(unsigned bit)
     }
 }
 
-extern bool g_fe_463D4D;                // 0x00463D4D
-extern bool g_fe_463D4F;                // 0x00463D4F
-// Link-only (RULES p572): Func_E6780 reloads g_fe_463D4D after its stores; the game never takes its address and the
-// harness escapes it; in the final link LTCG would hoist the load. /OPT:REF drops the array.
-__declspec(selectany) void *volatile g_linkEscapeFe500[] = { &g_fe_463D4D };
-extern int  g_fe_463C98;               // 0x00463C98 bit flags of the rows to add (0xE6200 walks bits 1..0x200)
 
 // FUNCTION: 0x000e6200 ?Func_E6200@CB3PostEventComponent@@QAEXXZ (i4x 14 -> MATCH: the row type set by an if / else into a local. History: esc202: 88 -> 14: FeFindRowSprite now takes index in EAX (its body keeps `index*2 + 0xEC` as an int), FeRowSetNames declared (w, a, index) (R9: both sites set EBX, EAX, ECX), and `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..} else E5B10` gives the game's arm order (the `||`/`&&` short-circuit, nested-if, goto and do-while forms all keep the E5B10 arm inline, 80); left: after SetRowType/FeRowSetText the game takes EAX first for the bank chain and g_fe_571A54 (ours ECX, EDX, EAX); esc195: 124 -> 88 with the FeRowNames/FeRowLabel wrappers (FeRowSetNames index now EBX, the label set-up is the game's); left: the FeFindRowSprite 0xE5B90 stand-in index ECX vs EAX and the spr2 branch layout (game `jne` to the E5B10 tail placed last); earlier: body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
 // f38e (14, nothing moved; 24 variants, build/agent_f38e/e6200*.py): ours is exactly one scratch turn ahead from the
@@ -698,24 +692,24 @@ extern int  g_fe_463C98;               // 0x00463C98 bit flags of the rows to ad
 // has two players, then a row per set bit (type, text, sprite label, or the two-sprite variant).
 void CB3PostEventComponent::Func_E6200()
 {
-    if (g_fe_463D4D || g_fe_463D4F) {
+    if (g_frontEndRequest.m_twoPlayers || g_frontEndRequest.m_crashParty) {
         FeRowNames(4, this, m_138);
         m_138++;
     }
     for (unsigned bit = 1; bit < 0x400; bit <<= 1) {
-        if (!(g_fe_463C98 & bit))
+        if (!(g_frontEndRequest.m_statRows & bit))
             continue;
         CFeSpriteDef *spr = FeFindRowSprite(m_138, this, bit, 0);
         if (!spr)
             continue;
         int textId = FeTextIdForBit(bit);
         CFeSpriteDef *spr2 = 0;
-        if (g_fe_463D4D)
+        if (g_frontEndRequest.m_twoPlayers)
             spr2 = FeFindRowSprite(m_138, this, bit, 1);
         if (!spr2) {
             int index = m_138;
             int type;                   // i4x: an if / else, not `? :` in the call: the scratch rotation below follows it
-            if (g_fe_463D4F)
+            if (g_frontEndRequest.m_crashParty)
                 type = 4;
             else
                 type = 1;
@@ -1085,8 +1079,6 @@ void CB3PostEventComponent::Func_E4CF0(int beginIndex, int endIndex, float x, fl
     }
 }
 
-extern bool g_fe_463D4D;                // 0x00463D4D
-
 // FUNCTION: 0x000e5270 ?Func_E5270@CB3PostEventComponent@@QAEXXZ
 // Adds a row for every flag bit (1..0x20) set in the front end request: type, text, sprite label and
 // prompt sprite(s).
@@ -1098,7 +1090,7 @@ void CB3PostEventComponent::Func_E5270()
 {
     CONV_ALIGN_OBJ();
     for (unsigned flag = 1; flag < 0x40; flag <<= 1) {
-        if (!(g_frontEndRequest.m_1c & flag))
+        if (!(g_frontEndRequest.m_recordRows & flag))
             continue;
         bool primaryFlag = false;
         bool secondaryFlag = false;
@@ -1107,7 +1099,7 @@ void CB3PostEventComponent::Func_E5270()
             continue;
         int textId = FeTextIdForFlag(flag);
         CFeSpriteDef *secondarySrc = 0;
-        if (g_fe_463D4D)
+        if (g_frontEndRequest.m_twoPlayers)
             secondarySrc = FeFindRowSource(flag, 1, &secondaryFlag);
         if (!secondarySrc) {
             int rowType;
@@ -1208,9 +1200,6 @@ bool CB3PostEventComponent::Func_E54F0()
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 // Link-only escape (p572, esc229 linkctx.py kind 2): the widget harnesses escape these. /OPT:REF drops the array.
 __declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_font, &g_fe_571A54, &g_fe_5A3759 };
-extern bool g_fe_463D50;                // 0x00463D50
-extern bool g_fe_463D51;                // 0x00463D51
-extern bool g_fe_463D4F;                // 0x00463D4F
 bool Func_E6780(CB3PostEventComponent *w);      // 0xE6780 (this=EAX; include/frontend/screens_026.h)
 bool Func_E59A0(CB3PostEventComponent *w);      // 0xE59A0 (this=EAX; include/frontend/screens_026.h)
 
@@ -1292,7 +1281,7 @@ static __forceinline int RacerPlace(int racer)
 // the anchor's 0.0 is not carried over it); member function (index addressing [slot+this]); the mode pointer read before
 // the player pointer; the score stores written in both arms. Left: in the score arms the game copies score to EAX and
 // keeps &g_playerScore[racer] in ECX (a store after the if gives that, but swaps the homes of row / parent: 30).
-// FUNCTION: 0x000e5570 ?Func_E5570@CB3PostEventComponent@@QAGXHHH@Z (m15w 16 -> MATCH, 15 builds: one score store behind the if (30), then an equal-arm store on `(int)parent > 0` in the head. Older: m8w 16 unchanged, 21 forms: chained or copied score stores in the arm 16, the score cell by reference 53 / 57; on the 30 form (`shown = score` in the arm, one cell store after the if) 12 forms of the inlined head (parent local, item / type store order, equal arms) 30-115. w57d 209 (no change, only read): the 53 regalloc rows are one choice: the game loads row into EDX first (`mov edx,[ebp+0xc]`, lea ecx,[edx+edx*8]) and homes parent in EDI, ours homes row in EDI and parent in EDX, so every later `[ebx+edx]` / reload row differs; the head float registers (denominator xmm5 / sz.x xmm3 vs ours xmm3 / xmm5) follow; w49ad 214 -> 209: isRacer declared before `online` (the game stores [esp+0x16]=1 before [esp+0x17]=al), `lobbySlot` NOT initialised (the game never writes its slot on the p == NULL path: no `mov [esp+0x18],0`; it is only read when `online` and the player exists), textIdx as `int textIdx = racer; if (g_fe_463D51) textIdx += 0x242; else textIdx += 0x2f4;` (the game branches: add eax,0x242 / jmp / add eax,0x2f4; the ternary `racer + (f ? 0x242 : 0x2f4)` is the branch-free neg/sbb/and form); tried and worse: the anchor as an inline `CVec2(g_fe_571A14, 0.0f) - pivot * sz` (223) or declared after the invSize stores (230) (the game loads anchor.x only after the pivot*sz temp stores, but those forms move the other loads), item / layer / parent declaration orders (215 / 209, no gain), `CVec2 corner = pivot * sz` temp (209, no change); left: the game's callee-saved homes (parent EDI, row reloaded into EDX; ours row in EDI, parent in EDX), the head float schedule (denominator / sz.x / 30.0 registers xmm5/xmm3/xmm4 vs ours xmm3/xmm5/xmm4 plus an early anchor.x load) and the zero-register reuse (the game re-zeroes xmm0 / xmm2 before the two calls; ours keeps one xmm2). Before: esc613 235 -> 214: the
+// FUNCTION: 0x000e5570 ?Func_E5570@CB3PostEventComponent@@QAGXHHH@Z (m15w 16 -> MATCH, 15 builds: one score store behind the if (30), then an equal-arm store on `(int)parent > 0` in the head. Older: m8w 16 unchanged, 21 forms: chained or copied score stores in the arm 16, the score cell by reference 53 / 57; on the 30 form (`shown = score` in the arm, one cell store after the if) 12 forms of the inlined head (parent local, item / type store order, equal arms) 30-115. w57d 209 (no change, only read): the 53 regalloc rows are one choice: the game loads row into EDX first (`mov edx,[ebp+0xc]`, lea ecx,[edx+edx*8]) and homes parent in EDI, ours homes row in EDI and parent in EDX, so every later `[ebx+edx]` / reload row differs; the head float registers (denominator xmm5 / sz.x xmm3 vs ours xmm3 / xmm5) follow; w49ad 214 -> 209: isRacer declared before `online` (the game stores [esp+0x16]=1 before [esp+0x17]=al), `lobbySlot` NOT initialised (the game never writes its slot on the p == NULL path: no `mov [esp+0x18],0`; it is only read when `online` and the player exists), textIdx as `int textIdx = racer; if (g_frontEndRequest.m_teams) textIdx += 0x242; else textIdx += 0x2f4;` (the game branches: add eax,0x242 / jmp / add eax,0x2f4; the ternary `racer + (f ? 0x242 : 0x2f4)` is the branch-free neg/sbb/and form); tried and worse: the anchor as an inline `CVec2(g_fe_571A14, 0.0f) - pivot * sz` (223) or declared after the invSize stores (230) (the game loads anchor.x only after the pivot*sz temp stores, but those forms move the other loads), item / layer / parent declaration orders (215 / 209, no gain), `CVec2 corner = pivot * sz` temp (209, no change); left: the game's callee-saved homes (parent EDI, row reloaded into EDX; ours row in EDI, parent in EDX), the head float schedule (denominator / sz.x / 30.0 registers xmm5/xmm3/xmm4 vs ours xmm3/xmm5/xmm4 plus an early anchor.x load) and the zero-register reuse (the game re-zeroes xmm0 / xmm2 before the two calls; ours keeps one xmm2). Before: esc613 235 -> 214: the
 // invSize pointer stores after the pivot/anchor locals (the game stores invSize right before pos); esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
@@ -1341,7 +1330,7 @@ void __stdcall CB3PostEventComponent::Func_E5570(int row, int slot, int racer)
     Func_E7A70(0.0f, slot);
     FeRowSetCaption(this, row, 0, slot);
     int textIdx = racer;
-    if (g_fe_463D51)
+    if (g_frontEndRequest.m_teams)
         textIdx += 0x242;
     else
         textIdx += 0x2f4;
@@ -1363,7 +1352,7 @@ void __stdcall CB3PostEventComponent::Func_E5570(int row, int slot, int racer)
     FeRowSetText(this, row, 1, text, 0.0f, 60.0f);
     FeRowLabel(m_140[slot], this, row, 3, 1.0f, -g_k3A7964);
     int icon = racer;
-    if (g_fe_463D51) {
+    if (g_frontEndRequest.m_teams) {
         icon = racer * 2;
         FeRowIcon(this, row, icon, 4, 270.0f);
         icon++;
@@ -1383,7 +1372,7 @@ bool Func_E59A0(CB3PostEventComponent *component)
         playerCount = *((unsigned char *)&g_game + 0x2e183);
     component->m_134 = 2;
     component->m_1c8[0x35] = 1;
-    if (g_fe_463D51)
+    if (g_frontEndRequest.m_teams)
         playerCount /= 2;
     int i;
     if (isOnline) {
@@ -2122,8 +2111,6 @@ void C_vt_003AB520::Init()
 }
 
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
-extern bool g_fe_463D4D;                // 0x00463D4D
-extern bool g_fe_463D4F;                // 0x00463D4F
 #define g_fe_74C144 IN_OBJECT(g_world, 0x13d744, unsigned short (*)[])  // 0x0074C144 (a racer-name-sized string slot after the race state)
 
 // esc202: the colour copy written in FeRowSetNames' own body (`colour.v = g_fe_4A3490.v`, an __m128 temporary;
@@ -2133,7 +2120,7 @@ extern bool g_fe_463D4F;                // 0x00463D4F
 static __forceinline void FeCopyColour(CVec4 *d, const CVec4 *s) { *d = *s; }
 
 // FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXPAVCB3PostEventComponent@@HH@Z
-// esc202: MATCH (75 -> 16 -> 0): the second text-bank string is read whenever g_fe_463D4D is set (the game tests
+// esc202: MATCH (75 -> 16 -> 0): the second text-bank string is read whenever g_frontEndRequest.m_twoPlayers is set (the game tests
 // `first` only for the first FeRowSetText call), and the colour copy moved into FeCopyColour (no entry pad).
 // Sets item `index` up as a two-line entry: line 0 (slot 0, only when there are two) and line 1
 // (slot 1) take the racers' names, or the front-end's two strings.
@@ -2145,20 +2132,20 @@ void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
     const unsigned short *second;
     if (g_fe_5A3759) {
         second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
-        if (g_fe_463D4D) {
+        if (g_frontEndRequest.m_twoPlayers) {
             first = second;
             second = g_fe_74C144;
         }
-    } else if (g_fe_463D4F) {
-        int id = *((signed char *)&g_frontEndRequest + 0xdd);   // a field of the request block
+    } else if (g_frontEndRequest.m_crashParty) {
+        int id = g_frontEndRequest.m_player;
         second = g_textBank->strings[id + 0x2f4];
-        if (g_fe_463D4D) {
+        if (g_frontEndRequest.m_twoPlayers) {
             first = second;
             second = g_textBank->strings[id + 0x2f5];
         }
     } else {
         second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
-        if (g_fe_463D4D) {
+        if (g_frontEndRequest.m_twoPlayers) {
             first = second;
             second = (const unsigned short *)((char *)&g_raceState.racerPool[1] + 0x1984);
         }
@@ -2387,13 +2374,12 @@ static inline int TallyUsed(int i) { return g_frontEndRequest.m_used[i]; }
 // Adds a row for each non-zero tally count (this=ESI).
 void CB3PostEventComponent::Func_E66B0()
 {
-    char *req = (char *)&g_frontEndRequest;
     int n = TallyCount(7) - TallyUsed(7);
     if (n > 0) {
         Func_E6320(m_138, 0x9BC, 0x9BD, n);
         m_138++;
     }
-    n = (signed char)req[0xDE];
+    n = g_frontEndRequest.m_numNewEvents;
     if (n > 0) {
         Func_E6320(m_138, 0x9BE, 0x9BF, n);
         m_138++;
@@ -2419,22 +2405,22 @@ bool Func_E6780(CB3PostEventComponent *comp)
     int firstRow = comp->m_138;
     comp->m_134 = 3;
     bool stackLastRow;
-    if (g_fe_463D4D) {
+    if (g_frontEndRequest.m_twoPlayers) {
         comp->Func_E6200();
         comp->Func_E4BD0(firstRow, comp->m_138, 150.0f, 34.0f, colX);
         firstRow = comp->m_138;
         comp->Func_E5270();
         comp->Func_E4BD0(firstRow, comp->m_138, g_k38875C,50.0f, colX);
-        stackLastRow = g_fe_463D50;
+        stackLastRow = g_frontEndRequest.m_crashEvent;
     } else {
         comp->Func_E66B0();
         comp->Func_E4CF0(firstRow, comp->m_138, 180.0f, 34.0f, colX);
         firstRow = comp->m_138;
-        if (g_frontEndRequest.m_1c & 0x10)
+        if (g_frontEndRequest.m_recordRows & 0x10)
             comp->Func_E5270();
         comp->Func_E6200();
         comp->Func_E4BD0(firstRow, comp->m_138, g_k398378, g_k39697C, colX);
-        stackLastRow = g_fe_463D4F;
+        stackLastRow = g_frontEndRequest.m_crashParty;
     }
     if (stackLastRow && comp->m_138 > 1) {
         comp->Func_E4BD0(0, comp->m_138 - 1, 150.0f, 34.0f, colX);
@@ -2700,8 +2686,6 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 
 // ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----
 #include "fx/fxtypes.h"                 // BreakerKind
-extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
-#define g_fe_463D49 IN_OBJECT(g_frontEndRequest, 0xd1, char *)  // 0x00463D49 g_frontEndRequest+0xD1 (series: show the series totals)
 #define g_seriesTotalA IN_OBJECT(g_game, 0x2e0c0, int *)  // 0x004D5260 g_game+0x2E0C0 (Func_61FC0 adds the result's +0x4C)
 #define g_seriesTotalB IN_OBJECT(g_game, 0x2e0c4, int *)  // 0x004D5264 g_game+0x2E0C4 (Func_61FC0 adds the result's +0x68)
 #define g_739C60 IN_OBJECT(g_world, 0x12b260, char (*)[])  // 0x00739C60 the breaker state BreakerKind reads (EDX)
@@ -2793,7 +2777,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         buf = g_feTextHeap;
         g_feTextHeap += 0x10;
         result = (CFeSpriteDef *)buf;
-        if (g_fe_463D49)
+        if (g_frontEndRequest.m_grandPrix)
             v = g_seriesTotalA;
         else if (res)
             v = *(int *)(res + 0x4C);
@@ -2825,7 +2809,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         buf = g_feTextHeap;
         g_feTextHeap += 0x10;
         result = (CFeSpriteDef *)buf;
-        if (g_fe_463D49)
+        if (g_frontEndRequest.m_grandPrix)
             v = g_seriesTotalB;
         else if (res)
             v = *(int *)(res + 0x68);
@@ -2863,7 +2847,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         break;
     case 0x40: {
         unsigned char b = 0;
-        if (g_fe_463D51) {
+        if (g_frontEndRequest.m_teams) {
             if (net) {
                 if (mode == 0) {
                     if (recB)
@@ -2960,7 +2944,6 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
 
 // MVP drafts (round 65): the race-summary rows 0xE6F60 (harness-visible since p564) and their per-frame reveal 0xE8BC0 (still B3_MVP only).
 #include <math.h>
-extern bool g_fe_463D4E;                // 0x00463D4E
 
 // Values the summary rows use (g2: from the game's initialisers 0x2B0DB0-0x2B0E10, 0x2B0ED0, 0x2B0F30).
 float g_fe_5719DC = 1.25f;              // 0x005719DC
@@ -3002,32 +2985,31 @@ static __forceinline void FeRowBadge(CB3PostEventComponent *w, const CFeUVRect *
 void CB3PostEventComponent::Func_E6F60(int mode)
 {
     CONV_ALIGN16_OBJ();
-    // matching: every request field is read off the global's address itself; a `char *req` local scores 1 (mode 2's
+    // matching: every request field is read off the global itself; through a pointer local it scores 1 (mode 2's
     // `lea eax,[edx+ecx]` comes out `[ecx+edx]`)
-#define req ((char *)&g_frontEndRequest)
     const CFeUVRect *badge = 0;
     int total = 0;
     char *prof = (char *)g_profile;
     int row;
     switch (mode) {
     case 2:
-        if (req[0x6F] || g_fe_463D4E) {
-            total = *(int *)(prof + 0x44) - *(int *)(req + 0x80);
+        if (g_frontEndRequest.m_totalsOnly || g_frontEndRequest.m_online) {
+            total = *(int *)(prof + 0x44) - g_frontEndRequest.m_prevCrashTotal;
         } else {
-            if ((signed char)req[0x361] - *(int *)(req + 0x37C) > 0)
+            if (g_frontEndRequest.m_count[5] - g_frontEndRequest.m_used[5] > 0)
                 badge = &g_feUV_5719F8;
-            total = *(int *)(req + 0x60) + *(int *)(req + 0x64);
-            switch (*(int *)(req + 0x68)) {
+            total = g_frontEndRequest.m_60 + g_frontEndRequest.m_64;
+            switch (g_frontEndRequest.m_crashFactor) {
             case 4: total /= 2; break;
             case 5: total *= 2; break;
             case 6: total *= 4; break;
             }
-            FeSummaryRow(this, *(int *)(req + 0x60), 0x9C3, 7, 2);
+            FeSummaryRow(this, g_frontEndRequest.m_60, 0x9C3, 7, 2);
             m_138++;
-            FeSummaryRow(this, *(int *)(req + 0x64), 0x9C4, 7, 2);
+            FeSummaryRow(this, g_frontEndRequest.m_64, 0x9C4, 7, 2);
             m_138++;
             int idx = m_138;
-            CFeSpriteDef *label = (CFeSpriteDef *)g_textBank->strings[FeTextIdForType(*(int *)(req + 0x68))];
+            CFeSpriteDef *label = (CFeSpriteDef *)g_textBank->strings[FeTextIdForType(g_frontEndRequest.m_crashFactor)];
             SetRowType(idx, 8, 2);
             FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, g_k3A7964);
             FeRowLabel(label, this, idx, 1, 1.0f, g_fe_571A54);
@@ -3036,25 +3018,25 @@ void CB3PostEventComponent::Func_E6F60(int mode)
         break;
     case 1: {
         const CFeUVRect *badge1 = 0;
-        if (req[0x6F] || g_fe_463D4E) {
-            total = *(int *)(prof + 0x200) - *(int *)(req + 0x7C) + g_calculatedData.m_offlineTakedowns;
+        if (g_frontEndRequest.m_totalsOnly || g_frontEndRequest.m_online) {
+            total = *(int *)(prof + 0x200) - g_frontEndRequest.m_prevTakedowns + g_calculatedData.m_offlineTakedowns;
             break;
         }
-        if ((signed char)req[0x35E] - *(int *)(req + 0x370) > 0)
+        if (g_frontEndRequest.m_count[2] - g_frontEndRequest.m_used[2] > 0)
             badge1 = &g_feUV_571A88;
         int i = 0;
         do {
-            total += *(int *)(req + 0x38 + i * 4);
+            total += g_frontEndRequest.m_totals[4 + i];
             i++;
         } while (i < 3);
-        FeSummaryRow(this, *(int *)(req + 0x38), 0x9E3, 7, 2);
+        FeSummaryRow(this, g_frontEndRequest.m_totals[4], 0x9E3, 7, 2);
         m_138++;
         row = m_138;
-        FeSummaryRow(this, *(int *)(req + 0x3C), 0x9E4, 7, 2);
+        FeSummaryRow(this, g_frontEndRequest.m_totals[5], 0x9E4, 7, 2);
         if (badge1)
             FeRowBadge(this, badge1, row, 2);
         m_138++;
-        FeSummaryRow(this, *(int *)(req + 0x40), 0x9E5, 7, 2);
+        FeSummaryRow(this, g_frontEndRequest.m_totals[6], 0x9E5, 7, 2);
         m_138++;
         break;
     }
@@ -3062,35 +3044,34 @@ void CB3PostEventComponent::Func_E6F60(int mode)
         goto zero;
     case 0:
     zero: {
-        if (req[0x6F] || g_fe_463D4E) {
-            total = *(int *)(prof + 0x40) - *(int *)(req + 0x78);
+        if (g_frontEndRequest.m_totalsOnly || g_frontEndRequest.m_online) {
+            total = *(int *)(prof + 0x40) - g_frontEndRequest.m_prevPoints;
             break;
         }
         int j = 0;
         do {
-            if (req[0x72 + j])
-                total += ((int *)&g_frontEndRequest)[10 + j];
+            if (g_frontEndRequest.m_pointRows[j])
+                total += g_frontEndRequest.m_totals[j];
         } while (++j < 4);
-        if (req[0x72]) {
-            FeSummaryRow(this, *(int *)(req + 0x28), 0x9DC, 7, 2);
+        if (g_frontEndRequest.m_pointRows[0]) {
+            FeSummaryRow(this, g_frontEndRequest.m_totals[0], 0x9DC, 7, 2);
             m_138++;
         }
-        if (req[0x73]) {
-            FeSummaryRow(this, *(int *)(req + 0x2C), 0x9DD, 7, 2);
+        if (g_frontEndRequest.m_pointRows[1]) {
+            FeSummaryRow(this, g_frontEndRequest.m_totals[1], 0x9DD, 7, 2);
             m_138++;
         }
-        if (req[0x74]) {
-            FeSummaryRow(this, *(int *)(req + 0x30), 0x9DF, 7, 2);
+        if (g_frontEndRequest.m_pointRows[2]) {
+            FeSummaryRow(this, g_frontEndRequest.m_totals[2], 0x9DF, 7, 2);
             m_138++;
         }
-        if (req[0x75]) {
-            FeSummaryRow(this, *(int *)(req + 0x34), 0x9DE, 7, 2);
+        if (g_frontEndRequest.m_pointRows[3]) {
+            FeSummaryRow(this, g_frontEndRequest.m_totals[3], 0x9DE, 7, 2);
             m_138++;
         }
         break;
     }
     }
-#undef req
     row = m_138;
     FeSummaryRow(this, total, 0x9DA, 9, 0);
     if (badge)

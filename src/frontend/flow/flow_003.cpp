@@ -6,8 +6,8 @@
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
 #include "frontend/screens_026.h"
-#include "frontend/flowscreens.h"       // g_fe_463CE5, g_fe_463D50, g_fe_463C98
-#include "frontend/loadscreen.h"        // g_frontEndRequest
+#include "frontend/flowscreens.h"
+#include "frontend/loadscreen.h"        // g_frontEndRequest (p3x: its bytes were 14 globals here)
 #include "frontend/online/screens_C_vt_003ABECC.h"      // g_calculatedData
 #include "game/eventrequest.h"
 #include "game/savegame.h"
@@ -15,11 +15,6 @@
 #include "frontend/C_vt_003AB4C0.h"
 #include "vehicle/netsnapshot.h"
 #include <string.h>
-
-// Bytes of g_frontEndRequest the flow helpers poll (+0xD0, +0xD3; not yet in CFrontEndRequest).
-// MERGE ITEM: members of CFrontEndRequest (include/frontend/loadscreen.h).
-extern bool g_fe_463D48;                // 0x00463D48
-extern bool g_fe_463D4B;                // 0x00463D4B
 
 // The object at 0x64920's EAX (flag at +0x2D); the type is not known yet.
 struct CFlowCtx2D
@@ -32,19 +27,18 @@ struct CFlowCtx2D
 // Picks the next menu-flow state from the request flags.
 __declspec(noinline) void FlowPickNext()
 {
-    if (g_fe_463D48) {
+    if (g_frontEndRequest.m_inSeries) {
         g_menuFlow.SetState(kState_260, 0);
-    } else if (g_fe_463D4E) {
+    } else if (g_frontEndRequest.m_online) {
         g_menuFlow.SetState(kState_630, 0);
-    } else if (!g_fe_463D4D && !g_fe_463D51 && !g_fe_463D4F) {
+    } else if (!g_frontEndRequest.m_twoPlayers && !g_frontEndRequest.m_teams && !g_frontEndRequest.m_crashParty) {
         g_menuFlow.SetState(kState_260, 0);
     } else {
         g_menuFlow.SetState(kState_100, 0x3D);
     }
 }
 
-// The load-confirm flow state's check bytes and the screen state at g_screenMgr+0x3174+4.
-extern bool g_fe_463CE6;                // 0x00463CE6 (g_frontEndRequest+0x6E)
+// The load-confirm flow state's check byte and the screen state at g_screenMgr+0x3174+4.
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
@@ -193,7 +187,7 @@ void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
         // esc511: one if / else if / else chain with no returns in the arms: its FlowPickNext() copy
         // cross-jumps back into case 2's (the game's first copy); `goto pickNext` or an arm with its
         // own `return` placed the shared copy here (149 -> 85)
-        if (!g_fe_463CE5 && !g_fe_463CE6)
+        if (!g_frontEndRequest.m_countsForProfile && !g_frontEndRequest.m_newRecord)
             FlowPickNext();
         else if (g_gameMode == 4)
             g_menuFlow.SetState(kState_0C0, 0);
@@ -210,16 +204,16 @@ void FlowRequestState(CFlowCtx2D *ctx)
         g_menuFlow.SetState(kState_0C0, 0);
         return;
     }
-    if (g_fe_463D48) {
+    if (g_frontEndRequest.m_inSeries) {
         g_menuFlow.SetState(kState_1A8, 0);
         return;
     }
-    if (g_fe_463D4E) {
-        g_fe_463D4B = false;
+    if (g_frontEndRequest.m_online) {
+        g_frontEndRequest.m_onlinePending = false;
         g_menuFlow.SetState(kState_928, 0);
         return;
     }
-    if (!g_fe_463D4D && !g_fe_463D51 && !g_fe_463D4F) {
+    if (!g_frontEndRequest.m_twoPlayers && !g_frontEndRequest.m_teams && !g_frontEndRequest.m_crashParty) {
         g_menuFlow.SetState(kState_0E0, 0x3D);
         return;
     }
@@ -241,12 +235,8 @@ struct CFlowAwardView
     bool m_2e;                          // +0x2E the screens finished
 };
 
-// Flags and tables the state polls (not yet in a header).
-extern bool g_fe_463CE8;                // 0x00463CE8
-extern bool g_fe_463CE9;                // 0x00463CE9
-extern bool g_fe_464015;                // 0x00464015
+// Flags the state polls (not yet in a header).
 extern bool g_fe_4A1D44;                // 0x004A1D44
-extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 the copy of the unlocked tables
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 // The three step machines (FlowStepB/C not decompiled yet; each realigns the stack to 16).
@@ -265,7 +255,7 @@ void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case STATEMSG_ENTER:
         if (b == (int)&g_menuFlow + 0x948) {
-            if (g_fe_464015) {
+            if (g_frontEndRequest.m_awardsShown) {
                 g_menuFlow.SetState(kState_0C0, 0);
                 return;
             }
@@ -273,13 +263,13 @@ void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
         } else {
             s->m_2d = false;
         }
-        g_fe_464015 = true;
-        if (!g_fe_463CE5) {
+        g_frontEndRequest.m_awardsShown = true;
+        if (!g_frontEndRequest.m_countsForProfile) {
             FlowRequestState((CFlowCtx2D *)this);
         } else {
-            if (g_fe_463D50 || g_fe_463CE9)
+            if (g_frontEndRequest.m_crashEvent || g_frontEndRequest.m_onlineCrashDone)
                 s->m_mode = 2;
-            else if ((g_fe_463C98 & 8) || g_fe_463CE8)
+            else if ((g_frontEndRequest.m_statRows & 8) || g_frontEndRequest.m_onlineRaceDone)
                 s->m_mode = 0;
             else
                 s->m_mode = 1;
@@ -312,7 +302,7 @@ void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
                 FlowStepC(this);
                 if (!s->m_2e)
                     return;
-                if (g_fe_463CE8) {
+                if (g_frontEndRequest.m_onlineRaceDone) {
                     s->m_28 = -1;
                     s->m_2c = 0;
                     s->m_2e = 0;
@@ -330,8 +320,8 @@ void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
             if (s->m_2e) {
                 ApplyProfile(g_profile);
                 bool hud = g_fe_4A1D44;
-                memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
-                g_fe_463D4B = false;
+                memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+                g_frontEndRequest.m_onlinePending = false;
                 if (hud) {
                     g_fe_4A1D44 = false;
                     g_menuFlow.SetState(kState_3B0, 0);
@@ -880,10 +870,5 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-bool g_fe_463CE6;                                        // 0x00463CE6
-bool g_fe_463CE8;                                        // 0x00463CE8
-bool g_fe_463CE9;                                        // 0x00463CE9
-bool g_fe_463D48;                                        // 0x00463D48
-bool g_fe_463D4B;                                        // 0x00463D4B
 bool g_fe_4A1D44;                                        // 0x004A1D44
 // ==== end of data ====

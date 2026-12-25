@@ -1,0 +1,83 @@
+// What the race that just ended hands to the results and award screens: texts, medals, rounds, what became open.
+// ONE object of 0x3A0 bytes in the game (0x00463C78, up to g_carSlots 0x00464018). ResetFrontEndRequest 0x61B20, Func_61BF0,
+// Func_61E40 and RefreshMenuLists 0x62470 reach +0x00..+0x39D through one pointer, Func_61FC0 fills it at the end of a race.
+// The flow states and widgets read the same bytes: never declare one of them as a global of its own. (p3x)
+// Names follow the use; m_<offset> where the use does not tell.
+#ifndef FRONTEND_FRONTENDREQUEST_H
+#define FRONTEND_FRONTENDREQUEST_H
+
+struct CFrontEndRequest
+{
+    void Func_61E40();                  // 0x61E40 (this ESI; p36_fe: caches session-dependent flags in the block)
+
+    const unsigned short *m_title;      // +0x00 three lines of the results heading (0 = none)
+    const unsigned short *m_heading;    // +0x04
+    const unsigned short *m_caption;    // +0x08
+    int  m_headingStyle;                // +0x0C 1..3 = the medal, 4 = none
+    int  m_resultTextId;                // +0x10 title of the series event screen (0x87AD0)
+    int  m_statsTextId;                 // +0x14 title of the prompt screens (0x87B40, 0x87C30)
+    int  m_placeTextId;                 // +0x18 arrow text 0x87DE0 passes to SetArrow
+    unsigned m_recordRows;              // +0x1C bits of the record rows shown and submitted (0xE5270 walks 1..0x20)
+    unsigned m_statRows;                // +0x20 bits of the rows of this race (0xE6200 walks 1..0x200)
+    unsigned m_promptRows;              // +0x24 rows of the prompt list (0x87600 tests 1/2/4/8)
+    int  m_totals[7];                   // +0x28 of a match of several races: [0..3] burnout points by source, [4..6] takedowns by kind
+    int  m_prevTotals[7];               // +0x44 the totals before the last race
+    int  m_60;                          // +0x60 crash event: two amounts and what they are multiplied by
+    int  m_64;                          // +0x64
+    int  m_crashFactor;                 // +0x68 4 = half, 5 = twice, 6 = four times, 9 = as it is
+    signed char m_totalsRound;          // +0x6C the round m_totals were last updated in
+    bool m_countsForProfile;            // +0x6D the race was credited to the profile
+    bool m_newRecord;                   // +0x6E a record was submitted
+    bool m_totalsOnly;                  // +0x6F no race behind the screen: show the totals alone
+    bool m_onlineRaceDone;              // +0x70 an online race ended (kept until the awards were shown)
+    bool m_onlineCrashDone;             // +0x71 the same for a crash event
+    bool m_pointRows[4];                // +0x72 which of m_totals[0..3] this kind of race has (0xE6F60 shows and adds them)
+    char pad076[2];
+    int  m_prevPoints;                  // +0x78 the profile's counts before the race (profile +0x40, takedowns, +0x44)
+    int  m_prevTakedowns;               // +0x7C
+    int  m_prevCrashTotal;              // +0x80
+    unsigned short m_headingText[32];   // +0x84 the heading with a name filled in
+    int  m_medal;                       // +0xC4 0 gold, 1 silver, 2 bronze, 3 none
+    int  m_seriesMedal;                 // +0xC8 the same for the whole series (0x87DE0 picks the arrow by it)
+    int  m_CC;                          // +0xCC copy of 0x44D670
+    bool m_inSeries;                    // +0xD0 the race belongs to g_game.series
+    bool m_grandPrix;                   // +0xD1 series event of several races: show the series totals
+    bool m_moreRounds;                  // +0xD2 another round follows
+    bool m_onlinePending;               // +0xD3 m_online, cleared when the flow leaves the results
+    bool m_D4;                          // +0xD4
+    bool m_twoPlayers;                  // +0xD5 two players' results side by side
+    bool m_online;                      // +0xD6
+    bool m_crashParty;                  // +0xD7 players take turns (m_round, m_player)
+    bool m_crashEvent;                  // +0xD8 crash event, else a race
+    bool m_teams;                       // +0xD9 two players per side
+    bool m_DA;                          // +0xDA
+    signed char m_round;                // +0xDB 1..m_numRounds
+    signed char m_numRounds;            // +0xDC
+    signed char m_player;               // +0xDD whose turn it was
+    signed char m_numNewEvents;         // +0xDE events the race opened
+    signed char m_titleStyle;           // +0xDF place or outcome drawn by the title (3, 5; 10 draw, 11 won, 12 lost, 13)
+    char m_E0;                          // +0xE0 session +0x80, two-player series only (0x61370)
+    unsigned char m_wins[2];            // +0xE1 round won by side 1 / 2 (both on a draw)
+    char pad0E3;
+
+    // What became open, per kind: entries ending with -1, counts in m_count (index = the numbers in front).
+    int  m_listA[21];                   // +0xE4  0: takedown targets
+    int  m_list0[5];                    // +0x138 1: thresholds
+    int  m_list1[21];                   // +0x14C 2: signature takedowns
+    int  m_list2[11];                   // +0x1A0 3: special events
+    int  m_list3[11];                   // +0x1CC 4: special events won with gold
+    int  m_list7[0x44];                 // +0x1F8 7: cars
+    int  m_list4[11];                   // +0x308 5: headlines
+    int  m_list5[6];                    // +0x334 6: car-class series
+    int  m_list6[4];                    // +0x34C 8: videos
+    signed char m_count[12];            // +0x35C one entry count per list
+    int  m_used[12];                    // +0x368 rows already shown per list (0xE66B0 subtracts them from m_count)
+    int  m_398;                         // +0x398 the list the menu starts on (-1 = none)
+    bool m_dirty;                       // +0x39C
+    bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Reset sets it, Func_61BF0 clears)
+    char pad39E[2];
+};
+typedef char CheckSize_CFrontEndRequest[sizeof(CFrontEndRequest) == 0x3A0 ? 1 : -1];
+extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
+
+#endif

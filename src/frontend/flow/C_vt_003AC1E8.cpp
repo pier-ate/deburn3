@@ -33,7 +33,7 @@ void C_vt_003AC1E8::OnMessage(int msg, int a, int b, int c)
 // FUNCTION: 0x00067330
 void FlowCheckSessionEnd()
 {
-    if (*((bool *)&g_frontEndRequest + 0xD4) && g_feFlag_55927D) {
+    if (g_frontEndRequest.m_D4 && g_feFlag_55927D) {
         g_fe_463AF0 = 3;
         g_menuFlow.SetState(kState_018, 0);
         return;

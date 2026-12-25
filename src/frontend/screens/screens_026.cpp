@@ -71,32 +71,32 @@ void CMaskScreenView::Func_87600(bool flag)
 
     int count = 0;
     for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
-        switch (g_frontEndRequest.m_24 & bit) {  // esc389: 0x463C9C (+0x24), not m_1c
+        switch (g_frontEndRequest.m_promptRows & bit) {  // esc389: 0x463C9C (+0x24), not +0x1C
         case 0:
             continue;
         case 1:
-            if (g_fe_463D49 && g_fe_463D4A)
+            if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds)
                 SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x2C6C / 4]);
             else
                 SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDA4 / 4]);
             m_pad2c[count] = 2;
             break;
         case 2:
-            if (g_fe_463D49)
+            if (g_frontEndRequest.m_grandPrix)
                 SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x271C / 4]);
             else
                 SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDA8 / 4]);
             m_pad2c[count] = 8;
             break;
         case 4:
-            if (g_fe_463D49)
+            if (g_frontEndRequest.m_grandPrix)
                 SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x2720 / 4]);
             else
                 SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDAC / 4]);
             m_pad2c[count] = 7;
             break;
         case 8:
-            if (g_fe_463D4E)
+            if (g_frontEndRequest.m_online)
                 SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xE98 / 4]);
             else
                 SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDB0 / 4]);
@@ -136,7 +136,7 @@ void Func_87830()
 {
     Func_E9C50(&g_widgetMgr.m_w6620);
     Func_61F20(g_463C78);
-    Func_C8A60(g_fe_463D57, &g_widgetMgr.m_w0A98);
+    Func_C8A60(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
 }
 
 // FUNCTION: 0x00087860
@@ -206,7 +206,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         if (list[0] > 0) {
             m_49 = true;
             m_4c = false;
-        } else if (*((const bool *)&g_frontEndRequest + 0xD4)) {
+        } else if (g_frontEndRequest.m_D4) {
             m_49 = true;
             m_4c = true;
         } else {
@@ -220,7 +220,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         m_4b = false;
     }
     int style;
-    switch (*(int *)((char *)&g_frontEndRequest + 0xC4)) {
+    switch (g_frontEndRequest.m_medal) {
     case 0:
         style = 0;
         break;
@@ -231,7 +231,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         style = 2;
         break;
     default:
-        style = g_fe_463D57;
+        style = g_frontEndRequest.m_titleStyle;
         break;
     }
 
@@ -258,8 +258,8 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         unsigned short *text = g_feTextHeap;
         g_feTextHeap += 0x40;
         caption = text;
-        int arg1 = *((signed char *)&g_frontEndRequest + 0xDC);
-        int arg0 = *((signed char *)&g_frontEndRequest + 0xDB);
+        int arg1 = g_frontEndRequest.m_numRounds;
+        int arg0 = g_frontEndRequest.m_round;
         MaskCaptionText(&arg0, caption, g_textBank->strings[id], &arg1);
         g_widgetMgr.m_w0A98.SetText(style, caption);
     } else {
@@ -273,12 +273,12 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 // FUNCTION: 0x00087ad0
 bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 {
-    Init(a, list, g_frontEndRequest.m_10);
-    if (g_fe_463D49) {
+    Init(a, list, g_frontEndRequest.m_resultTextId);
+    if (g_frontEndRequest.m_grandPrix) {
         g_widgetMgr.m_w6620.Func_E54F0();   // 0xE54F0 CB3PostEventComponent::Func_E54F0 (this=EDI)
-        if (!g_fe_463D4A)
+        if (!g_frontEndRequest.m_moreRounds)
             m_4d = true;
-    } else if (g_fe_463D4F || (g_fe_463D4D && g_fe_463D4E && !g_fe_463D51)) {
+    } else if (g_frontEndRequest.m_crashParty || (g_frontEndRequest.m_twoPlayers && g_frontEndRequest.m_online && !g_frontEndRequest.m_teams)) {
         Func_E59A0(&g_widgetMgr.m_w6620);
     }
     return true;
@@ -287,7 +287,7 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 // FUNCTION: 0x00087b40
 bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
 {
-    Init(a, list, g_frontEndRequest.m_14);
+    Init(a, list, g_frontEndRequest.m_statsTextId);
     Func_E6780(&g_widgetMgr.m_w6620);
     if (!g_widgetMgr.m_w6620.m_active)
         a = false;
@@ -301,13 +301,13 @@ bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
 bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
 {
     int id = 0xF90;
-    if (!g_fe_463D4F) {
-        if (g_fe_463D4D) {
+    if (!g_frontEndRequest.m_crashParty) {
+        if (g_frontEndRequest.m_twoPlayers) {
             Func_E6B70(&g_widgetMgr.m_w6620);
             id = 0xB1A;
         } else {
             Func_E6780(&g_widgetMgr.m_w6620);
-            id = g_frontEndRequest.m_14;
+            id = g_frontEndRequest.m_statsTextId;
         }
     }
     Init(a, list, id);
@@ -322,7 +322,7 @@ bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
 // FUNCTION: 0x00087c30
 bool CMaskScreenView::PromptConfirm()
 {
-    Init(false, 0, g_frontEndRequest.m_14);
+    Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_38 = 2;
     SetPromptBar(0x124, 5);
     return true;
@@ -331,7 +331,7 @@ bool CMaskScreenView::PromptConfirm()
 // FUNCTION: 0x00087cb0
 bool CMaskScreenView::PromptSelect()
 {
-    Init(false, 0, g_frontEndRequest.m_14);
+    Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_38 = 1;
     SetPromptBar(0x123, 4);
     return true;
@@ -341,7 +341,7 @@ bool CMaskScreenView::PromptSelect()
 // The countdown prompt: the text is the screen's string with a number (21) formatted into it.
 bool CMaskScreenView::Func_87D30()
 {
-    Init(false, 0, g_frontEndRequest.m_14);
+    Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_38 = 3;
     *(float *)m_pad40 = g_k3A7950;
     int value = 21;
@@ -417,7 +417,7 @@ void C_vt_003ABE3C::Slot0()
     }
     if (view->m_4d) {
         int dir;
-        switch (g_frontEndRequest.m_arrowDir) {     // esc387: 0x463D40 (+0xC8), not m_1c
+        switch (g_frontEndRequest.m_seriesMedal) {  // esc387: 0x463D40 (+0xC8), not +0x1C
         case 0:
             dir = 0;
             break;
@@ -428,10 +428,10 @@ void C_vt_003ABE3C::Slot0()
             dir = 2;
             break;
         default:
-            dir = g_fe_463D57;
+            dir = g_frontEndRequest.m_titleStyle;
             break;
         }
-        g_widgetMgr.m_w0A98.SetArrow(dir, g_frontEndRequest.m_18);
+        g_widgetMgr.m_w0A98.SetArrow(dir, g_frontEndRequest.m_placeTextId);
         view->m_4d = false;
     }
     view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
@@ -1049,7 +1049,6 @@ CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
     { 15, 15 }, { 15, 15 }, { 0, 15 }, { 1, 15 }, { 0, 1 }, { 2, 1 }, { 2, 3 }, { 4, 5 }, { 15, 15 }, { 13, 14 },
 };
 CFrontEndRequest g_frontEndRequest;                      // 0x00463C78
-signed char g_fe_463D57;                                 // 0x00463D57
 UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
 SOnlineBoardRow g_onlineBoard[8];                        // 0x004686C0
 float g_fe_56C5C4 = StartValue(30.0f);                   // 0x0056C5C4

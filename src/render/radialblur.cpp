@@ -32,7 +32,8 @@ void Set2DMode(int mode);                                                       
 void Flush2D();                                                                 // 0x1C69C0
 extern unsigned int g_2dBatchCount;                                             // 0x004A1B9C
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);   // 0x1C75C0
-static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                           // 0x386738 (more entries follow)                                                  // 0x004D6C90
+extern const wchar_t kLoadingText[] = L"LOADING";                               // 0x00386720 (p5x: a constant array in the game)
+static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                         // 0x386738 (more entries follow)                                                  // 0x004D6C90
 
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 // The +0x70 block of InitBlurView: an inline helper (the split keeps the game's store order) that reads the audio
@@ -1205,10 +1206,10 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
 #define state ((char *)stateArg)
 #define blk ((char *)block)
 #define pl ((char *)placement)
-    // k1: one counter for every loop below, first used just before `model`: the order of their two reloads at 0x308B4 follows the
-    // symbol numbers modulo 64 (tools/padscan.py), and it is wrong at 4 of 64 pads here, at 16 with `i` declared at the loops.
-    int i = 0;
+    // k1: one counter for every loop below, first used beside `model`: the order of their two reloads at 0x308B4 follows the
+    // symbol numbers modulo 64 (tools/padscan.py). p3x: model first, wrong at 1 of 32 pads; the counter first, at 10 of 32.
     char *model = MvpF<char *>(pl, 0x40);
+    int i = 0;
     unsigned short arg = (unsigned char)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
     MvpF<void *>(state, 0x370) = &g_blurTabA;
     MvpF<char>(state, 0x374) = MvpF<char>(pl, 0x59);
@@ -1485,8 +1486,8 @@ void __stdcall RenderLoadingFrame(float progress)
     dark.w = 1.0f;
     dark *= tint;
     float size = s_scale.y * 40.0f;
-    DrawFontString(g_font, L"LOADING",
-                   (320.0f - HudFontTextWidth(g_font, (const unsigned short *)L"LOADING") * size * 0.5f) * s_scale.x,
+    DrawFontString(g_font, kLoadingText,
+                   (320.0f - HudFontTextWidth(g_font, (const unsigned short *)kLoadingText) * size * 0.5f) * s_scale.x,
                    s_textPos.y * s_scale.y, size, &dark.x);
 
     // The bar's frame, and its black inside one pixel in.

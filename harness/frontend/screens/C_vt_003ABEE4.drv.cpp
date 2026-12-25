@@ -34,12 +34,12 @@ bool CB3BackgroundComponent::Open(int mode)
 }
 SProfileRecord *g_profile;
 #include "profile/calculateddata.h"
-bool g_profileCopyB[0x58 * 4 + 2];
+SProfileUnlocks g_profileCopyB;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 // esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_profile, g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_ee4Escape2[] = { g_profileCopyB, &g_fe_46889C,
+void *volatile g_ee4Escape2[] = { &g_profileCopyB, &g_fe_46889C,
                                   &g_textBank, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_profile, &g_feCurrentScreen, &g_feFlag_55927D };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_ee4Rec;

@@ -13,8 +13,7 @@ char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 unsigned char g_playerOrder[8];
 int g_playerScore[8];
-bool g_fe_463D50, g_fe_463D51;
-void *volatile g_e59Escape[] = { g_netSessionStorage, g_playerOrder, g_playerScore, &g_fe_463D50, &g_fe_463D51 };
+void *volatile g_e59Escape[] = { g_netSessionStorage, g_playerOrder, g_playerScore };
 
 // 0x0FE590: inlined into 0xE59A0 (declared inline in the original); `extern inline` emits the out-of-line copy
 // 0xE5570 calls (esc514/esc607)

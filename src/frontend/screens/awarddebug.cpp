@@ -93,7 +93,6 @@ void C_vt_003ABFBC::BuildItems()
 
 extern const int g_goalTypes[20];       // 0x0039FBB0 profile counter picked by each goal
 extern const int g_goalTargets[20];     // 0x0039FC00
-extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 the copy of the unlocked tables
 
 // FUNCTION: 0x0007b4d0 ?RaiseGoalCounter@@YAXH@Z
 // Debug unlock of one goal: raises the profile counter the goal tests to at least its target
@@ -123,7 +122,7 @@ void RaiseGoalCounter(int goal)
     case 14: *(int *)((char *)rec + 0x154) = Max(*(int *)((char *)rec + 0x154), target); break;
     }
     ApplyProfile(rec);
-    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
 }
 #pragma inline_depth()
 

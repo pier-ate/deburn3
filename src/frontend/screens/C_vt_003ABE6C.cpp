@@ -75,7 +75,7 @@ bool C_vt_003ABE6C::Activate()
 void C_vt_003ABE6C::Func_76110()
 {
     CTimedScreenView *view = (CTimedScreenView *)this;
-    if (g_fe_463D4D || g_fe_463D51) {
+    if (g_frontEndRequest.m_twoPlayers || g_frontEndRequest.m_teams) {
         view->m_04 = g_audioTime + 5.0f;
         return;
     }
@@ -85,7 +85,7 @@ void C_vt_003ABE6C::Func_76110()
         view->m_04 = -1.0f;
 
     int style;
-    switch (g_frontEndRequest.m_c4) {
+    switch (g_frontEndRequest.m_medal) {
     case 0:
         style = 0;
         break;
@@ -99,7 +99,7 @@ void C_vt_003ABE6C::Func_76110()
         style = 5;
         break;
     }
-    const unsigned short *text = *(const unsigned short **)&g_frontEndRequest;
+    const unsigned short *text = g_frontEndRequest.m_title;
     if (text)
         g_widgetMgr.m_w0A98.SetText(style, text);
     else

@@ -31,8 +31,6 @@
 #define g_fe_55BDA0 IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0 saved tour pick: track lo/hi, event lo/hi, +0x10
 bool __stdcall NameEntryActivate(void *screen);   // 0x7A4F0 (screens_013.cpp)
 void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self);   // 0x6C700 (below)
-extern bool g_fe_463D4C;                // 0x00463D4C
-extern bool g_fe_463D52;                // 0x00463D52
 // The screen-code sequences of C_vt_003AC1C4 (.rdata, each ends with 3).
 static const unsigned char kSeq4EC[] = { 0, 3, 0, 0 };          // 0x0038D4EC
 static const unsigned char kSeq4F0[] = { 0, 1, 2, 3 };          // 0x0038D4F0
@@ -51,16 +49,16 @@ void FlowStepA(CFlowSel1C4 *self, int code)
     int textId;
     switch (code) {
     case 11:
-        if (g_fe_463D49)
+        if (g_frontEndRequest.m_grandPrix)
             textId = 0xB1D;
         else
-            textId = g_fe_463D4E ? 0x137 : 0x138;
+            textId = g_frontEndRequest.m_online ? 0x137 : 0x138;
         break;
     default:
-        textId = g_fe_463D49 ? 0xB1C : 0xB1E;
+        textId = g_frontEndRequest.m_grandPrix ? 0xB1C : 0xB1E;
         break;
     case 8:
-        textId = g_fe_463D49 ? 0xB1C : 0xB1E;
+        textId = g_frontEndRequest.m_grandPrix ? 0xB1C : 0xB1E;
         break;
     case 7:
         textId = 0x13C;
@@ -84,11 +82,11 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
         View(&g_screenMgr.m_s0D28)->Func_87BA0(a, (const unsigned short *)g_fe_467730);
         return;
     }
-    if (g_fe_463D4F) {
+    if (g_frontEndRequest.m_crashParty) {
         ((CTask *)*(void **)((char *)g_session + 0x1BC))->Slot5();
         return;
     }
-    if (g_fe_463D49 && g_fe_463D4A) {
+    if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds) {
         ((CSeries *)&g_game.series)->CSeries::Slot5();
         return;
     }
@@ -116,7 +114,7 @@ static __forceinline void FlowEndSequence()
 }
 
 // FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z
-// h10c 36 -> 0: only the driver was wrong (g_fe_463D4F, a field of the event request block, did not escape, so its load
+// h10c 36 -> 0: only the driver was wrong (g_frontEndRequest.m_crashParty, a field of the event request block, did not escape, so its load
 // passed the stores to m_18 / m_1c). Older history (h9c, 290 -> 36: the end-of-sequence code and the FlowStepB tail are written in both switches and merged by VC; `break` (not `return`) after the last statement of each case decides that the first copy is kept (276 -> 51); `list->pos--` on the member; one `fromMessage = true` after the inner if chain (51 -> 36). Left: ENTER's `cmp [ebp+0x10],K` is split into a load and a compare in ours; 21 spellings of that compare tried. Before that, 290 (esc327, was 310): the game has the case-7 end-of-sequence code and the case-3/4 FlowStepB tail once each (non-1c case 8 `m_1c = 1; jmp` into the former, non-1c case 3 jumps into the latter after its `movzx ecx,[pos]` with ecx = pos): two gotos with a shared pos local give exactly that code, but ours places both labelled blocks after the non-1c case 8 (its goto becomes the fallthrough) instead of in the m_1c switch; case 2 is ONE FlowStepB call on a char local set in both arms (the compiler tail-duplicates the call; the char phi lives in [esp+0xc], hence `mov byte [esp+0xc],cl; mov edx,[esp+0xc]; push edx`), now all rows equal. Tried: the 1-byte struct param (stack copy right, but temporaries built in the arg slot: 341), `b = 7; break` into one shared switch (no jump threading: 399), non-1c switch first with the labels in the else (404), inline helper twice, goto endSequence alone. Left also: the ENTER block's `cmp [ebp+0x10],K` / `mov cl,1` scheduling)
 // State at g_menuFlow+0x240 (the message/choice screens): runs a sequence of screen codes, stepping
 // through it with the screen results.
@@ -134,7 +132,7 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
                 g_game.Set2f0(&g_frontEnd);
                 break;
             case 8:
-                if (g_fe_463D49) {
+                if (g_frontEndRequest.m_grandPrix) {
                     ((CSeries *)&g_game.series)->Restart(true);
                     return;
                 }
@@ -174,7 +172,7 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
             case 3:
                 if (list->pos != 0) {
                     list->pos--;
-                } else if (g_fe_463D4C) {
+                } else if (g_frontEndRequest.m_D4) {
                     g_menuFlow.SetState(kState_228, 0);
                     return;
                 }
@@ -187,20 +185,20 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
         bool fromMessage = b == (int)((char *)&g_menuFlow + 0x228);
         m_18 = 0;
         m_1c = false;
-        if (g_fe_463D4F) {
-            if (!g_fe_463D4A)
+        if (g_frontEndRequest.m_crashParty) {
+            if (!g_frontEndRequest.m_moreRounds)
                 m_18 = kSeq4F0;
-            else if (g_fe_463D52)
+            else if (g_frontEndRequest.m_DA)
                 m_18 = kSeq4F4;
             else
                 m_18 = kSeq4EC;
             fromMessage = true;
-        } else if (g_fe_463D51) {
+        } else if (g_frontEndRequest.m_teams) {
             m_18 = kSeq4F8;
-        } else if (g_fe_463D4D) {
+        } else if (g_frontEndRequest.m_twoPlayers) {
             m_18 = kSeq4FC;
-        } else if (g_fe_463D49) {
-            if (g_fe_463D4A)
+        } else if (g_frontEndRequest.m_grandPrix) {
+            if (g_frontEndRequest.m_moreRounds)
                 m_18 = kSeq500;
             else
                 m_18 = kSeq504;
@@ -707,12 +705,5 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-bool g_fe_463D4A;                                        // 0x00463D4A
-bool g_fe_463D4C;                                        // 0x00463D4C
-bool g_fe_463D4D;                                        // 0x00463D4D
-bool g_fe_463D4E;                                        // 0x00463D4E
-bool g_fe_463D4F;                                        // 0x00463D4F
-bool g_fe_463D51;                                        // 0x00463D51
-bool g_fe_463D52;                                        // 0x00463D52
 unsigned short *g_fe_467730[2];                          // 0x00467730
 // ==== end of data ====

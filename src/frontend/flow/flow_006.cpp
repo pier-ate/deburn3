@@ -5,6 +5,7 @@
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
+#include "frontend/frontendrequest.h"
 #include "gamemodes/savestate.h"        // g_saveFlow
 
 // FUNCTION: 0x00067d10
@@ -49,15 +50,15 @@ void C_vt_003AC134::OnMessage(int msg, int a, int b, int c)
         case 2:
             switch (UnlockMenu().choice) {
             case 2:
-                g_fe_463D50 = false;
-                g_fe_463CE5 = true;
-                g_fe_463C98 = 9;
+                g_frontEndRequest.m_crashEvent = false;
+                g_frontEndRequest.m_countsForProfile = true;
+                g_frontEndRequest.m_statRows = 9;
                 g_menuFlow.SetState(kState_260, 0);
                 return;
             case 3:
-                g_fe_463D50 = true;
-                g_fe_463CE5 = true;
-                g_fe_463C98 = 0;
+                g_frontEndRequest.m_crashEvent = true;
+                g_frontEndRequest.m_countsForProfile = true;
+                g_frontEndRequest.m_statRows = 0;
                 break;
             default:
                 g_menuFlow.SetState(kState_138, 0);
@@ -74,8 +75,3 @@ void C_vt_003AC134::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_fe_463C98;                                         // 0x00463C98
-bool g_fe_463CE5;                                        // 0x00463CE5
-bool g_fe_463D50;                                        // 0x00463D50
-// ==== end of data ====

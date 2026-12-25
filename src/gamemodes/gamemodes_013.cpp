@@ -46,8 +46,7 @@ static __forceinline void ClearOnlinePadShort()
     *(short *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 0x42) = 0;
 }
 
-struct CFrontEndRequest;
-extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
+#include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CMenuFlow g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 void __stdcall Func_61FC0(const void *request);         // 0x00061FC0 (frontend/loadscreen.cpp)
@@ -695,7 +694,6 @@ bool CModeCOnline::Func_2A580()
 struct SProfileRecord;
 void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);   // 0x1B760 (include/frontend/loadscreen.h)
 void __stdcall RefreshMenuLists(CFrontEndRequest *req);                        // 0x62470 (include/frontend/loadscreen.h)
-static __forceinline bool &FrontEndRequestDirty() { return *(bool *)((char *)&g_frontEndRequest + 0x39c); }
 struct SPeerMsg;
 struct SPeerRec;
 void PackPeer(SPeerMsg *m, const SPeerRec *r);          // 0x102B80 (m=EAX, r=ECX; src/net/C_vt_003AC6E8.cpp)
@@ -903,9 +901,9 @@ bool Func_2A720()
             int b = *(int *)((char *)g_session + 0xc);
             (void)m;
             int v = GmLink()->Kind() == 5 ? slot->m_40 + g_73B938 : g_73B938;
-            if (FrontEndRequestDirty()) {
+            if (g_frontEndRequest.m_dirty) {
                 SProfileRecord *profile = g_profile;
-                FrontEndRequestDirty() = false;
+                g_frontEndRequest.m_dirty = false;
                 ProfileAdd(v, profile, a, b);
                 ApplyProfile(profile);
                 RefreshMenuLists(&g_frontEndRequest);

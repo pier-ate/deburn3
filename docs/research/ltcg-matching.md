@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 106 sections, 303 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 107 sections, 306 KB
 
 | # | Section | File |
 |---|---|---|
@@ -667,6 +667,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 648 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
 | 649 | o4x: one game object, one object of ours: the event request; ties on symbol numbers in a relink (2026-12-26) | this file |
 | 650 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
+| 651 | p3x: the front end's request 0x463C78 and the two profile copies are one object each; census of the parts that still stand alone (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3671,4 +3672,19 @@ ltcgfull_i29: 4,254 of 4,257, 0x5F4A0 gained, 0x186030 lost (rule 5).
 5. **A tie on the symbol pad can go away by moving one plain store.** 0x186030 is 0 at 56 of 64 pads and 6 at the others (tools/padscan.py), so relinks of other files lost it at random (m3s, m4x, m40x, m41x, m44x, m49x). `Q2.x = r; Q2.z = r; Q2.y = 0.0f;`
    instead of x, y, z is 0 at all 64 pads, with every other function of the file unchanged (build/agent_o5x/f/cor.py `qylast`; harness only, not in a relink, not applied). Try the store order of one vector with `padscan.py --spec`
    before calling a function a flipper.
+
+## p3x: the front end's request 0x463C78 and the two profile copies are one object each; census of the parts that still stand alone (2026-12-26)
+
+g_frontEndRequest (CFrontEndRequest, 0x3A0 bytes, include/frontend/frontendrequest.h) takes in 20 globals and a second view struct, g_profileCopyA / g_profileCopyB (0x44D240, 0x44D4B8) nine more. All members typed. Harness 0 lost;
+relink on ltcgfull_i30: 0x5C380 and 0x5F4A0 turned, both ties on the symbol pad (6 at 42 and 2 at 62 of 64 pads in the harness), 0xF31E0 gained.
+1. **Three signs give an object's extent, and the third is the best evidence of a bug.** (a) A clear or copy with a constant size (0x1B5C0 copies 0x9E dwords, then 0x58 dwords and a word). (b) One function reaches `[ptr + d]` through
+   the object's address (ResetFrontEndRequest 0x61B20 to +0x39C, 0x61BF0 to +0x39D). (c) A global the game only ever READS by its own address: its writes all go through a pointer to a bigger object. If that global is a definition of its
+   own in src/, its readers see 0 in a real link, and the harness still says MATCH. g_saveSpaceNeeded 0x44CB14 is written by CSaveJob::Setup 0x21C20 as `[this + 0x6C]`, g_font 0x4D6180 through g_graphicsManager.
+2. **Census** (build/agent_p3x/census.py on a finished link: constants and `this` pointers followed through registers, stack arguments and four levels of calls; readonly.py for sign c): 187 pairs in 30 containers, the big ones
+   g_statusTable 0x3F9CC0 (44 parts), g_graphicsManager 0x4D6170 (32), g_feFade 0x557880 (31), g_soundMgr 0x40B310 (13). The table is in build/reports/p3x.txt. No older tool gives it: aliasscan.py --class member-of-container
+   compares names at ONE address, addrcheck.py compares each operand with our own declaration (so it agrees with the split), datadefs.py container_extents knows only the objects of the constructor segments.
+3. **A tie between two locals: the number of bad pads is the distance between their FIRST USES.** 0x303D0 was 2 at 19 of 64 pads with the loop counter set just before `model`, and is 2 at 1 of 64 with `model` first (same two
+   lines, exchanged). 0xF31E0: both counters numbered before the colour: 11 bad pads -> 6. Exchange the two first uses before looking for another form.
+4. **An #include added to a shared header turns ties in files nobody touched** (eventrecords.cpp 0x5F0A0, 0x5F4A0, 0x5FD30 and 0xBA6A0 went 0 -> 2 / 6 in the harness while other batches edited headers). Compare padscan.py before
+   and after, not the score alone.
 

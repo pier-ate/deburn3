@@ -32,8 +32,6 @@ bool IsGoalDone(const SProfileRecord *record, int goal);        // 0x1D1D0 (reco
 // Placeholders for 0x1B5C0's callees and data (profile block 0x44CB20).
 void Profile_1AF70(SProfileRecord *record);         // 0x1AF70 (record=EDX)
 bool Profile_1B2B0(SProfileUnlocks *dst);           // 0x1B2B0 (dst=EDX)
-extern bool g_profileCopyA[0x9E * 4];               // 0x0044D240
-extern bool g_profileCopyB[0x58 * 4 + 2];           // 0x0044D4B8
 extern int  g_profileResets;                        // 0x0044CFC0 (g_profile+4)
 extern const int g_goalCarTable[20];                // 0x0039FB00
 bool Profile_1B3A0(CB3ProfileCalculatedData *data); // 0x1B3A0 (data=EDX)
@@ -81,10 +79,10 @@ bool ResetProfile(SProfileRecord *record)
     Profile_1AF70(record);
     memset(g_raceStats.goalMet, 0, 20);
     Profile_1B3A0(&g_calculatedData);
-    Profile_1B2B0((SProfileUnlocks *)g_profileCopyB);
-    memcpy(g_profileCopyA, &g_calculatedData, sizeof(g_calculatedData));
+    Profile_1B2B0(&g_profileCopyB);
+    memcpy(&g_profileCopyA, &g_calculatedData, sizeof(g_calculatedData));
     ApplyProfile(record);
-    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     g_profileResets++;
     return true;
 }
@@ -267,8 +265,6 @@ void SProfileRecord::Stamp()
                   + t.wMinute) * 60) + t.wSecond;
 }
 
-// 0x44D4FB: copy of the goal flags (inside g_profileCopyB, which starts at 0x44D4B8).
-extern bool g_goalDoneCopy[20];
 bool AllGoalsDoneFor(int key);                          // 0x1D010 (key=ECX)
 
 // FUNCTION: 0x0001bdb0
@@ -282,7 +278,7 @@ int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)
             continue;
         int count = 0;
         for (int i = 0; i < 20; i++) {
-            if (g_goalCarTable[i] == cup && g_goalDoneCopy[i])
+            if (g_goalCarTable[i] == cup && g_profileCopyB.m_targetMet[i])
                 count++;
         }
         if (count < 5)
@@ -826,15 +822,13 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
 
 // FUNCTION: 0x0001e4c0 Func_1E4C0
 // As Func_1E3D0, but skipping what the profile has marked done (flag=EAX, record=EBX, region on the stack).
-extern bool g_44D558[kNumVehicleIds];   // 0x0044D558
-extern bool g_44D50F[kNumEvents];       // 0x0044D50F (g_goalDoneCopy+0x14)
 // Return true if the profile still has something not yet obtained in the given region: a locked vehicle (carMode) or an event (otherwise).
 bool __stdcall Func_1E4C0(bool carMode, SProfileRecord *record, int region)
 {
     if (carMode) {
         int rank = Func_1E050();
         for (int vehicle = 0; vehicle < kNumVehicleIds; vehicle++) {
-            if (Func_1E2B0(record, vehicle, rank) && IsInRegion(vehicle, region) && !g_44D558[vehicle])
+            if (Func_1E2B0(record, vehicle, rank) && IsInRegion(vehicle, region) && !g_profileCopyB.m_crashUnlocked[vehicle])
                 return true;
         }
         return false;
@@ -849,7 +843,7 @@ bool __stdcall Func_1E4C0(bool carMode, SProfileRecord *record, int region)
             CgsID id = g_events[ev];
             if (id < kNumEventGroups)
                 id = g_eventGroups[id][0];
-            if (region == GetTrackRegion(TrackIndexOf(GetEventTrack(id))) && !g_44D50F[ev])
+            if (region == GetTrackRegion(TrackIndexOf(GetEventTrack(id))) && !g_profileCopyB.m_eventUnlocked[ev])
                 return true;
         }
     }
@@ -1201,7 +1195,7 @@ void Profile_1BFD0(SProfileRecord *record)
     *(int *)(raw + 0x374) = 1000;
     *(int *)(raw + 0x378) = 1000;
     *(int *)(raw + 0x37C) = 1000;
-    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
 }
 
 // FUNCTION: 0x0001c1d0
@@ -1211,7 +1205,7 @@ void Profile_1C1D0(SProfileRecord *record)
 {
     SSelectView *view = (SSelectView *)record;
     char *raw = (char *)record;
-    memcpy(&g_calculatedData, g_profileCopyA, sizeof(g_calculatedData));
+    memcpy(&g_calculatedData, &g_profileCopyA, sizeof(g_calculatedData));
     for (int i = 0; i < 0x49; i++)
         view->eventLevel[i] = (char)0xFF;
     view->eventIndex = (char)0xFF;
@@ -1248,7 +1242,7 @@ void Profile_1C1D0(SProfileRecord *record)
     *(int *)(raw + 0x374) = 0;
     *(int *)(raw + 0x378) = 0;
     *(int *)(raw + 0x37C) = 0;
-    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
 }
 
 #include "core/textbank.h"
@@ -1985,9 +1979,6 @@ extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 3, 3, 3, 4, 4, 4 }; /
 extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
 extern const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3, 6, 8, 4, 5, 10, 7, 9, 14, 6, 7, 14 }; // 0x0039FBB0
 extern const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2, 10, 1, 2, 2, 3, 20, 1, 1500, 15, 40, 2000 }; // 0x0039FC00
-bool g_profileCopyA[0x9E * 4];                           // 0x0044D240
-bool g_profileCopyB[0x58 * 4 + 2];                       // 0x0044D4B8
-bool g_goalDoneCopy[20];                                 // 0x0044D4FB
-bool g_44D50F[kNumEvents];                               // 0x0044D50F
-bool g_44D558[kNumVehicleIds];                           // 0x0044D558
+CB3ProfileCalculatedData g_profileCopyA;                 // 0x0044D240
+SProfileUnlocks g_profileCopyB;                          // 0x0044D4B8
 // ==== end of data ====

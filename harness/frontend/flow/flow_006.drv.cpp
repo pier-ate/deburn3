@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/flow/flow_006.cpp.
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
+#include "frontend/frontendrequest.h"
 #include "gamemodes/savestate.h"
 #include "common/conv.h"
 
@@ -18,9 +19,8 @@ char g_saveFlowStorage[0x18];
 #pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-extern int g_fe_463C98;
-extern bool g_fe_463CE5;
-extern bool g_fe_463D50;
+CFrontEndRequest g_frontEndRequest;
+void *volatile g_escape[] = { &g_frontEndRequest };
 
 // 0x7AC40 C_vt_003AC05C::Activate: this on the stack, ret 4.
 bool C_vt_003AC05C::Activate()

@@ -19,8 +19,6 @@
 #include "frontend/menuflow.h"
 #include <string.h>
 
-extern bool g_profileCopyB[];  // 0x0044D4B8 the copy of the unlocked tables
-
 extern int g_saveSpaceNeeded;           // 0x0044CB14 (profile block)
 extern int g_saveSpaceFree;             // 0x0044CB18
 void ShowPrompt6Off();                  // 0x00080170 (screens_019)
@@ -244,7 +242,7 @@ void C_vt_003ABEF4::Slot1()
 {
     ResetSaveFlows();
     ApplyProfile(g_profile);
-    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
+    memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
 }
 
 // FUNCTION: 0x0007dee0 (harness MATCH since p386; old note: the original pushes ebx right after the first compare (before the jne); ours pushes it only around the Func_D0890 call; everything else matches; tried: nested ifs, early returns, box reference local, ebx stand-in shapes)

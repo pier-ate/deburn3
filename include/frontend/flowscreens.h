@@ -20,11 +20,6 @@ struct CUnlockMenuView
 };
 inline CUnlockMenuView &UnlockMenu() { return *(CUnlockMenuView *)&g_screenMgr.m_s0F14; }
 
-// Race-award view settings (0x463C98..0x463D50; owner unknown, near g_flowMessage 0x463C48).
-extern int  g_fe_463C98;                // 0x00463C98
-extern bool g_fe_463CE5;                // 0x00463CE5
-extern bool g_fe_463D50;                // 0x00463D50
-
 
 // ---- W4A (wave 4) additions ----------------------------------------------------------------
 

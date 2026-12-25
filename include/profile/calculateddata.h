@@ -54,4 +54,8 @@ typedef char CheckSize_CB3ProfileCalculatedData[sizeof(CB3ProfileCalculatedData)
 
 extern CB3ProfileCalculatedData g_calculatedData;               // 0x0044CFC8
 
+// Copies made whole (ResetProfile 0x1B5C0: rep movsd of 0x9E dwords, then of 0x58 dwords and a word), one object each (p3x).
+extern CB3ProfileCalculatedData g_profileCopyA;                 // 0x0044D240 as a new profile has it
+extern SProfileUnlocks          g_profileCopyB;                 // 0x0044D4B8 before the last race: what is open now and not here is new
+
 #endif

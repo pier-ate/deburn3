@@ -53,7 +53,7 @@ g_messageWidget1,class CMessageWidget { public: char m[0x138]; }; CMessageWidget
 g_popupBarWidget,class CB3HUDCrashCombo { public: char m[0x728]; }; CB3HUDCrashCombo g_popupBarWidget;
 g_positionWidget0,class CB3HUDPos { public: char m[0x58]; }; CB3HUDPos g_positionWidget0;
 g_positionWidget1,class CB3HUDPos { public: char m[0x58]; }; CB3HUDPos g_positionWidget1;
-g_profileCopyB,bool g_profileCopyB[0x58 * 4 + 2];
+g_profileCopyB,struct SProfileUnlocks { public: char m[0x162]; }; SProfileUnlocks g_profileCopyB;
 g_profileResets,int g_profileResets;
 g_raceCamLock,struct CLock { public: char m[0x10]; }; CLock g_raceCamLock;
 g_replayCameraBase,int g_replayCameraBase;
