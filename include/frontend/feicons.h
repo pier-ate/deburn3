@@ -77,8 +77,9 @@ struct CFeSpriteDef
     // 0xF9240 (render_007): this/anchor/colour/flag on the stack (ret 0x10), id=EAX, kind=ECX,
     // size=ESI, pivot=EDI.
     void SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool flag);
-    // 0xF9320 (render_007): this=ESI, size=EDI, id=EBX, the rest on the stack (ret 0x14).
-    void SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag);
+    // 0xF9320 (render_007): this=ESI, size=EDI, id=EBX, the rest on the stack (ret 0x14). size stands before id: arguments are set up from
+    // right to left, and the caller 0xBCBA0 ends id's register before it sets EDI (m42x).
+    void SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, const CVec2 *size, int id, bool flag);
     // 0xF2140 (render_001): this on the stack, id=ECX, pivot=EDX, anchor=ESI, ret 4.
     void SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id);
     // 0xF24A0 (p41; placeholder name, not decompiled): this=EAX, pivot=ESI, anchor=EDI, flags on the stack

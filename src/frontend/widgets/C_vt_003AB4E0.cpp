@@ -1048,10 +1048,10 @@ static __forceinline CVec2 *EntryPos(CVec2 *out, CB3CarouselComponent *w, int in
 static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor, const CVec4 *colour, int cls, int id,
                                          const CVec2 *size, bool flag)
 {
-    spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, id, size, flag);
+    spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, size, id, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m31w 14 unchanged, 30 builds on m10w's 10: id and pal have equal counts and id reaches 2 first (tools/slotorder.py); pal read volatile in front of the call puts both slots right but moves `movsx ecx,[cls]` behind it: 31. Names 10. m21w 14 unchanged, 9 builds: equal arms on &colour 14, the id stored from a local between the two heights 14, with m_state read first 20. m17w 14 unchanged, 10 builds on m10w's 10: pal as a union, id / pal as one-element arrays, id read back before the size or the call, a volatile pal store: all 10.
+// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING m42x 14 -> 6: SetupVehicleIcon's parameters are (.., size, id, flag), CONV_EXPOSE(id) gone; left: `push 0` before `lea eax,[colour]`. m31w 14 unchanged, 30 builds on m10w's 10: id and pal have equal counts and id reaches 2 first (tools/slotorder.py); pal read volatile in front of the call puts both slots right but moves `movsx ecx,[cls]` behind it: 31. Names 10. m21w 14 unchanged, 9 builds: equal arms on &colour 14, the id stored from a local between the two heights 14, with m_state read first 20. m17w 14 unchanged, 10 builds on m10w's 10: pal as a union, id / pal as one-element arrays, id read back before the size or the call, a volatile pal store: all 10.
 // m16w 14 unchanged, 48 builds, m10w's 10 stays the best: on it, id / pal in one struct 38, in other
 // scopes 10, extra uses of pal 10 or of id 37, id in the sprite's variable 28; CONV_EXPOSE(id) at seven other places 14. m14w 14 unchanged, on m10w's 10: a dead first value of pal or id 10 (the slots stay exchanged), the flag as an exposed local 80. m12w 14 unchanged, 8 forms: volatile id store at each place 14-20, the flag in equal arms 14, SetupIcon through a helper 38. m10w 14 unchanged, not applied 10 (31 builds): no CONV_EXPOSE(id), the id read volatile in the
 // SetVehicleIcon call: the store sits as in the game; left: id / pal in each other's slot and the `push 0`. m9w 14 unchanged, 22 forms: a volatile store of the id after the height 12, not applied. 14, h16w 16 -> 14: SetupIcon (feicons.h) takes (anchor, pivot, size, kind, id, colour, flag); left: `push 0` before the colour's lea, the id store two rows late. MVP draft, mvploop11; esc265 (ddc's body): EntryPos/SetVehicleIcon
@@ -1096,7 +1096,6 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
         int kind = w->m_234;
         if (kind == 4) {
             int id = it->idx;
-            CONV_EXPOSE(id);            // the game keeps id in memory ([esp+0x3c], stored at 0xBCCA3)
             float h = 120.0f;           // (120, 60) / the selected (150, 75): local_60, local_70 of 0xBCBA0
             float glyph = 60.0f;
             if (w->m_state == 0 && w->m_pos == idx && it->f6) {

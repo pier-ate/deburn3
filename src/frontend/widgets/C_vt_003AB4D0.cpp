@@ -4109,7 +4109,14 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
 // helper's `anchor - pivot` sum in its own pair ([esp+0x18], size at 0x10 sharing the dead parent slot,
 // pivot 0x20, anchor 0x28) where ours folds the sum into anchor's pair (0x28) and puts size at 0x18; tried:
 // `spr->pos = anchor - pivot` / named `CVec2 pos` local / size declared first (all 84 or 60, no slot change).
-// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING m35x 2 unchanged, 6 builds: the layer sum or the parent under a name in the loop, a layer counter, a dead read of the parent. m13w 2 unchanged, 11 forms: equal arms on parent, layer, slot and result, in and before the loop, 2-205. m10w 2 unchanged, 8 forms (parent volatile, equal arms); the quad is filled by FeEndViewQuad. m9w 2 unchanged, 10 forms. i3w 48 -> 2: each pair of sprites is a loop of two that
+// CFeTexDict::Alloc 0x1C6850 with the layer as the first parameter (m9h, defined in src/hud/hud_012.cpp; /OPT:ICF folds the two bodies).
+struct CTexDictNodes : CFeTexDict
+{
+    CFeSpriteDef *AllocNode(int layer, int parent);
+};
+
+// FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (MATCH m42x 2 -> 0, 1 build: the first loop calls CTexDictNodes::AllocNode(layer, parent):
+// arguments are set up right to left, so the parent is loaded and pushed before the layer sum takes EAX. History: m35x 2 unchanged, 6 builds: the layer sum or the parent under a name in the loop, a layer counter, a dead read of the parent. m13w 2 unchanged, 11 forms: equal arms on parent, layer, slot and result, in and before the loop, 2-205. m10w 2 unchanged, 8 forms (parent volatile, equal arms); the quad is filled by FeEndViewQuad. m9w 2 unchanged, 10 forms. i3w 48 -> 2: each pair of sprites is a loop of two that
 // VC unrolls: all slots and SIB orders follow. Left: `parent` goes through ECX in the Alloc loop, the game's through EAX (20
 // forms of the loop, the locals' order and a wrapper: all 2; CFeTexDict::Alloc's parameter order is settled, esc621).
 // i1w 60 -> 48: the quad's four points built before
@@ -4126,7 +4133,7 @@ void CB3SatNavComponent::Func_DDCF0()
     int layerFar = layer + 10;
     // i3w: every pair is a loop of two, which VC unrolls (48 -> 2)
     for (int i = 0; i < 2; i++)
-        (&Raw<CFeSpriteDef *>(0x204))[i] = g_feTexDict.Alloc(parent, i + layer);
+        (&Raw<CFeSpriteDef *>(0x204))[i] = ((CTexDictNodes &)g_feTexDict).AllocNode(i + layer, parent);     // m42x
     for (int i = 0; i < 2; i++) {
         (&Raw<CFeSpriteDef *>(0x20C))[i] = AllocInline(layerC + i, parent);
         g_feTexDict.m_layers[layerC + i].mode = 8;

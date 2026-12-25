@@ -63,7 +63,7 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
 // (id=EBX direct, ret 0x14: esc10 R7d. The pos.x store lands before the pos.y spill only with the `off` local
 // and 1.0 read from the incomplete array g_k3B168C[] (ddc project's form; esc240): literal 1.0f scores 8.)
 // Callers 0xBCDC8. size=EDI, id=EBX (kept as a byte at +0x30), this=ESI.
-void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag)
+void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, const CVec2 *size, int id, bool flag)
 {
     mode = 0;
     kind = 4;

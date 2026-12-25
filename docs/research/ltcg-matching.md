@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 195 sections, 599 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 196 sections, 600 KB
 
 | # | Section | File |
 |---|---|---|
@@ -620,7 +620,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 602 | t4x: the instruction scheduler and the scratch registers (2026-12-25) | this file |
 | 603 | m40x: computing a register-role leftover (2026-12-25) | this file |
 | 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
-| 605 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
+| 606 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7170,6 +7171,15 @@ Read from the running C2.Dll; each rule on ONE function. Tool `tools/reloadorder
    which can exchange constants far away; a plain copy (`CVec4 out = end;`) brings it back.
 3. A spilled value read, changed and written back in one row (`add [slot],k` split in three) takes its register from a ring of its own (0x10785179): EAX,
    ECX, EDX, ESI, EDI, EBX, from EAX in EVERY BLOCK, walked from the block's end. So the register tells the row's place from the end (0x4FCA0, no match yet).
+
+## m42x: a callee's parameter order decides the caller's registers (2026-12-25)
+
+Arguments are set up from right to left over the callee's DECLARATION, also when LTCG passes them in fixed registers. An argument that is set up later keeps its
+value alive longer, and a value alive while another argument register is written cannot use that register. 0xBCBA0 calls 0xF9320 SetupVehicleIcon(size EDI, id EBX):
+declared (.., id, size, flag) the caller writes EDI = &size while id is still alive, so id can only take ESI and the loop's `idx` goes to EDI, 34 register rows; declared
+(.., size, id, flag) all 34 turn (14 -> 6) and the callee itself still matches. `python tools/regorder.py 0x<va> --costs` shows it as a neighbour that can take one register only.
+The same rule orders pushes: 0xDDCF0's last two rows were the order of `layer` and `parent`, solved by calling the folded twin of CFeTexDict::Alloc 0x1C6850 that takes them
+the other way round (CTexDictNodes::AllocNode, already in hud_012.cpp).
 
 ## k2x: why a load pair follows the number of symbols in front of the file (2026-12-25)
 

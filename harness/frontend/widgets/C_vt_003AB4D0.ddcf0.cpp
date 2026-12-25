@@ -17,3 +17,38 @@ CFeUVRect g_feIconUVs[16];
 static volatile int g_ddcf0Sink;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_ddcf0Sink = (int)spr; }
 void FeEndView(int unused, const CFeBounds *bounds) { ASM_OPAQUE(); g_ddcf0Sink = unused + (int)bounds; }
+
+// m42x: CTexDictNodes::AllocNode (layer, parent), the real body from src/hud/hud_012.cpp (folded into CFeTexDict::Alloc 0x1C6850 by /OPT:ICF)
+struct CTexDictNodes : CFeTexDict
+{
+    CFeSpriteDef *AllocNode(int layer, int parent);
+};
+
+static inline CFeBlock *MoveBlock(CFeBlockList *list)
+{
+    CFeHeap *heap = list->heap;
+    CFeBlock *b = heap->freeList;
+    if (!b)
+        return 0;
+    heap->freeList = b->next;
+    if (b->next)
+        b->next->prev = 0;
+    CFeBlock *used = list->used;
+    if (!used) {
+        b->next = used;
+    } else {
+        b->next = used;
+        used->prev = b;
+    }
+    list->used = b;
+    return b;
+}
+
+CFeSpriteDef *CTexDictNodes::AllocNode(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeBlock *block = MoveBlock(&m_layers[layer].blocks);
+    char *spr = (char *)(block + 1);
+    *(int *)(spr + 0x38) = parent;
+    return (CFeSpriteDef *)spr;
+}
