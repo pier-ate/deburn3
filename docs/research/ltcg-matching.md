@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 213 sections, 640 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 214 sections, 642 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,22 +623,23 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
-| 609 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
-| 610 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
-| 611 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
-| 612 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
-| 613 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 614 | m45x: the operand key of a load (2026-12-25) | this file |
-| 615 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 616 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 617 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 618 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 619 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
-| 620 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
-| 621 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
-| 622 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
-| 623 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
+| 608 | m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25) | this file |
+| 609 | m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25) | this file |
+| 610 | m54x: volatile in a matching callee, reads through the helper's own parameter (2026-12-25) | this file |
+| 611 | m56x: functions that match alone and differ in the whole-program link (2026-12-25) | this file |
+| 612 | m55x: the 100-block limit, arrays against named objects, values without a variable (2026-12-25) | this file |
+| 613 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 614 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 615 | m45x: the operand key of a load (2026-12-25) | this file |
+| 616 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 617 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 618 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 619 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 620 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 621 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 622 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
+| 623 | m58x: choose the form by its forced score, and pins that hold loads back (2026-12-25) | this file |
+| 624 | m57x: a loop body as an inlined function, and distances between pointer numbers (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7226,6 +7227,25 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
 6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
 7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## m61x: registers that flip with every edit, by-value products, opaque callees (2026-12-25)
+
+0x11C7C0 71 -> MATCH (plain C++, also in a relink); 0x11D460 stays 0 alone and 6 in the link, cause known. Evidence in batches/m61x.md.
+1. **A loop whose registers flip with every edit BEHIND it hangs on a few operand orders decided by a symbol number modulo 4.** Do not judge forms by the total score: list the decisions
+   (tools/opsort.py), build each form with four number pads (0, +1, +2, -1) and take the pad away at the end by natural wording. Shifts measured: expanded helper in a later loop -1; walking
+   pointer or unnamed address +1; two scalars without a name +2; a second definition of a named local +2; a named divisor +1; a variable instead of its copy -1; dead locals 0.
+2. A load through a NAMED pointer (member access) keeps its operand order whatever the numbers are; `*(T *)(c + off)` makes an address temporary with one of four keys and does not.
+3. **Registers "named values first, the product last" = the product is a TEMPORARY**: a by-value `__m128 ScaleRow(__m128 v, float s)`, not `CVec4 operator*`.
+4. `mulps a,s; movaps b,a; movaps a,[row]; mulps a,s; addps a,b` = a sum of two by-value products.
+5. Two scalars alive at once = both given to one constructor, `CVec2 push(dv.x * k, dv.y * k)`. A float used once is replaced by its expression.
+6. Two `lea` in front of a loop: a walking pointer or an unnamed index address is set up first, a named `base + i * N` second.
+7. The PS2 build's inline signatures tell which matched member functions a big function expands (0x11C7C0 expands GetPointVelocity 0x1066A0).
+8. More than about 100 numbered copies in one build change the inlining. Stay below 90.
+9. **0 alone and wrong in the link: exchange the opaque stand-ins of the callees for the REAL bodies one by one** in a scratch build. When the harness shows the link's score, the guilty
+   callee is known and forms cost seconds (0x11D460: CgsIDToTrimmedString 0x1AED30).
+10. An opaque stand-in kills even a `static float` that nothing writes; a callee whose body the compiler knows does not. So a harness MATCH can rest on an unknown call the link lacks.
+11. A swapped pair of reloads far from its cause: compare the instruction list at the start of the register pass (C2.Dll 0x10782473) in harness and link. A freed live-range number is
+    reused last in, first out, so one global dropped a round earlier renames all later pieces.
 
 ## m60x: value numbers from bool helpers, re-reads that belong to the call site (2026-12-25)
 

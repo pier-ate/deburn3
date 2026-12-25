@@ -3758,10 +3758,26 @@ struct CBicycleTrig : CVec4
 // The front wheels' steer angle, degrees to radians.
 static inline float SteerRadians(float deg) { return deg * g_k3A1248; }
 
-// FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (NONMATCHING 71; m43y 599 -> 71: the head, the whole four-step loop and
-// every stack slot are the game's now, 609 of 609 instructions; how: ltcg-matching.md "m43y". Left, behind the loop: row 2 * dz copied to XMM2 before row 0 * dx,
-// w loaded before inertia * dt (0x11D139, 0x11D14F), the order of the cross product's halves (0x11D11E), +0xB0 loaded before the wheel's cross product (0x11D290).
-// Tried for these: ~300 forms of the sum, the push, the yaw push and the wheel's velocity (build/agent_m43x/s83.py .. s96.py).
+// m61x: the wheel angle read as a member: a load through the car's own pointer sorts in front of the constant (0x11C960, 0x11CEDD) whatever the
+// symbol numbers are; CarAt's computed address has one of four keys. TODO(merge): CPlayerCar +0x1164.
+struct CSteeredCar { char pad0[0x1164]; float m_steerAngle; };
+
+// m61x: a matrix row times a scalar as a plain value, the same helper as render_022's.
+static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
+
+// m61x: 0x001066A0 (CPlayerCar::VelocityAt; PS2: GetPointVelocity), which the game expands here: m_B0 + m_D0 x (p - position).
+static __forceinline CVec4 PointVelocity(const CPlayerCar *car, const CVec4 &p)
+{
+    CVec4 turn;
+    turn = Vec4Cross(car->m_D0, Vec4Sub(p, ((const CCarEntity *)car)->GetPosition()));
+    CVec4 r;
+    r.v = _mm_add_ps(turn.v, *(const __m128 *)&car->m_B0);
+    return r;
+}
+
+// FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (MATCH, m61x 71 -> 0: the wheel loop reads the mount's velocity through the
+// expanded GetPointVelocity, the push and both torques add ScaleRow's values, the push's scalars go through CVec2's constructor; what was left then hung on two
+// symbol numbers of the four-step loop (0x11CB9F, 0x11C960); how: ltcg-matching.md "m61x". m43y 599 -> 71: the head, the four-step loop and the stack slots.
 // Older notes describe earlier sources. i9p 687 -> 599.
 // h11v 959 -> 687: `front` and `force` as CVec2 locals at function scope (the front axle's velocity; the rear tyre's force in the car's frame, summed BEFORE the front part is added: rounding fix), `vel` written member by member, slipMag without an initialiser (734 with one), the `spin < 0` arm first, at / f / the torque sums as separate statements, the parking tail through a scaled copy (`slow`) stored by component; left: XMM allocation and slots of the four-step loop; the game forms (1 / slipMag * g) twice, ours once; older: w48b 1067 -> 959 (insns 585 of 609, skeleton 297 -> 226): the sideways/forward velocity is a CVec2 pair `vel` built by a by-value helper (GroundVelocity: named local copied out through two integer registers) and advanced in place by the sub-steps, `const CVec2 vel0 = vel`, the force `dv = vel - vel0` (CVec2 operator-: its result copy gives the game's `mov ecx,[esp+0x8c]; mov [esp+0x9c],ecx` moves) then `dz = dv.y * k` (1067 -> 987); the four trig values built member by member in the temporary's constructor (`x = Sin(yaw); y = Cos(yaw); z = Sin(steerRad); w = Cos(steerRad)`: each fstp result moves to its member before the next call as the game: 959; the earlier argument-list form stored all four after the calls); the lever arm r as `(GetPosition() - up * arm) - GetPosition()` (two by-value row-3 copies through integer registers, insns 579; alone it scored worse until) the torque as `T += Vec4Cross(r, f)` (SIMD shufps form: 1074 -> 1015); the wheel mount point transformed in place (`p = TransformPoint(*m, p)`: the game's dead copy of the result into p's slot, 1015 -> 999); left: h / w / yaw slots (game h=[esp+0x18], w=[0x84], yaw=[0x58]; ours h at 0x100), the loop's xmm allocation, the first loop's scalar order (skeleton blocks at insns 126-330), frame; (older: w36a 1115 -> 1067 (wheel loop: mount row 3 copied as a `.v` (movaps) then lp.y, and the car position copied by value (`const CVec4 pos`) before `p - pos`, as in the game); tried w36a, worse: `ent->GetPosition()` twice in the torque arm (1123, skeleton 304 -> 320); left: calls 1 = 1 (TransformDirection), insns 554 vs 609: the game keeps dz/dx and the trig members in memory (int moves `mov eax,[esp+0x88]; mov [esp+0x98],eax`), frame 0x124; loop allocation differs; w9b 1124 -> 1115: the four trig values are ONE CVec4 built from a temporary, `CVec4 trig = CBicycleTrig(..)`: the game's slots 0x30..0x3c are the temporary's members, 0x60..0x6c the copy (the integer-move copies and the movss reload are the memberwise CVec4 copy); the constructor lists its arguments in reverse because they are evaluated right to left (sin yaw, cos yaw, sin steer, cos steer as the game); left: the game stores each fstp result straight into the temporary's member (`fstp [0xc4]; movss xmm1,[0xc4]; movss [0x30],xmm1`), the frame (0x124 vs ours) and the loop's register allocation)
 // (score 1129 -> prologue, Dot/TransformDirection call and first lines agree; frame is 0x20 smaller than the game's
@@ -3784,7 +3800,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     float invMass = 1.0f / CarAt<float>(c, 0x1F0);
     float h = dt * 0.25f;
     float yaw = 0.0f;
-    CarAt<float>(c, 0x1164) = 0.0f - CarAt<float>(c, 0x13B0) * CarAt<float>(c, 0x1408);
+    ((CSteeredCar *)car)->m_steerAngle = 0.0f - CarAt<float>(c, 0x13B0) * CarAt<float>(c, 0x1408);
     CarAt<int>(c, 0x1524) = 0;
     float w0 = CarAt<CVec4>(c, 0xD0).Dot(m->row[1]);
     float w = w0;
@@ -3804,7 +3820,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     float frl = 0.0f, frn = 0.0f;       // the rear tyre's force: sideways, lengthways
     float ff = 0.0f;                    // the front tyre's force
     for (int i = 0; i < 4; i++) {
-        float steerRad = SteerRadians(CarAt<float>(c, 0x1164)) + yaw;
+        float steerRad = SteerRadians(((CSteeredCar *)car)->m_steerAngle) + yaw;
         CVec4 trig = CBicycleTrig(yaw, steerRad);
         // m43y: the sideways speeds get their first value between s and co (no code): their numbers then lie below those of co, ss and cs, as
         // the game's products have them (co * rx 0x11CBE0, cs * front.x 0x11CE1A)
@@ -3865,7 +3881,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
             ff = ff * -1.0f;
         // m43y: the sums first, then the four steps, in the game's order
         CVec2 total(cs * ff + force.x, nss * ff + force.y);
-        float tz = Cos(SteerRadians(CarAt<float>(c, 0x1164))) * ff + nfrl;
+        float tz = Cos(SteerRadians(((CSteeredCar *)car)->m_steerAngle)) * ff + nfrl;
         vel.x = total.x * h * invMass + vel.x;
         vel.y = total.y * h * invMass + vel.y;
         w = tz * h * inertia + w;
@@ -3875,10 +3891,10 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
         CarAt<int>(c, 0x14A8) = 1;
     const CVec2 dv = vel - vel0;
     float k = CarAt<float>(c, 0x1F0) / dt;
-    float dz = dv.y * k;
-    float dx = dv.x * k;
-    CVec4 f = m->row[2] * dz;
-    f += m->row[0] * dx;
+    CVec2 push(dv.x * k, dv.y * k);     // m61x: through the constructor: both products are values of their own (0x11D02C, y's in XMM2)
+    // m61x: ScaleRow, not operator*: the products are temporaries and get their registers last (0x11D06F, 0x11D165)
+    CVec4 f;
+    f.v = _mm_add_ps(ScaleRow(m->row[0].v, push.x), ScaleRow(m->row[2].v, push.y));
     // m43y: the push at the axle's height, and both divisions by the inertia (0x11D169, 0x11D1C5), as in the game
     CVec4 off = m->row[1] * (CarAt<float>(c, 0x1370) * -0.5f);
     CVec4 at = ((CCarEntity *)car)->GetPosition();
@@ -3886,25 +3902,19 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     at -= off;
     CVec4 r = Vec4Sub(at, ((CCarEntity *)car)->GetPosition());
     CarAt<CVec4>(c, 0x100) += Vec4Cross(r, f);
-    float yawRate = w;                  // after the four steps
     float inertiaDt = inertia * dt;
-    CarAt<CVec4>(c, 0x100) += m->row[1] * ((yawRate - w0) / inertiaDt);
-    float damp = (CarAt<float>(c, 0x13B4) - Abs(CarAt<float>(c, 0x1408))) * CarAt<float>(c, 0x13B8) * yawRate;
+    CarAt<CVec4>(c, 0x100).v = _mm_add_ps(CarAt<CVec4>(c, 0x100).v, ScaleRow(m->row[1].v, (w - w0) / inertiaDt));
+    float damp = (CarAt<float>(c, 0x13B4) - Abs(CarAt<float>(c, 0x1408))) * CarAt<float>(c, 0x13B8) * w;
     damp /= inertia * dt;
     damp = 0.0f - damp;
-    CarAt<CVec4>(c, 0x100) += m->row[1] * damp;
-    for (int i = 0; i < 2; i++) {
-        char *wr = c + 0x820 + i * 0xC0;
+    CarAt<CVec4>(c, 0x100).v = _mm_add_ps(CarAt<CVec4>(c, 0x100).v, ScaleRow(m->row[1].v, damp));
+    char *wr = c + 0x820;               // m61x: a walking pointer (0x11D202: the wheel's address first, then the mount's)
+    for (int i = 0; i < 2; i++, wr += 0xC0) {
         const CMatrix *mount = CarAt<const CMatrix *>(c, 0xCC8 + i * 4);
         p.v = mount->row[3].v;
         p.y = CarAt<float>(wr, 0x74);
         p = TransformPoint(*car->m_matrix, p);
-        const CVec4 pos = car->m_matrix->row[3];
-        CVec4 d = Vec4Sub(p, pos);
-        CVec4 u;                        // the velocity of the wheel's mount
-        u = CarAt<CVec4>(c, 0xB0);
-        u += Vec4Cross(CarAt<CVec4>(c, 0xD0), d);
-        float len = u.Length();
+        float len = PointVelocity((const CPlayerCar *)car, p).Length();
         if (backwards)
             CarAt<float>(wr, 0x5C) = 0.0f - len / CarAt<float>(wr, 0x50);
         else
@@ -3994,6 +4004,8 @@ static __forceinline float MvpLimitYaw(float target, float yaw, float lim)
 // orders at 0x11D5C2, 0x11DE91, 0x11E231 and 0x11E3F9 go by the number of an address temporary modulo 4 (ltcg-matching.md
 // "m43y"): a new named variable anywhere in this function changes them.
 // FUNCTION: 0x0011D460 Func_11D460 (m43y 592 -> MATCH)
+// m61x: 6 in the whole-program link, one pair of reloads behind the call of 0x11C7C0 (at 0x11DB7A): there VC sees that the call of CgsIDToTrimmedString
+// 0x1AED30 leaves kMvpSlipNorm alone; the harness's opaque stand-in, and it seems the game, count it as an unknown call. Why is open (batches/m61x.md).
 // Older notes, all superseded: m25p 602 -> 592, the wheel spin's rounding (MvpWheel::Step); the slip sum first and then `g = (-1 / m2) * sum`, one variable for lon and slon, the zero tests: 600-622. m15s unchanged, 10 builds: M as an assigned or row by row copy 691-695, rot / fwd / sdr at
 // function scope 604; the slot of the wheel's fwd (game 0x110) is also the first arm's product, 0x11D944, ours has two slots. i9p unchanged: ~510 of the 674 are stack-slot rows. The callees
 // agree with the game's (no clobber difference; 678 in the link). The game's frame is 0x2F4 (ours 0x2E4) with six more vectors
