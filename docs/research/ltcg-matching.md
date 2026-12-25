@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 104 sections, 301 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 105 sections, 302 KB
 
 | # | Section | File |
 |---|---|---|
@@ -653,18 +653,19 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | o2x: a pin in a matched callee keeps its caller open (2026-12-26) | this file |
-| 638 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
-| 639 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
-| 640 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
-| 641 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
-| 642 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
-| 643 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 644 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
-| 645 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
-| 646 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
-| 647 | o4x: one game object, one object of ours: the event request; ties on symbol numbers in a relink (2026-12-26) | this file |
-| 648 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
+| 637 | o3x: an aligned entry whose aligned caller left no code; constant flag arguments keep a loop rolled (2026-12-26) | this file |
+| 638 | o2x: a pin in a matched callee keeps its caller open (2026-12-26) | this file |
+| 639 | n14x: struct or two vectors, symbol numbers solved without a link, and the address chains (2026-12-26) | this file |
+| 640 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
+| 641 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
+| 642 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
+| 643 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 644 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 645 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 646 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
+| 647 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and slot counts that show code written in both arms (2026-12-26) | this file |
+| 648 | o4x: one game object, one object of ours: the event request; ties on symbol numbers in a relink (2026-12-26) | this file |
+| 649 | o5x: what the profile works out (0x44CFC8, 0x278 bytes) is one object; what changes when 30 globals become members (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3449,6 +3450,16 @@ docs/research/batches/m64x.md.
    front of the `if`) it is a new value with a later number, and `mov ecx,[last]` / `mov edi,[spr]` change places (6 -> 0).
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
+
+## o3x: an aligned entry whose aligned caller left no code; constant flag arguments keep a loop rolled (2026-12-26)
+
+0xF2010 InitFeGlyphUvs 6 -> MATCH, also in a relink. Evidence in batches/o3x.md; tools in build/agent_o3x/.
+1. **A callee-saved push at the entry although the register is used only in a loop**, in a function without `and esp` whose first block touches no callee-saved register, = an ALIGNED ENTRY (R7b in
+   ltcg-conventions.md) whose 8-aligned local left no code. If its only caller has a plain frame, a second, aligned caller is needed. The alignment pass runs on the call graph AS WRITTEN, before inlining,
+   so a call that VC drops counts: `static __forceinline void F(bool b) { if (b) Callee(); }` called with false. The dead local alone: harness 0, whole-program link 49.
+   This is a **matching device**: the mechanism is proven for our link; that the original had a second reference is an inference.
+2. Keep the callee's weight at 2 (no CVec2 parameter helpers inside it), else, by alignpass.py's model, its real callers become aligned entries as well and start to pad.
+3. A plain `for` over a small constant count stays rolled when the inlined body tests a constant flags argument (`if (f & 1) ..`, `f & 1 ? a : b`): 447 -> 63 instructions. `if (f)` and `if (f == 0) .. else ..` do not.
 
 ## o2x: a pin in a matched callee keeps its caller open (2026-12-26)
 

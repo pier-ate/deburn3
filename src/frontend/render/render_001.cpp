@@ -1,7 +1,13 @@
 // Front-end button-glyph sprites (config/tu_split.csv tu 333, 0xF2010-0xF29B0, .CRT$XCU segment
-// 314: headers H1 H2 H3 H5 H4). Only 0xF2140 is decompiled so far.
+// 314: headers H1 H2 H3 H5 H4). All five functions match.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
+
+// matching (o3x): a call that VC drops (every caller passes false). LTCG gives the UV set-up 0xF2010 the frame of a function whose caller
+// keeps the stack 8-aligned, but its only call left in the game (0x63050) does not align. So I take it that the original program had
+// a second reference to it in a function with an aligned frame, and that this one left no code; where it stood is not known. By rule
+// R7b any function with an aligned frame can hold it; SetupButton (CB3Button2dObject::Prepare in the PS2 map) is the one tested.
+static __forceinline void RebuildGlyphUvs(bool rebuild) { if (rebuild) InitFeGlyphUvs(); }
 
 // FUNCTION: 0x000f2140 ?SetupButton@CFeSpriteDef@@QAEXPBUCVec2@@0H@Z
 // History (f38c MATCH: the inverse size and the glyph index are the two members of the callback context at +0x20,
@@ -27,34 +33,46 @@ void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
     size = glyph;
     colour = g_feWhite;
     draw = DrawFeButtonSprite;
+    RebuildGlyphUvs(false);         // matching (o3x): see the helper
 }
 
-// FUNCTION: 0x000f2010 InitFeGlyphUvs (NONMATCHING 6; m18r unchanged, 13 forms (for / while, offsets, references, both link orders): `push esi` stays one row late; m8r unchanged, ~75 forms. DO NOT add an unused `CVec2 unused(0.0f, 0.0f);` behind `i`: it scores 0 in this harness only because the driver's frame is aligned; the real caller 0x63050 has a plain frame, so in the whole-program link the 8-aligned local brings `and esp,-8` and the score is 49. The same local without alignment (12 forms: struct, array, ints, four floats) 6; BLOCK_BORDER 12-48. m4b unchanged, 39 forms: 6 or 12-130; esc573: permuter 600 s mix: 6, not retried by hand; body identical except entry order: game `xor eax,eax; push esi; xor ecx,ecx`, ours `xor eax,eax; xor ecx,ecx; push esi`; tried: unrolled for, do-while, CVec2 locals (worse), float locals, y-first decl, hoisted rect temps, unsigned i; sv43_07: for/while (10), ++i<=10, two indices, UV pointer walk, hoisted scale locals, b-first decl, in-loop rect decls, n bound (all 2), inline GlyphUv helper (10-73), one shared rect (12); sv67_05: aggregate-init rects, src/dst pointer locals, CFeUvRect r[2], dst pointer before loads (all 2), float-index step 2 (49), byte-offset IV (41), driver call from unaligned helper / -inlT56 link flags (no change); suspect: prologue scheduling of the two IV inits, not source-reachable; esc322 class: prologue push placement (same as 0x2EBE0), skip; f3c: rects of a local type with an empty inline constructor (a, b, either, before/after i: no dead-tuple effect, 6), dst pointers taken before the loads, const CVec2 references for the four tables (6), a plain `for` (the loop is peeled: 10 rows); best score 6; n10x unchanged: an unused parameter in ESI, dead results of inline functions and 57,000 random spellings all give our order; the save must fall into block 1 of the shrink-wrapping pass, docs/research/batches/n10x.md)
-// f38c (still 6): `int i; AssignRef(i, 0)` (esc631's dead-tuple lever: the push does not move), `while (++i < 11)`,
-// i declared before the rects; `for (int i = 0; i < 11; i++)` / `while (i < 11)` / unsigned are fully unrolled by VC
-// (449 instructions), `for (..; i != 11; ..)` keeps the loop with a jne back edge (9).
-// n15x (still 6, about 340 compile-only forms): vanishing inner loops, an iterator class, a bool, __assume(i < 11), barriers, guards
-// folded late, second counters, table pointers set before the loop: all keep the 64 instructions and our order of the pushes.
+// o3x: written after the PS2 map's CB3MenuImageUVs::_CalculateUV(float x 6, unsigned int); the map does not say what the parameters are
+// or that 0xF2010 calls it. The flag tests fold away only after VC has decided about unrolling, so the plain `for` loop of 0xF2010
+// stays rolled (without them: 449 instructions). The two constants have the PS2 map's names, the values are the game's.
+static const float krButton2dObjectL2ImageSizeX = 128.0f, krButton2dObjectL2ImageSizeY = 64.0f;
+struct CMenuImageUVs : CFeUvRect
+{
+    __forceinline void CalculateUV(float x, float y, float w, float h, float imageW, float imageH, unsigned int mirror)
+    {
+        u0 = x / imageW;
+        v0 = y / imageH;
+        u1 = (x + w) / imageW;
+        v1 = (y + h) / imageH;
+        // mirroring is our reading of the unsigned parameter; every call here passes 0
+        if (mirror & 1) { float t = u0; u0 = u1; u1 = t; }
+        if (mirror & 2) { float t = v0; v0 = v1; v1 = t; }
+    }
+};
+
+// FUNCTION: 0x000f2010 InitFeGlyphUvs (MATCH o3x, 6 -> 0, harness and whole-program link. PS2 map: CB3Button2dObject::Construct())
+// matching (o3x): the game saves ESI at the entry (`xor eax,eax; push esi; xor ecx,ecx`) because LTCG made this function an aligned entry:
+// it keeps its saves at the entry and trusts the caller's stack. That takes two things (rule R7b): an 8-aligned object of its own, here
+// `imageSize`, which leaves no code, and a caller with an aligned frame, here RebuildGlyphUvs at the top of this file. KEEP BOTH: the only
+// call left in the game, 0x63050, has a plain frame, and an 8-aligned local without the second caller scores 0 in this harness (aligned
+// driver) but 49 in the whole-program link (`and esp,-8`; measured with a dead CVec2, m8r). Without the local the push stands one row late
+// (6) in all the spellings tried, about 57,000 (docs/research/batches/n10x.md). The loop: a plain `for` over 11 is unrolled (449
+// instructions) unless the body has a branch when VC decides about it; the flag tests of CalculateUV are such branches.
 // Converts the glyph pixel rectangles (position + size, 128x64 texture) to UVs. One caller (0x63050).
 void InitFeGlyphUvs()
 {
-    CFeUvRect a, b;
-    int i = 0;
-    do {
-        float pay = g_feGlyphPosA[i].y, pax = g_feGlyphPosA[i].x;
-        a.u0 = pax * (1.0f / 128.0f);
-        a.v0 = pay * (1.0f / 64.0f);
-        a.u1 = (g_feGlyphSizeA[i].x + pax) * (1.0f / 128.0f);
-        a.v1 = (g_feGlyphSizeA[i].y + pay) * (1.0f / 64.0f);
+    CVec2 imageSize(krButton2dObjectL2ImageSizeX, krButton2dObjectL2ImageSizeY);
+    for (int i = 0; i < 11; i++) {
+        CMenuImageUVs a, b;
+        a.CalculateUV(g_feGlyphPosA[i].x, g_feGlyphPosA[i].y, g_feGlyphSizeA[i].x, g_feGlyphSizeA[i].y, imageSize.x, imageSize.y, 0);
         g_feGlyphUvA[i] = a;
-        float pby = g_feGlyphPosB[i].y, pbx = g_feGlyphPosB[i].x;
-        b.u0 = pbx * (1.0f / 128.0f);
-        b.v0 = pby * (1.0f / 64.0f);
-        b.u1 = (g_feGlyphSizeB[i].x + pbx) * (1.0f / 128.0f);
-        b.v1 = (g_feGlyphSizeB[i].y + pby) * (1.0f / 64.0f);
+        b.CalculateUV(g_feGlyphPosB[i].x, g_feGlyphPosB[i].y, g_feGlyphSizeB[i].x, g_feGlyphSizeB[i].y, imageSize.x, imageSize.y, 0);
         g_feGlyphUvB[i] = b;
-        i++;
-    } while (i < 11);
+    }
 }
 
 // FUNCTION: 0x000f2220 DrawFeButtonSprite
