@@ -1306,6 +1306,8 @@ static __forceinline int MinIR(const int &a, const int &b)
 // arms) appears, but the compare still reads bottom itself, and bottom's key (24) then rises above x1's (21) and turns the registers (66-92).
 // t8x (71 -> 11, t7x's form, now in src; 28 builds on the copy): Height read again at the clamp is not joined with bottom (it is unsigned): `cmp ebp,[..]` 13-23;
 // lim by memcpy, as unsigned, in equal arms, at the top beside bottom: all folded (11); const-reference Min helpers 57-153; clamp in equal arms 87-92.
+// m47x (25 builds, 11 holds): a copy of bottom that is used once more behind the clamp lives (98 of 98 instructions, in EAX), but the clamp still compares
+// bottom itself, whose key then passes x1's (24 to 21): 65. Height read again 28, plain y0 read 74.
 // FUNCTION: 0x001c8510 (NONMATCHING 11; older notes start at 71; m9v unchanged, 19 forms, 69-123. m6c unchanged, 47 forms: 46 at 98/98 instructions, frame agrees, not kept (volatile): y0, y1 and
 // left's zero volatile fields of one struct, Height read (volatile) between the two stores, y1 re-read into a local in the test, D3DRECT
 // declared first, CONV_ALIGN_NEED dropped. Left there: x1 in ECX (game EDX), left's cmovl (a branch), a copy of Height before bottom's cmovle. m3c 71 unchanged, 34 forms: edges as struct / array / constructor 72-132; `left = x0; if (x0 < 0) left = 0` with volatile y0 / y1 66 at 98/98 instructions. m1c 71 unchanged, 20 forms: y0 / y1 written by volatile stores with the clamps in the game's order (left, right, top, bottom) 56, both spilled as in the game; left's zero in memory too gives 62 and 8 more frame bytes; not kept, volatile without a match. h15d 78 -> 71: the clamps against `top` / `left`, the bottom through MinIR, x1 before y is read

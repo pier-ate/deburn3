@@ -204,16 +204,41 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
 }
 
 extern CVec4 g_feItemColour;  // 0x00557880
-// m4p (14): the texts / cells addresses as indexes, row arrays, through a reference or with equal arms 14 (equal arms on row 260); 16 forms.
-// m9l (14 unchanged, 13 forms): equal arms on cells / texts at one use each 14-164, the row pointers' order 18.
-// m17s (38 forms, 14 holds): dead copies, references, late offsets 14; the row product in a local 18; cells written out 18-38; walked pointers 197-216.
-// m21s (11 forms, 14 holds): cells as [row][col] records 14, by reference 60; the texts as records 34-37, both 34-79.
-// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING w54b: the whole diff is the order of the first two row-base spills (game cells 0x3B0 -> [esp+1c] then texts 0xB40 -> [esp+14]; ours texts then cells; the slots themselves agree); re-tried with variants.py: texts+cb at row scope before cells 60, icon at row scope first 24, cb before texts 23, all four at row scope in the game's order 34; esc385 105 -> 19: the rows are table rows 2..shown+2 of the screen's row tables (cells +0x40, texts +0xB10, callbacks +0xD38, icons +0xBA0, the first two rows are the header) in a `for (row = 2; row < shown + 2; row++, first++)` (first++ in the header, not the body: 75 -> 23), the fifth arm is `else if (col == 4)` (the game tests it), texts declared before cells (setup order). Left: only the end-of-row strength-reduced pointer increments: game cells, icons, texts, callbacks then first; ours texts, cells, icons, callbacks. Tried: esc387 explicit row pointers advanced in the for header in the game's order (213), cells hoisted to the row scope (23); icon pointer declared at the top (after cells 30, after cb 24), `first++, row++` (71: cells first but first++ moves in, esi reload at loop head); esc396 (score now 23 at HEAD): texts/cb hoisted to the row scope after cells (23), cells/icon/texts/cb all row scope in the game's order (24), cb declared before texts (23), texts/cb/icon as per-use expressions (58): ours always sets up texts (0xB40) before cells (0x3B0), whatever the declaration order; earlier: per-column callback address vs row base, bases at 0x3B0/0xB40/0xDC0 with negative offsets, a do-while over `left`)
-// k2o (23, unchanged): the row addresses at row / column / arm scope or written out, all 72 combinations; the list
-// position is stored in both cases as in the game (branch 0xB22D8 now lands on the store).
-// m13l (14, unchanged): one text cell written out turns the increments right but moves the set-up (18-38).
-// l2a (Opus): 23 -> 14: the four row addresses at row scope in the order callbacks, icon, texts, cells. The set-up
-// spills now agree; left: the end of the row advances texts before cells (the game cells first), one byte longer.
+
+// The leaderboard's grid as Func_B1EA0 fills it: rows 0 and 1 are the header, 2 to 6 the visible ranks (offsets from the screen object, the
+// arrays Func_B1660 sets up below; placeholder names).
+struct SRankCell                        // 0x50 bytes
+{
+    char  pad00[0x20];
+    CVec4 colour;                       // +0x20
+    char  pad30[0x20];
+};
+struct SRankIcon                        // 0x20 bytes
+{
+    CgsID carId;                        // +0x00
+    int   m_08;                         // +0x08
+    char  pad0C[0x14];
+};
+struct SRankCellDraw                    // 0x0C bytes
+{
+    void *draw;                         // +0x00
+    void *size;                         // +0x04
+    int   m_08;                         // +0x08
+};
+struct SRankTable
+{
+    char            pad000[0x20];
+    SRankCell       cells[7][5];        // +0x020
+    unsigned short *texts[7][5];        // +0xB10
+    char            padB9C[4];
+    SRankIcon       icons[7];           // +0xBA0
+    char            padC80[0xD38 - 0xC80];
+    SRankCellDraw   draws[7][5];        // +0xD38
+};
+
+// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (m48x 14 -> MATCH, plain C++, 11 builds: the grid indexed [row][col] with the
+// column variable, whose value each arm knows; with constant columns or row pointers the rows' addresses are stepped in another order.)
+// The row counter starts at 2 and `first` steps in the loop header (esc385). The list position is stored in both cases (k2o).
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
 // prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
@@ -239,43 +264,41 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
         return false;
     }
     int shown = Min(5, RankQueryCount(g_netSession.m_lobby.m_rankQuery));
+    SRankTable *table = (SRankTable *)self;
     {
         for (int row = 2; row < shown + 2; row++, first++) {
-            void **cb = (void **)(self + 0xD48 + row * 0x3C);
-            char *icon = self + 0xBA0 + row * 0x20;
-            unsigned short **texts = (unsigned short **)(self + 0xB18 + row * 0x14);
-            char *cells = self + 0x90 + row * 0x190;
+            SRankIcon *icon = &table->icons[row];
             for (int col = 0; col < 5; col++) {
                 char field[0x20];
                 if (col == 0) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
                     if (strcmp(field, "-") == 0) {
-                        *(CVec4 *)(cells - 0x50) = g_feColourHighlight;
-                        *(CVec4 *)(cells + 0x00) = g_feColourHighlight;
-                        *(CVec4 *)(cells + 0x50) = g_feColourHighlight;
-                        *(CVec4 *)(cells + 0xA0) = g_feColourHighlight;
-                        *(CVec4 *)(cells + 0xF0) = g_feColourHighlight;
+                        table->cells[row][0].colour = g_feColourHighlight;
+                        table->cells[row][1].colour = g_feColourHighlight;
+                        table->cells[row][2].colour = g_feColourHighlight;
+                        table->cells[row][3].colour = g_feColourHighlight;
+                        table->cells[row][4].colour = g_feColourHighlight;
                     } else {
-                        *(CVec4 *)(cells - 0x50) = g_feFade.colour;
-                        *(CVec4 *)(cells + 0x00) = g_feFade.colour;
-                        *(CVec4 *)(cells + 0x50) = g_feFade.colour;
-                        *(CVec4 *)(cells + 0xA0) = g_feFade.colour;
-                        *(CVec4 *)(cells + 0xF0) = g_feFade.colour;
+                        table->cells[row][0].colour = g_feFade.colour;
+                        table->cells[row][1].colour = g_feFade.colour;
+                        table->cells[row][2].colour = g_feFade.colour;
+                        table->cells[row][3].colour = g_feFade.colour;
+                        table->cells[row][4].colour = g_feFade.colour;
                     }
-                    Utf8ToUnicode(field, texts[-2], 0x20);
-                    cb[-4] = (void *)DrawFeCellFitB;
-                    cb[-3] = (void *)FeDrawCellText;
+                    Utf8ToUnicode(field, table->texts[row][col], 0x20);
+                    table->draws[row][col].draw = (void *)DrawFeCellFitB;
+                    table->draws[row][col].size = (void *)FeDrawCellText;
                 } else if (col == 1) {
-                    FormatRankFieldW(first, texts[-1], RawAt<char>(self, 0xF04));
-                    cb[-1] = (void *)DrawFeCellFitB;
-                    cb[0] = (void *)FeDrawCellText;
+                    FormatRankFieldW(first, table->texts[row][col], RawAt<char>(self, 0xF04));
+                    table->draws[row][col].draw = (void *)DrawFeCellFitB;
+                    table->draws[row][col].size = (void *)FeDrawCellText;
                 } else if (col == 2) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, -3, first, field, 0x20);
-                    Utf8ToUnicode(field, texts[0], 0x20);
-                    cb[2] = (void *)DrawFeCellFitB;
-                    cb[3] = (void *)FeDrawCellText;
+                    Utf8ToUnicode(field, table->texts[row][col], 0x20);
+                    table->draws[row][col].draw = (void *)DrawFeCellFitB;
+                    table->draws[row][col].size = (void *)FeDrawCellText;
                 } else if (col == 3) {
                     if (RawAt<char>(self, 0xF04) == 3) {
                         if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
@@ -285,20 +308,20 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
                     } else {
                         g_netSession.m_lobby.GetRankField(4, first, field, 0x20);
                     }
-                    Utf8ToUnicode(field, texts[1], 0x20);
-                    cb[5] = (void *)DrawFeCellFitB;
-                    cb[6] = (void *)FeDrawCellText;
+                    Utf8ToUnicode(field, table->texts[row][col], 0x20);
+                    table->draws[row][col].draw = (void *)DrawFeCellFitB;
+                    table->draws[row][col].size = (void *)FeDrawCellText;
                 } else if (col == 4) {
-                    RawAt<int>(icon, 8) = 0;
-                    cb[8] = 0;
-                    cb[9] = 0;
+                    icon->m_08 = 0;
+                    table->draws[row][col].draw = 0;
+                    table->draws[row][col].size = 0;
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery)) {
                         if (RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 3, first, field, 0x20)) {
                             int id = atoi(field);
                             if (id >= 0 && id < 0x43) {
-                                RawAt<CgsID>(icon, 0) = GetCarId(id);
-                                cb[8] = (void *)DrawFeIconBox;
-                                cb[9] = (void *)SizeFeIconBox;
+                                icon->carId = GetCarId(id);
+                                table->draws[row][col].draw = (void *)DrawFeIconBox;
+                                table->draws[row][col].size = (void *)SizeFeIconBox;
                             }
                         }
                     }

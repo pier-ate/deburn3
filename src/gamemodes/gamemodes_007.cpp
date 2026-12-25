@@ -642,23 +642,24 @@ bool C_vt_003A9170::V01()
     return true;
 }
 
-// m11s (14 forms, 7 holds): `x ? x : x` on the flag / session / mode, the flag through memcpy, a memset zero 18-28.
-// m8s (36 forms, 7 holds, 7-35): equal arms and volatile reads on the session, mode, vtable and flag. The game's session load wants EDX with the
-// vtable in EAX.
-// m17s (38 forms, 7 holds): chained, typed and memset stores of true, equal arms on flag, session, mode 7-31.
-// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING score 7 (h10c: session / mode / quit inlines with locals, 27 forms: 7 or 9;esc565: an inline session member `QuitMode()` 17, a free forceinline helper 9, `!paused && this` 7, `bool &flag = m_51` chain 7, g_noFrontEndReturn un-escaped in the driver 7, 2x600 s permuter 7 (the 64-bit state literal is now the named kStateRacePause so the permuter can parse the body); esc272: reading g_noFrontEndReturn through a `const bool &` reference, or storing m_51 through a `bool &`, moves the vtable load to EAX like the game (9 -> 7 in the 2026-11-01 context); left: only g_session's load register, EAX here, EDX in the game (5- vs 6-byte mov, so 4 jcc operands shift); tried with it: refs on b2E21E, chained store, mode local (9); removing the driver PIN_METHOD and calling it like 0x675F5 changes nothing). Older: g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr, typed CRaceSetup::m_owner, CRaceSetup locals for both tests, one bool true local, goto skip, nested ifs - all 7; note the sibling copies 0x25271/0x26F51 take session=EAX/vtable=EDX, here vtable=EAX so session avoids EAX: something live in EAX across the session load in the original; suspect: harness PIN_METHOD on this function (game has one direct caller 0x675F5) or the AL web; best score 7; esc323 class: pure scratch-register tie (one load EDX vs EAX), skip; esc611: a 500 s permuter run's 6 needs `((char *)session)[0x1BC]` (a BYTE read of the mode pointer: a behaviour change the semantic guard does not see), rejected; its other edits (chained `b2E21E = m_51 = true`, a direct g_noFrontEndReturn test, nested session ifs, swapped compare) are all 7 without it; esc660, 20 forms: the session, the mode pointer or the paused flag copied as aggregates / by memcpy (7, mode 9), one bool variable for `true` and the flag, `b2E21E = m_51`, `== false`, an int flag, a second `!paused` test after the mode load (9), mode or session loaded before the test (25-28), `CB3GameMode **` / typed mode locals (9))
-// f3a (9 forms, none kept): `bool quit = !g_noFrontEndReturn` 7 (the vtable takes EAX without the reference too),
-// session declared at the top, an empty-then / else form, m_51 through a `self` copy of this: 7; the mode slot
-// through a `CB3GameMode *&` or `void **` local, g_session read in place, g_session through a reference: 9 (the
-// vtable goes back to EDX). The inlined copies at 0x25271 / 0x26F51 have session EAX, vtable EDX.
+// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (m48x 7 -> MATCH, 12 builds: only the session's register was left,
+// EDX in the game, EAX in ours; see the call of OnQuit. The inlined copies at 0x25271 / 0x26F51 have it in EAX, the vtable in EDX.)
 void C_vt_003A9170::Func_26C20()
 {
     m_51 = true;
     g_game.b2E21E = true;
-    const bool &paused = g_noFrontEndReturn;      // a reference (esc272): the vtable load then takes EAX as in the game
+    bool paused = g_noFrontEndReturn;
     if (!paused) {
         void *session = (void *)g_session;
-        ((CB3GameMode *)*(void **)((char *)session + 0x1BC))->OnQuit();
+        CB3GameMode *mode = *(CB3GameMode **)((char *)session + 0x1BC);
+#if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
+        // m48x, only for the match: mode->OnQuit() (slot 7) through the vtable, with the session as an EDX argument that the callee
+        // does not read. It costs no instruction and makes the session want EDX, as in the game; the plain call gives it EAX.
+        typedef void (__fastcall *QuitFn)(CB3GameMode *mode, void *unused);
+        (*(QuitFn **)mode)[7](mode, session);
+#else
+        mode->OnQuit();
+#endif
         Func_61FC0(&g_463C78);
         g_menuFlow.SetState(kStateRacePause, 0);
     }
@@ -1681,23 +1682,10 @@ extern int g_3F7530[];            // 0x003F7530 (score per award step: 100, 250,
 static __forceinline int GmMin(int a, int b) { return Min(a, b); }
 static __forceinline int GmMax(int a, int b) { return Max(a, b); }
 #pragma inline_depth()
-// m11s (44 forms, 18 holds): `*last = kind + nil` with nil made by memset gives the copy, but leaves nil's own `xor` behind (19); `cur = kind;
-// BLOCK_BORDER; kind = reload; *last = cur` 12 (the reload in EDX in front of the store). memcpy, loops, 64-bit, dead conditions 18.
-// m8s (28 forms, 18 holds, 18-25): integer zero / one, equal arms, aggregate and bordered copies of the kind.
-// m17s (15 forms, 18 holds): volatile, aggregate, memcpy and equal-arm copies of the kind 18; through prev or a joined local 23.
-// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z (NONMATCHING h19c: 18 after 46 more forms of the
-// kind copy (switch getters, small arrays, wrapper structs with operators, unions, update helpers). h16c: 18 after 16 forms of the kind
-// copy (aggregate, AssignRef, inline setters, `prev` reused 23). h8p 31 -> 18: Max called directly
-// for +0x1328 instead of through GmMax; left: the game's `mov edx,eax; mov [esi],edx` copy of the kind before the `*last`
-// store, which also rotates the third ScoreFlags() site's registers (190 forms of the three sites and the store). A
-// ModeScores() helper with `!= 0` scores 14 but emits `shr / test 1`, so it is not used. f42j 35 -> 31: g_session through a named local at the second ScoreFlags() site (the `> 0x85` arm) gives the game's two registers (`mov eax,[g_session]; mov ecx,[eax+0x1B8]`); the same local at the third site scores 37 and at the first no change, both together 33; an inline accessor / view-struct member / mode local at the sites, the chased racer + GmMax result as locals, kind local or aggregate for the `*last` store on top: no change. Left: site 3's registers (game chased ECX / flag AL, session EDX), the +0x133C load ahead of the result store, the `mov edx,eax; mov [esi],edx` copy. esc660 40 -> 35: the previous step copied as a 4-byte aggregate (`SStepView prev = *(const SStepView *)last`) gives the game's `mov ecx,[esi]` before the kind load and `cmp ecx,eax`; left at that spot: the game stores through a copy (`mov edx,eax; mov [esi],edx`), which an aggregate `cur` + aggregate store, a second aggregate copy, by-value/by-ref inline setters, by-value KDiff(a, b) (40), int locals and memcpy loads/stores (19 forms) do not give; best score 35. esc550 42 -> 40: out of the function-wide inline_depth(0), Min/Max through GmMin/GmMax wrappers; left: the `*last != kind` compare (the game loads both into registers and copies kind through EDX; prev/kind locals 44); logic and convention match (this=ECX racer=EAX, callers V19/V23/V29 still match); the game's loop strength-reduces on racer+0x117C (edi=0x73B34C, +0x54C for the 0x16C8 test) and keeps 0x85 in ESI, ours picks racer+0x1150/0 as the base and uses cmp [mem],0x85, plus load order of session/table differs; tried: raw-offset macros under inline_depth(0), explicit b=r+0x117C pointer, IV pointer walk, score int* local, countdown/shown/stage temps; esc332 (score 42): the loop base now matches; left are three local spots: tuning (+0x1150) in EAX where the game uses ECX (switch value in EAX), the award-table load after the vtable load (the game loads it between the mode and vtable loads; `amount` before `mode`: 45), and `*last != kind` folded into cmp [esi] where the game loads *last first and stores through a copy (`mov edx,eax; mov [esi],edx`; prev/kind locals: no change))
+// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z (m48x 18 -> MATCH, plain C++, 25 builds: see `local` below)
 // Releases a racer (counts it out of the active racers and drains its boost to 0); a human racer
 // retires (and ends the mode), and the opponent's counter +0x113C goes up. Each local racer
 // that is the opponent then collects the award for its combo step, scaled by the mode's score flags.
-// f9a (35 holds): locals do not move this function. A `mode` local for the two later ScoreFlags() calls, the
-// GmMax result and the chased racer (+0x133C) read into locals before the +0x1328 store (the game loads +0x133C
-// into EDX before storing the result), a local for the +0x18FA test and a kind local for the `*last` store: all
-// eight combinations give the same code as before. xmmclobber.py --gp: no callee pair differs.
 void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
 {
     int active = (*(int *)((char *)(racer) + (0x16C8)));
@@ -1768,13 +1756,12 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
                 *points += d;
             }
             int *last = (int *)((char *)(this) + (0x6C + i * 4));
-            // The previous step is copied as a 4-byte aggregate (esc660): the copy is the game's
-            // `mov ecx,[esi]` ahead of the kind load; a scalar read folds into `cmp [esi], eax`.
-            struct SStepView { int value; };
-            SStepView prev = *(const SStepView *)last;
-            if (prev.value != (*(int *)((char *)r + 0x1144))) {
-                *last = (*(int *)((char *)r + 0x1144));
-                ((CScoreCombo *)((char *)r + 0x11F4))->PostAward((*(int *)((char *)r + 0x1144)), 0);
+            // m48x (18 -> 0): the racer looked up again, not through r. The stores through r in this loop make the compiler share
+            // two reads of the step made through r; read through the pool they stay two loads, as in the game.
+            CRacer *local = &g_raceState.racerPool[i];
+            if (*last != (*(int *)((char *)local + 0x1144))) {
+                *last = (*(int *)((char *)local + 0x1144));
+                ((CScoreCombo *)((char *)local + 0x11F4))->PostAward((*(int *)((char *)local + 0x1144)), 0);
             }
         }
         bool seen = (*(bool *)((char *)r + 0x1205));
@@ -1782,10 +1769,7 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
             continue;
         }
         if ((*(int *)((char *)r + 0x1324)) > 0x85) {
-            // f42j: the session through a named local here (35 -> 31: the game keeps it in its own register,
-            // `mov eax,[g_session]; mov ecx,[eax+0x1B8]`; read in place both loads share ECX).
-            void *session = g_session;
-            if (((CB3GameMode *) * (void * *)((char *) session + 0x1B8))->ScoreFlags() & 2) {
+            if (((CB3GameMode *) * (void * *)((char *) g_session + 0x1B8))->ScoreFlags() & 2) {
                 (*(int *)((char *)r + 0x1328)) = Max(amount, (*(int *)((char *)r + 0x1328)));
             }
         } else {

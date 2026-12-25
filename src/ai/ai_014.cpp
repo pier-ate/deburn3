@@ -78,6 +78,9 @@ static __forceinline CVec4 CarPosition(CCarEntity *car)
 // m5s (34 forms, 52 holds): equal arms on R / t2 / the width 56, loop shapes 52-177, the clamp's arguments 174, forms of the inverse 52-60.
 // m12s (10 builds, 52 holds): equal arms on m_441 (either read) / m_442 56, on m_440 63; m_490 read volatile 52, through a local 56.
 // m21s (19 forms, 52 holds): the reciprocal as a running product 56-60, on the members 242; R through a local 174-373; the m walk as for / while 173-177.
+// m47x (25 builds, 30 holds): the four operand orders (wl, wr, leftSum, rightSum) agree if the temporaries of the m_490 .. m_49c loads had numbers 2 lower
+// (mod 8); dead locals move only the reciprocal (15). The copy of owner before the 1AD0h product goes with the product in a local of its own (22) or in m_owner
+// read again (22, EBX / EDI exchanged). Compares turned round, helpers without a local, m_owner in a local at the top: 15-23 with 88 dead locals.
 // FUNCTION: 0x0016c4b0 (NONMATCHING 30; t5x 52 -> 30 (50 builds): the last search is `if (..) while (..)` like the first one, and the car's position
 // comes from CarPosition() at the third place too; the EAX/ECX/EDX rotation is then the game's. About 120 or 285 symbols more in front (dead locals,
 // a measuring device) give 15, 810 of 810 instructions: the shared reciprocal's copy and the pad fall into place. Left then: the operand order of

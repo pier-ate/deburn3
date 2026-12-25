@@ -2263,13 +2263,19 @@ static __forceinline CVec4 SubDirect(const CVec4 &a, const CVec4 &b)
     return CVec4(_mm_sub_ps(a.v, b.v));
 }
 
-// m4p (22): 20 more forms of the width test (limit first, in a local, volatile, equal arms, helpers by value and by reference) 22-158;
-// a volatile read of the limit also costs 0x127340 its match.
-// m10l (22): the limit in a local at other places 29, copied out with memcpy 44 (both cost 0x127340 its match), border / equal arms 22; 35 forms.
-// t8x (32 forms, 22 holds): 0.05's colouring key is 86 and must fall between 60 and 80; equal arms on `verts` around s.x / s.z / the q sums leave
-// no code but give 24 (30), 36, 63, 72-103 or 93-136; borders 22-81; the second length in two arms 543-582.
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 22; i1p
-// 80 -> 22: the corner heights through GetY() / SetY() (80 -> 32: the sums keep their written operand order), the dot arguments through
+// (m47x) Width of one end of the part for the test below. The equal choice leaves no code; it is there only for the match: it makes the
+// load of `b` a value with two uses (regorder.py: six values instead of five in the second length's block, so that length's square,
+// key 96, is coloured before the 0.05, key 88, which then takes XMM1 as in the game). A plain copy of `b` is not enough (22).
+static __forceinline float EndWidth(const CVec4 &a, const CVec4 &b, const void *used)
+{
+    CVec4 to;
+    to = b;
+    return Vec4Sub(a, used ? to : to).Length();
+}
+
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (MATCH; m47x 22 -> 0: EndWidth.
+// About 90 older forms of the width test (m4p, m10l, t8x) were 22-582. Older history: i1p
+// 80 -> 22:the corner heights through GetY() / SetY() (80 -> 32: the sums keep their written operand order), the dot arguments through
 // SubDirect (32 -> 22). Left: the 0.05 of the width tests is loaded into XMM1 before the first length ends, ours into XMM0 after it (37
 // comparison helpers and spellings: 22 or worse). Earlier notes: NONMATCHING 80; h8a no change, 154 more climbed forms;h7a no change: 356 climbed forms (sum order, compare direction, cap forms, q order, declarations); h4e no change: a hill climb over the operand / store order of the corner sums reaches only 75, MinF as a pointer / reference form 115, y sums in an array or in the fields 80-336; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
 // Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
@@ -2334,7 +2340,7 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
     probe->Func_130B40(&r, mesh, verts, 6, c3);
     probe->Func_130B40(&s, mesh, verts, 6, c4);
 
-    if (Vec4Sub(*c1, *c2).Length() < g_k3A69BC || Vec4Sub(*c3, *c4).Length() < g_k3A69BC) {
+    if (Vec4Sub(*c1, *c2).Length() < g_k3A69BC || EndWidth(*c3, *c4, verts) < g_k3A69BC) {
         probe->Func_130B40(&q, mesh, verts, 8, c1);
         probe->Func_130B40(&q2, mesh, verts, 8, c2);
         probe->Func_130B40(&r, mesh, verts, 8, c3);

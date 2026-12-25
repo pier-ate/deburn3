@@ -28,7 +28,8 @@ __forceinline void CB3TrafficVehicle::StartHorn(int i)
 // Caller 0x1A6E20 (0x1A6B40).
 void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 {
-    CONV_STACK(racers);
+    // m47x: no CONV_STACK pins here or in the two callees: the conventions come out right without them, and the pins let
+    // 0x1A20F0's `view` escape in the whole-program link (17 -> 3 rows there).
     float now = g_worldTime;
     bool reacted = false;
 
@@ -76,7 +77,6 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 // A racer coming up behind: move over, away from its side.
 bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist)
 {
-    CONV_STACK(racers); CONV_STACK(i); CONV_STACK(dist);
     CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];
 
     if (racers[i].m_69) {
@@ -124,7 +124,6 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
 // A racer ahead: swerve if it is beside the lane.
 bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist)
 {
-    CONV_STACK(racers); CONV_STACK(i);
     CTrafficFrame *frame = &g_trafficFrames[m_route->m_49];
     bool dodged = false;
     bool behind = true;

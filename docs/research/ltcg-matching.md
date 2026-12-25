@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 200 sections, 608 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 202 sections, 612 KB
 
 | # | Section | File |
 |---|---|---|
@@ -621,11 +621,13 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 603 | m40x: computing a register-role leftover (2026-12-25) | this file |
 | 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
-| 606 | m45x: the operand key of a load (2026-12-25) | this file |
-| 607 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 608 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 609 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 610 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 606 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 607 | m45x: the operand key of a load (2026-12-25) | this file |
+| 608 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 609 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 610 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 611 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 612 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7185,6 +7187,18 @@ declared (.., id, size, flag) the caller writes EDI = &size while id is still al
 The same rule orders pushes: 0xDDCF0's last two rows were the order of `layer` and `parent`, solved by calling the folded twin of CFeTexDict::Alloc 0x1C6850 that takes them
 the other way round (CTexDictNodes::AllocNode, already in hud_012.cpp).
 
+## m48x: four near misses that many batches had left (2026-12-25)
+
+Each rule rests on one function (3 also on toys).
+1. **A ring step that leaves no code** (0x13FA60 2 -> 0): a statement in both arms whose value is a scratch temporary, joined only after the EAX / ECX / EDX rotation. A plain
+   `x->flags |= k` in both arms is joined before; read and written through volatile it is joined late.
+2. **A value that must want EDX** (0x26C20 7 -> 0): pass it as the unused EDX argument of a `__fastcall` virtual call. Match-only; plain call for other compilers.
+3. **`mov edx,eax; mov [m],edx` in front of a reload of the same field** (0x25CC0 18 -> 0, plain C++) = two loads that VC did not share. It shares them as soon as the loop holds a
+   store through the same object expression. Reads through a pointer made from the index again (`T *z = &pool[i]`) stay separate.
+4. **The order of pointer steps at the end of a row** (0xB1EA0 14 -> 0, plain C++): in a loop whose body is an if chain on the loop variable, index the arrays with the variable in
+   every arm (`texts[row][col]`). The constant goes in later: same offsets, other order of the strength-reduced pointers. Constant columns and row pointers always reversed one.
+5. Refuted: the order of 0x115130's two fmul does not follow the pool pointer's symbol number (batches/m41x.md); eight shifts all give 6. A later pass turns the second pool.
+
 ## m45x: the operand key of a load (2026-12-25)
 
 Completes "t1x". In a commutative sum with a load in it the load's key is ((hash of its address operand) << 8) + displacement + 8, mod 65536 (0x1076C720 in C2.Dll), and the
@@ -7277,4 +7291,25 @@ From 0x118410 (238 -> 23; 0 in harness and link with a caller-pop `CVec4::Dot`, 
    of its own (`id = ..;` before the call: 82 for 189).
 10. **A stand-in two levels down counts.** The stand-in of 0x129770 did not write EDX as the real one does, so 0x12E450 took `this` in EDX instead of ESI and 0x123FD0
     had one more instruction and two wrong loop pads (31 for 82). The conv lines show the callee, not the callee's callee: check with xmmclobber.py --gp.
+
+## m47x: webs and temporaries, and pins that show only in the link (2026-12-25)
+
+Evidence: 0x130C80 22 -> 0, 0x16EC70 26 -> 0, 0x1A20F0 14 in the link -> 0; relink m47x_1 on build/ltcgfull_i23. Lead only: 0xF59B0.
+
+1. **Only webs count in a key** (`regorder.py --cls xmm --blocks --costs`). A vector or float loaded for a single use is a temporary: it gets its register after all
+   webs and is not counted in N. If a tie or a small difference between two keys is wrong, change N instead of the two values. A copy that is used through an equal
+   choice (`CVec4 t; t = *p; use(c ? t : t)`) is a web, leaves no code and raises N by one; a plain copy stays a temporary. 0x130C80: 22 -> 0. An equal choice
+   belongs in src/ only for a MATCH.
+2. **Two factors, seen in 0xF59B0:** webs with a home in memory (constants, spilled locals) have key (raw + 2) * N1, all others raw * N2 (19 and 15 in the source's
+   form, 20 and 16 with one web more). Another web therefore moves the two kinds by different amounts, and that decides 1.0 (8 * N1) against a product (10 * N2).
+   A volatile read turns a web of the first kind into the second and lowers N1 - N2 by one. At equal keys the web defined first in the function wins.
+3. **A product that must be coloured last** is a temporary: write it inside the sum with raw intrinsics and a float copy of the factor
+   (`float t = k; row.v = _mm_add_ps(pos.v, _mm_mul_ps(vel.v, _mm_load1_ps(&t)))`). operator* returns a named object, so its product is a web even inside Vec4Add.
+   0x16EC70: 26 -> 2.
+4. **Which of two equal loads comes first:** a local with one use has its load moved to that use; a local with two uses is loaded where it is declared. Name the
+   pointer the game loads first and use it at both places (0x16EC70: 2 -> 0).
+5. **Test every CONV_STACK again when the caller matches in the harness but not in the link.** Three pins on `racers` in 0x1A9170, 0x1A9360 and 0x1A9600 let the
+   array of 0x1A20F0 escape in the link; removing one changed nothing (17), removing all three gave 3 in the sublink and 0 in the relink. None was needed.
+6. **A relink on an old snapshot after a shared header changed** can link two copies of a function and report it as lost: with m43x's `__cdecl` CVec4::Dot, m47x_1 has
+   both forms of 0x13C60. Score each copy with dllcmp.py by its full decorated name (both 0 here).
 

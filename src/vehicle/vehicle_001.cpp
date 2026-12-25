@@ -1034,6 +1034,8 @@ static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *
 // 0, one through a pointer 1 * N, so only m_1558 can raise it; equal arms on it are folded before the count (51). far1 below: zero 6, z 15.
 // l1v lead (51 holds, 33 forms): `bool far1 = a != 1.0f; s->m_1568->m_2198 = far1;` scores 53 but only 20 masked rows against 32: entry,
 // zero register (ECX) and every slot are then the game's. Left with it: the game keeps an int 0/1 (EAX), z in BL and `cmp byte [m],0`.
+// m47x (9 builds, 51 holds): far1 as a bool by if / ternary 53; as an int in any form 104 (its 0 is the shared zero, which then lives over the calls in EDI;
+// the game clears ECX again behind the calls, 0x105E9E).
 // FUNCTION: 0x00105bd0 (NONMATCHING 51; m9v unchanged, 28 forms, 51-157: the inits written in both arms 51-94. m5v unchanged, 14 forms: the +0x2198 flag through an int 104-119, in two arms 70,
 // z as one `||` decision 58, a second z 51-139. h16v 71 -> 51: one function-wide loop counter for both racer loops fixes the loop slots; ~800 builds of the z decision, the result reads and the inits: no more. h8v 75 -> 71: `d->m_2198 = a != 1.0f` through a re-read `d` gives the game's int 0/1 and
 // its memory compares after the join. Left: z and the shared zero hold each other's registers (game zero ECX, z BL; ours EBX / CL),
