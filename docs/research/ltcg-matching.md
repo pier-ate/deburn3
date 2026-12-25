@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 204 sections, 615 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 205 sections, 617 KB
 
 | # | Section | File |
 |---|---|---|
@@ -623,13 +623,14 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
 | 606 | m50x: pointer steps, reload order, stack alignment and pushes from C2.Dll (2026-12-25) | this file |
 | 607 | m46x: 0x18F060, every instruction right (2026-12-25) | this file |
-| 608 | m48x: four near misses that many batches had left (2026-12-25) | this file |
-| 609 | m45x: the operand key of a load (2026-12-25) | this file |
-| 610 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
-| 611 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 612 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
-| 613 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
-| 614 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
+| 608 | m52x: equal keys, slot sharing, load operands (2026-12-25) | this file |
+| 609 | m48x: four near misses that many batches had left (2026-12-25) | this file |
+| 610 | m45x: the operand key of a load (2026-12-25) | this file |
+| 611 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 612 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 613 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 614 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
+| 615 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7215,8 +7216,22 @@ Addresses in C2.Dll, base 0x10700000. Evidence per rule in batches/m50x.md.
 4. **A real callee body with CONV_STACK on a pointer parameter** makes the object of every caller escape (0x18F060: 414 with, 104 without). A local copy of the pointer met earlier
    keeps the callee's operand order without the pin (`const CVec2 *org = origin;`, Draw2DFlatRects 0x1C75C0).
 5. A load through a global pointer whose own address is taken stays behind an earlier `rep movsd` or a store into an address-taken local.
-6. A 4-byte value that shares a slot with 8- and 16-byte objects although a 4-byte slot is free is a member of an 8-byte object.
-7. Open: which of two webs with EQUAL keys is coloured first. "t2x" 5 and "m47x" 2 say the one defined first, 0x18F060's trace says the one defined later.
+6. (Corrected in "m52x" 1.) A 4-byte value that shares a slot with 8- and 16-byte objects may be a plain local.
+7. (Settled in "m52x" 3.) Which of two webs with EQUAL keys is coloured first.
+
+## m52x: equal keys, slot sharing, load operands (2026-12-25)
+
+0x18F060 98 -> MATCH (plain C++), 0x48C00 256 -> 85. Addresses in C2.Dll; evidence in batches/m52x.md.
+1. **Slots**: 4-byte objects are placed first; one that conflicts with every 4-byte slot made so far gets its own, in front of all 8-byte slots, and larger objects without a conflict join
+   it later. Two 2-reference values in one slot in front of a 3-reference value are ONE variable.
+2. **Symbol numbers in a sum**: `float halfW = 0.0f, halfBar = 0.0f;` in the head gives them earlier numbers than the values set later; the stores are dead.
+3. **Webs with equal keys** (list insertion 0x10782B26; position counted in 0x1077FA9C, each block from its end to its start): inside a block the earlier definition goes first, across
+   blocks the web defined in the later block, constants by the higher web number, a piece of a split web keeps the position. tools/regorder.py does this.
+4. **Operand order of a sum with loads** (0x1076C720): hash of a load = (high ^ low half of the displacement) + 8 + (hash of the base pointer << 8); temporary N has N*64, a named symbol
+   N*32, so only N mod 4 (temporary) or N mod 8 (named) of the POINTER counts. The larger 16-bit value stands first. A copy through `const T &` makes fewer pointer temporaries.
+5. **Float temporaries take the first free XMM register**, without a ring: the register shows which values lived there, in the order before scheduling.
+6. A chain `a*b*c + d*e` keeps its web's high key only as one expression. `x += step` belongs to the `for` header when the rows round the back edge differ.
+7. **Unused locals as a probe**: 24 in the head took 0x48C00 from 85 to 16, so the original has at least 15 more named symbols there. Not kept in src.
 
 ## m48x: four near misses that many batches had left (2026-12-25)
 
