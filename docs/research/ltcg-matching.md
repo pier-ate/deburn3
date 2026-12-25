@@ -7065,6 +7065,11 @@ game where ours keeps one register: write one of the stores as an inline member 
 (also in the link), 0x21790 11 -> 0 (harness; 6 in the link). Casts, references, pointer parameters, static getters, volatile and equal arms all
 give one web. Spilling (0x10722CBB) was not studied.
 
+**R2 (m32x).** One constant web per TYPE and value: the same byte 0xFF stored as `char = -1` and as `unsigned char = 0xFF` gives two webs. A constant web
+that can only take one register makes that register cost 100 * its saving for all its neighbours, so the NUMBER of stores behind one constant decides
+which of two free registers the loop variables get. Signature: the same two registers exchanged in a run of equal blocks, right in the others.
+0x1EFE0 10 -> 0, 0x1F450 51 -> 0: SRecordRow::date is unsigned.
+
 ## m31w: the literal pool (2026-12-25)
 
 In the whole-program link the common float literals were read by earlier functions already. In a harness the function under test is their first

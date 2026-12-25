@@ -67,3 +67,4 @@ address,name,evidence
 0x00737686,g_cueRows,k1t: 0x110420 121 -> 98 with g_cueCounts (relink k1_r1)
 0x00737688,g_cueCounts,k1t: 0x110420 (relink k1_r1)
 0x004D5330,g_textBank2,k1t: 0xC8F10 29 -> 21 (relink k1_r1)
+0x00411DC0,g_411DC0,c1x: escaping it gains 0x21790 (escblame relink of ltcgfull_i21: +1 -0 against the null relink; inside g_audioGame 0x40E120 whose address the game takes)

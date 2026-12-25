@@ -91,7 +91,7 @@ extern UTF16 g_defaultRecordName[];     // 0x003C83D4 L"#@|^" (the placeholder n
 // m14v (51 unchanged, 40 builds): which loops spill their counter depends on the NUMBER of equal loops, not on their code: with 4 loops two
 // spill, 5 two, 6 three, 8 four (the game: three of 4). Six loops (two more in front) give the last four the game's pattern. Loops behind a
 // constant false condition, borders and extra cases vanish too early to count; equal arms in one loop's CopyName change all of them (93-212).
-// FUNCTION: 0x0001f450 (NONMATCHING h12c: 51 holds, 376 climbed forms of cases 2 and 3; cases 0 and 1 match; the game's cases 2 and 3 are two separate loops (2: counter on the stack with the bp copy temp, 3: counter in EBP with the bx copy temp and a re-made bx zero) while the compiler merges our identical bodies into one; tried: row-pointer walk, indexed rows, do-while countdown in all cases (218), do-while case 2/3 (186), shared counter local (159), countdown index case 2 and/or 3 (57-101), while-loop case 2 (51 tie); esc340: case 2 for + case 3 while (51, the loop form is canonicalised), an extra `row->value = 0` before case 3's float store (55); class: register-allocation tie between the four case loops' counters (game: cases 0-2 spill the counter and use BP for the copy temp, case 3 counter EBP + BX temp; ours splits after case 1); suspect: the case 2/3 register split comes from the copy temp (bp vs bx) and needs a different CopyName/zero-live shape; best score 51; m9v 51 unchanged, 45 forms: CopyName with equal arms, named zeros or a second tail 51-241, equal arms on case 2 / 3's zero stores 51-62, case 3 as `default` 101, a duplicate fifth case 154, the case bodies in another order 51-73)
+// FUNCTION: 0x0001f450 (MATCH m32x 51 -> 0: SRecordRow::date is unsigned, so its 0xFF is another constant than the player's -1. Older, solved by that: h12c: 51 holds, 376 climbed forms of cases 2 and 3; cases 0 and 1 match; the game's cases 2 and 3 are two separate loops (2: counter on the stack with the bp copy temp, 3: counter in EBP with the bx copy temp and a re-made bx zero) while the compiler merges our identical bodies into one; tried: row-pointer walk, indexed rows, do-while countdown in all cases (218), do-while case 2/3 (186), shared counter local (159), countdown index case 2 and/or 3 (57-101), while-loop case 2 (51 tie); esc340: case 2 for + case 3 while (51, the loop form is canonicalised), an extra `row->value = 0` before case 3's float store (55); class: register-allocation tie between the four case loops' counters (game: cases 0-2 spill the counter and use BP for the copy temp, case 3 counter EBP + BX temp; ours splits after case 1); suspect: the case 2/3 register split comes from the copy temp (bp vs bx) and needs a different CopyName/zero-live shape; best score 51; m9v 51 unchanged, 45 forms: CopyName with equal arms, named zeros or a second tail 51-241, equal arms on case 2 / 3's zero stores 51-62, case 3 as `default` 101, a duplicate fifth case 154, the case bodies in another order 51-73)
 // Reset every track leaderboard: rows get the placeholder name, no car/colour/player, and the table's
 // worst value (the first table counts down from FLT_MAX, the others up from zero).
 void __stdcall ResetTrackRecords(SRecords *records)
@@ -147,7 +147,7 @@ struct SResultRowR
     char           car;                 // +0x12
     char           colour;              // +0x13
     char           player;              // +0x14 -1 = empty
-    char           date;                // +0x15
+    unsigned char  date;                // +0x15 0xFF = empty (m32x: unsigned, see ResetTimeRow)
     char           pad16[2];
     int            value;               // +0x18
     unsigned short name2[9];            // +0x1C
@@ -158,13 +158,16 @@ struct SResultRowR
 static __forceinline void ResetTimeRow(SRecordRow *row)
 {
     CopyName(row->name, g_defaultRecordName);
-    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+    row->car = 0; row->colour = 0; row->player = -1;
+    // m32x: the date is an unsigned char (FillRecordRow stores up to 236, the savegame merge compares it with 0xFF), so its 0xFF is another
+    // constant than the player's -1: two constant webs of 10 stores, not one of 20 (0x1EFE0 10 -> 0).
+    row->date = 0xFF;
     row->value = 0;
 }
 static __forceinline void ResetResultRow(SResultRowR *row)
 {
     CopyName(row->name, g_defaultRecordName);
-    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+    row->car = 0; row->colour = 0; row->player = -1; row->date = 0xFF;
     row->value = 0;
     CopyName(row->name2, g_defaultRecordName);
     row->car2 = 0; row->colour2 = 0;
@@ -173,11 +176,10 @@ static __forceinline void ResetResultRow(SResultRowR *row)
 // m8v (10 unchanged, 61 forms): the name copy as an explicit dst - src loop for rows 4 and 5 gives the same 10; equal arms are worse.
 // m17s (11 forms, 10 holds): copy helper variants for rows 4 / 5 10 or 102-271; real 5-row loops 719-1142.
 // m21s (25 forms with m20s, 10 holds): table helpers 283-501, two loops 803, a float zero 295.
-// FUNCTION: 0x0001efe0 (NONMATCHING h19c: 10 after 29 forms of the name copy, each used for the time rows, the result
-// rows or both (empty helper calls in it, a char temp, a returned pointer, for loop, array reference). regalloc only: EBX/EBP swap in the CopyName loops of time rows 4-5, records param in EDI not EDX; tried: loop forms, do-while, unsigned e, pointer ev/events[e]/times table, row locals, ev+0x4EC0 base, 600s permuter (cmp_rewrite+inline_local -> 10); suspect: allocation tie of the dst-src/char temps, maybe a different CopyName/WStrNCpy shape; best score 10; f3d: the game keeps dst-src in EBX / the char in BP for all 5 time rows and the reverse (EBP / BX) for the 5 result rows; ours switches after time row 3, and scratch builds with other row counts show the switch follows the TOTAL row count, whatever the mix (9-11 rows: after 3, 12-13 rows: after 4), so it is a function-wide allocation balance, not a property of one row; still 10: CopyName with a size parameter, returning the end like WStrNCpy 0x1B2E20, the result row built on the time-row helper, typed events[e] rows, the function moved above ResetTrackRecords; worse: the exact WStrNCpy body with its address-taken size 212, a float 0.0f value store 295, a hand-expanded name2 copy 359, five-row table helpers 501)
+// m32x: 10 -> 0 with the unsigned date (tools/regorder.py --costs: EBX was avoided because the one web of -1, saving 100 * 9, could only take it).
+// FUNCTION: 0x0001efe0
 // Reset every event leaderboard: five time rows and five result rows per event get the placeholder
 // name, no car/colour/player and a zero value (the five-row loops are unrolled in the game).
-// esc326 class: pure register tie (EBX/EBP swapped in the two word-shift loops, 10 regalloc rows); skip class.
 void __stdcall ResetEventRecords(SRecords *records)
 {
     for (int e = 0; e < kNumRecordEvents; e++) {

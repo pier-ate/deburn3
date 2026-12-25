@@ -12,7 +12,7 @@ struct SRecordRow
     char           car;                 // +0x12
     char           colour;              // +0x13
     char           player;              // +0x14 -1 = empty
-    char           date;                // +0x15
+    unsigned char  date;                // +0x15 minute * 3 + second (up to 236), 0xFF = empty (m32x: unsigned, 0x1EFE0 / 0x1F450)
     char           pad16[2];
     int            value;               // +0x18 time (float for some tables) or score
 };
@@ -27,7 +27,7 @@ struct SResultRow
     char           car;                 // +0x12
     char           colour;              // +0x13
     char           player;              // +0x14 -1 = empty
-    char           date;                // +0x15
+    unsigned char  date;                // +0x15 as in SRecordRow
     char           pad16[2];
     int            value;               // +0x18 score
     unsigned short name2[9];            // +0x1C second column text (esc402)
