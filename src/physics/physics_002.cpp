@@ -1083,19 +1083,18 @@ static __forceinline bool TriangleAngles(float a, float b, float c, float *angA,
     return true;
 }
 
-// ScaleVec with the splat as the first factor (m1p: puts keep0 in XMM2 and row 2 in XMM3 at the last sum below).
-static __forceinline CVec4 ScaleVecSplatFirst(const CVec4 &a, float s)
+// a + b * s in one expression (t6x: the product must not be a named value; as a temporary it stays in b's register).
+static __forceinline CVec4 AddScaled(const CVec4 &a, const CVec4 &b, float s)
 {
     float t = s;
     CVec4 r;
-    r.v = _mm_mul_ps(_mm_load1_ps(&t), a.v);
+    r.v = _mm_add_ps(a.v, _mm_mul_ps(b.v, _mm_load1_ps(&t)));
     return r;
 }
 
-// m13l (2, unchanged): splat first 2, row first 6, others 10-82.
-// m4p (2): 57 more forms of the products and the sum (copy then multiply, volatile factors, equal arms, both orders) 6-272.
-// FUNCTION: 0x0012a210 (NONMATCHING 2; m1p 6 -> 2: the first product with the splat first; left: the game multiplies into
-// the row's register (`mulps xmm3,xmm0`), ours into the splat's. 35 forms: volatile factor 18-22, copy then multiply 6,
+// FUNCTION: 0x0012a210 (t6x 2 -> MATCH: AddScaled for the first product (57 alone: one XMM value fewer in the last block, which exchanges
+// the constants 0 and 1.0 far in front) and `end` copied once more before it is stored (puts the value back). Older: m13l, m4p, m1p
+// 6 -> 2: the first product with the splat first; about 100 forms: volatile factor 18-22, copy then multiply 6,
 // accumulated sum 52-94, equal arms 2-141. Before: 6; h3e, 6 more forms of the last sum: CVec4 operators or keep0 assigned 6, the row
 // re-read 28, a named upper matrix / an inline end helper 50, chained store 169; h2e 284 -> 6: rewritten with the indexed PF_DAMAGE / PF_MODEL arrays, and both
 // triangle solves as one inline helper with out pointers (239 -> 141: it keeps the angle products at their definition and
@@ -1165,9 +1164,10 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
                        Func_129640(&PF_DAMAGE->partPairB[i * 2 + 1], clamped, &g_partAngleAxis, 0));
         PF_DAMAGE->partPairB[i * 2].row[3].v = keep0.v;
         CVec4 end;
-        end = Vec4Sub(Vec4Add(keep0, ScaleVecSplatFirst(PF_DAMAGE->partPairB[i * 2].row[2], r0)),
+        end = Vec4Sub(AddScaled(keep0, PF_DAMAGE->partPairB[i * 2].row[2], r0),
                       ScaleVec(PF_DAMAGE->partPairB[i * 2 + 1].row[2], r1));
-        PF_DAMAGE->partPairB[i * 2 + 1].row[3] = end;
+        CVec4 out = end;                                // t6x: the extra copy is needed for the match (see above)
+        PF_DAMAGE->partPairB[i * 2 + 1].row[3] = out;
     }
     CMatrix r2 = PF_MODEL->partRest[8 + i * 2] * PF_DAMAGE->partPairB[i * 2];
     PF_DAMAGE->partPairA[i * 2] = r2;

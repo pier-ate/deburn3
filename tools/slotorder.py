@@ -237,6 +237,7 @@ def build(va=None, src=None, case=None, out="build/slotorder"):
     import xdk
     os.chdir(tsweep.ROOT)
     F = tsweep.FLAGS
+    out = os.environ.get("B3_TRACE_OUT", out)               # t6x: two runs on one TU must not share a folder (C1083 "Invalid argument")
     if case:
         d = f"{out}/case_" + os.path.splitext(os.path.basename(case))[0]
         cases, objs, name, extra = [case], [], None, []

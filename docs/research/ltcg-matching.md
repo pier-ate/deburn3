@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 192 sections, 592 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 193 sections, 594 KB
 
 | # | Section | File |
 |---|---|---|
@@ -618,6 +618,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 600 | m31w: the literal pool (2026-12-25) | this file |
 | 601 | t1x: operand order (2026-12-25) | this file |
 | 602 | t4x: the instruction scheduler and the scratch registers (2026-12-25) | this file |
+| 603 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7130,4 +7131,23 @@ or a web. Loads that only feed a compare do not count. 0x11ECF0 2 -> 0 in 3 buil
 
 **Loop pointers** (0x1079A796, the strength reducer): several `mov [slot],start` in front of a loop stand in the order in which the loop pass makes the
 pointers; `ref.member[i]` comes later than `global.member[i]` (0x149B30 6 -> 0 with a reference inside the loop).
+
+**Other levers found the same day** (one or two functions each): equal exit blocks written out several times are joined only AFTER register choice, so each
+copy's temporaries take their own step of the ring (t5x, 0x1C1060 15 -> 0: returns written out instead of a shared `goto` label). A variable gets its symbol
+number at its FIRST APPEARANCE, even in a dead read: `{ float z = s.x; }` in front turns a crossed operand order (m35x, 0xEDDC0 9 -> 0, 0xB53F0 11 -> 0).
+`d = a > b ? x : x` behind a block keeps a and b live and adds one use to each, without code (m35x, 0xE7A70 20 -> 0).
+
+## t6x: reload order and the destination of mulps (2026-12-25)
+
+Read from the running C2.Dll; each rule on ONE function. Tool `tools/reloadorder.py 0x<va>` (checked on 0xD6D20 only).
+1. Reload order. Every live range has a number: constants first (one per value and size), then variables by SYMBOL NUMBER (named locals, locals of inlined
+   helpers, the optimiser's temporaries). A value that gets no register gives its number back to a list, last in first out (push 0x10784D3B, pop
+   0x1077C10F). Spilled variables are split in ascending order and pop those numbers. Reloads put at one spot are inserted in ascending number, and the
+   scheduler keeps that order on equal priority. So two reloads of one batch stand in REVERSE symbol order, unless a border between two groups of freed
+   numbers lies between them. What moves it: the variable's symbol number and the number of dropped constants. No match from it yet (0xD6D20).
+2. mulps destination (0x12A210 2 -> 0). A NAMED product is a web merged with its first operand. A product written inside the larger expression
+   (`_mm_add_ps(a.v, _mm_mul_ps(b.v, _mm_load1_ps(&t)))`) is a single-use temporary and stays in the row's register. The block then has one XMM web fewer,
+   which can exchange constants far away; a plain copy (`CVec4 out = end;`) brings it back.
+3. A spilled value read, changed and written back in one row (`add [slot],k` split in three) takes its register from a ring of its own (0x10785179): EAX,
+   ECX, EDX, ESI, EDI, EBX, from EAX in EVERY BLOCK, walked from the block's end. So the register tells the row's place from the end (0x4FCA0, no match yet).
 
