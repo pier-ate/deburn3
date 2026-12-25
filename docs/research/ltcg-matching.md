@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 229 sections, 678 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 230 sections, 680 KB
 
 | # | Section | File |
 |---|---|---|
@@ -652,9 +652,10 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
-| 638 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 639 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 637 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
+| 638 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 639 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 640 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7802,6 +7803,18 @@ docs/research/batches/m64x.md.
    front of the `if`) it is a new value with a later number, and `mov ecx,[last]` / `mov edi,[spr]` change places (6 -> 0).
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
+
+## n8x: a large gap solved from the game's stack order, without a link (2026-12-26)
+
+0x4A740 BoostFlameDrawA 329 -> MATCH, plain C++, also in a relink. 0xB0AC0 (32) open. Evidence in batches/n8x.md.
+1. **Method.** Run the game's stack order backwards (frame slot order = reference count, "w6a") into a list of objects; write the function from that list; check slots, operand orders and register keys
+   in a stand-alone compile with the trace hooks of tools/c2dbg.py (build/agent_n8x/pc.py: one function in its own file; pc2.py: inside its source file). 1 s and a few MB per form, no `/GL`, no
+   link. 0x4A740 went to 8 at its first link and to 0 at the second. Not covered: prologue push order, argument passing, anything that depends on the callers.
+2. Where a constant is stored decides which vector is spilled: constants written right behind each corner stay alive beside the vectors, constants written after all corners do not.
+3. If the game takes a component first although the other factor is named earlier in the function, that component is read only through an inlined function (SinOf / CosOf, 0x4AC44).
+4. One local variable or reference more or less moves the number of every later reference parameter; the order of its loads depends on that number mod 8 (0x4A812, 0x4A839).
+5. A one-case `switch` on a call's result gives `dec eax; jne`; `cmp eax,1; jne` is an `if` (0xB0C41). A struct filled in place and handed to an inlined function adds values to the block.
+6. 0xB0AC0: loop index and board index are ordinary values (kept in memory they turn the registers but score 83 to 129). Open lead: `count` is still alive when 0xB0C35 sets EDI, so it cannot have it.
 
 ## n10x: where the save of a callee-saved register stands (2026-12-26)
 
