@@ -2706,11 +2706,10 @@ extern float g_blastSpinScale;          // 0x003EBE9C 0.35
 struct CSlotCar;
 
 // One manager or crash-pool object inside the radius: a random push, applied with ApplyForce.
-// m3v: d (the push direction) and rv (the random offset) are the block's own. As one pair for both pools they give a better
-// harness score (88 against 159), but in the whole program the frame is then 0x10 too large (269 against 109).
-static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range)
+// m41x: d (the push direction) and rv (the random offset) are CarMgrCall's own locals, one pair for the cars' loop and both pools:
+// that makes every stack slot the game's.
+static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range, CVec4 &d, CVec4 &rv)
 {
-    CVec4 d, rv;
     CVec4 pos = o->m_matrix->row[3];
     d.v = _mm_sub_ps(pos.v, myPos.v);
     float dist = d.Length();
@@ -2780,7 +2779,10 @@ static __forceinline float BlastForceOf(CgsID id)
 // first BlastObject expansion permutes all the tied slots (pos / rv, the switch arms), always to another wrong order; blocks and pins do nothing.
 // s2x: the harness gives the link's 109 now (0x125100's stand-in pinned its vector), so it can be judged here. Slots only: pos / nd and three
 // clamp slots exchanged; the slot model asks for nd made before the car loop's pos (docs/research/batches/s2x.md).
-// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 109; m3v, on purpose: the pools' two vectors are block locals again (l3v's shared pair scores 88
+// m41x 109 -> 21: one d and one rv for the whole function; all stack slots are the game's (the notes above on slots are settled). 6, not
+// used: with it `CVec4 myPos = (m ? m : m)->row[3];` for the word copies (m = car's m_matrix; equal arms) and `float spin = o->m_1CC;`
+// in BlastObject; left there only the second pool's fmul order (its o->m_1CC loads through a temporary whose number must be a multiple of 4).
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING 21; older notes: 109; m3v, on purpose: the pools' two vectors are block locals again (l3v's shared pair scores 88
 // here but 269 in the whole program, where the frame becomes 0x124; now 109 there, frame 0x114 and nearly every slot the game's). Judge it
 // in the link, not here. Left there: nd / pos exchanged, three clamp slots, three arm vectors, `add eax,30h`. m2v 140 -> 88: my position copied word by word through carIn gives carIn the game's EBX
 // (four reads count as four uses; reading the id twice or an equal-arm ternary on it gives EBX too, but turns EAX/ECX/EDX: 121); the last
@@ -2802,6 +2804,7 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
     ((int *)&myPos)[1] = ((const int *)&((SBlastCar *)carIn)->m_matrix->row[3])[1];
     ((int *)&myPos)[2] = ((const int *)&((SBlastCar *)carIn)->m_matrix->row[3])[2];
     ((int *)&myPos)[3] = ((const int *)&((SBlastCar *)carIn)->m_matrix->row[3])[3];
+    CVec4 d, rv;                            // m41x: push direction (cars and pools) and random offset (pools), see BlastObject
     int nearCount = 0;
     if (((SBlastCar *)carIn)->m_215 == 4) {
         unsigned char cid = ((SBlastCar *)carIn)->m_2429;
@@ -2850,7 +2853,6 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
     for (int i = 0; i < mgr->m_carCount; i++) {
         SBlastCar *c = mgr->m_cars[i];
         CVec4 pos = c->m_matrix->row[3];
-        CVec4 d;
         d.v = _mm_sub_ps(pos.v, myPos.v);
         float dist = d.Length();
         if (dist < range) {
@@ -2936,12 +2938,12 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
     for (int i = 0; i < 64; i++) {
         SBlastObjA *o = &pools->m_objs[i];
         if (((1ULL << i) & pools->m_used) != 0 && o)
-            BlastObject(o, myPos, range);
+            BlastObject(o, myPos, range, d, rv);
     }
     for (int i = 0; i < 32; i++) {
         SBlastObjB *o = &pools->m_crash[i];
         if (((1ULL << i) & pools->m_usedCrash) != 0 && o)
-            BlastObject(o, myPos, range);
+            BlastObject(o, myPos, range, d, rv);
     }
     SetPartTarget((const CPartVec3 *)&((SBlastCar *)carIn)->m_matrix->row[3], (CVehicle *)carIn);
     while (nearCount) {

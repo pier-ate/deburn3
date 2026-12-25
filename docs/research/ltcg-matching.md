@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 197 sections, 602 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 198 sections, 603 KB
 
 | # | Section | File |
 |---|---|---|
@@ -621,8 +621,9 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 603 | m40x: computing a register-role leftover (2026-12-25) | this file |
 | 604 | t6x: reload order and the destination of mulps (2026-12-25) | this file |
 | 605 | m42x: a callee's parameter order decides the caller's registers (2026-12-25) | this file |
-| 606 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
-| 607 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
+| 606 | m41x: chunks of symbol numbers, and merged locals (2026-12-25) | this file |
+| 607 | k2x: why a load pair follows the number of symbols in front of the file (2026-12-25) | this file |
+| 608 | k3x: compile order in the link, and what the scheduler and the slot pass say about the source (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7181,6 +7182,15 @@ declared (.., id, size, flag) the caller writes EDI = &size while id is still al
 (.., size, id, flag) all 34 turn (14 -> 6) and the callee itself still matches. `python tools/regorder.py 0x<va> --costs` shows it as a neighbour that can take one register only.
 The same rule orders pushes: 0xDDCF0's last two rows were the order of `layer` and `parent`, solved by calling the folded twin of CFeTexDict::Alloc 0x1C6850 that takes them
 the other way round (CTexDictNodes::AllocNode, already in hud_012.cpp).
+
+## m41x: chunks of symbol numbers, and merged locals (2026-12-25)
+
+1. Symbol numbers ("t1x") are given out in chunks of 32; at the end of a chunk the numbers jump (7DF -> 9C0). Two values numbered one after the other normally sort the
+   same way everywhere, but the pair that the border separates sorts the other way round. In 0x19D400 SampleLight that is ONE of nine elements of an unrolled
+   loop `a.c[i] += c.c[i]`. Each more named value in front moves the border by one; ten real names (a helper's index parameter in six calls, four locals) put it where the
+   game has it: 26 -> 0 in plain C++, also in the link. The number is exact, with period 32.
+2. 0x115130 CarMgrCall, 109 -> 21: searching the slot model for changed reference counts alone never gave the game's frame. MERGING objects did: one `d` and one `rv` at
+   function level, passed by reference to the helper that is expanded twice and used by the cars' loop. Merging only one of the two gives a wrong frame.
 
 ## k2x: why a load pair follows the number of symbols in front of the file (2026-12-25)
 
