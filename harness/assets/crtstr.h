@@ -15,6 +15,12 @@ int   __cdecl strncmp(const char *a, const char *b, size_t n) { g_crtClobber(); 
 PIN_FUNC(strncat);
 PIN_FUNC(strncmp);
 
+// GetVehicleClass 0x157300 compares without case. CRTSTR_NO_STRNICMP: the harness has its own stand-in.
+#ifndef CRTSTR_NO_STRNICMP
+extern "C" int __cdecl _strnicmp(const char *a, const char *b, size_t n) { g_crtClobber(); return a[n] - *b; }   // 0x244BB1
+PIN_FUNC(_strnicmp);
+#endif
+
 
 
 // 64-bit helpers used by CgsIDToString (valuedb_001), as in harness/cg1/valuedb/valuedb_001.drv.cpp.
