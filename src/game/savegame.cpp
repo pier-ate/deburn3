@@ -16,12 +16,9 @@ extern const CStateEntry g_saveFlowStates[];    // 0x003850A8
 extern const CStateEntry g_saveMasterStates[];  // 0x00384F68
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 
-// The fixed profile blocks the loader refreshes (profile_001).
-struct SRecordHead { char data[0x162]; };
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_records IN_OBJECT(g_carUnlocked, 0, SRecordHead *)  // 0x0044CFC8
+// The copy of the unlocked tables the loader refreshes (profile_001).
+#include "profile/calculateddata.h"
 extern bool g_profileCopyB[];  // 0x0044D4B8
-#define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
 
 // Options applied on load.
 extern struct CVec2 g_screenOffset;  // 0x004D6198
@@ -108,7 +105,7 @@ void CSaveGame::Load(int slot)
     ResetProfile(profile);
     memcpy(profile, src, sizeof(SProfileRecord));
     ApplyProfile(profile);
-    memcpy(&g_recordsShown, &g_records, sizeof(g_records));
+    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     m_loadTime = m_time;
     for (int i = 0; i < kNumSaveSlots; i++) {
         m_timestamp[i] = m_slots[i].profile.timestamp;

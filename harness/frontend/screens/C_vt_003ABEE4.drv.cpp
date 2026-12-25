@@ -33,13 +33,13 @@ bool CB3BackgroundComponent::Open(int mode)
     return true;
 }
 SProfileRecord *g_profile;
-bool g_carUnlocked[0x58 * 4 + 2];
+#include "profile/calculateddata.h"
 bool g_profileCopyB[0x58 * 4 + 2];
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 // esc329: re-escaped g_feFlag_55927D (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_profile, g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_ee4Escape2[] = { g_carUnlocked, g_profileCopyB, &g_fe_46889C,
+void *volatile g_ee4Escape2[] = { g_profileCopyB, &g_fe_46889C,
                                   &g_textBank, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_profile, &g_feCurrentScreen, &g_feFlag_55927D };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_ee4Rec;
@@ -103,7 +103,6 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
     return true;
 }
 // 0x7C210 is now real source (src/frontend/screens/C_vt_003ABEE4.cpp); its callees and data follow.
-int  g_profileScore, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0, g_goalExtraCount;
 extern char g_feCameraTarget[];  // 0x00557990
 #define g_fe_557990 IN_OBJECT(g_feCameraTarget, 0, CVec4 *)  // 0x00557990
 extern CVec4 g_fe_4A2C70;
@@ -114,19 +113,16 @@ UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CFont *g_font;
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x7C210 went 535 -> 571 without them).
-void *volatile g_ee4Escape3[] = { &g_profileScore, &g_44D14C, &g_numCarsUnlocked, &g_numGoalsDoneB, &g_44D168, &g_44D1C0,
-                                  &g_goalExtraCount, &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
+void *volatile g_ee4Escape3[] = { &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
                                   g_fe_4036A8, g_fe_4036D0, &g_feTexture464634, &g_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
 const int g_goalCarTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_goalDone IN_OBJECT(g_carUnlocked, 0x43, bool (*)[20])  // 0x0044D00B
 bool AllGoalsDoneFor(int key)
 {
     int count = 0;
     for (int i = 0; i < 20; i++) {
-        if (g_goalCarTable[i] == key && g_goalDone[i])
+        if (g_goalCarTable[i] == key && g_calculatedData.m_targetMet[i])
             count++;
     }
     if (count >= 5)

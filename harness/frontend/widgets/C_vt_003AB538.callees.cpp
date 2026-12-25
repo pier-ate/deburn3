@@ -78,12 +78,11 @@ CVec4 g_feListColour = CVec4(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f));   // 0x0055798
 CVec4 g_feColourSelected = CVec4(_mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f));   // 0x00557890
 CVec2 g_fe_407C80(0.0f, 0.5f);          // 0x00407C80
 CVec2 g_fe_407C88(1.0f, 0.5f);          // 0x00407C88
-int   g_44D15C;                         // 0x0044D15C
-int   g_44D160;                         // 0x0044D160
-int   g_44D1BC;                         // 0x0044D1BC
+#include "profile/calculateddata.h"
+CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
 UTF16 g_thousandSep = ',';              // 0x003F7B00
 UTF16 g_minusSign = '-';                // 0x003F7B0C
-void *volatile g_d20Esc[] = { &g_feColourSelected, &g_44D15C, &g_44D160, &g_44D1BC };
+void *volatile g_d20Esc[] = { &g_feColourSelected, &g_calculatedData };
 
 // Draw callbacks stored by address into the stat cell records (0x1C3750 / 0x1C4750).
 struct CFeIconXform;

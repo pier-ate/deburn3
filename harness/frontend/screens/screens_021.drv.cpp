@@ -68,12 +68,7 @@ static __declspec(noinline) void Aligned16Leaf()
     CVec4 v;
     g_alignedPtr4 = &v;
 }
-int   g_profileScore, g_44D15C, g_44D160, g_44D168, g_profileCompletion, g_44D1BC, g_44D1C0;
-int   g_44D14C, g_numCarsUnlocked, g_numGoalsDone, g_numGoalsDoneB, g_goalExtraCount;
-float g_44D134, g_44D13C;
 extern const int g_carTextIds[67] = { 0x611 };
-struct SRegionCount { int byLevel[4]; int total; };
-SRegionCount g_regionCounts[4];         // 0x44D16C
 SProfileRecord *g_profile;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_numCarsUnlocked, g_numGoalsDoneB, g_44D160, g_numGoalsDone, g_profileScore, g_44D15C, g_44D1BC, g_goalExtraCount, g_profileCompletion, g_settingsCol0, g_44D1C0, g_44D14C, g_44D13C, g_44D168, g_44D134
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

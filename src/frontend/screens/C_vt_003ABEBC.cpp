@@ -202,15 +202,6 @@ static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, 
 // `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
 bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 {
-#if defined(_M_IX86) && _MSC_VER < 1400
-    // matching (m38x, 2 -> 0): never run and no code; 3 to 5 slides give the row loop's operands the symbol numbers
-    // that put the layer table first (rule 211; 70 to 200 dead locals do the same)
-    if (0) {
-        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
-        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
-        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
-    }
-#endif
     if (g_feCurrentScreen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
         g_feFlag_55927D = false;
@@ -265,6 +256,14 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     // pos = the picked entry, count = rows written); the draft passed m_list unset.
     StartSetList(&m_list, m_04, index);
     StartScrollSetup(&g_widgetMgr.m_w0C8C, &m_list, (CMenuItem *)&m_items[0], g_feTexDict.m_textureId);
+#if defined(_M_IX86) && _MSC_VER < 1400
+    // matching (m38x, moved here by o4x, 2 -> 0): never run and no code; 2 or 3 slides behind the set-up give the row loop's layer offset a
+    // symbol number that puts the layer table first in the sum (rule 211). In front of it they also move `layer` itself (0 -> 6).
+    if (0) {
+        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
+        StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
+    }
+#endif
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();

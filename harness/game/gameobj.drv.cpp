@@ -30,7 +30,6 @@ __declspec(align(16)) char g_netSessionStorage[0x40000];
 extern CStateMachine g_menuFlowSM;      // 0x567170
 
 #include "frontend/toursetup.h"
-extern STourSetup g_tourSetup;                 // read by C_vt_003A93E8::V38 (0x15650)
 
 STORAGE(CMenuFlow, g_menuFlow, 0x100)
 STORAGE(CGraphicsManager, g_graphicsManager, 0x1000)

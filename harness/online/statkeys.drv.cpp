@@ -52,12 +52,7 @@ CB3Game g_game;
 SProfileRecord *g_profile;
 // (esc682: the full table is src/camera/carids.inc, written by tools/gentables.py; see camera_005.cpp)
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
-int g_fe_463B00, g_fe_463B70, g_fe_463B74;
-CgsID g_tourEvent, g_tourTrack;  extern CgsID g_fe_463B78;
-int g_profileCar;
-struct SRegionCount { int byLevel[4]; int total; };
-SRegionCount g_regionSplit[6];          // 0x0044D1C4
-int g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCompletion;
+#define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_regionSplit

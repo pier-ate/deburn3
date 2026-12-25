@@ -9,7 +9,7 @@
 #include "frontend/screens_026.h"
 #include "frontend/C_vt_003AC150.h"       // ScreenRefresh
 
-extern int g_fe_463AFC;                 // 0x00463AFC (mode selector read by 0x6C8B0)
+#define g_fe_463AFC IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC (mode selector read by 0x6C8B0)
 
 extern unsigned short *g_fe_467730[2]; // 0x00467730 (slot 1 = the popup's text block; the array is also the prompt list)
 

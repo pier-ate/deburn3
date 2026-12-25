@@ -830,7 +830,7 @@ void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
     last->m_56 = false;
 }
 
-extern int g_463B28;                    // 0x00463B28 (scales the human racers' 0x16C4 handicap by 1%)
+#define g_463B28 IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28 (scales the human racers' 0x16C4 handicap by 1%)
 
 // A racer record seen through its vtable (the 0x27E0-byte records are polymorphic vehicle objects).
 struct CRacerVtView
@@ -1866,7 +1866,7 @@ void C_vt_003A99A8::V67()
     }
 }
 
-extern unsigned char g_463C60;          // 0x00463C60
+#define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 
 // The racer `r` is done for the local player: tell the mode, remember its position/car, mark its
 // progress as finished (state 3) and, outside replays, copy the progress block to +0x16D0.
@@ -1951,6 +1951,4 @@ extern const float g_k395E88 = 2.8f;                     // 0x00395E88
 float g_3C84A8[3] = { 100.0f, 80.0f, 70.0f };            // 0x003C84A8
 int g_3C84B4[3] = { 2, 4, 6 };                           // 0x003C84B4
 float g_audio3EBFD0 = 1.0f;                              // 0x003EBFD0
-int g_463B28;                                            // 0x00463B28
-unsigned char g_463C60;                                  // 0x00463C60
 // ==== end of data ====

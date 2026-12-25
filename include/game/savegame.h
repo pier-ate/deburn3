@@ -39,7 +39,7 @@ typedef char CheckSize_SGameOptions[sizeof(SGameOptions) == 0x40 ? 1 : -1];
 
 // The current profile's record (0x49C bytes; the live one is at 0x0044CB20, and g_profile 0x0044CFBC,
 // the dword right after it, points at it). The profile state continues past the record: g_profile,
-// g_profileResets +0x4A0, g_savedGoalMet +0x4EB, g_unlocked +0x548, g_raceStats +0xB00 (esc315).
+// g_profileResets +0x4A0, g_calculatedData +0x4A8, g_raceStats +0xB00 (esc315).
 struct SProfileRecord
 {
     unsigned timestamp;                 // +0x000 seconds, stamped by Stamp() (0x1BD50)

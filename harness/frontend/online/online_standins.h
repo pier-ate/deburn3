@@ -4,6 +4,7 @@
 #ifndef HARNESS_FRONTEND_ONLINE_STANDINS_H
 #define HARNESS_FRONTEND_ONLINE_STANDINS_H
 
+#include "core/inobject.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -389,7 +390,8 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)
 #ifndef ONL_BUDDY
 #define ONL_BUDDY
 #endif
-int g_fe_463B70, g_fe_463B74;
+#define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
+#define g_fe_463B74 IN_OBJECT(g_eventRequest, 0x84, int *)  // 0x00463B74
 // 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }

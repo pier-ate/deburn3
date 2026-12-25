@@ -50,15 +50,15 @@ public:
 };
 
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
-extern CgsID g_tourEvent;               // 0x00463C30
-extern CgsID g_tourTrack;               // 0x00463BD8
-extern bool  g_tourPairs;               // 0x00463C64
-extern int g_fe_463B70;  // 0x00463B70
+#define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
+#define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
+#define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
+#define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
 #define g_tourRaceIds IN_OBJECT(g_fe_463B70, 0, CgsID (*)[])  // 0x00463B70
-extern int   g_tourRaceArgs[];          // 0x00463BB0
+#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
 
-// Link-only escape (p572/p587): in the final link g_tourPairs resolves to the data blob, so LTCG would
-// hoist its load above LoadRace's block copy; the game reads it after the copy. No image bytes.
+// Link-only escape (p572/p587), no image bytes. The request escapes by itself since it is one object (o4x), but without this
+// name every symbol number behind it moves by one and 0xB4B10 and 0xF31E0 lose their load order in the whole-program link.
 __declspec(selectany) void *volatile g_linkEscapeTour[] = { &g_tourPairs };
 
 // Per-racer results the tournament reads (racer +0x1768 score, +0x1758 count; placeholder).
@@ -213,7 +213,3 @@ void CTournament::LoadRace()
     g_game.state = 8;
     g_raceOver = false;
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_fe_463B70;                                         // 0x00463B70
-// ==== end of data ====

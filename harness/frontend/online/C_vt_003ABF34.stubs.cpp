@@ -88,9 +88,6 @@ bool CIdList::IsEnabled(CgsID id)
     }
     return true;
 }
-CgsID g_tourEvent, g_tourTrack;
-int g_fe_463B00;
-extern bool g_fe_463C65;
 
 // Widget methods (this=ECX unless noted; each calls out so the scratch registers are clobbered).
 struct F34Pinned { void Touch(); };

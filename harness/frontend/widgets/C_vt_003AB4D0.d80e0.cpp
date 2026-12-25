@@ -9,9 +9,6 @@
 
 static void (*volatile g_d80Clob)();
 static volatile int g_d80Sink[8];
-char g_unlocked[kNumUnlockables];
-char g_eventUnlocked[kNumEvents];
-void *volatile g_d80Esc[] = { g_unlocked, g_eventUnlocked };
 extern "C" unsigned __int64 g_trackVariantsStorage[40];
 unsigned __int64 g_trackVariantsStorage[40] = { 1, 2 };
 #pragma comment(linker, "/alternatename:?g_trackVariants@@3QB_KB=_g_trackVariantsStorage")

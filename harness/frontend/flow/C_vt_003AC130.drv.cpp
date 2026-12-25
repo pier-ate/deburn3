@@ -12,7 +12,6 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 extern "C" int __cdecl _purecall() { return 0; }
-int g_seriesTable[0x80];
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];

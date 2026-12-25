@@ -13,7 +13,7 @@
 #include "audio/sfxplayer.h"
 #include "frontend/screens_026.h"
 
-int g_gameMode, g_gameSubMode;
+#define g_gameSubMode IN_OBJECT(g_eventRequest, 0x8, int *)  // 0x00463AF8
 // g_k3A1248 (FeArrowDraw's pi/180), g_k3A7964 (FeTitleApplyStyle's title x) and g_k3A2928: C_vt_003AB490.consts.nogl.cpp.
 void *g_feCurrentScreen;
 #define g_feScr_559680 IN_OBJECT(g_screenMgr, 0x2f0, char (*)[4])  // 0x00559680

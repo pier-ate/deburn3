@@ -91,7 +91,3 @@ void C_vt_003AC140::OnMessage(int msg, int a, int b, int c)
         break;
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CFlowMessage g_flowMessage;                              // 0x00463C48
-// ==== end of data ====

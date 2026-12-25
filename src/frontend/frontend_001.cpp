@@ -80,7 +80,7 @@ CgsID CEventCars::PickCar(int cls)
         if (!g_vehicleList.Contains(id))
             continue;
         int idx = FindCarIndex(id);
-        if (idx != -1 && !g_carUnlocked[idx])
+        if (idx != -1 && !g_calculatedData.m_carUnlocked[idx])
             continue;
         int total = m_first + m_count;
         if (total > 0) {

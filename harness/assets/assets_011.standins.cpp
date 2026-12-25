@@ -13,7 +13,6 @@ extern const signed char g_eventRank[kNumEvents] = { 5 };
 extern const CgsID  g_trackVariants[kNumTrackVariants] = { 6 };
 extern const CgsID  g_courses[kNumCourses + 2] = { 7 };
 int  g_courseEventCount[kNumCourses];
-char g_eventUnlocked[kNumEvents];
 
 static void (*volatile g_fp)();
 static volatile int g_s;

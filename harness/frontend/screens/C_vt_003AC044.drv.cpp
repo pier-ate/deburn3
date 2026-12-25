@@ -20,7 +20,8 @@
 void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
 
-int g_gameMode, g_fe_463AFC;
+#define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4
+#define g_fe_463AFC IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, unsigned char *)  // 0x00463C63
 unsigned short *g_feTextHeap;

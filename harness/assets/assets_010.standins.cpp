@@ -5,7 +5,6 @@
 
 // g_vehicleIds 0x0039D870: the real table, defined in assets_010.cpp (esc682).
 extern const CgsID g_courseIds[];                // 0x0039DD38
-char g_unlocked[kNumUnlockables];                   // 0x0044D068
 
 static void (*volatile g_fp)();
 static volatile int g_s1, g_s2;

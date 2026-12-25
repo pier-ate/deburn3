@@ -279,7 +279,7 @@ static float kCentreA = kScreenW * 0.5f;            // 0x5705D8 (title lines)
 static float kCentreB = kScreenW * 0.5f;            // 0x5705AC (footer line)
 static const signed char kRacerOrder[4] = { 2, 1, 0, 0 };   // 0x39666C
 
-extern unsigned char g_463C60;          // 0x00463C60
+#define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 extern float g_fe_557A60;
 
 // "x.y" style number text of the signed value v written at dst: a minus sign, then the digits.

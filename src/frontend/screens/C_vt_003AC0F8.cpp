@@ -143,7 +143,6 @@ void CMenuScreen::Reset()
 }
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
-extern bool  g_trackOpen[];             // 0x0044D0CC per track
 
 // COption::InitChoice / InitRange as the game inlines them into the menu builders below.
 static __forceinline void InitChoiceInl(COption *o, const unsigned short *label, const void *choices, char count, char b, int c)
@@ -409,7 +408,7 @@ CgsID PickRandomTrackA()
         if (g_game.trackList.Find(id) < 0)
             continue;
         int t = FindTrackIndex(id);
-        if (t == -1 || g_trackOpen[t])
+        if (t == -1 || g_calculatedData.m_trackOpen[t])
             count++;
     }
     int pick = g_feRandom.Int() % count;
@@ -437,7 +436,7 @@ CgsID PickRandomTrackA()
                 break;
             }
         }
-        if (t == -1 || g_trackOpen[t]) {
+        if (t == -1 || g_calculatedData.m_trackOpen[t]) {
             if (pick == count)
                 break;
             count++;
@@ -470,7 +469,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
             if (g_game.trackList.Find(id) < 0)
                 continue;
             int t = FindTrackIndex(id);
-            if (t == -1 || g_trackOpen[t])
+            if (t == -1 || g_calculatedData.m_trackOpen[t])
                 count++;
         }
     }
@@ -500,7 +499,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
                     break;
                 }
             }
-            if (t == -1 || g_trackOpen[t]) {
+            if (t == -1 || g_calculatedData.m_trackOpen[t]) {
                 if (pick == count)
                     break;
                 count++;
@@ -513,7 +512,6 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
 // ---- 0x78DD0 (placed here: it uses the helpers above). The screen g_screenMgr.m_s2A08 (the "view"
 // CScreenView2A08 in p17_fe.h is the game's own name for this object; callers are in flow_018).
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C a front-end screen object
-extern char g_unlocked[];               // 0x0044D068
 
 // CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
 static __forceinline bool TrackListEnabled(CgsID id)
@@ -538,7 +536,7 @@ static __forceinline bool TrackAvailableInl(CgsID id)
     if (IdListIndexOf(&g_game.trackList, id) < 0)
         return false;
     int variant = TrackIndexOf(id);
-    return variant == -1 || g_trackOpen[variant];
+    return variant == -1 || g_calculatedData.m_trackOpen[variant];
 }
 
 // TrackIdRegion (assets/trackregion.h) with the 13-byte name buffer: the header's name[16] makes 0x78DD0's frame 8 bigger.
@@ -568,7 +566,7 @@ static __forceinline bool TrackAvailable(CgsID id)
     if (g_game.trackList.Find(id) < 0)
         return false;
     int t = FindTrackIndex(id);
-    return t == -1 || g_trackOpen[t];
+    return t == -1 || g_calculatedData.m_trackOpen[t];
 }
 
 // FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z

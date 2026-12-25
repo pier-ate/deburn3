@@ -9,9 +9,8 @@ extern const int g_goalTypes[20];
 extern const int g_goalTargets[20];
 const int g_goalTypes[20] = { 0, 1, 10, 6, 11, 12, 13, 2, 3 };
 const int g_goalTargets[20] = { 2, 1, 1, 5, 1, 1, 1, 1, 2 };
-bool g_carUnlocked[0x58 * 4 + 2];
 bool g_profileCopyB[0x58 * 4 + 2];
-void *volatile g_gdEscape[] = { &g_profile, g_carUnlocked, g_profileCopyB, g_savedGoalMet };
+void *volatile g_gdEscape[] = { &g_profile, g_profileCopyB };
 // 0x1BE60 ApplyProfile: record=EAX.
 static SProfileRecord *volatile g_gdRec;
 void ApplyProfile(SProfileRecord *record)

@@ -8,7 +8,7 @@
 #include "frontend/screens_026.h"
 #include "frontend/flowscreens.h"       // g_fe_463CE5, g_fe_463D50, g_fe_463C98
 #include "frontend/loadscreen.h"        // g_frontEndRequest
-#include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleUnlocked
+#include "frontend/online/screens_C_vt_003ABECC.h"      // g_calculatedData
 #include "game/eventrequest.h"
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
@@ -330,7 +330,7 @@ void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
             if (s->m_2e) {
                 ApplyProfile(g_profile);
                 bool hud = g_fe_4A1D44;
-                memcpy(g_profileCopyB, g_vehicleUnlocked, 0x162);
+                memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
                 g_fe_463D4B = false;
                 if (hud) {
                     g_fe_4A1D44 = false;

@@ -339,7 +339,7 @@ void CCamRig::UpdateLookPoint()
     m_a0.v = TransformPoint(look, *p).v;
 }
 
-extern CgsID g_tourEvent;               // 0x00463C30
+#define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
 extern float g_camDropMax;              // 0x003F7134 (25.0)
 extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 

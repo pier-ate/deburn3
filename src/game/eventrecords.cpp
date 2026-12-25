@@ -1,8 +1,5 @@
 // Starting an event from the front end's request: one race set-up per game mode
 // (config/tu_split.csv tu 114, 0x5E8C0-0x5FFD0, .CRT$XCU segment 108). Placeholder names.
-#define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
-#define OWN_g_eventList
-#define OWN_g_onlineSetup
 #include "core/inobject.h"
 #include <string.h>
 #include <stdio.h>
@@ -48,8 +45,10 @@ class CB3GameMode;
 
 // The race rules objects (F01 game modes inside g_game) of the multi-car and team races, by the
 // request's rule (m_rules[0] for the first, m_rules[1] for the second); placeholder names.
-extern CB3GameMode g_multiRules0;         // 0x004D4B40
-extern CB3GameMode g_multiRules1;         // 0x004D4B8C
+// n16x: every set-up, rules object and owner of this file is a place in g_game, as in the game: one symbol, so one constant chain
+// (see 0x5F4A0). With one of them as a symbol of its own the three loops' loads change places in the whole-program link.
+#define g_multiRules0 IN_OBJECT(g_game, 0x2d9a0, CB3GameMode *)  // 0x004D4B40
+#define g_multiRules1 IN_OBJECT(g_game, 0x2d9ec, CB3GameMode *)  // 0x004D4B8C
 #define g_multiRules2 IN_OBJECT(g_game, 0x2da88, CB3GameMode *)  // 0x004D4C28
 #define g_multiRules3 IN_OBJECT(g_game, 0x2dafc, CB3GameMode *)  // 0x004D4C9C
 #define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3GameMode *)  // 0x004D4BD8 the single race's second rules object
@@ -60,13 +59,13 @@ extern CB3GameMode g_multiRules1;         // 0x004D4B8C
 #define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
 
 // The online rules objects, by the request's online rule (m_rules[2]).
-extern CB3GameMode g_onlineRules0;        // 0x004D4F14
+#define g_onlineRules0 IN_OBJECT(g_game, 0x2dd74, CB3GameMode *)  // 0x004D4F14
 #define g_onlineRules1 IN_OBJECT(g_game, 0x2ddd8, CB3GameMode *)  // 0x004D4F78
 #define g_onlineRules2 IN_OBJECT(g_game, 0x2de5c, CB3GameMode *)  // 0x004D4FFC
 #define g_onlineRules3 IN_OBJECT(g_game, 0x2ded0, CB3GameMode *)  // 0x004D5070
 #define g_onlineRules4 IN_OBJECT(g_game, 0x2df44, CB3GameMode *)  // 0x004D50E4
-extern char      g_onlineOwner[];       // 0x004D5208 (g_game+0x2E068) the online set-up's owner
-extern CgsID     g_tourEvent;           // 0x00463C30 (frontend/online/screens_C_vt_003ABF34.h)
+class CSingleRace;                      // the task of a race outside a series (vtable 0x3A987C, track/gamedata.cpp): owns all set-ups but 0x5F0A0's
+#define g_singleRace IN_OBJECT(g_game, 0x2e068, CSingleRace *)  // 0x004D5208 (n16x: was g_onlineOwner)
 char g_onlineRaceEvent[] = "OnSgRcF";   // 0x003EC9F8
 
 // The lap counter's event list (g_game.lapCounter, 0x004D5270). TODO(header): fields of
@@ -196,7 +195,7 @@ bool IsTeamEvent()
     return false;
 }
 
-// FUNCTION: 0x0005ebe0
+// FUNCTION: 0x0005ebe0 ?FindEvent@@YAPAUSEventEntry@@PBUSEventKey@@@Z
 // The lobby's entry for an event on a track, or 0.
 SEventEntry *FindEvent(const SEventKey *key)
 {
@@ -278,7 +277,7 @@ static __forceinline bool IsUnlocked(CgsID id)
     int car = CarIndexOf(id);
     if (car == -1)
         return true;
-    return g_vehicleUnlocked[car];
+    return g_calculatedData.m_carUnlocked[car];
 }
 
 // h14c: PickEventCar is on in every build now. Until then it was B3_MVP-only, because its real body changed the load
@@ -400,8 +399,8 @@ picked:
 // compares whole ids, the car first; nothing is exposed. The two words of a struct result are two values in the block of the call: they put
 // the key of `i` above the opponent slot's, and `i` took the search loop's last register. The slot's car, which the game reads again in every
 // turn, IS moved out of the loop and then split back into it: docs/research/ltcg-matching.md "n12x". Written through an inlined
-// `CgsID &RequestCar(request, slot)` 110. Open: the order of the two reloads behind the search (uses, colour) follows the number of symbols in front of the
-// file, like 0x5F4A0 and 0x5FD30: 0 in the harness and at pads 14 to 36 of tools/padscan.py, 2 in the whole-program link. Older forms (59 to 172): docs/research/batches/n12x.md)
+// `CgsID &RequestCar(request, slot)` 110. The order of the two reloads behind the search (uses, colour) hangs on the constant chains, like the
+// loads of 0x5F4A0: see there (n16x). Older forms (59 to 172): docs/research/batches/n12x.md)
 // The single-event set-up (mode 0) for stage `stage` of the request: the event's own cars first
 // (a car without its own car takes the first record's), random colours for the opponents.
 CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
@@ -487,24 +486,20 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 }
 
 // FUNCTION: 0x0005f4a0
-// l1s: the word-by-word copy of SetupOnlineRace 0x5FD30 keeps the match here but leaves the 2 in the whole-program link.
-// h14c: in the whole-program link the two loads of data->track at 0x5F712 / 0x5F718 are exchanged (2). The harness shows
-// the same with the real PickEventCar 0x5EC40 and a stand-in CgsIDFromString; with that one's real body too it matches.
-// ~40 forms of the track copies, the finder and PickEventCar's helpers leave the 2.
-// k1: a symbol-pad tie (tools/padscan.py: 0 at 3 of 8 pads); 8 more forms of the finder, none better.
-// k2x: the two halves of data->track are numbered side by side (#1cc, #1cd) and need numbers in falling order, which only the
-// crossing of two constant chains gives (23 of 64 pads; tools/symbucket.py). 77 forms: none turns the halves round.
-// m56x: about 110 more forms, none settles it. The word that is read first gets the first register (EDX), the game reads the low word
-// first and has the high one in EDX: every form with a fixed order has the order (2) or the registers (4) wrong at every pad, also
-// with volatile words or the search written out here; in a helper such words also take the count's ECX (5). Only the hoisted pair
-// with falling numbers is right: pads 1-12, 24-33, 55, 56 and 63 of 64. The harness stands on one of them through its link order
-// (HARNESS-ORDER in the driver), the whole-program link does not (2).
+// n16x: which OBJECT a global belongs to decides the order of the two loads of data->track in front of the search (0x5F712 / 0x5F718; they
+// were exchanged in the whole-program link, 2). The two words are hoisted values of equal weight and stand in the order of their live-range
+// numbers. Those numbers come back from the constants that the function drops, taken from 64 chains: a number stands in the chain of its
+// low six bits, a place in a global in the chain of the GLOBAL's symbol number. In the game the set-up, its rules objects and its owner are
+// all places in g_game: one chain. Declared as globals of their own (g_crashSetup1P, g_multiRules0 / 1 and four more, until n16x) they
+// stood in other chains, and about 230 forms of the code itself could not help (h14c, k1, k2x, m56x). docs/research/ltcg-matching.md "o4x".
+// Still open there: the loads also follow the distance between g_game and this file's three strings. 0 in the harness and in n16x's link; 2 in o4x's,
+// where 14 symbols fewer stand between them (11 to 25, 28, 29, 47 or 48 more give the game's order): nothing in this file, settle it last.
 // The multi-car race set-up (mode 1): the local car, then the request's other cars as team B.
 CRaceSetup *SetupMultiRace(CEventRequest *request)
 {
     SRaceSetupData *data = g_crashSetup1P.Data();
     memset(data, 0, sizeof(*data));
-    g_crashSetup1P.m_owner = g_onlineOwner;
+    g_crashSetup1P.m_owner = &g_singleRace;
     request->m_used = 1;
     data->numA = 1;
     data->cars[0] = request->m_cars[0];
@@ -552,18 +547,16 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
     return &g_crashSetup1P;
 }
 
-// The two words of a 64-bit id (a macro: an inline function here costs SetupMultiRace 0x5F4A0 its match).
-#define ID_WORDS(id) (*(SCarId *)&(id))
-
 // FUNCTION: 0x0005f7b0
-// h8d 32 -> MATCH: the track id copied word by word, low first in the arms (-> 22), high first in the default arm.
-// Before (all __int64 copies): w20a (twin 0x5F4A0, lookalike 0.843): the twin has no track local (`data->track = request->m_track` per arm, tail reads data->track) = 103 here; the game keeps the pair in registers and reloads it from data in the default arm (hi first: edi=[0x4d47a4], ebp=[0x4d47a0]); w20a also tried `data->track = request->m_track; track = data->track;` per arm (34) and `track = data->track = request->m_track;` (34); only the track id local lives in EDI:EBP here, EBP:EDI in the game (lo=EBP), game stores each half right after its load; tried: tail local copy, default arm reload, local declared at top / after memset / initialised from data->track (68), chained assignment, no local (103), data store before local copy (118), const& in FindTrackIndexInList, swapped compare (58), index local; suspect: __int64 pair allocation order, maybe a different track-copy shape; best score 32)
+// n16x: written like its twin 0x5F4A0. The game keeps the track id in two registers from each arm to the search; VC does that by itself, because
+// CgsIDFromString (0x1AEAA0) writes no memory. While the harness had an opaque stand-in for it (until h14c) this form was 103 and the arms
+// copied the id word by word into a local (h8d); a local of either type is 32 now.
 // The two-player race set-up (mode 2, rules other than the team crash): two local cars as team A.
 CRaceSetup *SetupTeamRace(CEventRequest *request)
 {
     SRaceSetupData *data = g_game.crashSetup2P.Data();
     memset(data, 0, sizeof(*data));
-    g_game.crashSetup2P.m_owner = g_onlineOwner;
+    g_game.crashSetup2P.m_owner = &g_singleRace;
     request->m_used = 2;
     data->numA = 2;
     data->cars[0] = request->m_cars[0];
@@ -571,7 +564,6 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
     data->cars[1] = request->m_cars[1];
     data->colours[1] = request->m_colours[1];
     data->flag = request->m_171 != false;
-    SCarId track;                       // the id as two words: the game copies and stores them one at a time
     switch (request->m_rules[1]) {
     case 0:
         g_game.crashSetup2P.m_mode = &g_teamRules0;
@@ -582,10 +574,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
             data->cars[2 + i] = request->m_cars[request->m_used + i];
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
-        track.lo = ID_WORDS(request->m_track).lo;
-        ID_WORDS(data->track).lo = track.lo;
-        track.hi = ID_WORDS(request->m_track).hi;
-        ID_WORDS(data->track).hi = track.hi;
+        data->track = request->m_track;
         data->event = CgsIDFromString("OffSgRcF");
         g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
                              request->WorldEnvValue(), true);
@@ -597,38 +586,25 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
             data->cars[2 + i] = request->m_cars[request->m_used + i];
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
-        track.lo = ID_WORDS(request->m_track).lo;
-        ID_WORDS(data->track).lo = track.lo;
-        track.hi = ID_WORDS(request->m_track).hi;
-        ID_WORDS(data->track).hi = track.hi;
+        data->track = request->m_track;
         data->event = CgsIDFromString("OffRRgeF");
         break;
     case 2:
         g_game.crashSetup2P.m_mode = &g_teamRules2;
         data->numB = 0;
         data->flag = true;
-        track.lo = ID_WORDS(request->m_track).lo;
-        ID_WORDS(data->track).lo = track.lo;
-        track.hi = ID_WORDS(request->m_track).hi;
-        ID_WORDS(data->track).hi = track.hi;
+        data->track = request->m_track;
         data->event = request->m_firstEvent;
         break;
     case 3:
         g_game.crashSetup2P.m_mode = &g_teamRules3;
         data->numB = 0;
         data->flag = true;
-        track.lo = ID_WORDS(request->m_track).lo;
-        ID_WORDS(data->track).lo = track.lo;
-        track.hi = ID_WORDS(request->m_track).hi;
-        ID_WORDS(data->track).hi = track.hi;
+        data->track = request->m_track;
         data->event = request->m_firstEvent;
         break;
-    default:
-        track.hi = ID_WORDS(data->track).hi;
-        track.lo = ID_WORDS(data->track).lo;
-        break;
     }
-    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(*(CgsID *)&track)]);
+    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
     return &g_game.crashSetup2P;
 }
@@ -637,7 +613,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
 // esc131: matches with the track list and the two-player set-up as members of g_game
 // (g_game.trackList, g_game.crashSetup2P), as in the game. As separate globals g_trackList.count
 // was loaded between the two halves of the data->event store (score 8; esc129 found the alias
-// cause, esc130 the member recipe). g_crashSetup1P must stay its own symbol for 0x5F4A0.
+// cause, esc130 the member recipe). The one-player set-up is a place in g_game too since n16x (0x5F4A0).
 // The team crash set-up (mode 2, rule 4): the request's events become the lap counter's list,
 // the first one's track is loaded.
 CRaceSetup *SetupTeamCrash(CEventRequest *request)
@@ -696,6 +672,7 @@ static __forceinline void SetupOnlineRaceArm(SRaceSetupData *data, CEventRequest
 // The rules object of the event's mode and what it needs of the set-up. An inlined helper in which case 0 leaves by
 // `return` and the other cases by `break`: the game keeps the tail that cases 0 and 1 share in case 0 (0x5FE06), with
 // `break` in both VC keeps case 1's copy.
+// n16x: cases 2 to 4 read the event of the GLOBAL request (0x463C30 by its address, was the separate g_tourEvent), not through the parameter.
 static __forceinline void SetupOnlineRaceMode(SRaceSetupData *data, CEventRequest *request)
 {
     switch ((unsigned)request->m_rules[2]) {
@@ -713,27 +690,27 @@ static __forceinline void SetupOnlineRaceMode(SRaceSetupData *data, CEventReques
         data->numOpponents = 0;
         data->track = request->m_track;
         data->flag = true;
-        data->event = g_tourEvent;
+        data->event = g_eventRequest.m_firstEvent;
         break;
     case 3:
         g_onlineSetup.m_mode = &g_onlineRules3;
         data->numOpponents = request->NumPlayers() - 1;
         data->track = request->m_track;
         data->flag = true;
-        data->event = g_tourEvent;
+        data->event = g_eventRequest.m_firstEvent;
         break;
     case 2:
         g_onlineSetup.m_mode = &g_onlineRules2;
         data->numOpponents = request->NumPlayers() - 1;
         data->track = request->m_track;
         data->flag = true;
-        data->event = g_tourEvent;
+        data->event = g_eventRequest.m_firstEvent;
         break;
     }
 }
 
-// FUNCTION: 0x0005fd30  (l1s 2 -> MATCH: the track id copied word by word, low word first, into a local before the search; VC loads
-// the two words of a CgsID argument high first. k1p 18 -> 2: the mode switch in an inlined helper that case 0 leaves by
+// FUNCTION: 0x0005fd30  (n16x: the plain search of the other set-ups again; l1s's copy of the track id word by word only turned the order of its
+// two loads round, which follows the constant chains: see 0x5F4A0. k1p 18 -> 2: the mode switch in an inlined helper that case 0 leaves by
 // `return`. Older: h19c: 18 after 31 forms with an empty trace helper in the arms. only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; esc580: one/both arms written out, different-but-equal arm expressions (`-1 + n`, an `int n` block), goto into case 0's tail, an `if (0) { case 0: }` fall-through, case orders 1,0,4,3,2 (all 16; non-adjacent 0/1 orders 55-96: VC merges adjacent identical cases before layout), mode stored after the arm (74); best score 16)
 // f38h (16, 19 more forms, docs/research/batches/f38h.md): the game merges its 3 / 2 arms as ours (case 3 jumps
 // forward into case 2's copy); only the 0 / 1 pair keeps the earlier copy. The mode as a helper parameter (pointer
@@ -749,7 +726,7 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
 {
     SRaceSetupData *data = g_onlineSetup.Data();
     memset(data, 0, sizeof(*data));
-    g_onlineSetup.m_owner = g_onlineOwner;
+    g_onlineSetup.m_owner = &g_singleRace;
     request->m_used = 1;
     data->numA = 1;
     data->numB = 0;
@@ -767,10 +744,7 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
         request->m_177 = false;
         g_onlineSetup.m_mode->V51();
     }
-    SCarId track;                       // word by word: the game loads the low word first
-    track.lo = ID_WORDS(data->track).lo;
-    track.hi = ID_WORDS(data->track).hi;
-    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(*(CgsID *)&track)]);
+    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
     return &g_onlineSetup;
 }

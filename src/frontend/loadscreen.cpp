@@ -31,16 +31,16 @@
 #include "game/locks.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
-#include "frontend/online/screens_C_vt_003ABECC.h"   // g_vehicleUnlocked
-#include "gamemodes/racestats.h"          // g_savedGoalMet
+#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "gamemodes/racestats.h"
+#include "profile/calculateddata.h"
 #include "frontend/randomunlock.h"         // g_feRandom
 #include <string.h>
 #include <float.h>
 
 // Link-only (RULES p572): the game reloads g_session after stores through pointers and never takes its address; the
 // harness escapes it, but in the final link it is a plain extern whose loads LTCG hoists. /OPT:REF drops the array.
-extern int g_44D14C;                            // 0x0044D14C (profile_001.cpp)
-__declspec(selectany) void *volatile g_linkEscapeSession[] = { &g_session, &g_textBank, &g_44D14C, &g_73B8A8 };
+__declspec(selectany) void *volatile g_linkEscapeSession[] = { &g_session, &g_textBank, &g_73B8A8 };
 
 
 // FUNCTION: 0x00061e00
@@ -84,20 +84,14 @@ void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots)
 
 // Flag tables the menu lists are built from (0x44D00B.. = the saved profile, 0x44D4FB.. = its copy).
 extern bool g_goalDoneCopy[20];         // 0x0044D4FB
-extern bool g_profileGoalsCopy[20], g_44D5F4[20];
-extern struct SProfileStats g_profileStats;  // 0x0044D0F0
-#define g_44D0F0 IN_OBJECT(g_profileStats, 0, bool (*)[10])  // 0x0044D0F0
+extern bool g_44D5F4[20];
 extern bool g_44D5E0[10];
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_44D0FA IN_OBJECT(g_carUnlocked, 0x132, bool (*)[10])  // 0x0044D0FA
 extern bool g_44D5EA[10];
-extern bool g_goalExtraCopy[10];        // 0x0044D118
 extern bool g_44D608[10];
-extern bool g_cupDone[5], g_44D612[5];
-#define g_44D127 IN_OBJECT(g_carUnlocked, 0x15f, bool (*)[3])  // 0x0044D127
+extern bool g_44D612[5];
 extern bool g_44D617[3];
 extern bool g_profileCopyB[0x43];       // 0x0044D4B8 the copy of the unlocked tables
-extern int g_tourRaceArgs[];            // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
+#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile_001.cpp)
 bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile_001.cpp)
 bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);   // 0x1E4C0 (profile_001.cpp)
@@ -132,7 +126,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request)
         do {
             switch (listIdx) {
             case 0:
-                entry = NextUnset(g_savedGoalMet, g_goalDoneCopy, 20, entry);
+                entry = NextUnset(g_calculatedData.m_targetMet, g_goalDoneCopy, 20, entry);
                 request->m_listA[request->m_count[0]++] = entry;
                 break;
             case 1:
@@ -140,31 +134,31 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request)
                 request->m_list0[request->m_count[1]++] = entry;
                 break;
             case 2:
-                entry = NextUnset(g_profileGoalsCopy,g_44D5F4, 20, entry);
+                entry = NextUnset(g_calculatedData.m_signatureDone, g_44D5F4, 20, entry);
                 request->m_list1[request->m_count[2]++] = entry;
                 break;
             case 3:
-                entry = NextUnset(g_44D0F0, g_44D5E0, 10, entry);
+                entry = NextUnset(g_calculatedData.m_specialUnlocked, g_44D5E0, 10, entry);
                 request->m_list2[request->m_count[3]++] = entry;
                 break;
             case 4:
-                entry = NextUnset(g_44D0FA, g_44D5EA, 10, entry);
+                entry = NextUnset(g_calculatedData.m_specialGold, g_44D5EA, 10, entry);
                 request->m_list3[request->m_count[4]++] = entry;
                 break;
             case 7:
-                entry = NextUnset(g_vehicleUnlocked, g_profileCopyB, 0x43, entry);
+                entry = NextUnset(g_calculatedData.m_carUnlocked, g_profileCopyB, 0x43, entry);
                 request->m_list7[request->m_count[7]++] = entry;
                 break;
             case 6:
-                entry = NextUnset(g_cupDone, g_44D612, 5, entry);
+                entry = NextUnset(g_calculatedData.m_seriesOpen, g_44D612, 5, entry);
                 request->m_list5[request->m_count[6]++] = entry;
                 break;
             case 5:
-                entry = NextUnset(g_goalExtraCopy, g_44D608, 10, entry);
+                entry = NextUnset(g_calculatedData.m_headlineDone, g_44D608, 10, entry);
                 request->m_list4[request->m_count[5]++] = entry;
                 break;
             case 8:
-                entry = NextUnset(g_44D127, g_44D617, 3, entry);
+                entry = NextUnset(g_calculatedData.m_videoOpen, g_44D617, 3, entry);
                 request->m_list6[request->m_count[8]++] = entry;
                 break;
             case 9:
@@ -1268,8 +1262,6 @@ void Func_61930(CLoadScreenBlock *block)
         block->m_08 = g_textBank->strings[t2];
 }
 
-extern int g_44D14C;                            // 0x0044D14C (profile_001.cpp)
-
 // FUNCTION: 0x00061bf0
 // Resets the request's per-session state (only when the reset flag at +0x39D is set): the two
 // seven-entry tables, the profile counters, the -1 list heads and the twelve "unlocked" slots.
@@ -1298,7 +1290,7 @@ void Func_61BF0(CFrontEndRequest *request)
         words[0x80 / 4] = 0;
     } else {
         words[0x78 / 4] = *(int *)((char *)profile + 0x40);
-        words[0x7C / 4] = *(int *)((char *)profile + 0x200) + g_44D14C;
+        words[0x7C / 4] = *(int *)((char *)profile + 0x200) + g_calculatedData.m_offlineTakedowns;
         words[0x80 / 4] = *(int *)((char *)profile + 0x44);
     }
     words[0xE4 / 4] = -1;
@@ -2005,13 +1997,6 @@ void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsI
 void AddClamped(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
-#if defined(_M_IX86) && _MSC_VER < 1400     // n13x: places in the one object at 0x44CFC8, as in Profile_1C340 (profile_001.cpp)
-#define g_44D15C IN_OBJECT(g_carUnlocked, 0x194, int *)  // 0x0044D15C events unlocked
-#define g_44D160 IN_OBJECT(g_carUnlocked, 0x198, int *)  // 0x0044D160 vehicles unlocked
-#else
-extern int g_44D15C;                    // 0x0044D15C events unlocked
-extern int g_44D160;                    // 0x0044D160 vehicles unlocked
-#endif
 #define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)  // 0x004D4CF4 (g_game+0x2DB54)
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3GameMode *)  // 0x004D4D4C (g_game+0x2DBAC)
 #define g_teamRules3 IN_OBJECT(g_game, 0x2dc5c, CB3GameMode *)  // 0x004D4DFC (g_game+0x2DC5C)
@@ -2115,7 +2100,7 @@ void __stdcall Func_61FC0(const void *request)
     c[0x6D] = counted;
     if (counted) {
         CgsID track = *(const CgsID *)((char *)cur + 8);
-        int before = g_44D15C + g_44D160;
+        int before = g_calculatedData.m_numEventsUnlocked + g_calculatedData.m_numCrashesUnlocked;
         char *racer = (char *)&g_raceState.racerPool[0];
         char *res = racer + 0x16D0;
         if (c[0xD8]) {
@@ -2151,10 +2136,10 @@ void __stdcall Func_61FC0(const void *request)
             }
         }
         ApplyProfile(prof);
-        c[0xDE] = (char)(g_44D15C - before + g_44D160);
+        c[0xDE] = (char)(g_calculatedData.m_numEventsUnlocked - before + g_calculatedData.m_numCrashesUnlocked);
         Func_61CF0(*(bool *)(c + 0xD8), blk);
     } else
-        memcpy(g_profileCopyB, g_vehicleUnlocked, 0x162);
+        memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     for (int i = 0; i < 12; i++)
         ((int *)(c + 0x368))[i] = (signed char)c[0x35C + i];
     RefreshMenuLists(req);

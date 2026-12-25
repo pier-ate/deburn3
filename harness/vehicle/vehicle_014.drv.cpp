@@ -1,7 +1,6 @@
 // Harness driver for src/vehicle/vehicle_014.cpp.
 #include "vehicle/netsnapshot.h"
 
-int g_gameMode, g_gameSubMode;
 int g_sink;
 
 void SendSnapshot() { g_sink++; }       // 0x2AF10 stand-in

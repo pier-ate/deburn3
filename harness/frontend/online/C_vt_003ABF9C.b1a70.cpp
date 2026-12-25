@@ -16,8 +16,9 @@ CgsID g_b1aCar;
 
 SProfileRecord *g_profile;
 SGameProgress g_progress;
-float g_44D134, g_44D13C;
-void *volatile g_b1aEsc[] = { &g_profile, &g_progress, &g_44D134, &g_44D13C };
+#include "profile/calculateddata.h"
+CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
+void *volatile g_b1aEsc[] = { &g_profile, &g_progress, &g_calculatedData };
 
 // 0x1BD10 ProfileCar: no arguments, returns the car id in EDX:EAX.
 CgsID ProfileCar() { g_b1aClob(); return g_b1aCar; }

@@ -1534,7 +1534,6 @@ int g_language;                                          // 0x0045B9BC
 bool g_pal50Hz;                                          // 0x0045B9C0
 char g_eaTraxMem[240];                                   // 0x0045B9E0
 CB3EATraxDisplay g_eaTraxDisplay;                        // 0x0045BAD0
-STourSetup g_tourSetup;                                  // 0x00463B10
 CCarSlots g_carSlots;                                    // 0x00464018
 int g_499E48;                                            // 0x00499E48
 int g_frameInterval;                                     // 0x0049C11C

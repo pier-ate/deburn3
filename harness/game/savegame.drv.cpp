@@ -1,5 +1,6 @@
 // Harness driver for src/game/savegame.cpp.
 #include "core/inobject.h"
+#include "profile/calculateddata.h"
 #include <xtl.h>
 #include "game/savegame.h"
 #include "gamemodes/savestate.h"
@@ -51,8 +52,6 @@ int g_loadedSlot;
 struct SRecordHead { char data[0x162]; };
 extern bool g_profileCopyB[];  // 0x0044D4B8
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_records IN_OBJECT(g_carUnlocked, 0, SRecordHead *)  // 0x0044CFC8
 // profile_001: ResetProfile 0x1B5C0 (record=EBX), ApplyProfile 0x1BE60 (record=EAX, EBX saved),
 // Stamp 0x1BD50 (this=ESI).
 static SProfileRecord *volatile g_rec;
@@ -64,7 +63,7 @@ bool ResetProfile(SProfileRecord *record)
     g_fp();
     g_big1b = g_big1a;
     ApplyProfile(record);
-    g_records = g_recordsShown;
+    *(SRecordHead *)&g_calculatedData = g_recordsShown;
     g_rec = record;
     return true;
 }

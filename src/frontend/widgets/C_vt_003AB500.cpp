@@ -26,6 +26,7 @@
 #include "camera/cartables.h"
 #include <float.h>
 #include "score/scoremessage.h"
+#include "profile/calculateddata.h"
 
 static inline int WLen(const UTF16 *s)
 {
@@ -1576,8 +1577,6 @@ void CB3PostEventComponent::SetItemsOfType(int type, float value, int flag)
     }
 }
 
-extern int g_44D14C;                    // 0x0044D14C (profile_001.cpp)
-
 // esc542 (esc500): Func_E7640 holds an aligned frame; a call written directly in it re-homes
 // FindNextCar's EBX cls onto the stack, a call written in an inline function does not (the game
 // passes cls in EBX).
@@ -1628,7 +1627,7 @@ void CB3PostEventComponent::Func_E7640(int mode)
         break;
     }
     case 1: {
-        lim = *(int *)(prof + 0x200) + g_44D14C;
+        lim = *(int *)(prof + 0x200) + g_calculatedData.m_offlineTakedowns;
         int r = req[0x7c / 4];
         FeGoalRow(this, lim, r, 0x9e2);
         cls = FindNextCarInl(req[0x7c / 4], lim, 5);
@@ -3038,7 +3037,7 @@ void CB3PostEventComponent::Func_E6F60(int mode)
     case 1: {
         const CFeUVRect *badge1 = 0;
         if (req[0x6F] || g_fe_463D4E) {
-            total = *(int *)(prof + 0x200) - *(int *)(req + 0x7C) + g_44D14C;
+            total = *(int *)(prof + 0x200) - *(int *)(req + 0x7C) + g_calculatedData.m_offlineTakedowns;
             break;
         }
         if ((signed char)req[0x35E] - *(int *)(req + 0x370) > 0)

@@ -3074,8 +3074,8 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
     float r = FX_RAND(fx) * 0.25f;
     r += 0.125f;
     Q2.x = r;                           // m22p: Q2 before V0 (0; V0 first 6) with g_breakerRandScale not escaped; escaped it is the reverse
+    Q2.z = r;                           // o5x: y last: 0 at all 64 symbol pads (6 at 8 of them with x, y, z)
     Q2.y = 0.0f;
-    Q2.z = r;
     V0.x = 0.0f;
     V0.y = 1.0f;
     V0.z = 0.0f;

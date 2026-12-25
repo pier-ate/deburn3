@@ -55,8 +55,7 @@ struct CRaceStats
 
 // 0x0044CFBC (once g_goalSet here) is g_profile in game/savegame.h: the game stores the record address
 // 0x44CB20 into it (0x15CC9, 0x161D5). CGoalSet is only the goal view of that SProfileRecord (esc315).
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_savedGoalMet IN_OBJECT(g_carUnlocked, 0x43, bool (*)[kNumGoals])  // 0x0044D00B (profile +0x4EB)
+// The goals reached so far: g_calculatedData.m_targetMet (profile/calculateddata.h).
 extern CRaceStats g_raceStats;          // 0x0044D620
 
 // 0x0001D2C0 (set=EDX, goal=EDI, ret AL): whether a goal's counter reached its target.

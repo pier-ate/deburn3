@@ -11,6 +11,8 @@
 
 struct CVehicleAudioMgr;
 extern CVehicleAudioMgr g_vehicleAudioMgr;      // 0x0040E120 (inside g_soundMgr's range; constructed on its own, 0x2BB180)
+class CEventRequest;
+extern CEventRequest g_eventRequest;    // 0x00463AF0 (to 0x00463C68; game/eventrequest.h)
 class CCarSlots;
 extern CCarSlots   g_carSlots;          // 0x00464018 (+0x400 the front end's textures, +0x63C the HUD's: SCarSlotTextures)
 class CSoundMgr;

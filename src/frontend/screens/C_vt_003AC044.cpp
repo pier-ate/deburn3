@@ -29,8 +29,8 @@ struct SWStrArg
 // mapped to two of ours), so the lobby view goes through the widget manager here.
 #define g_feLobby (*(CFeLobby *)&g_widgetMgr.m_w61C0)
 
-extern int g_gameMode;                  // 0x00463AF4
-extern int g_fe_463AFC;                 // 0x00463AFC
+#define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4
+#define g_fe_463AFC IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, unsigned char *)  // 0x00463C63
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts

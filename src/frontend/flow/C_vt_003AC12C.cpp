@@ -114,7 +114,3 @@ void Func_67B40(int c)
         break;
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_gameMode;                                          // 0x00463AF4
-// ==== end of data ====

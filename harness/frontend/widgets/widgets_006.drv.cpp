@@ -11,8 +11,6 @@ const CgsID g_events[kNumEvents] = { 1 };
 const CgsID g_ev0[2] = { 5, 6 };
 const CgsID *const g_eventGroups[kNumEventGroups] = { g_ev0, g_ev0, g_ev0, g_ev0, g_ev0, g_ev0, g_ev0 };
 const CgsID g_vehicleIds[kNumVehicleIds] = { 2 };
-char g_eventUnlocked[kNumEvents];
-char g_unlocked[kNumUnlockables];
 
 // 0x1582D0 GetEventTrack (cdecl, outside... in LTCG but address-taken: standard).
 static volatile CgsID g_trackSink;

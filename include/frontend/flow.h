@@ -84,7 +84,7 @@ struct CFlowMessage
     int   textId;                       // +0x4
     float value;                        // +0x8
 };
-extern CFlowMessage g_flowMessage;      // 0x00463C48
+#define g_flowMessage IN_OBJECT(g_eventRequest, 0x158, CFlowMessage *)  // 0x00463C48
 
 extern int g_language;                  // 0x0045B9BC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0

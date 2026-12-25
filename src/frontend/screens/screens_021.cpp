@@ -154,24 +154,8 @@ void C_vt_003ABEB4::Slot0()
 }
 
 #include "game/savegame.h"
-// Goal list value sources (profile block 0x44CB20 and its derived counters; placeholder names).
-extern int    g_44D14C;                 // 0x0044D14C (profile_001.cpp)
-extern int    g_profileScore, g_44D168, g_profileCompletion, g_44D1BC, g_44D1C0;
-#if defined(_M_IX86) && _MSC_VER < 1400     // n13x: places in the one object at 0x44CFC8, as in Profile_1C340 (profile_001.cpp)
-extern bool g_carUnlocked[];            // 0x0044CFC8
-#define g_44D15C IN_OBJECT(g_carUnlocked, 0x194, int *)  // 0x0044D15C events unlocked
-#define g_44D160 IN_OBJECT(g_carUnlocked, 0x198, int *)  // 0x0044D160 vehicles unlocked
-#else
-extern int    g_44D15C, g_44D160;       // 0x0044D15C events, 0x0044D160 vehicles unlocked
-#endif
-extern float  g_44D134, g_44D13C;       // best distances (metres)
-extern int    g_numCarsUnlocked;        // 0x0044D154
-extern int    g_numGoalsDone;           // 0x0044D158
-extern int    g_numGoalsDoneB;          // 0x0044D148
-extern int    g_goalExtraCount;         // 0x0044D23C
+#include "profile/calculateddata.h"
 extern const int g_carTextIds[];        // 0x0039FFB8
-struct SRegionCount { int byLevel[4]; int total; };
-extern SRegionCount g_regionCounts[4];  // 0x0044D16C (profile_001.cpp): US, EU, AS, all
 
 // "n of m" for one region: the entries above level 0, and all of them.
 static __forceinline int RegionDone(const SRegionCount &r) { return r.byLevel[1] + r.byLevel[2] + r.byLevel[3]; }
@@ -224,7 +208,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     switch (goal) {
     case 1: value = *(const int *)(rec + 0x40); goto fmt;
     case 2: value = *(const int *)(rec + 0x44); goto fmt;
-    case 3: value = g_44D14C; goto fmt;
+    case 3: value = g_calculatedData.m_offlineTakedowns; goto fmt;
     case 4: value = *(const int *)(rec + 0x200); goto fmt;
     case 5: value = *(const int *)(rec + 0x204); goto fmt;
     case 6: value = *(const int *)(rec + 0x208); goto fmt;
@@ -236,7 +220,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         FormatSigned(out, value);
         return true;
     case 11: {
-        int v = g_44D15C + g_44D160;
+        int v = g_calculatedData.m_numEventsUnlocked + g_calculatedData.m_numCrashesUnlocked;
         UTF16 *o = out;
         if (v < 0) {
             UTF16 minus = g_minusSign;
@@ -246,23 +230,23 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         IntToWStr(o, v, 1, g_thousandSep);
         return true;
     }
-    case 12: FormatBankText(out, g_44D1C0, 0xAD); return true;
+    case 12: FormatBankText(out, g_calculatedData.m_numCompleted, 0xAD); return true;
     case 13:
-        FormatSigned(out, g_44D1BC);
-        FormatBankText(out, g_44D1BC, g_regionCounts[0].total + g_regionCounts[1].total + g_regionCounts[2].total);
+        FormatSigned(out, g_calculatedData.m_numGold);
+        FormatBankText(out, g_calculatedData.m_numGold, g_calculatedData.m_medals[0].total + g_calculatedData.m_medals[1].total + g_calculatedData.m_medals[2].total);
         return true;
-    case 14: FormatBankText(out, g_44D168, 10); return true;
-    case 15: FormatBankText(out, g_profileCompletion, 0xAD); return true;
+    case 14: FormatBankText(out, g_calculatedData.m_numSpecialGold, 10); return true;
+    case 15: FormatBankText(out, g_calculatedData.m_medals[3].total, 0xAD); return true;
     case 16:
         // g1: 3 + 2 + 1 gives the game's load order here (0x81D3C: levels 2, 1, 3), the helper the other two regions'.
-        FormatBankText(out, g_regionCounts[0].byLevel[3] + g_regionCounts[0].byLevel[2] + g_regionCounts[0].byLevel[1],
-                       g_regionCounts[0].total);
+        FormatBankText(out, g_calculatedData.m_medals[0].byLevel[3] + g_calculatedData.m_medals[0].byLevel[2] + g_calculatedData.m_medals[0].byLevel[1],
+                       g_calculatedData.m_medals[0].total);
         return true;
     case 17:
-        FormatBankText(out, RegionDone(g_regionCounts[1]), g_regionCounts[1].total);
+        FormatBankText(out, RegionDone(g_calculatedData.m_medals[1]), g_calculatedData.m_medals[1].total);
         return true;
     case 18:
-        FormatBankText(out, RegionDone(g_regionCounts[2]), g_regionCounts[2].total);
+        FormatBankText(out, RegionDone(g_calculatedData.m_medals[2]), g_calculatedData.m_medals[2].total);
         return true;
     case 19: {
         CgsID id = ProfileCar();
@@ -278,21 +262,21 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     }
     case 20:
-        if (g_44D134 > 0.0f) {
-            FormatDistanceText(out, g_44D134);
+        if (g_calculatedData.m_oncomingDistance > 0.0f) {
+            FormatDistanceText(out, g_calculatedData.m_oncomingDistance);
             return true;
         }
         WStrCopy(out, L"---");
         return true;
     case 21:
-        if (g_44D134 > 0.0f) {
+        if (g_calculatedData.m_oncomingDistance > 0.0f) {
             text = GoalBankText(GetTrackNameId(FindTrackIndex(SelectedTrackA())));
             break;
         }
         WStrCopy(out, L"---");
         return true;
     case 22:
-        if (g_44D134 > 0.0f) {
+        if (g_calculatedData.m_oncomingDistance > 0.0f) {
             CgsID id = CarAOf(g_profile);
             if (id != 0) {
                 int car = FindCarIndex(id);
@@ -306,21 +290,21 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         WStrCopy(out, L"---");
         return true;
     case 23:
-        if (g_44D13C > 0.0f) {
-            FormatDistanceText(out, g_44D13C);
+        if (g_calculatedData.m_driftDistance > 0.0f) {
+            FormatDistanceText(out, g_calculatedData.m_driftDistance);
             return true;
         }
         WStrCopy(out, L"---");
         return true;
     case 24:
-        if (g_44D13C > 0.0f) {
+        if (g_calculatedData.m_driftDistance > 0.0f) {
             text = GoalBankText(GetTrackNameId(FindTrackIndex(SelectedTrackB())));
             break;
         }
         WStrCopy(out, L"---");
         return true;
     case 25:
-        if (g_44D13C > 0.0f) {
+        if (g_calculatedData.m_driftDistance > 0.0f) {
             CgsID id = CarBOf(g_profile);
             if (id != 0) {
                 int car = FindCarIndex(id);
@@ -335,11 +319,11 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         }
         WStrCopy(out, L"---");
         return true;
-    case 26: FormatBankText(out, g_numCarsUnlocked, 0x43); return true;
-    case 27: FormatBankText(out, g_numGoalsDoneB, 0x14); return true;
-    case 28: FormatBankText(out, g_goalExtraCount, 10); return true;
-    case 29: FormatBankText(out, g_numGoalsDone, 0x14); return true;
-    case 0:  FormatCountText(out, g_profileScore); return true;
+    case 26: FormatBankText(out, g_calculatedData.m_numCarsUnlocked, 0x43); return true;
+    case 27: FormatBankText(out, g_calculatedData.m_numSignatures, 0x14); return true;
+    case 28: FormatBankText(out, g_calculatedData.m_numHeadlines, 10); return true;
+    case 29: FormatBankText(out, g_calculatedData.m_numTargetsMet, 0x14); return true;
+    case 0:  FormatCountText(out, g_calculatedData.m_percentComplete); return true;
     default: return true;
     }
     WStrCopy(out, text);
@@ -539,7 +523,7 @@ static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short 
 static __forceinline bool GroupGoalsMet(int group)
 {
     for (int i = 0; i < 5; i++) {
-        if (!g_savedGoalMet[group * 5 + i])
+        if (!g_calculatedData.m_targetMet[group * 5 + i])
             return false;
     }
     return true;
@@ -573,7 +557,7 @@ static __forceinline bool GroupGoalsMet(int group)
 // (the met walker). Every form that initialises j before met (declaration order, for header, while / do-while, an
 // explicit group pointer, unsigned j, `!= 5`, met++ in the body) lets c2 merge the two inductions into
 // `cmp [ecx+eax],bl` with a zero register from the entry (127-139, the convention flips with it); index forms
-// (met[j], g_savedGoalMet[i * 5 + j], a bool[][5] view) do the same; met first with while / do-while: 6, `met++, j++`
+// (met[j], g_calculatedData.m_targetMet[i * 5 + j], a bool[][5] view) do the same; met first with while / do-while: 6, `met++, j++`
 // 8, unsigned j 9, a down counter 18.
 // f18a (6, nothing moved): the scan as a forceinline helper keeps the walker first too (HasOpenGoal(const bool *) with
 // a for header 6, with met++ in the body 8; taking the group index 127; DimIfOpen(met, colour) 15); `met` named

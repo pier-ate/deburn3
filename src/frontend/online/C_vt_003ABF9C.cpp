@@ -90,7 +90,7 @@ SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event);   // 0x00
 // The record of the track/event id at this+0xEE8, read as raw bytes here.
 static __forceinline char *TrackRec(void *self) { return (char *)TrackRecords((SRecords *)&g_progress, RawAt<CgsID>(self, 0xEE8)); }
 static __forceinline char *EventRec(void *self) { return (char *)EventRecords((SRecords *)&g_progress, RawAt<CgsID>(self, 0xEE8)); }
-extern float g_44D134, g_44D13C;                    // 0x0044D134 / 0x0044D13C best distances A / B
+#include "profile/calculateddata.h"
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                              // 0x001C3750 (a draw callback)
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                              // 0x001C4750 (a draw callback)
@@ -154,11 +154,11 @@ void COnlineScreen3ABF9C::Func_B1A70()
             RawAt<CgsID>(this, 0xBA0) = ProfileCar();
             break;
         case 3:
-            FormatDistanceText(rankText, g_44D134);
+            FormatDistanceText(rankText, g_calculatedData.m_oncomingDistance);
             RawAt<CgsID>(this, 0xBA0) = CarAOf(g_profile);
             break;
         case 4:
-            FormatDistanceText(rankText, g_44D13C);
+            FormatDistanceText(rankText, g_calculatedData.m_driftDistance);
             RawAt<CgsID>(this, 0xBA0) = CarBOf(g_profile);
             break;
         case 5:

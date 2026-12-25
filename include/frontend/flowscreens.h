@@ -75,7 +75,7 @@ struct CLobbySlot
 };
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463C08 IN_OBJECT(g_eventRequest, 0x118, CLobbySlot **)  // 0x00463C08
-extern bool        g_tourPairs;         // 0x00463C64
+#define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 
 
 // The screen at g_screenMgr+0x3294 (C_vt_003ABF7C): two stored choices and a method that shows

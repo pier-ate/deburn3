@@ -217,9 +217,13 @@ def data_exports(pairs, lines, decide=None):
     link.rsp cannot have them, because a stand-in carried its own /EXPORT pragma. Without them LTCG takes such an object as
     unreachable for a store through a pointer and moves its loads (first b7x relink: 0x21C20, 0x5A010, 0xBAB00, 0xC1630, 0xD3060);
     with an /EXPORT for every one, other functions lose (0x14090, 0x4C390, 0xF24A0). pairs: (source, object); decide: the
-    addresses -> the subset to export (tests)."""
+    addresses -> the subset to export (tests).
+    (o4x) Only names tools/datadefs.py has an extern declaration of, as in a full run: g_musicCueVolume (0x3EC95C, defined and used in
+    audio_020.cpp alone) was exported here only, which moved its load (0x1544C0, 0x154800: 6 in the relink, 0 in the full run)."""
+    known = None
     if decide is None:
         import datadefs
+        known = datadefs.data_address_map()
 
         def decide(vas):
             return datadefs.address_taken_data(set(vas)) - datadefs.block_unexported()
@@ -238,10 +242,24 @@ def data_exports(pairs, lines, decide=None):
             data = f.read()
         for m in re.finditer(rb"\?(g_\w+)@@3[\w@?$]+", data):
             n = m.group(1).decode()
-            if n in names:
+            if n in names and (known is None or n in known):
                 defs[m.group(0).decode()] = names[n]
     take = decide(set(defs.values())) if defs else set()
     return [l for l in ("/EXPORT:%s,DATA" % s for s, va in sorted(defs.items()) if va in take) if l not in have]
+
+
+def stale_exports(lines):
+    """(o4x) (lines without the /EXPORTs of data that no object names any more, the symbols dropped): a global whose last definition and
+    uses went away with a replaced object. Its line would stay an undefined symbol of its own, which the full run does not have; ties
+    on the number of symbols (0x5F4A0) see it."""
+    want = {l.strip()[8:].split(",")[0] for l in lines if l.startswith("/EXPORT:?g_")}
+    left = set(want)
+    for l in lines:
+        if left and is_obj_line(l) and os.path.exists(unquote(l)):
+            with open(unquote(l), "rb") as f:
+                data = f.read()
+            left = {s for s in left if s.encode() + b"\0" not in data}
+    return [l for l in lines if not (l.startswith("/EXPORT:?g_") and l.strip()[8:].split(",")[0] in left)], sorted(left)
 
 
 def do_link(xdk, out, rsp, timeout):
@@ -373,6 +391,10 @@ def main(argv=None):
     if new:
         print("%d data symbols exported that the snapshot's stand-ins exported themselves" % len(new), flush=True)
         lines = lines + new
+    if edits:
+        lines, gone = stale_exports(lines)
+        if gone:
+            print("%d exports dropped, no object has the symbol any more: %s" % (len(gone), " ".join(gone)), flush=True)
     rsp = os.path.join(out, "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(lines) + "\n")

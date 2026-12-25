@@ -16,6 +16,7 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
+#include "profile/calculateddata.h"
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern float g_fe_56B3D8;               // 0x0056B3D8 (placeholder: the menu width)
@@ -74,7 +75,7 @@ void C_vt_003ABFBC::BuildItems()
     Utf8ToUnicode(text, m_texts[4], 0x40);
     _snprintf(text, 0x40, "C$s: %u", cash);
     Utf8ToUnicode(text, m_texts[5], 0x40);
-    _snprintf(text, 0x36, "[%s] ", g_savedGoalMet[m_08] ? "UL" : "L");
+    _snprintf(text, 0x36, "[%s] ", g_calculatedData.m_targetMet[m_08] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[6], 0xA);
     WStrNCat(m_texts[6], 0x36, g_textBank->strings[g_modeTextIds3[m_08]]);
     _snprintf(text, 0x36, "[%s] ", profile->goalDone[m_0C] ? "UL" : "L");
@@ -92,8 +93,7 @@ void C_vt_003ABFBC::BuildItems()
 
 extern const int g_goalTypes[20];       // 0x0039FBB0 profile counter picked by each goal
 extern const int g_goalTargets[20];     // 0x0039FC00
-extern bool g_carUnlocked[0x58 * 4 + 2];    // 0x0044CFC8 start of the profile blocks
-extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 their copy
+extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 the copy of the unlocked tables
 
 // FUNCTION: 0x0007b4d0 ?RaiseGoalCounter@@YAXH@Z
 // Debug unlock of one goal: raises the profile counter the goal tests to at least its target
@@ -102,7 +102,7 @@ extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 their copy
 void RaiseGoalCounter(int goal)
 {
     SProfileRecord *rec = g_profile;
-    if (g_savedGoalMet[goal])
+    if (g_calculatedData.m_targetMet[goal])
         return;
     int target = g_goalTargets[goal];
     switch (g_goalTypes[goal]) {
@@ -123,7 +123,7 @@ void RaiseGoalCounter(int goal)
     case 14: *(int *)((char *)rec + 0x154) = Max(*(int *)((char *)rec + 0x154), target); break;
     }
     ApplyProfile(rec);
-    memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
+    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
 }
 #pragma inline_depth()
 

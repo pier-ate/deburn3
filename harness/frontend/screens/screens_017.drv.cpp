@@ -46,7 +46,7 @@ struct SRecordHead { char data[0x162]; };
 extern bool g_profileCopyB[];  // 0x0044D4B8
 #define g_recordsShown IN_OBJECT(g_profileCopyB, 0, SRecordHead *)  // 0x0044D4B8
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_s017Escape[] = { &g_vehicleUnlocked, &g_recordsShown, &g_feTextHeap, &g_profile };
+void *volatile g_s017Escape[] = { &g_recordsShown, &g_feTextHeap, &g_profile };
 
 // For 0x7DBD0 FeProfileMenuKey.
 int g_saveSpaceNeeded;          // 0x44CB14

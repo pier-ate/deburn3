@@ -8,6 +8,7 @@
 #include "core/vec2.h"
 #include "assets/idlist.h"             // ETrackRegion
 #include "assets/events.h"         // g_trackVariants (0x39EBC0), g_events
+#include "profile/calculateddata.h"
 
 enum { NUM_TRACKS = kNumTrackVariants, NUM_SPECIAL_EVENTS = 10 };
 
@@ -56,7 +57,7 @@ inline bool IsEventLocked(int index)
 {
     if (index == -1)
         return false;
-    return g_eventUnlocked[index] == 0;
+    return g_calculatedData.m_eventUnlocked[index] == 0;
 }
 
 #endif

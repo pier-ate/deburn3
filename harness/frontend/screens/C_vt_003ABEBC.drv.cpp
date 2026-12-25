@@ -25,10 +25,10 @@
 
 UTF16        *g_feTextHeap;
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[4])  // 0x00559F8C
-char          g_unlocked[100];          // 0x0044D068
-int           g_gameMode, g_fe_463AFC;  // 0x00463AF4, 0x00463AFC
+#define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4, 0x00463AFC
+#define g_fe_463AFC IN_OBJECT(g_eventRequest, 0xc, int *)    // 0x00463AFC
 // esc312: re-escaped g_gameMode, g_fe_463AFC, g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeStart[] = { g_unlocked, g_fe_559F8C, &g_gameMode, &g_fe_463AFC, &g_feTextHeap };
+void *volatile g_escapeStart[] = { g_fe_559F8C, &g_gameMode, &g_fe_463AFC, &g_feTextHeap };
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
 static volatile int g_sbU8Sink;

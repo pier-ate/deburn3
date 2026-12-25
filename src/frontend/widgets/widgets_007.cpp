@@ -24,7 +24,8 @@
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "frontend/fetitle.h"           // g_feTexture46468C
 #include "frontend/screenmgr.h"         // g_feScreenPhase
-#include "gamemodes/racestats.h"        // g_savedGoalMet
+#include "gamemodes/racestats.h"
+#include "profile/calculateddata.h"
 #include "camera/cartables.h"           // g_carIds
 #include "frontend/fetext.h"            // FormatTime, FormatDistance
 #include "assets/vehicledb.h"           // FindVehicleIndex
@@ -273,7 +274,7 @@ static __forceinline void GoalPickCue()
 // mov eax,[esi+edx*4]`: the 0x84 displacement folded into the index, which a struct/array access off a
 // this+0x80 base never produces) 145 -> 110; `char cur` (the game tests `cl` and compares `movsx edi,cl`)
 // 110 -> 107; the goal-met scan in index form (the game's two induction variables come from
-// g_savedGoalMet[n * 5 + i], not a pointer walk) 107 -> 100; the outro's size CVec2 built before the pos
+// g_calculatedData.m_targetMet[n * 5 + i], not a pointer walk) 107 -> 100; the outro's size CVec2 built before the pos
 // store 100 -> 52. Left: t in XMM4 vs ours XMM2 (limits XMM2/3 vs XMM3/4), the al/edi load order before
 // FindGoalSlot, and the intro angle copies g into XMM1 (`nt * g * 180` gets nt*g first only as
 // `angle = nt; angle *= g;`, still a copy). Tried here: flat bands[band*3+1] off a this+0x80 pointer (folds,
@@ -339,7 +340,7 @@ void C_vt_003AB520::Slot0(int arg)
                         Raw<char>(0x10D) = -1;
                         int i;
                         for (i = 0; i < 5; i++) {
-                            if (!g_savedGoalMet[Raw<int>(0x64) * 5 + i])
+                            if (!g_calculatedData.m_targetMet[Raw<int>(0x64) * 5 + i])
                                 break;
                         }
                         if (i < 5 && !g_fe_4A1D44) {
@@ -799,7 +800,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         CVec2 anchor;
         anchor.x = g_fe_571BEC;
         int goal = i + page * 5;
-        int arrow = g_savedGoalMet[goal] ? 0x11 : 10;
+        int arrow = g_calculatedData.m_targetMet[goal] ? 0x11 : 10;
         if (WAt<CGt2dFrame *>(w, 0xD4)) {
             signed char slot = FindGoalSlot(&g_frontEndRequest, goal - 1, WAt<int>(w, 0x64), g_fe_4A1D44);
             if (slot == goal)

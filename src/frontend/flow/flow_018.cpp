@@ -22,8 +22,8 @@
 #include "track/series.h"
 
 // Placeholder front-end globals (.data; owners elsewhere).
-extern int g_fe_463B08;                 // 0x00463B08
-extern int g_fe_463C3C;                 // 0x00463C3C (g_tourEvent + 0xC)
+#define g_fe_463B08 IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
+#define g_fe_463C3C IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C (g_tourEvent + 0xC)
 #define g_fe_55C44C IN_OBJECT(g_screenMgr, 0x30bc, int (*)[4])  // 0x0055C44C
 #define g_fe_559F70 IN_OBJECT(g_screenMgr, 0xbe0, int (*)[5])  // 0x00559F70
 #define g_fe_559F88 IN_OBJECT(g_screenMgr, 0xbf8, bool *)  // 0x00559F88
@@ -575,13 +575,7 @@ void FlowStepC(CFlowSel1D4 *self)
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "game/eventrequest.h"
-extern int g_gameMode;                  // 0x00463AF4
-extern int g_gameSubMode;               // 0x00463AF8 (0..3)
-extern int g_seriesTable[];             // 0x00463C1C
-// The profile's result tallies per region (profile_001.cpp's SProfileStats, C_vt_003AB5C8.cpp): entries by best
-// level, 1..3 = bronze, silver, gold.
-struct SRegionCount { int byLevel[4]; int total; };
-extern SRegionCount g_regionSplit[6];   // 0x0044D1C4 [2 * region] events, [2 * region + 1] vehicles
+#include "profile/calculateddata.h"
 
 // One tally of a region (0 US, 1 EU, 2 Asia); kind 0 = events, 1 = vehicles. The switch folds away, but its result
 // variable keeps every value in a register of its own.
@@ -589,9 +583,9 @@ static __forceinline int MedalCount(int region, int kind, int level)
 {
     int n;
     switch (region) {
-    case 0:  n = g_regionSplit[0 + kind].byLevel[level]; break;
-    case 1:  n = g_regionSplit[2 + kind].byLevel[level]; break;
-    case 2:  n = g_regionSplit[4 + kind].byLevel[level]; break;
+    case 0:  n = g_calculatedData.m_medalsByKind[0 + kind].byLevel[level]; break;
+    case 1:  n = g_calculatedData.m_medalsByKind[2 + kind].byLevel[level]; break;
+    case 2:  n = g_calculatedData.m_medalsByKind[4 + kind].byLevel[level]; break;
     default: n = 0; break;
     }
     return n;
@@ -713,7 +707,6 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_fe_463AFC;                                         // 0x00463AFC
 bool g_fe_463D4A;                                        // 0x00463D4A
 bool g_fe_463D4C;                                        // 0x00463D4C
 bool g_fe_463D4D;                                        // 0x00463D4D

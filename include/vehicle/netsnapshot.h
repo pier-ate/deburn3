@@ -58,7 +58,7 @@ extern CSnapshotBuffer g_snapshot;  // 0x0064B288 (config/inobject_keep.txt)
 struct CSnapSession { char pad[0x70]; __int64 id; };
 #define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 
-extern int g_gameMode;                  // 0x00463AF4 (1, 3, ...)
-extern int g_gameSubMode;               // 0x00463AF8 (0..3)
+#define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4 (1, 3, ...)
+#define g_gameSubMode IN_OBJECT(g_eventRequest, 0x8, int *)  // 0x00463AF8 (0..3)
 
 #endif

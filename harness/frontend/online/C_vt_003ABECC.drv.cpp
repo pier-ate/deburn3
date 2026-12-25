@@ -11,9 +11,8 @@
 #include "game/savegame.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
-bool    g_trackOpen[36];                // 0x0044D0CC
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
-void *volatile g_escapeECC[] = { &g_game.trackList, &g_feRandom, g_trackOpen };
+void *volatile g_escapeECC[] = { &g_game.trackList, &g_feRandom };
 bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
 unsigned short *g_feTextHeap;           // 0x00559278
 char g_eccGame[0x30];                  // the lobby game record handed to 0x995F0
@@ -79,7 +78,6 @@ CFeTextBoxParams g_feTextBoxParams;
 float g_fe_572104[16];
 extern const int g_fe_393758[4];
 extern const int g_fe_393758[];
-char g_unlocked[100];
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
 void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A2F90, &g_font, &g_feTexDict,
                                &g_feTextBoxParams, &g_feTexDict.m_textureId, &g_sfx, &g_textBank };

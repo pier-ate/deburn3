@@ -34,7 +34,6 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
     g_fp();
     out->x = g_fsink; out->y = g_fsink; out->z = g_fsink;
 }
-CgsID g_tourEvent;                      // 0x00463C30
 extern float g_camDropMax;             // 0x003F7134
 extern float g_camDropMaxTour;         // 0x003F7138
 // esc372: the matched read-only loop (src/assets/assets_008.cpp) was neutral for 0x15A790 (12); kept this form.

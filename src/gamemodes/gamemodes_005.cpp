@@ -7,6 +7,7 @@
 #include "gamemodes/gamemode.h"
 #include "gamemodes/racestats.h"
 #include "game/savegame.h"              // g_profile
+#include "profile/calculateddata.h"
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
 #define g_teamRules2 IN_OBJECT(g_game, 0x2db54, CB3GameMode *)  // 0x004D4CF4 (g_game+0x2DB54)
@@ -22,7 +23,7 @@ void CB3GameMode::ResetForRace()
         m_timerC[i] = 4.0f;
     }
     if (g_profile)
-        g_raceStats.Reset(g_savedGoalMet);
+        g_raceStats.Reset(g_calculatedData.m_targetMet);
 }
 
 // FUNCTION: 0x000242d0

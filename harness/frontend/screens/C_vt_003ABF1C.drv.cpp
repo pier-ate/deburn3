@@ -78,9 +78,8 @@ void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 #include "assets/idlist.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
-bool    g_trackOpen[36];                // 0x0044D0CC
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
-void *volatile g_escape8D020[] = { &g_game.trackList, g_trackOpen };
+void *volatile g_escape8D020[] = { &g_game.trackList };
 const CgsID g_trackVariantsB[2] = { 3, 4 };
 int FindTrackIndex(CgsID id)
 {

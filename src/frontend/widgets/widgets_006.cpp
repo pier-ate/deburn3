@@ -39,13 +39,13 @@ bool CB3SatNavComponent::IsSelectedLocked()
         return false;
     }
     if (!m_isVehicle) {
-        if (g_eventUnlocked[index] == 0) {
+        if (g_calculatedData.m_eventUnlocked[index] == 0) {
             return true;
         } else {
             return false;
         }
     }
-    if (g_unlocked[index]) {
+    if (g_calculatedData.m_crashUnlocked[index]) {
         return false;
     } else {
         return true;

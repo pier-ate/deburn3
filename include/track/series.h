@@ -93,7 +93,7 @@ void SeriesAbort();
 
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_seriesInfo IN_OBJECT(g_eventRequest, 0x118, CSeriesInfo **)  // 0x00463C08
-extern int          g_seriesTable[];    // 0x00463C1C
+#define g_seriesTable IN_OBJECT(g_eventRequest, 0x12c, int (*)[])  // 0x00463C1C
 
 
 #endif

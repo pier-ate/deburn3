@@ -7,7 +7,7 @@
 #include "frontend/screenmgr.h"         // g_feScreenPhase
 #include "assets/idlist.h"
 #include "camera/cartables.h"
-#include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleUnlocked
+#include "frontend/online/screens_C_vt_003ABECC.h"      // g_calculatedData
 #include "core/maths.h"
 #include "core/conv.h"
 #include "frontend/felobby.h"
@@ -297,7 +297,7 @@ bool __stdcall FeVehicleAvailable(CgsID id)
 {
     if (g_vehicleList.IsEnabled(id) && g_vehicleList.Contains(id)) {
         int car = FindCarIndex(id);
-        if (car == -1 || g_vehicleUnlocked[car])
+        if (car == -1 || g_calculatedData.m_carUnlocked[car])
             return true;
     }
     return false;
@@ -778,8 +778,6 @@ void CFeLobby::SetVariant(int variant)
 #include "cg1/cgsid.h"
 #include "frontend/feicons.h"
 #include "track/texdict.h"
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_fe_44D0FA IN_OBJECT(g_carUnlocked, 0x132, unsigned char (*)[10])  // 0x0044D0FA the ten flags of list kind 1
 
 // The unlocked flag of a player car (1 for a car outside the 67-car table); inlined three times in 0xBE250.
 static __forceinline int FeCarIndex(CgsID id)
@@ -795,7 +793,7 @@ static __forceinline unsigned char FeCarUnlockedFlag(CgsID id)
     int i = FeCarIndex(id);
     if (i == -1)
         return 1;
-    return g_vehicleUnlocked[i];
+    return g_calculatedData.m_carUnlocked[i];
 }
 
 // CIdList::IsEnabled 0x1575A0 expanded (mode 9 only): an id not in the list counts as enabled.
@@ -892,8 +890,8 @@ void __stdcall Func_BE250(CB3CarouselComponent *w)
         break;
     case 1:
         for (int i = 0; i < 10; i++) {
-            a[i].f6 = g_fe_44D0FA[i];
-            a[i].f7 = g_fe_44D0FA[i];
+            a[i].f6 = g_calculatedData.m_specialGold[i];
+            a[i].f7 = g_calculatedData.m_specialGold[i];
         }
         countA = 10;
         break;

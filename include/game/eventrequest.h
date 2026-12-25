@@ -17,7 +17,9 @@ struct SCarId
     unsigned hi;
 };
 
-
+// o4x: ONE object of 0x178 bytes in the game (Reset 0x5E6C0 clears it to the end through one pointer). The front end's names for its
+// parts (g_gameMode, g_gameSubMode, g_tourSetup, g_tourTrack, g_tourEvent, g_tourPairs, g_fe_463B70, g_flowMessage, ..) are IN_OBJECT macros
+// in the headers of their users: never define them as globals of their own, SetupOnlineRace 0x5FD30 reads here what the flow states wrote there.
 class CEventRequest
 {
 public:
@@ -39,9 +41,12 @@ public:
     // +0x28 are counts inside the pads above.
     char  padE0[0xE8 - 0xE0];
     CgsID m_track;                      // +0xE8 track of the first event
-    CgsID m_events[10];                 // +0xF0 the crash events in order (count at +0x28)
-    CgsID m_firstEvent;                 // +0x140
-    char  pad148[0x171 - 0x148];
+    CgsID m_events[5];                  // +0xF0 the crash events in order (count at +0x28)
+    void *m_lobbySlot;                  // +0x118 (o4x: Reset clears five ids, this and nine ints; flowscreens.h's g_fe_463C08, series.h's g_seriesInfo)
+    int   m_11C[4];                     // +0x11C
+    int   m_seriesTable[5];             // +0x12C (series.h's g_seriesTable)
+    CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
+    char  pad148[0x171 - 0x148];        // +0x14C WorldEnvValue(), +0x158 flow.h's g_flowMessage, +0x170 the lap count (g_463C60, 10 by default)
     bool  m_171;                        // +0x171
     char  pad172[0x174 - 0x172];
     bool  m_twoPlayers;                 // +0x174 a second local player
@@ -54,6 +59,7 @@ public:
     int  &NumOpponents() { return *(int *)pad18; }                    // +0x18 (race modes: second-team cars)
     int  &WorldEnvValue() { return *(int *)(pad148 + 4); }            // +0x14C (CB3GameData::Configure's value)
 };
+typedef char CheckSize_CEventRequest[sizeof(CEventRequest) == 0x178 ? 1 : -1];
 
 // The data part of a race set-up (CRaceSetup+0x08, 0x1B0 bytes), cleared as a whole and filled
 // through a pointer by the mode handlers (0x5FB20, 0x5FD30, 0x5FF80).
@@ -138,27 +144,14 @@ struct SEventKey
 
 extern CEventRequest g_eventRequest;    // 0x00463AF0
 extern CCarSlots     g_carSlots;        // 0x00464018
-#ifndef OWN_g_eventList
 #define g_eventList IN_OBJECT(g_game, 0x2d034, SEventList **)  // 0x004D41D4
-#else
-extern SEventList   *g_eventList;  // 0x004D41D4 (config/inobject_keep.txt)
-#endif
 #define g_tracker IN_OBJECT(g_game, 0x2d0f0, CRaceSetup *)  // 0x004D4290 (= g_game+0x2D0F0)
 
 // The team-crash set-ups for one and two local players (0x004D45D0; 0x004D4798, which is also
 // game/raceobj.h's g_special) and their rules objects; the online set-up (0x004D4968).
-// esc131: the two-player set-up is the member g_game.crashSetup2P (game/raceobj.h), as in the
-// game; the one-player set-up stays its own symbol (0x5F4A0 matches only that way, esc130).
-#ifndef OWN_g_crashSetup1P
+// The two-player set-up is the member g_game.crashSetup2P (game/raceobj.h, esc131); all three are places in g_game (n16x).
 #define g_crashSetup1P IN_OBJECT(g_game, 0x2d430, CRaceSetup *)  // 0x004D45D0
-#else
-extern CRaceSetup g_crashSetup1P;  // 0x004D45D0 (config/inobject_keep.txt)
-#endif
-#ifndef OWN_g_onlineSetup
 #define g_onlineSetup IN_OBJECT(g_game, 0x2d7c8, CRaceSetup *)  // 0x004D4968
-#else
-extern CRaceSetup g_onlineSetup;  // 0x004D4968 (config/inobject_keep.txt)
-#endif
 extern const char *g_gameDataFile;      // 0x003EAF30 "Gamedata.bgd"
 
 CRaceSetup  *SetupTeamCrash(CEventRequest *request);    // 0x5FB20 (request=EAX)

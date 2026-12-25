@@ -5,7 +5,6 @@
 typedef unsigned __int64 CgsID;
 extern const CgsID g_trackVariants[36] = { 1, 2, 3 };
 extern const CgsID g_vehicleIds[100] = { 4, 5, 6 };
-char g_unlocked[100];
 class CScreenMgr { char pad[0x10000]; };
 CScreenMgr g_screenMgr;
 struct CFeFade { char pad[0x100]; };

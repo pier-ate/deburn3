@@ -40,7 +40,7 @@ void COnlineScreen3ABECC::BuildOptionList()
         if (cat != 7) {
             int i = 0;
             do {
-                if (g_vehicleCategory[i] == cat && g_vehicleUnlocked[i]) goto add;
+                if (g_vehicleCategory[i] == cat && g_calculatedData.m_carUnlocked[i]) goto add;
                 i++;
             } while (i < ONL_NUM_VEHICLE_CLASSES);
             continue;
@@ -78,8 +78,6 @@ void COnlineScreen3ABECC::Slot0()
     }
 }
 
-extern bool g_trackOpen[];              // 0x0044D0CC per track variant
-
 // FUNCTION: 0x0009ac40
 // Picks a random track id among the listed tracks that are in the list and open in the profile
 // (the same selection as PickRandomTrackA 0x79BF0, without the enabled/name filters).
@@ -107,7 +105,7 @@ CgsID PickRandomTrackB()
                 break;
             }
         }
-        if (t == -1 || g_trackOpen[t])
+        if (t == -1 || g_calculatedData.m_trackOpen[t])
             count++;
     }
     int pick = g_feRandom.Int() % count;
@@ -130,7 +128,7 @@ CgsID PickRandomTrackB()
                 break;
             }
         }
-        if (t == -1 || g_trackOpen[t]) {
+        if (t == -1 || g_calculatedData.m_trackOpen[t]) {
             if (pick == n)
                 break;
             n++;
@@ -168,7 +166,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
                         break;
                     }
                 }
-                if (t == -1 || g_trackOpen[t])
+                if (t == -1 || g_calculatedData.m_trackOpen[t])
                     count++;
             }
         }
@@ -193,7 +191,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
                         break;
                     }
                 }
-                if (t == -1 || g_trackOpen[t]) {
+                if (t == -1 || g_calculatedData.m_trackOpen[t]) {
                     if (pick == n)
                         break;
                     n++;
@@ -465,7 +463,7 @@ static __forceinline bool TrackIsOpen(CgsID id)
     int t = TrackIndexOf(id);
     if (t == -1)
         return true;
-    return g_trackOpen[t];
+    return g_calculatedData.m_trackOpen[t];
 }
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
@@ -813,7 +811,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
                     break;
                 }
             }
-            if (t == -1 || g_trackOpen[t]) {
+            if (t == -1 || g_calculatedData.m_trackOpen[t]) {
                 if (TrackIdRegion(id) == region) {
                     *(int *)(p + 0xfc + *(int *)(p + 0x11c) * 4) = region;
                     int text;

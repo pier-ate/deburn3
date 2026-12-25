@@ -30,7 +30,4 @@ public:
     int    m_shades[8];                 // +0xC0
 };
 
-// 0x0044CFC8: one flag per car (FindCarIndex order): the car is unlocked.
-extern bool g_carUnlocked[0x162];       // 0x0044CFC8 (b7x: the profile block's flags; the first 67 are the cars)
-
 #endif

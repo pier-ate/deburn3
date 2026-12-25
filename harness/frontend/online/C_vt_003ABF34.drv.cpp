@@ -79,7 +79,6 @@ void CNetSession::Func_FD6B0()
     g_onlSink[21] = m_numPlayers;
     g_onlClob();
 }
-int g_fe_463B0C;
 // 0x1BD8F0 CLobbyClient::LockGame: this=ESI (kept), calls out.
 int CLobbyClient::LockGame() { g_onlClob(); g_onlSink[23] = m_error; g_onlSink[22] = m_busy; return 1; }
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.

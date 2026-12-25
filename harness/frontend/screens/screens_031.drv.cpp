@@ -1,7 +1,6 @@
 // Harness driver for src/frontend/screens/screens_031.cpp.
 #include "frontend/randomunlock.h"
 
-char        g_unlocked[kNumUnlockables];
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
 
 struct CScreenStub

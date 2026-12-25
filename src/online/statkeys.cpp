@@ -26,14 +26,7 @@ void __stdcall ShowLobbyError(int code)
 }
 
 // 0xB4B10: submit the finished race's ranking record.
-extern int   g_profileCar;                  // 0x0044D12C car index (-1 = none)
-struct SRegionCount { int byLevel[4]; int total; };     // as in profile_001.cpp, which fills them
-extern SRegionCount g_regionSplit[6];       // 0x0044D1C4 [2 * region] events, [2 * region + 1] vehicles; sent as race / crash events
-extern int   g_44D1BC;                      // 0x0044D1BC gold medals
-extern int   g_numGoalsDoneB;               // 0x0044D148
-extern int   g_numGoalsDone;                // 0x0044D158
-extern int   g_profileCompletion;             // 0x0044D1B8
-extern CgsID g_fe_463B78;                   // 0x00463B78
+#define g_fe_463B78 IN_OBJECT(g_eventRequest, 0x88, CgsID *)  // 0x00463B78
 extern const char g_lobbyRequestData[];     // 0x003830E0 ""
 extern void (*g_onlineFree)(void *mem);     // 0x007593D8
 
@@ -42,7 +35,7 @@ extern void (*g_onlineFree)(void *mem);     // 0x007593D8
 // `float lap` local (the local held the RSURVDIST value out of EBX); the three-mode sums are written in address
 // order (the harness data check caught the game's load order). One CRASHEXTRA call after the mode-2/mode-4
 // if/else-if fixed the shared tail (33 -> 3).
-// i6p: the three counts of each sum are the `byLevel[3]` of g_regionSplit's rows (they were separate ints here). In some
+// i6p: the three counts of each sum are the `byLevel[3]` of m_medalsByKind's rows (they were separate ints here). In some
 // whole-program links the first sum is `add eax,ecx; add eax,edi` for the game's `add ecx,eax; add ecx,edi`: it comes
 // with the size of the link, not with one object, and no source form changed it (ltcgfull_i5: score 11).
 // k1: it follows the symbol pad (tools/padscan.py: 0 at 42 of 64 pads); 22 more forms, none better (a helper on the row pointer 32).
@@ -69,10 +62,10 @@ void C_vt_003ABE64::Func_B4B10()
         TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", 0);
     }
     CgsID fav;
-    if (g_profileCar == -1)
+    if (g_calculatedData.m_favouriteCar == -1)
         fav = 0;
-    else if (g_profileCar < 0x43)
-        fav = g_carIds[g_profileCar];
+    else if (g_calculatedData.m_favouriteCar < 0x43)
+        fav = g_carIds[g_calculatedData.m_favouriteCar];
     else
         fav = 0x5b55839b95eb4000ull;
     int idx = FindCarIndex(fav);
@@ -92,13 +85,13 @@ void C_vt_003ABE64::Func_B4B10()
     TagFieldSetNumber(results, 0x428, "DRIFTCAR", idx);
     TagFieldSetNumber(results, 0x428, "ONLINERACES", *(int *)((char *)g_profile + 0x334));
     TagFieldSetNumber(results, 0x428, "ONLINECRASHES", *(int *)((char *)g_profile + 0x338));
-    TagFieldSetNumber(results, 0x428, "RACEEVENTSCOM", g_regionSplit[0].byLevel[3] + g_regionSplit[2].byLevel[3] + g_regionSplit[4].byLevel[3]);
+    TagFieldSetNumber(results, 0x428, "RACEEVENTSCOM", g_calculatedData.m_medalsByKind[0].byLevel[3] + g_calculatedData.m_medalsByKind[2].byLevel[3] + g_calculatedData.m_medalsByKind[4].byLevel[3]);
     TagFieldSetNumber(results, 0x428, "CRASHEVENTSCOM",
-                      g_regionSplit[1].byLevel[3] + g_regionSplit[3].byLevel[3] + g_regionSplit[5].byLevel[3]);
-    TagFieldSetNumber(results, 0x428, "GOLDS", g_44D1BC);
-    TagFieldSetNumber(results, 0x428, "SIGTDCOM", g_numGoalsDoneB);
-    TagFieldSetNumber(results, 0x428, "TROPHIES", g_numGoalsDone);
-    TagFieldSetNumber(results, 0x428, "COMPLETEN", g_profileCompletion);
+                      g_calculatedData.m_medalsByKind[1].byLevel[3] + g_calculatedData.m_medalsByKind[3].byLevel[3] + g_calculatedData.m_medalsByKind[5].byLevel[3]);
+    TagFieldSetNumber(results, 0x428, "GOLDS", g_calculatedData.m_numGold);
+    TagFieldSetNumber(results, 0x428, "SIGTDCOM", g_calculatedData.m_numSignatures);
+    TagFieldSetNumber(results, 0x428, "TROPHIES", g_calculatedData.m_numTargetsMet);
+    TagFieldSetNumber(results, 0x428, "COMPLETEN", g_calculatedData.m_medals[3].total);
     TagFieldSetNumber(results, 0x428, "COMPLETED", 0xad);
     TagFieldSetNumber(results, 0x428, "MISC", 0);
     TagFieldSetNumber(results, 0x428, "DISC", 0);
@@ -140,7 +133,3 @@ void C_vt_003ABE64::Func_B4B10()
     if (record)
         g_onlineFree(record);
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CgsID g_fe_463B78;                                       // 0x00463B78
-// ==== end of data ====

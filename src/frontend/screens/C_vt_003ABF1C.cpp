@@ -187,7 +187,7 @@ void C_vt_003ABF1C::ShowMenuMode2(unsigned short count)
     }
 }
 
-extern bool g_trackOpen[];              // 0x0044D0CC per track
+#include "profile/calculateddata.h"
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 CgsID PickRandomTrackB();               // 0x9AC40 (C_vt_003ABECC)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
@@ -294,7 +294,7 @@ void C_vt_003ABF1C::Func_8D020()
             if (g_game.trackList.Find(id) < 0)
                 continue;
             int t = FindTrackIndex(id);
-            if (t != -1 && !g_trackOpen[t])
+            if (t != -1 && !g_calculatedData.m_trackOpen[t])
                 continue;
             if (g_game.trackList.GetRegion(id) != region)
                 continue;
@@ -387,7 +387,7 @@ void C_vt_003ABF1C::Func_8CDF0()
         Func_8D020();
 }
 
-#include "frontend/randomunlock.h"      // PickRandomUnlocked, g_unlocked, g_vehicleIds
+#include "frontend/randomunlock.h"      // PickRandomUnlocked, g_vehicleIds
 
 // CIdList::GetRegion as Start expands it. The name buffer must hold CgsIDToString's 13 bytes (12 characters + NUL):
 // the game's is 16 (frame 0x18; `lea edi,[esp+0x1c]` at 0x8CAA1 after 3 pushes and the 8-byte id argument is
@@ -460,7 +460,7 @@ bool C_vt_003ABF1C::Start(int mode)
             if (IdListIndexOf(&g_game.trackList, id) < 0)
                 continue;
             int t = TrackIndexOf(id);
-            if (t != -1 && !g_trackOpen[t])
+            if (t != -1 && !g_calculatedData.m_trackOpen[t])
                 continue;
             if (TrackIdRegion8(id) != r)
                 continue;
@@ -503,7 +503,7 @@ bool C_vt_003ABF1C::Start(int mode)
             if (IdListIndexOf(&g_game.trackList, id) < 0)
                 continue;
             int t = TrackIndexOf(id);
-            if (t != -1 && !g_trackOpen[t])
+            if (t != -1 && !g_calculatedData.m_trackOpen[t])
                 continue;
             if (TrackIdRegion8(id) != region)
                 continue;

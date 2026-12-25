@@ -112,7 +112,7 @@ public:
     char              m_state;                      // +0x1942
 };
 
-extern int g_fe_463B70;  // 0x00463B70
+#define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
 #define g_lobbyServiceId IN_OBJECT(g_fe_463B70, 0, SOnlineServiceId *)  // 0x00463B70 the lobby service's 64-bit id
 extern const char     g_lobbyRequestData[];     // 0x003830E0
 struct CNetSession;

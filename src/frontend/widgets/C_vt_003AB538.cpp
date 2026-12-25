@@ -847,16 +847,7 @@ extern SVec2Init g_fe_407C80Data;  // 0x00407C80 (0, 0.5): stat label pivot
 #define g_fe_407C80 ((CVec2 &)g_fe_407C80Data)
 extern SVec2Init g_fe_407C88Data;  // 0x00407C88 (1, 0.5): stat value pivot
 #define g_fe_407C88 ((CVec2 &)g_fe_407C88Data)
-#if defined(_M_IX86) && _MSC_VER < 1400     // n13x: places in the one object at 0x44CFC8, as in Profile_1C340 (profile_001.cpp)
-#include "core/inobject.h"
-extern bool g_carUnlocked[];            // 0x0044CFC8
-#define g_44D15C IN_OBJECT(g_carUnlocked, 0x194, int *)  // 0x0044D15C events unlocked (part A)
-#define g_44D160 IN_OBJECT(g_carUnlocked, 0x198, int *)  // 0x0044D160 vehicles unlocked (part B)
-#else
-extern int   g_44D15C;                  // 0x0044D15C events unlocked (part A)
-extern int   g_44D160;                  // 0x0044D160 vehicles unlocked (part B)
-#endif
-extern int   g_44D1BC;                  // 0x0044D1BC gold medals
+#include "profile/calculateddata.h"
 
 struct SPlainVec2 { float x, y; };      // a CVec2 without the 8-byte alignment
 struct SPlainVec4 { float x, y, z, w; };
@@ -1103,7 +1094,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
 
     // Events unlocked and gold medals come from the live tables of the applied profile.
     ApplyProfile(rec);
-    int events = g_44D160 + g_44D15C;
+    int events = g_calculatedData.m_numCrashesUnlocked + g_calculatedData.m_numEventsUnlocked;
     UTF16 *out = &Raw<UTF16>(0x58C);
     if (events < 0) {
         events = -events;
@@ -1111,7 +1102,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     }
     MsgBoxDigits(out, events, g_thousandSep);
     Raw<const unsigned short *>(0x534) = &Raw<UTF16>(0x58C);
-    int medals = g_44D1BC;
+    int medals = g_calculatedData.m_numGold;
     out = &Raw<UTF16>(0x5B4);
     if (medals < 0) {
         medals = -medals;

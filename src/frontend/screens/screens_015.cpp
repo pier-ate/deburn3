@@ -5,14 +5,10 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"
-#include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleCategory, g_vehicleUnlocked
+#include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleCategory, g_calculatedData
 #include "game/input.h"
 #include "core/textbank.h"
 
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_44D127 IN_OBJECT(g_carUnlocked, 0x15f, bool *)  // 0x0044D127.. (profile block)
-#define g_44D128 IN_OBJECT(g_carUnlocked, 0x160, bool *)    // 0x0044D128
-#define g_44D129 IN_OBJECT(g_carUnlocked, 0x161, bool *)    // 0x0044D129
 extern float g_fe_56B530;                       // 0x0056B530 list width
 
 // The screen's own state (this=EAX): a start position, the list cursor and the eight menu items.
@@ -29,7 +25,7 @@ struct SClassMenu
 static __forceinline bool AnyUnlocked(int category)
 {
     for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++) {
-        if (g_vehicleCategory[i] == category && g_vehicleUnlocked[i])
+        if (g_vehicleCategory[i] == category && g_calculatedData.m_carUnlocked[i])
             return true;
     }
     return false;
@@ -54,9 +50,9 @@ bool OpenClassMenu7B970(SClassMenu *screen)
     bool none2 = !AnyUnlocked(2);
     bool none3 = !AnyUnlocked(3);
     bool none4 = !AnyUnlocked(4);
-    bool no0 = !g_44D127;
-    bool no1 = !g_44D128;
-    bool no2 = !g_44D129;
+    bool no0 = !g_calculatedData.m_videoOpen[0];
+    bool no1 = !g_calculatedData.m_videoOpen[1];
+    bool no2 = !g_calculatedData.m_videoOpen[2];
     bool last = no2;
     if (g_game.input.AnyComboHeld())
         last = false;

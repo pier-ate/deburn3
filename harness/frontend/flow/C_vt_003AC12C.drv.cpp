@@ -27,7 +27,6 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 SProfileRecord *g_profile;
-extern int g_gameMode;
 void *volatile g_escB40[] = { &g_racePad, &g_racePad2, &g_gameMode, &g_onlineActivePlayer, &g_profile, &g_textBank, &g_netComms };
 // 0x15530: this=EAX, name=ECX; clobbers like a call.
 void CViewSlot::SetName(const UTF16 *name) { g_sink[0] = (int)this; g_sink[2] = (int)name; g_clob(); }

@@ -25,8 +25,6 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
-extern CgsID g_tourTrack;  extern CgsID g_tourEvent;
-extern int g_fe_463B00;
 // 0x463B70/0x463B74 are one pair in the game's .data (HandleResult 0x6DAC0 indexes (&g_fe_463B70)[slot * 2 + 1]
 // as 0x463B74 + slot * 8): keep them adjacent here (grouped sections sort by the $ suffix).
 // esc88: 0x463B0C (g_fe_463B0C) .. 0x463BCF is one block in the game (src SLobbyRaceBlock view): lay the
@@ -35,17 +33,14 @@ extern int g_fe_463B00;
 #pragma data_seg(".hpair$a")
 int   g_fe_463B08_pad = 1;
 #pragma data_seg(".hpair$a1")
-extern int g_fe_463B0C;
 #pragma data_seg(".hpair$b")
 int   g_fe_463B10_pad[24] = { 1 };
 #pragma data_seg(".hpair$c")
-int   g_fe_463B70 = 1;
 #pragma data_seg(".hpair$d")
-extern int g_fe_463B74;
 #pragma data_seg(".hpair$e")
 int   g_fe_463B78_pad[14] = { 1 };
 #pragma data_seg(".hpair$f")
-extern int g_tourRaceArgs[];
+#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
 #pragma data_seg()
 
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object in the original.
@@ -116,7 +111,6 @@ void CB3OnlineLobbyPage::Slot1() {}
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];
 #include "gamemodes/modec.h"
-STourSetup g_tourSetup;
 extern const int g_fe_38DF64[8]; extern const int g_fe_38DF64[];
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
@@ -224,7 +218,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
 #include "game/eventrequest.h"
 #include "frontend/flow_p15.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
-extern bool g_fe_463C67;
+#define g_fe_463C67 IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
 // 0xFE4D0: this=EAX, full on the stack (ret 4).
 void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_sink[2] = (int)this; g_clob(); g_sink[3] = full; }
 // 0x5E8C0: this=EAX.

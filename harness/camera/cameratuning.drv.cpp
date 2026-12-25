@@ -161,7 +161,6 @@ CValueEntry *CValueRegistry::Find(void *var)
 
 // 0x161DE0 callees: the file device, the tour event, the race state's ids, FindVehicleIndex (cdecl),
 // CFileDevice::OpenFile (this=ESI, path/flags on the stack, ret 8).
-CgsID g_tourEvent;                      // 0x00463C30
 int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }
 CFile *g_openResult;
 // esc362: the src/cg1/fs/filedevice.cpp body (score 10 there); the g_fp() + store form had this on the stack.

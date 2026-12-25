@@ -96,8 +96,8 @@ struct SLobbyRequest                    // 0x28 bytes
     void      (*callbackB)(void *user); // +0x20
     void       *userB;                  // +0x24
 };
-extern int g_fe_463B70;                 // 0x00463B70 (a pair of ints in .data)
-extern int g_fe_463B74;                 // 0x00463B74
+#define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70 (a pair of ints in .data)
+#define g_fe_463B74 IN_OBJECT(g_eventRequest, 0x84, int *)  // 0x00463B74
 // The session's callbacks for that request: second names of Func_FD710 and NotifyLobbyEvent (0xFD710, 0xFD720; netsession.cpp, which
 // ties them together with a linker alias). b4x: with the real names here the whole-program link closes a call cycle through
 // xblserver.cpp / C_vt_003ABE7C.cpp and 29 session functions lose their register parameters (NetPlayerAddSlot 0x1B7160).

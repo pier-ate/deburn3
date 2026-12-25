@@ -792,8 +792,8 @@ static __forceinline bool IsEntryLocked(int index, bool isVehicle)
     if (index == -1)
         return false;
     if (!isVehicle)
-        return g_eventUnlocked[index] == 0;
-    return g_unlocked[index] == 0;
+        return g_calculatedData.m_eventUnlocked[index] == 0;
+    return g_calculatedData.m_crashUnlocked[index] == 0;
 }
 
 // A sprite clipped to its whole size: 1 / size at +0x30, no clip start.
@@ -1591,7 +1591,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             if (anyEvent) {
                 int best = -1;
                 for (int i = 0; i < kNumEvents; i++) {
-                    if (g_eventUnlocked[i] && g_eventRank[i] > best)
+                    if (g_calculatedData.m_eventUnlocked[i] && g_eventRank[i] > best)
                         best = g_eventRank[i];
                 }
                 for (int e = 0; e < kNumEvents; e++) {
@@ -2862,9 +2862,9 @@ void CB3SatNavComponent::Func_E0740()
     if ((unsigned)sel == 0xFFFFFFFF)    // h1i: compared unsigned here, signed above (107 -> 58 with the block below)
         locked = false;
     else if (!isVehicle)
-        locked = g_eventUnlocked[entry] == 0;
+        locked = g_calculatedData.m_eventUnlocked[entry] == 0;
     else
-        locked = g_unlocked[entry] == 0;
+        locked = g_calculatedData.m_crashUnlocked[entry] == 0;
     if (isVehicle || !veh || locked)
         return;
     char *v = (char *)veh;
@@ -3911,7 +3911,7 @@ static __forceinline bool SatNavEventLocked(int id)
 {
     if (id == 0xFFFFFFFF)
         return false;
-    return g_eventUnlocked[id] == 0;
+    return g_calculatedData.m_eventUnlocked[id] == 0;
 }
 
 // esc682 (esc568 wrapper; stubloop on WStrFormat 0x1B2FF0's EBX named Func_DF960, which holds CVec2 locals):

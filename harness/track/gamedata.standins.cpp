@@ -15,7 +15,6 @@ CB3Game      g_game;
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 const char   *g_gameDataFile = "Gamedata.bgd";
 extern const int g_seriesPointTab[6] = { 6, 4, 3, 2, 1, 0 };
-int           g_seriesTable[8];
 CStateMachine *g_flowPtr;
 
 // g_menuFlow (0x567170): only the CStateMachine part is used here; plain storage under the

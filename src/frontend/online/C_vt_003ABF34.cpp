@@ -2857,7 +2857,6 @@ SVec2Init g_fe_405480Data = { 48.0f, 192.0f };           // 0x00405480
 SVec2Init g_fe_405488Data = { 544.0f, 176.0f };          // 0x00405488
 SVec2Init g_fe_405490Data = { 0.5f, 0.0f };              // 0x00405490
 SVec2Init g_fe_4054A0Data = { 0.5f, 0.5f };              // 0x004054A0
-bool g_fe_463C65;                                        // 0x00463C65
 int g_fe_4A1D4C;                                         // 0x004A1D4C
 CVec2 g_fe_4A2FD0;                                       // 0x004A2FD0
 CVec2 g_fe_4A2FD8;                                       // 0x004A2FD8

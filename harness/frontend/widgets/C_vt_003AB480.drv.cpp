@@ -40,7 +40,6 @@ void *volatile g_escape480b[] = { g_txt480, &g_byte480, &g_feTextHeap };
 
 // Show's inputs: the session's rules object (g_session+0x1B8), the lap source, the race state and race object.
 CB3Game g_game;
-unsigned char g_463C60;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {

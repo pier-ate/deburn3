@@ -12,8 +12,8 @@
 #include "assets/events.h"
 
 // Placeholder tour-pick globals (.data; owners elsewhere).
-extern int g_fe_463B08;                 // 0x00463B08
-extern int g_fe_463C3C;                 // 0x00463C3C (g_tourEvent + 0xC)
+#define g_fe_463B08 IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
+#define g_fe_463C3C IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C (g_tourEvent + 0xC)
 #define g_fe_55BD84 IN_OBJECT(g_screenMgr, 0x29f4, int (*)[4])  // 0x0055BD84
 #define g_fe_55B6D8 IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
 
@@ -137,9 +137,3 @@ void C_vt_003AC1F0::Finish()
     else
         g_screenMgr.m_s2340.Start(g_gameSubMode);
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_gameSubMode;                                       // 0x00463AF8
-int g_fe_463B08;                                         // 0x00463B08
-int g_fe_463C3C;                                         // 0x00463C3C
-// ==== end of data ====

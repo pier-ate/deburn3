@@ -29,12 +29,9 @@ struct CTexture;
 
 extern unsigned short *g_feTextHeap;            // 0x00559278 (screens_C_vt_003ABF04.h)
 
-// The profile's result tallies (profile_001.cpp's SProfileStats, filled at run time): for each region
-// (US, EU, Asia) the number of entries by best level (1..3 = bronze, silver, gold) and of all entries.
-// The panel's column 0 is the region's sum, columns 1 and 2 its events and its vehicles.
-struct SRegionCount { int byLevel[4]; int total; };
-extern SRegionCount g_regionCounts[4];          // 0x0044D16C
-extern SRegionCount g_regionSplit[6];           // 0x0044D1C4 [2 * region] events, [2 * region + 1] vehicles
+// The medal counts of the profile (g_calculatedData.m_medals, m_medalsByKind).
+// The panel's column 0 is the region's sum, columns 1 and 2 its race and its crash events.
+#include "profile/calculateddata.h"
 
 // One number of the (row, column) cell; 0 outside the grid. Each row's column switch yields one value, so
 // the arms load into one register and merge before the result is taken.
@@ -43,14 +40,15 @@ extern SRegionCount g_regionSplit[6];           // 0x0044D1C4 [2 * region] event
 #define SEL_C(cell) (cell).byLevel[3]
 #define SEL_D(cell) (cell).total
 #define SEL_REST(cell) ((cell).total - (cell).byLevel[1] - (cell).byLevel[2] - (cell).byLevel[3])
+// o5x: the crash cell by value: as a reference 0xD2D50 loads its first number in front of the region's (two registers exchanged, 16).
 #define DEFINE_CELL_GETTER_ROW(NAME, SEL) \
-static __forceinline int NAME##Row(const SRegionCount *split, const SRegionCount *all, int col) \
+static __forceinline int NAME##Row(const SRegionCount &race, SRegionCount crash, const SRegionCount &all, int col) \
 { \
     int r; \
     switch (col) { \
-    case 1:  r = SEL(split[0]); break; \
-    case 2:  r = SEL(split[1]); break; \
-    default: r = SEL(*all); break; \
+    case 1:  r = SEL(race); break; \
+    case 2:  r = SEL(crash); break; \
+    default: r = SEL(all); break; \
     } \
     return r; \
 } \
@@ -58,9 +56,9 @@ static __forceinline int NAME(int row, int col) \
 { \
     int v; \
     switch (row) { \
-    case 0:  v = NAME##Row(&g_regionSplit[0], &g_regionCounts[0], col); break; \
-    case 1:  v = NAME##Row(&g_regionSplit[2], &g_regionCounts[1], col); break; \
-    case 2:  v = NAME##Row(&g_regionSplit[4], &g_regionCounts[2], col); break; \
+    case 0:  v = NAME##Row(g_calculatedData.m_medalsByKind[0], g_calculatedData.m_medalsByKind[1], g_calculatedData.m_medals[0], col); break; \
+    case 1:  v = NAME##Row(g_calculatedData.m_medalsByKind[2], g_calculatedData.m_medalsByKind[3], g_calculatedData.m_medals[1], col); break; \
+    case 2:  v = NAME##Row(g_calculatedData.m_medalsByKind[4], g_calculatedData.m_medalsByKind[5], g_calculatedData.m_medals[2], col); break; \
     default: v = 0; break; \
     } \
     return v; \

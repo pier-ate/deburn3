@@ -31,7 +31,7 @@
 #include <stdio.h>
 
 int FindVehicleIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
-extern CgsID g_tourEvent;               // 0x00463C30 (include/frontend/online/screens_C_vt_003ABF34.h)
+#define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/screens_C_vt_003ABF34.h)
 extern int g_replayCameraBase;          // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 

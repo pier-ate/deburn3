@@ -276,7 +276,7 @@ bool CB3Game::IsShowingReplay()
 }
 extern float g_3C84A8[];
 extern int g_3C84B4[];
-extern int g_463B28;
+#define g_463B28 IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28
 CVec4 g_40ADF0;
 void *g_feCurrentScreen;
 // esc329: re-escaped g_752D30, g_40FC80, g_649B9E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
@@ -443,7 +443,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
 }
 
 // ---- p207_gm: callees of 0x24400 / 0x25500 ----
-extern unsigned char g_463C60;
+#define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 void *volatile g_esc463C60[] = { &g_463C60 };   // the game sets the lap limit elsewhere
 // 0x241A0 (real body shape): racer=EDX, tail call of slot 3.
 void RefillBoost(CRacer *racer)

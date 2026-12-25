@@ -28,8 +28,6 @@
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
 void *volatile g_ldEscProfile[] = { &g_profile };
-int g_44D14C;                          // 0x0044D14C
-void *volatile g_ldEsc44D14C = &g_44D14C;
 extern const char *const g_feSlotTexNames[];
 extern const char *const g_hudSlotTexNames[];
 bool g_hudPlainMode;                    // 0x004A1D44 (byte read by the list callers)
@@ -44,7 +42,7 @@ CB3Game g_game;                        // 0x004A71A0 (the game takes its address
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
-int g_44D15C, g_44D160, g_44D670;           // 0x0044D15C, 0x0044D160, 0x0044D670
+int g_44D670;                           // 0x0044D670
 const int g_goalCarTable[20] = { 1, 2 };
 static void (*volatile g_ldClob)();
 static void *volatile g_ldSink;
@@ -72,17 +70,17 @@ CCarSlots g_carSlots;
 SCarId g_carId;
 bool HudLoadSignTextures() { g_ldClob(); return false; }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
-// Flag tables RefreshMenuLists reads (0x44D00B.. saved profile, 0x44D4B8.. its copy).
-bool g_goalDoneCopy[20], g_profileGoalsCopy[20], g_44D0F0[10], g_44D0FA[10];
+// Flag tables RefreshMenuLists reads (0x44D4B8.. the copy of the unlocked tables).
+bool g_goalDoneCopy[20];
 extern bool g_44D5F4[];
 extern bool g_44D5EA[];
 extern bool g_44D5E0[];
-bool g_goalExtraCopy[10], g_cupDone[5], g_44D127[3], g_profileCopyB[0x43];
+bool g_profileCopyB[0x43];
 extern bool g_44D617[];
 extern bool g_44D612[];
 extern bool g_44D608[];
-int g_tourRaceArgs[16];
-void *volatile g_ldEscFlags[] = { g_goalDoneCopy, g_profileGoalsCopy,g_44D5F4, g_44D0F0, g_44D5E0, g_44D0FA, g_44D5EA, g_goalExtraCopy, g_44D608, g_cupDone, g_44D612, g_44D127, g_44D617, g_profileCopyB, g_savedGoalMet, g_vehicleUnlocked, g_tourRaceArgs };
+#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[16])  // 0x00463BB0
+void *volatile g_ldEscFlags[] = { g_goalDoneCopy, g_44D5F4, g_44D5E0, g_44D5EA, g_44D608, g_44D612, g_44D617, g_profileCopyB, g_tourRaceArgs };
 // 0x1BDB0 NextOpenCup (cup=ECX, unused EDX, profile on the stack, ret 4).
 int g_ldShift;
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)

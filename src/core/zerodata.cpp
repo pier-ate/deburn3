@@ -1,7 +1,5 @@
 // Game data that is zero or a start-up value in the file (b7x): buffers the renderer and the front end fill, and constants the game
 // computes in its start-up code (StartValue makes our compiler do the same). Every extent ends at or before the next named object.
-// g_carUnlocked is the start of the profile block; the block goes on behind these 0x162 bytes (0x1B5C0 copies 0x278), and its later
-// parts are still objects of their own.
 // Data only, and no game header: the structs carry the tags and sizes of the ones the users declare, their members do not matter here.
 #include "core/startvalue.h"
 
@@ -37,7 +35,8 @@ struct SBlurTune { float f00, f04, f08, f0c, f10, f14, f18, f1c; char pad20[5]; 
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-bool g_carUnlocked[0x278];                               // 0x0044CFC8 (one object up to 0x44D240: 0x1B5C0 copies 0x278 bytes; n13x)
+#include "profile/calculateddata.h"
+CB3ProfileCalculatedData g_calculatedData;               // 0x0044CFC8
 CgsID g_44D678;                                          // 0x0044D678
 CgsID g_45B9B0;                                          // 0x0045B9B0
 D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8

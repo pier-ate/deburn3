@@ -16,7 +16,7 @@
 #include "frontend/vehiclepick.h"
 #include "frontend/randomunlock.h"
 #include "frontend/menuflow.h"
-extern bool  g_tourPairs;               // 0x00463C64
+#define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 
 #include "frontend/toursetup.h"
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
@@ -165,7 +165,3 @@ void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
     }
     }
 }
-
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-bool g_tourPairs;                                        // 0x00463C64
-// ==== end of data ====

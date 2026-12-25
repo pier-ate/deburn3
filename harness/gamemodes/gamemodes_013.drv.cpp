@@ -79,7 +79,7 @@ char g_frontEndFlowStorage[0x100];
 void *volatile g_d13Esc[] = { &g_session, &g_73B938 };
 
 // Stand-ins
-bool g_fe_463C65;
+#define g_fe_463C65 IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65
 float g_minBoostTime = 1.0f;
 float g_boostEarnBase = 720.0f;
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };

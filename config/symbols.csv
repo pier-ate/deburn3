@@ -871,7 +871,7 @@ address,name,kind,convention,confidence,source,notes
 0x00557A00,g_feCaptionColour,data,,guess,,g_feFade+0x180
 0x005576B0,g_feIconUVs,data,,guess,,16-byte UV rects
 0x00464654,g_feArrowTexture,data,CTexture*[32],likely,h9w,"the front end's icon textures by icon number, inside g_carSlots (+0x63C), filled by LoadFeSlotTextures; inner names in include/frontend/fetextures.h"
-0x00463AF0,g_fe_463AF0,data,,guess,,3 = race result to show
+0x00463AF0,g_eventRequest,data,,likely,,"CEventRequest, one object of 0x178 bytes (Reset 0x5E6C0 clears it through one pointer; include/game/eventrequest.h); first int: 3 = race result to show"
 0x004D5220,g_seriesStage,data,,likely,,CSeries::m_stage of g_game.sub
 0x004A1D47,g_debugSwitch_4A1D47,data,,guess,,
 0x004D4C28,g_mode_4D4C28,data,,guess,,a CLink::mode object
@@ -5934,7 +5934,7 @@ address,name,kind,convention,confidence,source,notes
 0x0073B520,g_p1CountdownLength,data,,guess,takedawn,"takedawn controls.c: float countdown length (4.5 s race / 3 s crash)"
 0x00752D33,g_noFrontEndReturn,data,bool,guess,takedawn,"esc649 rename (was g_752D33): set = a race that does not go back to the front end: ReturnToFrontEnd 0x23BD0 / mode end 0x26C20 skip SetupFrontEnd, rumble blocked (game_004/game_005), AI drives every racer (game_003), worldtime draws race messages without the HUD; possibly attract/demo mode (no writer found in game code); takedawn controls.c: the title takes no pause now"
 0x004115E8,g_musicPlayer,data,,high,takedawn,"CMusicPlayer = CSoundMgr+0x62D8 (include/audio/musicplayer.h); takedawn custom-music.md: +0x0C0 soundtracks counted, +0x558 sources, +0x5F4 in-game state, +0x5F8 outer state, +0x62C mute"
-0x0044CFC8,g_vehicleUnlocked,data,,likely,takedawn,"one flag per car (include/frontend/eventcars.h); takedawn unlockall.c: open-cars array (0x43 bytes, count 0x44D154); also 0x44D00B signature takedowns, 0x44D01F race events, 0x44D068 crash junctions"
+0x0044CFC8,g_calculatedData,data,,likely,ps2,"CB3ProfileCalculatedData, one object of 0x278 bytes (0x1B5C0 copies it whole; include/profile/calculateddata.h), first one flag per car; takedawn unlockall.c: open-cars array (0x43 bytes, count 0x44D154); also 0x44D00B signature takedowns, 0x44D01F race events, 0x44D068 crash junctions"
 0x004D6340,g_boostEffectView,data,,likely,takedawn,"g_graphicsManager+0x1D0 (include/app/racetask.h); takedawn effects.md: player 1 radial-blur/bloom params block (P2 0x4D63E0)"
 0x004D61C4,g_gmRenderFlags,data,,guess,takedawn,"g_graphicsManager (0x4D6170)+0x54..; takedawn draw-distance.md: flag 1 far scenery 0x4D61C5, flag 11 shadows, 0x4D61D2 motion-blur switch, 0x4D61D3 HUD scenes drawn"
 0x004D61D8,g_lodSwitchDistances,data,,likely,takedawn,"g_graphicsManager+0x68; takedawn draw-distance.md: race-car LOD switch distances 15/30/60 m (0x4D61D8/DC/E0), traffic 20/80 m (0x4D61E4/E8), set by stores at 0x176BB..0x17703"

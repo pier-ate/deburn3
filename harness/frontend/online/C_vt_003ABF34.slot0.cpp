@@ -11,8 +11,6 @@ static volatile int g_s0Sink[4];
 static volatile int g_s0Dyn = 1;
 
 // Never-stored globals the game reads (dynamic initialisers so LTCG cannot fold them).
-int g_fe_463B70 = g_s0Dyn;                          // 0x463B70
-int g_fe_463B74 = g_s0Dyn + 1;                      // 0x463B74
 
 // 0x1BD870 CLobbyClient::UnlockGame: this=ESI (kept), calls out.
 int CLobbyClient::UnlockGame() { g_s0Clob(); g_s0Sink[0] = m_error; g_s0Sink[1] = m_busy; return 1; }

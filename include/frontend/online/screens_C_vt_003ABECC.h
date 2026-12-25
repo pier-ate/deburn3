@@ -4,11 +4,10 @@
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABECC_H
 
 #include "frontend/online/onlinescreens.h"
+#include "profile/calculateddata.h"
 
 enum { ONL_NUM_VEHICLE_CLASSES = 0x43 };
 extern const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES];    // 0x0039FEA8 category 0-6 per vehicle
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_vehicleUnlocked IN_OBJECT(g_carUnlocked, 0, bool (*)[ONL_NUM_VEHICLE_CLASSES])  // 0x0044CFC8 (bytes)
 extern const int g_categoryTextIds[];                           // 0x0039376C (0x3BF, 0x3BE, 0x15E...)
 
 struct COptionPair { int a, b; };

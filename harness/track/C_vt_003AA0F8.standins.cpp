@@ -1,10 +1,9 @@
 // Stand-ins: gamedata's own stand-ins plus the tournament's globals.
 #include "gamedata.standins.cpp"
 
-CgsID g_tourEvent;
-CgsID g_tourTrack;
-bool  g_tourPairs;
-int   g_tourRaceArgs[16];
+#define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
+#define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
+#define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 void CLink::V00() {}
 void CLink::V01() { pad004[1] = 1; }
 void CLink::V02() { pad004[2] = 2; }

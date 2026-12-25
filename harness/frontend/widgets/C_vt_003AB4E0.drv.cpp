@@ -90,7 +90,9 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 // h14w: Func_BE250 reads both; undefined they shared one address (/FORCE:UNRESOLVED) and the function could not match.
 #include "game/savegame.h"
 SProfileRecord *g_profile;                  // 0x44CFBC
-void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked, &g_feLobby, &g_widgetMgr.m_w60C0.m_slotB, g_feShowCars };
+#include "profile/calculateddata.h"
+CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
+void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_feLobby, &g_widgetMgr.m_w60C0.m_slotB, g_feShowCars };
 
 int g_feScreenPhase;
 

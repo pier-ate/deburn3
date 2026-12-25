@@ -21,7 +21,6 @@ CFeTexDict g_feTexDict;
 void *volatile g_escapeText[] = { &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active };
 CGraphicsManager g_graphicsManager;
 bool g_titleKeySet;
-CgsID g_tourEvent, g_tourTrack;
 CVec2 g_feOpenTextPos, g_feOpenTextPivot, g_feOpenAnchor, g_feOpenSize;  extern CVec2 g_feOpenPivot;
 extern float g_feOpenUnused;
 // esc312: re-escaped g_tourTrack, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

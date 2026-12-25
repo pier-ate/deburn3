@@ -35,7 +35,8 @@ ROOT = undefdata.ROOT
 OBJECTS = {
     "g_vehicleAudioMgr": (0x40E120, 0x40F1A0, "struct CVehicleAudioMgr"),       # (before g_soundMgr, which holds it: the first hit wins)
     "g_soundMgr": (0x40B310, 0x411E78, "class CSoundMgr"),
-    "g_carSlots": (0x464018, 0x464724, "class CCarSlots"),     # +0x400 the front end's textures, +0x63C the HUD's
+    "g_eventRequest": (0x463AF0, 0x463C68, "class CEventRequest"),     # (o4x) Reset 0x5E6C0 clears it through one pointer
+    "g_carSlots": (0x464018, 0x464724, "class CCarSlots"),  # +0x400 the front end's textures, +0x63C the HUD's
     "g_game": (0x4A71A0, 0x4D53C0, "struct CB3Game"),          # +0x2E21E, include/game/raceobj.h
     "g_widgetMgr": (0x54FF30, 0x557568, "class CWidgetMgr"),
     "g_screenMgr": (0x559390, 0x5670B0, "class CScreenMgr"),

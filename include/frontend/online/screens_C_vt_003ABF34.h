@@ -70,10 +70,10 @@ struct SLobbyGameInfo
 };
 
 // Tour/lobby settings the lobby screen fills in (placeholders; owners: src/track/C_vt_003AA0F8.cpp).
-extern CgsID g_tourEvent;               // 0x00463C30
-extern CgsID g_tourTrack;               // 0x00463BD8
-extern int   g_fe_463B00;               // 0x00463B00 the game's mode
-extern bool  g_fe_463C65;               // 0x00463C65 ranked
+#define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
+#define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
+#define g_fe_463B00 IN_OBJECT(g_eventRequest, 0x10, int *)  // 0x00463B00 the game's mode
+#define g_fe_463C65 IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65 ranked
 #define g_fe_4D4B34 IN_OBJECT(g_game, 0x2d994, int *)  // 0x004D4B34 set when the chosen track is available
 
 void OnlineLoadGameInfo();              // 0xA3AA0
@@ -254,7 +254,7 @@ struct COnlinePlayerInput
 };
 #define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
-extern int g_fe_463B0C;                         // 0x00463B0C (placeholder: the lobby screen's m_5000)
+#define g_fe_463B0C IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C (placeholder: the lobby screen's m_5000)
 #define g_fe_5A3740 IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (placeholder: the lobby's host id)
 
 // Colours of the list rows (0x4054B0: normal, highlighted, own; placeholders). The front end's item

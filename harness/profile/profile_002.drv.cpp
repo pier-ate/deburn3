@@ -55,8 +55,8 @@ bool g_fe_463D4E;
 // esc312: re-escaped g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_raceState, &g_fe_463D4E, &g_session, g_playerNames, &g_fe_463D51, &g_fe_5A3759, &g_73B938 };
 bool SubmitEventResult(int mode, int player, SEventRecords *ev);
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_records IN_OBJECT(g_carUnlocked, 0, SRecords (*)[2])  // 0x0044CFC8
+SRecords g_records[2];                  // o5x: [0] 0x0044D680 the saved records, [1] the live ones
+void *volatile g_escRecords[] = { g_records };
 SResultTable g_table;
 volatile void *g_out;
 

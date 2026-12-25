@@ -40,8 +40,8 @@ static inline bool ListPrev(CFeListPos *l)
     return false;
 }
 
-extern bool g_carUnlocked[0x58 * 4 + 2];    // 0x0044CFC8 start of the profile blocks
-extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 their copy
+#include "profile/calculateddata.h"
+extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 the copy of the unlocked tables
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
@@ -52,7 +52,7 @@ bool C_vt_003ABEE4::Activate()
     SetCurrentScreen(this);
     CONV_STACK_THIS();
     ApplyProfile(g_profile);
-    memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
+    memcpy(g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     m_list.pos = m_selection;
     m_list.count = 7;
     // Every entry through its own CMenuItem pointer (f7d; 0x7B970's lever): each pointer local moves the
@@ -179,8 +179,6 @@ struct SStatsView                                                    // the scre
 };
 typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1];
 
-extern int g_profileScore, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0, g_goalExtraCount;
-                                        // 0x44D150, 0x44D14C, 0x44D154, 0x44D148, 0x44D168, 0x44D1C0, 0x44D23C
 extern char g_feCameraTarget[];  // 0x00557990
 #define g_fe_557990 IN_OBJECT(g_feCameraTarget, 0, CVec4 *)  // 0x00557990 icon colour
 extern CVec4 g_fe_4A2C70;               // 0x004A2C70 shadow colour
@@ -283,13 +281,13 @@ void C_vt_003ABEE4::Func_7C210(int sel)
                 done++;
         FormatPair(v->text[0], done, 4);
         v->label[1] = g_textBank->strings[0x1B3];
-        FormatPair(v->text[1], g_numCarsUnlocked, 0x43);
+        FormatPair(v->text[1], g_calculatedData.m_numCarsUnlocked, 0x43);
         v->label[2] = g_textBank->strings[0x6D9];
-        FormatPair(v->text[2], g_numGoalsDoneB, 0x14);
+        FormatPair(v->text[2], g_calculatedData.m_numSignatures, 0x14);
         v->label[3] = g_textBank->strings[0xBD8];
-        FormatPair(v->text[3], g_44D168, 10);
+        FormatPair(v->text[3], g_calculatedData.m_numSpecialGold, 10);
         v->label[4] = g_textBank->strings[0xBD9];
-        FormatPair(v->text[4], g_goalExtraCount, 10);
+        FormatPair(v->text[4], g_calculatedData.m_numHeadlines, 10);
         InitStatsList(v);
         // cells and calls indexed at every use (no c/k/l pointer locals: the game folds col per arm)
         for (row = 0; row < v->list.rows; row++) {
@@ -332,13 +330,13 @@ void C_vt_003ABEE4::Func_7C210(int sel)
     }
     case 0: {
         v->label[0] = g_textBank->strings[0xBD7];
-        FormatStat(v->text[0], g_profileScore, 0);
+        FormatStat(v->text[0], g_calculatedData.m_percentComplete, 0);
         v->label[1] = g_textBank->strings[0x4BE];
-        FormatPair(v->text[1], g_44D1C0, 0xAD);
+        FormatPair(v->text[1], g_calculatedData.m_numCompleted, 0xAD);
         v->label[2] = g_textBank->strings[0x4B0];
         FormatStat(v->text[2], *(int *)((char *)rec + 0x40), g_thousandSep);
         v->label[3] = g_textBank->strings[0x249];
-        FormatStat(v->text[3], g_44D14C + *(int *)((char *)rec + 0x200), g_thousandSep);
+        FormatStat(v->text[3], g_calculatedData.m_offlineTakedowns + *(int *)((char *)rec + 0x200), g_thousandSep);
         v->label[4] = g_textBank->strings[0x4B1];
         FormatMoney(v->text[4], *(int *)((char *)rec + 0x44));
         InitStatsList(v);

@@ -93,7 +93,7 @@ void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 *
 // +0x7D4[6] are not in include/game/racers.h yet; addressed by offset here.
 template <class T> static __forceinline T &PField(const void *base, int off) { return *(T *)((char *)base + off); }
 
-extern unsigned char g_463C60;          // 0x00463C60 compared with progress+0x68 (0x24400)
+#define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60 compared with progress+0x68 (0x24400)
 #define g_multiRules0 IN_OBJECT(g_game, 0x2d9a0, CB3GameMode *)  // 0x004D4B40
 #define g_multiRules2 IN_OBJECT(g_game, 0x2da88, CB3GameMode *)  // 0x004D4C28
 #define g_teamRules1 IN_OBJECT(g_game, 0x2dd00, CB3GameMode *)  // 0x004D4EA0

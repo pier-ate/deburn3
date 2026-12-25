@@ -22,14 +22,11 @@ bool       g_feFlag_55927D;
 bool       g_feFlag_55927F;
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
 int        g_feSink[16];
-extern bool g_carUnlocked[];  // 0x0044CFC8
-#define g_44D128 IN_OBJECT(g_carUnlocked, 0x160, bool *)  // 0x0044D128
-#define g_44D129 IN_OBJECT(g_carUnlocked, 0x161, bool *)  // 0x0044D129
 extern float g_fe_56B530;
 extern const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES];
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0, 1, 2, 3, 4 };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56B530, g_44D127
-void *volatile g_escape7B[] = { &g_vehicleUnlocked, &g_textBank };  // g_textBank: the game reloads it after each item store (m32)
+void *volatile g_escape7B[] = { &g_textBank };  // g_textBank: the game reloads it after each item store (m32)
 static void (*volatile g_clob)();
 
 void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8]; g_clob(); }

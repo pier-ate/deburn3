@@ -19,9 +19,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
-CgsID g_tourTrack;
-int g_fe_463B00, g_fe_463B70, g_fe_463B74;void *volatile g_flowEscape180[] = { &g_screenMgr, &g_menuFlow, &g_tourTrack, &g_fe_463B00, &g_fe_463B70,
-                                     &g_fe_463B74 };
+void *volatile g_flowEscape180[] = { &g_screenMgr, &g_menuFlow, &g_eventRequest };
 
 // 0xA9590: this and both arguments on the stack (ret 0xC); holds an 8-aligned frame.
 bool CLobbyScreenView::Activate(int mode, void *filter)

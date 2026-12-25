@@ -23,7 +23,6 @@ extern const float g_k398CC0;
 // Real callees: CgsIDToString 0x1AECC0 (valuedb_001), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
-bool    g_trackOpen[36];                // 0x0044D0CC
 float   g_fe_572104[9];                 // 0x00572104
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 // The real FindTrackIndex (0x158640, camera_001): cdecl with the id on the stack.
@@ -44,10 +43,10 @@ bool SProfileRecord::IsTrackOpen(CgsID id)
     int t = FindTrackIndex(id);
     if (t == -1)
         return true;
-    return g_trackOpen[t];
+    return g_calculatedData.m_trackOpen[t];
 }
 struct SProfileRecord *g_profile;       // 0x44CFBC
-void *volatile g_escape0F8[] = { &g_profile, &g_textBank, &g_game.trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
+void *volatile g_escape0F8[] = { &g_profile, &g_textBank, &g_game.trackList, &g_feRandom, g_fe_572104 };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
@@ -159,9 +158,8 @@ CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
 CgsID g_pickOut;
-char g_unlocked[100];                   // 0x0044D068
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };   // 0x0039D870
-void *volatile g_escape78DD0[] = { g_unlocked, (void *)g_vehicleIds };
+void *volatile g_escape78DD0[] = { (void *)g_vehicleIds };
 // Front-end screen state every screen's Open writes (0x557A70 current screen, 0x55927F, 0x557A5C timer, 0x557A64
 // phase): escaped so 0x78DD0 keeps its stores (esc251, as decompdecomp's driver).
 // esc312: re-escaped g_feCurrentScreen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

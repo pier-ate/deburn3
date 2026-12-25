@@ -1,10 +1,8 @@
 // Harness driver for src/game/eventrecords.cpp.
 // HARNESS-ORDER: drv-first
-// (m56x: 0x5F4A0 and 0x5FD30 are ties on the number of symbols in front of the TU; with the TU first 0x5F4A0 is 2, as in the
-// whole-program link. No source form settles it: see the note at 0x5F4A0. Both are 0 at pads 1-8, 55, 56 and 63 of tools/padscan.py.)
-#define OWN_g_crashSetup1P            // (b6x) config/inobject_keep.txt
-#define OWN_g_eventList
-#define OWN_g_onlineSetup
+// (n16x: the order of two loads in 0x5F4A0, 0x5F0A0 and 0x5FD30 hangs on the symbol numbers of g_game, g_world and the TU's strings modulo 64;
+// the driver gives them the places of the whole-program link, see g_state.. below. The set-ups, the rules objects and the race task are places
+// in g_game, as in the game: no objects of their own here.)
 #include "core/inobject.h"
 #include "game/eventrequest.h"
 #include "game/raceobj.h"
@@ -17,12 +15,13 @@
 #include "core/random.h"
 
 static void (*volatile g_fp)();
+// n16x, o4x: eight names that nothing reads, for the numbers above only (without them 0x5F4A0 is 2; padscan.py gives the same rows as with
+// n16x's 31 names).
+int g_statef7, g_stateb2, g_statep9, g_stateg7, g_statee2, g_staten7, g_statet8, g_stateh2;
 volatile int g_sink;
 
 CEventRequest g_eventRequest;
 CCarSlots     g_carSlots;
-SEventList   *g_eventList;
-CRaceSetup    g_setups[5];
 #define g_735540 IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
 #define g_73553C IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
 #define g_73554B IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
@@ -81,40 +80,12 @@ void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=
     default: m_kind = 0; return;
     }
 }
-#define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCB3GameMode@@A=?" #name "Storage@@3PADA"))
-RULES_STORAGE(g_multiRules0)
-RULES_STORAGE(g_mode4D4BD8)
-RULES_STORAGE(g_multiRules1)
-RULES_STORAGE(g_multiRules2)
-RULES_STORAGE(g_multiRules3)
-RULES_STORAGE(g_teamRules0)
-RULES_STORAGE(g_teamRules1)
-RULES_STORAGE(g_teamRules2)
-RULES_STORAGE(g_teamRules3)
 
 // ---- SetupTeamCrash (0x5FB20) / SetupOnlineRace (0x5FD30).
-CRaceSetup g_crashSetup1P, g_onlineSetup;
 extern const char *g_gameDataFile;
 void *volatile g_trackListAddr = &g_game.trackList;     // the game takes its address (loader)
-__declspec(align(16)) char g_crashRulesStorage1[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_modeNoGoalsB@@3VCB3GameMode@@A=?g_crashRulesStorage1@@3PADA")
-__declspec(align(16)) char g_crashRulesStorage2[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_crashRules2P@@3VCB3GameMode@@A=?g_crashRulesStorage2@@3PADA")
-// Distinct storage per rules object (one shared block makes the case arms identical).
-__declspec(align(16)) char g_onlineRulesStorage0[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules0@@3VCB3GameMode@@A=?g_onlineRulesStorage0@@3PADA")
-__declspec(align(16)) char g_onlineRulesStorage1[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules1@@3VCB3GameMode@@A=?g_onlineRulesStorage1@@3PADA")
-__declspec(align(16)) char g_onlineRulesStorage2[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules2@@3VCB3GameMode@@A=?g_onlineRulesStorage2@@3PADA")
-__declspec(align(16)) char g_onlineRulesStorage3[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules3@@3VCB3GameMode@@A=?g_onlineRulesStorage3@@3PADA")
-__declspec(align(16)) char g_onlineRulesStorage4[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules4@@3VCB3GameMode@@A=?g_onlineRulesStorage4@@3PADA")
-char g_onlineOwner[0x10];
-CgsID g_tourEvent;
-// esc312: re-escaped g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_onlineAddrs[] = { g_onlineOwner, &g_tourEvent };
+// n16x: the request's address is taken all over the game; without it here 0x5FD30 (which reads m_firstEvent past its parameter) is 2 at every pad.
+void *volatile g_onlineAddrs[] = { &g_eventRequest };
 // 0x1AEAA0 CgsIDFromString: name=EAX.
 // (real body in eventrecords.cgsid.cpp since h14c)
 // 0x1582D0: cdecl (the __int64 is on the stack), preserves EBX/EDI.
@@ -158,7 +129,7 @@ PIN_FUNC(_strnicmp);
 const SCarPick *volatile g_picks;
 volatile int g_stage, g_slot;
 // esc312: re-escaped g_feRandom (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_pickAddrs[] = { &g_vehicleList, g_vehicleUnlocked, &g_feRandom };
+void *volatile g_pickAddrs[] = { &g_vehicleList, &g_calculatedData, &g_feRandom };
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

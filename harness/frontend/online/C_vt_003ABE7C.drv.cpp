@@ -92,7 +92,6 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
 }
 
 // ---- 0x9D490's callees ----
-int g_fe_463B70, g_fe_463B74;
 bool g_titleKeySet;
 void *volatile g_escapeJoin[] = { &g_fe_4D617E /* i8o: the game reads it again after each call */, &g_titleKeySet, &g_fe_463B70, &g_fe_463B74 };
 // 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.

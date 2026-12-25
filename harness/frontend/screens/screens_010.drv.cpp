@@ -9,7 +9,6 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (rdataconst.h)
 #include "../fe_standins.h"
 
 extern bool g_debugSwitch_4A1D49;  extern bool g_debugSwitch_4A1D48;  extern bool g_debugSwitch_4A1D47;
-int  g_seriesTable[8];
 
 // The shared empty slot (0x20CD0) for the entries' unused slots.
 void C_vt_003ABF24::Slot0() {}

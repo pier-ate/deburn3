@@ -120,9 +120,8 @@ struct CB3Game
     bool        vehicleListLoaded;      // 0x2CE60
     bool        trackListLoaded;        // 0x2CE61
     bool        b2CE62;                 // 0x2CE62
-    // Still separate symbols inside this range: g_tracker (0x2D0F0, 0x004D4290), g_crashSetup1P
-    // (0x2D430, 0x004D45D0; 0x5F4A0 matches only while it is its own symbol, esc130) and
-    // g_onlineSetup (0x2D7C8, 0x004D4968). g_special (CLink, 0x004D4798) is crashSetup2P's address.
+    // Also inside this range, as IN_OBJECT macros of game/eventrequest.h: g_tracker (0x2D0F0, 0x004D4290), g_crashSetup1P
+    // (0x2D430, 0x004D45D0) and g_onlineSetup (0x2D7C8, 0x004D4968). g_special (CLink, 0x004D4798) is crashSetup2P's address.
     char        pad2CE63[0x2D5F8 - 0x2CE63];
     CRaceSetup  crashSetup2P;           // 0x2D5F8 (0x004D4798) two-player team-crash set-up
     char        pad2D7B8[0x2e070 - 0x2D5F8 - sizeof(CRaceSetup)];

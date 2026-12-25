@@ -40,12 +40,12 @@ static inline SFlowState144 *View144(C_vt_003AC144 *s)
     return static_cast<SFlowState144 *>(static_cast<CState *>(s));
 }
 
-extern int g_tourRaceArgs[];            // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
+#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
 
 // The online race block 0x463B0C-0x463BCF as the game addresses it: the player count, then one CgsID
 // (two ints) and one race argument per player. The game treats it as one object: HandleResult
-// (0x6DAC0) reloads the player count after every per-player store. TU-private view over
-// g_fe_463B0C until the separate globals (g_fe_463B70/74, g_tourRaceArgs) become one shared aggregate.
+// (0x6DAC0) reloads the player count after every per-player store. A view of a part of g_eventRequest
+// (+0x1C: NumPlayers, m_cars at +0x80, m_colours at +0xC0; o4x).
 struct SLobbyRaceBlock
 {
     int m_numPlayers;                   // +0x00 0x463B0C
@@ -429,7 +429,7 @@ void CLobbyFlowState::ApplyHostResult(int result)
     }
 }
 
-extern bool g_fe_463C67;                // 0x00463C67
+#define g_fe_463C67 IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
 
 // FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@
 // (esc84: standalone `info` then `bool found` gives the game's frame. esc88: the per-player stores go
@@ -607,7 +607,7 @@ void CLobbyFlowState::ShowLobbyCar()
         goto none;
     if (cls != 7) {
         for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++)
-            if (g_vehicleCategory[i] == cls && g_vehicleUnlocked[i])
+            if (g_vehicleCategory[i] == cls && g_calculatedData.m_carUnlocked[i])
                 goto none;
         owner = g_vehicleList.GetNthOfClass(g_fe_38DF64[cls], 0);
         goto show;
@@ -648,11 +648,4 @@ void CLobbyFlowState::JoinResult(int result)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const int g_fe_38DF64[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64
-int g_fe_463B00;                                         // 0x00463B00
-int g_fe_463B0C;                                         // 0x00463B0C
-int g_fe_463B74;                                         // 0x00463B74
-int g_tourRaceArgs[10];                                  // 0x00463BB0
-CgsID g_tourTrack;                                       // 0x00463BD8
-CgsID g_tourEvent;                                       // 0x00463C30
-bool g_fe_463C67;                                        // 0x00463C67
 // ==== end of data ====

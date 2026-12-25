@@ -4,6 +4,7 @@
 #include "assets/vehicledb.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
+#include "profile/calculateddata.h"
 
 // The ID of an entry (the first event of a group entry).
 static inline CgsID EventId(int event)
@@ -256,7 +257,7 @@ static inline bool IsEventLocked(int event)
 {
     if (event == -1)
         return false;
-    return g_eventUnlocked[event] == 0;
+    return g_calculatedData.m_eventUnlocked[event] == 0;
 }
 
 // Placeholder: the profile's per-event result (signed bytes at +0x386; 3 = ?).
@@ -282,7 +283,7 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 {
     int best = -1;
     for (int e = 0; e < kNumEvents; e++) {
-        if (g_eventUnlocked[e] && g_eventRank[e] > best)
+        if (g_calculatedData.m_eventUnlocked[e] && g_eventRank[e] > best)
             best = g_eventRank[e];
     }
     int status = 0;

@@ -35,7 +35,6 @@ CB3Game g_game;
 CFeFade g_feFade;
 void *g_feCurrentScreen;
 bool g_feFlag_55927D;
-extern int g_fe_463AFC;
 extern bool g_fe_463D4F;
 extern bool g_fe_463D4E;
 extern bool g_fe_463D4A;
@@ -181,10 +180,8 @@ C_vt_003AC1D8 g_state228;
 C_vt_003AC1C8 g_state528;
 C_vt_003AC1A4 g_state568;
 C_vt_003AC1D4 g_state100;
-STourSetup g_tourSetup;
 #define g_fe_55C468 IN_OBJECT(g_screenMgr, 0x30d8, int *)  // 0x0055C468
 #define g_fe_55BDA0 IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0
-bool g_tourPairs;
 void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_fe_55BDA0, &g_tourPairs,
                                 &g_onlineActivePlayer, &g_netComms };
 static volatile CgsID g_sinkId;
@@ -213,8 +210,8 @@ void CInput::ReleasePlayer(char player)
 }
 
 // Tour-pick globals and the five-item screen's neighbours (owners elsewhere).
-CgsID g_tourEvent, g_tourTrack;
-int g_fe_463B08, g_fe_463C3C;
+#define g_fe_463B08 IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
+#define g_fe_463C3C IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C
 #define g_fe_55C44C IN_OBJECT(g_screenMgr, 0x30bc, int (*)[4])  // 0x0055C44C
 #define g_fe_559F70 IN_OBJECT(g_screenMgr, 0xbe0, int (*)[5])  // 0x00559F70
 #define g_fe_559F88 IN_OBJECT(g_screenMgr, 0xbf8, bool *)  // 0x00559F88

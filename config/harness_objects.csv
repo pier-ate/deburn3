@@ -18,7 +18,7 @@ g_boostWidget0,class CB3HUDBoostBar { public: char m[0x6b0]; }; CB3HUDBoostBar g
 g_boostWidget1,class CB3HUDBoostBar { public: char m[0x6b0]; }; CB3HUDBoostBar g_boostWidget1;
 g_buttonWidget,class CB3HUDLap { public: char m[0x34]; }; CB3HUDLap g_buttonWidget;
 g_carCursorArrowSizeData,struct SVec2Init { public: char m[0x20]; }; SVec2Init g_carCursorArrowSizeData;
-g_carUnlocked,bool g_carUnlocked[0x162];
+g_calculatedData,struct CB3ProfileCalculatedData { public: char m[0x278]; }; CB3ProfileCalculatedData g_calculatedData;
 g_countdownWidget,class CB3HUDCrashTimer { public: char m[0x38]; }; CB3HUDCrashTimer g_countdownWidget;
 g_crashBreaker0,class CB3HUDCrashStyle { public: char m[0x60]; }; CB3HUDCrashStyle g_crashBreaker0;
 g_crashBreaker1,class CB3HUDCrashStyle { public: char m[0x60]; }; CB3HUDCrashStyle g_crashBreaker1;
@@ -33,7 +33,6 @@ g_feCameraTarget,char g_feCameraTarget[16];
 g_feFade,struct CFeFade { public: char m[0x10]; }; CFeFade g_feFade;
 g_feHelp,struct CFeHelpText { public: char m[0x8]; }; CFeHelpText g_feHelp;
 g_fe_3EAFEC,int g_fe_3EAFEC[2];
-g_fe_463B70,int g_fe_463B70;
 g_fe_467760,struct SFeStep { public: char m[0x21c]; }; SFeStep g_fe_467760[9][5];
 g_fe_56D6B0,struct SBoardStyle { public: char m[0x140]; }; SBoardStyle g_fe_56D6B0[5];
 g_flareQuad,struct CFlareQuadVertex { public: char m[0x18]; }; CFlareQuadVertex g_flareQuad[4];
@@ -56,7 +55,6 @@ g_positionWidget0,class CB3HUDPos { public: char m[0x58]; }; CB3HUDPos g_positio
 g_positionWidget1,class CB3HUDPos { public: char m[0x58]; }; CB3HUDPos g_positionWidget1;
 g_profileCopyB,bool g_profileCopyB[0x58 * 4 + 2];
 g_profileResets,int g_profileResets;
-g_profileStats,struct SProfileStats { public: char m[0xa]; }; SProfileStats g_profileStats;
 g_raceCamLock,struct CLock { public: char m[0x10]; }; CLock g_raceCamLock;
 g_replayCameraBase,int g_replayCameraBase;
 g_rumbleCarVCarCarVCarFadeTimeS,float g_rumbleCarVCarCarVCarFadeTimeS;
