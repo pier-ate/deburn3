@@ -572,6 +572,8 @@ void COnlineScreen3ABF9C::Func_B08A0()
 // array count, memset zero 32-184. About 95 forms.
 // m14l (32): i zeroed before count 80, do-while 80, equal arms on this / n / the list store 32, with count as condition 89-135; 20 forms.
 // m21s (19 forms, 32 holds): one more use of count behind the call or in arms 32; the board index in arms 176-189.
+// n2x (32 holds, 40 forms in place): helpers for the pending test and for adding a name, count as `result`, lobby-> everywhere, a border
+// behind strncpy or the store: 32; the board id named or from a getter 57-58; i++ in both arms 163.
 // FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
 // m12l (32, 26 forms): equal arms on count++ / the list store / the argument, count + 0, memcpy copies, a border: 32; `count ? count : count` 175.
 // k2o (32, unchanged): 14 loop, name-list and wrapper forms.

@@ -81,18 +81,31 @@ CViewCamera *g_currentView = (CViewCamera *)g_viewStorage;
 CGraphicsManager g_graphicsManager;
 // 0x43BF0 BindShadowTexture: texture=EAX. In the game it is a leaf that writes RW stage-state globals and
 // touches no XMM register, so its callers keep floats in XMM across the call (0xF5D50 keeps 500/z in XMM0).
-void *g_bstTexture;
-unsigned char g_bstTextured;
+// n2x: the real body (src/render/shadow.cpp), with RenderWare's stage caches left undefined (opaque): behind the short
+// stand-in that wrote two globals of its own, DrawGlobe kept the 1 of its next render states in EAX (0xF3665): 100 -> 0.
+// The real BeginDebugDraw / ResetAlphaBlend too: 8.
+void *g_bstTexture;                     // n2x: unused; without these two symbols the reloads at 0xF49B7 come in another order (14).
+unsigned char g_bstTextured;            // The whole-program link needs no such pad: DrawGlobe is 0 there.
+extern unsigned char g_texturedFlag;
+extern void *g_rwBoundTexture;
 __declspec(noinline) void BindShadowTexture(void *texture)
 {
     if (texture) {
-        g_bstTexture = texture;
-        g_bstTextured = 1;
+        g_rwBoundTexture = texture;
+        RwXbSetStageState(0, 0, 1);
+        RwXbSetStageState(0, 1, 1);
+        RwXbSetStageState(0, 0xC, 4);
+        RwXbSetStageState(0, 0x10, 4);
+        g_texturedFlag = 1;
         return;
     }
-    g_bstTexture = 0;
-    g_bstTextured = 0;
+    g_rwBoundTexture = 0;
+    RwXbSetStageState(0, 0xC, 2);
+    RwXbSetStageState(0, 0x10, 2);
+    g_texturedFlag = 0;
 }
+unsigned char g_texturedFlag;           // 0x004A1D2A
+void *g_rwBoundTexture;                 // 0x0075DB70
 // 0x1D7D50 RW draw (cdecl, outside LTCG)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {
