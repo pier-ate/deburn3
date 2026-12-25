@@ -195,7 +195,7 @@ void C_vt_003AB5C8::SetValue(int v)
 extern CVec4 g_feColourSelected;                // 0x00557890
 extern float g_fe_571174, g_fe_571164;          // 0x571174, 0x571164
 #include "core/vec4init.h"
-extern CVec4 g_feBarCentreB;  // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+extern CVec4 g_feBarCentreB;  // 0x004A33F0 (all zero)
 extern SVec4Init g_feBarOuterBData;  // 0x00407D50
 #define g_feBarOuterB ((CVec4 &)g_feBarOuterBData)
 extern SVec4Init g_feBarOuterAData;  // 0x00407D40
