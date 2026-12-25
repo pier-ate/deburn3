@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 191 sections, 588 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 191 sections, 589 KB
 
 | # | Section | File |
 |---|---|---|
@@ -7055,7 +7055,7 @@ the model of points 4 to 6 against the compiler; it agrees on the five functions
    register. So ONE store of a constant stays an immediate and TWO share a register. (0x10789715: a free wished register can still take it.)
 3. **Undo** (0x10785300): a register that holds only constants with a total saving of at most 2 is given back.
 4. **Key** (w16a's order, exactly): sum over blocks of weight * N * raw saving there, minus weight * N for a block the web only passes through;
-   N = webs alive in the block.
+   N = webs REFERENCED in the block (t3x's correction, read off three traces; a web that only passes through is not counted).
 5. **Order** (0x10782B26, 0x1078482F): key descending; tie: first definition earlier in the code; then higher web number.
 6. **Register** (0x107833F2): lowest cost among the free ones, ties EAX ECX EDX ESI EDI EBX EBP / XMM0..XMM7. Cost = wishes of uncoloured
    neighbours for it, + 100 * saving of a neighbour that can only take it, - own wishes.
@@ -7069,6 +7069,12 @@ give one web. Spilling (0x10722CBB) was not studied.
 that can only take one register makes that register cost 100 * its saving for all its neighbours, so the NUMBER of stores behind one constant decides
 which of two free registers the loop variables get. Signature: the same two registers exchanged in a run of equal blocks, right in the others.
 0x1EFE0 10 -> 0, 0x1F450 51 -> 0: SRecordRow::date is unsigned.
+
+**R3 (t3x).** Equal arms on a constant's store raise that constant's key (each arm is a block with N = 1 and saving 2; they are merged after register
+allocation, so no code is left): 0x1CC910 17 -> 0. **R4.** Which callee is the inline copy (COMDAT, clobbers all) shows in front of a call: only EDX
+stores one step too early = the game knew the callee keeps EDX, so it is a plain function; a constant held in an XMM register over the whole function
+in ours but read from memory in the game = some callee it crosses is the inline copy. 0x1AF980 15 -> 0, 0x1AFC90 10 -> 0 (SlabClip plain, RecipExtent
+`extern inline`; either change alone scores 60 / 52).
 
 ## m31w: the literal pool (2026-12-25)
 

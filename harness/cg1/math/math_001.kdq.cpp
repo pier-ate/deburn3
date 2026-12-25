@@ -9,7 +9,8 @@ static void (*volatile g_fp)();
 static volatile int g_kdS;
 
 // 0x162350 (src/camera/cameratuning.cpp, matching): copy of the real body.
-CVec4 CMoveSegment::RecipExtent() const
+// t3x: `inline`, so callers take every XMM register as written: the game keeps no 0.0 over the call (0x1AFC90).
+extern inline __declspec(noinline) CVec4 CMoveSegment::RecipExtent() const
 {
     CVec4 d = Vec4Sub(to, from);
     CVec4 r;

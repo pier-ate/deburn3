@@ -846,7 +846,8 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
 // FUNCTION: 0x00162350 ?RecipExtent@CMoveSegment@@QBE?AUCVec4@@XZ
 // Per-axis reciprocal of the segment's extent (to - from); a near-zero extent gives FLT_MAX. A member (esc102):
 // both game call sites (0x1AFA8C, 0x1AFD91) set up the hidden return slot before `this`.
-CVec4 CMoveSegment::RecipExtent() const
+// t3x: the inline copy: its two callers (0x1AF980, 0x1AFC90) keep no XMM register over the call.
+extern inline __declspec(noinline) CVec4 CMoveSegment::RecipExtent() const
 {
     CVec4 d = Vec4Sub(to, from);
     CVec4 r;
