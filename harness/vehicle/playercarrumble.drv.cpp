@@ -136,10 +136,22 @@ extern "C" __declspec(dllexport) void HarnessEntry3(char *base)
 
 // 0x1121F0 / 0x112E70: car in EAX, impulse in EDI, point on the stack.
 #include "vehicle/carentity.h"
+// s3x: two callers with vectors of their own, as in the game, so that the function needs no CONV_STACK_ASM(point); the pin
+// let the callers' vectors escape and moved 0x112E70's stack slots.
 CVec4 g_impA, g_impB;
-extern "C" __declspec(dllexport) void HarnessEntry4(CCarEntity *car)
+extern "C" __declspec(dllexport) void HarnessEntry4(CCarEntity *car, float f)
 {
-    car->ApplyImpulseCapped(g_impA, g_impB);
+    CVec4 n = g_impA * f;
+    CVec4 pos = g_impB;
+    pos.y = f;
+    car->ApplyImpulseCapped(n, pos);
+}
+extern "C" __declspec(dllexport) void HarnessEntry4i(CCarEntity *carA, CCarEntity *carB, float f, const CVec4 *at)
+{
+    CVec4 push = g_impA * f;
+    carA->ApplyImpulseCapped(push, *at);
+    push = g_impB * f;
+    carB->ApplyImpulseCapped(push, *at);
 }
 
 // 0x1178xx (slot 0 of C_vt_003B1160): this=ECX, dt bits pushed (ret 4); p564 promoted draft.

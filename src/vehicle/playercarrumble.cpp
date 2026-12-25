@@ -1740,9 +1740,10 @@ static __forceinline void ApplyImpulseOutOfLine(CCarEntity *e, const CVec4 &impu
 // FUNCTION: 0x001205e0 (w61c: Abs / SameSign are the header / file inlines; TorqueAt and ApplyImpulse go through depth-0 wrappers, still 0)
 // esc180: the add-then-call layout needs the bool flag, the one-slot sign round trip the in-memory union.
 // esc519: `extern inline` (esc514/esc516): 0x1121F0 spills XMM values across both its calls (a COMDAT).
+// s3x: no CONV_STACK_ASM(point): the game's callers put point on the stack by themselves (two callers in the driver), and the pin let the
+// callers' vectors escape (0x112E70's slots).
 extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
 {
-    CONV_STACK_ASM(point);
     const CCarSpinView *v = (const CCarSpinView *)this;
     CVec4 d = v->m_d0;
     CVec4 t;

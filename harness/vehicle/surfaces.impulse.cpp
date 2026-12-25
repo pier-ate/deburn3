@@ -24,7 +24,6 @@ struct CCarSpinView
 #pragma inline_depth(0)
 extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
 {
-    CONV_STACK_ASM(point);
     const CCarSpinView *v = (const CCarSpinView *)this;
     CVec4 d = v->m_d0;
     CVec4 t;
