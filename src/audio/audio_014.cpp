@@ -1244,7 +1244,7 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
     c->m_00 = 0.5f;
     if (g_752D80)
-        c->m_0c = 500.0f;
+        c->m_0c = g_k3A2808;            // 500.0f; n11x: every reader in the game uses the named constant (AIAddSweptBox 0x16D420 needs it in the full link)
     else
         c->m_0c = 50.0f;
     c->m_10 = 150.0f;

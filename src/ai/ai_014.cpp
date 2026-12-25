@@ -629,6 +629,13 @@ static __forceinline float DotV(__m128 a, const CVec4 &o)
     return r;
 }
 
+// n11x: CVec4::Length expanded in place. AIAddSweptBox computes the length of the vector to the edge and never uses it (0x16DEEE..0x16DF26). Called directly
+// there, Length is above the inliner's limit for a program of this size: it stays a call, and a call without a use goes away (141 in the whole-program link).
+static __forceinline float LengthV(const CVec4 &a)
+{
+    return a.Length();
+}
+
 // n1x: the lane's average vector to its left (0x1746F0) and to its right (0x174880) at `node`, expanded in the second half of AIAddSweptBox. The forward
 // vector is the helper's own local (stack slots counted backwards from the game's frame).
 static __forceinline void SweepLeftVec(CRoadSeg *s, unsigned short node, CVec4 *out)
@@ -791,8 +798,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         d = Vec4Sub(*p0, edge);
         d.y = 0.0f;
         float s2 = d.Dot(right);
-        float len2 = right.Length();
-        (void)len2;
+        LengthV(right);                 // n11x: the game drops the result too
         lenL = AILaneLength(node, (CAISegHolder *)seg, node);
         if (IsNearZero(lenL)) {
             t0 = 0.0f;

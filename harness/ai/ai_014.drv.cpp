@@ -1,3 +1,6 @@
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+// (n11x) The inliner thresholds of a program of the game's size (esc27). Without them the harness expanded CVec4::Length in AIAddSweptBox 0x16D420, where the
+// whole-program link calls it: 0 here and 141 there.
 // Harness driver for src/ai/ai_014.cpp: call sites shaped like the originals, stand-ins for the
 // callees that are not decompiled.
 #include "ai/aiavoidance.h"
