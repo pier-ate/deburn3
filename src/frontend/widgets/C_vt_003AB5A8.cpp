@@ -1328,8 +1328,8 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-extern const CFeIdPair g_fePageIds[5] = {                // 0x003973C4
-    { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 3, 9 },
+extern const CFeIdPair g_fePageIds[10] = {               // 0x003973C4 (Func_CDDD0 reads [6], Func_CE2B0's neighbours [7] and [8])
+    { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 3, 9 }, { 4, 2 }, { 4, 8 }, { 4, 12 }, { 4, 14 }, { 2, 11 },
 };
 extern const char g_feKbCursor[2] = { 124, 0 };          // 0x003AC6C8
 SVec4Init g_feKeyHighlightData = { 0.39215687f, 0.07058824f, 0.101960786f, 1.0f }; // 0x00407930
