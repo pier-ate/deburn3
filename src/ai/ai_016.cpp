@@ -1584,6 +1584,12 @@ static __forceinline void StepOntoRoad(CAIPlanner *p, CRoadSeg *road, unsigned s
     at.m_290 = 0;
 }
 
+// The planner's current road segment (m34x). TODO(header): CAIPlanner's +0x1D4 as a member.
+static __forceinline CRoadSeg *&SegOf(CAIPlanner *p)
+{
+    return ((SPlannerRoad *)p)->m_seg;
+}
+
 // The lane node to head for, with the state that says which of the three it is (0 near, 1 middle, 2 far).
 static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned short node)
 {
@@ -1601,7 +1607,7 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
 // m13s 68 unchanged (41 builds), scratch 24: the half-way node and segment read through volatile locals and a BLOCK_BORDER in front of
 // `chosen = m_216`. Left there: +0x1D8 loaded before the segment, EDX for EAX at 0x176C2B, AX for CX at 0x176E12, one push 0, one `mov eax,ebp`.
 // Equal arms on m_216 give AX but cost the result block (184).
-// FUNCTION: 0x00176af0 (NONMATCHING 68; m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
+// FUNCTION: 0x00176af0 (NONMATCHING 60; m34x 68 -> 60: the fields as members instead of reference locals (24 builds); m7s 74 -> 68; k2a 76 -> 74 (~200 forms of the first test, the first two exits, the half-way start and the
 // result block): m_node218 stored before m_216; exits through one inline setter that also applies the choice 76-79 (212-239 with
 // UpdateRoadDistanceInl); k1a 97 -> 76 (~1,570 generated forms): LaneEdgeSetup takes the side and the first node as parameters
 // (the game tests and passes its own copies after the lane step), m_214 stored after the three floats, the last lane choice and the
@@ -1624,24 +1630,23 @@ void CAIPlanner::CalculateNextTargetPosition()
 {
     CONV_STACK_THIS();
     char *base = (char *)this;
-    CRoadSeg *&seg = *(CRoadSeg **)(base + 0x1D4);
-    int &state = *(int *)(base + 0x1F8);
-    unsigned short &chosen = *(unsigned short *)(base + 0x210);
+    // m34x: the segment, the state (m_1f8) and the chosen node (m_node210) are used as members, all three; reference locals
+    // for any of them make the later stores depend on each other (68)
     unsigned char &chosenFlag = *(unsigned char *)(base + 0x212);
 
     if (m_1fc != 0 && m_1fc != 1) {
         // Lane following is off (or being re-acquired): step the lanes, hopping to the linked segments until
         // one has a lane step (link 0 first, then link 1).
         if (!StepLanes()) {
-            CRoadSeg *startSeg = seg;
+            CRoadSeg *startSeg = SegOf(this);
             int startNode = (unsigned short)m_node;
             do {
                 int here = (unsigned short)m_node;
-                const SRoadNodeLinks *nl = (const SRoadNodeLinks *)seg->m_track->m_nodes + here;
+                const SRoadNodeLinks *nl = (const SRoadNodeLinks *)SegOf(this)->m_track->m_nodes + here;
                 unsigned char next = nl->m_seg;
                 unsigned short nextNode = nl->m_node;
                 if (RoadLaneCheck(this, next, nextNode, nextNode + 8) & 4) {
-                    seg = startSeg;
+                    SegOf(this) = startSeg;
                     m_node = startNode;
                     goto link1;
                 }
@@ -1652,7 +1657,7 @@ void CAIPlanner::CalculateNextTargetPosition()
         link1:
             do {
                 int here = (unsigned short)m_node;
-                const SRoadNodeLinks *nl = (const SRoadNodeLinks *)seg->m_track->m_nodes + here;
+                const SRoadNodeLinks *nl = (const SRoadNodeLinks *)SegOf(this)->m_track->m_nodes + here;
                 unsigned char next = nl->m_seg2;
                 unsigned short nextNode = nl->m_node2;
                 if (RoadLaneCheck(this, next, nextNode, nextNode + 8) & 4)
@@ -1665,7 +1670,7 @@ void CAIPlanner::CalculateNextTargetPosition()
             // no lane step found: start from the node itself, half way along its track
             m_1f4 = 0;
             m_214 = m_node;
-            m_node218 = seg->m_track->m_count - 1;
+            m_node218 = SegOf(this)->m_track->m_count - 1;
             m_216 = (short)(((unsigned short)m_node218 + (unsigned short)m_214) / 2);
             *(float *)(base + 0x298) = 5000.0f;
             *(float *)(base + 0x29C) = 5000.0f;
@@ -1684,18 +1689,18 @@ void CAIPlanner::CalculateNextTargetPosition()
         if (m_1f4 != 0)
             LaneEdgeSetup(this, m_1f4, *(const unsigned short *)&m_214);
         {
-            if (SegIsBefore(seg, m_node, m_216))
+            if (SegIsBefore(SegOf(this), m_node, m_216))
                 goto apply_node218;
             unsigned short first = (unsigned short)m_214;
-            if (seg->IsBefore((unsigned short)m_node, first)) {
-                chosen = m_216;
-                state = 1;
+            if (SegOf(this)->IsBefore((unsigned short)m_node, first)) {
+                m_node210 = m_216;
+                m_1f8 = 1;
                 ApplyLaneChoice();
                 UpdateRoadDistance();
                 return;
             }
-            state = 0;
-            chosen = first;
+            m_1f8 = 0;
+            m_node210 = first;
             chosenFlag = 0;
             ApplyLaneChoice();
             UpdateRoadDistance();
@@ -1704,12 +1709,12 @@ void CAIPlanner::CalculateNextTargetPosition()
     apply_node218:
         ChooseLaneNode(this, 2, m_node218);     // k1a: the node is loaded before the state is stored (97 -> 91)
     } else {
-        switch (state) {
+        switch (m_1f8) {
         case 1:
             break;
         case 2: {
             {
-                CRoadSeg *s = seg;
+                CRoadSeg *s = SegOf(this);
                 int n = (unsigned short)m_node218 + 12;
                 if (s->m_track->m_loops)
                     n = (n + s->m_track->m_count) % s->m_track->m_count;
@@ -1722,27 +1727,27 @@ void CAIPlanner::CalculateNextTargetPosition()
                 int g, h;
                 bool ok;
                 if (g_pickupState[6] > 0)
-                    ok = AILaneStep(this, seg, (unsigned short)m_216, (short *)&a, (short *)&b, (short *)&c, &d, &e, &f,
-                                    &g, &h, &i, &j);
+                    ok = AILaneStep(this, SegOf(this), (unsigned short)m_216, (short *)&a, (short *)&b, (short *)&c, &d, &e,
+                                    &f, &g, &h, &i, &j);
                 else
-                    ok = AILaneStep(this, seg, (unsigned short)m_2a6, (short *)&a, (short *)&b, (short *)&c, &d, &e, &f,
-                                    &g, &h, &i, &j);
+                    ok = AILaneStep(this, SegOf(this), (unsigned short)m_2a6, (short *)&a, (short *)&b, (short *)&c, &d, &e,
+                                    &f, &g, &h, &i, &j);
                 if (ok && g != 0) {
-                    CRoadSeg *road = seg;
+                    CRoadSeg *road = SegOf(this);
                     unsigned short first = a;
                     if (road->IsBefore(ahead, first)) {
                         unsigned short here = (unsigned short)m_node;
                         m_1fc = 0;
                         if (road->IsBefore(first, here)) {
-                            state = 0;
-                            chosen = first;
+                            m_1f8 = 0;
+                            m_node210 = first;
                             chosenFlag = 0;
                         } else if (road->IsBefore(b, here)) {
-                            state = 1;
-                            chosen = b;
+                            m_1f8 = 1;
+                            m_node210 = b;
                         } else {
-                            state = 2;
-                            chosen = c;
+                            m_1f8 = 2;
+                            m_node210 = c;
                         }
                         // m7s: the order of the loads' registers in the game (DX, AX, ECX, EDX, AL, CL), not of its stores
                         m_216 = b;

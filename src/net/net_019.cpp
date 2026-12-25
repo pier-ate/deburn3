@@ -4,8 +4,11 @@
 // vector in EAX. Defined here so that tools/ltcgfull.py emits it.
 #include "core/vec4.h"
 
+// m34x: `extern inline` (COMDAT), like ClampedDotR 0xFF0E0 and CVec4::NormaliseLength: a header inline the game never expands
+// here. Its callers count the call as a change of ECX, which gives every earlier load into ECX one more successor in the
+// scheduler (EngineListenerResponse 0x149DB0 -> MATCH with its natural x, y, z copies).
 // FUNCTION: 0x000FF030
-float CVec4::NormaliseFast()
+extern inline __declspec(noinline) float CVec4::NormaliseFast()
 {
     __m128 a = v;
     __m128 sq = _mm_mul_ps(a, a);

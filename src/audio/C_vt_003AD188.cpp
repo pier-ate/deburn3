@@ -828,11 +828,47 @@ void C_vt_003AD188::Update()
     ref->Update((const CVec3f *)&pos, time);
 }
 
-// TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
-#define SFX_F(off) ((float *)((char *)this + (off)))
-// m9s 39 -> 37 (36 builds): the voice fields cleared in the game's order. Left: the element store before `mov [slot],edx`, and the
-// popup gain's store, which the game does last. Popup store written later 59-96; twelve named pointers in the game's order 250-381.
-// FUNCTION: 0x0013fe10 (NONMATCHING 37; k1a 39 unchanged, 136 whole-function forms (a gain struct with inlined setters, arrays): 259+; i3a 72 -> 39: the real registry and a native g_valueDB in the harness (72 -> 66), then ~2,300
+// CSfxPlayer with its gains as named members. TODO(header): merge into audio/sfxplayer.h (padding at +0x01, +0x14, +0x20..+0x5C there).
+// Real members matter: VC then knows that two of them never overlap, which is what lets the stores sink behind the pushes.
+struct CSfxPlayerGains
+{
+    char  m_enabled;            // +0x00
+    char  m_01;                 // +0x01
+    char  pad02[2];
+    int   m_voice;              // +0x04
+    int   m_testVoiceA;         // +0x08
+    int   m_testVoiceB;         // +0x0C
+    int   m_10;                 // +0x10
+    int   m_14;                 // +0x14
+    int   m_18;                 // +0x18
+    float m_testLevel;          // +0x1C
+    float m_popup;              // +0x20 "Popup Message Volume" and so on: the names of Sound/HUD.cfg
+    float m_position;           // +0x24
+    float m_lap;                // +0x28
+    float m_touch;              // +0x2C
+    float m_slam;               // +0x30
+    float m_slammed;            // +0x34
+    float m_takenDown;          // +0x38
+    float m_takenOut;           // +0x3C
+    float m_crashEscape;        // +0x40
+    float m_crashBonus;         // +0x44
+    int   m_testTimer;          // +0x48
+    int   m_4C;                 // +0x4C
+    int   m_cooldown;           // +0x50
+    int   m_54;                 // +0x54
+    float m_shunt3D;            // +0x58
+    float m_slam3D;             // +0x5C
+    int   m_lastTick;           // +0x60
+    int   m_tickCount;          // +0x64
+    char  m_68;                 // +0x68
+    char  m_busy;               // +0x69
+    char  pad6A[0x78 - 0x6A];
+    int   m_bankA;              // +0x78
+    int   m_bankB;              // +0x7C
+};
+
+// FUNCTION: 0x0013fe10 (MATCH m34x 37 -> 0, plain C++: the gains as real members, no pointer array; the four addresses that get a register
+// (+0x58 +0x5C +0x20 +0x24) are the ones set first, the voice fields are cleared after the gains. Older notes: k1a 39 unchanged, 136 whole-function forms (a gain struct with inlined setters, arrays): 259+; i3a 72 -> 39: the real registry and a native g_valueDB in the harness (72 -> 66), then ~2,300
 // generated forms: the position gain stored last, the crash bonus gain with the other array elements (66 -> 39); every gain as a
 // plain named pointer or through an inlined setter 111-260. h15a 84 -> 72 (~4200 climbed forms: which stores go through the array element and their order).
 // Lead: twelve plain named pointers and no array give the game's homes (popup / shunt / slam / position in ECX / ESI / EDI / EBP,
@@ -846,55 +882,44 @@ void C_vt_003AD188::Update()
 // Sets the message cue gains and registers them in the value database (Sound/HUD.cfg).
 void CSfxPlayer::Init()
 {
-    float *vol[8];
-    CONV_EXPOSE(vol);
-    float *popupVolume = SFX_F(0x20);
-    float *shuntVolume = SFX_F(0x58);
-    float *positionVolume = SFX_F(0x24);
-    *SFX_F(0x28) = 0.8f;
-    vol[0] = SFX_F(0x28);
-    *(vol[1] = SFX_F(0x2C)) = 0.8f;
-    *(vol[2] = SFX_F(0x30)) = 0.8f;
-    vol[3] = SFX_F(0x34);
-    *SFX_F(0x34) = 0.8f;
-    *SFX_F(0x38) = 1.0f;
-    vol[4] = SFX_F(0x38);
-    AssignRef(*popupVolume, 0.2f);      // AssignRef: scheduling only (core/assign.h)
-    *SFX_F(0x58) = 0.8f;
-    float *slamVolume = SFX_F(0x5C);
-    *SFX_F(0x5C) = 0.8f;
-    vol[5] = SFX_F(0x3C);
-    *SFX_F(0x3C) = 1.0f;
-    *SFX_F(0x40) = 1.0f;
-    vol[6] = SFX_F(0x40);
-    vol[7] = SFX_F(0x44);
-    *SFX_F(0x44) = 0.8f;
-    m_channelA = 0;
-    m_channelB = 0;
-    *(int *)((char *)this + 0x50) = 0;
-    *(int *)((char *)this + 0x54) = 0;
-    *(int *)((char *)this + 0x14) = 0;
-    *SFX_F(0x1C) = 1.0f;
-    m_voice = 0;
-    m_testVoiceA = 0;
-    m_testVoiceB = 0;
-    ((char *)this)[1] = 0;
-    m_busy = 0;
-    *SFX_F(0x24) = 0.8f;
-    g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, popupVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, positionVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Lap Message Volume", g_hudGroupGeneral, vol[0], g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Touch Message Volume", g_hudGroupGeneral, vol[1], g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Slam Message Volume", g_hudGroupGeneral, vol[2], g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Slammed Message Volume", g_hudGroupGeneral, vol[3], g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Taken down Message Volume", g_hudGroupGeneral, vol[4], g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Taken out Message Volume", g_hudGroupGeneral, vol[5], g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Crash Escape Message Volume", g_hudGroupGeneral, vol[6], g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Crash Bonus Message Volume", g_hudGroupGeneral, vol[7], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    CSfxPlayerGains *g = (CSfxPlayerGains *)this;
+    g->m_bankA = 0;
+    g->m_bankB = 0;
+    g->m_cooldown = 0;
+    g->m_54 = 0;
+    g->m_14 = 0;
+    g->m_testLevel = 1.0f;
+    g->m_shunt3D = 0.8f;
+    g->m_slam3D = 0.8f;
+    g->m_popup = 0.2f;
+    g->m_position = 0.8f;
+    g->m_lap = 0.8f;
+    g->m_touch = 0.8f;
+    g->m_slam = 0.8f;
+    g->m_slammed = 0.8f;
+    g->m_takenDown = 1.0f;
+    g->m_takenOut = 1.0f;
+    g->m_crashEscape = 1.0f;
+    g->m_crashBonus = 0.8f;
+    g->m_voice = 0;
+    g->m_testVoiceA = 0;
+    g->m_testVoiceB = 0;
+    g->m_01 = 0;
+    g->m_busy = 0;
+    g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, &g->m_popup, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, &g->m_position, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Lap Message Volume", g_hudGroupGeneral, &g->m_lap, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Touch Message Volume", g_hudGroupGeneral, &g->m_touch, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Slam Message Volume", g_hudGroupGeneral, &g->m_slam, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Slammed Message Volume", g_hudGroupGeneral, &g->m_slammed, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Taken down Message Volume", g_hudGroupGeneral, &g->m_takenDown, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Taken out Message Volume", g_hudGroupGeneral, &g->m_takenOut, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Escape Message Volume", g_hudGroupGeneral, &g->m_crashEscape, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Bonus Message Volume", g_hudGroupGeneral, &g->m_crashBonus, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Lost Boost Segment Gain", g_hudGroupGeneral, &g_boostLossVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Gained Boost Segment Gain", g_hudGroupGeneral, &g_boostGainVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("3d Shunt Vol", g_hudGroupAggr, shuntVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("3d Slam Vol", g_hudGroupAggr, slamVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("3d Shunt Vol", g_hudGroupAggr, &g->m_shunt3D, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("3d Slam Vol", g_hudGroupAggr, &g->m_slam3D, g_hudCfg, 0.0f, 0.0f, 0, 0);
 }
 
 // FUNCTION: 0x00140110
