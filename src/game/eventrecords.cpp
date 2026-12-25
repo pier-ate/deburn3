@@ -405,6 +405,8 @@ picked:
 // half is hoisted into a stack slot the game does not have (113 with a member operator==, 119 by halves, 164 as one 64-bit compare). On the
 // LEFT, or as a value: nothing is hoisted and the loop's shape, count and base are the game's, but the slot's side is loaded (143). Webs
 // (tools/regorder.py): `i` is coloured before the slot (keys 76 / 68), so i takes EDI; the game has the slot in EDI and i in EBP with a home.
+// n9x (59 unchanged): `uses` is a memory object in the game: exposed and with the car first, a build without /GL gives the game's inner loop (nothing hoisted, the
+// slot's halves compared in memory, i's home); here the exposure does not stop the hoisting (113-119; colour, best, bestUses and i exposed as well 78 with the game's 257 instructions).
 // FUNCTION: 0x0005f0a0 (NONMATCHING 59; m18r unchanged, 32 forms on m16r's 24: the slots of colour / uses turn right with one reference more
 // to colour (volatile read in `best = colour`, 38) or one less to uses (one `uses++` behind both arms, 82: the arms then stay); equal arms
 // elsewhere, swapped or volatile halves 24-172; m16r unchanged, 60 forms: 24 in scratch with the game's 257 instructions and frame: the car

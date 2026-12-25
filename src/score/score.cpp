@@ -2573,160 +2573,164 @@ static __forceinline void MvpScorePoints(char *p, int pts)
 // whole-program link made 0x195DD0 a NEED callee and its caller DetectAndScoreNearMiss 0x194EE0 padded its frame by
 // 4 (`sub esp,0x10`; the game `sub esp,0xc`: link score 17 -> 0, relink f41a_x1). 0x195DD0's own code is the same
 // with either type (707 in the link both ways; its `and esp,-16` comes from the CVec4 difference).
+// n9x: the PS2 map lists CGtV2d's operator-, operator*, operator+, operator*=, GetLength, DotProduct and GetSquaredLength for this function. X() / Y()
+// are not in the map; they come from matching the code. Their NUMBER matters: VC orders the terms of a sum by symbol numbers, and every inlined call adds
+// to them (ltcg-matching.md "n9x").
 struct SNearVec2
 {
     float x, y;
 
     SNearVec2() {}
     SNearVec2(float ax, float ay) : x(ax), y(ay) {}
-    SNearVec2 operator+(const SNearVec2 &o) const { SNearVec2 r(x + o.x, y + o.y); return r; }
-    SNearVec2 operator-(const SNearVec2 &o) const { return SNearVec2(x - o.x, y - o.y); }
-    SNearVec2 operator*(const float &s) const { SNearVec2 r; r.x = x * s; r.y = y * s; return r; }
+    float X() const { return x; }
+    float Y() const { return y; }
+    SNearVec2 &operator+=(const SNearVec2 &o) { x += o.X(); y += o.Y(); return *this; }
     SNearVec2 &operator*=(float s) { x *= s; y *= s; return *this; }
+    SNearVec2 operator+(const SNearVec2 &o) const { SNearVec2 r(x + o.X(), y + o.Y()); return r; }
+    SNearVec2 operator-(const SNearVec2 &o) const { SNearVec2 r(x - o.X(), y - o.Y()); return r; }
+    SNearVec2 operator*(float s) const { SNearVec2 r(x * s, y * s); return r; }
     float Dot(const SNearVec2 &o) const { return x * o.x + y * o.y; }
-    // The squared distances add y first; matching (m15r): y's product built in the accumulator, which loads x first.
-    float DotYX(const SNearVec2 &o) const { float r = y; r *= o.y; r = x * o.x + r; return r; }
+    float GetSquaredLength() const { return Dot(*this); }
+    float GetLength() const { return Sqrt(GetSquaredLength()); }
+};
+static __forceinline float DotProduct(const SNearVec2 &a, const SNearVec2 &b) { return a.X() * b.X() + a.Y() * b.Y(); }
+
+// n9x: read-only views of the racer's car (progress+0xC8) and the traffic car, with the accessors above in mind.
+struct SNearPoint
+{
+    union { __m128 v; struct { float x, y, z, w; }; };
+
+    float X() const { return x; }
+    float Z() const { return z; }
+};
+struct SNearMatrix
+{
+    SNearPoint right, up, at, pos;
+
+    const SNearPoint &GetRight() const { return right; }
+    const SNearPoint &GetAt() const { return at; }
+    const SNearPoint &GetPos() const { return pos; }
+};
+struct SNearBox
+{
+    SNearPoint max, min;                // the model's box in its own space
+
+    const SNearPoint &GetMax() const { return max; }
+    const SNearPoint &GetMin() const { return min; }
+};
+struct SNearModel
+{
+    char     pad000[0xE80];
+    SNearBox box;                       // +0xE80
+
+    const SNearBox &GetBox() const { return box; }
+};
+struct SNearCar
+{
+    char              pad00[0x10];
+    SNearMatrix       world;            // +0x10
+    const SNearModel *model;            // +0x50
+
+    const SNearMatrix &GetMatrix() const { return world; }
+};
+struct SNearTraffic                     // CB3TrafficVehicle
+{
+    char              pad00[0x70];
+    SNearMatrix       world;            // +0x70
+    const SNearModel *model;            // +0xB0
+
+    const SNearMatrix &GetMatrix() const { return world; }
 };
 
-// `c` in the frame of the axes a / b, moved to `at`.
-static __forceinline SNearVec2 PlaceNear(const SNearVec2 &c, const SNearVec2 &a, const SNearVec2 &b, const SNearVec2 &at)
-{
-    float ay = a.y * c.x;
-    float ry = b.y * c.y;
-    ry += ay;
-    ry += at.y;
-    float rx = a.x;                    // matching (m14r): the product built in the accumulator
-    rx *= c.x;
-    rx = c.y * b.x + rx + at.x;
-    return SNearVec2(rx, ry);
-}
-
-// m51x (147 kept, 24 builds): one `centre` for both cars, PlaceNear reading the position from memory, tw initialised by it and C *= thalf.x,
-// D *= thalf.y give the game's frame and all slots, but 294: own.x is then computed before own.y and C.x / D.x sit one XMM register on.
-// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING 147; m15r 159 -> 147, 56 forms: DotYX's y product and own.y in accumulators.
-// LEAD 294 with the GAME'S FRAME AND SLOTS (build/agent_m15r/n6.py r1): one `centre` for both cars, PlaceNear(c, a, b, const char *m) reads at.x / at.y as
-// m + 0x40 / + 0x48 and places the traffic car too (`tw = PlaceNear(cr, cx, dr, tc + 0x60)`), `C *= thalf.x; D *= thalf.y;` without `th`. Left there: own.y
-// before own.x with B.x spilled (a border between them 489, y written first 302), tw's C.x loaded last, `v = (C + D) - (A + B); v.x += d.x; v.y += d.y;`
-// gives the game's copies for v but joins the arms' tails (425).
-// m14r 246 -> 159, 47 forms:one product of each x sum built in its own accumulator (`rx = a.x; rx *= c.x; rx = c.y * b.x + rx + at.x;`: 181, the same for tw.x: 159; for the y sums 199-217). Left: the slots of centre / thalf / tcentre (game: centre and tcentre share [esp+0x18], thalf [esp+0x10]; one variable read through the reference gives that but 435), `at` read from memory (as two const float &: right, but the frame shrinks, 534), a.y copied in ry, v built before d is added (339-431). centre / tcentre in blocks 474-653, a block from centre, thalf, tcentre, tw or v to the end 159. m12r unchanged, 30 forms: `v = (C + D) - (A + B); v += d;` as initialiser gives the game's v / w slots but 291;m9r unchanged, 11 forms of PlaceNear: y before x and one shared c.y * one 246, `* one` on a.y, b.y or c.x 355-401; m8r 306 -> 246, ~65 forms: an extent vector of its own in a block for each car (296), C, D and thalf read through const references in the transform and the scales (263), the last test as `if (..) return true; return false;` (246). Left: PlaceNear's products (the game does y before x and spills B.x), centre at [esp+0x38] for [esp+0x18]; m4b 329 -> 306, 43 forms: centre passed through a const reference stays in memory, as in the game (at [esp+0x38], the game [esp+0x18]); tcentre too 536, own field by field 515-543;m2b 407 -> 329, 42 forms: one boxMin for both cars (rule 44: 358), C declared before D (335), A before B
-// (330), C scaled whole (329). No gain on top: one centre for both 399-411, an extent vector apart from half 358-405, boxMax locals
-// 347-370, tw through PlaceNear 426, own assigned field by field 519-546, volatile centre 381-415. i9a 489 -> 407, ~900 generated forms: operator- and the placing helper
-// build their result in the constructor, boxMin's fields assigned, B before A, thalf / tcentre assigned after their declaration, the
-// racer's length first in `reach`. Left: `centre` (and own.y) in memory at [esp+0x18] in the game's transforms, ours in XMM: the game
-// adds half + min into a fresh register (`movaps xmm0,xmm3; addss xmm0,xmm2`), ours into min's. Older: i3a 563 -> 489, ~1,400 climbed forms: half and centre assigned after their
-// declaration, the racer's box centre placed by an inlined helper, one edge vector for all four tests, the lengths through Dot. h18a unchanged, 75 forms: SNearVec2's operators through the constructor 637-743,
-// half scaled in place 629, B built in one statement 582, own.y first 592; h11a 707 -> 563 (~3000 climbed forms, h10a's body): the four
-// half axes are read whole into A / B / C / D and scaled in place, the transforms use them; one dot product member.
-// Before: harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al;
-// esc467 1165 -> 707: rewritten in the game's forms: the height test on a CVec4 difference (subps, .y from the
-// stack), every box half/centre/axis/corner/edge vector a SNearVec2 operator temporary (copied out through integer
-// registers), the margin re-read for the final test, the edge-test arms in the game's order. Left: the game copies
-// `centre` into its own slot pair ([esp+0x18]) and reads it from memory in the transforms; ours keeps it in XMM and
-// uses ESI for one copy-out (push esi); frame 0x4c vs 0x50. w18d, no change (707): the game's order is half.x first
-// (sub, store, copy through EDX) where ours subtracts y first; centre.x/.y live in the slot pair [esp+0x18]/[+0x1C]
-// and are read as memory operands (XMM pressure: all of XMM0-7 are live there), the A/B axes are stored to
-// [esp+0x20..0x2C] right after own.y/own.x; the game rematerialises the zero (xorps) at each of the three
-// `0.0f >` tests, ours CSEs it; the second half of the function (the corner/edge projections) is already the same
-// shape, 7 of the 8 jumps agree.)
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (n9x 147 -> MATCH, plain C++: one `centre` for both cars, the four edge tests written alike (the
+// compiler joins the last two), one `w` for them, components through X() / Y(), `hi` before `lo` for the racer; the inlined accessors
+// shift the symbol numbers that order the sums' terms, direct members give another order). progress=EAX, traffic driver=ECX, returns al. Before: 1165 -> 707 (esc467) -> 147 (h11a .. m15r).
 // 2D (x/z) test of the racer's model box against the traffic car's: within +-4 m of height, and the closest
 // corner/edge distance under g_nearTrafficMargin.
-#define NM_F(b, o) (*(const float *)((b) + (o)))
 bool DetectNormalNearMiss(char *p, char *tc)
 {
-    char *r = P_(char *, 0xC8);
-    CVec4 d4(_mm_sub_ps(((const CVec4 *)(tc + 0xA0))->v, ((const CVec4 *)(r + 0x40))->v));
+    const SNearCar *car = P_(const SNearCar *, 0xC8);
+    const SNearTraffic *traffic = (const SNearTraffic *)tc;
+    CVec4 d4(_mm_sub_ps(traffic->world.pos.v, car->world.pos.v));
     if (d4.y > 4.0f || -4.0f > d4.y)
         return false;
-    const char *mb = *(char **)(r + 0x50);                     // the racer's model: box max +0xE80, min +0xE90
-    SNearVec2 boxMin;
-    boxMin.x = NM_F(mb, 0xE90);
-    boxMin.y = NM_F(mb, 0xE98);
-    SNearVec2 half;
-    {
-        SNearVec2 ext;
-        ext = SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - boxMin;
-        half = ext * 0.5f;
-    }
-    SNearVec2 centre;
-    centre = boxMin + half;
-    SNearVec2 A(NM_F(r, 0x10), NM_F(r, 0x18));                 // own axes (row 0, row 2), scaled to half axes below
-    SNearVec2 B(NM_F(r, 0x30), NM_F(r, 0x38));
-    const SNearVec2 &cr = centre;                              // matching (m4b): the reference keeps centre in memory, as in the game
-    SNearVec2 own = PlaceNear(cr, A, B, SNearVec2(NM_F(r, 0x40), NM_F(r, 0x48)));
-    B *= half.y;
-    A *= half.x;
-    const char *tb = *(char **)(tc + 0xB0);
-    boxMin.x = NM_F(tb, 0xE90);                                // the traffic model's box now
-    boxMin.y = NM_F(tb, 0xE98);
-    SNearVec2 thalf;
-    {
-        SNearVec2 ext;
-        ext = SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - boxMin;
-        thalf = ext * 0.5f;
-    }
-    SNearVec2 tcentre;
-    tcentre = thalf + boxMin;
-    SNearVec2 C(NM_F(tc, 0x70), NM_F(tc, 0x78));               // the traffic car's axes
-    SNearVec2 D(NM_F(tc, 0x90), NM_F(tc, 0x98));
-    SNearVec2 tw;
-    const SNearVec2 &cx = C;                                   // matching (m8r): the transform and the scales read through references
-    const SNearVec2 &dr = D;
-    tw.x = cx.x;                                               // matching (m14r): as in PlaceNear
-    tw.x *= tcentre.x;
-    tw.x = tcentre.y * dr.x + tw.x + NM_F(tc, 0xA0);
-    tw.y = cx.y * tcentre.x + dr.y * tcentre.y + NM_F(tc, 0xA8);
-    const SNearVec2 &th = thalf;
-    C *= th.x;
-    D *= th.y;
-    SNearVec2 d;
-    d = tw - own;
-    float reach = g_nearTrafficMargin + (Sqrt(half.Dot(half)) + Sqrt(thalf.Dot(thalf)));
-    if (reach < Sqrt(d.Dot(d)))
+    SNearVec2 centre;                                          // of the racer's box, then of the traffic car's
+    SNearVec2 hi(car->model->GetBox().GetMax().X(), car->model->GetBox().GetMax().Z());
+    SNearVec2 lo(car->model->GetBox().GetMin().X(), car->model->GetBox().GetMin().Z());
+    SNearVec2 ext = hi - lo;
+    SNearVec2 half = ext * 0.5f;
+    centre = half + lo;
+    SNearVec2 A(car->GetMatrix().GetRight().X(), car->GetMatrix().GetRight().Z());      // own axes, scaled to half axes below
+    SNearVec2 B(car->GetMatrix().GetAt().X(), car->GetMatrix().GetAt().Z());
+    SNearVec2 own(centre.X() * A.X() + centre.Y() * B.X() + car->GetMatrix().GetPos().X(),
+        centre.X() * A.Y() + centre.Y() * B.Y() + car->GetMatrix().GetPos().Z());
+    A *= half.X();
+    B *= half.Y();
+    SNearVec2 lo2(traffic->model->GetBox().GetMin().X(), traffic->model->GetBox().GetMin().Z());
+    SNearVec2 hi2(traffic->model->GetBox().GetMax().X(), traffic->model->GetBox().GetMax().Z());
+    SNearVec2 ext2 = hi2 - lo2;
+    SNearVec2 half2 = ext2 * 0.5f;
+    centre = half2 + lo2;
+    SNearVec2 C(traffic->GetMatrix().GetRight().X(), traffic->GetMatrix().GetRight().Z());      // the traffic car's axes
+    SNearVec2 D(traffic->GetMatrix().GetAt().X(), traffic->GetMatrix().GetAt().Z());
+    SNearVec2 other(centre.X() * C.X() + centre.Y() * D.X() + traffic->GetMatrix().GetPos().X(),
+        centre.X() * C.Y() + centre.Y() * D.Y() + traffic->GetMatrix().GetPos().Z());
+    C *= half2.X();
+    D *= half2.Y();
+    SNearVec2 d = other - own;
+    float reach = g_nearTrafficMargin + (half.GetLength() + half2.GetLength());
+    if (reach < d.GetLength())
         return false;
-    if (0.0f > d.Dot(A)) { A *= -1.0f; }                       // own axes towards the traffic car
-    if (0.0f > d.Dot(B)) { B *= -1.0f; }
-    if (d.Dot(C) >= 0.0f) { C *= -1.0f; }                      // its axes towards us
-    if (d.Dot(D) >= 0.0f) { D *= -1.0f; }
-    SNearVec2 v;
-    v = ((C + D) - (A + B)) + d;                               // nearest corner to nearest corner
-    float best = v.Dot(v);
-    SNearVec2 w;                                               // from the nearest point of the edge tested
-    float e = v.Dot(D);
+    if (0.0f > DotProduct(d, A))                               // own axes towards the traffic car
+        A *= -1.0f;
+    if (0.0f > DotProduct(d, B))
+        B *= -1.0f;
+    if (DotProduct(d, C) >= 0.0f)                              // its axes towards us
+        C *= -1.0f;
+    if (DotProduct(d, D) >= 0.0f)
+        D *= -1.0f;
+    SNearVec2 v = (C + D) - (A + B);                           // nearest corner to nearest corner
+    v += d;
+    SNearVec2 w;                                               // from the nearest point of the edge tested (one for all four arms)
+    float best = v.GetSquaredLength();
+    float e = DotProduct(v, D);
     if (e >= 0.0f) {
-        e /= D.Dot(D);
+        e /= D.GetSquaredLength();
         w = v - D * e;
-        float d2 = w.DotYX(w);
-        if (best > d2) best = d2;
+        float d2 = w.GetSquaredLength();
+        if (best > d2)
+            best = d2;
     } else {
-        float f = v.Dot(C);
+        float f = DotProduct(v, C);
         if (f >= 0.0f) {
-            f /= C.Dot(C);
+            f /= C.GetSquaredLength();
             w = v - C * f;
-            float d2 = w.DotYX(w);
-            if (best > d2) best = d2;
+            float d2 = w.GetSquaredLength();
+            if (best > d2)
+                best = d2;
         }
     }
-    {
-        float g = v.Dot(B);
-        if (0.0f > g) {
-            g /= B.Dot(B);
-            w = v - B * g;
-        } else {
-            float h = v.Dot(A);
-            if (!(0.0f > h))
-                goto done;
-            h /= A.Dot(A);
+    float g = DotProduct(v, B);
+    if (0.0f > g) {
+        g /= B.GetSquaredLength();
+        w = v - B * g;
+        float d2 = w.GetSquaredLength();
+        if (best > d2)
+            best = d2;
+    } else {
+        float h = DotProduct(v, A);
+        if (0.0f > h) {
+            h /= A.GetSquaredLength();
             w = v - A * h;
+            float d2 = w.GetSquaredLength();
+            if (best > d2)
+                best = d2;
         }
-        float d2 = w.DotYX(w);
-        if (best > d2) best = d2;
     }
-done:
     if (g_nearTrafficMargin * g_nearTrafficMargin > best)      // not `return a > b;`: the game shares the early exits' `return false`
         return true;
     return false;
 }
-#undef NM_F
 
 // ThresholdUpdate 0x192D20's body, expanded inline by the near-miss scorer (esc594).
 static __forceinline void ThresholdUpdateInl(CThresholdTracker *t, float v)

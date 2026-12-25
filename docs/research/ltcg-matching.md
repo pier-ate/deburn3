@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 226 sections, 670 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 228 sections, 677 KB
 
 | # | Section | File |
 |---|---|---|
@@ -652,6 +652,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
+| 637 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 638 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7799,4 +7801,48 @@ docs/research/batches/m64x.md.
    front of the `if`) it is a new value with a later number, and `mov ecx,[last]` / `mov edi,[spr]` change places (6 -> 0).
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
+
+## n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26)
+
+0x195DD0 (`DetectNormalNearMiss`, src/score/score.cpp) 147 -> 0 in the harness, plain C++; 0x1BB6B0 and 0x5F0A0 unchanged, their causes narrowed down (3, 4).
+
+1. **A vector function without calls can be solved without a link.** `build/agent_n9x/cc.py` compiles up to 96 forms of a function in namespaces with `cl /c` and no /GL, reads the code from the COFF file and
+   scores it like the harness (control 148 against 147; the one extra row is the parameter's register). `ct.py`, `tr1.py` and `sc.py` run the traces of opsort.py, regorder.py / slotorder.py and
+   scratchorder.py in the compiler itself, 1 to 2 s each. A load order of two equal-latency loads can still differ in the harness: 2 rows, settled there by declaring `hi` before `lo`.
+2. **Solve for the numbers, then find the calls that give them.** The key of a product a * b of two components is N(a) + 2 N(b) + 1.5 (mod 2048, a the larger number), and in a sum the product with the larger key
+   goes first. Every sum of the game is so one inequality (derived for 0x195DD0: cy + 2 B.x >= 2046.5, d.x <= 682 < w.x). A number of dead `float z = 0.0f;` in front (120 to 127 there, by form) shows how
+   far the numbers must move; the shift then came from the class's own style: `X()` / `Y()` in every operator, in the dot product and in the transform, `GetLength()` through `GetSquaredLength()`, that through
+   a dot product member, matrix rows and box corners through getters. Found by random combinations: in 176 wide ones the three nearest (16 to 20) all had the operators' accessors and the chained length; of 176
+   more with those fixed, 13 were exact. No dead symbol is left. Which accessors the original had is not known: several sets match.
+   Equal tails of arms are written out in each arm (the compiler joins them after the registers are given out; a hand-written `goto` gives every value of the arms another key), and one variable with the same role
+   (`centre` of either car, `w` of the four edges) is one object: that alone gives the game's frame and slots.
+3. **`mov r,[a+b+K]; test; lea p,[a+b]` is `lea p,[a+b]; mov r,[p+K]` after the registers are known.** The fold happens whenever r is neither a's nor b's register, so it is not a form of the source: a loop that
+   lacks it has a scratch register of the ring (scratchorder.py) in the wrong place. 0x1BB6B0: the game's ring has moved one step (EAX) before the first loop, ours has not; about 1,900 forms (tests, rows, scopes,
+   inlined report helpers; some repeated) do not make that step. A statement `p0 = (char *)m_game + a; if (*(int *)(p0 + 4)) ..` in front does, and gives the shapes of both loop heads. All of this in the plain compile only.
+4. **A load that ought to be hoisted out of an inner loop and is not: a counter in that loop is a memory object.** 0x5F0A0: with the car compared first the slot car's low half moves in front of the loop into a
+   stack slot; with `uses` exposed the plain compile keeps `cmp r,[request+slot*8+80h]` in the loop, increments `uses` in memory and gives `i` its home [esp+20h], all as in the game. Under /GL the same
+   `CONV_EXPOSE(uses)` does not stop the hoisting (113 to 119 against 59; with colour, best, bestUses and i exposed too 78, 257 instructions as in the game). That a real escape would is a guess. Open.
+
+## n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26)
+
+Both functions are in src/game/game_010.cpp: 0x5B670 PromptDrawB 239 -> 222, 0x5CA10 DrawGradientQuads 60 unchanged. Tools and logs: build/agent_n7x/ (clib.py, hx.py, rk.py, dist.py, notes.md).
+
+1. **C2's operand and register decisions can be traced in a compile without /GL, also for functions with calls.** CL.Exe without /GL runs the same C2.Dll in its own process, so opsort.py's and regorder.py's
+   break points work there: no Link.Exe, about 60 MB, 0.1 s per form compiled and compared, 0.6 s per trace. 68 old forms of 0x5CA10 traced both ways: the loop pointers' numbers have the same classes mod 4 in 60;
+   the other 8 had recorded another number of decisions. The convention is cdecl there, so the entry, the calls and the general registers differ in every form: mask them.
+   It is a filter, not a score: of nine ways to write one statement of 0x5B670 six came out close to the linked order (136, 165, 168, 172, 173, 222 differing rows compile-only: 233, 271, 272, 268, 280, 378 linked),
+   the other three did not (143, 158, 165: 415, 461, 472). Link every finalist (63 copies in one harness build took seconds).
+2. **A value that the loop uses and the game still keeps in memory may be two values.** 0x5B670 computes `inv = (1 / size.x / scale, 1 / size.y)` in front of its vertex loop and reads both parts from memory in it. As one
+   expression, or as `inv.x = 1.0f / size.x; inv.x /= scale;`, inv.x is one web (colouring key 255) and takes XMM5 from the loop's 1.5f (251). With both reciprocals made first, by a helper, a constructor or a setter
+   (`CVec2 inv = RecipU(size); inv.x /= scale;`), the quotient is a web of its own (key 50 to 112): inv stays in memory and 2.0f, 1.5f and 1.0f get the game's XMM6, XMM5 and XMM7.
+   Look at this when a constant of a loop sits in the wrong register and a vector computed in front of the loop is in a register in ours only.
+3. **Scale a loop's vector by component where the game goes on with the products in registers.** `d.x *= inv.x; d.y *= inv.y;` 233, `d *= inv` through an operator with a reference parameter 269: the operator's products are stored
+   and read again. In front of the loop the operator is right (`offB *= size`, `c *= size`: 233 against 267 and 367 with the products written out).
+4. **A file-level `static const float` is read from memory by the first function compiled that uses its value; the later functions of the file take the literal.** (Compile-only test with copies of 0x5CA10.) So the game's
+   0.51f of 0x5CA10 comes from the object 0x389DD0 but its 0.48f from the pool, although an object with 0.48 stands at 0x389DCC. In a build with many copies of a function only the first one reads the object:
+   give each copy a value of its own. 2.5f at 0x3A2D50 is no such object: 34 functions of many files read it.
+5. **How many symbol numbers the strength reducer spends per loop pointer** (0x5CA10): the pointer itself 1, a use as a memory operand 3, a use in a struct copy 2, an address definition 2; the pointers come in the order
+   of the use lists. Only one set of classes mod 4 gives every operand order of the game there (it stands above the function). Three distances between neighbours depend on the source; two forms leave only one of them wrong:
+   the tail's second copy through a reference (`const CVec2 &q = c[1]; pts[1] = q;`), and a dot product in two statements (`r = a.x * b.x; r += a.y * b.y;`) with tex[0] copied member by member.
+   Both keep c[2].y to c[1].x at 5 or 6 numbers; 4 or 8 are wanted. The components must be 1Eh to 4Eh higher at the same time (one band's cut statements written out: 405h / 3D4h). About 1,600 forms, none exact.
 
