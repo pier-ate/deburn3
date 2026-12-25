@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 228 sections, 677 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 229 sections, 678 KB
 
 | # | Section | File |
 |---|---|---|
@@ -652,8 +652,9 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 638 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 637 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 638 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 639 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7801,6 +7802,18 @@ docs/research/batches/m64x.md.
    front of the `if`) it is a new value with a later number, and `mov ecx,[last]` / `mov edi,[spr]` change places (6 -> 0).
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
+
+## n10x: where the save of a callee-saved register stands (2026-12-26)
+
+No match (0xEFF90 1, 0x1C340 23, 0xF2010 6, 0x11D460 6 in the link). Evidence, traces and refuted forms in batches/n10x.md. Extends m50x F.
+1. **C2's shrink-wrapping pass (0x107952EF, image base 0x10700000) gives every save to a BLOCK**: the first block that names the register while its predecessors do not. In front of a loop it makes a
+   new EMPTY landing block, so a register used only inside the loop is saved there, behind everything of the block before the loop. A save in block 1 goes right behind `sub esp`.
+2. The game has such a save earlier (0xF2010 `xor; push esi; xor`) = its save fell into block 1. That needs an instruction in block 1 that names a callee-saved register and leaves no code, a loop with
+   more than one entry (no landing block), or an aligned / EBP frame. Another order of statements cannot do it. The construct for 0xF2010 is not found.
+3. An unused or dead parameter leaves no trace in the callee, not even the place of a push (12 forms).
+4. Copies of one function at different places in one file are a free test of the symbol pad: do it before blaming the symbol count (0xEFF90, 0x1C340, 0x11D460: the pad plays no part in any of them).
+5. 0xEFF90: with everything else in place VC leaves the SECOND operand of `!=` in memory, the game the first; about 330 spellings. The matched functions with the game's form are 0xD0D80 (+0x4E3),
+   0xCC440 (+0x60F) and 0x8BFF0.
 
 ## n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26)
 
