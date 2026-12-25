@@ -1181,7 +1181,10 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
 // equal arms (`const unsigned short **n = next; if ((int)n > (int)text) *n = text - 1; else *n = text - 1;`): 9. That turns three returns right; left
 // are the newline return (next in ECX, game EAX, its store before the movaps) and the last return (next in EAX, game ECX).
 // The same store in equal arms at those two changes nothing, volatile there 9-14, a border 20.
-// FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING 15; m16v unchanged, 19 forms: the result through one variable 15, the last return written first 71-95; m9v unchanged, 53 forms: 13 again only with m4c's volatile read, `next` in equal arms 15-88. m4c 15 unchanged, 25 forms: 13 with `next` read through volatile before `*cursor = text` in the early exit (that exit then agrees), not kept. h17d 15 unchanged with h15w's parameter order, 31 forms of the six `next` stores (an EndLine helper, references, value before store): 15 at best. Convention, block layout and arithmetic follow the game (score 47,
+// FUNCTION: 0x001c1060 FeWrapLine
+// t5x 15 -> MATCH, plain C++: the break return (`*next = brk; return best * ..`) stands written out at its three places, not behind a shared
+// goto label: each copy takes one step of the EAX / ECX / EDX rotation before VC joins them. The early exit stores *cursor first.
+// Superseded notes: (15; m16v unchanged, 19 forms: the result through one variable 15, the last return written first 71-95; m9v unchanged, 53 forms: 13 again only with m4c's volatile read, `next` in equal arms 15-88. m4c 15 unchanged, 25 forms: 13 with `next` read through volatile before `*cursor = text` in the early exit (that exit then agrees), not kept. h17d 15 unchanged with h15w's parameter order, 31 forms of the six `next` stores (an EndLine helper, references, value before store): 15 at best. Convention, block layout and arithmetic follow the game (score 47,
 // from 265 as drafted); left: register picks only: the early exit and the newline return load `next` into ECX
 // (game EAX), and the flag/limit return builds its sum in XMM0 (game XMM2, the x register); tried (M6): text
 // walked in place (no separate p: gives cursor=ECX/text=EDX), a reference alias (made text a stack param), one
@@ -1206,8 +1209,8 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
     while (c == ' ' || c == 0x0A) {
         c = *++text;
         if (!c) {
-            *next = text;
             *cursor = text;
+            *next = text;
             return 0.0f;
         }
     }
@@ -1221,8 +1224,10 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
         do {
             if (c == 0x0A) {
                 float e = g->offset.x + g->uvSize.x + x;
-                if (e >= limit && sawSpace)
-                    goto atBreak;
+                if (e >= limit && sawSpace) {   // t5x: the break return written out at all three places (joined behind the register choice)
+                    *next = brk;
+                    return best * font->texSize.x;
+                }
                 *next = text;
                 return e * font->texSize.x;
             }
@@ -1230,9 +1235,11 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
                 float e = g->offset.x + g->uvSize.x + x;
                 sawSpace = true;
                 if (e >= limit) {
-                    if (brk)
-                        goto atBreak;
-                    goto tail;
+                    if (brk) {
+                        *next = brk;
+                        return best * font->texSize.x;
+                    }
+                    break;
                 }
                 brk = text;
                 best = e;
@@ -1252,22 +1259,19 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
             c = *++text;
         } while (c);
     }
-tail:
     if (brk || flag) {
         if (g->offset.x + g->uvSize.x + x >= limit) {
-            if (!brk) {
-                if (flag)
-                    *next = text - 1;
+            if (brk) {
+                *next = brk;
                 return best * font->texSize.x;
             }
-            goto atBreak;
+            if (flag)
+                *next = text - 1;
+            return best * font->texSize.x;
         }
     }
     *next = text;
     return (g->offset.x + g->uvSize.x + x) * font->texSize.x;
-atBreak:
-    *next = brk;
-    return best * font->texSize.x;
 }
 
 struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBoxParams)

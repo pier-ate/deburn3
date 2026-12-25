@@ -475,7 +475,10 @@ void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callb
 // game XCU initialisers). FlushFlareA reads it from memory.
 float g_flareSkyVScale = 0.765625f;
 
-// FUNCTION: 0x00033130 (NONMATCHING 19; m18r 60 forms, unchanged, 6 in scratch (build/agent_m18r/l33.py z1), all registers right, only `and edx,0xff` stands in front of `addss xmm0,xmm4`: `tex` = g_flareTex volatile, `tex2` = g_flareTex2 plain, blue plain, store tex, red plain, store tex2, green volatile, `int hi; if (green > red) hi = (red << 8) | green; else hi = (red << 8) | green;`, vertex 0's x, `colour = hi << 8 | blue`. The equal arms give green ECX and blue EDX; blue's mask in the last expression 108, the vertex's x further up 71-145; m16r unchanged, 54 forms: both textures volatile into locals, blue plain, red and green volatile between the two binds gives every register at 23, only blue's conversion sinks behind green; m15r unchanged, 23 forms: the second bind right after g_2dBoundTexture and the vertex's x after the colour gives every register and the bind's place, left there only blue joined to the colour before green (33; equal arms on blue / green 34); m8r unchanged, ~59 forms: volatile second bind + red + green with a plain blue 29 (only blue's conversion sinks), blue volatile too 46 (only ECX / EDX exchanged between blue and the bind); m4b unchanged, 58 forms: the second bind loaded first 42 in every order of the colour parts, volatile red + green + bind 29, volatile blue 27;m2b: 10 forms, 42 at best; h2f: 101 climber builds over statement order and operand forms, none under 19. h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
+// FUNCTION: 0x00033130
+// t5x 19 -> MATCH: natural statement order, only blue's load in equal arms: that gives green one use more than blue, so green is
+// coloured first (ECX) and blue second (EDX), and both masks stay in the last block, behind the first vertex's x.
+// Superseded notes: (19; m18r 60 forms, unchanged, 6 in scratch (build/agent_m18r/l33.py z1), all registers right, only `and edx,0xff` stands in front of `addss xmm0,xmm4`: `tex` = g_flareTex volatile, `tex2` = g_flareTex2 plain, blue plain, store tex, red plain, store tex2, green volatile, `int hi; if (green > red) hi = (red << 8) | green; else hi = (red << 8) | green;`, vertex 0's x, `colour = hi << 8 | blue`. The equal arms give green ECX and blue EDX; blue's mask in the last expression 108, the vertex's x further up 71-145; m16r unchanged, 54 forms: both textures volatile into locals, blue plain, red and green volatile between the two binds gives every register at 23, only blue's conversion sinks behind green; m15r unchanged, 23 forms: the second bind right after g_2dBoundTexture and the vertex's x after the colour gives every register and the bind's place, left there only blue joined to the colour before green (33; equal arms on blue / green 34); m8r unchanged, ~59 forms: volatile second bind + red + green with a plain blue 29 (only blue's conversion sinks), blue volatile too 46 (only ECX / EDX exchanged between blue and the bind); m4b unchanged, 58 forms: the second bind loaded first 42 in every order of the colour parts, volatile red + green + bind 29, volatile blue 27;m2b: 10 forms, 42 at best; h2f: 101 climber builds over statement order and operand forms, none under 19. h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
 // COMDATs (-7, -17: the game reloads EAX = &m and ECX = 0 after them), the first vertex x before the colour and the
 // second texture bind after it (-14). Left (5 moved rows): the game loads and stores the second bind through ECX
 // before the green conversion takes ECX, ours the reverse. Tried: 9 colour forms (nested ARGB, by-reference / by-value
@@ -504,12 +507,16 @@ void FlushFlareA()
     const float o = 0.53125f;
     const float z = 16775537.0f;
     g_2dBoundTexture = g_flareTex;
-    g_flareVerts[0].x = left + o;           // matching: before the colour, the second bind after it
-    int blue = (int)g_flareSunA.z & 0xFF;
-    int red = (int)g_flareSunA.x | -256;
-    int green = (int)g_flareSunA.y & 0xFF;
-    int colour = ((red << 8) | green) << 8 | blue;
     g_rwXbStageTexture1 = (CTexture *)g_flareTex2;
+    int red = (int)g_flareSunA.x;
+    int green = (int)g_flareSunA.y;
+    int blue;
+    if (green > red)                        // t5x: equal arms, needed for the MATCH (register choice)
+        blue = (int)g_flareSunA.z;
+    else
+        blue = (int)g_flareSunA.z;
+    g_flareVerts[0].x = left + o;
+    int colour = (((red | -256) << 8) | (green & 0xFF)) << 8 | (blue & 0xFF);
     g_flareVerts[0].y = top + o;    g_flareVerts[0].z = z; g_flareVerts[0].rhw = 1.0f;
     g_flareVerts[1].x = left + o;   g_flareVerts[1].y = bottom + o;  g_flareVerts[1].z = z; g_flareVerts[1].rhw = 1.0f;
     g_flareVerts[2].x = right + o;  g_flareVerts[2].y = bottom + o;  g_flareVerts[2].z = z; g_flareVerts[2].rhw = 1.0f;
