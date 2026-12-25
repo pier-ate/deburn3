@@ -200,6 +200,7 @@ void CSfxPlayer::Func_141FF0()
 {
     char *flag = (char *)this + 0x69;
     if (*flag == 0) {
+        g_stubSink[10] = 1;                 // b2x: distinct from Func_1421A0, else the linker folds the two (0xE86F2 / 0xE878D showed the other name)
         g_stubClob();
         *flag = 2;
     }

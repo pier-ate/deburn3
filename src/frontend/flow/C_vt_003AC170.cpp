@@ -243,7 +243,7 @@ void FlowState170_Mode4(int result)
 }
 
 // FUNCTION: 0x0006e3e0
-// Sub-state 5.
+// Sub-state 7 (b2x: jump table 0x6E660).
 void FlowState170_Mode5(int result)
 {
     switch (result) {
@@ -259,7 +259,7 @@ void FlowState170_Mode5(int result)
 // FUNCTION: 0x0006e410
 // (esc158: the entry `push edi` is the aligned frame: OnlineListOpen 0xA4900 is aligned in the game, so its
 // stand-in carries W4A_NEEDS_ALIGNED and Mode6 keeps the save at entry; without it, score 12.)
-// Sub-state 6: result=EAX, state=ECX.
+// Sub-state 4 (b2x: jump table 0x6E660): result=EAX, state=ECX.
 void FlowState170_Mode6(int result, C_vt_003AC170 *state)
 {
     SFlowState170 *s = View(state);
@@ -277,7 +277,7 @@ void FlowState170_Mode6(int result, C_vt_003AC170 *state)
 }
 
 // FUNCTION: 0x0006e480
-// Sub-state 7.
+// Sub-state 5 (b2x: jump table 0x6E660).
 void FlowState170_Mode7(int result)
 {
     switch (result) {
@@ -341,10 +341,13 @@ void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
         case 1: FlowState170_Mode1(a, this); break;
         case 2: FlowState170_Mode2(a, this); break;
         case 3: FlowState170_Mode3(a, this); break;
-        case 6: FlowState170_Mode6(a, this); break;
-        case 7: FlowState170_Mode7(a); break;
-        case 4: FlowState170_Mode4(a); break;
-        case 5: FlowState170_Mode5(a); break;
+        // BEHAVIOUR FIX (b2x): the arms called the wrong handlers (the harness masks call targets). Jump table 0x6E660:
+        // 6 -> 0x6E544 calls 0x6E370, 7 -> 0x6E555 calls 0x6E3E0, 4 -> 0x6E566 calls 0x6E410, 5 -> 0x6E577 calls 0x6E480.
+        // The functions keep their old names (they are numbered by address, not by sub-state).
+        case 6: FlowState170_Mode4(a); break;
+        case 7: FlowState170_Mode5(a); break;
+        case 4: FlowState170_Mode6(a, this); break;
+        case 5: FlowState170_Mode7(a); break;
         }
         break;
     }

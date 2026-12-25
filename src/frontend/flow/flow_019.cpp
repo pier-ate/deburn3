@@ -502,7 +502,8 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     case 35:
         m_done = 2;
-        OpenOnlineScreen995F0(&LobbyScreen()->At<char>(0x1270), g_fe_564900, false);
+        // BEHAVIOUR FIX (b2x): the page's game record is at +0x12E0 (0x6DCAC passes 0x55DE80), not +0x1270
+        OpenOnlineScreen995F0(&LobbyScreen()->At<char>(0x12E0), g_fe_564900, false);
         break;
     case 36:
         g_menuFlow.SetState(kState_6F8, 0);

@@ -75,7 +75,7 @@ bool C_vt_003ABF44::Show()
 {
     CONV_STACK_THIS();
     SScreenBF44View *v = (SScreenBF44View *)this;
-    if (g_feCurrentScreen == &g_screenMgr.m_s1004) {
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {   // BEHAVIOUR FIX (b2x): 0x80297 compares with 0x559F8C, not this screen (0x55A394)
         g_feFade.Reset();
         g_feFlag_55927D = false;
     }

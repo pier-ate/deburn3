@@ -647,7 +647,8 @@ void COnlineScreen3ABE74::Slot0()
         case 0:
             return;
         case 2:
-            if (!g_netSession.m_active)
+            // BEHAVIOUR FIX (b2x): the byte at +0x05 (0xAAAA9 reads 0x572985), as in the other online pages; was m_active (+0x04)
+            if (!g_netSession.IsOnlineFlag5())
                 return;
             if (!(g_netSession.FindFreeSlot() > -1))
                 return;
