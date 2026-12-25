@@ -33,6 +33,8 @@ void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 // f38c (still 6): `int i; AssignRef(i, 0)` (esc631's dead-tuple lever: the push does not move), `while (++i < 11)`,
 // i declared before the rects; `for (int i = 0; i < 11; i++)` / `while (i < 11)` / unsigned are fully unrolled by VC
 // (449 instructions), `for (..; i != 11; ..)` keeps the loop with a jne back edge (9).
+// n15x (still 6, about 340 compile-only forms): vanishing inner loops, an iterator class, a bool, __assume(i < 11), barriers, guards
+// folded late, second counters, table pointers set before the loop: all keep the 64 instructions and our order of the pushes.
 // Converts the glyph pixel rectangles (position + size, 128x64 texture) to UVs. One caller (0x63050).
 void InitFeGlyphUvs()
 {

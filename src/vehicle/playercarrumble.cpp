@@ -3939,6 +3939,30 @@ static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.v = _mm_add_ps(acc
 // its dynamic initialiser 0x2BA3C0 copies the folded value from .rdata 0x3B2338.
 static float kMvpSlipNorm = 23.8164005279541f;
 
+// n15x: the constants of Func_11D460's wheel model. That they have names is part of the match in the whole-program link (see the
+// note there); the names themselves are ours.
+static const float kMvpMpsToMph = 2.2374146f;
+static const float kMvpMphToMps = 0.44704f;
+static const float kMvpRadsToRpm = 9.549296f;
+static const float kMvpSlipAngle = 0.4f;                    // the slip curve's peak, in radians, with its cosine and sine
+static const float kMvpSlipRange = 0.8f;                    // from +0.4 to -0.4
+static const float kMvpSlipCos = 0.921061f;
+static const float kMvpSlipSin = 0.38941833f;
+static const float kMvpFrontSlipForce = 60.0f;              // front and rear wheels: force that uses the whole curve, stiffness, grip
+static const float kMvpRearSlipForce = 12.0f;
+static const float kMvpFrontStiffness = 150000.0f;
+static const float kMvpRearStiffness = 500000.0f;
+static const float kMvpRearSpeedScale = 0.025f;             // the rear tyres are at their full stiffness from 40 m/s
+static const float kMvpFrontGrip = 2.3f;
+static const float kMvpFrontGripGain = 2.5f;
+static const float kMvpRearGrip = 6.0f;
+static const float kMvpRearGripGain = 7.0f;
+static const float kMvpLaunchPull = 8.0f;
+static const float kMvpLaunchPullSpecial = 4.0f;            // in the two special session modes
+static const float kMvpDriftPush = 4200.0f;
+static const float kMvpDriftPushGain = 6400.0f;
+static const float kMvpDriftLoss = 0.6666667f;
+
 extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
 
 // The powerslide's yaw target from the steer input (slide grip left after the blend, +0x1440, times the tuning
@@ -4004,8 +4028,8 @@ static __forceinline float MvpLimitYaw(float target, float yaw, float lim)
 // orders at 0x11D5C2, 0x11DE91, 0x11E231 and 0x11E3F9 go by the number of an address temporary modulo 4 (ltcg-matching.md
 // "m43y"): a new named variable anywhere in this function changes them.
 // FUNCTION: 0x0011D460 Func_11D460 (m43y 592 -> MATCH)
-// m61x: 6 in the whole-program link, one pair of reloads behind the call of 0x11C7C0 (at 0x11DB7A): there VC sees that the call of CgsIDToTrimmedString
-// 0x1AED30 leaves kMvpSlipNorm alone; the harness's opaque stand-in, and it seems the game, count it as an unknown call. Why is open (batches/m61x.md).
+// n15x: also in the whole-program link (was 6: the reloads of 0.0f and M.row[1] at 0x11DB7A exchanged). Reload order = symbol order from the top down; the globals and
+// constants a function names share one chunk of 32 numbers. With 17 or more kMvp.. names in it 0.0f gets a number behind the locals', as in the game (ltcg-matching.md "n15x").
 // Older notes, all superseded: m25p 602 -> 592, the wheel spin's rounding (MvpWheel::Step); the slip sum first and then `g = (-1 / m2) * sum`, one variable for lon and slon, the zero tests: 600-622. m15s unchanged, 10 builds: M as an assigned or row by row copy 691-695, rot / fwd / sdr at
 // function scope 604; the slot of the wheel's fwd (game 0x110) is also the first arm's product, 0x11D944, ours has two slots. i9p unchanged: ~510 of the 674 are stack-slot rows. The callees
 // agree with the game's (no clobber difference; 678 in the link). The game's frame is 0x2F4 (ours 0x2E4) with six more vectors
@@ -4046,7 +4070,7 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
     const float &steer = CarAt<float>(c, 0x1408);
     const float &drive = CarAt<float>(c, 0x1520);   // the engine force: re-read at both wheel-spin updates
     int reverse = 0.0f > MvpDot3(M.row[2], v);
-    float mph = spd * 2.2374146f;
+    float mph = spd * kMvpMpsToMph;
     float side = MvpDot3(CarAt<CVec4>(c, 0xC0), M.row[0]);
     char wasAir = c[0x1168];
     c[0x1445] = wasAir;
@@ -4087,9 +4111,9 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
     } else
         sq = 0.0f;
     CVec4 rollF;                                    // the game adds a zero vector when the drag is off
-    if ((c[0x1444] || c[0x1446]) && CarAt<float>(c, 0x13D4) * 0.44704f > spd
+    if ((c[0x1444] || c[0x1446]) && CarAt<float>(c, 0x13D4) * kMvpMphToMps > spd
         && (CarAt<int>(c, 0x14C8) == CarAt<int>(c, 0x14CC)
-            || CarAt<float>(c, 0x1470) > CarAt<float>(c, 0x149C) * 9.549296f)) {
+            || CarAt<float>(c, 0x1470) > CarAt<float>(c, 0x149C) * kMvpRadsToRpm)) {
         rollF.v = _mm_setzero_ps();
     } else {
         float k = (0.0f - CarAt<float>(c, 0x1360) * spd) - sq;
@@ -4199,28 +4223,28 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
                 m2 = 1e-07f;
             float c1, a, kk;
             if (i < 2) {
-                c1 = 60.0f;
-                a = (1.0f - CarAt<float>(c, 0x1400)) * 2.5f + 2.3f;
-                kk = 150000.0f;
+                c1 = kMvpFrontSlipForce;
+                a = (1.0f - CarAt<float>(c, 0x1400)) * kMvpFrontGripGain + kMvpFrontGrip;
+                kk = kMvpFrontStiffness;
             } else {
-                float s = CarAt<float>(c, 0xBC) * 0.025f;
-                c1 = 12.0f;
-                a = (1.0f - CarAt<float>(c, 0x1400)) * 7.0f + 6.0f;
+                float s = CarAt<float>(c, 0xBC) * kMvpRearSpeedScale;
+                c1 = kMvpRearSlipForce;
+                a = (1.0f - CarAt<float>(c, 0x1400)) * kMvpRearGripGain + kMvpRearGrip;
                 if (0.5f > s)
                     s = 0.5f;
                 else if (s > 1.0f)
                     s = 1.0f;
-                kk = s * 500000.0f;
+                kk = s * kMvpRearStiffness;
                 a = s * a;
             }
             float rr = kk * m2 / (c1 * wv * mass5);
             rr = Abs(rr);
             if (rr > 1.0f)
                 rr = 1.0f;
-            float x = 0.4f - rr * 0.8f;
+            float x = kMvpSlipAngle - rr * kMvpSlipRange;
             float sx = Sin(x);
-            float h = ((x - -0.4f) / wv) * kk * m2 * 0.5f;
-            pull = ((x - 0.4f) * 0.921061f + (0.38941833f - sx)) * a * mass5 * kMvpSlipNorm + h;
+            float h = ((x - -kMvpSlipAngle) / wv) * kk * m2 * 0.5f;
+            pull = ((x - kMvpSlipAngle) * kMvpSlipCos + (kMvpSlipSin - sx)) * a * mass5 * kMvpSlipNorm + h;
             g = -1.0f / m2;
             g *= i < 2 ? pull : pull;                 // m43y, for the match: read twice, the sum stays a value of its own and -1 / m2 keeps the product (0x11E0FC)
             lat *= g;                                 // m43y: before slon, as in the game (0x11E100)
@@ -4229,9 +4253,9 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
                 // Launch: the tyres pull harder (x4 in the two special session modes, else x8).
                 void *mode = g_fe_5A3759 ? *(void **)((char *)g_session + 0x1B8) : 0;
                 if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
-                    lonF *= 4.0f;
+                    lonF *= kMvpLaunchPullSpecial;
                 else
-                    lonF *= 8.0f;
+                    lonF *= kMvpLaunchPull;
                 char name[13];                    // m43y: 12 characters and the end, as the slot order asks
                 char *racer = CarAt<char *>(c, 0x13F4);
                 CgsIDToTrimmedString(CarAt<CgsID>(racer, 0x1970), name);
@@ -4249,7 +4273,7 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
                 CVec4 latF = MvpScale(sdr, lat);
                 float cosSlip = MvpDot3(CarAt<CVec4>(c, 0xC0), M.row[2]);
                 float blend = CarAt<float>(c, 0x1440);
-                float gd = (1.0f - blend * 0.6666667f) * (cosSlip * 6400.0f + 4200.0f);
+                float gd = (1.0f - blend * kMvpDriftLoss) * (cosSlip * kMvpDriftPushGain + kMvpDriftPush);
                 float push = lat > 0.0f ? gd : 0.0f - gd;
                 const float &grip = CarAt<float>(c, 0x142C);     // m43y: two references, so that `push` stands in front (0x11E3F9, 0x11E40C)
                 if (grip < 1.0f)

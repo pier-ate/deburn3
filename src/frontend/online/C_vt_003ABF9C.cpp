@@ -566,25 +566,13 @@ void COnlineScreen3ABF9C::Func_B08A0()
     g_widgetMgr.m_w0E70.SetPromptTexts(0, promptText, button1Text, button2Text, 0xF, false);
 }
 
-// m4p (32): count with equal arms or through a reference at each use, a slot pointer, other declaration and loop heads 32-175; 17 forms.
-// m10l (32): the count is one use short. `(count ? count : count)` as RequestRankUsers' last argument puts every register right but
-// leaves its own `test ebx,ebx; jne` (34, soft 3); a volatile read of count into a local 44 (soft 4); memcpy copy, struct or
-// array count, memset zero 32-184. About 95 forms.
-// m14l (32): i zeroed before count 80, do-while 80, equal arms on this / n / the list store 32, with count as condition 89-135; 20 forms.
-// m21s (19 forms, 32 holds): one more use of count behind the call or in arms 32; the board index in arms 176-189.
-// n2x (32 holds, 40 forms in place): helpers for the pending test and for adding a name, count as `result`, lobby-> everywhere, a border
-// behind strncpy or the store: 32; the board id named or from a getter 57-58; i++ in both arms 163.
-// FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
-// m12l (32, 26 forms): equal arms on count++ / the list store / the argument, count + 0, memcpy copies, a border: 32; `count ? count : count` 175.
-// k2o (32, unchanged): 14 loop, name-list and wrapper forms.
-// i1o 137 -> 32: the real lobby / buddy bodies in the harness, the buddy arm tests its own result, page > 2 shows
-// the prompt too (the old source returned there). Left: count is EDI and the names cursor EBX in ours, the game has
-// them the other way round (`mov edi, ebx` before the request). No effect on that: 8 forms of the loop body, a
-// walking cursor, an inline gather helper (count returned, by reference, by pointer), count as unsigned / a copy.
+// FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ
 // Phase 2 (waiting for the lobby): when the request has finished, asks for the leaderboard rows
 // of the current board (phases 5/6 key it by track, 7/8 by vehicle): the top, a range, or (page 2
 // with a buddy list) the buddies with a pending invite; moves on to phase 3, or shows the result
-// prompt when the request fails. this is on the stack.
+// prompt when the request fails (or on a page above 2). this is on the stack.
+// n15x: each arm tests its own request (as in 0xB0D20) and `i` stands in front of `count`: that gives `this` the uses it
+// needs to be placed first, and with it the registers of count and of the names.
 void COnlineScreen3ABF9C::Func_B0AC0()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -597,16 +585,21 @@ void COnlineScreen3ABF9C::Func_B0AC0()
             index = FindTrackIndex(m_key);
         else if (board == 7 || board == 8)
             index = FindVehicleIndex(m_key);
-        int result = 1;
         if (m_page == 0) {
-            result = g_netSession.m_lobby.RequestRankTop(0, g_rankBoardIds[board], index, -1);
+            if (g_netSession.m_lobby.RequestRankTop(0, g_rankBoardIds[board], index, -1) != 1)
+                m_phase = 3;
+            else
+                ShowResultPrompt(0);
         } else if (m_page == 1 || !g_buddyClient.m_connected) {
-            result = g_netSession.m_lobby.RequestRankRange(1, g_rankBoardIds[board], index, 0, -1);
+            if (g_netSession.m_lobby.RequestRankRange(1, g_rankBoardIds[board], index, 0, -1) != 1)
+                m_phase = 3;
+            else
+                ShowResultPrompt(0);
         } else if (m_page == 2) {
             char names[100][16];
             const char *list[100];
-            int count = 0;
-            for (int i = 0; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
+            int i, count;
+            for (i = 0, count = 0; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
                 char name[16];
                 bool pending;
                 g_buddyClient.GetBuddyName(i, name);
@@ -617,19 +610,14 @@ void COnlineScreen3ABF9C::Func_B0AC0()
                     count++;
                 }
             }
-            if (g_netSession.m_lobby.RequestRankUsers(2, g_rankBoardIds[m_board], index, 0, list, count) == 1) {
+            if (g_netSession.m_lobby.RequestRankUsers(2, g_rankBoardIds[m_board], index, 0, list, count) != 1)
+                m_phase = 3;
+            else
                 ShowResultPrompt(0);
-                break;
-            }
-            m_phase = 3;
-            break;
+        } else {
+            ShowResultPrompt(0);
         }
-        if (result != 1) {
-            m_phase = 3;
-            return;
-        }
-        ShowResultPrompt(0);
-        return;
+        break;
     }
     case 1:
         m_phase = 5;

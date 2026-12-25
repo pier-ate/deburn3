@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 233 sections, 690 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-26; 234 sections, 692 KB
 
 | # | Section | File |
 |---|---|---|
@@ -652,13 +652,14 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 634 | n1x: product temporaries all or nothing, and dead assembler in a callee as a memory write (2026-12-26) | this file |
 | 635 | n6x: the home of a float literal, and which of two spilled variables a compare keeps in memory (2026-12-26) | this file |
 | 636 | n5x: a vector's components get early numbers when the function names them itself, late ones through inlined functions (2026-12-26) | this file |
-| 637 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
-| 638 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
-| 639 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
-| 640 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
-| 641 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
-| 642 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
-| 643 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and register keys from block counts (2026-12-26) | this file |
+| 637 | n15x: named constants fill the globals' chunk; look at the third value (2026-12-26) | this file |
+| 638 | n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26) | this file |
+| 639 | n8x: a large gap solved from the game's stack order, without a link (2026-12-26) | this file |
+| 640 | n10x: where the save of a callee-saved register stands (2026-12-26) | this file |
+| 641 | n9x: symbol numbers as inequalities, accessors as numbers, and an address fold that follows from the registers (2026-12-26) | this file |
+| 642 | n7x: number and register decisions read from a plain compile, reciprocals in two steps, and who reads a named constant (2026-12-26) | this file |
+| 643 | n12x: values split at a full point, loads hoisted and put back, struct against 64-bit results, and return paths that leave no code (2026-12-26) | this file |
+| 644 | n11x: 0 in the harness and wrong in the link with no guilty object, a float value's home in another file, and register keys from block counts (2026-12-26) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7806,6 +7807,21 @@ docs/research/batches/m64x.md.
    front of the `if`) it is a new value with a later number, and `mov ecx,[last]` / `mov edi,[spr]` change places (6 -> 0).
 5. One symbol more or less still turns the first product of the function (its pointer temporary is #198, 0 mod 8): `CVec2 at; at = pip + spr->pos;` 0, `CVec2 at = pip + spr->pos;` 11. The many-forms link and
    the function in its own place agreed here only with the same declarations.
+
+## n15x: named constants fill the globals' chunk; look at the third value (2026-12-26)
+
+0x11D460 6 -> 0 in the whole-program link, 0xB0AC0 32 -> MATCH (harness and link), plain C++. 0xF2010 (6) open. Evidence in batches/n15x.md; it answers the open question about 0x11D460 in m61x, n4x, n10x.
+1. **A pair of reloads "constant against local" exchanged only in the link: count the globals and constants the function names.** Reloads at one place stand in ascending order of live-range numbers, and the
+   split pieces take freed numbers, the highest first, in the order of the SYMBOL numbers. Symbol numbers come in chunks of 32 (m41x); the globals a function names and its first literals share 20h..3Fh, every
+   later literal is numbered behind all locals. A constant with file scope (`static const float k..`, `extern const`, class static) takes a number in the chunk, a local `const` or a literal does not. In
+   0x11D460 enough names push 0.0f out of the chunk, as in the game: 14 or 15 names turn the pair, 17 or more give 0. Test: 14 dead reads of extern globals in front of the first literal.
+   So the original very probably had a list of named tuning constants there.
+2. VC gives up a live range with fewer than two uses and no saving at the start of a register round and frees its number, which the next split piece takes. An opaque stand-in that makes a static reload can so
+   turn a pair elsewhere and hide a real difference (0x11D460 was 0 in the harness for that reason).
+3. **Two values in each other's registers: look at the THIRD value coloured before them.** In 0xB0AC0 that is `this`: three request arms that each test their own result and write the same tail raise its key
+   above count's; the equal tails are merged after the registers are given out and leave no code. `i = 0` stands in front of `count = 0`.
+4. An inlined `switch` with equal arms leaves no code but adds blocks and lowers the key of values that pass through; an `if` with equal arms leaves its test.
+5. 0xF2010: n10x's class `G` forms save two registers, so they are no lead; vanishing inner loops, `__assume`, barriers and late-folded guards keep our order.
 
 ## n13x: the shape of the flow graph decides which operand stays in memory; one data object (2026-12-26)
 
