@@ -7184,7 +7184,7 @@ Read from the running C2.Dll (base 0x10700000), in the harness and inside the wh
    against the integers' chains. This model gives the padscan row of 0x5F4A0, 0x5FD30, 0x2AEA0 (harness) and 0xBA6A0 at 64 of 64 pads each.
 3. Two variables numbered beside each other are exchanged at many pads. Safe: one of them numbered so late that the free list is empty by then. A named
    local is numbered early, the optimiser's temporaries late. 0x66C40: the bound `n` written in the loop condition instead of a local, right at
-   58 of 64 pads instead of 41, and 2 -> 0 in the link.
+   58 of 64 pads instead of 41 in the harness; in the link 0 with 0 and 4 pad symbols, still 2 with 27. Better odds, not independence.
 4. The number of address constants from ONE object also counts: they share a chain. Rules objects written as g_game members move 0x5FD30 from 34 to
    58 good pads and 0x5F4A0 from 23 to 2 (scratch copies only).
 5. Not every pair that differs in the link is such a tie. 0x2AEA0 was one in the harness only; in the link the scheduler had one dependency fewer on the
