@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 209 sections, 625 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-12-25; 210 sections, 630 KB
 
 | # | Section | File |
 |---|---|---|
@@ -635,6 +635,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 617 | m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25) | this file |
 | 618 | m47x: webs and temporaries, and pins that show only in the link (2026-12-25) | this file |
 | 619 | m53x: what "it wants 500 symbols more" means (2026-12-25) | this file |
+| 620 | m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -7354,7 +7355,7 @@ Harness matches that differed in the whole-program link (1 to 3; relink of ltcgf
 
 ## m43x: the function compiled before, joined pops, and a called function in the middle of a big one (2026-12-25)
 
-From 0x118410 (238 -> 23; 0 in harness and link with a caller-pop `CVec4::Dot`, merge item) and 0x123FD0 (475 -> 23). C2.Dll addresses for its base 0x10700000.
+From 0x118410 (238 -> 23; 0 in harness and link with a caller-pop `CVec4::Dot`, landed) and 0x123FD0 (475 -> 23; 0 since "m43y"). C2.Dll addresses for its base 0x10700000.
 
 1. **The register set left over** ("k3x" 1), what it does and what to do. Every value copies the class's set when it is made (0x1077C18F); the set is rebuilt for
    the function itself only after that (0x10780718, 0x10770A9A). So only the FIRST round works with the predecessor's set: a value that would take EBX is split
@@ -7431,4 +7432,46 @@ orders hang on symbol numbers, and dead locals are a coarse way to turn them. To
 7. **Two windows that overlap prove little.** The good shifts of 0x5CA10 (220h-280h) and 0x131F60 (1A0h-260h) overlap, but two unrelated windows of that width in 400h do so
    about one time in four. Compare the decisions, not the counts.
 8. The match-only `* one` of 0x5AC20 is not about the count: without it 79 at 16 shifts and with every other operator form.
+
+## m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25)
+
+From 0x123FD0 (23 -> 0), 0x11D460 (592 -> 0 in the harness, 6 in the link) and 0x11C7C0 (599 -> 71), all in src/vehicle/playercarrumble.cpp. The order of attack that
+worked three times: first the open shapes, then the stack slots (`slotorder.py`), then the register webs (`regorder.py`), last the operand orders that hang on symbol numbers.
+Do not steer by the score alone: a change behind a loop can turn the registers of the whole loop (0x11C7C0 577 -> 774), so compare block by block with the registers masked.
+
+Stack slots
+1. **Equal beginnings of two arms are joined after the slots are counted**, as equal tails are. `if (w & 1) { sc.x = ..; sc.y = ..; sc.z = -..; } else { sc.x = ..; ..}`: x and
+   y count twice and leave no code (0x123FD0, 22 slot rows). Two stores in front of a branch whose arms go on with the same object = perhaps both arms write the whole object.
+   The same for tails: `sumLat += fl` at the end of EACH arm (0x11D460 592 -> 579). Arms that hold an inlined by-value float parameter are not joined.
+2. **Scope decides the count of an address-taken object**: every memory-form `__asm` block in its scope counts 2 (s1x). 0x11D460's `rot` and 0x11C7C0's `p` are declared at
+   function scope, and `v` of 0x11C7C0 in a block that ends before the loop (its slot 0x20 holds nothing but `p`, 9 visible references, in front of a slot with 64).
+   A slot with few visible references in front of a full one = such an object.
+3. **The size decides who gets a slot first** (the list is sorted by size): a 13-byte `char name[13]` stands in front of all 16-byte vectors (0x11D460 200 -> 159).
+4. A compare without a jump (`comiss sl, 0`, 0x11EAC4) = both arms of an `if` hold the same code. An inlined FUNCTION called in both arms gives other registers than the same
+   code written out twice (19 rows).
+
+Symbol numbers (operand order of products and sums; keys in t6x, m40x, m41x)
+5. **A dead first value gives a variable its number and no code.** The first operand of a product is the one with the larger number. So read the wanted order off the game's
+   products, write it as a chain (0x11C7C0: s < rx < co < rz, front.x < ss, cs < front.y; frl, frn, ff, g below s), and set each variable to 0 at that place: the forces before
+   the loop (577 -> 435), `float rx = 0.0f; front.x = 0.0f;` between `s = trig.x` and `co = trig.y` (250 -> 103). `float g = 0.0f;` as the first statement of 0x11D460 is the same.
+6. A variable with one definition and one use in a block is replaced by its expression before the operands are sorted. Two uses, two definitions or another block keep it.
+7. A load through a pointer has a key of four values (its pointer's number mod 4). Such a load inside a chain of three factors decides more than its own row: in 0x11C7C0
+   `frn * [+0xAB0] * h * 0.04` flipped the loop's registers with every edit elsewhere. **A product of its own takes the load out of the chain** (`grab = frn * radius;
+   spin = spin - grab * h * 0.04f;`): the loop then stays the same whatever stands behind it. A load through a named reference has the reference's own number (0x11D460).
+8. Four places of 0x11D460 were solved by residues: each small edit shifts the numbers behind it (a new named variable +1, a named value fewer -1, `probes[i]` for the named
+   pointer +2, a loop indexed from the car +2). Note the shift of each edit at each place, then add up a set that is right everywhere, instead of searching.
+
+Values and registers
+9. **One division, two products**: for `a * g / m` and `b * g / m` VC makes 1 / m once but `(1 / m) * g` twice (0x11CCF2, 0x11CCF9); `inv * g * a` in the source shares it.
+10. `x / y` negated: `d /= y; d = 0.0f - d;` keeps the division, `0.0f - x / y` becomes `x * (-1 / y)` and loses the last bit (0x11D1C5-0x11D1CC; difftest found it).
+11. `g *= i < 2 ? pull : pull;` (match-only): an equal choice keeps the value a web of its own (0x11E0FC, 48 rows). `float lonF = slon * g;` for `slon *= g` turns the order of two
+    reloads (0x11E215). `pt = up * h; at = pos; pt = at + pt;`: the order of evaluation of a two-step sum lets the force keep XMM1 (0x11E570).
+12. A square in place (`movaps a,b; mulss a,a`) = the value stands in a CVec4 member and is read by value twice (0x124C3B, 0x1792F0, 0x117520).
+13. The first row of a matrix copy through [ebx+disp] and the others through a register = the first row stored by itself, then the reference (0x11DD04).
+14. In the link, a global that is a small object of its own is a register candidate and takes a live-range number, so reloads behind a call change places (0x11DBB4: 0x5A3759 is a
+    member of g_netSession in the game). `reloadorder.py --hist` (harness) against `linktrace.py DIR reloadorder .. --hist` shows it.
+
+Open in 0x11C7C0 (71; head, four-step loop and all slots are equal, 609 of 609 instructions): (a) `row2 * dz` is copied to XMM2 before `row0 * dx` is formed in XMM1; (b) w is loaded
+(0x11D139) before `inertia * dt` (0x11D14F), which then takes XMM1, w XMM2 and row 1 XMM4; (c) the halves of the cross product at 0x11D11E: b first, ours a first; (d) the
+velocity +0xB0 is loaded at 0x11D290, in front of the wheel's cross product. In (b) and (d) the right operand is evaluated first, as for parameters passed by value.
 

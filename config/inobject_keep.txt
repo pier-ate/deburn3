@@ -33,15 +33,3 @@ g_signElement       hud/hudsigns
 g_signMem           hud/hudsigns
 g_signStars         hud/hudsigns
 g_signTex           hud/hudsigns
-# Not a lost match: src/vehicle/playercarrumble.cpp was another batch's file when b6x ran. Delete these rows once that batch has
-# landed, run `python tools/membername.py --apply` and score the file.
-g_fe_5A3759         vehicle/playercarrumble
-g_modeA             vehicle/playercarrumble
-g_modeB             vehicle/playercarrumble
-g_hudShowIcon       vehicle/playercarrumble
-g_racers            vehicle/playercarrumble
-g_envSlotValue      vehicle/playercarrumble
-g_racerSlots73A1A8  vehicle/playercarrumble
-g_racerSlotObjs64B38C vehicle/playercarrumble
-g_teamRules2        vehicle/playercarrumble
-g_crashRules2P      vehicle/playercarrumble
